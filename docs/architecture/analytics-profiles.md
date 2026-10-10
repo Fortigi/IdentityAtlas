@@ -11,7 +11,7 @@ type: reference
 >
 > Companion code: [`app/api/src/analytics/`](https://github.com/Fortigi/IdentityAtlas/tree/main/app/api/src/analytics),
 > [`routes/analytics.js`](https://github.com/Fortigi/IdentityAtlas/blob/main/app/api/src/routes/analytics.js),
-> migration `084_analytics_profiles.sql`. End-user procedure: [Power BI analytics](../admin/power-bi-analytics.md).
+> migration `112_analytics_profiles.sql`. End-user procedure: [Power BI analytics](../admin/power-bi-analytics.md).
 
 ## 1. What this is for, in one paragraph
 
@@ -305,4 +305,3 @@ catalog IRIs in this page should need to change. Customer selections never go in
 4. Minimum group size default 5 and floor 1 — or a floor of 3+ that admins cannot lower.
 5. Differencing protection beyond per-cell suppression (complementary suppression, rounding).
 6. Should dataset pulls be audited in a table (who/which token/when) rather than the server log?
-7. Migration number 084 collides with `feature/org-truth-mvp` (084–088); renumber whichever merges second.
