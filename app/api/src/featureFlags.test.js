@@ -277,6 +277,7 @@ const ENV_DEFAULTS = {
   sourceOwnerAccountables: ['FEATURE_SOURCE_OWNER_ACCOUNTABLES', 'opt-out'],
   sourceOwnerNameMatch:    ['FEATURE_SOURCE_OWNER_NAME_MATCH', 'opt-in'],
   orgKnowledge:            ['FEATURE_ORG_KNOWLEDGE', 'opt-in'],
+  analytics:               ['FEATURE_ANALYTICS', 'opt-in'],
 };
 
 describe('every flag: env default and stored override', () => {
