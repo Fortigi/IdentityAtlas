@@ -1106,6 +1106,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Reviewing what a business role contains">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-improvements-step-role-mining-without-guessing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The improvements step: role mining without guessing
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -6401,6 +6418,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Reviewing what a business role contains">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-improvements-step-role-mining-without-guessing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The improvements step: role mining without guessing
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -6930,23 +6964,33 @@ Users who have direct membership to a group that is also granted by a business r
 <li><strong>Who answers for it</strong> — the Accountable and Responsible people as they are now.</li>
 <li><strong>Lifecycle</strong> — how people get, keep and lose the role: the rules, who approves a request and who reviews the holders, each shown only where it applies. Who has the role now, and who lost it in the last 90 days, is one click away.</li>
 <li><strong>Permissions</strong> — the resources the role contains.</li>
+<li><strong>Improvements</strong> — what role mining suggests to make the role better (see below), each to propose, decline or ask about.</li>
 <li><strong>Sign</strong> — what you said per step, room for general comments, and the signature.</li>
 </ol>
-<p>On each step you choose <strong>Good</strong>, <strong>Needs a change</strong> or <strong>I do not understand what I am reading</strong>. A change needs saying what should change; "I do not understand" may carry your question. On the first step a change can instead name the people it should be, picked from the directory.</p>
+<p>On each of the first three steps you choose <strong>Good</strong>, <strong>Needs a change</strong> or <strong>I do not understand what I am reading</strong>. A change needs saying what should change; "I do not understand" may carry your question. On the first step a change can instead name the people it should be, picked from the directory.</p>
 <ul>
 <li><strong>A review is a review, not a change.</strong> Proposed owners are stored with the review as a proposal; nothing on the role changes. Signing does not mean agreeing: a review whose steps are all good reads <strong>no findings</strong>, any other reads the number of findings.</li>
 <li>A review is an object of its own, linked to the role, and never changed after it is signed: one verdict per step with its remark, the general comments, who signed (the signed-in user's e-mail or user name, and their display name), when, and a <strong>snapshot</strong> of the role at that moment — its type and ways in and out, how many held it, who was Accountable and Responsible, who approved requests and reviewed the holders, its assignment policies with their rules, and the resources it contained (name, type, system).</li>
 <li>The tab shows every review with what it said per step and <strong>What was reviewed</strong> (the snapshot, as it was), and for the latest review what changed since: resources added or removed, a different type, a changed policy or rule, or other people answering for it.</li>
-<li>A review holds the steps that were asked. Today the wizard asks all three; the model allows a later campaign to ask only some.</li>
-<li>It lives in its own tables, <code>BusinessRoleCompositionReviews</code> and <code>BusinessRoleCompositionReviewSteps</code> (migrations 116 and 120), never in <code>CertificationDecisions</code>, so a crawler sync cannot overwrite it and it is never mistaken for a decision from the source.</li>
+<li>A review holds the steps that were asked: all four, or those a review campaign asks.</li>
+<li>It lives in its own tables, <code>BusinessRoleCompositionReviews</code> and <code>BusinessRoleCompositionReviewSteps</code> (migrations 116, 120 and 122), never in <code>CertificationDecisions</code>, so a crawler sync cannot overwrite it and it is never mistaken for a decision from the source.</li>
 <li>It is <strong>experimental</strong> and off by default: switch it on under <strong>Admin → Experimental → Composition review</strong>. While it is off the section is hidden and its endpoints answer 404; reviews already saved are kept.</li>
-<li>Reviewing needs the <strong>Certification decisions</strong> permission (<code>data.write.certifications</code>) — or answering for the role (its <strong>Accountable</strong> or <strong>Responsible</strong>, through any of your accounts) where <strong>Admin → Roles &amp; Permissions → Relative permissions</strong> ticks <strong>Composition review</strong> for their role (Accountable or Responsible) on the Business roles row. Anyone who can read data sees the reviews (<code>GET</code> / <code>POST /api/access-package/:id/composition-reviews</code>). Whoever may review a role may also look up people to propose as its owner (<code>GET /api/access-package/:id/composition-reviews/people?search=</code>): name and e-mail of at most ten matching user accounts.</li>
-<li>In the ontology it is <code>ia:CompositionReview</code> with its <code>ia:CompositionReviewStep</code>s (<a href="../../reference/core-model/">core model</a>).</li>
 </ul>
+<h4 id="the-improvements-step-role-mining-without-guessing">The improvements step: role mining without guessing<a class="headerlink" href="#the-improvements-step-role-mining-without-guessing" title="Permanent link">&para;</a></h4>
+<p>The fourth step looks at who holds the role and what else they have, and suggests a change only when it is <strong>at least 95% sure</strong> — without AI, by counting. How sure is the overlap between two groups of people: those who hold the role, and those a suggestion is about. Everyone in both groups, divided by everyone in either; one person too many or too few lowers it. Three kinds of suggestion:</p>
+<ul>
+<li><strong>Add a permission everyone has.</strong> A permission every holder of the role has themselves (directly, not through another group), that nobody else has, and that no business role contains yet — an exact match, 100%.</li>
+<li><strong>Add a new permission that nearly everyone has.</strong> The same, within 95% of exact, but only for a permission created since the last review of the role (or, when nobody reviewed it yet, in the last 90 days). An old near match was most likely left out on purpose, so it is not suggested.</li>
+<li><strong>Hand the role out by a rule.</strong> For a role handed out by hand — no assignment policy with an automatic rule, and nobody holding it by one: a rule on department, job title and/or company that would pick the people who hold it, at least 95% right. The fewest conditions win.</li>
+</ul>
+<p>Nothing is suggested for a role held by fewer than 5 people: an exact match among a handful of people is as often a coincidence. Roles, applications, app registrations, consents, app-only permissions, ownership and dynamic groups (whose members a rule keeps, such as the AutoAssignment_ groups Entra makes for automatic assignment policies) are never suggested as a permission. When nothing comes that close, the step says so: <strong>Role mining found no improvements for this role.</strong></p>
+<p>Per suggestion the reviewer chooses <strong>Propose this</strong>, <strong>Not for this role</strong> or <strong>I do not understand this</strong> (with a question). Proposing anything makes the step a finding; like a proposed owner, it is a proposal and changes nothing. The suggestions are worked out again when the review is signed and stored with the review as they were then, each with its decision. A suggestion declined in the last review is not asked again. Who may review the role may ask for its suggestions (<code>GET /api/access-package/:id/composition-reviews/improvements</code>).
+- Reviewing needs the <strong>Certification decisions</strong> permission (<code>data.write.certifications</code>) — or answering for the role (its <strong>Accountable</strong> or <strong>Responsible</strong>, through any of your accounts) where <strong>Admin → Roles &amp; Permissions → Relative permissions</strong> ticks <strong>Composition review</strong> for their role (Accountable or Responsible) on the Business roles row. Anyone who can read data sees the reviews (<code>GET</code> / <code>POST /api/access-package/:id/composition-reviews</code>). Whoever may review a role may also look up people to propose as its owner (<code>GET /api/access-package/:id/composition-reviews/people?search=</code>): name and e-mail of at most ten matching user accounts.
+- In the ontology it is <code>ia:CompositionReview</code> with its <code>ia:CompositionReviewStep</code>s (<a href="../../reference/core-model/">core model</a>).</p>
 <h3 id="review-campaigns">Review campaigns<a class="headerlink" href="#review-campaigns" title="Permanent link">&para;</a></h3>
 <p>A <strong>review campaign</strong> asks people to do that composition review, instead of waiting for them to think of it. You set one up on the top-level <strong>Reviews</strong> tab (permission <strong>Review campaigns</strong>, <code>data.write.review-campaigns</code>; experimental, part of Composition review — the tab shows only while that is on, and only to whoever holds the permission):</p>
 <ul>
-<li><strong>What to review</strong> — any of the three steps: who answers for the role, its lifecycle, its permissions. The wizard then shows only those.</li>
+<li><strong>What to review</strong> — any of the four steps: who answers for the role, its lifecycle, its permissions, the improvements role mining suggests. The wizard then shows only those.</li>
 <li><strong>Which business roles</strong> — whole <strong>role portfolios</strong>, business roles one by one, or both. A portfolio is read again when each round starts, so a role added to it joins the next round.</li>
 <li><strong>When</strong> — once, or on a schedule (every month, quarter, half year or year), from a start date, with a number of days to do the review.</li>
 </ul>

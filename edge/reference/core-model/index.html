@@ -7277,7 +7277,7 @@
 Do not edit it by hand: CI fails when it differs from the ontology. How to change the model:
 <a href="../../contributing/maintaining-the-ontology/">Maintaining the Core Ontology</a>.</p>
 </div>
-<p>Ontology <code>https://identityatlas.io/ontology</code>, version <code>4.1.0</code>. Namespace <code>https://identityatlas.io/ontology#</code> (prefix <code>ia:</code>).
+<p>Ontology <code>https://identityatlas.io/ontology</code>, version <code>4.2.0</code>. Namespace <code>https://identityatlas.io/ontology#</code> (prefix <code>ia:</code>).
 Download the Turtle file for Protégé, a triple store or any RDF/OWL tool: <a href="https://raw.githubusercontent.com/Fortigi/IdentityAtlas/main/ontology/core.ttl">core.ttl</a>.</p>
 <p>A column is identified by the property of the same name: <code>Principals.accountEnabled</code> is
 <code>ia:accountEnabled</code> (<code>https://identityatlas.io/ontology#accountEnabled</code>). One property serves every core table
@@ -9442,7 +9442,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <h2 id="knowledge-tables">Knowledge tables<a class="headerlink" href="#knowledge-tables" title="Permanent link">&para;</a></h2>
 <p>What a source said about the graph, with provenance — not part of the graph, and never a way of holding access.</p>
 <h3 id="businessrolecompositionreviewsteps">BusinessRoleCompositionReviewSteps<a class="headerlink" href="#businessrolecompositionreviewsteps" title="Permanent link">&para;</a></h3>
-<p><code>ia:CompositionReviewStep</code> · Knowledge table · The verdict a composition review (reviewId) gives one step: who answers for the role, its lifecycle, or the permissions it contains. One row per step, at most one per step in a review; the steps a review has are the steps that were asked. A change says what should change (remark) or, on the ownership step, who it should be (proposal). Never changed after it is saved, and deleted with its review.</p>
+<p><code>ia:CompositionReviewStep</code> · Knowledge table · The verdict a composition review (reviewId) gives one step: who answers for the role, its lifecycle, the permissions it contains, or the improvements role mining suggests. One row per step, at most one per step in a review; the steps a review has are the steps that were asked. A change says what should change (remark) or, on the ownership step, who it should be (proposal). On the improvements step the verdict follows from the reviewer's decision on each suggestion, kept in proposal. Never changed after it is saved, and deleted with its review.</p>
 <p>Identifier: <code>id</code> (uuid) — the instance IRI, not a property.</p>
 <table>
 <thead>
@@ -9460,14 +9460,14 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>ia:proposal</code></td>
 <td>jsonb</td>
 <td></td>
-<td>Only on the ownership step with the verdict needsChange: the owners as the reviewer says they should be, each picked from the directory — { accountable: { principalId | identityId, displayName } | null, responsible: [{ principalId | identityId, displayName }] }. A proposal: the review changes nobody.</td>
+<td>On the ownership step with the verdict needsChange: the owners as the reviewer says they should be, each picked from the directory — { accountable: { principalId | identityId, displayName } | null, responsible: [{ principalId | identityId, displayName }] }. On the improvements step, whatever the verdict: the suggestions as role mining made them when the review was signed, each with the reviewer's decision — { suggestions: [{ key, kind (addPermission | automaticRule), confidence, exact, ..., decision (adopt | decline | notUnderstood) }], declinedBefore, since }; empty when nothing was suggested. A proposal: the review changes nobody and nothing.</td>
 </tr>
 <tr>
 <td><code>remark</code></td>
 <td><code>ia:remark</code></td>
 <td>text</td>
 <td></td>
-<td>The change the reviewer proposes (needsChange) or their question (notUnderstood). Empty when the step is good.</td>
+<td>The change the reviewer proposes (needsChange) or their question (notUnderstood). Empty when the step is good. On the improvements step: what the reviewer adds to the suggestions they propose, or their question about one.</td>
 </tr>
 <tr>
 <td><code>reviewId</code></td>
@@ -9480,7 +9480,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>step</code></td>
 <td><code>ia:step</code></td>
 <td>text</td>
-<td><code>ownership</code>, <code>lifecycle</code>, <code>contents</code></td>
+<td><code>ownership</code>, <code>lifecycle</code>, <code>contents</code>, <code>improvements</code></td>
 <td>Which part of the role was judged.</td>
 </tr>
 <tr>
@@ -10862,6 +10862,11 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>contents</code></td>
 <td><code>ia:ReviewStep_contents</code></td>
 <td>The permissions the role contains.</td>
+</tr>
+<tr>
+<td><code>improvements</code></td>
+<td><code>ia:ReviewStep_improvements</code></td>
+<td>What role mining suggests to make the role better, only when it is at least 95% sure: a permission every holder has themselves that nobody else has and no business role contains (or, new since the last review, one within 95% of that), or for a role handed out by hand a rule on department, job title or company that picks the people who hold it. The reviewer proposes or declines each suggestion, or asks about it. Nothing suggested is an answer too.</td>
 </tr>
 </tbody>
 </table>
