@@ -1,5 +1,12 @@
 ## Changes in this PR
 
+- Composition review (experimental): a new step, Improvements, just before signing, with what role mining suggests to make the business role better — only when it is at least 95% sure, and without AI
+- It suggests a permission every holder of the role has and nobody else has, a new permission (since the last review) that nearly every holder has, or, for a role handed out by hand, a rule on department, job title or company that would hand it out to the right people
+- Each suggestion shows how sure it is and why; the reviewer proposes it, declines it or asks about it. When nothing is that sure, the step says so plainly
+- A suggestion declined in the last review is not asked again; review campaigns can ask this step like the others
+
+## Changes in this PR
+
 - Review campaigns (experimental, part of Composition review): a new top-level Reviews tab where you ask the Accountable of business roles to review them
 - Choose which steps to review (who answers for the role, its lifecycle, its permissions), which business roles (whole role portfolios, roles one by one, or both) and when: once, or every month, quarter, half year or year, with a number of days to do the review
 - A business role with nobody Accountable falls outside the campaign: the form says how many there are, and the campaign lists them apart
