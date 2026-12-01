@@ -3523,6 +3523,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#identities-owned-by-the-system-that-sent-them" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Identities: owned by the system that sent them
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -4970,6 +4981,34 @@
     
   
     Writing Tests That Assert
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/mutation-scope-history/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mutation Scope History
   
 
     
@@ -6597,6 +6636,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#identities-owned-by-the-system-that-sent-them" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Identities: owned by the system that sent them
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -6978,12 +7028,6 @@
 <td>—</td>
 </tr>
 <tr>
-<td><code>POST /api/ingest/governance/catalogs</code></td>
-<td>GovernanceCatalogs</td>
-<td><code>id</code> (GUID)</td>
-<td>—</td>
-</tr>
-<tr>
 <td><code>POST /api/ingest/governance/policies</code></td>
 <td>AssignmentPolicies</td>
 <td><code>id</code> (GUID)</td>
@@ -7004,7 +7048,7 @@
 </tbody>
 </table>
 <h3 id="context-roles-and-context-links">Context Roles and Context Links<a class="headerlink" href="#context-roles-and-context-links" title="Permanent link">&para;</a></h3>
-<p>Who answers for a context, and which contexts are one unit, come in through two small endpoints of their own. They are <strong>additive</strong> — not part of the generic engine above: each record is inserted when it is new and skipped otherwise, nothing is updated or removed, so an analyst's roles and links survive every crawl. Rows land as <code>addedBy='sync'</code>. A crawler may only write to contexts its system owns (<code>Contexts.scopeSystemId</code> = the envelope's <code>systemId</code>).</p>
+<p>Who answers for a context, and which contexts are one unit, come in through two small endpoints of their own. They are <strong>additive</strong> by default — not part of the generic engine above: each record is inserted when it is new and skipped otherwise, nothing is updated or removed, so an analyst's roles and links survive every crawl. Rows land as <code>addedBy='sync'</code>. A crawler may only write to contexts its system owns (<code>Contexts.scopeSystemId</code> = the envelope's <code>systemId</code>).</p>
 <table>
 <thead>
 <tr>
@@ -7017,7 +7061,7 @@
 <tr>
 <td><code>POST /api/ingest/context-roles</code></td>
 <td><code>{ contextId, role: 'Accountable' \| 'Responsible', principalId \| identityId }</code></td>
-<td>the context is an OrganizationalUnit or LogicalApplication, the holder exists, and (for an Accountable) the context has none yet</td>
+<td>the context is an OrganizationalUnit, LogicalApplication or Catalog, the holder exists, and (for an Accountable) the context has none yet</td>
 </tr>
 <tr>
 <td><code>POST /api/ingest/context-relationships</code></td>
@@ -7027,6 +7071,7 @@
 </tbody>
 </table>
 <p>Envelope <code>{ systemId, records }</code> (at most 5,000 records); the response is <code>{ inserted, skipped }</code>. One malformed record fails the whole batch with <code>400</code>, before anything is written. The demo dataset uses both.</p>
+<p><code>context-roles</code> also takes a <strong>reconciling</strong> mode: add <code>syncMode: 'full'</code> and <code>scope: { contextType }</code> to the envelope. The source then states every role it knows for its synced contexts of that <code>contextType</code>, so a role it wrote before (<code>addedBy='sync'</code>) and no longer states is removed first, in the same transaction. Only the system's own synced contexts of that one type are touched, and only <code>sync</code> rows: an analyst's role, or an Accountable the owner reconcile wrote, always stays. The response adds <code>removed</code>: <code>{ inserted, skipped, removed }</code>. A full sync without <code>scope.contextType</code> is rejected with <code>400</code>. The Entra ID crawler uses it for its catalogs' owners and managers.</p>
 <h3 id="sync-modes">Sync Modes<a class="headerlink" href="#sync-modes" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -7343,12 +7388,24 @@ through an unrestricted key reconciled both tables whole. One SQL Server load re
 source's 150 logical applications, and a routine refresh removed an analyst's tag
 membership, while every count check passed. <code>contextSyncScope.contract.test.js</code> pins the
 bound against real PostgreSQL.</p>
+<h4 id="identities-owned-by-the-system-that-sent-them">Identities: owned by the system that sent them<a class="headerlink" href="#identities-owned-by-the-system-that-sent-them" title="Permanent link">&para;</a></h4>
+<p><code>Identities</code> has a nullable <code>systemId</code> (migration 119). The ingest stamps the envelope
+<code>systemId</code> on every identity it writes, so a full sync of <code>identities</code> removes only the
+sending system's people. Identities from another source, and identities no sync has claimed
+(<code>systemId</code> empty: anything created before the upgrade, by an upload, or by account
+linking), are never removed by a crawler's reconcile. A source claims an existing identity
+the next time it sends it. Removing a system leaves its people in place, unclaimed.</p>
+<p>Before this column existed, a full identities sync compared the whole table against its
+batch: an Entra ID full sync deleted every uploaded, CSV or HR identity, and a CSV run with
+identities in two systems deleted its own first batch. <code>identitiesReconcileOwnership.integration.test.js</code>
+pins the bound against real PostgreSQL. <code>identity-members</code> and <code>principal-activity</code> still
+have no <code>systemId</code> of their own.</p>
 <h3 id="keys-restricted-to-specific-systems">Keys restricted to specific systems<a class="headerlink" href="#keys-restricted-to-specific-systems" title="Permanent link">&para;</a></h3>
 <p>A crawler key with <code>systemIds</code> set can only read and write data of those systems. On top of the envelope <code>systemId</code> check, every batch from such a key is refused (<code>403</code>) when:</p>
 <ul>
 <li>a record carries a <code>systemId</code> (or a context's <code>scopeSystemId</code>) outside the key's systems;</li>
-<li>the batch would update an existing row owned by another system — ownership is the row's <code>systemId</code>; for tables without one it is derived: a synced context's <code>scopeSystemId</code>, a context member's context, an identity member's or activity row's principal, and an identity's linked principals;</li>
-<li>it is a <code>full</code> sync of <code>identities</code>, <code>identity-members</code>, <code>contexts</code>, <code>context-members</code> or <code>principal-activity</code> without a <code>scope</code>.</li>
+<li>the batch would update an existing row owned by another system — ownership is the row's <code>systemId</code>; for tables without one it is derived: a synced context's <code>scopeSystemId</code>, a context member's context, an identity member's or activity row's principal. An identity is owned when it is linked only to principals of the key's systems;</li>
+<li>it is a <code>full</code> sync of <code>identity-members</code>, <code>contexts</code>, <code>context-members</code> or <code>principal-activity</code> without a <code>scope</code>. (A full sync of <code>identities</code> is allowed: it is bounded by its own <code>systemId</code> and by that ownership.)</li>
 </ul>
 <p><code>deletedIds</code>, <code>deletedKeys</code> and the full-sync reconcile only reach rows the key's systems own. Unrestricted keys (<code>systemIds</code> null, such as the built-in worker) are not subject to these checks. Columns the server or analysts own (<code>deletedAt</code>, <code>riskScore</code>, <code>riskTier</code>, <code>linkConfidence</code>, <code>analystOverride</code>, <code>createdAt</code>, <code>updatedAt</code> and similar) are never written from a crawler record; a field with such a name is kept in <code>extendedAttributes</code> like any other attribute.</p>
 <p>A key can hold at most 3 multi-batch sessions open at once, and the API at most 7 in total (<code>INGEST_MAX_SESSIONS_PER_CRAWLER</code>, <code>INGEST_MAX_SESSIONS_GLOBAL</code>); a <code>start</code> beyond that returns <code>429</code>. The built-in worker is only subject to the global limit. A record's <code>extendedAttributes</code> may hold at most 500 keys and 512 KB.</p>
@@ -7375,7 +7432,7 @@ bound against real PostgreSQL.</p>
 </tr>
 <tr>
 <td><code>principalType</code></td>
-<td>One of: <code>User</code>, <code>ServicePrincipal</code>, <code>ManagedIdentity</code>, <code>WorkloadIdentity</code>, <code>AIAgent</code>, <code>ExternalUser</code>, <code>SharedMailbox</code></td>
+<td>One of: <code>User</code>, <code>ServicePrincipal</code>, <code>ManagedIdentity</code>, <code>WorkloadIdentity</code>, <code>AIAgent</code>, <code>ExternalUser</code>, <code>SharedMailbox</code>, <code>MachineAccount</code></td>
 </tr>
 <tr>
 <td><code>resourceType</code></td>

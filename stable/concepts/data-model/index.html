@@ -4895,6 +4895,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../contributing/mutation-scope-history/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mutation Scope History
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../contributing/maintaining-the-ontology/" class="md-nav__link">
         
   
@@ -6608,6 +6636,16 @@ Business roles are not stored in a separate table. They are <code>Resources</cod
 <p>The diagram below is <strong>generated from the <a href="../../reference/core-model/">core ontology</a></strong> — the formal, version-controlled description of these tables. It shows each core table's identifier, foreign keys and type columns; every column is listed in the <a href="../../reference/core-model/">Core Model Reference</a>.</p>
 <!-- BEGIN GENERATED: ontology core-erd -->
 <pre class="mermaid"><code>erDiagram
+    BusinessRoleCompositionReviewSteps {
+        uuid id PK
+        uuid reviewId FK
+        string step "ownership, lifecycle, contents, improvements"
+        string verdict "good, needsChange, notUnderstood"
+    }
+    BusinessRoleCompositionReviews {
+        uuid id PK
+        uuid resourceId FK
+    }
     ChangeRequests {
         uuid id PK
         uuid basisClaimId FK
@@ -6670,7 +6708,7 @@ Business roles are not stored in a separate table. They are <code>Resources</cod
     }
     Contexts {
         uuid id PK
-        string contextCategory "OrganizationalUnit, LogicalApplication, Tag, Segment"
+        string contextCategory "OrganizationalUnit, LogicalApplication, Tag, Segment, Catalog"
         string contextType "open vocabulary"
         string displayName
         uuid parentContextId FK
@@ -6682,7 +6720,9 @@ Business roles are not stored in a separate table. They are <code>Resources</cod
         uuid id PK
         string displayName
         uuid managerIdentityId FK
+        string managerIdentitySource "Source, Derived"
         uuid primaryPrincipalId FK
+        int systemId FK
     }
     IdentityMembers {
         string displayName
@@ -6699,7 +6739,7 @@ Business roles are not stored in a separate table. They are <code>Resources</cod
         uuid id PK
         string displayName
         uuid managerId FK
-        string principalType "User, ServicePrincipal, ManagedIdentity, WorkloadIdentity, AIAgent, ExternalUser, SharedMailbox"
+        string principalType "User, ServicePrincipal, ManagedIdentity, WorkloadIdentity, MachineAccount, AIAgent, ExternalUser, SharedMailbox"
         int systemId FK
     }
     ResourceAssignments {
@@ -6724,12 +6764,34 @@ Business roles are not stored in a separate table. They are <code>Resources</cod
         string resourceType "open vocabulary"
         int systemId FK
     }
+    ReviewCampaignRequests {
+        uuid id PK
+        uuid resourceId FK
+        uuid reviewId FK
+        uuid roundId FK
+    }
+    ReviewCampaignRounds {
+        uuid id PK
+        uuid campaignId FK
+    }
+    ReviewCampaignScopes {
+        uuid id PK
+        uuid campaignId FK
+        uuid contextId FK
+        uuid resourceId FK
+    }
+    ReviewCampaigns {
+        uuid id PK
+        string reviewKind "BusinessRoleComposition"
+    }
     Systems {
         int id PK
         int directorySystemId FK
         string displayName
     }
 
+    BusinessRoleCompositionReviews |o--o{ BusinessRoleCompositionReviewSteps : "reviewId"
+    Resources |o--o{ BusinessRoleCompositionReviews : "resourceId"
     ContextClaims |o--o{ ChangeRequests : "basisClaimId"
     Contexts |o--o{ ChangeRequests : "contextId"
     Identities |o--o{ ChangeRequests : "memberId"
@@ -6767,6 +6829,7 @@ Business roles are not stored in a separate table. They are <code>Resources</cod
     Systems |o--o{ Contexts : "scopeSystemId"
     Identities |o--o{ Identities : "managerIdentityId"
     Principals |o--o{ Identities : "primaryPrincipalId"
+    Systems |o--o{ Identities : "systemId"
     Identities |o--o{ IdentityMembers : "identityId"
     Principals |o--o{ IdentityMembers : "principalId"
     Principals |o--o{ PrincipalRelationships : "principalId"
@@ -6782,6 +6845,13 @@ Business roles are not stored in a separate table. They are <code>Resources</cod
     Resources |o--o{ ResourceRelationships : "parentResourceId"
     Systems |o--o{ ResourceRelationships : "systemId"
     Systems |o--o{ Resources : "systemId"
+    Resources |o--o{ ReviewCampaignRequests : "resourceId"
+    BusinessRoleCompositionReviews |o--o{ ReviewCampaignRequests : "reviewId"
+    ReviewCampaignRounds |o--o{ ReviewCampaignRequests : "roundId"
+    ReviewCampaigns |o--o{ ReviewCampaignRounds : "campaignId"
+    ReviewCampaigns |o--o{ ReviewCampaignScopes : "campaignId"
+    Contexts |o--o{ ReviewCampaignScopes : "contextId"
+    Resources |o--o{ ReviewCampaignScopes : "resourceId"
     Systems |o--o{ Systems : "directorySystemId"</code></pre>
 <!-- END GENERATED: ontology core-erd -->
 
@@ -7005,7 +7075,7 @@ Business roles are not stored in a separate table. They are <code>Resources</cod
 </tr>
 </tbody>
 </table>
-<p>Key columns: <code>displayName</code>, <code>resourceType</code>, <code>systemId</code>, <code>extendedAttributes</code> (JSON), <code>catalogId</code>, <code>isHidden</code>, <code>riskScore</code>. Classification/grouping is via <code>ContextMembers</code> (<code>memberType='Resource'</code>), not a column.</p>
+<p>Key columns: <code>displayName</code>, <code>resourceType</code>, <code>systemId</code>, <code>extendedAttributes</code> (JSON), <code>isHidden</code>, <code>riskScore</code>. Classification/grouping is via <code>ContextMembers</code> (<code>memberType='Resource'</code>), not a column.</p>
 <hr />
 <h3 id="resourceassignments">ResourceAssignments<a class="headerlink" href="#resourceassignments" title="Permanent link">&para;</a></h3>
 <p>Captures who has access to what, and how. The <code>assignmentType</code> column distinguishes direct, indirect and PIM-eligible access; the separate <code>governed</code> flag marks governance-driven (IGA) assignments.</p>
@@ -7194,11 +7264,16 @@ Business roles are not stored in a separate table. They are <code>Resources</cod
 <td>Shared mailboxes and room/equipment accounts</td>
 <td>CSV, SQL, SCIM and midPoint mappings only — no built-in crawler classifies accounts this way</td>
 </tr>
+<tr>
+<td><code>MachineAccount</code></td>
+<td>A computer's own directory account (an AD computer account), a security principal in its own right</td>
+<td>CSV, SQL, SCIM and midPoint mappings only — no built-in crawler classifies accounts this way</td>
+</tr>
 </tbody>
 </table>
 <div class="admonition note">
 <p class="admonition-title">Risk scoring behavior by principalType</p>
-<p><code>User</code> principals receive the full set of stale sign-in, never-signed-in, and guest-account checks. Non-human types (<code>ServicePrincipal</code>, <code>ManagedIdentity</code>, <code>WorkloadIdentity</code>, <code>AIAgent</code>) receive structural signals only — no stale sign-in checks. All types participate in direct classifier matching, membership analysis, and risk propagation.</p>
+<p><code>User</code> principals receive the full set of stale sign-in, never-signed-in, and guest-account checks. Non-human types (<code>ServicePrincipal</code>, <code>ManagedIdentity</code>, <code>WorkloadIdentity</code>, <code>AIAgent</code>, <code>MachineAccount</code>) receive structural signals only — no stale sign-in checks. All types participate in direct classifier matching, membership analysis, and risk propagation.</p>
 </div>
 <hr />
 <h2 id="resourcetype-values">resourceType Values<a class="headerlink" href="#resourcetype-values" title="Permanent link">&para;</a></h2>

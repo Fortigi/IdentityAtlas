@@ -4813,6 +4813,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../contributing/mutation-scope-history/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mutation Scope History
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../contributing/maintaining-the-ontology/" class="md-nav__link">
         
   
@@ -6448,6 +6476,7 @@ to another (a column such as <code>managerId</code>).</p>
     Context -.-&gt;|"scopeSystemId"| System
     Identity -.-&gt;|"managerIdentityId"| Identity
     Identity -.-&gt;|"primaryPrincipalId"| Principal
+    Identity -.-&gt;|"systemId"| System
     Principal -.-&gt;|"managerId"| Principal
     Principal -.-&gt;|"systemId"| System
     Resource -.-&gt;|"systemId"| System
@@ -6496,9 +6525,9 @@ Resource is a <code>Group</code>, an <code>AppRole</code>, a <code>BusinessRole<
 <h2 id="the-types">The types<a class="headerlink" href="#the-types" title="Permanent link">&para;</a></h2>
 <p>Each kind of node has <strong>types</strong>: a value in its type column (<code>principalType</code>, <code>resourceType</code>,
 <code>contextType</code>) that says what sort of account, resource or grouping a row is. Above the types sit
-14 <strong>templates</strong>: three kinds of account (Person, Software, Agent), seven kinds of resource (Group,
-TechnicalRole, Permission, Application, Scope, BusinessRole, Other) and four kinds of grouping
-(OrganizationalUnit, LogicalApplication, Tag, Segment). The diagrams below
+15 <strong>templates</strong>: three kinds of account (Person, Software, Agent), seven kinds of resource (Group,
+TechnicalRole, Permission, Application, Scope, BusinessRole, Other) and five kinds of grouping
+(OrganizationalUnit, LogicalApplication, Tag, Segment, Catalog). The diagrams below
 show every type the ontology defines, grouped by its <strong>template</strong>: the level at which Identity Atlas
 reasons about it. The type is the source's own word; the template says what the product does with
 it. The small text under a type names the crawlers and plugins that write it.</p>
@@ -6525,10 +6554,11 @@ until the source, an Owner or Sponsor link, or a person settles it.</p>
     end
     subgraph g_Software["Software"]
       direction LR
+      t_MachineAccount["MachineAccount"]:::Principal
       t_ManagedIdentity["ManagedIdentity&lt;br/&gt;&lt;small&gt;demo, entra-id&lt;/small&gt;"]:::Principal
       t_ServicePrincipal["ServicePrincipal&lt;br/&gt;&lt;small&gt;demo, entra-id, omada&lt;/small&gt;"]:::Principal
       t_WorkloadIdentity["WorkloadIdentity"]:::Principal
-      t_ManagedIdentity ~~~ t_ServicePrincipal ~~~ t_WorkloadIdentity
+      t_MachineAccount ~~~ t_ManagedIdentity ~~~ t_ServicePrincipal ~~~ t_WorkloadIdentity
     end
     root --&gt; g_Agent
     root --&gt; g_Person
@@ -6619,6 +6649,12 @@ that belong to them, linked as two variants of one unit by <code>SameUnitAs</cod
 <!-- BEGIN GENERATED: ontology types-context -->
 <pre class="mermaid"><code>flowchart LR
     root["Context&lt;br/&gt;&lt;small&gt;contextType&lt;/small&gt;"]:::Context
+    subgraph g_CatalogContext["Catalog"]
+      direction LR
+      t_AccessPackageCatalog["AccessPackageCatalog&lt;br/&gt;&lt;small&gt;entra-id&lt;/small&gt;"]:::Context
+      t_Catalog["Catalog&lt;br/&gt;&lt;small&gt;demo&lt;/small&gt;"]:::Context
+      t_AccessPackageCatalog ~~~ t_Catalog
+    end
     subgraph g_LogicalApplicationContext["Logical application"]
       direction LR
       t_ContextRecipe["ContextRecipe&lt;br/&gt;&lt;small&gt;context-recipe&lt;/small&gt;"]:::Context
@@ -6663,6 +6699,7 @@ that belong to them, linked as two variants of one unit by <code>SameUnitAs</cod
       t_Tag["Tag"]:::Context
       t_Activity ~~~ t_Duty ~~~ t_Expertise ~~~ t_Tag
     end
+    root --&gt; g_CatalogContext
     root --&gt; g_LogicalApplicationContext
     root --&gt; g_OrganizationalUnit
     root --&gt; g_Segment

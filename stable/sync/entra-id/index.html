@@ -4902,6 +4902,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../contributing/mutation-scope-history/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mutation Scope History
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../contributing/maintaining-the-ontology/" class="md-nav__link">
         
   
@@ -6604,6 +6632,10 @@
 <td><strong>Direct</strong> assignments; members through a nested group are <strong>Indirect</strong> assignments</td>
 </tr>
 <tr>
+<td>A group inside a group</td>
+<td>A <code>Contains</code> resource relationship from the parent group to the nested group (read on full runs)</td>
+</tr>
+<tr>
 <td>PIM-eligible group members</td>
 <td><strong>Eligible</strong> assignments</td>
 </tr>
@@ -6620,7 +6652,11 @@
 <td>Business roles. The groups a package grants are linked to it, and its assignments are <strong>governed</strong></td>
 </tr>
 <tr>
-<td>Catalogs, assignment policies, requests, access reviews</td>
+<td>Catalogs</td>
+<td>Role portfolios: contexts on the <strong>Role portfolios</strong> tab, each holding its access packages. A catalog's only owner becomes its Owner (Accountable); with several owners each is Responsible, and every access package manager and access package assignment manager is Responsible. Catalog readers are left out</td>
+</tr>
+<tr>
+<td>Assignment policies, requests, access reviews</td>
 <td>Governance data shown with the business roles</td>
 </tr>
 <tr>
@@ -6819,7 +6855,7 @@
 <td></td>
 </tr>
 <tr>
-<td>Access packages, their assignments, policies and reviews</td>
+<td>Access packages, their catalogs and catalog roles, assignments, policies and reviews</td>
 <td><strong>Identity Governance</strong></td>
 <td></td>
 </tr>

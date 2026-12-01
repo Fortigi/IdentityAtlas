@@ -1053,6 +1053,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#how-a-business-role-is-gained-and-lost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How a business role is gained and lost
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#ist-vs-soll-analysis" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1082,6 +1093,51 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Doing a review">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#reviewing-what-a-business-role-contains" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reviewing what a business role contains
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Reviewing what a business role contains">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-improvements-step-role-mining-without-guessing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The improvements step: role mining without guessing
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#review-campaigns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Review campaigns
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -4835,6 +4891,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../contributing/mutation-scope-history/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mutation Scope History
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../contributing/maintaining-the-ontology/" class="md-nav__link">
         
   
@@ -6281,6 +6365,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#how-a-business-role-is-gained-and-lost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How a business role is gained and lost
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#ist-vs-soll-analysis" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6310,6 +6405,51 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Doing a review">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#reviewing-what-a-business-role-contains" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reviewing what a business role contains
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Reviewing what a business role contains">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-improvements-step-role-mining-without-guessing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The improvements step: role mining without guessing
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#review-campaigns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Review campaigns
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -6462,7 +6602,8 @@ Brand new? Start at <a href="../../start/glossary/">The words you need first</a>
 <li><code>ResourceAssignments.governed = true</code> — flags governed assignments among all assignments (the <code>assignmentType</code> stays one of the three universal values <code>Direct</code> / <code>Indirect</code> / <code>Eligible</code>)</li>
 <li><code>ResourceRelationships.relationshipType = 'Contains'</code> — identifies resource grants among all relationships</li>
 </ul>
-<p>The four governance-specific tables (<code>GovernanceCatalogs</code>, <code>AssignmentPolicies</code>, <code>AssignmentRequests</code>, <code>CertificationDecisions</code>) contain only data that has no place in the shared model.</p>
+<p>The three governance-specific tables (<code>AssignmentPolicies</code>, <code>AssignmentRequests</code>, <code>CertificationDecisions</code>) contain only data that has no place in the shared model.</p>
+<p>A <strong>catalog</strong> — the container a governance source groups its business roles in — is a synced context of the <code>Catalog</code> template (<code>contextCategory = 'Catalog'</code>), not a table of its own. Its members are the business roles it holds, the source's catalog properties sit in its <code>extendedAttributes</code>, and the people who answer for it are its Accountable and Responsible. The UI calls them <strong>role portfolios</strong>: they have their own <strong>Role portfolios</strong> tab on the Contexts page, and someone who is Accountable or Responsible for one finds it on the same sub-tab of their owner page (see <a href="../../architecture/context-owner-access/">Context-owner access</a>). Until migration 117 they lived in a <code>GovernanceCatalogs</code> table with a <code>Resources.catalogId</code> pointer; that table is gone and the next crawl writes the catalogs again as contexts.</p>
 <div class="admonition info">
 <p class="admonition-title">Breaking change from v3.0</p>
 <p>In v3.0, governance used seven separate tables: GovernanceCatalogs, BusinessRoles, BusinessRoleResources, BusinessRoleAssignments, BusinessRolePolicies, BusinessRoleRequests, and CertificationDecisions. In v3.1, three of those were absorbed into the shared resource model. Existing v3.0 deployments must re-sync to populate the unified tables.</p>
@@ -6471,16 +6612,20 @@ Brand new? Start at <a href="../../start/glossary/">The words you need first</a>
 <h2 id="governance-entity-diagram">Governance Entity Diagram<a class="headerlink" href="#governance-entity-diagram" title="Permanent link">&para;</a></h2>
 <!-- ontology: validated -->
 <pre class="mermaid"><code>erDiagram
-    GovernanceCatalogs {
+    Contexts {
         guid id PK
         string displayName
-        string description
+        string contextCategory
+    }
+    ContextMembers {
+        guid contextId FK
+        string memberType
+        guid memberId FK
     }
     Resources {
         guid id PK
         string displayName
         string resourceType
-        guid catalogId FK
         bool isHidden
     }
     ResourceAssignments {
@@ -6534,7 +6679,8 @@ Brand new? Start at <a href="../../start/glossary/">The words you need first</a>
         string reviewInstanceStatus
     }
 
-    GovernanceCatalogs |o--o{ Resources : "contains (BusinessRole)"
+    Contexts ||--o{ ContextMembers : "contextCategory=Catalog"
+    ContextMembers }o--|| Resources : "BusinessRole"
     Resources ||--o{ ResourceAssignments : "governed=true"
     Resources ||--o{ ResourceRelationships : "relationshipType=Contains"
     Resources |o--o{ AssignmentPolicies : "governed by"
@@ -6559,7 +6705,7 @@ Brand new? Start at <a href="../../start/glossary/">The words you need first</a>
 <td>Catalog</td>
 <td>—</td>
 <td>Source</td>
-<td><code>GovernanceCatalogs</code></td>
+<td><code>Contexts</code> (<code>contextCategory = 'Catalog'</code>), members in <code>ContextMembers</code></td>
 </tr>
 <tr>
 <td>Business Role</td>
@@ -6619,11 +6765,6 @@ Brand new? Start at <a href="../../start/glossary/">The words you need first</a>
 </tr>
 </thead>
 <tbody>
-<tr>
-<td><code>catalogId</code></td>
-<td>UUID</td>
-<td>Links the business role to its <code>GovernanceCatalogs</code> parent</td>
-</tr>
 <tr>
 <td><code>isHidden</code></td>
 <td>BOOLEAN</td>
@@ -6691,6 +6832,65 @@ Brand new? Start at <a href="../../start/glossary/">The words you need first</a>
 </tbody>
 </table>
 <hr />
+<h2 id="how-a-business-role-is-gained-and-lost">How a business role is gained and lost<a class="headerlink" href="#how-a-business-role-is-gained-and-lost" title="Permanent link">&para;</a></h2>
+<p>A business role's assignment policies (<code>AssignmentPolicies</code>) say how a person comes to hold it and how they lose it. Identity Atlas derives both from the policies when it reads them; nothing extra is stored. A role can have several of each at once.</p>
+<table>
+<thead>
+<tr>
+<th>Ways in</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Rule</code></td>
+<td>A rule hands the role to everyone who matches it</td>
+</tr>
+<tr>
+<td><code>Request</code></td>
+<td>Someone can request the role, for themselves or for another person, with or without approval</td>
+</tr>
+<tr>
+<td><code>Assigned</code></td>
+<td>An administrator assigns the role directly</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Ways out</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Rule</code></td>
+<td>The role is removed when a person no longer matches a rule</td>
+</tr>
+<tr>
+<td><code>Review</code></td>
+<td>An access review can remove the role</td>
+</tr>
+<tr>
+<td><code>Expiry</code></td>
+<td>The assignment ends by itself after a date or a duration</td>
+</tr>
+<tr>
+<td><code>Manual</code></td>
+<td>Someone can request the role's removal</td>
+</tr>
+</tbody>
+</table>
+<p><code>Unknown</code> means the source does not say. A role whose policies state that nothing removes access has no way out at all.</p>
+<p>From these follows the role's <strong>type</strong>:</p>
+<ul>
+<li><strong>Rule based</strong> (<code>Automatic</code>): a rule alone hands the role out and a rule takes it away. Nobody decides who holds it, so its holders need no periodic review, only what it contains does.</li>
+<li><strong>Manual</strong>: anything else, including a rule that adds people but does not remove them. A person decides who holds it, so it needs a periodic review; a Manual role with no <code>Review</code> way out is flagged as a review gap.</li>
+<li><strong>Unknown</strong>: the source does not say how the role is gained.</li>
+</ul>
+<p>The same reasoning applies to one person's holding: someone a policy both adds and removes by rule is held automatically, everyone else is the part a review has to cover. The vocabularies are defined in the core ontology (<code>AccessWayIn</code>, <code>AccessWayOut</code>, <code>BusinessRoleControl</code>); the business roles list returns them as <code>accessModel</code> (see the <a href="../../api/governance/">Governance API</a>).</p>
+<hr />
 <h2 id="ist-vs-soll-analysis">IST vs SOLL Analysis<a class="headerlink" href="#ist-vs-soll-analysis" title="Permanent link">&para;</a></h2>
 <p>Identity Atlas uses IST/SOLL terminology to express the gap between actual access and governed access.</p>
 <p><strong>SOLL (should-be state)</strong>
@@ -6757,6 +6957,52 @@ Users who have direct membership to a group that is also granted by a business r
 <li><strong>Re-sync</strong> the Entra ID (or CSV) crawler to pull the updated decisions back into <code>CertificationDecisions</code>.</li>
 <li><strong>Track compliance in Identity Atlas</strong> using the read-only review-compliance view — per-access-package last-review status (Compliant / In Progress / Reviewed Late / Missed), backed by the <code>GET /api/governance/review-compliance</code> and <code>GET /api/governance/summary</code> endpoints (see the <a href="../../api/governance/">Governance API</a>). Use it to find which business roles are overdue or were reviewed late, then drive the next campaign in the source system.</li>
 </ul>
+<h3 id="reviewing-what-a-business-role-contains">Reviewing what a business role contains<a class="headerlink" href="#reviewing-what-a-business-role-contains" title="Permanent link">&para;</a></h3>
+<p>The one review Identity Atlas does hold itself is a <strong>composition review</strong>: at the top of a business role's <strong>Requests &amp; reviews</strong> tab, <strong>Review this role</strong> opens a wizard. It reviews the role itself — who answers for it, how people get and lose it, and what it contains — not each person who holds it, so it does not replace the access reviews above.</p>
+<p>The wizard has one screen per step, and a last one to sign:</p>
+<ol>
+<li><strong>Who answers for it</strong> — the Accountable and Responsible people as they are now.</li>
+<li><strong>Lifecycle</strong> — how people get, keep and lose the role: the rules, who approves a request and who reviews the holders, each shown only where it applies. Who has the role now, and who lost it in the last 90 days, is one click away.</li>
+<li><strong>Permissions</strong> — the resources the role contains.</li>
+<li><strong>Improvements</strong> — what role mining suggests to make the role better (see below), each to propose, decline or ask about.</li>
+<li><strong>Sign</strong> — what you said per step, room for general comments, and the signature.</li>
+</ol>
+<p>On each of the first three steps you choose <strong>Good</strong>, <strong>Needs a change</strong> or <strong>I do not understand what I am reading</strong>. A change needs saying what should change; "I do not understand" may carry your question. On the first step a change can instead name the people it should be, picked from the directory.</p>
+<ul>
+<li><strong>A review is a review, not a change.</strong> Proposed owners are stored with the review as a proposal; nothing on the role changes. Signing does not mean agreeing: a review whose steps are all good reads <strong>no findings</strong>, any other reads the number of findings.</li>
+<li>A review is an object of its own, linked to the role, and never changed after it is signed: one verdict per step with its remark, the general comments, who signed (the signed-in user's e-mail or user name, and their display name), when, and a <strong>snapshot</strong> of the role at that moment — its type and ways in and out, how many held it, who was Accountable and Responsible, who approved requests and reviewed the holders, its assignment policies with their rules, and the resources it contained (name, type, system).</li>
+<li>The tab shows every review with what it said per step and <strong>What was reviewed</strong> (the snapshot, as it was), and for the latest review what changed since: resources added or removed, a different type, a changed policy or rule, or other people answering for it.</li>
+<li>A review holds the steps that were asked: all four, or those a review campaign asks.</li>
+<li>It lives in its own tables, <code>BusinessRoleCompositionReviews</code> and <code>BusinessRoleCompositionReviewSteps</code> (migrations 116, 120 and 122), never in <code>CertificationDecisions</code>, so a crawler sync cannot overwrite it and it is never mistaken for a decision from the source.</li>
+<li>It is <strong>experimental</strong> and off by default: switch it on under <strong>Admin → Experimental → Composition review</strong>. While it is off the section is hidden and its endpoints answer 404; reviews already saved are kept.</li>
+</ul>
+<h4 id="the-improvements-step-role-mining-without-guessing">The improvements step: role mining without guessing<a class="headerlink" href="#the-improvements-step-role-mining-without-guessing" title="Permanent link">&para;</a></h4>
+<p>The fourth step looks at who holds the role and what else they have, and suggests a change only when it is <strong>at least 95% sure</strong> — without AI, by counting. How sure is the overlap between two groups of people: those who hold the role, and those a suggestion is about. Everyone in both groups, divided by everyone in either; one person too many or too few lowers it. Three kinds of suggestion:</p>
+<ul>
+<li><strong>Add a permission everyone has.</strong> A permission every holder of the role has themselves (directly, not through another group), that nobody else has, and that no business role contains yet — an exact match, 100%.</li>
+<li><strong>Add a new permission that nearly everyone has.</strong> The same, within 95% of exact, but only for a permission created since the last review of the role (or, when nobody reviewed it yet, in the last 90 days). An old near match was most likely left out on purpose, so it is not suggested.</li>
+<li><strong>Hand the role out by a rule.</strong> For a role handed out by hand — no assignment policy with an automatic rule, and nobody holding it by one: a rule on department, job title and/or company that would pick the people who hold it, at least 95% right. The fewest conditions win.</li>
+</ul>
+<p>Nothing is suggested for a role held by fewer than 5 people: an exact match among a handful of people is as often a coincidence. Roles, applications, app registrations, consents, app-only permissions, ownership and dynamic groups (whose members a rule keeps, such as the AutoAssignment_ groups Entra makes for automatic assignment policies) are never suggested as a permission. When nothing comes that close, the step says so: <strong>Role mining found no improvements for this role.</strong></p>
+<p>Per suggestion the reviewer chooses <strong>Propose this</strong>, <strong>Not for this role</strong> or <strong>I do not understand this</strong> (with a question). Proposing anything makes the step a finding; like a proposed owner, it is a proposal and changes nothing. The suggestions are worked out again when the review is signed and stored with the review as they were then, each with its decision. A suggestion declined in the last review is not asked again. Who may review the role may ask for its suggestions (<code>GET /api/access-package/:id/composition-reviews/improvements</code>).
+- Reviewing needs the <strong>Certification decisions</strong> permission (<code>data.write.certifications</code>) — or answering for the role (its <strong>Accountable</strong> or <strong>Responsible</strong>, through any of your accounts) where <strong>Admin → Roles &amp; Permissions → Relative permissions</strong> ticks <strong>Composition review</strong> for their role (Accountable or Responsible) on the Business roles row. Anyone who can read data sees the reviews (<code>GET</code> / <code>POST /api/access-package/:id/composition-reviews</code>). Whoever may review a role may also look up people to propose as its owner (<code>GET /api/access-package/:id/composition-reviews/people?search=</code>): name and e-mail of at most ten matching user accounts.
+- In the ontology it is <code>ia:CompositionReview</code> with its <code>ia:CompositionReviewStep</code>s (<a href="../../reference/core-model/">core model</a>).</p>
+<h3 id="review-campaigns">Review campaigns<a class="headerlink" href="#review-campaigns" title="Permanent link">&para;</a></h3>
+<p>A <strong>review campaign</strong> asks people to do that composition review, instead of waiting for them to think of it. You set one up on the top-level <strong>Reviews</strong> tab (permission <strong>Review campaigns</strong>, <code>data.write.review-campaigns</code>; experimental, part of Composition review — the tab shows only while that is on, and only to whoever holds the permission):</p>
+<ul>
+<li><strong>What to review</strong> — any of the four steps: who answers for the role, its lifecycle, its permissions, the improvements role mining suggests. The wizard then shows only those.</li>
+<li><strong>Which business roles</strong> — whole <strong>role portfolios</strong>, business roles one by one, or both. A portfolio is read again when each round starts, so a role added to it joins the next round.</li>
+<li><strong>When</strong> — once, or on a schedule (every month, quarter, half year or year), from a start date, with a number of days to do the review.</li>
+</ul>
+<p><strong>Who is asked</strong> is the <strong>Accountable</strong> of each role — whoever that is at the moment of looking, so a new Accountable inherits the request. A role with <strong>nobody Accountable</strong> is in scope but <strong>outside the campaign</strong>: nobody is asked. The form says how many such roles there are before you start, the list counts them, and the campaign shows them apart with a note to set an Accountable.</p>
+<p>What the Accountable sees: after signing in, a notice right under the header — how many business roles wait for their review, by when, and a button per role. The role is marked under <strong>Role portfolios</strong>, its page says which campaign asks and by when, and <strong>Start the review</strong> opens the wizard. Nothing is sent: no e-mail, no message.</p>
+<ul>
+<li><strong>Being asked is the right to answer.</strong> An Accountable asked by a campaign may do that review also where the relative permissions give their role no Composition review. Signing in and opening the role is still the relative permissions' (View for Accountable on the Business roles row); the campaign warns when that is off.</li>
+<li><strong>One review answers the request.</strong> The review of the asked person closes every open request for that role whose campaign asked no step the review left out. A review by somebody else (an analyst with the Certification decisions permission) is a review of the role, but answers no request.</li>
+<li><strong>Rounds.</strong> Each time a campaign asks is a round, due at the end of its last day. A request not answered by then reads <strong>Late</strong> and stays open until the next round starts; only the newest round is open. A round is made the first time anybody looks on or after its first day.</li>
+<li><strong>Progress</strong> per role: waiting, late, reviewed without findings, reviewed with findings, or nobody to ask. <strong>End the campaign</strong> stops asking and closes its open requests; <strong>Delete</strong> removes the campaign with its rounds. The reviews themselves always stay.</li>
+<li>In the ontology: <code>ia:ReviewCampaign</code>, <code>ia:ReviewCampaignScope</code>, <code>ia:ReviewCampaignRound</code> and <code>ia:ReviewCampaignRequest</code> (migration 121).</li>
+</ul>
 <hr />
 <h2 id="how-governance-data-is-ingested">How governance data is ingested<a class="headerlink" href="#how-governance-data-is-ingested" title="Permanent link">&para;</a></h2>
 <p>You don't call any sync functions by hand. In v5, every governance-related table is populated by a <strong>crawler</strong> — configured in the browser, running in the worker container, and posting its data through the <a href="../../architecture/ingest-api/">Ingest API</a>. The UI does the orchestration for you; there is no PowerShell command to memorise.</p>
@@ -6772,7 +7018,11 @@ Users who have direct membership to a group that is also granted by a business r
 <tbody>
 <tr>
 <td>Access package catalogs</td>
-<td><code>GovernanceCatalogs</code></td>
+<td><code>Contexts</code> (<code>contextCategory = Catalog</code>, <code>contextType = AccessPackageCatalog</code>), the access packages as <code>ContextMembers</code></td>
+</tr>
+<tr>
+<td>Catalog owners and managers</td>
+<td><code>ContextRoles</code> on the catalog: a catalog's only owner is <code>Accountable</code>; with several owners each is <code>Responsible</code>, and every access package manager and access package assignment manager is <code>Responsible</code>. Catalog readers are left out</td>
 </tr>
 <tr>
 <td>Access packages</td>
