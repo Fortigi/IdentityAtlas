@@ -45,6 +45,30 @@ Two ways to see the rows anyway:
 
 The **"Business roles only"** roll-up is unaffected: its rows come from `vw_UserPermissionAssignmentViaBusinessRole` keyed by business role, not from the resource axis. Ownership types are deliberately *not* on the deny-list — see "Owner rows are their own resource" below.
 
+## Related access — widening the resource axis along group grants
+
+The resource conditions are AND'd, so they can name a set of resources ("every Azure role") but not "those resources **and** the groups that give access to them". That second set is what an analyst needs when access is granted to a group: a group is never a column (see [Why groups don't appear as columns](#why-groups-dont-appear-as-columns)), so its own row is the only place the matrix shows who gets access through it. Filtering on the role type drops the groups; filtering on `Group` lists every group in the tenant.
+
+Two flags on the filter widen the axis instead, in [`app/api/src/matrix/relatedAccess.js`](https://github.com/Fortigi/IdentityAtlas/blob/main/app/api/src/matrix/relatedAccess.js):
+
+| Flag | Wizard label | Adds |
+|------|--------------|------|
+| `includeGrantingGroups` | *Also show the groups that grant this access* | Every resource that is the **principal** of an assignment on an in-scope resource (a group holding it), recursively — so groups nested inside a holder come along |
+| `includeGrantedResources` | *Also show what these groups grant* | Every resource an in-scope resource holds **as a principal**, recursively — so what a group gets through the groups it is a member of comes along |
+
+Rules:
+
+- **It's the same choke point as row visibility.** `buildSubqueries` wraps the resource fragment, so the flat grid, roll-ups, counts, preview and nested-group expand all see the widened set. That is what lets a granting group's row expand into the role it holds under the same filter.
+- **The holder is matched on `Resources`, not on `principalType`.** Sources spell a group principal differently (`#microsoft.graph.group` from Entra, `Group` from Azure RM).
+- **Both walks start from the analyst's own scope.** "Down" is never run from what "up" found — that would turn "who gets this role" into "everything those groups grant".
+- **`UNION`, not `UNION ALL`, in the recursive terms**, so a nesting cycle ends the walk.
+- **Excludes and default visibility bound the widened set too.** An excluded group stays out, and a business role reached through a grant stays hidden unless the matrix opted in.
+- **An unscoped axis is left alone.** With no user condition every resource is already in; the walk is skipped rather than run over every assignment in the tenant.
+- **Not for owners.** A context owner's application matrix is anchored on their context; widening would reach resources outside it, so `auth/ownerAccess/matrixFilter.js` strips both flags.
+- **The scope-statistics timeline does not widen.** It rebuilds scope from `_history` (`matrix/scopeHistory.js`) and still counts the analyst's own scope; the live counts include the widened rows.
+
+This is query-time widening of which **rows** appear. It does not change any **cell**: a member of a granting group still has no cell on the role's row (the crawler stores the grant on the group), so the matrix reads as "these people are in this group, and this group holds the role".
+
 ## Data source
 
 A single materialized view: `vw_ResourceUserPermissionAssignments`. Refreshed at end-of-sync via `POST /api/ingest/refresh-views`, and at web boot via `bootstrap.js → ensureMatrixViewsPopulated()`.
