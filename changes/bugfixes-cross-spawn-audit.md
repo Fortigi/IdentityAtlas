@@ -1,1 +1,0 @@
-- Updated the bundled `cross-spawn` and `tar` dependencies to versions without known security advisories (GHSA-ghv9-86vm-4v8m and the node-tar symlink-containment advisories)
