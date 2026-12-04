@@ -23,8 +23,8 @@ on:
   workflow_run:
     workflows: ["Bump version on PR merge"]
     types: [completed]
-    # No branches filter: the filter matches the feature branch that triggered
-    # bump-version (via pull_request), not main — so it would never fire.
+    # bump-version runs on the push to main, and skips (conclusion `skipped`) on
+    # the bot's own pushes, so only a real bump reaches the job below.
   push:
     tags:
       - 'v*'
@@ -66,7 +66,7 @@ jobs:
             REF="${{ github.ref_name }}"
           else
             # workflow_run from bump-version: always build main (bump-version
-            # only runs on PR merge to main, so the result always lands on main)
+            # only runs on the push of a PR merge to main)
             REF="main"
           fi
           echo "ref=$REF" >> "$GITHUB_OUTPUT"
