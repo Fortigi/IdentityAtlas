@@ -30,7 +30,8 @@
 //     and every node it names is in scope. Its cells and member counts run
 //     through the same subject filter, so the anchor still bounds them;
 //   - the other aggregate modes (the attribute roll-up and fold, roles-only
-//     drill, inherited access) are removed.
+//     drill, inherited access) and the related-access widening of the
+//     resource axis are removed.
 //
 // Anything else is refused. The verdict carries the filter to run, with the
 // context ids lower-cased (the subject query looks them up by exact id).
@@ -44,6 +45,10 @@ const SIDES = ['include', 'exclude'];
 
 export const AGGREGATE_FIELDS = Object.freeze([
   'rollup', 'rollupCollapsed', 'rollupLevel', 'foldAttributes', 'drill', 'includeInheritedAccess',
+  // Related access widens the resource axis past its context anchor (to the
+  // groups that grant those resources, or what those groups grant), so an
+  // owner's application matrix would reach resources outside their scope.
+  'includeGrantingGroups', 'includeGrantedResources',
 ]);
 // The context roll-up's fields, kept only when they pass contextRollup().
 export const CONTEXT_ROLLUP_FIELDS = Object.freeze([

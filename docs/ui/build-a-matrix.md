@@ -60,6 +60,13 @@ Again a choice first:
 
 Then the same **Include** and **Exclude** lists, now for resources. **+ Attribute** offers the resource fields; **+ Context** offers resource contexts and systems, so "everything in this one system" is a single condition.
 
+Under **Related access** are two options that add the groups through which access is given. You need them because the Include conditions all have to match: a filter on one resource type cannot also keep the groups that grant that type.
+
+- **Also show the groups that grant this access** adds every group that holds one of the resources you filtered on, plus the groups nested inside it. A group is never a column, so its own row is where you see who gets the access through it. Example: filter on resource type `AzureRoleAssignment`, tick this, and every group that holds an Azure role appears next to the roles. Expand a group (the chevron) to see which roles it holds.
+- **Also show what these groups grant** works the other way round. Filter on one or more groups, tick this, and you also see every resource those groups hold, directly or through the groups they are members of.
+
+Your **Exclude** conditions still apply to the rows these options add, so you can leave out a group you don't want. Both options need a resource filter: without one, every resource is already in the matrix.
+
 Under **More options** sits **Include inherited access**. Tick it to also show access that comes down from a higher scope — an Owner assignment on an Azure subscription then appears as an **Indirect** assignment on every resource beneath it. It is slower, and only meaningful once you have narrowed the resources.
 
 <!-- screenshot: the Resources step with the two choices and the Include / Exclude lists -->

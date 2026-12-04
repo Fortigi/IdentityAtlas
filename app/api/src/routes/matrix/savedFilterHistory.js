@@ -33,6 +33,8 @@ const FILTER_PART_BY_KEY = new Map([
   ['rowType', 'subjects'],
   ['subject', 'subjects'],
   ['resource', 'resources'],
+  ['includeGrantingGroups', 'resources'],
+  ['includeGrantedResources', 'resources'],
   ['managed', 'governed lens'],
   ['includeBusinessRoles', 'content'],
   ['includeInheritedAccess', 'content'],
