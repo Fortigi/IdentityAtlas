@@ -4036,6 +4036,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#related-access-widening-the-resource-axis-along-group-grants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related access — widening the resource axis along group grants
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#data-source" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6552,6 +6563,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#related-access-widening-the-resource-axis-along-group-grants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related access — widening the resource axis along group grants
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#data-source" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7127,6 +7149,42 @@ Brand new? Start at <a href="../../start/glossary/">The words you need first</a>
 </tbody>
 </table>
 <p>The <strong>"Business roles only"</strong> roll-up is unaffected: its rows come from <code>vw_UserPermissionAssignmentViaBusinessRole</code> keyed by business role, not from the resource axis. Ownership types are deliberately <em>not</em> on the deny-list — see "Owner rows are their own resource" below.</p>
+<h2 id="related-access-widening-the-resource-axis-along-group-grants">Related access — widening the resource axis along group grants<a class="headerlink" href="#related-access-widening-the-resource-axis-along-group-grants" title="Permanent link">&para;</a></h2>
+<p>The resource conditions are AND'd, so they can name a set of resources ("every Azure role") but not "those resources <strong>and</strong> the groups that give access to them". That second set is what an analyst needs when access is granted to a group: a group is never a column (see <a href="#why-groups-dont-appear-as-columns">Why groups don't appear as columns</a>), so its own row is the only place the matrix shows who gets access through it. Filtering on the role type drops the groups; filtering on <code>Group</code> lists every group in the tenant.</p>
+<p>Two flags on the filter widen the axis instead, in <a href="https://github.com/Fortigi/IdentityAtlas/blob/main/app/api/src/matrix/relatedAccess.js"><code>app/api/src/matrix/relatedAccess.js</code></a>:</p>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Wizard label</th>
+<th>Adds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>includeGrantingGroups</code></td>
+<td><em>Also show the groups that grant this access</em></td>
+<td>Every resource that is the <strong>principal</strong> of an assignment on an in-scope resource (a group holding it), recursively — so groups nested inside a holder come along</td>
+</tr>
+<tr>
+<td><code>includeGrantedResources</code></td>
+<td><em>Also show what these groups grant</em></td>
+<td>Every resource an in-scope resource holds <strong>as a principal</strong>, recursively — so what a group gets through the groups it is a member of comes along</td>
+</tr>
+</tbody>
+</table>
+<p>Rules:</p>
+<ul>
+<li><strong>It's the same choke point as row visibility.</strong> <code>buildSubqueries</code> wraps the resource fragment, so the flat grid, roll-ups, counts, preview and nested-group expand all see the widened set. That is what lets a granting group's row expand into the role it holds under the same filter.</li>
+<li><strong>The holder is matched on <code>Resources</code>, not on <code>principalType</code>.</strong> Sources spell a group principal differently (<code>#microsoft.graph.group</code> from Entra, <code>Group</code> from Azure RM).</li>
+<li><strong>Both walks start from the analyst's own scope.</strong> "Down" is never run from what "up" found — that would turn "who gets this role" into "everything those groups grant".</li>
+<li><strong><code>UNION</code>, not <code>UNION ALL</code>, in the recursive terms</strong>, so a nesting cycle ends the walk.</li>
+<li><strong>Excludes and default visibility bound the widened set too.</strong> An excluded group stays out, and a business role reached through a grant stays hidden unless the matrix opted in.</li>
+<li><strong>An unscoped axis is left alone.</strong> With no user condition every resource is already in; the walk is skipped rather than run over every assignment in the tenant.</li>
+<li><strong>Not for owners.</strong> A context owner's application matrix is anchored on their context; widening would reach resources outside it, so <code>auth/ownerAccess/matrixFilter.js</code> strips both flags.</li>
+<li><strong>The scope-statistics timeline does not widen.</strong> It rebuilds scope from <code>_history</code> (<code>matrix/scopeHistory.js</code>) and still counts the analyst's own scope; the live counts include the widened rows.</li>
+</ul>
+<p>This is query-time widening of which <strong>rows</strong> appear. It does not change any <strong>cell</strong>: a member of a granting group still has no cell on the role's row (the crawler stores the grant on the group), so the matrix reads as "these people are in this group, and this group holds the role".</p>
 <h2 id="data-source">Data source<a class="headerlink" href="#data-source" title="Permanent link">&para;</a></h2>
 <p>A single materialized view: <code>vw_ResourceUserPermissionAssignments</code>. Refreshed at end-of-sync via <code>POST /api/ingest/refresh-views</code>, and at web boot via <code>bootstrap.js → ensureMatrixViewsPopulated()</code>.</p>
 <h3 id="when-the-views-get-rebuilt-and-why-there-is-no-timer">When the views get rebuilt, and why there is no timer<a class="headerlink" href="#when-the-views-get-rebuilt-and-why-there-is-no-timer" title="Permanent link">&para;</a></h3>
