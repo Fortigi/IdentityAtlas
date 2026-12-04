@@ -1,6 +1,6 @@
 # ─── Regenerate SBOM on dependency change ────────────────────────────────────
-# When a PR that touches dependency manifests, lockfiles, or Dockerfiles is
-# merged into main, this workflow:
+# When a push to main (a PR merge) touches dependency manifests, lockfiles, or
+# Dockerfiles, this workflow:
 #   1. Regenerates the machine-readable SPDX SBOM (sbom-edge.spdx.json).
 #   2. Refreshes the version column of the curated docs page
 #      (docs/reference/sbom.md) from the npm manifests.
@@ -21,11 +21,12 @@
 name: Update SBOM on dependency change
 
 on:
-  # pull_request_target, not pull_request: the run then carries main as its ref, which the
-  # release-automation environment requires. Safe here because the job checks out `main`
-  # explicitly and never runs anything from the PR head.
-  pull_request_target:
-    types: [closed]
+  # The push of a merge to main: the run carries main as its ref, which the
+  # release-automation environment requires. This used to be `pull_request_target: closed`,
+  # which GitHub blocks on public repositories since 2 Dec 2026 (see bump-version.yml).
+  # No bot guard needed, unlike bump-version: this workflow's own commit touches none of the
+  # paths below, and a bot push that does change a dependency file should refresh the SBOM.
+  push:
     branches: [main]
     paths:
       - app/api/package.json
@@ -53,9 +54,6 @@ jobs:
     # The release App key lives in this environment, which only admits runs on main or a
     # release/* branch — a workflow file edited on a PR branch cannot read it.
     environment: release-automation
-    # Only act on actual merges; the paths filter above already scoped this to
-    # PRs that changed dependency files.
-    if: github.event.pull_request.merged == true
     steps:
       - name: Generate bot token
         id: bot-token
@@ -81,9 +79,10 @@ jobs:
 
       - name: Commit updated SBOM
         env:
-          # Intermediate env var — the PR title is attacker-chosen text and must never be
-          # interpolated into the shell (same rule as the DoR workflows).
-          PR_TITLE: ${{ github.event.pull_request.title }}
+          # Intermediate env var — the commit message carries the PR title, which is
+          # attacker-chosen text and must never be interpolated into the shell (same rule as
+          # the DoR workflows).
+          HEAD_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -92,7 +91,9 @@ jobs:
             echo "SBOM unchanged — nothing to commit"
             exit 0
           fi
-          git commit -m "chore: update SBOM after ${PR_TITLE}"
+          # The subject line only: a squash merge's message also holds every commit of the PR.
+          subject="$(printf '%s\n' "$HEAD_MESSAGE" | head -n 1)"
+          git commit -m "chore: update SBOM after ${subject}"
           # bump-version.yml pushes to main on the same merge — rebase & retry.
           for attempt in 1 2 3 4 5; do
             if git push; then

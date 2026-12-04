@@ -1,0 +1,1 @@
+- Fixed merges to `main` no longer bumping the version, refreshing the SBOM or publishing the `:edge` image: GitHub now blocks the `pull_request_target` trigger these relied on, so they run on the push to `main` instead. Dependabot updates on release lines merge themselves again.
