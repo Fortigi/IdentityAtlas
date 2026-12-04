@@ -113,7 +113,7 @@ This document lists all major software components, dependencies, and infrastruct
 | @playwright/test | ^1.65.1 | End-to-end testing framework | Apache 2.0 |
 | @axe-core/playwright | ^4.14.0 | Accessibility testing | MPL 2.0 |
 | @eslint/js | ^10.0.1 | ESLint JavaScript rules | MIT |
-| @types/react | ^19.3.0 | TypeScript type definitions for React | MIT |
+| @types/react | ^19.3.3 | TypeScript type definitions for React | MIT |
 | @types/react-dom | ^19.3.0 | TypeScript type definitions for React DOM | MIT |
 
 ---
