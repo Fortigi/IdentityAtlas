@@ -21,7 +21,7 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { bootContractApp } from '../test-utils/contractApp.js';
-import { deleteSystemScopedRows } from '../test-utils/systemScopedCleanup.js';
+import { closeSystemContract } from '../test-utils/systemScopedCleanup.js';
 
 const ROLE_TYPE = 'ContractRelatedAccessRole';
 
@@ -83,11 +83,7 @@ beforeAll(async () => {
   await pool.query(`REFRESH MATERIALIZED VIEW "vw_UserPermissionAssignmentViaBusinessRole"`);
 });
 
-afterAll(async () => {
-  await deleteSystemScopedRows(pool, systemId);
-  await pool.end();
-  delete process.env.USE_SQL; // singleFork — env mutations leak across files
-});
+afterAll(() => closeSystemContract(pool, systemId));
 
 describe('POST /matrix/data — related access', () => {
   it('without the option, a role filter shows the role alone (the reported problem)', async () => {
