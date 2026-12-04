@@ -122,12 +122,10 @@ assert "every continue-on-error step in static-gates feeds the Verdict" "" "${un
 #
 #   codeql.yml         enforced, but by the ruleset's `code_scanning` rule rather than by a
 #                      required status check — which is why its check name must never be renamed.
-#   bump-version.yml   acts on merge (pull_request_target). Not a gate.
 #   dor-deploy.yml     acts on a label. Not a gate.
 #   dor-reset.yml      acts on close. Not a gate.
-#   sbom-update.yml    acts on merge (pull_request_target). Not a gate.
 #   dependabot-auto-merge.yml
-#                      pull_request_target on release/**: enables auto-merge on Dependabot PRs.
+#                      pull_request on release/**: enables auto-merge on Dependabot PRs.
 #                      Not a gate.
 #   bot-apps-check.yml ADVISORY. Proves both GitHub Apps still mint and reach only this repo when a
 #                      DoR workflow changes. Fork PRs skip it (no secrets), so it cannot be required.
@@ -140,7 +138,7 @@ assert "every continue-on-error step in static-gates feeds the Verdict" "" "${un
 #
 # Add a new PR-triggered workflow and this fails until it is either aggregated or added here with
 # a reason. That decision is the point of the test.
-ALLOWED="pr.yml pr-integration.yml codeql.yml bump-version.yml dor-deploy.yml dor-reset.yml sbom-update.yml bot-apps-check.yml dependabot-auto-merge.yml release-test.yml"
+ALLOWED="pr.yml pr-integration.yml codeql.yml dor-deploy.yml dor-reset.yml bot-apps-check.yml dependabot-auto-merge.yml release-test.yml"
 unlisted=""
 for f in "$WF"/*.yml; do
   grep -qE '^[[:space:]]+pull_request(_target)?:' "$f" || continue
@@ -149,6 +147,20 @@ for f in "$WF"/*.yml; do
   unlisted="${unlisted}${b} "
 done
 assert "no unlisted workflow runs on pull_request" "" "${unlisted% }"
+
+# ── 2b. Nothing triggers on pull_request_target ─────────────────────────────
+# Since 2 Dec 2026 GitHub blocks every `pull_request_target` run on a public repository that has
+# no Actions policy allowing it. The run fails at startup, before any job, so nothing in the
+# workflow can report it: the merge of #1771 got no version bump, no SBOM and no :edge image, and
+# only the run list showed it. Post-merge work runs on the push to main; Dependabot automation on
+# `pull_request` with raised permissions.
+# Any non-comment mention, so the `on: pull_request_target` and `on: [push, pull_request_target]`
+# shorthands are caught too, not only the mapping form.
+prt=""
+for f in "$WF"/*.yml; do
+  grep -vE '^[[:space:]]*#' "$f" | grep -q 'pull_request_target' && prt="${prt}$(basename "$f") "
+done
+assert "no workflow triggers on pull_request_target" "" "${prt% }"
 
 # ── 3. The heavy weekly jobs stay off pull requests ─────────────────────────
 # Mutation testing is far heavier than the unit suite. On PRs it could never be required (see the
