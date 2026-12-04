@@ -1,1 +1,0 @@
-- The monthly security review now links its report from the documentation site's navigation, so its pull request no longer fails the docs-structure check

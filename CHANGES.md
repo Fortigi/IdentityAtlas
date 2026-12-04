@@ -1,5 +1,9 @@
 ## Changes in this PR
 
+- The monthly security review now links its report from the documentation site's navigation, so its pull request no longer fails the docs-structure check
+
+## Changes in this PR
+
 - Cleared the open minimatch and glob security advisories in the build and test tooling, so `npm audit` reports no vulnerabilities for the API or the UI.
 
 ## Changes in this PR
