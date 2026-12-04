@@ -12,7 +12,7 @@
 RootModule = '.\IdentityAtlas.psm1'
 
 # Version number of this module.
-ModuleVersion = '6.163.20261204.1136'
+ModuleVersion = '6.164.20261204.1136'
 
 # Supported PSEditions
 # CompatiblePSEditions = @()
