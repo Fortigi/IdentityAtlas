@@ -1,5 +1,5 @@
 // Renders the public summary of a monthly security review and adds it to the
-// assessment history on docs/security/index.md.
+// assessment history on docs/security/index.md and the site nav in mkdocs.yml.
 //
 // What is public follows the rule on that page: every finding is listed with
 // its severity and OWASP category, but the write-up of a Medium-or-higher
@@ -105,5 +105,21 @@ export function updateIndex(indexMd, report) {
     throw new Error(`${ROWS_MARKER} must be followed by a table header and separator`);
   }
   lines.splice(at + 3, 0, historyRow(report));
+  return lines.join('\n');
+}
+
+// The docs site only reaches pages listed in mkdocs.yml's nav, and the
+// docs-structure guard fails a PR that adds a page without one — so the review
+// page gets its entry here, right under the Security Testing Programme page,
+// newest month first. Re-running for the same month replaces its entry.
+export const NAV_ANCHOR = ': security/index.md';
+
+export function updateNav(mkdocsYml, report) {
+  const target = `: security/${pageFileName(report.reviewId)}`;
+  const lines = mkdocsYml.split('\n').filter(line => !line.trimEnd().endsWith(target));
+  const at = lines.findIndex(line => line.trimEnd().endsWith(NAV_ANCHOR));
+  if (at === -1) throw new Error(`mkdocs.yml has no nav entry ending in "${NAV_ANCHOR}"`);
+  const indent = lines[at].match(/^\s*/)[0];
+  lines.splice(at + 1, 0, `${indent}- Security Review (${monthName(report.reviewId)})${target}`);
   return lines.join('\n');
 }

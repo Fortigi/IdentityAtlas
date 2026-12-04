@@ -7,6 +7,11 @@ import { marker } from './filings.js';
 import { ROWS_MARKER } from './publicPage.js';
 import { finding, report } from './__mocks__/sampleReport.js';
 
+const MKDOCS = `nav:
+  - Security:
+      - Security Testing Programme: security/index.md
+      - Security Assessment (June 2026): security/assessment.md
+`;
 const INDEX = `# Programme\n\n${ROWS_MARKER}\n| Month | Type | Version | Findings | Result | Summary |\n|---|---|---|---|---|---|\n`;
 
 function deps({ files = {}, env = {}, existing = { issues: [], advisories: [] } } = {}) {
@@ -55,6 +60,8 @@ describe('security review cli', () => {
     const d = deps({ files: { 'f.json': findingsJson } });
     expect(await main(['file', 'f.json'], d)).toBe(2);
     expect(await main(['publish', 'f.json', 'filings.json'], d)).toBe(2);
+    expect(await main(['publish', 'f.json', 'filings.json', 'docs/security'], d)).toBe(2);
+    expect(d.written).toEqual({});
   });
 
   it('rejects a findings file that is not JSON or not valid', async () => {
@@ -99,13 +106,18 @@ describe('security review cli', () => {
     expect(filings['high-one']).toEqual({ issueUrl: 'https://github.com/o/r/issues/50', advisoryUrl: 'https://gh/advisories/GHSA-x', isNew: true });
   });
 
-  it('writes the public page and adds it to the index', async () => {
+  it('writes the public page and adds it to the index and the site nav', async () => {
     const filings = JSON.stringify({ 'high-one': { issueUrl: 'https://github.com/o/r/issues/50' } });
-    const d = deps({ files: { 'f.json': findingsJson, 'filings.json': filings, 'docs/security/index.md': INDEX } });
-    expect(await main(['publish', 'f.json', 'filings.json', 'docs/security'], d)).toBe(0);
+    const d = deps({ files: { 'f.json': findingsJson, 'filings.json': filings, 'docs/security/index.md': INDEX, 'mkdocs.yml': MKDOCS } });
+    expect(await main(['publish', 'f.json', 'filings.json', 'docs/security', 'mkdocs.yml'], d)).toBe(0);
+    expect(d.written['mkdocs.yml'].split('\n').slice(2, 5)).toEqual([
+      '      - Security Testing Programme: security/index.md',
+      '      - Security Review (December 2026): security/review-2026-12.md',
+      '      - Security Assessment (June 2026): security/assessment.md',
+    ]);
     expect(d.written['docs/security/review-2026-12.md']).toContain('| SR-2026-12-01 | High | A05 | Details withheld until fixed | [#50](https://github.com/o/r/issues/50) |');
     expect(d.written['docs/security/index.md']).toContain('[Review, December 2026](review-2026-12.md)');
-    expect(d.lines).toEqual(['Wrote review-2026-12.md and updated index.md']);
+    expect(d.lines).toEqual(['Wrote review-2026-12.md and updated index.md and mkdocs.yml']);
   });
 });
 

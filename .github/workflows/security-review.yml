@@ -257,7 +257,7 @@ jobs:
         run: node app/api/src/securityReview/cli.js file "$RUNNER_TEMP/findings.json" "$RUNNER_TEMP/filings.json"
 
       - name: Write the public summary
-        run: node app/api/src/securityReview/cli.js publish "$RUNNER_TEMP/findings.json" "$RUNNER_TEMP/filings.json" docs/security
+        run: node app/api/src/securityReview/cli.js publish "$RUNNER_TEMP/findings.json" "$RUNNER_TEMP/filings.json" docs/security mkdocs.yml
 
       - name: Open the summary pull request
         env:
@@ -268,7 +268,7 @@ jobs:
           git config user.name "identity-atlas-security-review[bot]"
           git config user.email "security-review@users.noreply.github.com"
           git checkout -b "$branch"
-          git add docs/security
+          git add docs/security mkdocs.yml
           git commit -m "docs(security): monthly security review $REVIEW_ID"
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$branch"
           if gh pr view "$branch" --json number >/dev/null 2>&1; then
