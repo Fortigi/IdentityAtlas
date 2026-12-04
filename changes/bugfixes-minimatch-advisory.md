@@ -1,1 +1,0 @@
-- Cleared the open minimatch and glob security advisories in the build and test tooling, so `npm audit` reports no vulnerabilities for the API or the UI.

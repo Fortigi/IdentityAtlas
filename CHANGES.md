@@ -1,5 +1,9 @@
 ## Changes in this PR
 
+- Cleared the open minimatch and glob security advisories in the build and test tooling, so `npm audit` reports no vulnerabilities for the API or the UI.
+
+## Changes in this PR
+
 - Updated the bundled `cross-spawn` and `tar` dependencies to versions without known security advisories (GHSA-ghv9-86vm-4v8m and the node-tar symlink-containment advisories)
 - Fixed merges to `main` no longer bumping the version, refreshing the SBOM or publishing the `:edge` image: GitHub now blocks the `pull_request_target` trigger these relied on, so they run on the push to `main` instead. Dependabot updates on release lines merge themselves again.
 
