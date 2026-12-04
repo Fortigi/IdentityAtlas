@@ -6883,7 +6883,7 @@
 </tr>
 <tr>
 <td><code>dependabot-auto-merge.yml</code></td>
-<td>Dependabot PRs into <code>release/**</code> (<code>pull_request_target</code>)</td>
+<td>Dependabot PRs into <code>release/**</code> (<code>pull_request</code>, with write permissions)</td>
 <td>Auto-merges patch and minor updates of the release line once CI is green</td>
 </tr>
 <tr>
@@ -6927,7 +6927,7 @@
 <tbody>
 <tr>
 <td><code>bump-version.yml</code></td>
-<td>Every PR merge</td>
+<td>Every PR merge (the push to <code>main</code>; the bot's own pushes are skipped)</td>
 <td>Increments <code>Minor</code> + timestamp in <code>setup/IdentityAtlas.psd1</code>, merges <code>changes/*.md</code> fragments into <code>CHANGES.md</code>, pushes <code>:edge</code> Docker tag</td>
 </tr>
 <tr>
