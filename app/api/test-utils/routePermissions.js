@@ -73,6 +73,7 @@ export const ROUTE_PERMISSIONS = Object.freeze({
   'GET /resource/:id/effective-access': ANY,
   'GET /principal/:id/effective-access': ANY,
   'GET /effective-access/resolve': ANY,
+  'GET /resources/:id/access-routes': ANY,
   'GET /tags': ANY,
   'POST /tags': ['data.write.tags'],
   'PATCH /tags/:id': ['data.write.tags'],
