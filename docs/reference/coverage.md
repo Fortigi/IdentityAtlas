@@ -40,4 +40,4 @@ Each suite links to a full per-file, line-by-line HTML report:
 - [UI (React / Vitest)](../coverage/ui/index.html)
 - [PowerShell (Pester)](../coverage/powershell/index.html)
 
-_Generated 2026-12-04 12:06 UTC from commit `471407a3`._
+_Generated 2026-12-07 13:30 UTC from commit `2c43343e`._
