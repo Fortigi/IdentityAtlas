@@ -79,7 +79,7 @@ function Get-JobFailureDetail {
 # eight jobs; at 180s the later ones reported "(no job)" — a timeout, not a
 # failure — while the data they wrote was in fact correct.
 function Invoke-ScimJob {
-    param([int]$ConfigId, [string]$SyncMode = 'full', [int]$TimeoutSec = 420)
+    param([int]$ConfigId, [string]$SyncMode = 'full', [int]$TimeoutSec = $CrawlerJobWaitSec)
     $body = @{ jobType = 'scim'; configId = $ConfigId }
     if ($SyncMode -ne 'full') { $body['syncMode'] = $SyncMode }
     $job = Invoke-AtlasApi -Method POST -Path '/admin/crawler-jobs' -Body $body
