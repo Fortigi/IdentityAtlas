@@ -39,7 +39,7 @@ async function person(name) {
     [sys.dir, name]);
   return r.rows[0].id;
 }
-async function assign(systemId, resourceId, principalId, type, { governed = false, deleted = false, principalType = 'User', effect = null, scope = null } = {}) {
+async function assign(systemId, resourceId, principalId, type, { governed = false, deleted = false, principalType = 'User', effect = 'allow', scope = 'selfAndDescendants' } = {}) {
   await pool.query(
     `INSERT INTO "ResourceAssignments"
        ("resourceId", "principalId", "assignmentType", "systemId", "principalType", "governed", "deletedAt", "effect", "propagationScope")
