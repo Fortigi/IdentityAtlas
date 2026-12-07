@@ -42,7 +42,8 @@ const MEMBER_TABLE = {
 // the context's members table shows (email and job title for people and
 // accounts, type and description for resources). A resource's extendedAttributes
 // are read only for its owner reference and are not returned: a resource member
-// also gets holderCount and its owner, from contexts/resourceMemberFacts.js.
+// also gets holderCount and its owner (and, when it is a business role, its
+// type, last review and counts), from contexts/resourceMemberFacts.js.
 export const MEMBER_COLUMNS = {
   Identity:  'm.email, m."jobTitle", m.department',
   Resource:  'm."resourceType", m.description, m.enabled, m."extendedAttributes"',
