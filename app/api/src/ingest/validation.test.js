@@ -540,6 +540,21 @@ describe('ENTITY_SCOPE_MAP — assignment scopes', () => {
   });
 });
 
+// The Entra crawler uploads one access-review round per full sync; the reconcile
+// delete must stay inside that round, or every upload would wipe the decisions of
+// all the finished rounds it deliberately did not re-read.
+describe('ENTITY_SCOPE_MAP — certification scope', () => {
+  it('narrows a certifications full sync to one review round, and only that', async () => {
+    const { ENTITY_SCOPE_MAP } = await import('./validation.js');
+    const { buildScope } = await import('../routes/ingest/helpers.js');
+    const scope = buildScope(
+      { reviewInstanceId: 'inst-7', reviewDefinitionId: 'def-1', decision: 'Approve' },
+      ENTITY_SCOPE_MAP['governance/certifications'],
+    );
+    expect(scope).toEqual({ reviewInstanceId: 'inst-7' });
+  });
+});
+
 // ── validateRecords — unknown entity type ─────────────────────────────────────
 
 describe('validateRecords — unknown entity type', () => {

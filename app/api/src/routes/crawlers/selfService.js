@@ -344,6 +344,44 @@ selfServiceCrawlersRouter.get('/crawlers/photo-state', async (req, res) => {
   }
 });
 
+// ─── Access-review state ─────────────────────────────────────────────────
+//
+// "Which access-review rounds of this system are already stored, and with what
+// status?" A finished round (Completed / Applied) never changes again, so the
+// Entra crawler skips re-reading its decisions — on a tenant with years of
+// recurring reviews that is thousands of throttled Graph calls per run. The
+// crawler also uses the list to remove rounds that no longer exist in Entra.
+//
+// One row per round. `reviewInstanceStatus` is null when the stored decisions of
+// a round disagree on it, which the crawler reads as "not settled — fetch again".
+selfServiceCrawlersRouter.get('/crawlers/certification-state', async (req, res) => {
+  if (!req.crawler) return res.status(401).json({ error: 'Not authenticated' });
+  if (!useSql) return res.status(503).json({ error: 'SQL not configured' });
+  const systemId = parseInt(req.query.systemId, 10);
+  if (!Number.isInteger(systemId) || systemId <= 0) {
+    return res.status(400).json({ error: 'systemId query param required' });
+  }
+  if (!crawlerHasSystemAccess(req, systemId)) {
+    return res.status(403).json({ error: 'Crawler not authorized for this system' });
+  }
+  try {
+    const r = await db.query(
+      `SELECT "reviewInstanceId", MIN("reviewDefinitionId"::text) AS "reviewDefinitionId",
+              CASE WHEN COUNT(DISTINCT "reviewInstanceStatus") = 1
+                   THEN MIN("reviewInstanceStatus") END AS "reviewInstanceStatus"
+         FROM "CertificationDecisions"
+        WHERE "systemId" = $1
+          AND "reviewInstanceId" IS NOT NULL
+        GROUP BY "reviewInstanceId"`,
+      [systemId]
+    );
+    res.json({ instances: r.rows });
+  } catch (err) {
+    console.error('Certification-state read failed:', err.message);
+    res.status(500).json({ error: 'Failed to read certification state' });
+  }
+});
+
 selfServiceCrawlersRouter.delete(DELTA_TOKEN_PATH, async (req, res) => {
   if (!req.crawler) return res.status(401).json({ error: 'Not authenticated' });
   if (!useSql) return res.status(503).json({ error: 'SQL not configured' });
