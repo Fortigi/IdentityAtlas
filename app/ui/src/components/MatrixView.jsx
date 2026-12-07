@@ -17,7 +17,7 @@ import MatrixScopePanel from './matrix/MatrixScopePanel';
 import OpenMatrixList from './matrix/OpenMatrixList';
 import MatrixColumnHeaders from './matrix/MatrixColumnHeaders';
 import MatrixGroupRow from './matrix/MatrixGroupRow';
-import { buildResourceContextMap } from '@ui/utils/resourceContexts';
+import { buildResourceContextMap, buildResourceParentMap } from '@ui/utils/resourceContexts';
 import { AGG_SENTINEL, collapseKey, buildColumns } from './matrix/columnModel';
 import { toggleCollapsedGroups, columnFoldState } from './matrix/foldState';
 import { buildMatrixModel } from './matrix/matrixModel';
@@ -54,7 +54,7 @@ function orgShort(name) {
 }
 
 export default function MatrixView({
-  data, accessPackageGroups = [], managedByPackages = [], resourceContexts,
+  data, accessPackageGroups = [], managedByPackages = [], resourceContexts, resourceParents,
   filter,
   counts,
   managedFilter, setManagedFilter,
@@ -248,12 +248,15 @@ export default function MatrixView({
   // keyed by uppercase resource id — rendered as the right-side Contexts column.
   const resourceContextMap = useMemo(
     () => buildResourceContextMap(resourceContexts), [resourceContexts]);
+  // The resource each row belongs to (an app role's application, #1783).
+  const resourceParentMap = useMemo(
+    () => buildResourceParentMap(resourceParents), [resourceParents]);
 
   const { users, groups, memberships, managedMap } = useMemo(
     () => buildMatrixModel(filteredData, {
-      groupTagMap, resourceContextMap, sortAttrs, hierActive, hierDepth, hierPaths,
+      groupTagMap, resourceContextMap, resourceParentMap, sortAttrs, hierActive, hierDepth, hierPaths,
     }),
-    [filteredData, groupTagMap, resourceContextMap, sortAttrs, hierActive, hierDepth, hierPaths]);
+    [filteredData, groupTagMap, resourceContextMap, resourceParentMap, sortAttrs, hierActive, hierDepth, hierPaths]);
 
   // Seed the initial fold state from the wizard's foldOnLoad setting, once per
   // matrix (storageKey) when its subjects have loaded. 'auto' folds only for

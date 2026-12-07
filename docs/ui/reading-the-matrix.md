@@ -98,6 +98,18 @@ owner has a **D** on that row. The **Type** column tells you that the row is an 
 not the group itself. So an account that is both a member and an owner of a group has two
 filled cells: one on the group's row, one on the ownership row.
 
+### Which application a row belongs to
+
+An app role, a delegated or app-only permission, and an ownership row each belong to something
+else: an application, or the group or app it is the owners of. A small line under the row's
+name says which, for example **in Identity Atlas**. Click it to open that application.
+
+Two applications can have the same name, such as a production and a test registration both
+called "Identity Atlas". Their roles then also share a name ("Admin on Identity Atlas"). When
+two different applications with the same name appear in one matrix, each label also shows the
+first characters of the application's app id (**in Identity Atlas · 3f2a8c1d**). Hover the
+label for the full app id.
+
 ### An application's row is empty: open it
 
 An application grants nothing by itself. Access to it comes through its parts: its app roles,

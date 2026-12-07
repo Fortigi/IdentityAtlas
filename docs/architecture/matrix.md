@@ -121,6 +121,16 @@ join backs `GET /api/resources/:id/contexts`. Rows are server-sorted by
 collapses the rest behind a `+N` toggle, while the flat grid's Excel export
 writes the full comma-joined list.
 
+It also returns `resourceParents: [{ resourceId, parents: [{ id, displayName, resourceType,
+relationshipType, appId?, distinguisher? }] }]`: the resource each row belongs to, so a row can
+show "in <application>" (#1783). Only the relationship types in
+`app/api/src/lib/childResources.js` count: `HasAppRole`, `DelegatesScope`,
+`HasApplicationPermission` and the two ownership links. `Contains` and `GrantsAccessTo` do
+not, because they link a resource to something it is reached through, not to what it is part
+of. When two different parents in one answer share a name, each gets a `distinguisher`: the
+first 8 characters of its appId, or of its id when it has none. A context owner's answer marks
+each parent `accessible`, as the detail endpoints do.
+
 Only **Resource-targeted** memberships appear — an Identity- or Principal-targeted
 context (a department, an org unit) is a property of the people in a group, not of
 the group, and never shows on a resource row. The column is display-only: filtering

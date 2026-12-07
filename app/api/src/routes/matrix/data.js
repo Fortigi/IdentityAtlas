@@ -20,6 +20,7 @@ import {
 } from '../../matrix/contextRollup.js';
 import { buildAttrCutCellsSql, buildAttrCutNodesSql, tupleToNode } from '../../matrix/attributeCut.js';
 import { fetchResourceContexts } from '../../matrix/resourceContexts.js';
+import { fetchResourceParents } from '../../matrix/resourceParents.js';
 import { buildRollupSql, buildRollupRolesSql, buildRolesAsRowsSql, buildGroupTotalsSql, buildRolesDrillSql } from '../../matrix/rollupBuilders.js';
 import { parseFilter, buildSubqueries, scopeCounts, runBound, collectResources } from './shared.js';
 import { GROUP_PRINCIPAL_TYPE } from '../../lib/principalTypes.js';
@@ -814,7 +815,13 @@ async function handleFlatGrid(res, ctx) {
 
   // Contexts sidecar — the Contexts each visible resource belongs to, so the
   // grid can show them as a right-side metadata column without a per-row fetch.
-  const resourceContexts = await fetchResourceContexts(p, res, result.rows.map(r => r.resourceId));
+  // Parents sidecar — the application (or owned group/app) each row belongs to,
+  // so two same-named app roles can be told apart (#1783).
+  const rowIds = result.rows.map(r => r.resourceId);
+  const [resourceContexts, resourceParents] = await Promise.all([
+    fetchResourceContexts(p, res, rowIds),
+    fetchResourceParents(p, res, rowIds),
+  ]);
 
   return res.json({
     data: result.rows,
@@ -828,6 +835,7 @@ async function handleFlatGrid(res, ctx) {
     totalUsers: subjectTotal,
     managedByPackages,
     resourceContexts,
+    resourceParents,
     warnings: built.warnings,
   });
 }
@@ -835,7 +843,7 @@ async function handleFlatGrid(res, ctx) {
 router.post('/matrix/data', async (req, res) => {
   if (!useSql) {
     return res.json({
-      data: [], rowType: 'principal', managedByPackages: [], resourceContexts: [],
+      data: [], rowType: 'principal', managedByPackages: [], resourceContexts: [], resourceParents: [],
       subjectCount: 0, subjectTotal: 0, resourceCount: 0, resourceTotal: 0, assignmentCount: 0,
     });
   }
