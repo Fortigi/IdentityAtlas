@@ -5,11 +5,11 @@
     "version": "0.9.2",
     "module": "PSMutant"
   },
-  "generatedAt": "2026-11-30T13:53:34Z",
+  "generatedAt": "2026-12-07T13:30:30Z",
   "durations": {
-    "totalSeconds": 3138.9,
-    "perMutantTimeoutSeconds": 155,
-    "baselineSeconds": 134.0
+    "perMutantTimeoutSeconds": 145,
+    "baselineSeconds": 111.5,
+    "totalSeconds": 2598.7
   },
   "mutationScore": 79.5,
   "totalMutationScore": 70.5,
@@ -23,68 +23,68 @@
   "filesMutated": 152,
   "killersComplete": false,
   "testFiles": {
-    "test/unit/SqlCrawlerPhases.Tests.ps1": 33123,
-    "test/unit/SqlCrawlerTiming.Tests.ps1": 7522,
-    "test/unit/CSVCrawlerMapping.Tests.ps1": 22344,
-    "test/unit/SqlCrawlerTransform.Tests.ps1": 29463,
-    "test/unit/EntraIDCrawlerAppOwners.Tests.ps1": 2607,
-    "test/unit/OmadaCrawlerBusinessRoleOwners.Tests.ps1": 4699,
-    "test/unit/EntraIDCrawlerPhotos.Tests.ps1": 10115,
-    "test/unit/CrawlerIngestStream.Tests.ps1": 16352,
-    "test/unit/EntraIDCrawlerCatalogs.Tests.ps1": 14963,
-    "test/unit/EntraIDCrawlerTransform.Tests.ps1": 84538,
-    "test/unit/CrawlerHelpers.Tests.ps1": 78185,
-    "test/unit/CrawlerIngestBatch.Tests.ps1": 14904,
-    "test/unit/ScimCrawlerFunctions.Tests.ps1": 26414,
-    "test/unit/MidpointCrawlerFunctions.Tests.ps1": 21823,
-    "test/unit/EntraIDCrawlerPhases.Tests.ps1": 151648,
-    "test/unit/OmadaCrawlerPhases.Tests.ps1": 69227,
-    "test/unit/SqlCrawlerFunctions.Tests.ps1": 34961,
-    "test/unit/GetNestedGroupUserSet.Tests.ps1": 3311,
-    "test/unit/SqlCrawlerVerify.Tests.ps1": 47441,
-    "test/unit/MidpointCrawlerPhases.Tests.ps1": 50312,
-    "test/unit/EntraIDCrawlerDeltaScope.Tests.ps1": 7227,
-    "test/unit/AzureRMCrawlerPhases.Tests.ps1": 45501,
-    "test/unit/OmadaCrawlerFunctions.Tests.ps1": 18754,
-    "test/unit/CSVCrawlerFunctions.Tests.ps1": 21047,
-    "test/unit/MidpointCrawlerTransform.Tests.ps1": 14278,
-    "test/unit/EntraIDCrawlerAttributeLabels.Tests.ps1": 7913,
-    "test/unit/CrawlerSystemName.Tests.ps1": 3679,
-    "test/unit/ScimCrawlerPhases.Tests.ps1": 17580,
-    "test/unit/EntraIDCrawlerGovernanceParticipants.Tests.ps1": 7372,
-    "test/unit/SqlCrawlerBatch.Tests.ps1": 16066,
-    "test/unit/ODataLibrary.Tests.ps1": 23502,
-    "test/unit/OmadaCrawlerTransform.Tests.ps1": 16374,
-    "test/unit/SqlCrawlerOwnership.Tests.ps1": 28645,
-    "test/unit/AzureRMCrawlerTransform.Tests.ps1": 7659,
-    "test/unit/SqlCrawlerSystems.Tests.ps1": 27442,
-    "test/unit/EntraIDCrawlerAuth.Tests.ps1": 4130,
-    "test/unit/EntraIDCrawlerPrincipalRelationships.Tests.ps1": 5896,
-    "test/unit/EntraIDCrawlerDeltaSelect.Tests.ps1": 6831,
-    "test/unit/ScimCrawlerTransform.Tests.ps1": 28376,
-    "test/unit/SdkWrite.Tests.ps1": 52964,
-    "test/unit/EntraIDCrawlerAppPermissions.Tests.ps1": 16166,
-    "test/unit/SdkHelpers.Tests.ps1": 33345,
+    "test/unit/CrawlerIngestPipeline.Tests.ps1": 10572,
     "test/unit/SqlCrawlerStaging.Tests.ps1": 22642,
     "test/unit/CrawlerIngest.Tests.ps1": 17980,
-    "test/unit/EntraIDCrawlerUserDelta.Tests.ps1": 10863,
-    "test/unit/EntraIDCrawlerContainsEdges.Tests.ps1": 7452,
-    "test/unit/AssertFGPublicUrl.Tests.ps1": 11995,
-    "test/unit/CrawlerIngestPipeline.Tests.ps1": 10572,
-    "test/unit/CrawlerDeltaToken.Tests.ps1": 6385,
-    "test/unit/CrawlerIngestStage.Tests.ps1": 8041,
-    "test/unit/CSVCrawlerPhases.Tests.ps1": 62935,
-    "test/unit/AzureRMCrawlerFunctions.Tests.ps1": 9549,
-    "test/unit/EntraIDCrawlerGroupDelta.Tests.ps1": 17427,
-    "test/unit/SdkUserGroup.Tests.ps1": 19035,
-    "test/unit/SdkGovernance.Tests.ps1": 25360,
-    "test/unit/SdkRequests.Tests.ps1": 63677,
-    "test/unit/EntraIDCrawlerAppSecurity.Tests.ps1": 17593,
-    "test/unit/SqlCrawlerContexts.Tests.ps1": 32506,
-    "test/unit/CSVCrawlerTransform.Tests.ps1": 39192,
-    "test/unit/SqlCrawlerDelta.Tests.ps1": 34730,
     "test/unit/EntraIDCrawlerFunctions.Tests.ps1": 50257,
-    "test/unit/CapabilityId.Tests.ps1": 3424
+    "test/unit/SqlCrawlerSystems.Tests.ps1": 27442,
+    "test/unit/EntraIDCrawlerCatalogs.Tests.ps1": 14963,
+    "test/unit/EntraIDCrawlerAppPermissions.Tests.ps1": 16166,
+    "test/unit/ScimCrawlerFunctions.Tests.ps1": 26414,
+    "test/unit/ScimCrawlerPhases.Tests.ps1": 17580,
+    "test/unit/CrawlerDeltaToken.Tests.ps1": 6385,
+    "test/unit/EntraIDCrawlerTransform.Tests.ps1": 84538,
+    "test/unit/MidpointCrawlerFunctions.Tests.ps1": 21823,
+    "test/unit/SqlCrawlerTransform.Tests.ps1": 29463,
+    "test/unit/EntraIDCrawlerContainsEdges.Tests.ps1": 7452,
+    "test/unit/SdkUserGroup.Tests.ps1": 19035,
+    "test/unit/SqlCrawlerVerify.Tests.ps1": 47441,
+    "test/unit/CapabilityId.Tests.ps1": 3424,
+    "test/unit/SqlCrawlerFunctions.Tests.ps1": 34961,
+    "test/unit/SqlCrawlerDelta.Tests.ps1": 34730,
+    "test/unit/CSVCrawlerTransform.Tests.ps1": 39192,
+    "test/unit/CrawlerHelpers.Tests.ps1": 78185,
+    "test/unit/OmadaCrawlerPhases.Tests.ps1": 69227,
+    "test/unit/SqlCrawlerContexts.Tests.ps1": 32506,
+    "test/unit/GetNestedGroupUserSet.Tests.ps1": 3311,
+    "test/unit/SqlCrawlerBatch.Tests.ps1": 16066,
+    "test/unit/CSVCrawlerPhases.Tests.ps1": 62935,
+    "test/unit/CrawlerIngestStream.Tests.ps1": 16352,
+    "test/unit/EntraIDCrawlerAttributeLabels.Tests.ps1": 7913,
+    "test/unit/CSVCrawlerMapping.Tests.ps1": 22344,
+    "test/unit/EntraIDCrawlerPhases.Tests.ps1": 151648,
+    "test/unit/EntraIDCrawlerGovernanceParticipants.Tests.ps1": 7372,
+    "test/unit/EntraIDCrawlerDeltaScope.Tests.ps1": 7227,
+    "test/unit/ScimCrawlerTransform.Tests.ps1": 28376,
+    "test/unit/SqlCrawlerPhases.Tests.ps1": 33123,
+    "test/unit/OmadaCrawlerBusinessRoleOwners.Tests.ps1": 4699,
+    "test/unit/ODataLibrary.Tests.ps1": 23502,
+    "test/unit/SdkRequests.Tests.ps1": 63677,
+    "test/unit/CrawlerIngestStage.Tests.ps1": 8041,
+    "test/unit/OmadaCrawlerTransform.Tests.ps1": 16374,
+    "test/unit/EntraIDCrawlerAppSecurity.Tests.ps1": 17593,
+    "test/unit/EntraIDCrawlerAuth.Tests.ps1": 4130,
+    "test/unit/EntraIDCrawlerGroupDelta.Tests.ps1": 17427,
+    "test/unit/AzureRMCrawlerFunctions.Tests.ps1": 9549,
+    "test/unit/CSVCrawlerFunctions.Tests.ps1": 21047,
+    "test/unit/EntraIDCrawlerUserDelta.Tests.ps1": 10863,
+    "test/unit/AssertFGPublicUrl.Tests.ps1": 11995,
+    "test/unit/SqlCrawlerOwnership.Tests.ps1": 28645,
+    "test/unit/AzureRMCrawlerPhases.Tests.ps1": 45501,
+    "test/unit/CrawlerSystemName.Tests.ps1": 3679,
+    "test/unit/EntraIDCrawlerPrincipalRelationships.Tests.ps1": 5896,
+    "test/unit/SqlCrawlerTiming.Tests.ps1": 7522,
+    "test/unit/AzureRMCrawlerTransform.Tests.ps1": 7659,
+    "test/unit/CrawlerIngestBatch.Tests.ps1": 14904,
+    "test/unit/OmadaCrawlerFunctions.Tests.ps1": 18754,
+    "test/unit/SdkWrite.Tests.ps1": 52964,
+    "test/unit/SdkGovernance.Tests.ps1": 25360,
+    "test/unit/MidpointCrawlerTransform.Tests.ps1": 14278,
+    "test/unit/EntraIDCrawlerPhotos.Tests.ps1": 10115,
+    "test/unit/MidpointCrawlerPhases.Tests.ps1": 50312,
+    "test/unit/EntraIDCrawlerAppOwners.Tests.ps1": 2607,
+    "test/unit/SdkHelpers.Tests.ps1": 33345,
+    "test/unit/EntraIDCrawlerDeltaSelect.Tests.ps1": 6831
   },
   "perFile": [
     {
@@ -1557,158 +1557,158 @@
     "NumberLiteral"
   ],
   "sourceHashes": {
-    "tools/powershell-sdk/graph/Get-FGAccessTokenManagedIdentity.ps1": "8c03c36f59a7f33f3aa8a63b2bd0b39d92c28a9c16ab962b25157024ae9740c4",
-    "tools/powershell-sdk/graph/Get-FGDevice.ps1": "b1e87c06dbf925e1e6d2a1263671a8c66549b3dd75ae5fb207aa6f284bfbb8e2",
-    "tools/crawlers/mssql/SqlCrawler.Sweep.ps1": "c4fe6a263702aa5c9d2134cf70a2f1afe1a16d9c0fe28518d9728e49383fee16",
-    "tools/crawlers/entra-id/EntraIDCrawler.GroupDelta.ps1": "b4621ccdfe250a7d499841eae1c1abd64f4a78a9e2d22675de917f59348bcd4f",
-    "tools/powershell-sdk/graph/Set-FGUser.ps1": "59888572aea799bb6000f812faa3e836d946818b8813c9bed576c77fe5be05c4",
-    "tools/powershell-sdk/helpers/Confirm-FGGroupMember.ps1": "969408c480b0e2b2846f4581edc56fc525c9978e1880fa2750bb857732607908",
-    "tools/crawlers/entra-id/EntraIDCrawler.AttributeLabels.ps1": "349abaaffb2c86b3752d3f5ef528ec16795a48cb33b6c242014d996ab70e8de0",
-    "tools/powershell-sdk/graph/Get-FGAttributeMapping.ps1": "1d6f2eba43350d19cc8ef22c46391613619fd1f8d4b0372bcccaa5ecb3dd1b91",
-    "tools/powershell-sdk/helpers/Confirm-FGGroupInCatalog.ps1": "ab010a8a8b398a0eea1fe339d461f1cef72e86dbff0cbb23e32ae1210c15ffad",
-    "tools/crawlers/scim/ScimCrawler.Transform.ps1": "d1419270bf6820bd90d377540e57295e5fbf8a3ee449ad07acd12a7c74db4378",
-    "tools/crawlers/mssql/SqlCrawler.Contexts.ps1": "a58fb1a926bca7f8bde2d6277874292adc210d2f6755c553f4d1d02483f95dd9",
-    "tools/crawlers/entra-id/EntraIDCrawler.AppSecurity.ps1": "3e6fb3eb662a416184d44c6e55a9e4b721268508b9714cfabaeffb7ee9bc7ab2",
+    "tools/powershell-sdk/helpers/Add-FGEntraCalculatedAttributes.ps1": "5678562341f05a1e64e100b5d3889d0de2e254bb516816eb07e0a8bded9e7f7d",
     "tools/powershell-sdk/helpers/Confirm-FGCatalog.ps1": "279ab092d7dbf15099154cd4ff29d5abf3498e3627574e1fb021777f80c03b7f",
-    "tools/crawlers/mssql/SqlCrawler.Delta.ps1": "b14227d11c59dd7bd98f2ddff9f40010018f72e64454dada9382895ba2d36905",
-    "tools/crawlers/shared/Invoke-CrawlerIngestStream.ps1": "810b17a4a932e074363f8ed289335ebbd79e0581254db940875d0c45d00e850f",
-    "tools/powershell-sdk/graph/Get-FGGroupMemberAllToFile.ps1": "5dd0568ec6968f59b3cad5ed68abde90ff6ba36c06f180a08b6a7b5c185ec21b",
-    "tools/powershell-sdk/graph/Update-FGAccessTokenIfExpired.ps1": "c0eb4a86e2f542dd5f39bc4950a6c1f13217bada90cc0e0c488026b4a7bc4631",
-    "tools/crawlers/entra-id/EntraIDCrawler.UserDelta.ps1": "4197fb64dce15967acf4af24ed0872f356355550eecf1398d06aba86365be857",
-    "tools/powershell-sdk/graph/New-FGConnectedOrganization.ps1": "197e4679c213fd1e55443d005fc75049c437cfa7e2c32d232acc6f99295f8050",
-    "tools/crawlers/entra-id/EntraIDCrawler.Catalogs.ps1": "f3e9f443e855356f6de1582e2d8b57df0b6e8c2ad150305b360d23ecfec17a6f",
-    "tools/powershell-sdk/graph/Remove-FGGroupMember.ps1": "1a4131cf1f3cbabd13c28424f06fd239dabacd71c11bfcd370d3c62c128d828f",
-    "tools/powershell-sdk/helpers/Confirm-FGAccessPackagePolicy.ps1": "b1d4f16bdfa79d72030a134068f4704e88d1e50b5023229684ef1bd62755a921",
-    "tools/powershell-sdk/graph/Set-FGAccessPackage.ps1": "b1d20a538f6d4f80dceda8386e85614f5a2832528facbb3471382b33723a018f",
-    "tools/crawlers/mssql/SqlCrawler.Functions.ps1": "22fbf991a297db7101ddf2e12311c2b5e2303a06ff8be3f1a6479ea1de6b0e68",
-    "tools/crawlers/odata/Invoke-ODataAuth.ps1": "a100fcb0aad40f839f27237617fab7e5177755e7af834bdc6465369e56e084a4",
+    "tools/crawlers/mssql/SqlCrawler.Systems.ps1": "5988aec1420a0b1781dafff46b302c3f4c2ceca33378bd03e3caf2db8afd5857",
+    "tools/powershell-sdk/graph/Get-FGUserMail.ps1": "a3d3f30ed7679cbc5ae2d54ea2b3fdd203e472ce5a631b3606fd1033c4df0a19",
     "tools/powershell-sdk/graph/Add-FGGroupToAccessPackage.ps1": "8d6db841de6442921ae484298008f6ccc206378177a5ed3a2fc7f5ba32903d6d",
     "tools/powershell-sdk/graph/Get-FGAccessPackagesPolicy.ps1": "e1286420ed4e2fb25ce217a76c6015ef5db453f07338fb77d003e7bdbed482a7",
-    "tools/crawlers/shared/Invoke-CrawlerDeltaToken.ps1": "48591bef1665fff8794d3cdadc8c954da465a7d66f1899feda35c680605bd787",
-    "tools/crawlers/entra-id/EntraIDCrawler.Transform.ps1": "80a3adb9bf22d0a28fa0e9fa3617304be30c86563e04371acfff11930b48d3cb",
-    "tools/powershell-sdk/graph/New-FGCatalog.ps1": "406f34386147abec2d419e7c494e2658807bc1014be53dc6ccd167d583263b73",
-    "tools/powershell-sdk/graph/Get-FGCatalogGroup.ps1": "94d18826be6a5834fff4a3e41e2a9c0c7a79a9851926e740195abc8efb8a106b",
-    "tools/powershell-sdk/helpers/Test-FGDistinguishedName.ps1": "3a57b73296ced6fee76aa5631c9cde48f9eeace325872bf41e45f75a95e5354e",
-    "tools/crawlers/odata/Invoke-ODataGetRequest.ps1": "df94060e1d88e638c494bc2d9456de5c924350d24d1b767fc6b1985a465017bf",
-    "tools/crawlers/entra-id/EntraIDCrawler.DeltaSelect.ps1": "9da64a758ce914144fcd7568f33fc4b58621d507e38a38e6ec55bf026d3f8e30",
-    "tools/crawlers/mssql/SqlCrawler.Batch.ps1": "c63c643675d67ad1f967a7632ad821a64f8204bd5440ea5e9e1ca0f8ea0d92be",
-    "tools/crawlers/mssql/SqlCrawler.Verify.ps1": "d656f092e95cda0def5c24258da8d8402b3f214c4757e47b6426a92f3fc271de",
-    "tools/crawlers/midpoint/Invoke-MidpointApi.ps1": "5a8041d13381bd827499cfcaba057d9705cdb5fa27bba8d8611ae92dd372accf",
-    "tools/powershell-sdk/graph/Get-FGUserManager.ps1": "92189e2cb428d30c9ff3f2d181d835b265d59ada70107f0be5cfba62ff18995d",
-    "tools/powershell-sdk/graph/Get-FGGroup.ps1": "da11ed88dec713d928032983472c3e2251b1a505dc4e4426ee34c9b397bdf969",
-    "tools/powershell-sdk/graph/Remove-FGDevice.ps1": "46e3ffdccbd160eaec367094cb5074f7c2f41fdab2e6ecd08c708d94bf289159",
-    "tools/powershell-sdk/graph/New-FGAccessPackage.ps1": "21e55b641488967d43e53b2db532bb168f57eeb29cdcf5add1cf8e4f50d393ce",
-    "tools/powershell-sdk/graph/Get-FGGroupMember.ps1": "84e96ddf4d1e9525e6c198e9afbdf93258ce823b4e9f5328fcca9f349be4d8b2",
-    "tools/powershell-sdk/graph/Invoke-FGDeleteRequest.ps1": "63a27add1436ee5de277b2617b51b9a088a9c7a98cd60f9be488e7fbcbd730db",
-    "tools/crawlers/mssql/SqlCrawler.Transform.ps1": "d1172b2235281cc5e7bf309fc941c8610bf246c47a4ccff0f782e6816369ab14",
-    "tools/crawlers/entra-id/EntraIDCrawler.AccessReviews.ps1": "00dcf56269b9e2599c5d5332ad66d348b4b82487bb372b735a684ced2739adca",
-    "tools/powershell-sdk/graph/Set-FGDevice.ps1": "b84974b14b2b4aab928762e0e994021aa6ea7ea9a610cde0753129636201f5f0",
-    "tools/crawlers/mssql/SqlCrawler.Timing.ps1": "baeb4f88c3306b0d729f9e4f9cd8fece4f6f3d904b4366a55528cb5b4758e508",
-    "tools/powershell-sdk/graph/New-FGAccessPackagePolicy.ps1": "5845cf0ca0727f92deadaedd085e20ef1aab0ddef9cb19a16c50fdc55557f44f",
-    "tools/powershell-sdk/graph/Get-FGUserMemberOf.ps1": "c3434d14cf9724f7a3d56dfca70803e5b50dcf9c474677c5122bca4b8caaf2d8",
-    "tools/powershell-sdk/graph/Get-FGGroupMemberAll.ps1": "259874d92c35c2c5968c78c90fce02c15c872f8cc256cdc07b6f2c8ce617c46d",
-    "tools/powershell-sdk/graph/Get-FGSecureConfigValue.ps1": "da1e42e5e7dcf833c404308ef2808e9c5b97c4e606f41a72bfdd977d44cd949f",
-    "tools/crawlers/entra-id/EntraIDCrawler.PrincipalRelationships.ps1": "bac981920f38fdee36a39056c30359c815db1c489bc1797a67b6feb8cc338d8b",
-    "tools/crawlers/entra-id/EntraIDCrawler.AppPermissions.ps1": "1cdd3a35de523bce41224f62202002159805d9d01f70adbb13c8022d7c885965",
-    "tools/powershell-sdk/graph/Remove-FGAccessPackage.ps1": "aba3c3a581c7403fab4001aa726c0c2da246c18f676fbde6b794e7ac79882ad5",
-    "tools/powershell-sdk/helpers/Confirm-FGAccessPackage.ps1": "7ec5c809b671b0cc397ca40199be3041c6e7c8bb69a1f2e2833f474b604c9ce6",
-    "tools/powershell-sdk/graph/Read-FGToken.ps1": "f5708105c8a79c14d40e3744a5682c07daa253ddea69bef690a64fbf25afad25",
-    "tools/powershell-sdk/graph/Invoke-FGGetRequestStream.ps1": "f8235e04494496d214abe9f0448f80fb92e4b8aeb977452237d46408fe96d4d7",
-    "tools/crawlers/entra-id/EntraIDCrawler.Photos.ps1": "3e8a7f0de99d9e8435767e19af8b89ac40d52fba87dddc7c9069965f1341d5b5",
-    "tools/powershell-sdk/graph/Get-FGObject.ps1": "d21d322d9762fdcbbfab12fbb02398268b91091c7429986f18256b7ec285b94a",
-    "tools/powershell-sdk/graph/Invoke-FGGetRequestBytes.ps1": "83647c4751b339ea2c24b1256ac8035286725e1cf186eca6b94eb22bd007c54a",
-    "tools/powershell-sdk/graph/Update-FGConfig.ps1": "0c8d15e10081049b8a45f16d742d8c624ccb0f908176101d0833121192c53500",
-    "tools/powershell-sdk/graph/Get-FGAccessToken.ps1": "344d3175271fcc9a14d89ec0c17e07ea9dee0d6c79db2a8995046a5727a71a4a",
-    "tools/powershell-sdk/graph/Save-FGToken.ps1": "ab6cb9d91bb24e3d346fa35a041cbba4d091623b593110d3e85f7df63a824731",
-    "tools/crawlers/shared/Get-NestedGroupUserSet.ps1": "bb7afc483906256c90233de9c10ab4dc5b49417bcd86260a1f33b2f59b30ec2f",
-    "tools/crawlers/csv/CSVCrawler.Functions.ps1": "777716d63a362d0254a3fda6f66dc9e58b02718e1d5737c9afb9e35c0603f9c5",
-    "tools/powershell-sdk/graph/Add-FGGroupMember.ps1": "ef2614557b06a0ac2938dd962bd847768e8acd0d89de0dd6c844982b13d671bb",
-    "tools/powershell-sdk/helpers/Confirm-FGGroup.ps1": "6e52bfa807b569f6b71d20f6fbdfcfe8ff2a1478952650ea458076d86f9c9744",
-    "tools/powershell-sdk/helpers/Get-FGEntraPortalLink.ps1": "6f5cb43f92e033b7e2aa8940f2719c98c35c658d70633798997806ee1be1e108",
-    "tools/powershell-sdk/graph/Get-FGGroupTransitiveMemberAll.ps1": "0c892eb804b27202222d69da848f545cbbfdf06bdd452c448f1873dd3ff8bc9c",
-    "tools/powershell-sdk/graph/Set-FGGroup.ps1": "92d8b9d1a226f8f174f7aac57b55749870896b22e5f20b7a0244bf9d18526a06",
-    "tools/powershell-sdk/graph/Invoke-FGGetRequest.ps1": "6c9a529d10b2d2a8ce5663458e2ae7c039b42f2b74fdd5c75b86f89643971af3",
-    "tools/crawlers/entra-id/EntraIDCrawler.GovernanceRequests.ps1": "74b7cb0f80ed19c0d5ea49ac7baed2ed160a512bcc573298684547e8c3a28110",
-    "tools/crawlers/omada/OmadaCrawler.Functions.ps1": "ad2dece0b7c08ba0100ab517b17efd2516e2dd0cd4b55274e8934541a0cc2461",
-    "tools/crawlers/omada/OmadaCrawler.BusinessRoleOwners.ps1": "7a19fc439c23d6371aee437a42e71073ff0c68b2522645570e3845b7b50e0972",
-    "tools/powershell-sdk/graph/Test-FGConnection.ps1": "96680ee4cd265f15a2156c2936643eb787a297b50b77f8e32bf70e04a6ee3188",
-    "tools/crawlers/scim/ScimCrawler.Phases.ps1": "d3e232b918cc3213dd1b32f2d86df4191533a5b45222bef7436c3e8883ade925",
-    "tools/crawlers/csv/CSVCrawler.Phases.ps1": "a1d719ff2193c5bbf835976c09ba84ea245a69cf6ff8fe331a1d1cda85d68072",
-    "tools/powershell-sdk/graph/Invoke-FGGetPage.ps1": "290d28f76bcea289c877f3a1c5ef12a5da3f78cc088887575c55b59516529e03",
-    "tools/crawlers/midpoint/MidpointCrawler.Transform.ps1": "4f7ba1514712fb26c18c0b23e9e4a8609a0c83b566bccfb82e92783dc8f32830",
-    "tools/powershell-sdk/graph/Add-FGGroupToCatalog.ps1": "3cbdcf597da66dda52079b0d001a272deca4e1fe0d8485ffc6ef3223a5878fb2",
-    "tools/crawlers/midpoint/MidpointCrawler.Phases.ps1": "8c5422f1a51a2e94b7f84164bd87e1a4d48c603e3b95b5a09899a7500b251657",
-    "tools/crawlers/shared/Get-CapabilityId.ps1": "f81b18cc559ab3b78f4f472372167525f72c71045898742e48d1e760168c83e8",
-    "tools/crawlers/shared/Invoke-CrawlerIngest.ps1": "f02fc7a92e886ae6f82415bd6dbdd6c8a7e0405239ca1d074289480068020599",
-    "tools/crawlers/mssql/SqlCrawler.Staging.ps1": "3a45cf2a884fef2cb27ed29a8e154e7ed50955f158cec69c4b3a7d13238c00d4",
-    "tools/crawlers/entra-id/EntraIDCrawler.AppRoles.ps1": "f24d77499d1608f253284753dc2963773adc068163daf405ef7c43ffd383567c",
-    "tools/crawlers/azure-rm/AzureRMCrawler.Transform.ps1": "7abe3deff40a8d098fb6a696dfa736a50416efd79aca3fff9274b44c350f839b",
-    "tools/powershell-sdk/graph/Set-FGAccessPackagePolicy.ps1": "5b85ea92f55ea8e7da5225e88fe98adae95fd4dbb25f3c2ce69c9a0ce94de78a",
-    "tools/powershell-sdk/graph/Confirm-FGAccessTokenValidity.ps1": "3654bb44565194f15f8e542c213db3adf80be669030ed3299709937440c68870",
-    "tools/powershell-sdk/graph/Get-FGSynchronizationSchema.ps1": "74d240f465fafb27422485607695c51cba637979880e1477bffc3305cbc23c32",
-    "tools/crawlers/azure-rm/AzureRMCrawler.Functions.ps1": "7759e45d93084a02b87523f70265add9a244b0d0f58251920d88a49ea68b3f2c",
-    "tools/crawlers/azure-rm/AzureRMCrawler.Phases.ps1": "5aebad9cc784bf7c643aa8e43f55b2f56af364de40feff77e9c32249991ff423",
-    "tools/crawlers/entra-id/EntraIDCrawler.Functions.ps1": "4b01fd24d7389437b01006dae7da22cb7aaae4abd0fc66199a4706b768147477",
-    "tools/crawlers/mssql/SqlCrawler.Phases.ps1": "233a03225ffb34eb2865358f9611a41c4b1971e92712dae3d3bfcf3f754f8773",
-    "tools/powershell-sdk/graph/Get-FGUserMail.ps1": "a3d3f30ed7679cbc5ae2d54ea2b3fdd203e472ce5a631b3606fd1033c4df0a19",
-    "tools/powershell-sdk/graph/Get-FGAccessTokenWithRefreshToken.ps1": "b64183f5d8bdb3e9948034a8e616658af8066b4e30f1d73e69b66151e4fc4069",
-    "tools/crawlers/csv/CSVCrawler.Mapping.ps1": "fa41d258fd427be30d127e3ef17544e472798a77f021c878dbc52d0d5b15d378",
-    "tools/powershell-sdk/helpers/Confirm-FGAccessPackageResource.ps1": "e1f1ade829f470dd1c7bd69a0375b439e5a6a121417391ef4382dbd732be9cdd",
-    "tools/crawlers/omada/OmadaCrawler.Transform.ps1": "3d5e90391be685141110e9996bdd3d5ea851907e22f42e2c958a43529f9a98ea",
-    "tools/crawlers/azure-rm/Get-AzureRGHelpers.ps1": "95cf23a7567ae11204b6659edde3eb85e060656445e117845019242ba88225fe",
-    "tools/powershell-sdk/graph/Get-FGAccessPackagesAssignments.ps1": "50ab45251929000a92caee2c185de50fa91e0d78141a560a5594b1937f98ecf4",
-    "tools/powershell-sdk/graph/Remove-FGTrailingCommaFromJsonFile.ps1": "db8a0243ef69b3bddb4969267bcce4eca72dd008c667bfde09786725127f53c3",
-    "tools/powershell-sdk/graph/Get-FGApplicationExtensionProperty.ps1": "54109a26ab3647d42bbab6d7e939595f574a0d8ad655a4b9dc579e56cb591b74",
-    "tools/powershell-sdk/graph/Invoke-FGGetRequestToFile.ps1": "d1c3a46375b87f103ad95af4020a7ac69417fe0898f44418f5f4f1f63d0c1f58",
-    "tools/crawlers/shared/Get-CrawlerSystemName.ps1": "d1b0201c2c4c9c6294c48cd59b1924190725c57aba5b76a88f168424cb8a682f",
-    "tools/powershell-sdk/graph/Get-FGUserMailFolder.ps1": "83a1781ee4483a64f09e2e016068affc5a3e9dd282247baec4778e211f06a167",
-    "tools/powershell-sdk/graph/Merge-FGJsonArrayFile.ps1": "e131714543877716cf135f97b2ab2523345b43841b8b06219c925727420dd784",
-    "tools/powershell-sdk/graph/New-FGGroup.ps1": "5ab0d2e64d8d72d90502fe5a07c61fb4b298b0fb6a9876498f2eb0220afb0dee",
-    "tools/powershell-sdk/helpers/Confirm-FGUser.ps1": "f00b217e5fe6282bd74a235afff4d5d2fa93c22427324e1f17a918b433b0d02d",
-    "tools/powershell-sdk/graph/Use-FGExistingAccessTokenString.ps1": "535781a1242c56c0c9fb3ad6fb7c6df840142c271f07b13417b106b198a24415",
-    "tools/crawlers/entra-id/EntraIDCrawler.Auth.ps1": "a52c1b9556e4134ec5ba62da0772865d20d8502a6061c2abfc36aa05879b10e6",
-    "tools/crawlers/midpoint/MidpointCrawler.Functions.ps1": "08e22a38dd4fa1724afe9ab1d6c7fe5a2e11ec0b393c66a5b1ea04c1b138f44f",
-    "tools/powershell-sdk/helpers/Resolve-FGMemberObjectIds.ps1": "b3a801e5bcbd93c9d453b07d4ca4b0a0054d681a9db7ab07e6fb74da90aa1b0c",
-    "tools/crawlers/entra-id/EntraIDCrawler.AppOwners.ps1": "b91cd01e60fa127f763e50444cffbf31bd340d2e5aaa5a6ee7f9420482167fb8",
-    "tools/powershell-sdk/graph/Get-FGAccessPackagesResource.ps1": "c4798d6d888961ebd18c7b62bede734fef2c2520deb0bb9164b0a23954790dbb",
-    "tools/powershell-sdk/graph/Get-FGServicePrincipal.ps1": "b19730f435481370c8cdd8ce9ad85f80f696742ddfe229cf8ec3a6c4c1ed1e29",
-    "tools/crawlers/entra-id/EntraIDCrawler.DeltaScope.ps1": "700896dabf5412ebbd96f3ffca13cfd8a04f8047ffb5d379574b146aa899d467",
-    "tools/crawlers/entra-id/EntraIDCrawler.ContainsEdges.ps1": "9c6a9cb5eaa289acbbe64c08149ebd9b4b4d3fbbdcd244bf6c577e723905ace5",
-    "tools/powershell-sdk/graph/Get-FGUserAccessPackagesAssignments.ps1": "b86a81afcd3e2155140b34edb97a6029b8b6ab14e792dd20465ac1cc1f7d08a3",
-    "tools/powershell-sdk/graph/Get-FGApplication.ps1": "c67e3cc564f2189697317fcff3dc2925d71bddceaffb20c46f8bfd8b0ad7826b",
-    "tools/powershell-sdk/helpers/Get-FGServicePrincipalType.ps1": "57114037e35ed27dc6f955f2779686fbd12a2d0a9a6587bf887e932d17f1c01b",
     "tools/crawlers/csv/CSVCrawler.Transform.ps1": "481219428314928ec89f627c72937885c626a9cbe1458ae2c81f86cb4e1e8ce1",
-    "tools/powershell-sdk/graph/Test-FGSecureConfigValue.ps1": "db92d53ccb133c633ac0d26f1490037e98a9708ceccba51853affeb134da963a",
-    "tools/crawlers/shared/Invoke-CrawlerIngestPipeline.ps1": "0e10861ddf0f170d4a6aa23ba2843c878a849b92e8af0d9d979de8424ce7623a",
-    "tools/powershell-sdk/graph/Invoke-FGWriteRequest.ps1": "6285bf7577afa52eccc2d97e00b8df21c75ca5e20f0207c209e6118cda36f171",
-    "tools/powershell-sdk/graph/Get-FGCatalog.ps1": "edcbaa1969557c69b6da7a3b4e2d79ec87219676efe8d262018ef6e958bbc9b8",
-    "tools/powershell-sdk/helpers/Convert-FGDistinguishedNameToOUPath.ps1": "b875db8217e029c1944bd98b426d786ca8a435f542b183c476a977683e135031",
-    "tools/crawlers/shared/Assert-FGPublicUrl.ps1": "359dd1a3c89dab50df95a1ae059f2f906ae92f003b67537a1f28a199a4f98368",
-    "tools/crawlers/omada/OmadaCrawler.Phases.ps1": "7da9a0886f33b381e34f48357d49caef89ffed3e4a634117af0cdbdb0f4b534f",
-    "tools/crawlers/entra-id/EntraIDCrawler.GovernanceParticipants.ps1": "98349e79092a3239873e65d886f14aa31e736b48b1f5633176a790d9bab56c67",
-    "tools/crawlers/shared/Invoke-CrawlerIngestStage.ps1": "9edc51ede3edfa5a47fc9223f99a8f799d41ebc7ba03184029e94aade46acc71",
-    "tools/powershell-sdk/helpers/Add-FGEntraCalculatedAttributes.ps1": "5678562341f05a1e64e100b5d3889d0de2e254bb516816eb07e0a8bded9e7f7d",
-    "tools/powershell-sdk/graph/Clear-FGSecureConfigValue.ps1": "b0f70483b5d26a139c68ed86ee42b40c0b7e636515fc751684a50a8cd4dea519",
-    "tools/powershell-sdk/graph/Invoke-FGPostRequest.ps1": "5200046afe66e7dd17d6dba0d20af9b5131d3f70fb481931003dff45935fc6a7",
-    "tools/powershell-sdk/graph/Invoke-FGPutRequest.ps1": "07acd93132eb46b32e263d16ca63c6d0fa9ad5ddb1dc4b0cbcdcfd3b2773c1be",
-    "tools/powershell-sdk/helpers/Confirm-FGNotGroupMember.ps1": "c5774800bcf047557d5ef48ec5fd6da073b7d360498e9a2d201047d44614df5f",
-    "tools/powershell-sdk/graph/Use-FGExistingMSALToken.ps1": "0833bc2643a59bb476ed7c5030eaad81adc2e416747841843c59408e5141d2e8",
-    "tools/crawlers/entra-id/EntraIDCrawler.Phases.ps1": "7a80c8cc848ae089e885c16c175d9dd842b91a2d214a5c3aacc3486d199b9d7f",
-    "tools/powershell-sdk/graph/New-FGServicePrincipalSecret.ps1": "3782c874a5e3b2581f8b5ef3b4768903b231b425b4ecc6f33d0a8519e591bed4",
-    "tools/powershell-sdk/graph/Get-FGSynchronizationJob.ps1": "745ba764ef99889153d349d88cd091770593e19c6a3623f8bfed70be48b1ca29",
-    "tools/powershell-sdk/graph/Invoke-FGPatchRequest.ps1": "285cd01c659e7c3d4f7473fa94ab3c18fb302044c6ba4eb8e6cd9f89bcfaf195",
-    "tools/crawlers/odata/Invoke-ODataPagedRequest.ps1": "45dfd905cb34b85e186064ca94177884d85061746c8c6b7bb7d9ce07ee89607a",
-    "tools/crawlers/scim/ScimCrawler.Functions.ps1": "d12208ed974cb5850f5d684be86ce6a8614a4f27ae28d27cffb401dd7fbfce61",
-    "tools/crawlers/mssql/SqlCrawler.Ownership.ps1": "6b8626654a2633e77318f2348fbedf75b340bbafc13340fd6f6ae9c8d3c73d07",
-    "tools/crawlers/mssql/SqlCrawler.Systems.ps1": "5988aec1420a0b1781dafff46b302c3f4c2ceca33378bd03e3caf2db8afd5857",
+    "tools/crawlers/entra-id/EntraIDCrawler.Transform.ps1": "80a3adb9bf22d0a28fa0e9fa3617304be30c86563e04371acfff11930b48d3cb",
     "tools/crawlers/azure-rm/Get-AzureRMHelpers.ps1": "9fef244b6dfdc6fa222f3302bd8fe6a9a0d065b0ddc99afc500a2b0a53b5c721",
+    "tools/crawlers/entra-id/EntraIDCrawler.Auth.ps1": "a52c1b9556e4134ec5ba62da0772865d20d8502a6061c2abfc36aa05879b10e6",
+    "tools/powershell-sdk/graph/Get-FGSynchronizationSchema.ps1": "74d240f465fafb27422485607695c51cba637979880e1477bffc3305cbc23c32",
+    "tools/crawlers/csv/CSVCrawler.Functions.ps1": "777716d63a362d0254a3fda6f66dc9e58b02718e1d5737c9afb9e35c0603f9c5",
+    "tools/crawlers/scim/ScimCrawler.Phases.ps1": "d3e232b918cc3213dd1b32f2d86df4191533a5b45222bef7436c3e8883ade925",
+    "tools/crawlers/entra-id/EntraIDCrawler.GovernanceParticipants.ps1": "98349e79092a3239873e65d886f14aa31e736b48b1f5633176a790d9bab56c67",
+    "tools/crawlers/omada/OmadaCrawler.BusinessRoleOwners.ps1": "7a19fc439c23d6371aee437a42e71073ff0c68b2522645570e3845b7b50e0972",
+    "tools/crawlers/midpoint/Invoke-MidpointApi.ps1": "5a8041d13381bd827499cfcaba057d9705cdb5fa27bba8d8611ae92dd372accf",
+    "tools/crawlers/mssql/SqlCrawler.Timing.ps1": "baeb4f88c3306b0d729f9e4f9cd8fece4f6f3d904b4366a55528cb5b4758e508",
+    "tools/powershell-sdk/graph/Get-FGGroupMemberAllToFile.ps1": "5dd0568ec6968f59b3cad5ed68abde90ff6ba36c06f180a08b6a7b5c185ec21b",
+    "tools/powershell-sdk/helpers/Confirm-FGUser.ps1": "f00b217e5fe6282bd74a235afff4d5d2fa93c22427324e1f17a918b433b0d02d",
+    "tools/powershell-sdk/helpers/Confirm-FGGroupInCatalog.ps1": "ab010a8a8b398a0eea1fe339d461f1cef72e86dbff0cbb23e32ae1210c15ffad",
+    "tools/crawlers/midpoint/MidpointCrawler.Phases.ps1": "8c5422f1a51a2e94b7f84164bd87e1a4d48c603e3b95b5a09899a7500b251657",
+    "tools/crawlers/shared/Get-CrawlerSystemName.ps1": "d1b0201c2c4c9c6294c48cd59b1924190725c57aba5b76a88f168424cb8a682f",
+    "tools/crawlers/entra-id/EntraIDCrawler.AppRoles.ps1": "f24d77499d1608f253284753dc2963773adc068163daf405ef7c43ffd383567c",
+    "tools/powershell-sdk/helpers/Resolve-FGMemberObjectIds.ps1": "b3a801e5bcbd93c9d453b07d4ca4b0a0054d681a9db7ab07e6fb74da90aa1b0c",
+    "tools/crawlers/scim/ScimCrawler.Functions.ps1": "d12208ed974cb5850f5d684be86ce6a8614a4f27ae28d27cffb401dd7fbfce61",
+    "tools/powershell-sdk/graph/Get-FGUserMailFolder.ps1": "83a1781ee4483a64f09e2e016068affc5a3e9dd282247baec4778e211f06a167",
     "tools/powershell-sdk/graph/Get-FGAccessTokenDetail.ps1": "41fb4a1ab48849b5b476738df13b9e3d0cd52127fc1b452a5ce9e208a590fd0f",
+    "tools/crawlers/entra-id/EntraIDCrawler.AppPermissions.ps1": "1cdd3a35de523bce41224f62202002159805d9d01f70adbb13c8022d7c885965",
+    "tools/crawlers/shared/Get-NestedGroupUserSet.ps1": "bb7afc483906256c90233de9c10ab4dc5b49417bcd86260a1f33b2f59b30ec2f",
+    "tools/crawlers/entra-id/EntraIDCrawler.UserDelta.ps1": "4197fb64dce15967acf4af24ed0872f356355550eecf1398d06aba86365be857",
+    "tools/crawlers/azure-rm/Get-AzureRGHelpers.ps1": "95cf23a7567ae11204b6659edde3eb85e060656445e117845019242ba88225fe",
+    "tools/powershell-sdk/helpers/Confirm-FGAccessPackagePolicy.ps1": "b1d4f16bdfa79d72030a134068f4704e88d1e50b5023229684ef1bd62755a921",
+    "tools/powershell-sdk/graph/Get-FGServicePrincipalWithSync.ps1": "7b64f74f625dbefac6440871e071e71857f959bf9cb18d455a698c39f748be3c",
+    "tools/powershell-sdk/graph/Save-FGToken.ps1": "ab6cb9d91bb24e3d346fa35a041cbba4d091623b593110d3e85f7df63a824731",
+    "tools/powershell-sdk/graph/Get-FGAccessPackagesAssignments.ps1": "50ab45251929000a92caee2c185de50fa91e0d78141a560a5594b1937f98ecf4",
+    "tools/crawlers/entra-id/EntraIDCrawler.DeltaSelect.ps1": "9da64a758ce914144fcd7568f33fc4b58621d507e38a38e6ec55bf026d3f8e30",
+    "tools/powershell-sdk/graph/Get-FGUserMemberOf.ps1": "c3434d14cf9724f7a3d56dfca70803e5b50dcf9c474677c5122bca4b8caaf2d8",
+    "tools/powershell-sdk/graph/Update-FGAccessTokenIfExpired.ps1": "c0eb4a86e2f542dd5f39bc4950a6c1f13217bada90cc0e0c488026b4a7bc4631",
+    "tools/crawlers/entra-id/EntraIDCrawler.AppOwners.ps1": "b91cd01e60fa127f763e50444cffbf31bd340d2e5aaa5a6ee7f9420482167fb8",
+    "tools/powershell-sdk/graph/Invoke-FGGetRequest.ps1": "6c9a529d10b2d2a8ce5663458e2ae7c039b42f2b74fdd5c75b86f89643971af3",
+    "tools/powershell-sdk/graph/Get-FGApplicationExtensionProperty.ps1": "54109a26ab3647d42bbab6d7e939595f574a0d8ad655a4b9dc579e56cb591b74",
+    "tools/powershell-sdk/graph/Get-FGAttributeMapping.ps1": "1d6f2eba43350d19cc8ef22c46391613619fd1f8d4b0372bcccaa5ecb3dd1b91",
+    "tools/crawlers/entra-id/EntraIDCrawler.GovernanceRequests.ps1": "74b7cb0f80ed19c0d5ea49ac7baed2ed160a512bcc573298684547e8c3a28110",
+    "tools/powershell-sdk/graph/Invoke-FGDeleteRequest.ps1": "63a27add1436ee5de277b2617b51b9a088a9c7a98cd60f9be488e7fbcbd730db",
+    "tools/crawlers/mssql/SqlCrawler.Verify.ps1": "d656f092e95cda0def5c24258da8d8402b3f214c4757e47b6426a92f3fc271de",
+    "tools/powershell-sdk/graph/Get-FGSynchronizationJob.ps1": "745ba764ef99889153d349d88cd091770593e19c6a3623f8bfed70be48b1ca29",
+    "tools/crawlers/shared/Assert-FGPublicUrl.ps1": "359dd1a3c89dab50df95a1ae059f2f906ae92f003b67537a1f28a199a4f98368",
+    "tools/powershell-sdk/graph/Get-FGAccessTokenManagedIdentity.ps1": "8c03c36f59a7f33f3aa8a63b2bd0b39d92c28a9c16ab962b25157024ae9740c4",
+    "tools/powershell-sdk/graph/Get-FGUserManager.ps1": "92189e2cb428d30c9ff3f2d181d835b265d59ada70107f0be5cfba62ff18995d",
+    "tools/crawlers/odata/Invoke-ODataGetRequest.ps1": "df94060e1d88e638c494bc2d9456de5c924350d24d1b767fc6b1985a465017bf",
+    "tools/powershell-sdk/graph/Set-FGGroup.ps1": "92d8b9d1a226f8f174f7aac57b55749870896b22e5f20b7a0244bf9d18526a06",
+    "tools/powershell-sdk/graph/Test-FGSecureConfigValue.ps1": "db92d53ccb133c633ac0d26f1490037e98a9708ceccba51853affeb134da963a",
+    "tools/crawlers/entra-id/EntraIDCrawler.AppSecurity.ps1": "3e6fb3eb662a416184d44c6e55a9e4b721268508b9714cfabaeffb7ee9bc7ab2",
+    "tools/crawlers/shared/Invoke-CrawlerIngestStream.ps1": "810b17a4a932e074363f8ed289335ebbd79e0581254db940875d0c45d00e850f",
+    "tools/powershell-sdk/graph/Get-FGObject.ps1": "d21d322d9762fdcbbfab12fbb02398268b91091c7429986f18256b7ec285b94a",
+    "tools/powershell-sdk/graph/Invoke-FGPostRequest.ps1": "5200046afe66e7dd17d6dba0d20af9b5131d3f70fb481931003dff45935fc6a7",
+    "tools/powershell-sdk/graph/Invoke-FGGetRequestStream.ps1": "f8235e04494496d214abe9f0448f80fb92e4b8aeb977452237d46408fe96d4d7",
+    "tools/powershell-sdk/graph/Use-FGExistingMSALToken.ps1": "0833bc2643a59bb476ed7c5030eaad81adc2e416747841843c59408e5141d2e8",
+    "tools/crawlers/entra-id/EntraIDCrawler.GroupDelta.ps1": "b4621ccdfe250a7d499841eae1c1abd64f4a78a9e2d22675de917f59348bcd4f",
+    "tools/powershell-sdk/graph/Set-FGAccessPackage.ps1": "b1d20a538f6d4f80dceda8386e85614f5a2832528facbb3471382b33723a018f",
+    "tools/crawlers/mssql/SqlCrawler.Staging.ps1": "3a45cf2a884fef2cb27ed29a8e154e7ed50955f158cec69c4b3a7d13238c00d4",
+    "tools/crawlers/mssql/SqlCrawler.Functions.ps1": "22fbf991a297db7101ddf2e12311c2b5e2303a06ff8be3f1a6479ea1de6b0e68",
+    "tools/crawlers/shared/Invoke-CrawlerDeltaToken.ps1": "48591bef1665fff8794d3cdadc8c954da465a7d66f1899feda35c680605bd787",
+    "tools/powershell-sdk/graph/Read-FGToken.ps1": "f5708105c8a79c14d40e3744a5682c07daa253ddea69bef690a64fbf25afad25",
+    "tools/powershell-sdk/graph/Invoke-FGPutRequest.ps1": "07acd93132eb46b32e263d16ca63c6d0fa9ad5ddb1dc4b0cbcdcfd3b2773c1be",
+    "tools/crawlers/entra-id/EntraIDCrawler.ContainsEdges.ps1": "9c6a9cb5eaa289acbbe64c08149ebd9b4b4d3fbbdcd244bf6c577e723905ace5",
+    "tools/crawlers/shared/Get-CapabilityId.ps1": "f81b18cc559ab3b78f4f472372167525f72c71045898742e48d1e760168c83e8",
+    "tools/powershell-sdk/graph/Invoke-FGGetPage.ps1": "290d28f76bcea289c877f3a1c5ef12a5da3f78cc088887575c55b59516529e03",
+    "tools/powershell-sdk/graph/Get-FGApplication.ps1": "c67e3cc564f2189697317fcff3dc2925d71bddceaffb20c46f8bfd8b0ad7826b",
+    "tools/crawlers/entra-id/EntraIDCrawler.GovernanceOrigin.ps1": "2f9c20a5cb1e8bb33ef79a2220efd1e8f0f2b6e80537fb00716031bc60bf1a85",
+    "tools/powershell-sdk/graph/Add-FGGroupMember.ps1": "ef2614557b06a0ac2938dd962bd847768e8acd0d89de0dd6c844982b13d671bb",
+    "tools/powershell-sdk/graph/Remove-FGDevice.ps1": "46e3ffdccbd160eaec367094cb5074f7c2f41fdab2e6ecd08c708d94bf289159",
+    "tools/powershell-sdk/graph/Get-FGGroupTransitiveMemberAll.ps1": "0c892eb804b27202222d69da848f545cbbfdf06bdd452c448f1873dd3ff8bc9c",
+    "tools/powershell-sdk/graph/Get-FGAccessTokenWithRefreshToken.ps1": "b64183f5d8bdb3e9948034a8e616658af8066b4e30f1d73e69b66151e4fc4069",
+    "tools/powershell-sdk/graph/New-FGGroup.ps1": "5ab0d2e64d8d72d90502fe5a07c61fb4b298b0fb6a9876498f2eb0220afb0dee",
+    "tools/crawlers/entra-id/EntraIDCrawler.Photos.ps1": "3e8a7f0de99d9e8435767e19af8b89ac40d52fba87dddc7c9069965f1341d5b5",
+    "tools/powershell-sdk/graph/Add-FGGroupToCatalog.ps1": "3cbdcf597da66dda52079b0d001a272deca4e1fe0d8485ffc6ef3223a5878fb2",
+    "tools/powershell-sdk/graph/Get-FGSecureConfigValue.ps1": "da1e42e5e7dcf833c404308ef2808e9c5b97c4e606f41a72bfdd977d44cd949f",
+    "tools/powershell-sdk/graph/Confirm-FGAccessTokenValidity.ps1": "3654bb44565194f15f8e542c213db3adf80be669030ed3299709937440c68870",
     "tools/powershell-sdk/graph/Get-FGGroupTransitiveMemberAllToFile.ps1": "fd557f39d9a21c8e31122b307bb406a9ebfee09d137d9d5c53ce540766e303a4",
+    "tools/powershell-sdk/graph/Invoke-FGWriteRequest.ps1": "6285bf7577afa52eccc2d97e00b8df21c75ca5e20f0207c209e6118cda36f171",
+    "tools/powershell-sdk/graph/Update-FGConfig.ps1": "0c8d15e10081049b8a45f16d742d8c624ccb0f908176101d0833121192c53500",
+    "tools/powershell-sdk/helpers/Convert-FGDistinguishedNameToOUPath.ps1": "b875db8217e029c1944bd98b426d786ca8a435f542b183c476a977683e135031",
+    "tools/crawlers/shared/Invoke-CrawlerIngest.ps1": "f02fc7a92e886ae6f82415bd6dbdd6c8a7e0405239ca1d074289480068020599",
+    "tools/powershell-sdk/graph/Invoke-FGGetRequestToFile.ps1": "d1c3a46375b87f103ad95af4020a7ac69417fe0898f44418f5f4f1f63d0c1f58",
+    "tools/powershell-sdk/graph/Set-FGUser.ps1": "59888572aea799bb6000f812faa3e836d946818b8813c9bed576c77fe5be05c4",
+    "tools/crawlers/mssql/SqlCrawler.Sweep.ps1": "c4fe6a263702aa5c9d2134cf70a2f1afe1a16d9c0fe28518d9728e49383fee16",
+    "tools/powershell-sdk/graph/Get-FGGroup.ps1": "da11ed88dec713d928032983472c3e2251b1a505dc4e4426ee34c9b397bdf969",
+    "tools/powershell-sdk/graph/Get-FGUserAccessPackagesAssignments.ps1": "b86a81afcd3e2155140b34edb97a6029b8b6ab14e792dd20465ac1cc1f7d08a3",
+    "tools/powershell-sdk/helpers/Confirm-FGAccessPackageResource.ps1": "e1f1ade829f470dd1c7bd69a0375b439e5a6a121417391ef4382dbd732be9cdd",
+    "tools/powershell-sdk/graph/Get-FGGroupMember.ps1": "84e96ddf4d1e9525e6c198e9afbdf93258ce823b4e9f5328fcca9f349be4d8b2",
+    "tools/crawlers/mssql/SqlCrawler.Phases.ps1": "233a03225ffb34eb2865358f9611a41c4b1971e92712dae3d3bfcf3f754f8773",
+    "tools/powershell-sdk/graph/New-FGServicePrincipalSecret.ps1": "3782c874a5e3b2581f8b5ef3b4768903b231b425b4ecc6f33d0a8519e591bed4",
+    "tools/crawlers/midpoint/MidpointCrawler.Functions.ps1": "08e22a38dd4fa1724afe9ab1d6c7fe5a2e11ec0b393c66a5b1ea04c1b138f44f",
+    "tools/powershell-sdk/graph/Get-FGAccessPackagesResource.ps1": "c4798d6d888961ebd18c7b62bede734fef2c2520deb0bb9164b0a23954790dbb",
+    "tools/crawlers/omada/OmadaCrawler.Phases.ps1": "7da9a0886f33b381e34f48357d49caef89ffed3e4a634117af0cdbdb0f4b534f",
+    "tools/crawlers/odata/Invoke-ODataAuth.ps1": "a100fcb0aad40f839f27237617fab7e5177755e7af834bdc6465369e56e084a4",
+    "tools/crawlers/entra-id/EntraIDCrawler.Catalogs.ps1": "f3e9f443e855356f6de1582e2d8b57df0b6e8c2ad150305b360d23ecfec17a6f",
+    "tools/powershell-sdk/graph/Test-FGConnection.ps1": "96680ee4cd265f15a2156c2936643eb787a297b50b77f8e32bf70e04a6ee3188",
+    "tools/crawlers/entra-id/EntraIDCrawler.PrincipalRelationships.ps1": "bac981920f38fdee36a39056c30359c815db1c489bc1797a67b6feb8cc338d8b",
+    "tools/powershell-sdk/graph/Use-FGExistingAccessTokenString.ps1": "535781a1242c56c0c9fb3ad6fb7c6df840142c271f07b13417b106b198a24415",
+    "tools/crawlers/csv/CSVCrawler.Phases.ps1": "a1d719ff2193c5bbf835976c09ba84ea245a69cf6ff8fe331a1d1cda85d68072",
+    "tools/powershell-sdk/graph/Get-FGServicePrincipal.ps1": "b19730f435481370c8cdd8ce9ad85f80f696742ddfe229cf8ec3a6c4c1ed1e29",
+    "tools/powershell-sdk/helpers/Confirm-FGNotGroupMember.ps1": "c5774800bcf047557d5ef48ec5fd6da073b7d360498e9a2d201047d44614df5f",
+    "tools/crawlers/shared/Invoke-CrawlerIngestPipeline.ps1": "0e10861ddf0f170d4a6aa23ba2843c878a849b92e8af0d9d979de8424ce7623a",
+    "tools/powershell-sdk/helpers/Get-FGEntraPortalLink.ps1": "6f5cb43f92e033b7e2aa8940f2719c98c35c658d70633798997806ee1be1e108",
+    "tools/powershell-sdk/graph/New-FGConnectedOrganization.ps1": "197e4679c213fd1e55443d005fc75049c437cfa7e2c32d232acc6f99295f8050",
+    "tools/crawlers/mssql/SqlCrawler.Batch.ps1": "c63c643675d67ad1f967a7632ad821a64f8204bd5440ea5e9e1ca0f8ea0d92be",
+    "tools/crawlers/csv/CSVCrawler.Mapping.ps1": "fa41d258fd427be30d127e3ef17544e472798a77f021c878dbc52d0d5b15d378",
+    "tools/crawlers/azure-rm/AzureRMCrawler.Functions.ps1": "7759e45d93084a02b87523f70265add9a244b0d0f58251920d88a49ea68b3f2c",
+    "tools/crawlers/shared/Invoke-CrawlerIngestStage.ps1": "9edc51ede3edfa5a47fc9223f99a8f799d41ebc7ba03184029e94aade46acc71",
+    "tools/powershell-sdk/helpers/Confirm-FGGroup.ps1": "6e52bfa807b569f6b71d20f6fbdfcfe8ff2a1478952650ea458076d86f9c9744",
+    "tools/crawlers/entra-id/EntraIDCrawler.AccessReviews.ps1": "00dcf56269b9e2599c5d5332ad66d348b4b82487bb372b735a684ced2739adca",
+    "tools/powershell-sdk/helpers/Confirm-FGGroupMember.ps1": "969408c480b0e2b2846f4581edc56fc525c9978e1880fa2750bb857732607908",
+    "tools/crawlers/scim/ScimCrawler.Transform.ps1": "d1419270bf6820bd90d377540e57295e5fbf8a3ee449ad07acd12a7c74db4378",
+    "tools/powershell-sdk/graph/New-FGAccessPackage.ps1": "21e55b641488967d43e53b2db532bb168f57eeb29cdcf5add1cf8e4f50d393ce",
+    "tools/crawlers/azure-rm/AzureRMCrawler.Phases.ps1": "5aebad9cc784bf7c643aa8e43f55b2f56af364de40feff77e9c32249991ff423",
+    "tools/powershell-sdk/helpers/Confirm-FGAccessPackage.ps1": "7ec5c809b671b0cc397ca40199be3041c6e7c8bb69a1f2e2833f474b604c9ce6",
+    "tools/powershell-sdk/graph/New-FGCatalog.ps1": "406f34386147abec2d419e7c494e2658807bc1014be53dc6ccd167d583263b73",
+    "tools/crawlers/entra-id/EntraIDCrawler.DeltaScope.ps1": "700896dabf5412ebbd96f3ffca13cfd8a04f8047ffb5d379574b146aa899d467",
+    "tools/powershell-sdk/helpers/Get-FGServicePrincipalType.ps1": "57114037e35ed27dc6f955f2779686fbd12a2d0a9a6587bf887e932d17f1c01b",
+    "tools/crawlers/mssql/SqlCrawler.Transform.ps1": "d1172b2235281cc5e7bf309fc941c8610bf246c47a4ccff0f782e6816369ab14",
+    "tools/powershell-sdk/graph/New-FGAccessPackagePolicy.ps1": "5845cf0ca0727f92deadaedd085e20ef1aab0ddef9cb19a16c50fdc55557f44f",
+    "tools/crawlers/midpoint/MidpointCrawler.Transform.ps1": "4f7ba1514712fb26c18c0b23e9e4a8609a0c83b566bccfb82e92783dc8f32830",
+    "tools/powershell-sdk/graph/Set-FGAccessPackagePolicy.ps1": "5b85ea92f55ea8e7da5225e88fe98adae95fd4dbb25f3c2ce69c9a0ce94de78a",
+    "tools/powershell-sdk/graph/Remove-FGGroupMember.ps1": "1a4131cf1f3cbabd13c28424f06fd239dabacd71c11bfcd370d3c62c128d828f",
+    "tools/crawlers/entra-id/EntraIDCrawler.AttributeLabels.ps1": "349abaaffb2c86b3752d3f5ef528ec16795a48cb33b6c242014d996ab70e8de0",
+    "tools/crawlers/mssql/SqlCrawler.Ownership.ps1": "6b8626654a2633e77318f2348fbedf75b340bbafc13340fd6f6ae9c8d3c73d07",
+    "tools/crawlers/mssql/SqlCrawler.Contexts.ps1": "a58fb1a926bca7f8bde2d6277874292adc210d2f6755c553f4d1d02483f95dd9",
+    "tools/powershell-sdk/graph/Set-FGDevice.ps1": "b84974b14b2b4aab928762e0e994021aa6ea7ea9a610cde0753129636201f5f0",
+    "tools/powershell-sdk/graph/Remove-FGAccessPackage.ps1": "aba3c3a581c7403fab4001aa726c0c2da246c18f676fbde6b794e7ac79882ad5",
     "tools/powershell-sdk/graph/Get-FGAccessPackage.ps1": "8c42e84a6912f90079ab4a6588778a722de1d9a7199a9b2474b87cb85b39c2ad",
     "tools/powershell-sdk/graph/Get-FGUser.ps1": "b575029476edc5cab35b07bb1fe7a08f309fbe51b5cda128a8a2973816893c3a",
-    "tools/powershell-sdk/graph/Get-FGServicePrincipalWithSync.ps1": "7b64f74f625dbefac6440871e071e71857f959bf9cb18d455a698c39f748be3c",
+    "tools/crawlers/azure-rm/AzureRMCrawler.Transform.ps1": "7abe3deff40a8d098fb6a696dfa736a50416efd79aca3fff9274b44c350f839b",
+    "tools/powershell-sdk/graph/Get-FGGroupMemberAll.ps1": "259874d92c35c2c5968c78c90fce02c15c872f8cc256cdc07b6f2c8ce617c46d",
+    "tools/powershell-sdk/graph/Invoke-FGPatchRequest.ps1": "285cd01c659e7c3d4f7473fa94ab3c18fb302044c6ba4eb8e6cd9f89bcfaf195",
+    "tools/crawlers/odata/Invoke-ODataPagedRequest.ps1": "45dfd905cb34b85e186064ca94177884d85061746c8c6b7bb7d9ce07ee89607a",
+    "tools/crawlers/entra-id/EntraIDCrawler.Functions.ps1": "4b01fd24d7389437b01006dae7da22cb7aaae4abd0fc66199a4706b768147477",
+    "tools/powershell-sdk/graph/Remove-FGTrailingCommaFromJsonFile.ps1": "db8a0243ef69b3bddb4969267bcce4eca72dd008c667bfde09786725127f53c3",
+    "tools/crawlers/entra-id/EntraIDCrawler.Phases.ps1": "7a80c8cc848ae089e885c16c175d9dd842b91a2d214a5c3aacc3486d199b9d7f",
+    "tools/crawlers/omada/OmadaCrawler.Functions.ps1": "ad2dece0b7c08ba0100ab517b17efd2516e2dd0cd4b55274e8934541a0cc2461",
+    "tools/crawlers/mssql/SqlCrawler.Delta.ps1": "b14227d11c59dd7bd98f2ddff9f40010018f72e64454dada9382895ba2d36905",
+    "tools/powershell-sdk/graph/Get-FGAccessToken.ps1": "344d3175271fcc9a14d89ec0c17e07ea9dee0d6c79db2a8995046a5727a71a4a",
+    "tools/powershell-sdk/graph/Clear-FGSecureConfigValue.ps1": "b0f70483b5d26a139c68ed86ee42b40c0b7e636515fc751684a50a8cd4dea519",
+    "tools/powershell-sdk/graph/Get-FGCatalogGroup.ps1": "94d18826be6a5834fff4a3e41e2a9c0c7a79a9851926e740195abc8efb8a106b",
+    "tools/crawlers/omada/OmadaCrawler.Transform.ps1": "3d5e90391be685141110e9996bdd3d5ea851907e22f42e2c958a43529f9a98ea",
+    "tools/powershell-sdk/graph/Get-FGDevice.ps1": "b1e87c06dbf925e1e6d2a1263671a8c66549b3dd75ae5fb207aa6f284bfbb8e2",
     "tools/powershell-sdk/graph/Get-FGGroupEligibleMemberAll.ps1": "b3dd09c98559fbf8f8220eb6831d32369344fdcb71912484c3637b6e98b297fb",
-    "tools/crawlers/entra-id/EntraIDCrawler.GovernanceOrigin.ps1": "2f9c20a5cb1e8bb33ef79a2220efd1e8f0f2b6e80537fb00716031bc60bf1a85"
+    "tools/powershell-sdk/graph/Merge-FGJsonArrayFile.ps1": "e131714543877716cf135f97b2ab2523345b43841b8b06219c925727420dd784",
+    "tools/powershell-sdk/helpers/Test-FGDistinguishedName.ps1": "3a57b73296ced6fee76aa5631c9cde48f9eeace325872bf41e45f75a95e5354e",
+    "tools/powershell-sdk/graph/Get-FGCatalog.ps1": "edcbaa1969557c69b6da7a3b4e2d79ec87219676efe8d262018ef6e958bbc9b8",
+    "tools/powershell-sdk/graph/Invoke-FGGetRequestBytes.ps1": "83647c4751b339ea2c24b1256ac8035286725e1cf186eca6b94eb22bd007c54a"
   },
   "survivors": [
     {
@@ -8990,7 +8990,7 @@
       "Description": "-and -> -or",
       "Status": "Killed",
       "KilledBy": [
-        "mutation kills: a group with neither mail nor security enabled is a SecurityGroup"
+        "classifies an assigned cloud security group and marks it access-package eligible"
       ]
     },
     {
@@ -11410,7 +11410,7 @@
       "Description": "$false -> $true",
       "Status": "Killed",
       "KilledBy": [
-        "full-syncs the union of both sources in one Contains-scoped batch"
+        "is full when nesting=collected (enabled True) and access packages=collected (enabled True)"
       ]
     },
     {
@@ -12086,7 +12086,7 @@
       "Description": "0 -> 1",
       "Status": "Killed",
       "KilledBy": [
-        "sums inserted and updated across every chunk"
+        "treats missing counters in the response as zero, not as one"
       ]
     },
     {
@@ -12098,7 +12098,7 @@
       "Description": "0 -> 1",
       "Status": "Killed",
       "KilledBy": [
-        "sums inserted and updated across every chunk"
+        "splits into start/continue/end sessions above BatchSize"
       ]
     },
     {
@@ -12332,7 +12332,7 @@
       "Description": "-not $haveRecords -> $haveRecords",
       "Status": "Killed",
       "KilledBy": [
-        "splits into start/continue/end sessions above BatchSize"
+        "prints each warning the ingest returns"
       ]
     },
     {
@@ -12344,7 +12344,7 @@
       "Description": "-and -> -or",
       "Status": "Killed",
       "KilledBy": [
-        "splits into start/continue/end sessions above BatchSize"
+        "prints each warning the ingest returns"
       ]
     },
     {
@@ -12404,7 +12404,7 @@
       "Description": "-not $haveRecords -> $haveRecords",
       "Status": "Killed",
       "KilledBy": [
-        "splits into start/continue/end sessions above BatchSize"
+        "sends a separate delete batch first in the chunked path"
       ]
     },
     {
@@ -12428,7 +12428,7 @@
       "Description": "-le -> -gt",
       "Status": "Killed",
       "KilledBy": [
-        "splits into start/continue/end sessions above BatchSize"
+        "sends a separate delete batch first in the chunked path"
       ]
     },
     {
@@ -13668,7 +13668,7 @@
       "Description": "-not [string]$raw[$k] -> [string]$raw[$k]",
       "Status": "Killed",
       "KilledBy": [
-        "applies every default and reads the dispatcher keys"
+        "honours the delta settings, and sweepOverride lifts the ceiling for one run"
       ]
     },
     {
@@ -13690,7 +13690,7 @@
       "Description": "-eq -> -ne",
       "Status": "Killed",
       "KilledBy": [
-        "applies every default and reads the dispatcher keys"
+        "honours the delta settings, and sweepOverride lifts the ceiling for one run"
       ]
     },
     {
@@ -13702,7 +13702,7 @@
       "Description": "0 -> 1",
       "Status": "Killed",
       "KilledBy": [
-        "applies every default and reads the dispatcher keys"
+        "honours the delta settings, and sweepOverride lifts the ceiling for one run"
       ]
     },
     {
@@ -14412,7 +14412,7 @@
       "Description": "-not $consumed.Contains($_) -> $consumed.Contains($_)",
       "Status": "Killed",
       "KilledBy": [
-        "emits a Contains edge by external id with the source detail attached"
+        "matches contract columns whatever their spelling and records the actual names"
       ]
     },
     {
@@ -14484,7 +14484,7 @@
       "Description": "-eq -> -ne",
       "Status": "Killed",
       "KilledBy": [
-        "emits a Contains edge by external id with the source detail attached"
+        "shapes a business role from RoleID / RoleDisplayName without touching the SQL"
       ]
     },
     {
@@ -14496,7 +14496,7 @@
       "Description": "0 -> 1",
       "Status": "Killed",
       "KilledBy": [
-        "emits a Contains edge by external id with the source detail attached"
+        "omits extendedAttributes entirely when every column is a contract column"
       ]
     },
     {
@@ -14754,7 +14754,7 @@
       "Description": "-not $id.Trim() -> $id.Trim()",
       "Status": "Killed",
       "KilledBy": [
-        "the principal built from the same row adds the account state and keeps the shared id"
+        "reads the shipped presets' alias — `i.manager AS managerId`"
       ]
     },
     {
@@ -15472,7 +15472,7 @@
       "Description": "-not $ctx.Map -> $ctx.Map",
       "Status": "Killed",
       "KilledBy": [
-        "holds back a relationship edge unless BOTH ends are known resources"
+        "holds back an assignment whose resource or principal this run never emitted, and counts it"
       ]
     },
     {
@@ -15514,7 +15514,7 @@
       "Description": "-eq -> -ne",
       "Status": "Killed",
       "KilledBy": [
-        "holds back a relationship edge unless BOTH ends are known resources"
+        "holds back an assignment whose resource or principal this run never emitted, and counts it"
       ]
     },
     {
@@ -15608,7 +15608,7 @@
       "Description": "+ -> -",
       "Status": "Killed",
       "KilledBy": [
-        "holds back a relationship edge unless BOTH ends are known resources"
+        "holds back an assignment whose resource or principal this run never emitted, and counts it"
       ]
     },
     {
@@ -18656,7 +18656,7 @@
       "Description": "-le -> -gt",
       "Status": "Killed",
       "KilledBy": [
-        "fails a read of more rows than the source now returns, and passes an exact one"
+        "holds the unplaced and misrouted bounds exactly as strictly for a moving source"
       ]
     },
     {
@@ -18668,7 +18668,7 @@
       "Description": "$true -> $false",
       "Status": "Killed",
       "KilledBy": [
-        "fails a read of more rows than the source now returns, and passes an exact one"
+        "holds the unplaced and misrouted bounds exactly as strictly for a moving source"
       ]
     },
     {
@@ -19234,7 +19234,7 @@
       "Description": "-eq -> -ne",
       "Status": "Killed",
       "KilledBy": [
-        "emits nothing for an owner that matches no account, and counts it by value"
+        "reports the counts and names the values nobody could be found for, worst first"
       ]
     },
     {
@@ -22118,7 +22118,7 @@
       "Description": "0 -> 1",
       "Status": "Killed",
       "KilledBy": [
-        "refuses http unless AllowInsecureHttp is set"
+        "allows an https URL on a host that resolves to a public address"
       ]
     },
     {
@@ -22922,7 +22922,7 @@
       "Description": "-not $token -> $token",
       "Status": "Killed",
       "KilledBy": [
-        "throws when no Graph access token is available"
+        "folds parallel records via the RecordBuilder and counts errors"
       ]
     },
     {
@@ -25360,7 +25360,7 @@
       "Description": "-gt -> -le",
       "Status": "Killed",
       "KilledBy": [
-        "honours a Retry-After header over the backoff curve"
+        "falls back to 2^attempt when the header is absent"
       ]
     },
     {
@@ -25572,7 +25572,7 @@
       "Description": "503 -> 504",
       "Status": "Killed",
       "KilledBy": [
-        "retries on a transient 503 then succeeds"
+        "retries HTTP 503"
       ]
     },
     {
@@ -25596,7 +25596,7 @@
       "Description": "-or -> -and",
       "Status": "Killed",
       "KilledBy": [
-        "retries on a transient 503 then succeeds"
+        "honours the Retry-After header on a 429"
       ]
     },
     {
@@ -25796,7 +25796,7 @@
       "Description": "-not ($isTransientError -and $retryCount -lt $MaxRetries) -> ($isTransientError -and $retryCount -lt $MaxRetries)",
       "Status": "Killed",
       "KilledBy": [
-        "walks 3, 10, 30, 60, 120, 180 seconds in order"
+        "honours the Retry-After header on a 429"
       ]
     },
     {
@@ -25818,7 +25818,7 @@
       "Description": "-lt -> -ge",
       "Status": "Killed",
       "KilledBy": [
-        "walks 3, 10, 30, 60, 120, 180 seconds in order"
+        "honours the Retry-After header on a 429"
       ]
     },
     {
@@ -26002,7 +26002,7 @@
       "Description": "-ge -> -lt",
       "Status": "Killed",
       "KilledBy": [
-        "Update-MidpointSessionIfExpired refreshes an expired OAuth2CC token"
+        "Update-MidpointSessionIfExpired does nothing for a still-valid token"
       ]
     },
     {
@@ -26060,7 +26060,7 @@
       "Description": "+ -> -",
       "Status": "Killed",
       "KilledBy": [
-        "appends options and include as query string"
+        "appends a single query option to the search URI"
       ]
     },
     {
@@ -26130,7 +26130,7 @@
       "Description": "-ge -> -lt",
       "Status": "Killed",
       "KilledBy": [
-        "honours MaxItems as a hard cap"
+        "caps at MaxItems 1 — the value that separates a > 0 guard from a > 1 one"
       ]
     },
     {
@@ -28482,7 +28482,7 @@
       "Description": "-not $Row.ExternalId -> $Row.ExternalId",
       "Status": "Killed",
       "KilledBy": [
-        "keeps EmployeeId/GivenName/Surname out of extendedAttributes even when the header is lower-cased"
+        "passes ManagerExternalId through under the name the ingest resolves"
       ]
     },
     {
@@ -28506,7 +28506,7 @@
       "Description": "-not $Row.DisplayName -> $Row.DisplayName",
       "Status": "Killed",
       "KilledBy": [
-        "keeps EmployeeId/GivenName/Surname out of extendedAttributes even when the header is lower-cased"
+        "passes ManagerExternalId through under the name the ingest resolves"
       ]
     },
     {
@@ -28756,7 +28756,7 @@
       "Description": "-not $usr -> $usr",
       "Status": "Killed",
       "KilledBy": [
-        "reads AssignmentType and SystemName positioned at index 0 (the -ge 0 presence boundary)"
+        "skips and counts a row missing either id, keeping the rows around it"
       ]
     },
     {
@@ -28876,7 +28876,7 @@
       "Description": "-not $Row.UserExternalId -> $Row.UserExternalId",
       "Status": "Killed",
       "KilledBy": [
-        "returns $null when IdentityExternalId or UserExternalId is missing"
+        "maps the member and reads AccountType when present"
       ]
     },
     {
@@ -28972,7 +28972,7 @@
       "Description": "-ge -> -lt",
       "Status": "Killed",
       "KilledBy": [
-        "maps all optional decision fields when present"
+        "reads each optional field positioned at index 0 (the -ge 0 presence boundary)"
       ]
     },
     {
@@ -29056,7 +29056,7 @@
       "Description": "-gt -> -le",
       "Status": "Killed",
       "KilledBy": [
-        "classifies data-only when there are only dataActions"
+        "classifies 'both' when a role grants control and data actions"
       ]
     },
     {
@@ -29246,7 +29246,7 @@
       "Description": "-gt -> -le",
       "Status": "Killed",
       "KilledBy": [
-        "registers the system enabled and sync-enabled, keyed on the tenant"
+        "returns the id from systemIds"
       ]
     },
     {
@@ -29294,7 +29294,7 @@
       "Description": "-le -> -gt",
       "Status": "Killed",
       "KilledBy": [
-        "registers the system enabled and sync-enabled, keyed on the tenant"
+        "returns the id from systemIds"
       ]
     },
     {
@@ -29648,7 +29648,7 @@
       "Description": "-eq -> -ne",
       "Status": "Killed",
       "KilledBy": [
-        "makes a root assignment visible to every subscription and a sub-scoped one only to its owner"
+        "makes a management-group assignment visible to subscriptions beneath that MG"
       ]
     },
     {
@@ -29684,7 +29684,7 @@
       "Description": "-eq -> -ne",
       "Status": "Killed",
       "KilledBy": [
-        "makes a root assignment visible to every subscription and a sub-scoped one only to its owner"
+        "makes a management-group assignment visible to subscriptions beneath that MG"
       ]
     },
     {
@@ -29836,7 +29836,7 @@
       "Description": "-eq -> -ne",
       "Status": "Killed",
       "KilledBy": [
-        "drops grants for principals absent from the directory when the filter is ON"
+        "reports how many principals it tagged when the filter is OFF"
       ]
     },
     {
@@ -29860,7 +29860,7 @@
       "Description": "-not $lookup.crawlerDataAvailable -> $lookup.crawlerDataAvailable",
       "Status": "Killed",
       "KilledBy": [
-        "never writes a stub for a principal the directory already knows"
+        "reports how many principals it tagged when the filter is OFF"
       ]
     },
     {
@@ -30764,7 +30764,7 @@
       "Description": "-not $ColIdx.ContainsKey('UserExternalId') -> $ColIdx.ContainsKey('UserExternalId')",
       "Status": "Killed",
       "KilledBy": [
-        "Sync-CsvAssignments (streamed) totals the unknown names across batches"
+        "throws when required columns are missing, before spending an API call"
       ]
     },
     {
@@ -30950,7 +30950,7 @@
       "Description": "-le -> -gt",
       "Status": "Killed",
       "KilledBy": [
-        "registers the fallback system enabled and sync-enabled"
+        "verifies the key via whoami and returns the id from systemIds"
       ]
     },
     {
@@ -33274,7 +33274,7 @@
       "Description": "-eq -> -ne",
       "Status": "Killed",
       "KilledBy": [
-        "posts client_credentials to the tenant token endpoint and sets globals"
+        "throws when the config file does not exist"
       ]
     },
     {
@@ -34162,7 +34162,7 @@
       "Description": "-not $secureValue -> $secureValue",
       "Status": "Killed",
       "KilledBy": [
-        "removes a pre-existing empty plaintext key when prompting for a new value"
+        "returns $null for a missing optional value when -AllowEmpty is set and the prompt is empty"
       ]
     },
     {
@@ -34222,7 +34222,7 @@
       "Description": "-eq -> -ne",
       "Status": "Killed",
       "KilledBy": [
-        "discovers candidates via the known-appId / HR-name / tag queries and deduplicates by id when no filter is given"
+        "uses a user-supplied filter and finds the sync job"
       ]
     },
     {
@@ -34258,7 +34258,7 @@
       "Description": "-not $Jobs -> $Jobs",
       "Status": "Killed",
       "KilledBy": [
-        "classifies a SuccessFactors app as HR provisioning"
+        "uses a user-supplied filter and finds the sync job"
       ]
     },
     {
@@ -34270,7 +34270,7 @@
       "Description": "-eq -> -ne",
       "Status": "Killed",
       "KilledBy": [
-        "classifies a SuccessFactors app as HR provisioning"
+        "uses a user-supplied filter and finds the sync job"
       ]
     },
     {
@@ -34282,7 +34282,7 @@
       "Description": "-and -> -or",
       "Status": "Killed",
       "KilledBy": [
-        "classifies a SuccessFactors app as HR provisioning"
+        "uses a user-supplied filter and finds the sync job"
       ]
     },
     {
@@ -35444,7 +35444,7 @@
       "Description": "-not [string]::IsNullOrWhiteSpace($current.$encryptedKey) -> [string]::IsNullOrWhiteSpace($current.$encryptedKey)",
       "Status": "Killed",
       "KilledBy": [
-        "returns $true for an encrypted value"
+        "returns $false when the ENCRYPTED key exists but holds nothing"
       ]
     },
     {
@@ -35748,7 +35748,7 @@
       "Description": "-eq -> -ne",
       "Status": "Killed",
       "KilledBy": [
-        "lists the missing sections it just announced a count for"
+        "lists the missing Sync entries it just announced a count for"
       ]
     },
     {
@@ -35760,7 +35760,7 @@
       "Description": "0 -> 1",
       "Status": "Killed",
       "KilledBy": [
-        "lists the missing sections it just announced a count for"
+        "interactively adds a confirmed missing section and saves the file"
       ]
     },
     {
@@ -35772,7 +35772,7 @@
       "Description": "+ -> -",
       "Status": "Killed",
       "KilledBy": [
-        "lists the missing sections it just announced a count for"
+        "reports missing top-level and Sync sections in Silent mode without modifying the file"
       ]
     },
     {
@@ -39536,7 +39536,7 @@
       "Description": "-not $F.identityUid -> $F.identityUid",
       "Status": "Killed",
       "KilledBy": [
-        "derives a Principal + identity-member + assignment for a connected system"
+        "skips a half-populated row that would otherwise resolve all the way through"
       ]
     },
     {
@@ -41492,7 +41492,7 @@
       "Description": "-not $SyncedResourceIds.Contains($targetOid) -> $SyncedResourceIds.Contains($targetOid)",
       "Status": "Killed",
       "KilledBy": [
-        "skips a review case that names only one side of the pair"
+        "maps role/service campaign cases on synced resources to certification decisions"
       ]
     },
     {
@@ -43100,7 +43100,7 @@
       "Description": "$false -> $true",
       "Status": "Killed",
       "KilledBy": [
-        "sends one full-sync batch per bucket, each scoped to its own principalType"
+        "ignores a $null record instead of sending a hole in the batch"
       ]
     },
     {
@@ -43736,7 +43736,7 @@
       "Description": "-not $Slot.sweep -> $Slot.sweep",
       "Status": "Killed",
       "KilledBy": [
-        "skips the sweep when this run read the statement in full, and counts that as swept"
+        "still sweeps when the statement read a window"
       ]
     },
     {
@@ -44250,7 +44250,7 @@
       "Description": "$true -> $false",
       "Status": "Killed",
       "KilledBy": [
-        "stages the key set and finalizes it with the ceiling and the delete on"
+        "removes NOTHING when the source returned no keys at all"
       ]
     },
     {
@@ -44626,7 +44626,7 @@
       "Description": "-gt -> -le",
       "Status": "Killed",
       "KilledBy": [
-        "a FULL run ignores the stored mark and reads everything"
+        "binds the stored mark on a delta run and calls that a window"
       ]
     },
     {
@@ -44648,7 +44648,7 @@
       "Description": "-eq -> -ne",
       "Status": "Killed",
       "KilledBy": [
-        "matches the column by the same fold every other column uses"
+        "binds the stored mark, follows the column while streaming, and marks the scope windowed"
       ]
     },
     {
@@ -45262,7 +45262,7 @@
       "Description": "-not $refetch.Contains($item.id) -> $refetch.Contains($item.id)",
       "Status": "Killed",
       "KilledBy": [
-        "re-fetches a group whose owners changed, so its ownership resource gets the real name"
+        "re-fetches a group with a property change once, even when it spans two pages"
       ]
     },
     {
@@ -45346,7 +45346,8 @@
       "Description": "+ -> -",
       "Status": "Killed",
       "KilledBy": [
-        "upserts added members as Direct Group assignments, typed by member kind"
+        "upserts added members as Direct Group assignments, typed by member kind",
+        "turns an added owner into an ownership resource named after the group, skipping unknown groups"
       ]
     },
     {
