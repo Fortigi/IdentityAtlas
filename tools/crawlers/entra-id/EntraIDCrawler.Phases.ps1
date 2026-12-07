@@ -1600,9 +1600,7 @@ function Initialize-EntraCrawlerRun {
         syncMode = 'delta'
         records  = @(@{
             systemType   = 'EntraID'
-            # Named after the crawler when the run carries one; the type + tenant
-            # label is only the fallback for an unnamed/inline-config run (#1240).
-            displayName  = (Get-CrawlerSystemName -TypeDefault "Entra ID ($Global:TenantId)" -ConfigName $ConfigName)
+            displayName  = (Get-EntraSystemDisplayName -TenantId $Global:TenantId -ConfigName $ConfigName)
             tenantId     = $Global:TenantId
             enabled      = $true
             syncEnabled  = $true
