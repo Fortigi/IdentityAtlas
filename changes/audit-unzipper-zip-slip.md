@@ -1,1 +1,0 @@
-- Fixed a high-severity security advisory in a ZIP library used when reading and writing Excel files (unzipper, Zip Slip — GHSA-2756-j7rr-9464) by moving it to the patched version.

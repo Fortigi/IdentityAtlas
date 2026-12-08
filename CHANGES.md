@@ -1,5 +1,9 @@
 ## Changes in this PR
 
+- Fixed a high-severity security advisory in a ZIP library used when reading and writing Excel files (unzipper, Zip Slip — GHSA-2756-j7rr-9464) by moving it to the patched version.
+
+## Changes in this PR
+
 - Matrix: an application's row can now be opened (▶) to show its app roles, delegated and application permissions and owners beneath it, each with the accounts that hold them, so you can see who has access to an application. Groups open as before.
 
 ## Changes in this PR
