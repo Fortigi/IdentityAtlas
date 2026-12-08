@@ -38,18 +38,6 @@ function Invoke-AtlasApi {
     return Invoke-RestMethod @params
 }
 
-function Wait-JobComplete {
-    param([int]$JobId, [int]$TimeoutSec = 120)
-    $deadline = [datetime]::UtcNow.AddSeconds($TimeoutSec)
-    while ([datetime]::UtcNow -lt $deadline) {
-        Start-Sleep -Seconds 3
-        $j = Invoke-RestMethod -Uri "$ApiBaseUrl/admin/crawler-jobs/$JobId" `
-            -Headers @{ Authorization = "Bearer $ApiKey" } -ErrorAction SilentlyContinue
-        if ($j.status -in @('completed', 'failed')) { return $j }
-    }
-    return $null
-}
-
 Write-Host "`n=== midPoint Crawler Integration Test ===" -ForegroundColor Cyan
 
 # ── Mock fixtures (unique names so assertions can't be satisfied by other data) ──
@@ -133,8 +121,10 @@ try {
     $job = Invoke-AtlasApi -Method POST -Path '/admin/crawler-jobs' -Body @{ jobType = 'midpoint'; configId = $configId }
     Write-Host "  Job queued: $($job.id)" -ForegroundColor Gray
 
-    $completed = Wait-JobComplete -JobId $job.id -TimeoutSec 120
-    if ($null -eq $completed) { Write-Result 'Midpoint/Job — completed within 120s' $false '(timed out)'; throw 'Job timed out' }
+    # Wait-JobComplete (shared/Test-Helpers.ps1) allows for the queue: the worker runs
+    # the parallel crawler tests' jobs one at a time.
+    $completed = Wait-JobComplete -JobId $job.id
+    if ($null -eq $completed) { Write-Result "Midpoint/Job — completed within $($CrawlerJobWaitSec)s" $false '(timed out)'; throw 'Job timed out' }
     Write-Result 'Midpoint/Job — completed successfully' ($completed.status -eq 'completed') "(status: $($completed.status))"
 
     # ── Assert: midPoint system registered (identified by the unique mock port) ──

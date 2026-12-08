@@ -102,6 +102,20 @@ describe('SEC-NEW-3: delta-token endpoints are scoped to the crawler\'s systems'
     expect(res.status).toBe(200);
   });
 
+  it('rejects reading certification state for a system the crawler cannot access (403)', async () => {
+    // Same scoping rule: the state lists another system's review rounds.
+    const res = await request(appAs(ingestOnly)).get('/api/crawlers/certification-state?systemId=9');
+    expect(res.status).toBe(403);
+    expect(mockDbQuery).not.toHaveBeenCalled();
+  });
+
+  it('allows reading certification state for an in-scope system', async () => {
+    mockDbQuery.mockResolvedValueOnce({ rows: [] });
+    const res = await request(appAs(ingestOnly)).get('/api/crawlers/certification-state?systemId=7');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ instances: [] });
+  });
+
   it('the worker (systemIds=null) may read any system\'s token', async () => {
     mockDbQuery.mockResolvedValueOnce({ rows: [] });
     const res = await request(appAs(worker)).get('/api/crawlers/delta-tokens/users-delta?systemId=999');

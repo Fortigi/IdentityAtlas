@@ -542,6 +542,7 @@ Edge: `principalId` or `identityId` → `resourceId`.
 | `assignmentType` | `ia:assignmentType` | text | `Direct`, `Indirect`, `Eligible` | How the access is held. |
 | `complianceState` | `ia:complianceState` | text |  | The source system's compliance verdict for the assignment. |
 | `deletedAt` | `ia:deletedAt` | timestamp with time zone |  | Soft-delete tombstone: set when the source stopped reporting the row; NULL while live. |
+| `derived` | `ia:derived` | boolean |  | The row was derived by Identity Atlas, not sent by a source: an Indirect assignment for a member of a group that holds the resource. No source reconcile removes it; a source sending the same key takes it over. |
 | `effect` | `ia:effect` | text | `allow`, `deny`, `eligible`, `notset` | What the assignment does to effective access. |
 | `expirationDateTime` | `ia:expirationDateTime` | timestamp with time zone |  | When the assignment expires. |
 | `extendedAttributes` | `ia:extendedAttributes` | jsonb |  | Source-specific attributes that have no column of their own. |
