@@ -10,7 +10,10 @@
 // Pure apart from the loaders it is handed (./queries.js in production), so the
 // whole walk is unit-tested against in-memory rows.
 
-import { assignmentEdge, ownerEdge, relationshipEdge, accountEdge, contextEdge, managerEdge, dedupeEdges, nodeKey } from './edges.js';
+import {
+  assignmentEdge, ownerEdge, relationshipEdge, accountEdge, contextEdge, managerEdge,
+  contextMemberEdge, childContextEdge, contextRoleEdge, dedupeEdges, nodeKey,
+} from './edges.js';
 
 export const LIMITS = {
   maxDepth: 4,
@@ -37,23 +40,29 @@ function idsByKind(keys) {
 // as Governed. So one person never shows up twice for one grant.
 const deliveredHere = (row, last) => row.viaRole && row.assignmentType !== 'Eligible' && !last;
 
+const NO_CONTEXT_RING = { members: [], children: [], roles: [] };
+
 // Every edge of one ring: those ending at the frontier ('up') or starting at it ('down').
 async function readRing(frontier, side, persons, loaders, last) {
   const ids = idsByKind(frontier);
   const atFrontier = new Set(frontier);
   const near = (e) => (side === 'up' ? e.to : e.from);
   const holders = side === 'up' ? ids.resource : [...ids.resource, ...ids.principal];
-  const [assignments, owners, relationships, accounts] = await Promise.all([
+  const [assignments, owners, relationships, accounts, ctx] = await Promise.all([
     loaders.loadAssignments(holders, side),
     loaders.loadOwners(holders, side),
     loaders.loadRelationships(ids.resource),
     loadAccountRing(ids, side, persons, loaders),
+    side === 'up' ? loaders.loadContextRing(ids.context) : NO_CONTEXT_RING,
   ]);
   const edges = [
     ...assignments.filter(r => !deliveredHere(r, last)).map(assignmentEdge),
     ...owners.map(ownerEdge),
     ...relationships.map(relationshipEdge),
     ...accounts.map(accountEdge),
+    ...ctx.members.map(contextMemberEdge),
+    ...ctx.children.map(childContextEdge),
+    ...ctx.roles.map(contextRoleEdge),
   ];
   return dedupeEdges(edges).filter(e => atFrontier.has(near(e)));
 }
@@ -64,27 +73,34 @@ function loadAccountRing(ids, side, persons, loaders) {
   return persons ? loaders.loadAccounts(ids.principal, 'up') : [];
 }
 
+// How many far ends of one kind, on one anchor and relation, are drawn before
+// they fold into a stacked card. Left: accounts and persons early, resources and
+// contexts (a context's members) later. Right: resources.
+function foldLimits(side) {
+  if (side === 'down') return { resource: LIMITS.clusterResourcesAt };
+  return { principal: LIMITS.clusterAccountsAt, identity: LIMITS.clusterAccountsAt, resource: LIMITS.clusterResourcesAt, context: LIMITS.clusterResourcesAt };
+}
+
 // Fold a crowd of same-kind far ends on one anchor into one cluster node.
 function clusterRing(ring, side, seen) {
   const far = (e) => (side === 'up' ? e.from : e.to);
   const anchor = (e) => (side === 'up' ? e.to : e.from);
-  const foldKind = side === 'up' ? 'principal' : 'resource';
-  const limit = side === 'up' ? LIMITS.clusterAccountsAt : LIMITS.clusterResourcesAt;
+  const limits = foldLimits(side);
   const groups = new Map();
   for (const e of ring) {
-    if (kindOf(far(e)) !== foldKind || seen.has(far(e))) continue;
-    const g = `${anchor(e)}|${e.rel}`;
+    if (!(kindOf(far(e)) in limits) || seen.has(far(e))) continue;
+    const g = `${anchor(e)}|${e.rel}|${kindOf(far(e))}`;
     if (!groups.has(g)) groups.set(g, []);
     groups.get(g).push(e);
   }
   const folded = new Set();
   const clusters = [];
   for (const [g, list] of groups) {
-    if (list.length <= limit) continue;
-    const [anchorKey, rel] = g.split('|');
+    const [anchorKey, rel, kind] = g.split('|');
+    if (list.length <= limits[kind]) continue;
     const members = list.map(far).sort();
-    const key = `cluster:${side}:${anchorKey}:${rel}`;
-    clusters.push({ key, side, anchor: anchorKey, rel, memberKind: foldKind, count: members.length, sample: members.slice(0, LIMITS.sample) });
+    const key = `cluster:${side}:${anchorKey}:${rel}:${kind}`;
+    clusters.push({ key, side, anchor: anchorKey, rel, memberKind: kind, count: members.length, sample: members.slice(0, LIMITS.sample) });
     for (const e of list) folded.add(e);
   }
   const kept = ring.filter(e => !folded.has(e));
@@ -194,9 +210,9 @@ export async function buildAccessGraph({ focus: asked, depth = 2, direction = 'b
  * walk, so the list is exactly what the stacked card stands for.
  * @returns {{members: object[], truncated: boolean}}
  */
-export async function clusterMembers({ anchor, side, rel }, loaders) {
+export async function clusterMembers({ anchor, side, rel, kind }, loaders) {
   const far = (e) => (side === 'up' ? e.from : e.to);
-  const memberKind = side === 'up' ? 'principal' : 'resource';
+  const memberKind = kind || (side === 'up' ? 'principal' : 'resource');
   const ring = await readRing([anchor], side, false, loaders, true);
   const all = [...new Set(ring.filter(e => e.rel === rel && kindOf(far(e)) === memberKind).map(far))];
   const keys = all.slice(0, LIMITS.listMax);

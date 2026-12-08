@@ -4,3 +4,4 @@
 - Added a full, named list behind each stacked card of the access graph (all accounts holding a group by one relation, or all resources an account holds), for the list and CSV export under the graph.
 - In the access graph, a group membership that a business role (access package) hands out is drawn once, on the role's path, instead of a second time as a direct membership; anyone who holds the group directly outside the role still shows as Direct.
 - The access graph now also shows where the centre belongs: the contexts it is a member of, and the manager of an account or person.
+- The access graph can now be centred on a context: it returns the context's members, its sub-contexts and who is Accountable or Responsible for it, and the context it sits in. A context with many members comes back with its accounts and its resources each as one stacked card.

@@ -86,7 +86,7 @@ describe('GET /api/access-graph/:kind/:id', () => {
   });
 
   it.each([
-    [`/api/access-graph/context/${ID}`, /kind/i],
+    [`/api/access-graph/system/${ID}`, /kind/i],
     ['/api/access-graph/resource/not-a-uuid', /ID/],
     [`/api/access-graph/resource/${ID}?depth=9`, /depth/],
   ])('400 for %s', async (path, msg) => {
@@ -94,6 +94,13 @@ describe('GET /api/access-graph/:kind/:id', () => {
     expect(res.status).toBe(400);
     expect(res.body.error).toMatch(msg);
     expect(buildAccessGraph).not.toHaveBeenCalled();
+  });
+
+  it('a context is a centre too, without a summary', async () => {
+    const res = await request(app).get(`/api/access-graph/context/${ID}`);
+    expect(res.status).toBe(200);
+    expect(buildAccessGraph.mock.calls[0][0].focus).toBe(`context:${ID}`);
+    expect(res.body.summary).toBeNull();
   });
 
   it('404 when the node does not exist', async () => {
@@ -122,13 +129,19 @@ describe('GET /api/access-graph/:kind/:id/cluster', () => {
     const res = await request(app).get(url('?side=up&rel=owner'));
     expect(res.status).toBe(200);
     expect(res.body.members).toEqual([{ key: 'principal:a', label: 'Ada' }]);
-    expect(clusterMembers).toHaveBeenCalledWith({ anchor: `resource:${ID}`, side: 'up', rel: 'owner' }, expect.any(Object));
+    expect(clusterMembers).toHaveBeenCalledWith({ anchor: `resource:${ID}`, side: 'up', rel: 'owner', kind: undefined }, expect.any(Object));
+  });
+
+  it('passes the member kind on, for a context with several crowds', async () => {
+    await request(app).get(`/api/access-graph/context/${ID}/cluster?side=up&rel=inContext&kind=resource`);
+    expect(clusterMembers).toHaveBeenCalledWith({ anchor: `context:${ID}`, side: 'up', rel: 'inContext', kind: 'resource' }, expect.any(Object));
   });
 
   it.each([
     ['?side=left&rel=direct', /side/],
     ['?side=up&rel=friendOf', /relation/],
     ['?side=up', /relation/],
+    ['?side=up&rel=direct&kind=system', /member kind/],
   ])('400 for %s', async (q, msg) => {
     const res = await request(app).get(url(q));
     expect(res.status).toBe(400);
@@ -137,7 +150,7 @@ describe('GET /api/access-graph/:kind/:id/cluster', () => {
   });
 
   it('400 for a bad kind or id before anything is read', async () => {
-    expect((await request(app).get(`/api/access-graph/context/${ID}/cluster?side=up&rel=direct`)).body.error).toMatch(/kind/i);
+    expect((await request(app).get(`/api/access-graph/system/${ID}/cluster?side=up&rel=direct`)).body.error).toMatch(/kind/i);
     expect((await request(app).get('/api/access-graph/resource/x/cluster?side=up&rel=direct')).body.error).toMatch(/ID/);
     expect(clusterMembers).not.toHaveBeenCalled();
   });

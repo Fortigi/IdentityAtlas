@@ -315,7 +315,9 @@ what it gives in turn (parent groups, app roles, roles in other systems), and wh
 contexts it is a member of, and the manager of an account or person). Hovering a node lights
 up its path; clicking it lists every path and can centre the graph on it. A crowd of accounts or
 resources is drawn as one stacked card; clicking it lists all of them under the graph, with an
-export to CSV. It is experimental
+export to CSV. A context's page has the same graph in an **Access graph** section, with the
+context at the centre: its members, its sub-contexts and who is Accountable or Responsible for it on
+the left, its parent context on the right. It is experimental
 because it is new and still being shaped.
 
 Environment variable: `FEATURE_ACCESS_GRAPH=true`.
@@ -323,7 +325,8 @@ Environment variable: `FEATURE_ACCESS_GRAPH=true`.
 ### What the switch does, precisely
 
 **On** — `GET /api/access-graph/{kind}/{id}` and `GET /api/access-graph/{kind}/{id}/cluster` (the
-full list behind a stacked card) answer, and the Relationships tab draws the access graph.
+full list behind a stacked card) answer, the Relationships tab draws the access graph, and an
+analyst sees the Access graph section on a context's page.
 
 **Off** — those endpoints answer `404` and the Relationships tab keeps the radial graph it has today.
 

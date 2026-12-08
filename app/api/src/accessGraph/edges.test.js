@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   REL, REL_TYPES, nodeKey, assignmentEdge, ownerEdge, accountEdge,
   relationshipEdge, dedupeEdges, isOwnershipResourceType, contextEdge, managerEdge,
+  contextMemberEdge, childContextEdge, contextRoleEdge,
 } from './edges.js';
 
 const G1 = 'AAAAAAAA-0000-0000-0000-000000000001';
@@ -92,7 +93,7 @@ describe('dedupeEdges', () => {
 describe('vocabulary', () => {
   it('lists every relation once', () => {
     expect(new Set(REL_TYPES).size).toBe(REL_TYPES.length);
-    expect(REL_TYPES).toEqual(['direct', 'governed', 'eligible', 'contains', 'partOf', 'grants', 'owner', 'account', 'inContext', 'manager']);
+    expect(REL_TYPES).toEqual(['direct', 'governed', 'eligible', 'contains', 'partOf', 'grants', 'owner', 'account', 'inContext', 'manager', 'accountable', 'responsible']);
   });
   it('recognises ownership records by type', () => {
     expect(isOwnershipResourceType('GroupOwnership')).toBe(true);
@@ -111,5 +112,29 @@ describe('where the centre belongs', () => {
   it('a manager is of the same kind as the centre: an account for an account, a person for a person', () => {
     expect(managerEdge('principal:p1', 'M1')).toEqual({ from: 'principal:p1', to: 'principal:m1', rel: 'manager' });
     expect(managerEdge('identity:i1', 'M2').to).toBe('identity:m2');
+  });
+});
+
+describe('the ring of a context', () => {
+  it('a member points at its context, by its kind', () => {
+    expect(contextMemberEdge({ contextId: 'C', memberType: 'Principal', memberId: 'U' })).toEqual({ from: 'principal:u', to: 'context:c', rel: 'inContext' });
+    expect(contextMemberEdge({ contextId: 'C', memberType: 'Resource', memberId: 'R' }).from).toBe('resource:r');
+    expect(contextMemberEdge({ contextId: 'C', memberType: 'Identity', memberId: 'I' }).from).toBe('identity:i');
+  });
+  it('a system member has no node and no edge', () => {
+    expect(contextMemberEdge({ contextId: 'C', memberType: 'System', memberId: '1' })).toBeNull();
+  });
+  it('a child context points at its parent', () => {
+    expect(childContextEdge({ id: 'K', parentContextId: 'P' })).toEqual({ from: 'context:k', to: 'context:p', rel: 'inContext' });
+  });
+  it('an account or a person answers for a context, as Accountable or Responsible', () => {
+    expect(contextRoleEdge({ contextId: 'C', principalId: 'U', identityId: null, role: 'Accountable' })).toEqual({ from: 'principal:u', to: 'context:c', rel: 'accountable' });
+    expect(contextRoleEdge({ contextId: 'C', principalId: null, identityId: 'I', role: 'Responsible' })).toEqual({ from: 'identity:i', to: 'context:c', rel: 'responsible' });
+  });
+  it('a member who also answers for it keeps both lines; the same role twice is one', () => {
+    const member = { from: 'identity:i', to: 'context:c', rel: 'inContext' };
+    const acc = { from: 'identity:i', to: 'context:c', rel: 'accountable' };
+    const resp = { from: 'identity:i', to: 'context:c', rel: 'responsible' };
+    expect(dedupeEdges([member, acc, resp, { ...resp }, { ...member }])).toEqual([member, acc, resp]);
   });
 });

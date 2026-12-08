@@ -226,6 +226,33 @@ describe('GET /api/access-graph — other focuses', () => {
     }
   });
 
+  it('a context at the centre: its members, sub-context and Accountable on the left, its parent on the right', async () => {
+    const mk = async (name, parent) => (await pool.query(
+      `INSERT INTO "Contexts" (id, variant, "targetType", "contextType", "displayName", "parentContextId")
+       VALUES (gen_random_uuid(), 'manual', 'Principal', 'Department', $1, $2) RETURNING id`, [name, parent],
+    )).rows[0].id;
+    const top = await mk('contract-ag-top', null);
+    const unit = await mk('contract-ag-unit', top);
+    const sub = await mk('contract-ag-sub', unit);
+    await pool.query(`INSERT INTO "ContextMembers" ("contextId","memberId","memberType","addedBy") VALUES ($1,$2,'Principal','analyst')`, [unit, id.mia]);
+    await pool.query(`INSERT INTO "ContextRoles" ("contextId","principalId",role,"addedBy") VALUES ($1,$2,'Accountable','analyst')`, [unit, id.olaf]);
+    try {
+      const res = await agent.get(`/api/access-graph/context/${unit}?depth=1`);
+      expect(res.status).toBe(200);
+      const g = res.body;
+      expect(g.focus).toBe(`context:${unit}`);
+      expect(relOf(g, k('principal', 'mia'), `context:${unit}`)).toBe('inContext');
+      expect(relOf(g, k('principal', 'olaf'), `context:${unit}`)).toBe('accountable');
+      expect(relOf(g, `context:${sub}`, `context:${unit}`)).toBe('inContext');
+      expect(relOf(g, `context:${unit}`, `context:${top}`)).toBe('inContext');
+      expect(g.nodes.find(n => n.key === `context:${sub}`)).toMatchObject({ label: 'contract-ag-sub' });
+      const list = (await agent.get(`/api/access-graph/context/${unit}/cluster?side=up&rel=inContext&kind=principal`)).body;
+      expect(list.members.map(m => m.key)).toEqual([k('principal', 'mia')]);
+    } finally {
+      await pool.query(`DELETE FROM "Contexts" WHERE id = ANY($1::uuid[])`, [[sub, unit, top]]);
+    }
+  });
+
   it('404 for an id that is nothing', async () => {
     expect((await agent.get('/api/access-graph/resource/00000000-0000-0000-0000-0000000000ab')).status).toBe(404);
   });
