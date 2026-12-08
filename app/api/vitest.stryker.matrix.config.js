@@ -40,6 +40,8 @@ export default defineConfig({
       'src/lib/linkedFields.test.js',
       'src/lib/referenceFilters.test.js',
       'src/routes/identities.coverage.test.js',
+      'src/routes/permissions.coverage.test.js',
+      'src/lib/childResources.guard.test.js',
     ],
     exclude: ['**/node_modules/**'],
     coverage: { ...base.test.coverage, thresholds: undefined },

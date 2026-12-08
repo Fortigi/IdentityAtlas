@@ -712,6 +712,35 @@ paths:
         '400':
           description: Missing required parameter, or unknown resolution policy
 
+  /resources/{id}/access-routes:
+    get:
+      tags: [Effective Access]
+      summary: How one principal comes to hold one resource
+      operationId: getResourceAccessRoutes
+      description: >
+        Every route by which the principal holds the resource: assigned to the principal itself,
+        or through a chain of groups, from the group the principal is a member of up to the group
+        that holds the resource. Only declared memberships are followed (not derived Indirect
+        rows). A route is governed when its grant or any membership on it is governed. A context
+        owner may call it for any resource they can open; groups they may not open are marked
+        `accessible: false`.
+      security:
+        - EntraIdBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: principalId
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The routes (`routes[]` with `kind`, `governed`, `eligible`, `grant`, `groups[]`) and `truncated`
+        '400':
+          description: principalId is missing
+
   /resource/{id}/effective-access:
     get:
       tags: [Effective Access]

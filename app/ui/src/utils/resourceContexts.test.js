@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildResourceContextMap, contextsFor, splitContexts, contextNames, CONTEXT_CHIP_LIMIT } from './resourceContexts';
+import { buildResourceContextMap, buildResourceParentMap, contextsFor, sidecarFor, splitContexts, contextNames, CONTEXT_CHIP_LIMIT } from './resourceContexts';
 
 const ctx = (id, displayName, contextType = 'Tag') => ({ id, displayName, contextType });
 
@@ -23,6 +23,24 @@ describe('buildResourceContextMap', () => {
 
   it('returns an empty map for a missing sidecar', () => {
     expect(buildResourceContextMap(undefined).size).toBe(0);
+  });
+});
+
+describe('buildResourceParentMap', () => {
+  it('reads the parents list, not the contexts list, keyed by uppercase id', () => {
+    const map = buildResourceParentMap([
+      { resourceId: 'role-1', parents: [{ id: 'app', displayName: 'Identity Atlas' }], contexts: [ctx('c1', 'Wrong list')] },
+      { resourceId: 'role-2', parents: [] },
+      { resourceId: 'role-3' },
+      { parents: [{ id: 'orphan' }] },
+    ]);
+    expect([...map.keys()]).toEqual(['ROLE-1']);
+    expect(sidecarFor(map, 'role-1')).toEqual([{ id: 'app', displayName: 'Identity Atlas' }]);
+    expect(sidecarFor(map, 'role-2')).toEqual([]);
+  });
+
+  it('is empty without a sidecar', () => {
+    expect(buildResourceParentMap(undefined).size).toBe(0);
   });
 });
 
