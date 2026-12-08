@@ -6292,17 +6292,17 @@
 <td>3.1 / 20</td>
 <td>1.7 / 15</td>
 <td>82.0%</td>
-<td>22,637 / 23,495</td>
+<td>22,709 / 23,567</td>
 </tr>
 <tr>
 <td><a href="../../coverage/ui/">UI (React / Vitest)</a></td>
-<td>92.7%</td>
+<td>92.8%</td>
 <td>84.6%</td>
-<td>81.4%</td>
+<td>81.5%</td>
 <td>2.6 / 28</td>
 <td>0.9 / 15</td>
 <td>80.2%</td>
-<td>13,519 / 14,574</td>
+<td>13,631 / 14,686</td>
 </tr>
 <tr>
 <td><a href="../../coverage/powershell/">PowerShell (Pester)</a></td>
@@ -6321,13 +6321,13 @@
 <p>Every figure above is scoped to what its tool actually measured. The notes below are generated from the same reports as the table, so they stay true as the numbers move. They are descriptive, not gates — no CI job fails on anything in this section.</p>
 <h3 id="api-node-vitest-unit-contract">API (Node / Vitest — unit + contract)<a class="headerlink" href="#api-node-vitest-unit-contract" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>Mutation is scoped.</strong> Mutation testing covers 235 file(s) of 510 — 45% of the suite's coverable lines. It describes that subset — not the suite — and is not comparable with the suite-wide line figure on the same row.</li>
+<li><strong>Mutation is scoped.</strong> Mutation testing covers 239 file(s) of 514 — 45% of the suite's coverable lines. It describes that subset — not the suite — and is not comparable with the suite-wide line figure on the same row. <strong>The score itself is older than that scope:</strong> it was measured over 235 file(s), before the current list was committed. Mutation runs are regenerated on their own schedule, so the percentage catches up on the next run.</li>
 <li><strong>method coverage (88.4%) sits below line coverage (96.3%)</strong> — roughly a third of functions are never invoked, while the ones that are get exercised well. Typically components rendered but not interacted with: the untested part is event handlers, callbacks and conditional render paths.</li>
 </ul>
 <h3 id="ui-react-vitest">UI (React / Vitest)<a class="headerlink" href="#ui-react-vitest" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>Mutation is scoped.</strong> Mutation testing covers 171 file(s) of 536 — 32% of the suite's coverable lines. It describes that subset — not the suite — and is not comparable with the suite-wide line figure on the same row.</li>
-<li><strong>method coverage (81.4%) sits below line coverage (92.7%)</strong> — roughly a third of functions are never invoked, while the ones that are get exercised well. Typically components rendered but not interacted with: the untested part is event handlers, callbacks and conditional render paths.</li>
+<li><strong>Mutation is scoped.</strong> Mutation testing covers 174 file(s) of 539 — 33% of the suite's coverable lines. It describes that subset — not the suite — and is not comparable with the suite-wide line figure on the same row. <strong>The score itself is older than that scope:</strong> it was measured over 171 file(s), before the current list was committed. Mutation runs are regenerated on their own schedule, so the percentage catches up on the next run.</li>
+<li><strong>method coverage (81.5%) sits below line coverage (92.8%)</strong> — roughly a third of functions are never invoked, while the ones that are get exercised well. Typically components rendered but not interacted with: the untested part is event handlers, callbacks and conditional render paths.</li>
 <li><strong>The most complex code is the least branch-covered.</strong> <code>app/ui/src/components/RollupMatrixView.jsx</code> (Function 'RollupMatrixView', cyclomatic 28, 83.9% branch), <code>app/ui/src/components/RunDetailPage.jsx</code> (Function 'RunDetailPage', cyclomatic 20, 76.3% branch) — each below this suite's own branch average, so the aggregate percentage overstates how well the hard parts are tested.</li>
 </ul>
 <h3 id="powershell-pester">PowerShell (Pester)<a class="headerlink" href="#powershell-pester" title="Permanent link">&para;</a></h3>
@@ -6342,7 +6342,7 @@
 <li><a href="../../coverage/ui/">UI (React / Vitest)</a></li>
 <li><a href="../../coverage/powershell/">PowerShell (Pester)</a></li>
 </ul>
-<p><em>Generated 2026-12-08 15:54 UTC from commit <code>9e91767b</code>.</em></p>
+<p><em>Generated 2026-12-08 16:04 UTC from commit <code>9ba99e50</code>.</em></p>
 
 
 
