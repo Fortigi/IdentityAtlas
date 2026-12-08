@@ -41,7 +41,7 @@ function PathCard({ path, byKey, isDark }) {
         const s = relStyle(e.rel);
         const color = isDark ? s.dark : s.light;
         return (
-          <div key={`${e.from}>${e.to}`} className="flex flex-col">
+          <div key={`${e.from}>${e.to}>${e.rel}`} className="flex flex-col">
             <div className="text-sm font-semibold text-gray-900 dark:text-gray-100 break-words">{byKey.get(e.from)?.label}</div>
             <div className="ml-1.5 my-0.5 pl-3 py-1 border-l-2 text-xs font-semibold" style={{ borderColor: color, color }}>{relText(e.rel)}</div>
           </div>
@@ -77,7 +77,7 @@ function Selected({ node, graph, layout, isDark, onFocus, onOpen, onToggleCluste
       {paths.length > 0 && (
         <div className="flex flex-col gap-3">
           <div className={caption}>{side === 'up' ? `HOW IT REACHES ${focusName.toUpperCase()}` : `HOW ${focusName.toUpperCase()} REACHES IT`}</div>
-          {paths.map(p => <PathCard key={p.map(e => e.to).join('>')} path={p} byKey={byKey} isDark={isDark} />)}
+          {paths.map(p => <PathCard key={p.map(e => `${e.to}:${e.rel}`).join('>')} path={p} byKey={byKey} isDark={isDark} />)}
         </div>
       )}
       <div className="flex flex-wrap gap-2">

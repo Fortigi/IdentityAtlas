@@ -91,7 +91,7 @@ function rows(side, col, map, end, focus, order) {
 /**
  * Lay a graph out around its focus.
  * @param {{focus: string, nodes: object[], edges: object[]}} graph
- * @returns {{pos: Map, side: Map, edges: object[], width: number, height: number, upCols: number, downCols: number}}
+ * @returns {{pos: Map, side: Map, edges: object[], lane: Map, width: number, height: number, upCols: number, downCols: number}}
  */
 export function layoutGraph(graph) {
   const { focus, nodes } = graph;
@@ -122,9 +122,10 @@ export function layoutGraph(graph) {
     return a && b && (a === b || a === 'focus' || b === 'focus');
   };
   const rowsUsed = Math.max(U.count + centre - U.row.get(focus), D.count + centre - D.row.get(focus));
+  const edges = graph.edges.filter(sameSide);
   return {
-    pos, side,
-    edges: graph.edges.filter(sameSide),
+    pos, side, edges,
+    lane: edgeLanes(edges),
     upCols, downCols,
     width: PAD_X * 2 + (upCols + downCols) * PITCH + NODE_W,
     height: PAD_Y + rowsUsed * ROW + 16,
@@ -132,13 +133,29 @@ export function layoutGraph(graph) {
   };
 }
 
+// Two lines between one pair (an owner who is also a member) are drawn side by
+// side: each edge's lane is its offset from the middle, 0 for a single line.
+export function edgeLanes(edges) {
+  const pairs = new Map();
+  for (const e of edges) {
+    const k = `${e.from}>${e.to}`;
+    if (!pairs.has(k)) pairs.set(k, []);
+    pairs.get(k).push(e);
+  }
+  const lane = new Map();
+  for (const list of pairs.values()) list.forEach((e, i) => lane.set(e, i - (list.length - 1) / 2));
+  return lane;
+}
+
+export const LANE_GAP = 8;
+
 // The curve of one edge, out of the right edge of `from` into the left edge of
-// `to`, ending in a small arrowhead.
-export function edgePath(a, b) {
+// `to`, ending in a small arrowhead; `lane` shifts it off a parallel line.
+export function edgePath(a, b, lane = 0) {
   const x1 = a.x + NODE_W;
-  const y1 = a.y + NODE_H / 2;
+  const y1 = a.y + NODE_H / 2 + lane * LANE_GAP;
   const x2 = b.x - 3;
-  const y2 = b.y + NODE_H / 2;
+  const y2 = b.y + NODE_H / 2 + lane * LANE_GAP;
   const dx = (x2 - x1) / 2;
   return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2} M ${x2 - 6} ${y2 - 4} L ${x2} ${y2} L ${x2 - 6} ${y2 + 4}`;
 }

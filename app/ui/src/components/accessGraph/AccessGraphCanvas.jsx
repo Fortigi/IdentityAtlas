@@ -1,4 +1,4 @@
-import { NODE_W, NODE_H, edgePath, pathBetween } from './accessGraphLayout';
+import { NODE_W, NODE_H, LANE_GAP, edgePath, pathBetween } from './accessGraphLayout';
 import { nodeLook, relStyle, relText, clusterLabel } from './accessGraphPresentation';
 
 // The drawing: one SVG for the edges, a button per node on top. Hovering a node
@@ -23,7 +23,7 @@ export default function AccessGraphCanvas({ graph, layout, selected, active, isD
           const s = relStyle(e.rel);
           const on = lit?.has(e);
           return (
-            <path key={`${e.from}>${e.to}`} d={edgePath(a, b)} fill="none"
+            <path key={`${e.from}>${e.to}>${e.rel}`} d={edgePath(a, b, layout.lane.get(e))} fill="none"
               stroke={isDark ? s.dark : s.light} strokeDasharray={s.dash === 'none' ? undefined : s.dash}
               strokeWidth={on ? 2.75 : 1.5} strokeLinecap="round" strokeLinejoin="round"
               opacity={lit ? (on ? 1 : 0.15) : 0.85} />
@@ -45,8 +45,8 @@ export default function AccessGraphCanvas({ graph, layout, selected, active, isD
         const s = relStyle(e.rel);
         const color = isDark ? s.dark : s.light;
         return (
-          <div key={`l:${e.from}>${e.to}`} className="absolute w-24 text-center pointer-events-none"
-            style={{ left: Math.round((a.x + NODE_W + b.x) / 2 - 48), top: Math.round((a.y + b.y + NODE_H) / 2 - 9) }}>
+          <div key={`l:${e.from}>${e.to}>${e.rel}`} className="absolute w-24 text-center pointer-events-none"
+            style={{ left: Math.round((a.x + NODE_W + b.x) / 2 - 48), top: Math.round((a.y + b.y + NODE_H) / 2 - 9 + layout.lane.get(e) * 2.25 * LANE_GAP) }}>
             <span className="inline-block px-1.5 rounded-full bg-white dark:bg-gray-900 border text-[11px] leading-[14px] font-semibold"
               style={{ borderColor: color, color }}>{relText(e.rel)}</span>
           </div>

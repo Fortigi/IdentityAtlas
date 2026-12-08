@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  layoutGraph, findPaths, pathBetween, openClusters, hideRelations, edgePath, reach, indexEdges, NODE_W, NODE_H,
+  layoutGraph, findPaths, pathBetween, openClusters, hideRelations, edgePath, edgeLanes, LANE_GAP, reach, indexEdges, NODE_W, NODE_H,
 } from './accessGraphLayout';
 
 // focus F. Who has it: u1 direct; nested group N direct; u1 also in N;
@@ -95,6 +95,29 @@ describe('paths', () => {
     expect(lit.has({ from: 'resource:br', to: 'resource:f' })).toBe(true);
     expect(lit.has({ from: 'resource:n', to: 'resource:f' })).toBe(false);
     expect(pathBetween(L, 'resource:f')).toBeNull();
+  });
+});
+
+describe('parallel lines', () => {
+  const member = { from: 'principal:o', to: 'resource:g', rel: 'direct' };
+  const owner = { from: 'principal:o', to: 'resource:g', rel: 'owner' };
+  const other = { from: 'principal:x', to: 'resource:g', rel: 'direct' };
+
+  it('two lines between one pair sit either side of the middle; a single line stays on it', () => {
+    const lane = edgeLanes([member, other, owner]);
+    expect([lane.get(member), lane.get(owner), lane.get(other)]).toEqual([-0.5, 0.5, 0]);
+  });
+
+  it('a lane shifts both ends of the curve', () => {
+    const y = NODE_H / 2 + LANE_GAP;
+    expect(edgePath({ x: 0, y: 0 }, { x: 300, y: 0 }, 1)).toMatch(new RegExp(`^M ${NODE_W} ${y} C .* 297 ${y} M`));
+  });
+
+  it('an owner who is also a member reaches the focus two ways', () => {
+    const graph = { focus: 'resource:g', nodes: [{ key: 'resource:g' }, { key: 'principal:o' }], edges: [member, owner] };
+    const layout = layoutGraph(graph);
+    expect(layout.lane.get(layout.edges[1])).toBe(0.5);
+    expect(findPaths(layout, 'resource:g', 'principal:o').map(p => p[0].rel)).toEqual(['direct', 'owner']);
   });
 });
 
