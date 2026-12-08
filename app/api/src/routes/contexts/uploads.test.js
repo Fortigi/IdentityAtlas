@@ -17,12 +17,14 @@ vi.mock('../../contexts/upload/service.js', async (orig) => ({
   ...(await orig()),
   analyzeUpload: vi.fn(), previewUpload: vi.fn(), applyUpload: vi.fn(),
 }));
-vi.mock('../../contexts/upload/lists.js', async (orig) => ({ ...(await orig()), listLists: vi.fn() }));
+vi.mock('../../contexts/upload/lists.js', async (orig) => ({
+  ...(await orig()), listLists: vi.fn(), findList: vi.fn(), listContents: vi.fn(), deleteList: vi.fn(),
+}));
 process.env.USE_SQL = 'true';
 
 const { default: router, sendFailure, MAX_UPLOAD_BYTES } = await import('./uploads.js');
 const service = await import('../../contexts/upload/service.js');
-const { listLists } = await import('../../contexts/upload/lists.js');
+const { listLists, findList, listContents, deleteList } = await import('../../contexts/upload/lists.js');
 const { ListParseError } = await import('../../contexts/upload/parse.js');
 
 const analyst = { email: 'analyst@x.nl', permissions: ['data.write.contexts'] };
@@ -36,11 +38,14 @@ beforeEach(() => {
   vi.mocked(service.previewUpload).mockReset();
   vi.mocked(service.applyUpload).mockReset();
   vi.mocked(listLists).mockReset();
+  vi.mocked(findList).mockReset();
+  vi.mocked(listContents).mockReset();
+  vi.mocked(deleteList).mockReset();
 });
 
 describe('the gate', () => {
   it('is the contexts write gate (data.write.contexts)', () => {
-    // shared.js builds writeContexts once; the four 403s below show every route is behind it.
+    // shared.js builds writeContexts once; the 403s below show every route is behind it.
     expect(gateCalls).toEqual([['data.write.contexts', 'admin.context-plugins']]);
   });
 
@@ -49,12 +54,60 @@ describe('the gate', () => {
     ['post', '/api/contexts/uploads/preview'],
     ['post', '/api/contexts/uploads/apply'],
     ['post', '/api/contexts/uploads/analyze'],
+    ['get', '/api/contexts/uploads/7/contents'],
+    ['delete', '/api/contexts/uploads/7'],
   ])('%s %s is 403 for a reader and reaches nothing', async (method, path) => {
     caller = reader;
     expect((await request(app)[method](path).send({})).status).toBe(403);
     expect(service.applyUpload).not.toHaveBeenCalled();
     expect(listLists).not.toHaveBeenCalled();
+    expect(findList).not.toHaveBeenCalled();
+    expect(deleteList).not.toHaveBeenCalled();
   });
+});
+
+describe('deleting an uploaded list', () => {
+  const LIST = { id: 7, displayName: 'Klanten (upload)' };
+  const CONTENTS = { trees: 2, units: 8, memberships: 30, membersAddedByHand: 1, interviews: 2, claims: 5, memberDecisions: 0, investigations: 0 };
+
+  it('GET …/contents says what the delete would remove, and deletes nothing', async () => {
+    vi.mocked(findList).mockResolvedValue(LIST);
+    vi.mocked(listContents).mockResolvedValue(CONTENTS);
+    const res = await request(app).get('/api/contexts/uploads/7/contents');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ listId: 7, displayName: 'Klanten (upload)', contents: CONTENTS });
+    expect(vi.mocked(findList).mock.calls[0][1]).toBe('7');
+    expect(vi.mocked(listContents).mock.calls[0][1]).toBe(7);
+    expect(deleteList).not.toHaveBeenCalled();
+  });
+
+  it('DELETE removes the list and answers with what went', async () => {
+    vi.mocked(findList).mockResolvedValue(LIST);
+    vi.mocked(listContents).mockResolvedValue(CONTENTS);
+    vi.mocked(deleteList).mockResolvedValue(true);
+    const res = await request(app).delete('/api/contexts/uploads/7');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ listId: 7, displayName: 'Klanten (upload)', deleted: CONTENTS });
+    expect(vi.mocked(deleteList).mock.calls[0][1]).toBe(7);
+  });
+
+  it.each([['get', '/api/contexts/uploads/3/contents'], ['delete', '/api/contexts/uploads/3']])(
+    '%s %s is 404 for a system that is not an uploaded list, and touches nothing', async (method, path) => {
+      vi.mocked(findList).mockResolvedValue(null);
+      const res = await request(app)[method](path);
+      expect(res.status).toBe(404);
+      expect(res.body.error).toBe('There is no uploaded list with this id.');
+      expect(listContents).not.toHaveBeenCalled();
+      expect(deleteList).not.toHaveBeenCalled();
+    });
+
+  it.each([['get', '/api/contexts/uploads/7/contents', 'Reading the list failed'], ['delete', '/api/contexts/uploads/7', 'Deleting the list failed']])(
+    '%s %s answers a database failure with a generic 500', async (method, path, message) => {
+      vi.mocked(findList).mockRejectedValue(new Error('relation "x" does not exist'));
+      const res = await request(app)[method](path);
+      expect(res.status).toBe(500);
+      expect(res.body).toEqual({ error: message });
+    });
 });
 
 describe('GET /contexts/uploads', () => {
