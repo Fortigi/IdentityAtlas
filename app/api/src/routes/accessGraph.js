@@ -13,18 +13,27 @@
 // Behind the experimental `accessGraph` flag (gated per route, not on the shared
 // /api mount). Not open to context owners yet: the owner scope refuses paths it
 // does not list, and their pages keep the relationship graph they have.
+//
+// GET /api/access-graph/:kind/:id/cluster lists every member of one stacked card.
 
 import { Router } from 'express';
 import { UUID_RE } from './details/shared.js';
 import { requireFeature } from '../featureFlags.js';
 import * as db from '../db/connection.js';
-import { buildAccessGraph, DIRECTIONS } from '../accessGraph/build.js';
-import { nodeKey } from '../accessGraph/edges.js';
+import { buildAccessGraph, clusterMembers, DIRECTIONS } from '../accessGraph/build.js';
+import { nodeKey, REL_TYPES } from '../accessGraph/edges.js';
 import { sqlLoaders } from '../accessGraph/queries.js';
 import { fetchMemberBreakdown } from './resources/detail.js';
 
 const router = Router();
 const KINDS = new Set(['resource', 'principal', 'identity']);
+
+// The kind and id in the path, or a 400 message.
+function nodeError({ kind, id }) {
+  if (!KINDS.has(kind)) return 'Unknown kind';
+  if (!UUID_RE.test(id)) return 'Invalid ID format';
+  return null;
+}
 
 // Validated query options, or an error string.
 export function parseGraphQuery(query) {
@@ -37,8 +46,8 @@ export function parseGraphQuery(query) {
 
 router.get('/access-graph/:kind/:id', requireFeature('accessGraph'), async (req, res) => {
   const { kind, id } = req.params;
-  if (!KINDS.has(kind)) return res.status(400).json({ error: 'Unknown kind' });
-  if (!UUID_RE.test(id)) return res.status(400).json({ error: 'Invalid ID format' });
+  const bad = nodeError(req.params);
+  if (bad) return res.status(400).json({ error: bad });
   const opts = parseGraphQuery(req.query);
   if (opts.error) return res.status(400).json({ error: opts.error });
   try {
@@ -53,6 +62,24 @@ router.get('/access-graph/:kind/:id', requireFeature('accessGraph'), async (req,
   } catch (err) {
     console.error('GET /access-graph failed:', err.message);
     res.status(500).json({ error: 'Failed to build the access graph' });
+  }
+});
+
+// GET /api/access-graph/:kind/:id/cluster?side=up|down&rel=<relation>
+// Every member of the stacked card on this node: the accounts that hold it by
+// `rel` (side=up) or the resources it holds by `rel` (side=down), by name, for
+// the list and CSV export under the graph.
+router.get('/access-graph/:kind/:id/cluster', requireFeature('accessGraph'), async (req, res) => {
+  const bad = nodeError(req.params);
+  if (bad) return res.status(400).json({ error: bad });
+  const { side, rel } = req.query;
+  if (side !== 'up' && side !== 'down') return res.status(400).json({ error: 'side must be up or down' });
+  if (!REL_TYPES.includes(rel)) return res.status(400).json({ error: 'Unknown relation' });
+  try {
+    res.json(await clusterMembers({ anchor: nodeKey(req.params.kind, req.params.id), side, rel }, sqlLoaders));
+  } catch (err) {
+    console.error('GET /access-graph cluster failed:', err.message);
+    res.status(500).json({ error: 'Failed to list the cluster' });
   }
 });
 
