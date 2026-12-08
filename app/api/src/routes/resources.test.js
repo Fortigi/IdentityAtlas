@@ -114,6 +114,23 @@ describe('GET /resources — list', () => {
   });
 });
 
+describe('GET /resources — added columns (?columns=)', () => {
+  it('selects a real column and a member count, and returns them under row.columns', async () => {
+    mockDb.query.mockReset();
+    mockDb.query
+      .mockResolvedValueOnce({ rows: [{ id: 'r1', displayName: 'Eng', resourceType: 'Group', extendedAttributes: null, tagString: null, _lc0: 'Group', _lc1: 7 }] })
+      .mockResolvedValueOnce({ rows: [{ total: 1 }] });
+    const cols = encodeURIComponent(JSON.stringify(['resourceType', 'rel.members', 'notAColumn']));
+    const res = await request(app).get(`/api/resources?columns=${cols}`);
+    expect(res.status).toBe(200);
+    const sql = mockDb.query.mock.calls[0][0];
+    expect(sql).toContain('r."resourceType" AS "_lc0"');
+    expect(sql).toMatch(/"ResourceAssignments" ra[\s\S]*AS "_lc1"/);
+    expect(sql).not.toContain('notAColumn');
+    expect(res.body.data[0].columns).toEqual({ resourceType: 'Group', 'rel.members': 7 });
+  });
+});
+
 describe('GET /resources/:id — detail', () => {
   it('400 on a malformed id', async () => {
     const res = await request(app).get('/api/resources/not-a-uuid');

@@ -54,3 +54,16 @@ describe('usePersistedState', () => {
     expect(sessionStorage.length).toBe(0);
   });
 });
+
+describe('usePersistedState with { local: true }', () => {
+  beforeEach(() => { sessionStorage.clear(); localStorage.clear(); });
+
+  it('reads and writes localStorage, leaving sessionStorage untouched', () => {
+    localStorage.setItem('k.local', JSON.stringify(['a']));
+    const { result } = renderHook(() => usePersistedState('k.local', null, { local: true }));
+    expect(result.current[0]).toEqual(['a']);
+    act(() => result.current[1](['a', 'b']));
+    expect(JSON.parse(localStorage.getItem('k.local'))).toEqual(['a', 'b']);
+    expect(sessionStorage.getItem('k.local')).toBeNull();
+  });
+});

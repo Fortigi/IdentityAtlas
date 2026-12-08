@@ -12,6 +12,7 @@ import { isMissingSchema } from '../db/schemaErrors.js';
 import { buildResourceContextsSql } from '../matrix/resourceContexts.js';
 import { parseResourceListParams, buildResourceListWhere, mapResourceRow } from './resources/list.js';
 import { withMatchedOn } from '../lib/entitySearch.js';
+import { parseColumnsParam, buildListColumns, attachListColumns } from '../lib/listColumns.js';
 import {
   fetchResourceAttributes, mergeResourceRiskScore, fetchResourceTags, fetchMemberBreakdown,
   fetchAccessPackageCount, fetchParentResourceCount, fetchResourceHistoryCount, fetchResourceContextCount,
@@ -65,6 +66,8 @@ router.get('/resources', async (req, res) => {
     // past page 1; the same expression orders the page window and the outer
     // tag-resolving select, both over the page CTE's output aliases.
     const orderBy = buildOrderBy(req.query.sort, req.query.dir, RESOURCE_SORTS);
+    // Columns the user added to the table (any filterable field) — see lib/listColumns.js.
+    const listCols = buildListColumns(parseColumnsParam(req.query), { table: 'resources', alias: 'r', colNames });
     const baseSql = `
       WITH page AS (
         SELECT r.id, r."displayName", r."description", r."resourceType", r."governanceResource",
@@ -72,7 +75,7 @@ router.get('/resources', async (req, res) => {
                r."createdDateTime", r."extendedAttributes",
                r."mail", r."visibility", r."externalId",
                r."isHidden", r."modifiedDateTime",
-               r."riskScore", r."riskTier", r."deletedAt"
+               r."riskScore", r."riskTier", r."deletedAt"${listCols.selectSql}
           FROM "Resources" r
           ${resourceTagJoin}
          WHERE ${where}
@@ -89,7 +92,7 @@ router.get('/resources', async (req, res) => {
        ORDER BY ${orderBy}`;
     const dataResult = await db.query(baseSql, params);
 
-    const data = withMatchedOn('resource', dataResult.rows.map(mapResourceRow), parsed.search, {
+    const data = withMatchedOn('resource', dataResult.rows.map(row => attachListColumns(mapResourceRow(row), listCols.keys)), parsed.search, {
       extended: parsed.extendedSearch,
     });
 
