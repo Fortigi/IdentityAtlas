@@ -27,6 +27,8 @@ export default defineConfig({
       'src/components/MatrixView.mount.test.jsx',
       'src/App.mount.test.jsx',
       'src/components/matrix/nestedRows.helpers.test.js',
+      'src/components/matrix/AccessRoutesCard.mount.test.jsx',
+      'src/components/matrix/accessRoutes.helpers.test.js',
     ],
     exclude: ['**/node_modules/**'],
   },

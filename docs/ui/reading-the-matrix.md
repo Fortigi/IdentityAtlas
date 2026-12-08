@@ -87,8 +87,19 @@ the account holds the resource in two ways, for example both directly and throug
 that is worth reviewing, but it is not using it today. That is why Eligible has its own letter
 instead of being counted as Direct.
 
-Hover a cell to read the same information as text. Where an **I** badge is clickable, clicking
-it opens **How this inherited access arose**: the place the access was granted and the chain
+Hover a cell to read the same information as text.
+
+**Which group gave this access?** Rest the pointer on an **I** badge for a moment and a card
+lists every route to that access. Each route is the chain of groups from the one the account
+is a member of up to the group that holds the resource. The card also says which routes are
+governed (a business role hands out a group on the way) and which go through an eligible
+membership. Click a group to open it. Click or press Enter on the badge to keep the card open.
+The access only goes away when every route is gone, which is why the card shows all of them,
+not just one. A matrix whose columns are people rather than accounts shows no card, because a
+route belongs to one account.
+
+Where the **I** comes from an Azure role granted higher up the scope tree, clicking it opens
+**How this inherited access arose** instead: the place the access was granted and the chain
 that leads from there to the account.
 
 ### Ownership is its own row
