@@ -30,7 +30,8 @@
     "src/lib/attributeLabels.js",
     "src/lib/entitySearch.js",
     "src/routes/attributeLabels.js",
-    "src/routes/matrix/savedFilterHistory.js"
+    "src/routes/matrix/savedFilterHistory.js",
+    "src/routes/matrix/savedFilterHealth.js"
   ],
   "tests_comment": [
     "Narrow include, for the same reason as the other vitest.stryker.* configs: Stryker",
