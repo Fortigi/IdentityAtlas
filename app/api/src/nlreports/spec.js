@@ -335,7 +335,11 @@ export function resolveColumn(entityName, ref, extFields) {
     return { key: ref, label: COMPARE_COLUMNS[sub].label, kind: 'compare', sub };
   }
   if (!has(entity.relations, relName)) return null;
-  const rel = entity.relations[relName];
+  return resolveRelationColumn(ref, relName, entity.relations[relName], sub, extFields);
+}
+
+/** The relation part of resolveColumn: `<relation>.<sub>` on one relation. */
+function resolveRelationColumn(ref, relName, rel, sub, extFields) {
   // The related record's fields include this deployment's own attributes.
   const targetFields = fieldsOf(rel.target, extFields);
   if (rel.cardinality === 'one' && has(targetFields, sub)) {
