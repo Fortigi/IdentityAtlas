@@ -30,7 +30,9 @@ const GRAPH = {
 };
 const SD_GRAPH = { focus: 'resource:sd', truncated: true, summary: null, nodes: [node('resource:sd', 'Team-ServiceDesk', { type: 'Group' })], edges: [] };
 
-function mount({ authFetch = makeAuthFetch({ '/api/access-graph/resource/sd': SD_GRAPH, '/api/access-graph/resource/ff': GRAPH }), onOpenDetail = vi.fn() } = {}) {
+const SD_LIST = { members: [{ key: 'principal:bo', kind: 'principal', id: 'bo', label: 'Bo Berg', type: 'User' }, { key: 'principal:aiko', kind: 'principal', id: 'aiko', label: 'Aiko Tanaka', type: 'ServicePrincipal' }], truncated: false };
+
+function mount({ authFetch = makeAuthFetch({ '/api/access-graph/resource/sd/cluster': SD_LIST, '/api/access-graph/resource/sd': SD_GRAPH, '/api/access-graph/resource/ff': GRAPH }), onOpenDetail = vi.fn() } = {}) {
   renderWithProviders(h(AccessGraphView, { entityKind: 'resource', entityId: 'ff', entityName: 'CA-Exclude', authFetch, onOpenDetail }), { auth: { authFetch } });
   return { authFetch, onOpenDetail };
 }
@@ -129,6 +131,38 @@ describe('AccessGraphView', () => {
     mount();
     await nodeButton('Ines Varga');
     expect(screen.queryByText(/is the ownership of/)).not.toBeInTheDocument();
+  });
+
+  it('with stacked cards on the graph, says a full list is there', async () => {
+    mount();
+    expect(await screen.findByText(/Click a stacked card in the graph to list everything/)).toBeInTheDocument();
+  });
+
+  it('a stacked card lists all its members under the graph, sortable and exportable', async () => {
+    const { authFetch, onOpenDetail } = mount();
+    await userEvent.click(await nodeButton('111 accounts'));
+    expect(screen.getByText('The full list is under the graph, with an export to CSV.')).toBeInTheDocument();
+    expect(await screen.findByText('Who has Team-ServiceDesk — Direct')).toBeInTheDocument();
+    expect(authFetch.mock.calls.some(([u]) => String(u) === '/api/access-graph/resource/sd/cluster?side=up&rel=direct')).toBe(true);
+    const table = screen.getByRole('table');
+    const names = within(table).getAllByRole('button').map(b => b.textContent);
+    expect(names).toEqual(['Aiko Tanaka', 'Bo Berg']);
+    expect(within(table).getByText('Service Principal')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Export CSV' })).toBeInTheDocument();
+    await userEvent.click(within(table).getByRole('button', { name: 'Bo Berg' }));
+    expect(onOpenDetail).toHaveBeenCalledWith('user', 'bo', 'Bo Berg');
+  });
+
+  it('says when the list is cut short', async () => {
+    mount({ authFetch: makeAuthFetch({ '/api/access-graph/resource/sd/cluster': { ...SD_LIST, truncated: true }, '/api/access-graph/resource/ff': GRAPH }) });
+    await userEvent.click(await nodeButton('111 accounts'));
+    expect(await screen.findByText('Only the first 2 are listed.')).toBeInTheDocument();
+  });
+
+  it('a list that fails to load says so', async () => {
+    mount({ authFetch: makeAuthFetch({ '/api/access-graph/resource/ff': GRAPH }) });
+    await userEvent.click(await nodeButton('111 accounts'));
+    expect(await screen.findByText(/The list could not be loaded/)).toBeInTheDocument();
   });
 
   it('says so when the graph cannot be loaded', async () => {

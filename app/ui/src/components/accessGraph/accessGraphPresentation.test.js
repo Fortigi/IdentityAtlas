@@ -3,6 +3,7 @@ import { accessGraphFindings } from './accessGraphFindings';
 import { layoutGraph } from './accessGraphLayout';
 import {
   REL_STYLES, relStyle, relText, nodeLook, typeLabel, clusterLabel, detailTarget, isNonHumanAccount, API_KIND, howLine,
+  clusterListUrl, clusterListTitle, clusterListItems,
 } from './accessGraphPresentation';
 import { contrastRatio } from '@ui/utils/colors';
 
@@ -116,5 +117,20 @@ describe('accessGraphFindings', () => {
   it('says nothing about a plain graph', () => {
     const plain = { focus: 'resource:f', nodes: [node('resource:f'), node('principal:a')], edges: [{ from: 'principal:a', to: 'resource:f', rel: 'direct' }] };
     expect(accessGraphFindings(plain, layoutGraph(plain))).toEqual([]);
+  });
+});
+
+describe('the list behind a stacked card', () => {
+  it('asks the anchor for one side and one relation', () => {
+    expect(clusterListUrl({ anchor: 'principal:a b', side: 'down', rel: 'governed' }))
+      .toBe('/api/access-graph/principal/a%20b/cluster?side=down&rel=governed');
+  });
+  it('is titled by its side and relation', () => {
+    expect(clusterListTitle({ side: 'up', rel: 'owner' }, 'Finance')).toBe('Who has Finance — Owner');
+    expect(clusterListTitle({ side: 'down', rel: 'direct' }, 'Ines')).toBe('What Ines gives — Direct');
+  });
+  it('each row opens the detail page of its kind', () => {
+    expect(clusterListItems([{ key: 'resource:r', kind: 'resource', id: 'r', label: 'Sales', type: 'BusinessRole' }]))
+      .toEqual([{ key: 'resource:r', label: 'Sales', kind: 'item', entityKind: 'access-package', entityId: 'r', resourceType: 'BusinessRole' }]);
   });
 });

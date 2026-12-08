@@ -3,3 +3,5 @@
 - Large groups of accounts appear as one stacked card with a count; clicking it shows a few of them in the graph. A short list of notes points out what is worth a look, such as someone who holds access more than one way or service principals that hold it.
 - Opening the access graph on an ownership record (such as a Group Ownership) now shows the group or application it is about, with its owners, its members and what it gives, and a note saying so.
 - In the access graph, two lines between the same pair (such as an owner who is also a member) are drawn side by side, each with its own label, and both routes are listed.
+- The access graph's options (Show, Depth, Persons behind accounts) now use the same small toggle buttons as the Diff and Timeline tabs.
+- Clicking a stacked card in the access graph lists all of its accounts or resources under the graph, sortable, with an export to CSV — as the old relationship graph could.

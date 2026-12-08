@@ -80,6 +80,9 @@ function Selected({ node, graph, layout, isDark, onFocus, onOpen, onToggleCluste
           {paths.map(p => <PathCard key={p.map(e => `${e.to}:${e.rel}`).join('>')} path={p} byKey={byKey} isDark={isDark} />)}
         </div>
       )}
+      {node.kind === 'cluster' && (
+        <p className="text-sm text-gray-700 dark:text-gray-300">The full list is under the graph, with an export to CSV.</p>
+      )}
       <div className="flex flex-wrap gap-2">
         {node.kind === 'cluster' && (
           <button type="button" className={btnPrimary} onClick={() => onToggleCluster(node.key)}>

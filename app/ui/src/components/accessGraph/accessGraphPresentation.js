@@ -124,3 +124,19 @@ export function howLine(paths, side) {
 export function accessGraphUrl({ kind, id }, { depth, direction, persons }) {
   return `/api/access-graph/${kind}/${encodeURIComponent(id)}?depth=${depth}&direction=${direction}&persons=${persons}`;
 }
+
+// The full list behind a stacked card: its request, its title and its rows
+// (the row shape ExpandedItemsList takes).
+export function clusterListUrl({ anchor, side, rel }) {
+  const at = anchor.indexOf(':');
+  return `/api/access-graph/${anchor.slice(0, at)}/${encodeURIComponent(anchor.slice(at + 1))}/cluster?side=${side}&rel=${rel}`;
+}
+
+export function clusterListTitle({ side, rel }, anchorLabel) {
+  const how = relStyle(rel).label;
+  return side === 'up' ? `Who has ${anchorLabel} — ${how}` : `What ${anchorLabel} gives — ${how}`;
+}
+
+export function clusterListItems(members) {
+  return members.map(m => ({ key: m.key, label: m.label, kind: 'item', entityKind: detailTarget(m), entityId: m.id, resourceType: m.type }));
+}

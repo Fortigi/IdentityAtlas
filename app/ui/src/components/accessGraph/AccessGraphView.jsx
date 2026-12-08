@@ -4,6 +4,7 @@ import { useIsDark } from '@ui/contexts/ThemeContext';
 import AccessGraphCanvas from './AccessGraphCanvas';
 import AccessGraphPanel from './AccessGraphPanel';
 import AccessGraphToolbar from './AccessGraphToolbar';
+import ClusterList from './ClusterList';
 import { layoutGraph, openClusters, hideRelations } from './accessGraphLayout';
 import { accessGraphFindings } from './accessGraphFindings';
 import { API_KIND, detailTarget, accessGraphUrl, typeLabel } from './accessGraphPresentation';
@@ -45,6 +46,8 @@ export default function AccessGraphView({ entityKind, entityId, entityName, auth
   const setOpt = (key) => (value) => { setSelected(null); setOpts(o => ({ ...o, [key]: value })); };
   const atHome = focus.kind === home.kind && focus.id === home.id;
   const selectedNode = view?.graph.nodes.find(n => n.key === selected) || null;
+  const listed = selectedNode?.kind === 'cluster' ? selectedNode : null;
+  const labelOf = (key) => view?.graph.nodes.find(n => n.key === key)?.label;
 
   return (
     <div className="flex flex-col gap-4">
@@ -85,6 +88,11 @@ export default function AccessGraphView({ entityKind, entityId, entityName, auth
             onOpen={(node) => onOpenDetail?.(detailTarget(node), node.id, node.label)} />
         )}
       </div>
+      {view && (
+        <ClusterList cluster={listed} anchorLabel={labelOf(listed?.anchor)} authFetch={authFetch}
+          hasClusters={view.graph.nodes.some(n => n.kind === 'cluster')}
+          onOpenDetail={onOpenDetail} />
+      )}
     </div>
   );
 }
