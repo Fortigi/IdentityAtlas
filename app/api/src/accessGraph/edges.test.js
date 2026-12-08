@@ -78,6 +78,11 @@ describe('dedupeEdges', () => {
     const loop = { from: 'resource:x', to: 'resource:x', rel: 'direct' };
     expect(dedupeEdges([a, null, b, loop, back])).toEqual([a, back]);
   });
+  it('an owner who is also a member keeps both lines; a second owner line still goes', () => {
+    const member = { from: 'principal:o', to: 'resource:g', rel: 'direct' };
+    const owner = { from: 'principal:o', to: 'resource:g', rel: 'owner' };
+    expect(dedupeEdges([member, owner, { ...owner }])).toEqual([member, owner]);
+  });
 });
 
 describe('vocabulary', () => {

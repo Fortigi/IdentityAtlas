@@ -170,6 +170,17 @@ describe('GET /api/access-graph — other focuses', () => {
     expect(res.body.summary).toEqual({ Direct: 2, Indirect: 0, Eligible: 1 });
   });
 
+  it('an owner who is also a member shows both lines', async () => {
+    await assign('olaf', 'outer');
+    try {
+      const res = await agent.get(`/api/access-graph/resource/${id.outer}?depth=1&direction=up`);
+      const rels = res.body.edges.filter(e => e.from === k('principal', 'olaf') && e.to === k('resource', 'outer')).map(e => e.rel);
+      expect(rels.sort()).toEqual(['direct', 'owner']);
+    } finally {
+      await pool.query(`DELETE FROM "ResourceAssignments" WHERE "resourceId" = $1 AND "principalId" = $2`, [id.outer, id.olaf]);
+    }
+  });
+
   it('404 for an id that is nothing', async () => {
     expect((await agent.get('/api/access-graph/resource/00000000-0000-0000-0000-0000000000ab')).status).toBe(404);
   });
