@@ -13,7 +13,7 @@ export default function AccessGraphCanvas({ graph, layout, selected, active, isD
         <div className="absolute left-4 top-3 text-[11px] font-bold tracking-wider text-gray-600 dark:text-gray-400">WHO ENDS UP WITH IT</div>
       )}
       {layout.downCols > 0 && (
-        <div className="absolute top-3 text-[11px] font-bold tracking-wider text-gray-600 dark:text-gray-400" style={{ left: layout.downCaptionX }}>WHAT IT GIVES</div>
+        <div className="absolute top-3 text-[11px] font-bold tracking-wider text-gray-600 dark:text-gray-400" style={{ left: layout.downCaptionX }}>{layout.edges.some(e => relStyle(e.rel).belongs) ? 'WHAT IT GIVES · WHERE IT BELONGS' : 'WHAT IT GIVES'}</div>
       )}
       <svg aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-visible" width={layout.width} height={layout.height}>
         {layout.edges.map(e => {

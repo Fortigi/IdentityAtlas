@@ -165,6 +165,31 @@ describe('AccessGraphView', () => {
     expect(await screen.findByText(/The list could not be loaded/)).toBeInTheDocument();
   });
 
+  it('an account shows where it belongs: its context opens the context page, its manager can be the centre', async () => {
+    const graph = {
+      focus: 'principal:ines', truncated: false, summary: null,
+      nodes: [node('principal:ines', 'Ines Varga', { type: 'User' }), node('context:fin', 'Finance', { type: 'Department' }), node('principal:boss', 'Bo Boss', { type: 'User' })],
+      edges: [{ from: 'principal:ines', to: 'context:fin', rel: 'inContext' }, { from: 'principal:ines', to: 'principal:boss', rel: 'manager' }],
+    };
+    const authFetch = makeAuthFetch({ '/api/access-graph/principal/ines': graph });
+    const onOpenDetail = vi.fn();
+    renderWithProviders(h(AccessGraphView, { entityKind: 'user', entityId: 'ines', entityName: 'Ines Varga', authFetch, onOpenDetail }), { auth: { authFetch } });
+    expect(await screen.findByText('WHAT IT GIVES · WHERE IT BELONGS')).toBeInTheDocument();
+    await userEvent.click(await nodeButton('Finance'));
+    expect(screen.getByText('In context — one step')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Centre the graph here' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Open its page' }));
+    expect(onOpenDetail).toHaveBeenCalledWith('context', 'fin', 'Finance');
+    await userEvent.click(await nodeButton('Bo Boss'));
+    expect(screen.getByText('Reports to — one step')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Centre the graph here' })).toBeInTheDocument();
+  });
+
+  it('without contexts or a manager the right side is only what it gives', async () => {
+    mount();
+    expect(await screen.findByText('WHAT IT GIVES')).toBeInTheDocument();
+  });
+
   it('says so when the graph cannot be loaded', async () => {
     mount({ authFetch: makeAuthFetch({}) });
     expect(await screen.findByText(/could not be loaded/)).toBeInTheDocument();

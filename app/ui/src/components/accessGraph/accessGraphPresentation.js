@@ -15,6 +15,9 @@ export const REL_STYLES = {
   grants:   { label: 'Grants',     light: '#0369a1', dark: '#38bdf8', dash: '8 4' },
   owner:    { label: 'Owner',      light: '#0f766e', dark: '#2dd4bf', dash: '10 4 2 4' },
   account:  { label: 'Account of', light: '#64748b', dark: '#94a3b8', dash: 'none' },
+  // Where the centre belongs rather than what it gets (drawn from the centre only).
+  inContext: { label: 'In context', light: '#4d7c0f', dark: '#a3e635', dash: '2 4', belongs: true },
+  manager:   { label: 'Reports to', light: '#be185d', dark: '#f472b6', dash: '6 3 1 3', belongs: true },
 };
 const UNKNOWN_REL = { label: 'Related', light: '#64748b', dark: '#94a3b8', dash: 'none' };
 export const relStyle = (rel) => REL_STYLES[rel] || UNKNOWN_REL;
@@ -39,6 +42,7 @@ const ICONS = {
   cloud: 'M7 18a4 4 0 01-.5-7.97A6 6 0 0118 9.5 4.25 4.25 0 0117.5 18z',
   cube: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5',
   stack: 'M4 8l8-4 8 4-8 4zM4 12l8 4 8-4M4 16l8 4 8-4',
+  folder: 'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z',
 };
 
 // Tailwind chip colours per family; every pair passes AA in both themes.
@@ -52,6 +56,7 @@ const CHIPS = {
   orange: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300',
   slate:  'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
   gray:   'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200',
+  lime:   'bg-lime-100 text-lime-800 dark:bg-lime-900/40 dark:text-lime-300',
 };
 
 const NON_HUMAN = new Set(['ServicePrincipal', 'ManagedIdentity', 'WorkloadIdentity', 'AIAgent']);
@@ -79,6 +84,7 @@ function resourceLook(type = '') {
 export function typeLabel(node) {
   if (node.kind === 'identity') return 'Person';
   if (node.kind === 'cluster') return node.memberKind === 'principal' ? 'Accounts' : 'Resources';
+  if (node.kind === 'context') return friendlyLabel(node.type || 'Context');
   if (node.kind === 'principal' && (!node.type || node.type === 'User')) return 'Account';
   return friendlyLabel(node.type || 'Resource');
 }
@@ -88,6 +94,7 @@ export function nodeLook(node) {
   let look;
   if (node.kind === 'identity') look = { icon: ICONS.person, chip: CHIPS.navy };
   else if (node.kind === 'cluster') look = { icon: ICONS.stack, chip: CHIPS.gray };
+  else if (node.kind === 'context') look = { icon: ICONS.folder, chip: CHIPS.lime };
   else if (node.kind === 'principal') look = principalLook(node.type);
   else look = resourceLook(node.type);
   return { ...look, type: typeLabel(node) };
@@ -104,8 +111,12 @@ export function detailTarget(node) {
   if (node.kind === 'principal') return 'user';
   if (node.kind === 'identity') return 'identity';
   if (node.kind === 'resource') return node.type === 'BusinessRole' ? 'access-package' : 'resource';
+  if (node.kind === 'context') return 'context';
   return null;
 }
+
+// Whether the graph can be centred on a node: the kinds the API walks from.
+export const canCentre = (node) => ['resource', 'principal', 'identity'].includes(node.kind);
 
 // The API kind for a detail page's entityKind (a business role is a resource).
 export const API_KIND = { resource: 'resource', 'access-package': 'resource', user: 'principal', identity: 'identity' };
@@ -115,7 +126,8 @@ export function howLine(paths, side) {
   if (!paths.length) return 'Not linked to the centre in what is drawn';
   const shortest = paths[0];
   let how;
-  if (shortest.length === 1) how = side === 'up' ? `${relText(shortest[0].rel)} — one step` : 'Given directly';
+  const rel = shortest[0].rel;
+  if (shortest.length === 1) how = side === 'down' && rel === 'direct' ? 'Given directly' : `${relText(rel)} — one step`;
   else how = `Indirect — ${shortest.length - 1} ${shortest.length === 2 ? 'step' : 'steps'} in between`;
   return paths.length > 1 ? `${how}, ${paths.length} paths` : how;
 }

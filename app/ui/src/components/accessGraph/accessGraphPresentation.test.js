@@ -3,7 +3,7 @@ import { accessGraphFindings } from './accessGraphFindings';
 import { layoutGraph } from './accessGraphLayout';
 import {
   REL_STYLES, relStyle, relText, nodeLook, typeLabel, clusterLabel, detailTarget, isNonHumanAccount, API_KIND, howLine,
-  clusterListUrl, clusterListTitle, clusterListItems,
+  clusterListUrl, clusterListTitle, clusterListItems, canCentre,
 } from './accessGraphPresentation';
 import { contrastRatio } from '@ui/utils/colors';
 
@@ -132,5 +132,26 @@ describe('the list behind a stacked card', () => {
   it('each row opens the detail page of its kind', () => {
     expect(clusterListItems([{ key: 'resource:r', kind: 'resource', id: 'r', label: 'Sales', type: 'BusinessRole' }]))
       .toEqual([{ key: 'resource:r', label: 'Sales', kind: 'item', entityKind: 'access-package', entityId: 'r', resourceType: 'BusinessRole' }]);
+  });
+});
+
+describe('where the centre belongs', () => {
+  it('a context reads as its type, opens the context page, and cannot be the centre', () => {
+    const ctx = { kind: 'context', type: 'Department' };
+    expect(typeLabel(ctx)).toBe('Department');
+    expect(typeLabel({ kind: 'context' })).toBe('Context');
+    expect(nodeLook(ctx).icon).not.toBe(nodeLook({ kind: 'resource' }).icon);
+    expect(detailTarget(ctx)).toBe('context');
+    expect(canCentre(ctx)).toBe(false);
+    expect(['resource', 'principal', 'identity'].every(kind => canCentre({ kind }))).toBe(true);
+  });
+  it('a manager one step out reads as "Reports to", a direct grant as "Given directly"', () => {
+    const e = (rel) => [[{ from: 'a', to: 'b', rel }]];
+    expect(howLine(e('manager'), 'down')).toBe('Reports to — one step');
+    expect(howLine(e('inContext'), 'down')).toBe('In context — one step');
+    expect(howLine(e('direct'), 'down')).toBe('Given directly');
+  });
+  it('only the belong-relations are marked as such', () => {
+    expect(Object.keys(REL_STYLES).filter(r => REL_STYLES[r].belongs)).toEqual(['inContext', 'manager']);
   });
 });
