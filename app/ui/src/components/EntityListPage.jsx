@@ -7,6 +7,7 @@ import ExtendedSearchToggle from './ExtendedSearchToggle';
 import IncludeDeletedToggle from './IncludeDeletedToggle';
 import TagBar from './tags/TagBar';
 import TagManager from './tags/TagManager';
+import ConvertTagWizard from './tags/ConvertTagWizard';
 import { formatMatchedOn } from '@ui/utils/matchedOn';
 import { TAG_COLORS, tagPillStyle } from '@ui/utils/colors';
 import { useIsDark } from '@ui/contexts/ThemeContext';
@@ -49,6 +50,7 @@ export default function EntityListPage({
   const { authFetch } = useAuth();
   const isDark = useIsDark();
   const [showTagManager, setShowTagManager] = useState(false);
+  const [convertingTag, setConvertingTag] = useState(null);
 
   const ep = useEntityPage({
     authFetch,
@@ -87,7 +89,14 @@ export default function EntityListPage({
         onManage={() => setShowTagManager(true)}
       />
       {showTagManager && (
-        <TagManager tags={ep.tags} label={label} busy={ep.busy} onDelete={ep.deleteTag} onClose={() => setShowTagManager(false)} />
+        <TagManager tags={ep.tags} label={label} busy={ep.busy} onDelete={ep.deleteTag} onConvert={setConvertingTag} onClose={() => setShowTagManager(false)} />
+      )}
+      {convertingTag && (
+        <ConvertTagWizard
+          tag={convertingTag}
+          onClose={() => setConvertingTag(null)}
+          onConverted={(result) => { setConvertingTag(null); ep.tagConverted(convertingTag, result); }}
+        />
       )}
 
       {/* Create tag form */}

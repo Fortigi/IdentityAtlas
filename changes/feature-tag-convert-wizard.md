@@ -1,0 +1,2 @@
+- Added a wizard to turn a tag into an organisation unit or an application (**Manage tags → Convert**): choose what it becomes, place it at the top level or under an existing unit or application, and confirm. The tag keeps everything it tagged, and saved matrices and report views that filter on it keep working
+- Converting is one way and needs the *Build contexts* permission; an application can only be made from a tag on resources

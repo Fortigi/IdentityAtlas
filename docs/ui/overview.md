@@ -142,6 +142,24 @@ Search by name or creator, sort on any column, and use the quick filters (**Mine
 **Empty**, **Never used**) to find tags to clean up. **Delete** removes a tag from every row; when a
 saved matrix or report view still uses it, the confirmation names them first.
 
+#### Converting a tag
+
+A tag that is really a department or an application can become one. **Convert** in the overview
+opens a wizard:
+
+1. **What it becomes**: an **organisation unit** or an **application**. An application groups
+   resources, so that choice is only offered for a tag on resources.
+2. **Where it goes**: on its own at the top level, or under an existing unit or application that
+   groups the same kind of member. Search by name to find one inside a tree.
+3. **Confirm**: change the name if you want, and read what is about to happen.
+
+The tag keeps everything it tagged. Saved matrices and report views that filter on it keep working.
+It leaves the tag row and the tag filter of the lists, loses its colour, and from then on is found
+under **Contexts**, where it can get people who are accountable and responsible for it.
+
+Converting is one way: a unit or an application cannot be turned back into a tag. It needs the
+*Build contexts* permission.
+
 The same tag row and overview are on the Resources and Identities tabs.
 
 ### Filtering on relationships
