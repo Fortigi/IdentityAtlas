@@ -109,6 +109,18 @@ owner has a **D** on that row. The **Type** column tells you that the row is an 
 not the group itself. So an account that is both a member and an owner of a group has two
 filled cells: one on the group's row, one on the ownership row.
 
+### An application's row is empty: open it
+
+An application grants nothing by itself. Access to it comes through its parts: its app roles,
+its delegated and application permissions, and its owners. So the application's own row never
+has a badge. Click the **▶** in front of its name (**Show its roles and permissions**) and its
+parts appear beneath it as rows of their own, each with the badges of the accounts that hold
+it. That is how you see who has access to an application.
+
+The parts always show, also when the matrix is filtered to applications only: they are what the
+row is. When two applications have the same name (a production and a test app, say), opening
+each one shows which roles belong to which.
+
 ---
 
 ## Governed access: the coloured cells

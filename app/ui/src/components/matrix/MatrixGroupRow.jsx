@@ -11,6 +11,14 @@ import { isApCategoryBoundary, apLeftBorderClass, isProposedStart, PROPOSED_GAP_
 import { getApRoleBadge } from '@ui/utils/accessPackageStyles';
 import { useIsDark } from '@ui/contexts/ThemeContext';
 
+// What the row's expand chevron says. An application grants nothing itself and
+// opens to its parts (app roles, permissions, owners); every other row opens to
+// what its members inherit, as it always has.
+function expandToggleLabel(groupType, expanded) {
+  if (groupType === 'Application') return expanded ? 'Hide its roles and permissions' : 'Show its roles and permissions';
+  return expanded ? 'Collapse nested groups' : 'Expand nested groups';
+}
+
 // Fold affordance state for this row, or null when the row is not a foldable
 // business role (only roles that are present in the grid AND grant at least one
 // visible resource get one — see useBusinessRoleFold). A matrix that does not
@@ -176,7 +184,7 @@ function ResourceNameCell({
             expanded={isExpanded}
             loading={isLoadingNested}
             onClick={() => onToggleExpand?.(realGidForExpand)}
-            label={isExpanded ? 'Collapse nested groups' : 'Expand nested groups'}
+            label={expandToggleLabel(group.groupType, isExpanded)}
           />
         )}
         {(group.isNestedRow || isRoleChild) && (
