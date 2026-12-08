@@ -1,0 +1,3 @@
+- Matrix: when a role or permission is granted to a group, every member of that group (also through nested groups) now shows an **I** on it, for every source. Azure RM roles assigned to a group, which showed no members before, are the main case; it also applies to CSV and SQL connector grants.
+- An Azure role a group holds on a subscription now also reaches its members on the resource groups and resources beneath it when "include inherited access" is on.
+- Access through a governed group counts as governed.

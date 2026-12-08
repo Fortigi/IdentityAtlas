@@ -67,7 +67,7 @@ Rules:
 - **Not for owners.** A context owner's application matrix is anchored on their context; widening would reach resources outside it, so `auth/ownerAccess/matrixFilter.js` strips both flags.
 - **The scope-statistics timeline does not widen.** It rebuilds scope from `_history` (`matrix/scopeHistory.js`) and still counts the analyst's own scope; the live counts include the widened rows.
 
-This is query-time widening of which **rows** appear. It does not change any **cell**: a member of a granting group still has no cell on the role's row (the crawler stores the grant on the group), so the matrix reads as "these people are in this group, and this group holds the role".
+This is query-time widening of which **rows** appear. It does not change any **cell**. The cells of a granting group's members come from [group-grant expansion](group-grant-expansion.md): after every ingest, each member of a group that holds a grant gets a stored `Indirect` row on it, whatever the source.
 
 ## Data source
 

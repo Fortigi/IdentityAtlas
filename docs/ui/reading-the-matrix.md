@@ -73,7 +73,7 @@ A filled cell carries a one-letter badge. There are exactly three:
 | Badge | Means | Read it as |
 |---|---|---|
 | **D** | **Direct** | The account was given this resource itself. |
-| **I** | **Indirect** | The account has it through something else, for example a group it is a member of. |
+| **I** | **Indirect** | The account has it through something else, for example a group it is a member of. When a source grants a role to a group (an Azure role, an app role, a CSV grant), every member of that group, also through nested groups, gets an **I** on it. |
 | **E** | **Eligible** | The account can switch this access on, but does not have it right now. |
 
 The badge says *how* the access is held. It never says *what kind* of access it is; the
