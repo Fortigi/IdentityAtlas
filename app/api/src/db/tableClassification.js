@@ -164,8 +164,7 @@ export const TABLE_CLASSIFICATION = Object.freeze([
   t('CrawlerAuditLog', 'audit', 'audit', 'What registered crawlers did.'),
   t('McpToolCalls', 'audit', 'audit', 'MCP tool calls.'),
   t('MatrixShareAccesses', 'audit', 'audit', 'Who opened a matrix share.'),
-  t('ContextActivity', 'audit', 'audit', 'When a context or tag was last used and last changed, and by whom. Kept with a kept context.',
-    { cascadeSafe: 'Not something a person made: a last-used stamp says nothing once its context is gone, and the next use writes it again.' }),
+  t('ContextActivity', 'audit', 'audit', 'When a context or tag was last used and last changed, and by whom. Kept with a kept context; FK CASCADE to Contexts, so the stamp of a removed context goes with it — see ALSO_REMOVED.'),
   t('UpdateLog', 'audit', 'audit', 'Update checks and applied updates.'),
   t('ComponentVersions', 'audit', 'audit', 'Last-seen version of each component.'),
   t('BotConversations', 'audit', 'audit', 'Teams bot conversation log.'),
@@ -194,6 +193,7 @@ export const ALSO_REMOVED = Object.freeze([
     tables: ['ContextInterviews', 'ContextClaims', 'ContextMemberOverrides', 'WorkbenchInvestigations', 'WorkbenchAccessSnapshots', 'WorkbenchMarks', 'RoleProposals', 'RoleProposalMembers', 'RoleProposalEntitlements', 'RoleProposalEvidence'],
   },
   { what: 'Tree adjustments on a tree tied to a crawled system', because: 'that system is removed', tables: ['ContextTreeAdjustments'] },
+  { what: 'When a synced or generated context was last used and last changed', because: 'that context is removed', tables: ['ContextActivity'] },
 ]);
 
 // Kept, but changed.

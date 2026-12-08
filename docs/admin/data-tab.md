@@ -126,6 +126,7 @@ data it hangs on:
 - Members and links you added to a synced or generated context — that context is removed.
 - Interviews, claims, decisions and workbench investigations (with their role proposals) on a synced or generated context — that context is removed.
 - Tree adjustments on a tree tied to a crawled system — that system is removed.
+- When a synced or generated context was last used and last changed — that context is removed.
 
 **Kept, but changed:**
 
