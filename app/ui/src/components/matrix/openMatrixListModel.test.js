@@ -135,6 +135,23 @@ describe('isUnused / "Not opened in 90 days"', () => {
   });
 });
 
+describe('status: sorting and "Only with problems"', () => {
+  const withStatus = (id, status) => ({ id, name: id, health: status && { status } });
+  // Listed in an order that is neither alphabetical nor by severity.
+  const list = [withStatus('works', 'ok'), withStatus('broken', 'broken'), withStatus('never', undefined), withStatus('empty', 'empty')];
+
+  it('sorts the Status column worst first, and best first when flipped', () => {
+    expect(ids(sortMatrices(list, { key: 'health', dir: 'asc' }))).toEqual(['broken', 'empty', 'never', 'works']);
+    expect(ids(sortMatrices(list, { key: 'health', dir: 'desc' }))).toEqual(['works', 'never', 'empty', 'broken']);
+  });
+
+  it('keeps only broken and empty matrices with "Only with problems"', () => {
+    expect(ids(visibleMatrices(list, { onlyProblems: true }))).toEqual(['broken', 'empty']);
+    expect(ids(visibleMatrices(list, { onlyProblems: true, search: 'emp' }))).toEqual(['empty']);
+    expect(ids(visibleMatrices(list))).toEqual(['broken', 'empty', 'never', 'works']);
+  });
+});
+
 describe('bulkDeleteMessage', () => {
   it('counts the matrices and says nothing of sharing when none is shared', () => {
     expect(bulkDeleteMessage([rows[1], rows[2]])).toBe(

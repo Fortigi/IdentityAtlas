@@ -137,6 +137,34 @@ A matrix that is on screen has a strip above it: its name on the left (or **Unsa
 
 Showing a matrix and saving it are separate acts. Adjusting a saved matrix and clicking **Show matrix** changes what is on your screen, not what is stored.
 
+## Tidy up saved matrices
+
+**Open a matrix** lists every saved matrix as a table, so the ones nobody needs any more can be found and removed.
+
+| Column | What it tells you |
+|---|---|
+| **Status** | Whether the matrix still works: **Works**, **Broken**, **Empty** or **Not checked**. |
+| **Created by**, **Created** | Who first saved it, and when. |
+| **Last changed** | When it was last changed, and by whom. |
+| **Last opened** | When it was last opened, and by whom. Hover to see how often and by how many people. Someone opening a shared link counts. |
+
+Click a column heading to sort on it. Sorting on **Status** puts the matrices with a problem on top.
+
+A matrix is **Broken** when something it refers to is gone: a context it filters, groups or sorts on, or an attribute it reads. The reason is shown under the badge. A matrix is **Empty** when everything it refers to exists, but it matches no users or no resources. **Not checked** means it has not been checked since it was last saved.
+
+Matrices are checked after every crawl and when one is saved. Click **Check now** to check them all straight away, for example after deleting a context.
+
+To narrow the table:
+
+- **Search** by name, or by the address of the person who made, changed or last opened a matrix.
+- **Only mine** shows the matrices you made.
+- **Not opened in 90 days** shows the matrices nobody has opened in that time.
+- **Only with problems** shows the broken and empty ones.
+
+To delete, click **Delete** on a row, or tick several rows and click **Delete selected**. Deleting affects everyone, and a deleted matrix that was shared stops working for the people it was shared with. The app asks first.
+
+Opens have only been recorded since this table was introduced. A matrix that has not been opened since shows **No open recorded**, and **Not opened in 90 days** includes it.
+
 ## If it does not look right
 
 | What you see | Likely cause | What to do |

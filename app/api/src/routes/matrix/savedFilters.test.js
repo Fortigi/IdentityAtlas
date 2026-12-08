@@ -10,12 +10,25 @@ process.env.USE_SQL = 'true';
 vi.mock('../../db/connection.js');
 const { query, queryOne } = await import('../../db/connection.js');
 
+// The check itself has its own tests (savedFilterHealth.test.js). Here only
+// WHEN it is started matters, so the two entry points are spies; how a list row
+// reads its health stays real.
+vi.mock('./savedFilterHealth.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  checkSavedMatrices: vi.fn(),
+  checkSavedMatrixSoon: vi.fn(),
+}));
+const { checkSavedMatrices, checkSavedMatrixSoon } = await import('./savedFilterHealth.js');
+
 const { default: router } = await import('./savedFilters.js');
 const app = mountRouter(router);
 
 const VALID = '11111111-1111-1111-1111-111111111111';
 
-beforeEach(() => { query.mockReset(); queryOne.mockReset(); });
+beforeEach(() => {
+  query.mockReset(); queryOne.mockReset();
+  checkSavedMatrices.mockReset(); checkSavedMatrixSoon.mockReset();
+});
 
 describe('matrix saved-filters', () => {
   it('GET /matrix/saved-filters returns the rows with their shared state', async () => {
@@ -25,7 +38,11 @@ describe('matrix saved-filters', () => {
     query.mockResolvedValue({ rows });
     const res = await request(app).get('/api/matrix/saved-filters');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual(rows);
+    // Every row carries its health; this one has never been checked.
+    expect(res.body).toEqual([{
+      ...rows[0],
+      health: { status: 'unchecked', problems: [], subjectCount: null, resourceCount: null, checkedAt: null },
+    }]);
 
     const sql = query.mock.calls[0][0];
     // Shared state comes from a LIVE share only — a revoked one must not make a
@@ -49,6 +66,80 @@ describe('matrix saved-filters', () => {
     for (const column of ['lastOpenedAt', 'lastOpenedBy', 'openCount', 'openerCount']) {
       expect(sql).toContain(`"${column}"`);
     }
+  });
+
+  it('GET /matrix/saved-filters reads each matrix\u2019s last check, current only while the matrix is unchanged', async () => {
+    query.mockResolvedValue({ rows: [{
+      id: VALID, name: 'Sales',
+      healthCheckedAt: '2026-12-01T10:00:00.000Z', healthCurrent: true,
+      healthProblems: ['context x not found — dropped'], healthSubjectCount: 3, healthResourceCount: 9,
+    }] });
+    const res = await request(app).get('/api/matrix/saved-filters');
+    expect(res.body).toEqual([{
+      id: VALID, name: 'Sales',
+      health: { status: 'broken', problems: ['context x not found — dropped'], subjectCount: 3, resourceCount: 9, checkedAt: '2026-12-01T10:00:00.000Z' },
+    }]);
+    const sql = query.mock.calls[0][0];
+    expect(sql).toContain('LEFT JOIN "SavedMatrixHealth" h ON h."savedFilterId" = f.id');
+    expect(sql).toContain('(h."matrixUpdatedAt" IS NOT DISTINCT FROM f."updatedAt") AS "healthCurrent"');
+    // Listing never starts a check: that would make opening the tab cost a
+    // COUNT per saved matrix.
+    expect(checkSavedMatrices).not.toHaveBeenCalled();
+  });
+
+  describe('POST /matrix/saved-filters/check', () => {
+    it('checks every saved matrix and answers with the tally', async () => {
+      checkSavedMatrices.mockResolvedValue({ checked: 12, broken: 2, empty: 1 });
+      const res = await request(app).post('/api/matrix/saved-filters/check');
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ checked: 12, broken: 2, empty: 1 });
+      expect(checkSavedMatrices).toHaveBeenCalledWith();
+    });
+
+    it('answers 500 with a generic message when the check fails', async () => {
+      checkSavedMatrices.mockRejectedValue(new Error('relation "SavedMatrixHealth" does not exist'));
+      const res = await request(app).post('/api/matrix/saved-filters/check');
+      expect(res.status).toBe(500);
+      expect(res.body).toEqual({ error: 'Failed to check the saved matrices' });
+    });
+
+    it('is not mistaken for a matrix id by the other saved-filter routes', async () => {
+      checkSavedMatrices.mockResolvedValue({ checked: 0, broken: 0, empty: 0 });
+      await request(app).post('/api/matrix/saved-filters/check');
+      expect(query).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('checking a matrix when it is saved', () => {
+    it('checks a new matrix once it is stored, by the id it was given', async () => {
+      query.mockResolvedValue({});
+      queryOne.mockResolvedValue({ id: 'stored', name: 'New' });
+      const res = await request(app).post('/api/matrix/saved-filters').send({ name: 'New', filter: { rowType: 'principal' } });
+      expect(res.status).toBe(201);
+      const insertedId = query.mock.calls[0][1][0];
+      expect(checkSavedMatrixSoon.mock.calls).toEqual([[insertedId]]);
+    });
+
+    it('does not check when the save was refused', async () => {
+      query.mockRejectedValue(Object.assign(new Error('duplicate'), { code: '23505' }));
+      const res = await request(app).post('/api/matrix/saved-filters').send({ name: 'Taken', filter: { rowType: 'principal' } });
+      expect(res.status).toBe(409);
+      expect(checkSavedMatrixSoon).not.toHaveBeenCalled();
+    });
+
+    it('re-checks a matrix after any change to it, a rename included', async () => {
+      query.mockResolvedValue({ rowCount: 1, rows: [{ id: VALID, name: 'Renamed' }] });
+      const res = await request(app).put(`/api/matrix/saved-filters/${VALID}`).send({ name: 'Renamed' });
+      expect(res.status).toBe(200);
+      expect(checkSavedMatrixSoon.mock.calls).toEqual([[VALID]]);
+    });
+
+    it('does not check a matrix that turned out not to exist', async () => {
+      query.mockResolvedValue({ rowCount: 0, rows: [] });
+      const res = await request(app).put(`/api/matrix/saved-filters/${VALID}`).send({ name: 'Ghost' });
+      expect(res.status).toBe(404);
+      expect(checkSavedMatrixSoon).not.toHaveBeenCalled();
+    });
   });
 
   describe('POST /matrix/saved-filters/:id/opened', () => {

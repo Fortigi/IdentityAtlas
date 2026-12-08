@@ -96,7 +96,7 @@ the clean does not do.
 - Identities and the accounts linked to them
 - Synced and generated contexts (org charts, departments, clusters and other plugin trees) with their members
 - Crawler job history, the sync log and saved delta tokens, so the next crawl is a full one
-- Computed results: risk scores, dashboard trend snapshots, and the run history of plugins, risk scoring and account linking
+- Computed results: risk scores, dashboard trend snapshots, saved-matrix checks, and the run history of plugins, risk scoring and account linking
 - The change history of everything removed
 
 **What it keeps:**
