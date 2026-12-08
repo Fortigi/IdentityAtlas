@@ -1,5 +1,9 @@
 ## Changes in this PR
 
+- The members list of a role portfolio (an access package catalog) now reads like the Business Roles list: each business role shows its type (Manual / Rule based), its review status, how many users hold it and how many resources it contains. The resource type, Active status and Business roles columns, which said nothing useful about a business role, are gone from that list.
+
+## Changes in this PR
+
 - Matrix: when a role or permission is granted to a group, every member of that group (also through nested groups) now shows an **I** on it, for every source. Azure RM roles assigned to a group, which showed no members before, are the main case; it also applies to CSV and SQL connector grants.
 - An Azure role a group holds on a subscription now also reaches its members on the resource groups and resources beneath it when "include inherited access" is on.
 - Access through a governed group counts as governed.
