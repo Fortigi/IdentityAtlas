@@ -1,5 +1,11 @@
 ## Changes in this PR
 
+- Matrix: when a role or permission is granted to a group, every member of that group (also through nested groups) now shows an **I** on it, for every source. Azure RM roles assigned to a group, which showed no members before, are the main case; it also applies to CSV and SQL connector grants.
+- An Azure role a group holds on a subscription now also reaches its members on the resource groups and resources beneath it when "include inherited access" is on.
+- Access through a governed group counts as governed.
+
+## Changes in this PR
+
 - Matrix: an application's row can now be opened (▶) to show its app roles, delegated and application permissions and owners beneath it, each with the accounts that hold them, so you can see who has access to an application. Groups open as before.
 - Matrix: app roles, delegated and app-only permissions and ownership rows now show which application (or group) they belong to, as a small clickable line under the row name.
 - Matrix: when two applications with the same name appear in one matrix (for example a production and a test registration), each row also shows the start of its application's app id, so the two can be told apart.
