@@ -1,5 +1,9 @@
 ## Changes in this PR
 
+- Matrix: an application's row can now be opened (▶) to show its app roles, delegated and application permissions and owners beneath it, each with the accounts that hold them, so you can see who has access to an application. Groups open as before.
+
+## Changes in this PR
+
 - Matrix: resting the pointer on an **I** (indirect) badge now shows every route to that access, as the chain of groups from the one the person is in up to the group that holds the resource, with governed and eligible routes marked. Click the badge (or press Enter) to keep the card open; click a group to open it.
 - Context owners can see these routes for the resources they may open; groups they may not open are named but not linked.
 

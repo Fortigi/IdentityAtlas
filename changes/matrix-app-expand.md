@@ -1,1 +1,0 @@
-- Matrix: an application's row can now be opened (▶) to show its app roles, delegated and application permissions and owners beneath it, each with the accounts that hold them, so you can see who has access to an application. Groups open as before.
