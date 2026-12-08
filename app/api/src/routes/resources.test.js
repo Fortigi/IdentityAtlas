@@ -262,7 +262,7 @@ describe('GET /resources/:id — lazy-loaded sub-resources', () => {
   // them last. SQL-blind mock, so this only pins the shape — the real behaviour
   // is in resourceAndRoleDetailHistory.contract.test.js.
   it.each([
-    ['assignments', 'LEAST(ra."deletedAt", p."deletedAt") AS "deletedAt"'],
+    ['assignments', 'LEAST(ra."deletedAt", h."deletedAt") AS "deletedAt"'],
     ['business-roles', 'br."deletedAt" AS "deletedAt"'],
     ['parent-resources', 'pr."deletedAt" AS "deletedAt"'],
   ])('%s flags history with deleted + deletedAt, current rows first', async (sub, deletedAtExpr) => {

@@ -50,8 +50,8 @@ describe('entityEndpointFor — which object a detail path is about', () => {
 });
 
 describe('refsFor — where a response names other objects', () => {
-  it('a group\'s assignments name principals', () => {
-    expect(refsFor(`/api/resources/${ID}/assignments`)).toEqual([{ at: '', kind: 'principal', key: 'principalId' }]);
+  it('a group\'s assignments name holders that carry their own kind (an account, or a nested group)', () => {
+    expect(refsFor(`/api/resources/${ID}/assignments`)).toEqual([{ at: '', kindKey: 'principalKind', key: 'principalId' }]);
   });
 
   it('a timeline\'s events carry their own kind', () => {

@@ -157,23 +157,39 @@ router.get('/resources/:id/contexts', async (req, res) => {
 });
 
 // ─── GET /api/resources/:id/assignments ─────────────────────────
-// Get principals assigned to this resource, with assignment type. History (the
-// assignment or the principal soft-deleted in the source) stays in the list but
+// Get the holders of this resource, with assignment type. History (the
+// assignment or the holder soft-deleted in the source) stays in the list but
 // carries `deleted` + `deletedAt` and sorts after current rows.
+// A holder is usually an account, but a group nested in a group is a row whose
+// principalId is that group's Resources id. Such a row says so (`principalKind`
+// = 'resource', with `principalResourceType`) and takes its name from Resources.
+// The holder is a resource when no account has the id, or when the assignment
+// names a group (sources spell that 'Group' or '#microsoft.graph.group'); an
+// account that shares its id with a resource (a service principal and its
+// enterprise app) stays an account.
 router.get('/resources/:id/assignments', async (req, res) => {
   if (!UUID_RE.test(req.params.id)) return res.status(400).json({ error: 'Invalid ID format' });
   if (!useSql) return res.json([]);
   try {
     const pool = await db.getPool();
     const r = await timedQuery(pool, 'resource-assignments', res, `
-        SELECT ra."principalId", p."displayName" AS "principalDisplayName", p.email,
-               p."principalType", ra."assignmentType", ra.state, ra."assignmentStatus",
-               (ra."deletedAt" IS NOT NULL OR p."deletedAt" IS NOT NULL) AS "deleted",
-               LEAST(ra."deletedAt", p."deletedAt") AS "deletedAt"
+        SELECT ra."principalId",
+               CASE WHEN hr.id IS NOT NULL THEN 'resource' ELSE 'principal' END AS "principalKind",
+               hr."resourceType" AS "principalResourceType",
+               COALESCE(hr."displayName", p."displayName") AS "principalDisplayName", p.email,
+               COALESCE(p."principalType", ra."principalType") AS "principalType",
+               ra."assignmentType", ra.state, ra."assignmentStatus",
+               (ra."deletedAt" IS NOT NULL OR h."deletedAt" IS NOT NULL) AS "deleted",
+               LEAST(ra."deletedAt", h."deletedAt") AS "deletedAt"
         FROM "ResourceAssignments" ra
         LEFT JOIN "Principals" p ON ra."principalId" = p.id
+        LEFT JOIN "Resources" hr ON hr.id = ra."principalId"
+             AND (p.id IS NULL OR ra."principalType" ILIKE '%group%')
+        CROSS JOIN LATERAL (
+          SELECT CASE WHEN hr.id IS NOT NULL THEN hr."deletedAt" ELSE p."deletedAt" END AS "deletedAt"
+        ) h
         WHERE ra."resourceId" = $1
-        ORDER BY "deleted", ra."assignmentType", p."displayName"
+        ORDER BY "deleted", ra."assignmentType", "principalDisplayName"
       `, [req.params.id]);
     res.json(r.rows);
   } catch (err) {
