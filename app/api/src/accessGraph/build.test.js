@@ -1,0 +1,157 @@
+import { describe, it, expect } from 'vitest';
+import { buildAccessGraph, LIMITS } from './build.js';
+
+// An in-memory tenant, read through the same loader interface as the SQL.
+//   focus group F holds: user u1 (direct), nested group N (direct), owner o1,
+//   business role BR Contains F, and BR is held by u2 (governed).
+//   N holds 12 users (more than LIMITS.clusterAccountsAt) and u1.
+//   F is a member of group P; app role AR is held by F and is part of app A.
+//   Person i1 has accounts u1 and u9.
+function tenant(over = {}) {
+  const many = Array.from({ length: over.many ?? 12 }, (_, i) => `m${String(i).padStart(2, '0')}`);
+  const assignments = [
+    { principalId: 'u1', resourceId: 'f', assignmentType: 'Direct', governed: false, holderKind: 'principal' },
+    { principalId: 'n', resourceId: 'f', assignmentType: 'Direct', governed: false, holderKind: 'resource' },
+    { principalId: 'u2', resourceId: 'br', assignmentType: 'Direct', governed: true, holderKind: 'principal' },
+    { principalId: 'u1', resourceId: 'n', assignmentType: 'Direct', governed: false, holderKind: 'principal' },
+    ...many.map(m => ({ principalId: m, resourceId: 'n', assignmentType: 'Direct', governed: false, holderKind: 'principal' })),
+    { principalId: 'f', resourceId: 'p', assignmentType: 'Direct', governed: false, holderKind: 'resource' },
+    { principalId: 'f', resourceId: 'ar', assignmentType: 'Direct', governed: false, holderKind: 'resource' },
+    ...(over.assignments || []),
+  ];
+  const owners = [{ ownerId: 'o1', ownerKind: 'principal', ownedId: 'f' }];
+  const relationships = [
+    { parentResourceId: 'br', childResourceId: 'f', relationshipType: 'Contains', parentType: 'BusinessRole', parentGovernance: true, childType: 'Group' },
+    // The nesting is stored twice in Entra: as an assignment AND as Contains.
+    { parentResourceId: 'f', childResourceId: 'n', relationshipType: 'Contains', parentType: 'Group', parentGovernance: false, childType: 'Group' },
+    { parentResourceId: 'a', childResourceId: 'ar', relationshipType: 'HasAppRole', parentType: 'Application', parentGovernance: false, childType: 'AppRole' },
+  ];
+  const accounts = [{ identityId: 'i1', principalId: 'u1' }, { identityId: 'i1', principalId: 'u9' }];
+  const labels = { f: 'Focus', n: 'Nested', br: 'Role', p: 'Parent', ar: 'Role.Read', a: 'App', i1: 'Ines' };
+  const calls = [];
+  const loaders = {
+    loadAssignments: async (ids, side) => { calls.push(['assignments', side, ids]); return assignments.filter(r => ids.includes(side === 'up' ? r.resourceId : r.principalId)); },
+    loadOwners: async (ids, side) => owners.filter(r => ids.includes(side === 'up' ? r.ownedId : r.ownerId)),
+    loadRelationships: async (ids) => relationships.filter(r => ids.includes(r.parentResourceId) || ids.includes(r.childResourceId)),
+    loadAccounts: async (ids, side) => accounts.filter(r => ids.includes(side === 'up' ? r.principalId : r.identityId)),
+    loadNodes: async ({ resource, principal, identity }) => ({
+      resource: resource.filter(id => id !== (over.missing || '')).map(id => ({ id, label: labels[id] || id, type: 'Group', system: 'Entra ID' })),
+      principal: principal.map(id => ({ id, label: `User ${id}`, type: 'User', system: 'Entra ID' })),
+      identity: identity.map(id => ({ id, label: labels[id] || id })),
+    }),
+  };
+  return { loaders, calls };
+}
+
+const keys = (g) => g.nodes.map(n => n.key).sort();
+const edge = (g, from, to) => g.edges.find(e => e.from === from && e.to === to);
+
+describe('buildAccessGraph — one ring', () => {
+  it('draws who holds the focus and what it gives, with each relation typed', async () => {
+    const { loaders } = tenant();
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 1 }, loaders);
+    expect(keys(g)).toEqual(['principal:o1', 'principal:u1', 'resource:ar', 'resource:br', 'resource:f', 'resource:n', 'resource:p']);
+    expect(edge(g, 'principal:u1', 'resource:f').rel).toBe('direct');
+    expect(edge(g, 'principal:o1', 'resource:f').rel).toBe('owner');
+    expect(edge(g, 'resource:br', 'resource:f').rel).toBe('contains');
+    expect(edge(g, 'resource:f', 'resource:p').rel).toBe('direct');
+  });
+
+  it('keeps one edge for a nesting stored both as an assignment and as Contains', async () => {
+    const { loaders } = tenant();
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 1 }, loaders);
+    expect(g.edges.filter(e => e.from === 'resource:n' && e.to === 'resource:f')).toHaveLength(1);
+  });
+
+  it('direction=up reads only who has it; down only what it gives', async () => {
+    const { loaders } = tenant();
+    const up = await buildAccessGraph({ focus: 'resource:f', depth: 1, direction: 'up' }, loaders);
+    expect(keys(up)).not.toContain('resource:p');
+    expect(keys(up)).toContain('resource:n');
+    const down = await buildAccessGraph({ focus: 'resource:f', depth: 1, direction: 'down' }, tenant().loaders);
+    expect(keys(down)).toEqual(['resource:ar', 'resource:f', 'resource:p']);
+  });
+});
+
+describe('buildAccessGraph — further rings and clusters', () => {
+  it('ring 2 folds a crowd of accounts into one cluster with a named sample', async () => {
+    const { loaders } = tenant();
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 2 }, loaders);
+    const c = g.nodes.find(n => n.kind === 'cluster');
+    // u1 was already drawn in ring 1, so it is linked, not folded: 12 accounts.
+    expect(c).toMatchObject({ side: 'up', anchor: 'resource:n', rel: 'direct', memberKind: 'principal', count: 12 });
+    expect(c.sample.map(s => s.id)).toEqual(['m00', 'm01', 'm02', 'm03', 'm04']);
+    expect(c.sample[0].label).toBe('User m00');
+    expect(edge(g, c.key, 'resource:n')).toBeTruthy();
+    expect(keys(g)).not.toContain('principal:m00');
+    expect(edge(g, 'principal:u1', 'resource:n').rel).toBe('direct');
+  });
+
+  it('draws accounts one by one up to the cluster limit, and folds them past it', async () => {
+    expect(LIMITS.clusterAccountsAt).toBe(10);
+    const at = await buildAccessGraph({ focus: 'resource:f', depth: 2, direction: 'up' }, tenant({ many: 10 }).loaders);
+    expect(at.nodes.filter(n => n.kind === 'cluster')).toHaveLength(0);
+    expect(keys(at)).toContain('principal:m09');
+    const past = await buildAccessGraph({ focus: 'resource:f', depth: 2, direction: 'up' }, tenant({ many: 11 }).loaders);
+    expect(past.nodes.filter(n => n.kind === 'cluster').map(n => n.count)).toEqual([11]);
+  });
+
+  it('ring 2 downstream finds the app the app role is part of', async () => {
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 2, direction: 'down' }, tenant().loaders);
+    expect(edge(g, 'resource:ar', 'resource:a').rel).toBe('partOf');
+  });
+
+  it('the business role\'s governed holder is reached in ring 2', async () => {
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 2, direction: 'up' }, tenant().loaders);
+    expect(edge(g, 'principal:u2', 'resource:br').rel).toBe('governed');
+  });
+
+  it('clamps depth to 1..4', async () => {
+    const { loaders, calls } = tenant();
+    await buildAccessGraph({ focus: 'resource:f', depth: 99, direction: 'down' }, loaders);
+    expect(calls.filter(c => c[0] === 'assignments').length).toBeLessThanOrEqual(LIMITS.maxDepth);
+    const { loaders: l2, calls: c2 } = tenant();
+    await buildAccessGraph({ focus: 'resource:f', depth: 0, direction: 'down' }, l2);
+    expect(c2.filter(c => c[0] === 'assignments')).toHaveLength(1);
+  });
+});
+
+describe('buildAccessGraph — persons', () => {
+  it('leaves persons out unless asked', async () => {
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 2, direction: 'up' }, tenant().loaders);
+    expect(keys(g)).not.toContain('identity:i1');
+  });
+
+  it('with persons, an account leads to its person', async () => {
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 2, direction: 'up', persons: true }, tenant().loaders);
+    expect(edge(g, 'identity:i1', 'principal:u1').rel).toBe('account');
+  });
+
+  it('a person always opens to their accounts, then to what those hold', async () => {
+    const g = await buildAccessGraph({ focus: 'identity:i1', depth: 2, direction: 'down' }, tenant().loaders);
+    expect(keys(g)).toEqual(['identity:i1', 'principal:u1', 'principal:u9', 'resource:f', 'resource:n']);
+  });
+});
+
+describe('buildAccessGraph — what is missing', () => {
+  it('returns null when the focus itself does not exist', async () => {
+    expect(await buildAccessGraph({ focus: 'resource:f' }, tenant({ missing: 'f' }).loaders)).toBeNull();
+  });
+
+  it('drops a node that did not load, and every edge to it', async () => {
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 1 }, tenant({ missing: 'p' }).loaders);
+    expect(keys(g)).not.toContain('resource:p');
+    expect(g.edges.some(e => e.to === 'resource:p')).toBe(false);
+  });
+
+  it('stops at the node cap and says so', async () => {
+    const lots = Array.from({ length: LIMITS.maxNodes + 5 }, (_, i) => ({ principalId: `g${i}`, resourceId: 'f', assignmentType: 'Direct', governed: false, holderKind: 'resource' }));
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 1, direction: 'up' }, tenant({ assignments: lots }).loaders);
+    expect(g.truncated).toBe(true);
+    expect(g.nodes.length).toBeLessThanOrEqual(LIMITS.maxNodes);
+  });
+
+  it('is not truncated when everything fits', async () => {
+    expect((await buildAccessGraph({ focus: 'resource:f', depth: 1 }, tenant().loaders)).truncated).toBe(false);
+  });
+});

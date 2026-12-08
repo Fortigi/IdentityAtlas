@@ -107,6 +107,14 @@ export const FEATURE_FLAGS = {
   // default. While off, the role page has no Composition review tab and both
   // /api/access-package/{id}/composition-reviews endpoints answer 404. Reviews
   // already saved are kept, not deleted.
+  // The access graph: a detail page's Relationships tab draws the real nodes and
+  // typed relationships around the entity (who ends up with it, what it gives)
+  // instead of the radial category graph. New and still being shaped, so OFF by
+  // default; while off GET /api/access-graph answers 404 and the old graph shows.
+  accessGraph: {
+    key: 'ACCESS_GRAPH',
+    envDefault: env => env.FEATURE_ACCESS_GRAPH === 'true',
+  },
   compositionReview: {
     key: 'COMPOSITION_REVIEW',
     envDefault: env => env.FEATURE_COMPOSITION_REVIEW === 'true',

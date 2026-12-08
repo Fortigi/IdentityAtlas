@@ -1,0 +1,106 @@
+// Unit tests for routes/accessGraph.js — input checks, the flag gate, the
+// summary and the error paths. The walk itself is tested in
+// src/accessGraph/build.test.js against in-memory rows, and the SQL against
+// real PostgreSQL in contract-tests/accessGraph.contract.test.js.
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import request from 'supertest';
+import { mountRouter } from '../../test-utils/routeTestKit.js';
+
+process.env.USE_SQL = 'true';
+
+const flagState = { on: true };
+vi.mock('../featureFlags.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  requireFeature: vi.fn((name) => (_req, res, next) => (flagState.on && name === 'accessGraph'
+    ? next()
+    : res.status(404).json({ error: 'This feature is not enabled' }))),
+}));
+vi.mock('../accessGraph/build.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  buildAccessGraph: vi.fn(),
+}));
+vi.mock('./resources/detail.js', () => ({ fetchMemberBreakdown: vi.fn() }));
+vi.mock('../db/connection.js');
+
+const { buildAccessGraph } = await import('../accessGraph/build.js');
+const { fetchMemberBreakdown } = await import('./resources/detail.js');
+const { default: router, parseGraphQuery } = await import('./accessGraph.js');
+const app = mountRouter(router);
+
+const ID = '11111111-2222-3333-4444-555555555555';
+const GRAPH = { focus: `resource:${ID}`, nodes: [{ key: `resource:${ID}` }], edges: [], truncated: false };
+
+beforeEach(() => {
+  flagState.on = true;
+  buildAccessGraph.mockReset().mockResolvedValue(GRAPH);
+  fetchMemberBreakdown.mockReset().mockResolvedValue({ memberCount: 9, assignmentByType: { Direct: 5, Indirect: 3, Eligible: 1 } });
+});
+
+describe('parseGraphQuery', () => {
+  it('defaults to two rings, both directions, no persons', () => {
+    expect(parseGraphQuery({})).toEqual({ depth: 2, direction: 'both', persons: false });
+  });
+  it('reads every option', () => {
+    expect(parseGraphQuery({ depth: '4', direction: 'up', persons: 'true' })).toEqual({ depth: 4, direction: 'up', persons: true });
+  });
+  it.each([['0'], ['5'], ['1.5'], ['x']])('refuses depth %s', (depth) => {
+    expect(parseGraphQuery({ depth }).error).toMatch(/depth/);
+  });
+  it('refuses an unknown direction', () => {
+    expect(parseGraphQuery({ direction: 'sideways' }).error).toMatch(/direction/);
+  });
+  it('persons is only on for the exact string true', () => {
+    expect(parseGraphQuery({ persons: '1' }).persons).toBe(false);
+  });
+});
+
+describe('GET /api/access-graph/:kind/:id', () => {
+  it('walks from the node key of the kind and id asked for, with the parsed options', async () => {
+    const res = await request(app).get(`/api/access-graph/resource/${ID}?depth=3&direction=down&persons=true`);
+    expect(res.status).toBe(200);
+    expect(buildAccessGraph).toHaveBeenCalledWith(
+      { focus: `resource:${ID}`, depth: 3, direction: 'down', persons: true }, expect.any(Object));
+  });
+
+  it('a resource carries how many accounts hold it, by assignment type', async () => {
+    const res = await request(app).get(`/api/access-graph/resource/${ID}`);
+    expect(res.body).toEqual({ ...GRAPH, summary: { Direct: 5, Indirect: 3, Eligible: 1 } });
+  });
+
+  it('an account or a person carries no summary', async () => {
+    const res = await request(app).get(`/api/access-graph/principal/${ID}`);
+    expect(res.body.summary).toBeNull();
+    expect(fetchMemberBreakdown).not.toHaveBeenCalled();
+    expect(buildAccessGraph.mock.calls[0][0].focus).toBe(`principal:${ID}`);
+  });
+
+  it.each([
+    [`/api/access-graph/context/${ID}`, /kind/i],
+    ['/api/access-graph/resource/not-a-uuid', /ID/],
+    [`/api/access-graph/resource/${ID}?depth=9`, /depth/],
+  ])('400 for %s', async (path, msg) => {
+    const res = await request(app).get(path);
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(msg);
+    expect(buildAccessGraph).not.toHaveBeenCalled();
+  });
+
+  it('404 when the node does not exist', async () => {
+    buildAccessGraph.mockResolvedValue(null);
+    expect((await request(app).get(`/api/access-graph/identity/${ID}`)).status).toBe(404);
+  });
+
+  it('404 while the accessGraph flag is off', async () => {
+    flagState.on = false;
+    expect((await request(app).get(`/api/access-graph/resource/${ID}`)).status).toBe(404);
+    expect(buildAccessGraph).not.toHaveBeenCalled();
+  });
+
+  it('500 with a generic message when the walk fails', async () => {
+    buildAccessGraph.mockRejectedValue(new Error('relation "x" does not exist'));
+    const res = await request(app).get(`/api/access-graph/resource/${ID}`);
+    expect(res.status).toBe(500);
+    expect(res.body.error).not.toMatch(/relation/);
+  });
+});

@@ -1,0 +1,96 @@
+import { describe, it, expect } from 'vitest';
+import {
+  REL, REL_TYPES, nodeKey, assignmentEdge, ownerEdge, accountEdge,
+  relationshipEdge, dedupeEdges, isOwnershipResourceType,
+} from './edges.js';
+
+const G1 = 'AAAAAAAA-0000-0000-0000-000000000001';
+const G2 = 'aaaaaaaa-0000-0000-0000-000000000002';
+
+describe('nodeKey', () => {
+  it('prefixes the kind and lower-cases the id, so one id can be two nodes', () => {
+    expect(nodeKey('resource', G1)).toBe('resource:aaaaaaaa-0000-0000-0000-000000000001');
+    expect(nodeKey('principal', G1)).not.toBe(nodeKey('resource', G1));
+  });
+});
+
+describe('assignmentEdge — holder → resource', () => {
+  const row = (over) => ({ principalId: 'p1', resourceId: 'r1', assignmentType: 'Direct', governed: false, holderKind: 'principal', ...over });
+
+  it('a plain Direct assignment is direct', () => {
+    expect(assignmentEdge(row())).toEqual({ from: 'principal:p1', to: 'resource:r1', rel: 'direct' });
+  });
+  it('a governed Direct assignment is governed', () => {
+    expect(assignmentEdge(row({ governed: true })).rel).toBe(REL.governed);
+  });
+  it('Eligible wins over governed', () => {
+    expect(assignmentEdge(row({ assignmentType: 'Eligible', governed: true })).rel).toBe(REL.eligible);
+  });
+  it('a nested group holder starts at the resource node', () => {
+    expect(assignmentEdge(row({ holderKind: 'resource' })).from).toBe('resource:p1');
+  });
+});
+
+describe('ownerEdge / accountEdge', () => {
+  it('an owner points at what they own', () => {
+    expect(ownerEdge({ ownerId: 'u1', ownerKind: 'principal', ownedId: 'g1' }))
+      .toEqual({ from: 'principal:u1', to: 'resource:g1', rel: 'owner' });
+  });
+  it('a person points at their account', () => {
+    expect(accountEdge({ identityId: 'i1', principalId: 'u1' }))
+      .toEqual({ from: 'identity:i1', to: 'principal:u1', rel: 'account' });
+  });
+});
+
+describe('relationshipEdge — which way a stored relationship points', () => {
+  const rr = (over) => ({ parentResourceId: 'par', childResourceId: 'chi', relationshipType: 'Contains', parentType: 'BusinessRole', parentGovernance: false, childType: 'Group', ...over });
+
+  it('a business role (governance resource) hands out what it contains', () => {
+    expect(relationshipEdge(rr({ parentGovernance: true })))
+      .toEqual({ from: 'resource:par', to: 'resource:chi', rel: 'contains' });
+  });
+  it('a group containing a group is nesting: the nested group gets the parent', () => {
+    expect(relationshipEdge(rr({ parentType: 'Group' })))
+      .toEqual({ from: 'resource:chi', to: 'resource:par', rel: 'direct' });
+  });
+  it('any other Contains (a scope tree) hands access down', () => {
+    expect(relationshipEdge(rr({ parentType: 'AzureSubscription', childType: 'AzureResourceGroup' })))
+      .toEqual({ from: 'resource:par', to: 'resource:chi', rel: 'contains' });
+  });
+  it.each(['HasAppRole', 'DelegatesScope', 'HasApplicationPermission'])('%s: the child is part of its parent', (t) => {
+    expect(relationshipEdge(rr({ relationshipType: t })))
+      .toEqual({ from: 'resource:chi', to: 'resource:par', rel: 'partOf' });
+  });
+  it('GrantsAccessTo runs parent → child', () => {
+    expect(relationshipEdge(rr({ relationshipType: 'GrantsAccessTo' })))
+      .toEqual({ from: 'resource:par', to: 'resource:chi', rel: 'grants' });
+  });
+  it.each(['HasOwnership', 'HasAppOwnership', 'SomethingNew'])('%s is not drawn as a relationship', (t) => {
+    expect(relationshipEdge(rr({ relationshipType: t }))).toBeNull();
+  });
+});
+
+describe('dedupeEdges', () => {
+  it('keeps the first edge per (from, to) and drops self-loops and nulls', () => {
+    const a = { from: 'resource:x', to: 'resource:y', rel: 'governed' };
+    const b = { from: 'resource:x', to: 'resource:y', rel: 'direct' };
+    const back = { from: 'resource:y', to: 'resource:x', rel: 'direct' };
+    const loop = { from: 'resource:x', to: 'resource:x', rel: 'direct' };
+    expect(dedupeEdges([a, null, b, loop, back])).toEqual([a, back]);
+  });
+});
+
+describe('vocabulary', () => {
+  it('lists every relation once', () => {
+    expect(new Set(REL_TYPES).size).toBe(REL_TYPES.length);
+    expect(REL_TYPES).toEqual(['direct', 'governed', 'eligible', 'contains', 'partOf', 'grants', 'owner', 'account']);
+  });
+  it('recognises ownership records by type', () => {
+    expect(isOwnershipResourceType('GroupOwnership')).toBe(true);
+    expect(isOwnershipResourceType('Group')).toBe(false);
+    expect(isOwnershipResourceType(null)).toBe(false);
+  });
+  it('keys ids case-insensitively', () => {
+    expect(nodeKey('resource', G2)).toBe(nodeKey('resource', G2.toUpperCase()));
+  });
+});

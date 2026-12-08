@@ -1,0 +1,109 @@
+// Access graph — the SQL that reads one ring of edges around a set of nodes.
+//
+// Each loader takes the node ids on the frontier and a side: 'up' reads the
+// edges that END at them (who gets them), 'down' the edges that START at them
+// (what they give). Current state only: a soft-deleted assignment, resource or
+// account is history and is not drawn. Indirect assignments are not read: they
+// are derived from the paths the graph draws, and the summary counts them.
+//
+// The row → edge rules are in ./edges.js; the walk is in ./build.js.
+
+import * as db from '../db/connection.js';
+import { OWNERSHIP_RELATIONSHIP_TYPES } from './edges.js';
+
+// A holder of an assignment is an account, or a resource when no account has
+// the id or the assignment names a group (the rule of GET
+// /resources/:id/assignments, kept identical here).
+const HOLDER_KIND = `CASE WHEN hr.id IS NOT NULL THEN 'resource' ELSE 'principal' END`;
+const HOLDER_JOINS = `
+  LEFT JOIN "Principals" p ON p.id = ra."principalId"
+  LEFT JOIN "Resources" hr ON hr.id = ra."principalId" AND hr."deletedAt" IS NULL
+       AND (p.id IS NULL OR ra."principalType" ILIKE '%group%')`;
+const HOLDER_LIVE = `(hr.id IS NOT NULL OR (p.id IS NOT NULL AND p."deletedAt" IS NULL))`;
+const OWNERSHIP_TYPES_SQL = OWNERSHIP_RELATIONSHIP_TYPES.map(t => `'${t}'`).join(', ');
+
+// Direct / Eligible assignments, ownership records left out (see owners below).
+export async function loadAssignments(ids, side) {
+  if (!ids.length) return [];
+  const col = side === 'up' ? 'ra."resourceId"' : 'ra."principalId"';
+  const r = await db.query(`
+    SELECT ra."principalId", ra."resourceId", ra."assignmentType", ra.governed,
+           ${HOLDER_KIND} AS "holderKind"
+      FROM "ResourceAssignments" ra
+      JOIN "Resources" r ON r.id = ra."resourceId" AND r."deletedAt" IS NULL
+      ${HOLDER_JOINS}
+     WHERE ${col} = ANY($1::uuid[])
+       AND ra."deletedAt" IS NULL
+       AND ra."assignmentType" IN ('Direct', 'Eligible')
+       AND (r."resourceType" IS NULL OR r."resourceType" NOT LIKE '%Ownership')
+       AND ${HOLDER_LIVE}`, [ids]);
+  return r.rows;
+}
+
+// Owners: a holder of an ownership record, joined to the resource it is about.
+export async function loadOwners(ids, side) {
+  if (!ids.length) return [];
+  const col = side === 'up' ? 'rr."parentResourceId"' : 'ra."principalId"';
+  const r = await db.query(`
+    SELECT ra."principalId" AS "ownerId", ${HOLDER_KIND} AS "ownerKind",
+           rr."parentResourceId" AS "ownedId"
+      FROM "ResourceRelationships" rr
+      JOIN "Resources" o ON o.id = rr."childResourceId" AND o."deletedAt" IS NULL
+      JOIN "Resources" owned ON owned.id = rr."parentResourceId" AND owned."deletedAt" IS NULL
+      JOIN "ResourceAssignments" ra ON ra."resourceId" = o.id AND ra."deletedAt" IS NULL
+      ${HOLDER_JOINS}
+     WHERE rr."relationshipType" IN (${OWNERSHIP_TYPES_SQL})
+       AND ${col} = ANY($1::uuid[])
+       AND ${HOLDER_LIVE}`, [ids]);
+  return r.rows;
+}
+
+// Resource ↔ resource relationships touching the ids, either end. Which way
+// each one points is decided in edges.js (relationshipEdge), so both sides
+// read the same rows and filter after.
+export async function loadRelationships(ids) {
+  if (!ids.length) return [];
+  const r = await db.query(`
+    SELECT rr."parentResourceId", rr."childResourceId", rr."relationshipType",
+           pr."resourceType" AS "parentType", pr."governanceResource" AS "parentGovernance",
+           cr."resourceType" AS "childType"
+      FROM "ResourceRelationships" rr
+      JOIN "Resources" pr ON pr.id = rr."parentResourceId" AND pr."deletedAt" IS NULL
+      JOIN "Resources" cr ON cr.id = rr."childResourceId" AND cr."deletedAt" IS NULL
+     WHERE (rr."parentResourceId" = ANY($1::uuid[]) OR rr."childResourceId" = ANY($1::uuid[]))
+       AND rr."relationshipType" NOT IN (${OWNERSHIP_TYPES_SQL})`, [ids]);
+  return r.rows;
+}
+
+// A person's accounts: 'up' from accounts to their person, 'down' the reverse.
+export async function loadAccounts(ids, side) {
+  if (!ids.length) return [];
+  const col = side === 'up' ? 'im."principalId"' : 'im."identityId"';
+  const r = await db.query(`
+    SELECT im."identityId", im."principalId"
+      FROM "IdentityMembers" im
+      JOIN "Principals" p ON p.id = im."principalId" AND p."deletedAt" IS NULL
+     WHERE ${col} = ANY($1::uuid[])`, [ids]);
+  return r.rows;
+}
+
+// Name, type and system of every node the walk reached.
+export async function loadNodes({ resource = [], principal = [], identity = [] }) {
+  const [res, pri, idn] = await Promise.all([
+    resource.length ? db.query(`
+      SELECT r.id, r."displayName" AS label, r."resourceType" AS type, s."displayName" AS system
+        FROM "Resources" r LEFT JOIN "Systems" s ON s.id = r."systemId"
+       WHERE r.id = ANY($1::uuid[])`, [resource]) : { rows: [] },
+    principal.length ? db.query(`
+      SELECT p.id, p."displayName" AS label, p."principalType" AS type, s."displayName" AS system
+        FROM "Principals" p LEFT JOIN "Systems" s ON s.id = p."systemId"
+       WHERE p.id = ANY($1::uuid[])`, [principal]) : { rows: [] },
+    identity.length ? db.query(`
+      SELECT i.id, i."displayName" AS label
+        FROM "Identities" i
+       WHERE i.id = ANY($1::uuid[])`, [identity]) : { rows: [] },
+  ]);
+  return { resource: res.rows, principal: pri.rows, identity: idn.rows };
+}
+
+export const sqlLoaders = { loadAssignments, loadOwners, loadRelationships, loadAccounts, loadNodes };

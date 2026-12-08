@@ -1,0 +1,154 @@
+// Access graph — the walk out from one node, ring by ring.
+//
+// 'up' follows the edges against their direction (who ends up with the focus),
+// 'down' along them (what the focus gives), each to `depth` rings. A ring with
+// many accounts hanging off one node is folded into one cluster node ("111
+// accounts"), and a ring with many resources off one node likewise, so a group
+// of 5,000 members still draws as a handful of nodes. The walk stops adding
+// nodes at LIMITS.maxNodes and says so (`truncated`).
+//
+// Pure apart from the loaders it is handed (./queries.js in production), so the
+// whole walk is unit-tested against in-memory rows.
+
+import { assignmentEdge, ownerEdge, relationshipEdge, accountEdge, dedupeEdges } from './edges.js';
+
+export const LIMITS = {
+  maxDepth: 4,
+  maxNodes: 300,
+  clusterAccountsAt: 10, // more accounts than this on one node and one relation → a cluster
+  clusterResourcesAt: 25,
+  sample: 5,
+};
+
+export const DIRECTIONS = ['both', 'up', 'down'];
+const kindOf = (key) => key.slice(0, key.indexOf(':'));
+const idOf = (key) => key.slice(key.indexOf(':') + 1);
+
+function idsByKind(keys) {
+  const out = { resource: [], principal: [], identity: [] };
+  for (const k of keys) out[kindOf(k)]?.push(idOf(k));
+  return out;
+}
+
+// Every edge of one ring: those ending at the frontier ('up') or starting at it ('down').
+async function readRing(frontier, side, persons, loaders) {
+  const ids = idsByKind(frontier);
+  const atFrontier = new Set(frontier);
+  const near = (e) => (side === 'up' ? e.to : e.from);
+  const holders = side === 'up' ? ids.resource : [...ids.resource, ...ids.principal];
+  const [assignments, owners, relationships, accounts] = await Promise.all([
+    loaders.loadAssignments(holders, side),
+    loaders.loadOwners(holders, side),
+    loaders.loadRelationships(ids.resource),
+    loadAccountRing(ids, side, persons, loaders),
+  ]);
+  const edges = [
+    ...assignments.map(assignmentEdge),
+    ...owners.map(ownerEdge),
+    ...relationships.map(relationshipEdge),
+    ...accounts.map(accountEdge),
+  ];
+  return dedupeEdges(edges).filter(e => atFrontier.has(near(e)));
+}
+
+// Accounts → their person only when asked for; a person always opens to its accounts.
+function loadAccountRing(ids, side, persons, loaders) {
+  if (side === 'down') return loaders.loadAccounts(ids.identity, 'down');
+  return persons ? loaders.loadAccounts(ids.principal, 'up') : [];
+}
+
+// Fold a crowd of same-kind far ends on one anchor into one cluster node.
+function clusterRing(ring, side, seen) {
+  const far = (e) => (side === 'up' ? e.from : e.to);
+  const anchor = (e) => (side === 'up' ? e.to : e.from);
+  const foldKind = side === 'up' ? 'principal' : 'resource';
+  const limit = side === 'up' ? LIMITS.clusterAccountsAt : LIMITS.clusterResourcesAt;
+  const groups = new Map();
+  for (const e of ring) {
+    if (kindOf(far(e)) !== foldKind || seen.has(far(e))) continue;
+    const g = `${anchor(e)}|${e.rel}`;
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(e);
+  }
+  const folded = new Set();
+  const clusters = [];
+  for (const [g, list] of groups) {
+    if (list.length <= limit) continue;
+    const [anchorKey, rel] = g.split('|');
+    const members = list.map(far).sort();
+    const key = `cluster:${side}:${anchorKey}:${rel}`;
+    clusters.push({ key, side, anchor: anchorKey, rel, memberKind: foldKind, count: members.length, sample: members.slice(0, LIMITS.sample) });
+    for (const e of list) folded.add(e);
+  }
+  const kept = ring.filter(e => !folded.has(e));
+  const clusterEdges = clusters.map(c => (side === 'up'
+    ? { from: c.key, to: c.anchor, rel: c.rel }
+    : { from: c.anchor, to: c.key, rel: c.rel }));
+  return { kept, clusters, clusterEdges };
+}
+
+// One side of the walk. Mutates `state` (seen / edges / clusters / truncated).
+async function walkSide(state, side, depth, persons, loaders) {
+  let frontier = [state.focus];
+  const far = (e) => (side === 'up' ? e.from : e.to);
+  for (let d = 1; d <= depth && frontier.length; d++) {
+    const ring = await readRing(frontier, side, persons, loaders);
+    const { kept, clusters, clusterEdges } = clusterRing(ring, side, state.seen);
+    const next = [];
+    for (const e of kept) {
+      const k = far(e);
+      if (!state.seen.has(k)) {
+        if (state.seen.size >= LIMITS.maxNodes) { state.truncated = true; continue; }
+        state.seen.add(k);
+        next.push(k);
+      }
+      state.edges.push(e);
+    }
+    state.clusters.push(...clusters);
+    state.edges.push(...clusterEdges);
+    frontier = next;
+  }
+}
+
+function nodeFromRow(kind, row) {
+  return { key: `${kind}:${String(row.id).toLowerCase()}`, kind, id: row.id, label: row.label || row.id, type: row.type || null, system: row.system || null };
+}
+
+// Names for every node the walk reached, and for each cluster's sample.
+async function resolveNodes(state, loaders) {
+  const wanted = new Set(state.seen);
+  for (const c of state.clusters) c.sample.forEach(k => wanted.add(k));
+  const rows = await loaders.loadNodes(idsByKind([...wanted]));
+  const byKey = new Map();
+  for (const kind of ['resource', 'principal', 'identity']) {
+    for (const row of rows[kind] || []) {
+      const n = nodeFromRow(kind, row);
+      byKey.set(n.key, n);
+    }
+  }
+  const nodes = [...state.seen].filter(k => byKey.has(k)).map(k => byKey.get(k));
+  for (const c of state.clusters) {
+    nodes.push({
+      key: c.key, kind: 'cluster', side: c.side, anchor: c.anchor, rel: c.rel, memberKind: c.memberKind, count: c.count,
+      sample: c.sample.filter(k => byKey.has(k)).map(k => ({ key: k, id: idOf(k), label: byKey.get(k).label, type: byKey.get(k).type })),
+    });
+  }
+  return nodes;
+}
+
+/**
+ * Walk out from `focus` (a node key) and return { focus, nodes, edges, truncated }.
+ * @param {{focus: string, depth?: number, direction?: string, persons?: boolean}} opts
+ * @param {object} loaders  the ./queries.js loaders (or test doubles)
+ */
+export async function buildAccessGraph({ focus, depth = 2, direction = 'both', persons = false }, loaders) {
+  const state = { focus, seen: new Set([focus]), edges: [], clusters: [], truncated: false };
+  const d = Math.max(1, Math.min(LIMITS.maxDepth, depth));
+  if (direction !== 'down') await walkSide(state, 'up', d, persons, loaders);
+  if (direction !== 'up') await walkSide(state, 'down', d, persons, loaders);
+  const nodes = await resolveNodes(state, loaders);
+  const present = new Set(nodes.map(n => n.key));
+  if (!present.has(focus)) return null;
+  const edges = dedupeEdges(state.edges).filter(e => present.has(e.from) && present.has(e.to));
+  return { focus, nodes, edges, truncated: state.truncated };
+}

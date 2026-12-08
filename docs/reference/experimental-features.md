@@ -306,6 +306,30 @@ on shows them again.
 
 ---
 
+## Access graph
+
+A new **Relationships** tab on the detail page of a resource, an account and a person. It draws
+the real objects around the one you are looking at, joined by the relationship that links them:
+on the left who ends up with it (accounts, nested groups, business roles, owners), on the right
+what it gives in turn (parent groups, app roles, roles in other systems). Hovering a node lights
+up its path; clicking it lists every path and can centre the graph on it. It is experimental
+because it is new and still being shaped.
+
+Environment variable: `FEATURE_ACCESS_GRAPH=true`.
+
+### What the switch does, precisely
+
+**On** — `GET /api/access-graph/{kind}/{id}` answers, and the Relationships tab draws the access
+graph.
+
+**Off** — that endpoint answers `404` and the Relationships tab keeps the radial graph it has today.
+
+### What the switch does *not* do
+
+It changes no data: the graph only reads. Context owners keep the radial graph either way for now.
+
+---
+
 ## Accountables from source owners (a setting, not experimental)
 
 Shown on the same tab, under **Contexts — what a sync sets on its own**, because it is
