@@ -135,6 +135,15 @@ describe('columns', () => {
     expect(linkedColumns('user').find(g => g.relation === 'manager').columns).toContainEqual({ key: 'manager.department', label: 'Department' });
   });
 
+  it("offers the related records' own attributes too, marked as discovered", () => {
+    const ext = { account: { 'ext.costCenter': { label: 'Cost center', type: 'text', discovered: true, sql: () => '' } } };
+    const owners = linkedColumns('group', ext).find(g => g.relation === 'owners');
+    expect(owners.columns).toContainEqual({ key: 'owners.ext.costCenter', label: 'Cost center', discovered: true });
+    expect(resolveColumn('group', 'owners.ext.costCenter', ext)).toMatchObject({ kind: 'manyField', field: 'ext.costCenter', label: 'Owners › Cost center' });
+    expect(resolveColumn('group', 'owners.ext.costCenter')).toBeNull();
+    expect(resolveColumn('group', 'compare.similarity.x')).toBeNull();
+  });
+
   it('offers the business roles of an account, the way it always has for a group', () => {
     // The prompt has told the model for as long as it has existed that membership
     // of a business role is the businessRoles relation. On a user it was not one,

@@ -102,6 +102,16 @@ describe('GET /api/lookups/:source', () => {
     expect(search.mock.calls[0][0].limit).toBe(expected);
   });
 
+  it('lets a closed-list source raise the ceiling it declares, and no further', async () => {
+    const wide = vi.fn().mockResolvedValue([]);
+    const off = registerLookup({ name: 'test-wide', displayName: 'Wide', maxLimit: 1000, search: wide });
+    try {
+      await request(app).get('/api/lookups/test-wide?limit=900').expect(200);
+      await request(app).get('/api/lookups/test-wide?limit=5000').expect(200);
+      expect(wide.mock.calls.map(c => c[0].limit)).toEqual([900, 1000]);
+    } finally { off(); }
+  });
+
   it('resolves ids instead of searching when ids are given', async () => {
     const res = await request(app).get('/api/lookups/test-things?ids=a1,b2').expect(200);
     expect(resolve).toHaveBeenCalledWith({ ids: ['a1', 'b2'], params: {} });

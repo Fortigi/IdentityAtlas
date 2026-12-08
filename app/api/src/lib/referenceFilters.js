@@ -22,7 +22,7 @@
 
 import * as db from '../db/connection.js';
 import {
-  LINKED_ACCOUNT_FIELDS, linkedValueSql, MAX_LINKED_VALUES, LINKED_VALUE_SEPARATOR,
+  linkedAccountFieldList, linkedValueSql, MAX_LINKED_VALUES, LINKED_VALUE_SEPARATOR,
 } from './linkedFields.js';
 
 // ─── Operator picklist (server-owned contract) ──────────────────
@@ -230,12 +230,13 @@ export async function discoverReferenceFields(table, scope = {}, conn = db) {
   const cols = entries.map((e, i) => `${probeSqlFor(e, t, scopeWhere)} AS c${i}`);
   const r = await conn.query(`SELECT ${cols.join(', ')}`, params);
   const row = r.rows[0] || {};
+  const linked = await linkedAccountFieldList();
   return entries
     .filter((_, i) => row[`c${i}`])
     .map((e) => ({
       column: `rel.${e.key}`, label: e.label, values: optionsFor(e),
       // The linked account's fields this relation can show as a column.
-      fields: LINKED_ACCOUNT_FIELDS.map((f) => ({ key: `rel.${e.key}.${f.field}`, label: f.label })),
+      fields: linked.map((f) => ({ key: `rel.${e.key}.${f.field}`, label: f.label })),
     }));
 }
 

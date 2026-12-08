@@ -4,6 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   MAX_LIST, attributeValue, coreFields, isOfferableAttributeKey, parseList, resolveField, resolveFields,
+  ownerAttributeField, fieldGroup,
 } from './accessReviewFields.js';
 
 const source = {
@@ -20,7 +21,7 @@ const source = {
     ownerName: 'Grace Hopper', ownerEmail: 'grace@example.com', ownerEmployeeId: 'E-4410',
     // Two owning accounts: a field they share shows once, one that differs shows both.
     accounts: [
-      { department: 'Finance', jobTitle: 'Controller', companyName: 'Contoso', principalType: 'User', accountEnabled: true },
+      { department: 'Finance', jobTitle: 'Controller', companyName: 'Contoso', principalType: 'User', accountEnabled: true, extendedAttributes: { costCenter: 'CC-1' } },
       { department: 'Finance', jobTitle: 'CFO', companyName: '', principalType: 'User', accountEnabled: false },
     ],
   },
@@ -50,6 +51,25 @@ describe('core fields', () => {
       'entitlement.owner.principalType': 'User',
       'entitlement.owner.accountEnabled': 'Yes, No',
     });
+  });
+
+  it('reads an attribute of the owning accounts, and refuses a key that cannot travel in a list', () => {
+    const field = resolveField('entitlement.owner.ext.costCenter');
+    expect(field).toMatchObject({ key: 'entitlement.owner.ext.costCenter', label: 'Entitlement owner › costCenter', ownerAccounts: true });
+    expect(field.read(source)).toBe('CC-1');
+    expect(resolveField('entitlement.owner.ext.a,b')).toBeNull();
+    expect(ownerAttributeField('department')).toBeNull();
+    expect(ownerAttributeField('ext.costCenter', 'Cost center').label).toBe('Entitlement owner › Cost center');
+  });
+
+  it('puts each field under the linked item it belongs to', () => {
+    expect(fieldGroup('entitlement.system', 'System')).toBeNull();
+    expect(fieldGroup('entitlement.owner', 'Entitlement owner')).toEqual({ group: 'Entitlement owner', itemLabel: 'Name' });
+    expect(fieldGroup('entitlement.ownerEmail', 'Entitlement owner email')).toEqual({ group: 'Entitlement owner', itemLabel: 'Email' });
+    expect(fieldGroup('entitlement.owner.ext.cc', 'Entitlement owner › cc')).toEqual({ group: 'Entitlement owner', itemLabel: 'cc' });
+    expect(fieldGroup('context.owner', 'Context owner')).toEqual({ group: 'Context', itemLabel: 'Owner' });
+    expect(fieldGroup('context.ext.cmdb', 'Context · cmdb')).toEqual({ group: 'Context', itemLabel: 'cmdb' });
+    expect(fieldGroup('entitlement.ext.freq', 'freq')).toEqual({ group: 'Entitlement attributes', itemLabel: 'freq' });
   });
 
   it('heads an owner field with the owner, and reads nothing when the owner has no account', () => {

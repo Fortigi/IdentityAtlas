@@ -20,8 +20,14 @@ const FIND_THRESHOLD = 12;
  *   chosenKeys   string[] — the keys shown now
  *   onToggle(key)
  *   onReset()    — back to the page's default columns
+ *   buttonLabel, title, subtitle — optional wording, for a picker of report
+ *                fields or pivot axes rather than of a list's columns
  */
-export default function ColumnPicker({ catalog, chosenKeys, onToggle, onReset }) {
+const SUBTITLE = 'Pick the columns to show. Open a linked item (Owners, Members, Manager) to show its name, email, department and more.';
+
+export default function ColumnPicker({
+  catalog, chosenKeys, onToggle, onReset, buttonLabel = 'Columns', title = 'Columns', subtitle = SUBTITLE,
+}) {
   const [open, setOpen] = useState(false);
   const [find, setFind] = useState('');
   const [openGroup, setOpenGroup] = useState(null);
@@ -36,17 +42,17 @@ export default function ColumnPicker({ catalog, chosenKeys, onToggle, onReset })
         type="button"
         onClick={() => setOpen(true)}
         className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700"
-        title="Choose which columns to show"
+        title={`${buttonLabel}: choose what to show`}
       >
         <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M9 4.5v15m6-15v15M4.5 19.5h15a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5h-15A1.5 1.5 0 0 0 3 6v12a1.5 1.5 0 0 0 1.5 1.5Z" />
         </svg>
-        Columns
+        {buttonLabel}
       </button>
       {open && (
         <Modal
-          title="Columns"
-          subtitle="Pick the columns to show. Open a linked item (Owners, Members, Manager) to show its name, email, department and more."
+          title={title}
+          subtitle={subtitle}
           onClose={close}
           width={440}
         >
@@ -56,7 +62,7 @@ export default function ColumnPicker({ catalog, chosenKeys, onToggle, onReset })
               value={find}
               onChange={e => setFind(e.target.value)}
               aria-label="Find a column"
-              placeholder="Find a column, also of owners, members or manager..."
+              placeholder="Find a field, also of linked items..."
               className="w-full mb-2 px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-xs bg-white dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500"
             />
           )}

@@ -327,23 +327,27 @@ export function resolveColumn(entityName, ref, extFields) {
     return { key: ref, label: field.label, kind: 'field', field: ref, ...(field.discovered ? { discovered: true } : {}) };
   }
 
-  const [relName, sub, extra] = ref.split('.');
-  if (relName === 'compare' && extra === undefined && has(COMPARE_COLUMNS, sub)) {
+  // <relation>.<rest>: the rest may itself hold a dot (`ext.<key>`).
+  const dot = ref.indexOf('.');
+  const relName = dot === -1 ? ref : ref.slice(0, dot);
+  const sub = dot === -1 ? undefined : ref.slice(dot + 1);
+  if (relName === 'compare' && has(COMPARE_COLUMNS, sub)) {
     return { key: ref, label: COMPARE_COLUMNS[sub].label, kind: 'compare', sub };
   }
-  if (extra !== undefined || !has(entity.relations, relName)) return null;
+  if (!has(entity.relations, relName)) return null;
   const rel = entity.relations[relName];
-  const target = ENTITIES[rel.target];
-  if (rel.cardinality === 'one' && has(target.fields, sub)) {
-    return { key: ref, label: `${rel.label} ${target.fields[sub].label.toLowerCase()}`, kind: 'oneRelationField', relation: relName, field: sub };
+  // The related record's fields include this deployment's own attributes.
+  const targetFields = fieldsOf(rel.target, extFields);
+  if (rel.cardinality === 'one' && has(targetFields, sub)) {
+    return { key: ref, label: `${rel.label} ${targetFields[sub].label.toLowerCase()}`, kind: 'oneRelationField', relation: relName, field: sub };
   }
   if (rel.cardinality === 'many' && (sub === 'count' || sub === 'names')) {
     return { key: ref, label: sub === 'count' ? `${rel.label} (count)` : rel.label, kind: sub === 'count' ? 'manyCount' : 'manyNames', relation: relName };
   }
   // A field of the related records: "Owners › Department" lists every distinct
   // department of the owners in one cell.
-  if (rel.cardinality === 'many' && has(target.fields, sub)) {
-    return { key: ref, label: `${rel.label} › ${target.fields[sub].label}`, kind: 'manyField', relation: relName, field: sub };
+  if (rel.cardinality === 'many' && has(targetFields, sub)) {
+    return { key: ref, label: `${rel.label} › ${targetFields[sub].label}`, kind: 'manyField', relation: relName, field: sub };
   }
   return null;
 }
@@ -354,15 +358,15 @@ export function resolveColumn(entityName, ref, extFields) {
  * of availableColumns() so the flat list stays short; the picker shows a
  * group only when it is opened.
  */
-export function linkedColumns(entityName) {
+export function linkedColumns(entityName, extFields) {
   const entity = ENTITIES[entityName];
   return Object.entries(entity.relations).map(([relName, rel]) => ({
     relation: relName,
     label: rel.label,
     cardinality: rel.cardinality,
-    columns: Object.entries(ENTITIES[rel.target].fields)
+    columns: Object.entries(fieldsOf(rel.target, extFields))
       .filter(([fname]) => fname !== 'id')
-      .map(([fname, f]) => ({ key: `${relName}.${fname}`, label: f.label })),
+      .map(([fname, f]) => ({ key: `${relName}.${fname}`, label: f.label, ...(f.discovered ? { discovered: true } : {}) })),
   }));
 }
 

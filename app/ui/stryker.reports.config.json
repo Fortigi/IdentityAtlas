@@ -18,6 +18,9 @@
     "src/components/ReportsPage.jsx",
     "src/components/SchemaConfigForm.jsx",
     "src/components/SchemaConfigForm.helpers.js",
+    "src/components/ColumnField.jsx",
+    "src/components/ColumnField.helpers.js",
+    "src/components/inputs/LookupColumnField.jsx",
     "src/components/UserActivitySection.jsx",
     "src/components/inputs/EntityLookup.jsx",
     "src/components/inputs/EntityLookup.helpers.js",
@@ -33,7 +36,6 @@
     "src/components/reports/ask/AskAssistant.text.js",
     "src/components/reports/ask/CompareCondition.jsx",
     "src/components/reports/ask/CompareCondition.helpers.js",
-    "src/components/reports/ask/LinkedColumns.helpers.js",
     "src/components/reports/ask/ConfirmChoices.jsx",
     "src/components/reports/ask/useAskConversation.js",
     "src/components/reports/ask/useAskWarmup.js",
@@ -70,7 +72,6 @@
     "src/utils/download.test.js",
     "src/components/reports/ask/CompareCondition.test.js",
     "src/components/reports/ask/ConfirmChoices.mount.test.jsx",
-    "src/components/reports/ask/LinkedColumns.helpers.test.js",
     "src/components/reports/ask/SpecEditor.mount.test.jsx",
     "src/hooks/useCanBuildReports.test.js",
     "src/components/reports/ask/AskAssistant.mount.test.jsx",
@@ -85,7 +86,10 @@
     "src/components/reports/ReportViewWizard.mount.test.jsx",
     "src/components/reports/reportViewSteps.test.js",
     "src/components/reports/ReportSummary.mount.test.jsx",
-    "src/components/reports/summaryData.test.js"
+    "src/components/reports/summaryData.test.js",
+    "src/components/ColumnField.helpers.test.js",
+    "src/components/ColumnField.mount.test.jsx",
+    "src/components/inputs/LookupColumnField.mount.test.jsx"
   ],
   "thresholds": {
     "high": 90,
@@ -101,7 +105,6 @@
     ]
   },
   "mutationExclusions": {
-    "src/components/reports/ask/LinkedColumns.jsx": "Presentational: one button per relation from the API catalog and the chips of the open one. Which columns exist is decided API-side (spec.js linkedColumns / resolveColumn, both mutated); which are shown as picked is LinkedColumns.helpers.js, mutated here; the open/close behaviour is asserted by SpecEditor.mount.test.jsx.",
     "src/components/reports/ask/SpecEditor.jsx": "A form that draws whatever the API catalog declares — selects for fields, operators and values, plus the add/remove wiring. Its behaviour IS the report definition it produces, and that is asserted where it is enforced: validateSpec / compileSpec on the API side (both mutated), and end-to-end in app/ui/e2e/custom-reports.spec.js, which builds a report by hand and runs it. Mutating the JSX and Tailwind here measures markup.",
     "src/components/reports/ask/AskAssistant.jsx": "Conversation shell around POST /api/nl-reports/interpret: it renders turns, polls while the model prepares its prompt cache, and hands a definition to the builder. The decisions it makes are the API contract (report / clarify / confirm), asserted in routes/nlReports.test.js and service.test.js; the model half cannot be exercised in a sandbox without a model server.",
     "src/components/reports/ask/ReportBuilderPage.jsx": "Page composition: name and description fields, the assistant, the editor, the preview and save/delete. Every behaviour it has is an API call whose contract is mutated API-side, and the whole path is covered end-to-end (new → criteria → preview → save → run → edit → delete).",

@@ -79,6 +79,8 @@ const FIELD_LOOKUP = {
   // The attributes on offer are the ones the picked contexts actually carry.
   'x-lookupDependsOn': ['contexts'],
   'x-lookupPlaceholder': 'Search fields and attributes…',
+  // Picked in the column dialog: the owner's and the context's fields one click deeper.
+  'x-columnPicker': true,
 };
 
 /**

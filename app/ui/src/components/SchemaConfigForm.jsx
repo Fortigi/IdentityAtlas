@@ -10,6 +10,7 @@
 // third caller should use it too rather than growing a second one.
 
 import EntityLookup from '@ui/components/inputs/EntityLookup';
+import LookupColumnField from '@ui/components/inputs/LookupColumnField';
 import { lookupDependencies } from './SchemaConfigForm.helpers';
 
 const INPUT_CLASS = 'w-full text-sm px-2 py-1.5 rounded border border-gray-300 dark:border-gray-600 '
@@ -26,6 +27,20 @@ export function FieldInput({ prop, value, onChange, id, params }) {
   // Checked first: it is a statement about what the value MEANS, which outranks
   // the `type` that says how it is carried. Same annotation style as
   // `x-attributeSource` in the context-plugin schemas.
+  // A list of fields (report columns, pivot axes) is picked in the column
+  // dialog, where a linked item's fields sit one click deeper.
+  if (prop['x-lookup'] && prop['x-columnPicker']) {
+    return (
+      <LookupColumnField
+        source={prop['x-lookup']}
+        value={Array.isArray(value) ? value : []}
+        onChange={(next) => onChange(next.length ? next : undefined)}
+        defaultValue={prop.default || []}
+        dependsOn={lookupDependencies(prop, params)}
+        title={prop.title}
+      />
+    );
+  }
   if (prop['x-lookup']) {
     return (
       <EntityLookup

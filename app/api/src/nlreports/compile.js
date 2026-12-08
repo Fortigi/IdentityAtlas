@@ -143,12 +143,12 @@ function columnSql(entityName, colDef, alias, ctx) {
   const inner = ctx.alias();
   const { rel, from, where } = relationFrom(entityName, colDef.relation, alias, inner, ctx, { nameOnly: isNameOnly(colDef) });
   if (colDef.kind === 'oneRelationField') {
-    return `(SELECT ${fieldExpr(ENTITIES[rel.target].fields[colDef.field], inner, ctx)} FROM ${from} WHERE ${where} LIMIT 1)`;
+    return `(SELECT ${fieldExpr(fieldsOf(rel.target, ctx.extFields)[colDef.field], inner, ctx)} FROM ${from} WHERE ${where} LIMIT 1)`;
   }
   if (colDef.kind === 'manyCount') return `(SELECT count(DISTINCT ${inner}."id") FROM ${from} WHERE ${where})`;
   if (colDef.kind === 'manyField') {
     // Distinct values as text, so a date, number or yes/no field joins too.
-    const v = `(${fieldExpr(ENTITIES[rel.target].fields[colDef.field], inner, ctx)})::text`;
+    const v = `(${fieldExpr(fieldsOf(rel.target, ctx.extFields)[colDef.field], inner, ctx)})::text`;
     return `(SELECT string_agg(DISTINCT ${v}, ', ' ORDER BY ${v}) FROM ${from} WHERE ${where} AND ${v} <> '')`;
   }
   return `(SELECT string_agg(DISTINCT ${inner}."displayName", ', ' ORDER BY ${inner}."displayName") FROM ${from} WHERE ${where})`;
@@ -202,7 +202,7 @@ export function columnType(entityName, colDef, extFields) {
 
   if (colDef.kind === 'compare') return COMPARE_COLUMNS[colDef.sub].type;
   if (colDef.kind === 'oneRelationField') {
-    return ENTITIES[entity.relations[colDef.relation].target].fields[colDef.field].type;
+    return fieldsOf(entity.relations[colDef.relation].target, extFields)[colDef.field].type;
   }
   if (colDef.kind === 'count') return 'number';
   return colDef.kind === 'manyCount' ? 'number' : 'text';

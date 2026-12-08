@@ -725,3 +725,20 @@ describe('compileSpec — a field of related records', () => {
     expect(columns[1]).toEqual({ key: 'owners.department', alias: 'owners.department', label: 'Owners › Department', type: 'text' });
   });
 });
+
+describe('compileSpec — an attribute of related records', () => {
+  const OWNER_EXT = { account: { 'ext.costCenter': attr('costCenter') }, user: { 'ext.costCenter': attr('costCenter') } };
+
+  it('reads a discovered attribute of the owners and of the manager', () => {
+    const many = compileWith({ entity: 'group', columns: ['owners.ext.costCenter'] }, OWNER_EXT);
+    expect(many.text).toMatch(/string_agg\(DISTINCT \(t\d+\."extendedAttributes"->>'costCenter'\)::text/);
+    expect(many.columns[0]).toMatchObject({ key: 'owners.ext.costCenter', label: 'Owners › costCenter', type: 'text' });
+    const one = compileWith({ entity: 'user', columns: ['manager.ext.costCenter'] }, OWNER_EXT);
+    expect(one.text).toMatch(/\(SELECT t\d+\."extendedAttributes"->>'costCenter' FROM "Principals" t\d+/);
+    expect(one.columns[0]).toMatchObject({ label: 'Manager costcenter', type: 'text' });
+  });
+
+  it('refuses an attribute this deployment does not have', () => {
+    expect(() => compileWith({ entity: 'group', columns: ['owners.ext.nope'] }, OWNER_EXT)).toThrow();
+  });
+});

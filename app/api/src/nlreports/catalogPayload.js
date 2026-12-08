@@ -32,7 +32,7 @@ export async function buildCatalogPayload() {
     columns: availableColumns(name, extFields).map(({ key, label, discovered }) => ({ key, label, discovered })),
     groupableFields: groupableFields(name, extFields),
     // Fields of related records, per relation — "Manager ›", "Owners ›".
-    linkedColumns: linkedColumns(name),
+    linkedColumns: linkedColumns(name, extFields),
   }]));
 
   const operators = Object.fromEntries(Object.entries(OPERATORS).map(([k, o]) => [k, { label: o.label, needsValue: o.needsValue }]));

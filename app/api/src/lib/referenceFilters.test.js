@@ -11,6 +11,12 @@ import {
 } from './referenceFilters.js';
 import { LINKED_ACCOUNT_FIELDS } from './linkedFields.js';
 
+// The accounts' attribute discovery is linkedFields' own (tested there).
+vi.mock('./linkedFields.js', async (orig) => {
+  const real = await orig();
+  return { ...real, linkedAccountFieldList: vi.fn(async () => [...real.LINKED_ACCOUNT_FIELDS, { field: 'ext.costCenter', label: 'Cost center' }]) };
+});
+
 // Test helper: build the {field,value}[] shape extractRelFilters produces.
 const R = (...pairs) => pairs.map(([field, value]) => ({ field, value }));
 
@@ -179,7 +185,8 @@ describe('discoverReferenceFields — the probe the planner can flatten', () => 
     ]);
     // Each relation carries the linked account's fields as column keys.
     expect(fields[0].fields).toContainEqual({ key: 'rel.manager.department', label: 'Department' });
-    expect(fields[1].fields.map(f => f.key)).toEqual(LINKED_ACCOUNT_FIELDS.map(f => `rel.directReports.${f.field}`));
+    expect(fields[1].fields.map(f => f.key)).toEqual([...LINKED_ACCOUNT_FIELDS.map(f => `rel.directReports.${f.field}`), 'rel.directReports.ext.costCenter']);
+    expect(fields[1].fields.at(-1).label).toBe('Cost center');
   });
 
   it('drives the resource probes from the assignment side too', async () => {
@@ -345,5 +352,13 @@ describe('relationValuesSql — a field of the linked account(s)', () => {
     expect(relationValuesSql('resources', 'rel..department', 'r')).toBeNull();
     expect(relationValuesSql('resources', 'owners.department', 'r')).toBeNull();
     expect(relationValuesSql('resources', 42, 'r')).toBeNull();
+  });
+});
+
+describe('relationValuesSql — an attribute of the linked account', () => {
+  it('reads an ext key of the owners through the same join', () => {
+    const sql = relationValuesSql('resources', 'rel.owners.ext.Cost Center', 'r');
+    expect(sql).toContain(`SELECT DISTINCT (rp."extendedAttributes"->>'Cost Center') AS v`);
+    expect(relationValuesSql('resources', "rel.owners.ext.a'b", 'r')).toBeNull();
   });
 });
