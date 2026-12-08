@@ -1,5 +1,12 @@
 ## Changes in this PR
 
+- Fixed Entra ID full syncs never finishing on tenants with many access reviews. The access-review step used to re-read every round of every review on every run, and Microsoft Graph throttles that API to roughly one call per 17 seconds, so the step could run for many hours and every later step (app roles, OAuth2 grants, app owners, directory roles, group nesting and access-package contents) never ran. Finished review rounds that have not changed since the last sync are now skipped, and finished reviews are not even listed.
+- The access-review step now has a time budget of 30 minutes. What it does not reach is kept as stored and picked up first on the next run, so a full sync always completes and a large backlog is worked through over a few runs.
+- Access-review rounds that were removed in Entra ID are now removed from Identity Atlas too; a round whose decisions could not be read is kept as it was instead of being emptied.
+- The crawler log now shows progress through the access reviews and a summary of how many rounds were read, unchanged, failed and removed.
+
+## Changes in this PR
+
 - Added "Related access" options to the matrix wizard's Resources step. **Also show the groups that grant this access** adds the groups that hold the filtered resources, including groups nested inside them. You can now filter on, for example, Azure role assignments and see every group that gives access to them, and who is in those groups, without listing every group in the tenant.
 - Added **Also show what these groups grant**, the reverse direction: filter on groups and also see every resource they hold, directly or through the groups they are members of.
 - Exclude conditions still apply to the rows these options add. The options are saved and shared with the matrix, and are not available in a context owner's matrix.
