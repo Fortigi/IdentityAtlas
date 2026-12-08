@@ -22,6 +22,7 @@ describe('entityEndpointFor — which object a detail path is about', () => {
     [`/api/access-package/${ID}/snapshot`, 'resource'],
     [`/api/resources/${ID}`, 'resource'],
     [`/api/resources/${ID}/assignments`, 'resource'],
+    [`/api/resources/${ID}/access-routes`, 'resource'],
     [`/api/access-package/${ID}/timeline`, 'resource'],
     [`/api/access-package/${ID}/reviews`, 'resource'],
     [`/api/group/${ID}/members`, 'resource'],
@@ -50,6 +51,17 @@ describe('entityEndpointFor — which object a detail path is about', () => {
 });
 
 describe('refsFor — where a response names other objects', () => {
+  it('the team matrix names the parent each row belongs to', () => {
+    expect(refsFor('/api/matrix/data')).toEqual([{ at: 'resourceParents.parents', kind: 'resource', key: 'id' }]);
+  });
+
+  it('access routes name the principal and every group on every route', () => {
+    expect(refsFor(`/api/resources/${ID}/access-routes`)).toEqual([
+      { at: '', kind: 'principal', key: 'principalId' },
+      { at: 'routes.groups', kind: 'resource', key: 'id' },
+    ]);
+  });
+
   it('a group\'s assignments name principals', () => {
     expect(refsFor(`/api/resources/${ID}/assignments`)).toEqual([{ at: '', kind: 'principal', key: 'principalId' }]);
   });

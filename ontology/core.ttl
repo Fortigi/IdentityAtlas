@@ -1104,6 +1104,11 @@ ia:deletedAt a owl:DatatypeProperty ; ia:sqlType "timestamp with time zone" ;
     rdfs:range xsd:dateTime ;
     rdfs:label "deletedAt" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Soft-delete tombstone: set when the source stopped reporting the row; NULL while live." .
+ia:derived a owl:DatatypeProperty ; ia:sqlType "boolean" ;
+    rdfs:domain ia:ResourceAssignment ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "derived" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The row was derived by Identity Atlas, not sent by a source: an Indirect assignment for a member of a group that holds the resource. No source reconcile removes it; a source sending the same key takes it over." .
 ia:department a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Principal ia:Identity ) ] ;
     rdfs:range xsd:string ;

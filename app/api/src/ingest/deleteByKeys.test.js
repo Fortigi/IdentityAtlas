@@ -84,7 +84,7 @@ describe('buildDeleteByKeysSql', () => {
       + 'FROM unnest($1::uuid[], $2::uuid[], $3::text[], $4::boolean[]) AS k("resourceId", "principalId", "assignmentType", "governed") '
       + 'WHERE t."resourceId" = k."resourceId" AND t."principalId" = k."principalId" '
       + 'AND t."assignmentType" = k."assignmentType" AND t."governed" = k."governed" '
-      + 'AND t."systemId" = $5 AND t."principalId" IS NOT NULL AND t."deletedAt" IS NULL',
+      + 'AND t."systemId" = $5 AND t."principalId" IS NOT NULL AND t."derived" IS NOT TRUE AND t."deletedAt" IS NULL',
     );
     // governed omitted on the first key → its default (false), not undefined.
     expect(params).toEqual([[R1, R2], [P1, P2], ['Direct', 'Indirect'], [false, true], 9]);

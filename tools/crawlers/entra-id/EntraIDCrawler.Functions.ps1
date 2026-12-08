@@ -36,6 +36,17 @@ function Send-IngestBatch {
         -Records $Records -DeletedIds $DeletedIds -BatchSize $BatchSize -SkipWhenEmpty
 }
 
+# The display name of this run's Entra ID System: the crawler's own name, or the
+# type + tenant label for an unnamed run (#1240). Every ingest/systems record the
+# run sends carries it — the column is NOT NULL, and Postgres checks that before
+# an upsert can fall through to the existing row.
+function Get-EntraSystemDisplayName {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([string]$TenantId, [string]$ConfigName)
+    return Get-CrawlerSystemName -TypeDefault "Entra ID ($TenantId)" -ConfigName $ConfigName
+}
+
 # HTTP status code off a caught error's response, or $null if unavailable.
 function Get-FGHttpStatus {
     [CmdletBinding()]
