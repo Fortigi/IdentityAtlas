@@ -44,6 +44,10 @@ describe('writableCoreColumns', () => {
     expect(writableCoreColumns(cols)).toEqual(['id', 'systemId', 'displayName', 'managerId']);
   });
 
+  it('never lets a crawler mark its own rows as derived (#1785)', () => {
+    expect(writableCoreColumns(['resourceId', 'principalId', 'derived', 'governed'])).toEqual(['resourceId', 'principalId', 'governed']);
+  });
+
   it('does not treat systemId as server-managed (it is stamped and access-checked instead)', () => {
     expect(SERVER_MANAGED_COLUMNS.has('systemId')).toBe(false);
   });
