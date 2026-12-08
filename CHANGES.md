@@ -1,5 +1,10 @@
 ## Changes in this PR
 
+- Fixed the Entra ID crawler failing to save the friendly names of directory-extension attributes (for example `sfTeamID` instead of `extension_<appId>_sfTeamID`) on every run. The log showed "Display-name stamping failed (non-critical)" after five attempts; the names are now saved and the step no longer costs half a minute per run.
+- The ingest API now answers a record that leaves out a required value with a clear "422 — a record is missing a required value" instead of a generic server error, so crawlers stop retrying a batch that can never succeed.
+
+## Changes in this PR
+
 - Fixed Entra ID full syncs never finishing on tenants with many access reviews. The access-review step used to re-read every round of every review on every run, and Microsoft Graph throttles that API to roughly one call per 17 seconds, so the step could run for many hours and every later step (app roles, OAuth2 grants, app owners, directory roles, group nesting and access-package contents) never ran. Finished review rounds that have not changed since the last sync are now skipped, and finished reviews are not even listed.
 - The access-review step now has a time budget of 30 minutes. What it does not reach is kept as stored and picked up first on the next run, so a full sync always completes and a large backlog is worked through over a few runs.
 - Access-review rounds that were removed in Entra ID are now removed from Identity Atlas too; a round whose decisions could not be read is kept as it was instead of being emptied.
