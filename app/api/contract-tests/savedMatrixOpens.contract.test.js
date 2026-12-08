@@ -1,5 +1,5 @@
 // Contract test — "is anybody still using this saved matrix?" against the real
-// migration-123 schema.
+// migration-125 schema.
 //
 // The unit tests for routes/matrix/savedFilters.js mock the DB, so they prove
 // nothing about these statements. This runs the exact SQL the route emits

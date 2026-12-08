@@ -1,5 +1,5 @@
 // Contract test — "does this saved matrix still work?" against the real
-// migration-124 schema and the real matrix filter SQL.
+// migration-126 schema and the real matrix filter SQL.
 //
 // The unit tests stub buildSubqueries and the DB, so they prove nothing about
 // what a deleted context or a renamed attribute actually does. This runs the

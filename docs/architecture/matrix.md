@@ -67,7 +67,7 @@ Rules:
 - **Not for owners.** A context owner's application matrix is anchored on their context; widening would reach resources outside it, so `auth/ownerAccess/matrixFilter.js` strips both flags.
 - **The scope-statistics timeline does not widen.** It rebuilds scope from `_history` (`matrix/scopeHistory.js`) and still counts the analyst's own scope; the live counts include the widened rows.
 
-This is query-time widening of which **rows** appear. It does not change any **cell**: a member of a granting group still has no cell on the role's row (the crawler stores the grant on the group), so the matrix reads as "these people are in this group, and this group holds the role".
+This is query-time widening of which **rows** appear. It does not change any **cell**. The cells of a granting group's members come from [group-grant expansion](group-grant-expansion.md): after every ingest, each member of a group that holds a grant gets a stored `Indirect` row on it, whatever the source.
 
 ## Data source
 
@@ -120,6 +120,16 @@ join backs `GET /api/resources/:id/contexts`. Rows are server-sorted by
 `contextType`, then `displayName`; the cell shows the first two as chips and
 collapses the rest behind a `+N` toggle, while the flat grid's Excel export
 writes the full comma-joined list.
+
+It also returns `resourceParents: [{ resourceId, parents: [{ id, displayName, resourceType,
+relationshipType, appId?, distinguisher? }] }]`: the resource each row belongs to, so a row can
+show "in <application>" (#1783). Only the relationship types in
+`app/api/src/lib/childResources.js` count: `HasAppRole`, `DelegatesScope`,
+`HasApplicationPermission` and the two ownership links. `Contains` and `GrantsAccessTo` do
+not, because they link a resource to something it is reached through, not to what it is part
+of. When two different parents in one answer share a name, each gets a `distinguisher`: the
+first 8 characters of its appId, or of its id when it has none. A context owner's answer marks
+each parent `accessible`, as the detail endpoints do.
 
 Only **Resource-targeted** memberships appear — an Identity- or Principal-targeted
 context (a department, an org unit) is a property of the people in a group, not of
@@ -386,12 +396,12 @@ up. Three things ride along on `GET /api/matrix/saved-filters` for it:
 - `mine`: whether the caller made the matrix, decided against the same actor
   string a save is attributed to.
 - `lastOpenedAt` / `lastOpenedBy` / `openCount` / `openerCount`: read from
-  `SavedMatrixOpens` (migration 123) and `MatrixShareAccesses` together
+  `SavedMatrixOpens` (migration 125) and `MatrixShareAccesses` together
   (`savedFilterUsage.js`). `useRecordMatrixOpened` in `App.jsx` stamps an open
   whenever the applied filter's `savedFilterId` changes, which covers every way
   a saved matrix reaches the screen.
 - `health`: the outcome of the last check (`savedFilterHealth.js`, stored in
-  `SavedMatrixHealth`, migration 124). The check runs the filter through the
+  `SavedMatrixHealth`, migration 126). The check runs the filter through the
   same `buildSubqueries` the grid uses, so "broken" is exactly the warnings the
   matrix itself reports, plus a missing roll-up or sort context. It runs as the
   last post-crawl job, after a save, and on `POST /api/matrix/saved-filters/check`.

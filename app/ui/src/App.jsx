@@ -84,7 +84,7 @@ export default function App() {
   // How it opens this time: on which step, and whether as a fresh matrix (#1202).
   const [wizardMode, setWizardMode] = useReducer(setStateReducer, wizardOpening());
 
-  const { data, rollup, counts, accessPackageGroups, managedByPackages, resourceContexts, groupTagMap, loading, refreshing, error, forceRefresh, hasData, defaultFilter, refetchPreChecks } = useMatrix(matrixFilter);
+  const { data, rollup, counts, accessPackageGroups, managedByPackages, resourceContexts, resourceParents, groupTagMap, loading, refreshing, error, forceRefresh, hasData, defaultFilter, refetchPreChecks } = useMatrix(matrixFilter);
   // "Last opened" on the saved-matrix list: stamped whenever a saved matrix
   // becomes the one on screen, whichever door it came through.
   useRecordMatrixOpened(matrixFilter?.savedFilterId);
@@ -265,7 +265,7 @@ export default function App() {
   const matrixProps = {
     rollup, data, matrixFilter, counts, managedFilter, setManagedFilter,
     shareUrl, refreshing, onOpenDetail: openDetailTab, setMatrixFilter,
-    accessPackageGroups, managedByPackages, resourceContexts, groupTagMap, hasData,
+    accessPackageGroups, managedByPackages, resourceContexts, resourceParents, groupTagMap, hasData,
     wizardOpen,
     wizardMode,
     onAdjustFilter: (options) => { setWizardMode(wizardOpening(options)); setWizardOpen(true); },

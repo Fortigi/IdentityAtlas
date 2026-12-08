@@ -4,9 +4,9 @@ import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const sql = readFileSync(join(here, '124_saved_matrix_health.sql'), 'utf8').replace(/^\s*--.*$/gm, '');
+const sql = readFileSync(join(here, '126_saved_matrix_health.sql'), 'utf8').replace(/^\s*--.*$/gm, '');
 
-describe('migration 124 — does a saved matrix still work', () => {
+describe('migration 126 — does a saved matrix still work', () => {
   it('holds one check per saved matrix, which the upsert relies on', () => {
     expect(sql).toContain('"savedFilterId"   UUID PRIMARY KEY REFERENCES "SavedMatrixFilters" ("id") ON DELETE CASCADE');
   });

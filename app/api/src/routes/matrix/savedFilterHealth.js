@@ -13,7 +13,7 @@
 // same buildSubqueries the grid uses and takes the warnings that produces, so
 // what the list calls broken is exactly what the matrix itself would report.
 //
-// Results are stored (migration 124) rather than computed when the list loads:
+// Results are stored (migration 126) rather than computed when the list loads:
 // a deployment holds saved matrices by the hundred and each check costs a
 // couple of COUNTs over the whole scope.
 

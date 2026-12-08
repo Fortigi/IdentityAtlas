@@ -1,6 +1,6 @@
 // "Is anybody still using this saved matrix?" — the SQL behind that answer.
 //
-// Two sources, read as one: SavedMatrixOpens (migration 123), written when an
+// Two sources, read as one: SavedMatrixOpens (migration 125), written when an
 // analyst opens a saved matrix, and MatrixShareAccesses (062), written when a
 // share recipient opens the link to one. A matrix that only its recipients
 // look at is in use, and must not read as abandoned in the list.
