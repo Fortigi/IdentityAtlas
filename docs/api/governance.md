@@ -452,7 +452,7 @@ Turn a tag into an organizational unit or a logical application. The context kee
 
 **Response:** `200 OK` with `{ id, displayName, targetType, contextType, contextCategory, parentContextId }`.
 
-At the top level the context type is `OrgUnit` (identities), `Team` (accounts or resources) or `LogicalApplication`; under a parent it takes the parent's type. `extendedAttributes.tagColor` is removed and `extendedAttributes.convertedFromTag` records who converted it and when.
+At the top level the context type follows the template and the kind of member (`contextType` in the response); under a parent it takes the parent's type. `extendedAttributes.tagColor` is removed and `extendedAttributes.convertedFromTag` records who converted it and when.
 
 **Errors:** `400` unknown target, member kind that does not fit, parent missing or of another kind or template; `404` not a tag; `409` the tag has contexts under it, or was converted by someone else meanwhile.
 
