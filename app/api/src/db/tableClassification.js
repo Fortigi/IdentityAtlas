@@ -55,7 +55,7 @@ export const GROUPS = Object.freeze({
   categories: 'Business-role categories and their assignments',
   judgements: 'Interviews, claims, decisions, change requests, tree adjustments, workbench investigations and role proposals on contexts that are kept',
   overrides: 'Analyst risk-score overrides',
-  audit: 'Audit logs: role changes, crawler audit, MCP tool calls, share access, update checks and bot conversations',
+  audit: 'Audit logs: role changes, crawler audit, MCP tool calls, share access, when tags and contexts were last used, update checks and bot conversations',
   historyKept: 'The change history of everything kept',
 });
 
@@ -164,6 +164,8 @@ export const TABLE_CLASSIFICATION = Object.freeze([
   t('CrawlerAuditLog', 'audit', 'audit', 'What registered crawlers did.'),
   t('McpToolCalls', 'audit', 'audit', 'MCP tool calls.'),
   t('MatrixShareAccesses', 'audit', 'audit', 'Who opened a matrix share.'),
+  t('ContextActivity', 'audit', 'audit', 'When a context or tag was last used and last changed, and by whom. Kept with a kept context.',
+    { cascadeSafe: 'Not something a person made: a last-used stamp says nothing once its context is gone, and the next use writes it again.' }),
   t('UpdateLog', 'audit', 'audit', 'Update checks and applied updates.'),
   t('ComponentVersions', 'audit', 'audit', 'Last-seen version of each component.'),
   t('BotConversations', 'audit', 'audit', 'Teams bot conversation log.'),

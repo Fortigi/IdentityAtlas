@@ -38,9 +38,12 @@ beforeEach(() => {
 describe('GET /tags', () => {
   it('filters by entityType and returns rows', async () => {
     query.mockResolvedValueOnce({ rows: [{ id: VALID, name: 'PII', color: '#3b82f6', entityType: 'user' }] });
+    query.mockResolvedValue({ rows: [] });
     const res = await request(app).get('/api/tags?entityType=user');
     expect(res.status).toBe(200);
     expect(res.body).toHaveLength(1);
+    expect(query.mock.calls[0][0]).toContain('WHERE t."entityType" = $1');
+    expect(query.mock.calls[0][1]).toEqual(['user']);
   });
 
   it('500 when the query rejects', async () => {

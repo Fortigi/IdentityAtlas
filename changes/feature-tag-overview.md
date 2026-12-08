@@ -1,0 +1,4 @@
+- Added a tag overview (**Manage tags**) on the Users, Resources and Identities lists: who made each tag and when, how many rows carry it, when it was last changed and last used, and which saved matrices and report views still filter on it. Search, sort and quick filters (Mine, By others, Empty, Never used) help find tags to clean up
+- The tag row above a list now shows only your own tags; tags made by colleagues are behind **Tags by others**, so a long shared list no longer buries the page
+- Deleting a tag that a saved matrix or report view still uses now names them in the confirmation
+- "Last used" is recorded from this version on: a tag used before the upgrade shows *never* until someone filters on it again

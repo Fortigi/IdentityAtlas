@@ -20,6 +20,9 @@ import { NOT_TAG_ROOT_SQL } from '../../lib/tagRoot.js';
 import { useSql, db, ensureTagTables, buildFilterWhere, ENTITY_TO_TARGET, UUID_RE } from './shared.js';
 import { extractRelFilters, buildRelationshipWhere, storeForEntityType } from '../../lib/referenceFilters.js';
 import { extractSystemFilter, systemFilterWhere } from '../../lib/systemFilter.js';
+import { userOf } from '../../lib/userOf.js';
+import { recordContextChange } from '../../contexts/activity.js';
+import { tagReferences } from './references.js';
 
 const router = Router();
 const writeTags = requirePermission('data.write.tags');
@@ -47,6 +50,25 @@ function tagRowFromContext(c, assignmentCount) {
   };
 }
 
+// Who made a tag, as shown to people: the sign-in name stamped at creation, or
+// null when nobody was recorded (a tag from before the stamp, or made with
+// sign-in off).
+const NO_CREATOR = 'unknown';
+const shownCreator = (createdBy) => (createdBy && createdBy !== NO_CREATOR ? createdBy : null);
+
+// A tag as the overview shows it: who made it, when it last changed and was
+// last used, and what refers to it. `mine` compares the raw stamp, so with
+// sign-in off (everyone is 'unknown') every tag is the caller's own.
+export function tagOverviewRow(row, me, references) {
+  const { createdBy, ...rest } = row;
+  return {
+    ...rest,
+    createdBy: shownCreator(createdBy),
+    mine: (createdBy || NO_CREATOR).toLowerCase() === me.toLowerCase(),
+    usedIn: references.get(String(row.id).toLowerCase()) || [],
+  };
+}
+
 router.get('/tags', async (req, res) => {
   try {
     if (!useSql) return res.json([]);
@@ -54,19 +76,26 @@ router.get('/tags', async (req, res) => {
     await ensureTagTables(p);
     const { entityType } = req.query;
     const { params, bind } = createParams();
+    // lastChangedAt falls back to the context's own updatedAt for a tag nobody
+    // touched since "ContextActivity" exists (migration 124).
     let sql = `
       SELECT t.id, t."name", t."color", t."entityType", t."createdAt",
-             COALESCE(COUNT(ta."tagId"), 0)::int AS "assignmentCount"
+             c."createdByUser" AS "createdBy",
+             COALESCE(a."lastChangedAt", t."updatedAt") AS "lastChangedAt",
+             a."lastChangedBy", a."lastUsedAt", a."lastUsedBy",
+             (SELECT COUNT(*) FROM "GraphTagAssignments" ta WHERE ta."tagId" = t.id)::int AS "assignmentCount"
         FROM "GraphTags" t
-        LEFT JOIN "GraphTagAssignments" ta ON ta."tagId" = t.id
+        JOIN "Contexts" c ON c.id = t.id
+        LEFT JOIN "ContextActivity" a ON a."contextId" = t.id
     `;
     if (entityType) {
       sql += ` WHERE t."entityType" = ${bind(entityType)}`;
     }
-    sql += ` GROUP BY t.id, t."name", t."color", t."entityType", t."createdAt"`;
     sql += ` ORDER BY t."name"`;
     const result = await db.query(sql, params);
-    res.json(result.rows);
+    const references = await tagReferences(result.rows.map(r => r.id));
+    const me = userOf(req);
+    res.json(result.rows.map(row => tagOverviewRow(row, me, references)));
   } catch (err) {
     console.error('GET /tags failed:', err.message);
     res.status(500).json({ error: 'Internal server error' });
@@ -93,7 +122,7 @@ router.post('/tags', writeTags, async (req, res) => {
     );
     if (dup) return res.status(409).json({ error: 'A tag with this name already exists for this entity type' });
 
-    const createdBy = (req.user && (req.user.email || req.user.upn || req.user.name)) || 'unknown';
+    const createdBy = userOf(req);
     const ext = JSON.stringify({ tagColor: color || '#3b82f6' });
     const id = randomUUID();
     // Attach to the synthetic Tags root so all tags live under one tree
@@ -151,6 +180,7 @@ router.patch('/tags/:id', writeTags, async (req, res) => {
       `UPDATE "Contexts" SET ${sets.join(', ')} WHERE id = $${params.length} RETURNING *`,
       params
     );
+    await recordContextChange(id, userOf(req));
     res.json(tagRowFromContext(rows[0]));
   } catch (err) {
     console.error('PATCH /tags failed:', err.message);
@@ -205,6 +235,7 @@ router.post('/tags/:id/assign', writeTags, async (req, res) => {
       [id, ctx.targetType, normalised]
     );
     await recalcMemberCountsForChain(id);
+    if (result.rowCount) await recordContextChange(id, userOf(req));
     res.json({ ok: true, inserted: result.rowCount || 0 });
   } catch (err) {
     console.error('POST /tags/:id/assign failed:', err.message);
@@ -233,6 +264,7 @@ router.post('/tags/:id/unassign', writeTags, async (req, res) => {
       [id, normalised]
     );
     await recalcMemberCountsForChain(id);
+    if (result.rowCount) await recordContextChange(id, userOf(req));
     res.json({ ok: true, deleted: result.rowCount || 0 });
   } catch (err) {
     console.error('POST /tags/:id/unassign failed:', err.message);
@@ -333,6 +365,7 @@ router.post('/tags/:id/assign-by-filter', writeTags, async (req, res) => {
       ON CONFLICT ("contextId", "memberId") DO NOTHING
     `, params);
     await recalcMemberCountsForChain(tagId);
+    if (result.rowCount) await recordContextChange(tagId, userOf(req));
     res.json({ ok: true, inserted: result.rowCount || 0 });
   } catch (err) {
     console.error('POST /tags/:id/assign-by-filter failed:', err.message);

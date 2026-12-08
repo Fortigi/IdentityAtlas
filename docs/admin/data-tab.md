@@ -110,7 +110,7 @@ the clean does not do.
 - Saved matrix views, matrix shares, saved reports and report views
 - Business-role categories and their assignments
 - Interviews, claims, decisions, change requests, tree adjustments, workbench investigations and role proposals on contexts that are kept
-- Audit logs: role changes, crawler audit, MCP tool calls, share access, update checks and bot conversations
+- Audit logs: role changes, crawler audit, MCP tool calls, share access, when tags and contexts were last used, update checks and bot conversations
 - The change history of everything kept
 
 **Work of yours that is removed anyway**, because it cannot exist without the

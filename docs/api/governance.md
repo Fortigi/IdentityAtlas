@@ -324,7 +324,7 @@ Tags are free-form labels for users and resources. Unlike categories, an entity 
 
 ### GET /api/tags
 
-List all tags, optionally filtered by entity type.
+List all tags, optionally filtered by entity type, with who made each one and whether it is still in use.
 
 **Query Parameters**
 
@@ -332,23 +332,39 @@ List all tags, optionally filtered by entity type.
 |---|---|---|
 | `entityType` | string | `user`, `group`, `resource` or `identity`. Omit to return all tags. |
 
-**Response**
+**Response** — an array, ordered by name:
 
 ```json
-{
-  "data": [
-    {
-      "id": 42,
-      "name": "VIP",
-      "color": "#F59E0B",
-      "entityType": "user",
-      "assignmentCount": 17
-    }
-  ]
-}
+[
+  {
+    "id": "5f0c2a4e-8d1b-4c7a-9e3f-2b6d1a7c9e10",
+    "name": "VIP",
+    "color": "#F59E0B",
+    "entityType": "user",
+    "assignmentCount": 17,
+    "createdAt": "2026-03-02T09:14:00.000Z",
+    "createdBy": "ann@example.com",
+    "mine": false,
+    "lastChangedAt": "2026-11-20T13:05:00.000Z",
+    "lastChangedBy": "ann@example.com",
+    "lastUsedAt": "2026-12-01T08:30:00.000Z",
+    "lastUsedBy": "bob@example.com",
+    "usedIn": [
+      { "kind": "matrix", "id": "…", "name": "VIP access" }
+    ]
+  }
+]
 ```
 
-**Reads From:** `GraphTags` + `GraphTagAssignments` (COUNT via LEFT JOIN)
+| Field | Meaning |
+|---|---|
+| `createdBy` | Who made the tag, or `null` when nobody was recorded. |
+| `mine` | Whether the caller made the tag. With sign-in off, every tag without a recorded creator is the caller's. |
+| `lastChangedAt`, `lastChangedBy` | The last rename or change of the tagged rows. For a tag not changed since this was recorded, `lastChangedAt` is the tag's own update time and `lastChangedBy` is `null`. |
+| `lastUsedAt`, `lastUsedBy` | The last time someone filtered a list (`?tagId=` or a `__userTag` / `__resourceTag` / `__groupTag` / `__identityTag` filter) or a matrix on the tag. Written at most once an hour per tag; `null` when never. |
+| `usedIn` | The saved matrices (`matrix`), matrix shares that carry their own filter (`share`) and report views (`reportView`) that refer to the tag. |
+
+**Reads From:** `GraphTags` + `GraphTagAssignments`, `Contexts` (creator), `ContextActivity` (last changed / last used), and `SavedMatrixFilters`, `MatrixShares`, `ReportViews` (used in)
 
 ---
 

@@ -1,10 +1,12 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import useEntityPage from '@ui/hooks/useEntityPage';
 import FilterBar from './FilterBar';
 import EmptyState from './EmptyState';
 import ExtendedSearchToggle from './ExtendedSearchToggle';
 import IncludeDeletedToggle from './IncludeDeletedToggle';
+import TagBar from './tags/TagBar';
+import TagManager from './tags/TagManager';
 import { formatMatchedOn } from '@ui/utils/matchedOn';
 import { TAG_COLORS, tagPillStyle } from '@ui/utils/colors';
 import { useIsDark } from '@ui/contexts/ThemeContext';
@@ -46,6 +48,7 @@ export default function EntityListPage({
 }) {
   const { authFetch } = useAuth();
   const isDark = useIsDark();
+  const [showTagManager, setShowTagManager] = useState(false);
 
   const ep = useEntityPage({
     authFetch,
@@ -73,45 +76,19 @@ export default function EntityListPage({
 
       {subTabBar}
 
-      {/* Tag management bar */}
-      <div className="flex flex-wrap items-center gap-2 mb-3 text-sm">
-        <span className="font-medium text-gray-600 dark:text-gray-400">Tags:</span>
-        {ep.tags.map(t => (
-          <span
-            key={t.id}
-            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium cursor-pointer border ${
-              ep.activeTagFilter === t.name
-                ? 'ring-2 ring-offset-1 ring-blue-400'
-                : 'hover:opacity-80'
-            }`}
-            style={tagPillStyle(t.color, isDark)}
-            onClick={() => {
-              if (ep.activeTagFilter === t.name) {
-                ep.removeFilter(tagFilterKey);
-              } else {
-                ep.addFilter(tagFilterKey, t.name);
-              }
-            }}
-            title={`${t.assignmentCount} ${label} tagged — click to filter`}
-          >
-            {t.name}
-            <span className="text-[10px] opacity-70">({t.assignmentCount})</span>
-            <button
-              onClick={(e) => { e.stopPropagation(); ep.deleteTag(t.id); }}
-              className="ml-0.5 hover:opacity-100 opacity-50"
-              title="Delete tag"
-            >
-              &times;
-            </button>
-          </span>
-        ))}
-        <button
-          onClick={() => ep.setShowCreateTag(!ep.showCreateTag)}
-          className="px-2 py-0.5 rounded text-xs text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 border border-blue-200 dark:border-blue-700 border-dashed"
-        >
-          + New Tag
-        </button>
-      </div>
+      {/* Tag bar: the viewer's own tags, everyone else's behind a toggle */}
+      <TagBar
+        tags={ep.tags}
+        activeTagName={ep.activeTagFilter}
+        label={label}
+        onToggle={(t) => (ep.activeTagFilter === t.name ? ep.removeFilter(tagFilterKey) : ep.addFilter(tagFilterKey, t.name))}
+        onDelete={ep.deleteTag}
+        onNewTag={() => ep.setShowCreateTag(!ep.showCreateTag)}
+        onManage={() => setShowTagManager(true)}
+      />
+      {showTagManager && (
+        <TagManager tags={ep.tags} label={label} busy={ep.busy} onDelete={ep.deleteTag} onClose={() => setShowTagManager(false)} />
+      )}
 
       {/* Create tag form */}
       {ep.showCreateTag && (
