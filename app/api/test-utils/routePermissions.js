@@ -402,6 +402,7 @@ export const ROUTE_PERMISSIONS = Object.freeze({
   'GET /crawlers/delta-tokens/*endpoint': CRAWLER_KEY,
   'PUT /crawlers/delta-tokens/*endpoint': CRAWLER_KEY,
   'GET /crawlers/photo-state': CRAWLER_KEY,
+  'GET /crawlers/certification-state': CRAWLER_KEY,
   'DELETE /crawlers/delta-tokens/*endpoint': CRAWLER_KEY,
   'POST /crawlers/jobs/:id/phases': CRAWLER_KEY,
   'POST /crawlers/jobs/:id/complete': CRAWLER_KEY,
