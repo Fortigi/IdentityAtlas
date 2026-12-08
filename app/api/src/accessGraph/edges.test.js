@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   REL, REL_TYPES, nodeKey, assignmentEdge, ownerEdge, accountEdge,
-  relationshipEdge, dedupeEdges, isOwnershipResourceType,
+  relationshipEdge, dedupeEdges, isOwnershipResourceType, contextEdge, managerEdge,
 } from './edges.js';
 
 const G1 = 'AAAAAAAA-0000-0000-0000-000000000001';
@@ -92,7 +92,7 @@ describe('dedupeEdges', () => {
 describe('vocabulary', () => {
   it('lists every relation once', () => {
     expect(new Set(REL_TYPES).size).toBe(REL_TYPES.length);
-    expect(REL_TYPES).toEqual(['direct', 'governed', 'eligible', 'contains', 'partOf', 'grants', 'owner', 'account']);
+    expect(REL_TYPES).toEqual(['direct', 'governed', 'eligible', 'contains', 'partOf', 'grants', 'owner', 'account', 'inContext', 'manager']);
   });
   it('recognises ownership records by type', () => {
     expect(isOwnershipResourceType('GroupOwnership')).toBe(true);
@@ -101,5 +101,15 @@ describe('vocabulary', () => {
   });
   it('keys ids case-insensitively', () => {
     expect(nodeKey('resource', G2)).toBe(nodeKey('resource', G2.toUpperCase()));
+  });
+});
+
+describe('where the centre belongs', () => {
+  it('a context membership runs from the centre to the context', () => {
+    expect(contextEdge('principal:p1', 'C1')).toEqual({ from: 'principal:p1', to: 'context:c1', rel: 'inContext' });
+  });
+  it('a manager is of the same kind as the centre: an account for an account, a person for a person', () => {
+    expect(managerEdge('principal:p1', 'M1')).toEqual({ from: 'principal:p1', to: 'principal:m1', rel: 'manager' });
+    expect(managerEdge('identity:i1', 'M2').to).toBe('identity:m2');
   });
 });

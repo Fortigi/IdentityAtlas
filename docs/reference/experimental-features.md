@@ -311,7 +311,8 @@ on shows them again.
 A new **Relationships** tab on the detail page of a resource, an account and a person. It draws
 the real objects around the one you are looking at, joined by the relationship that links them:
 on the left who ends up with it (accounts, nested groups, business roles, owners), on the right
-what it gives in turn (parent groups, app roles, roles in other systems). Hovering a node lights
+what it gives in turn (parent groups, app roles, roles in other systems), and where it belongs (the
+contexts it is a member of, and the manager of an account or person). Hovering a node lights
 up its path; clicking it lists every path and can centre the graph on it. A crowd of accounts or
 resources is drawn as one stacked card; clicking it lists all of them under the graph, with an
 export to CSV. It is experimental

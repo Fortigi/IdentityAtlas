@@ -10,7 +10,7 @@
 // Pure apart from the loaders it is handed (./queries.js in production), so the
 // whole walk is unit-tested against in-memory rows.
 
-import { assignmentEdge, ownerEdge, relationshipEdge, accountEdge, dedupeEdges, nodeKey } from './edges.js';
+import { assignmentEdge, ownerEdge, relationshipEdge, accountEdge, contextEdge, managerEdge, dedupeEdges, nodeKey } from './edges.js';
 
 export const LIMITS = {
   maxDepth: 4,
@@ -26,7 +26,7 @@ const kindOf = (key) => key.slice(0, key.indexOf(':'));
 const idOf = (key) => key.slice(key.indexOf(':') + 1);
 
 function idsByKind(keys) {
-  const out = { resource: [], principal: [], identity: [] };
+  const out = { resource: [], principal: [], identity: [], context: [] };
   for (const k of keys) out[kindOf(k)]?.push(idOf(k));
   return out;
 }
@@ -117,6 +117,19 @@ async function walkSide(state, side, depth, persons, loaders) {
   }
 }
 
+// The centre's contexts and manager: end points on the right, never walked on.
+// A node in very many contexts shows the first ones by name and says it was cut.
+async function addBelongs(state, loaders) {
+  const { contexts, manager } = await loaders.loadBelongs(kindOf(state.focus), idOf(state.focus));
+  const edges = contexts.slice(0, LIMITS.clusterResourcesAt).map(c => contextEdge(state.focus, c));
+  if (contexts.length > LIMITS.clusterResourcesAt) state.truncated = true;
+  if (manager) edges.push(managerEdge(state.focus, manager));
+  for (const e of edges) {
+    state.seen.add(e.to);
+    state.edges.push(e);
+  }
+}
+
 function nodeFromRow(kind, row) {
   return { key: `${kind}:${String(row.id).toLowerCase()}`, kind, id: row.id, label: row.label || row.id, type: row.type || null, system: row.system || null };
 }
@@ -127,7 +140,7 @@ async function resolveNodes(state, loaders) {
   for (const c of state.clusters) c.sample.forEach(k => wanted.add(k));
   const rows = await loaders.loadNodes(idsByKind([...wanted]));
   const byKey = new Map();
-  for (const kind of ['resource', 'principal', 'identity']) {
+  for (const kind of ['resource', 'principal', 'identity', 'context']) {
     for (const row of rows[kind] || []) {
       const n = nodeFromRow(kind, row);
       byKey.set(n.key, n);
@@ -166,6 +179,7 @@ export async function buildAccessGraph({ focus: asked, depth = 2, direction = 'b
   const d = Math.max(1, Math.min(LIMITS.maxDepth, depth));
   if (direction !== 'down') await walkSide(state, 'up', d, persons, loaders);
   if (direction !== 'up') await walkSide(state, 'down', d, persons, loaders);
+  if (direction !== 'up') await addBelongs(state, loaders);
   const nodes = await resolveNodes(state, loaders);
   const present = new Set(nodes.map(n => n.key));
   if (!present.has(focus)) return null;

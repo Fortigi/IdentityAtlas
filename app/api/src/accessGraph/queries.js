@@ -10,6 +10,7 @@
 
 import * as db from '../db/connection.js';
 import { OWNERSHIP_RELATIONSHIP_TYPES } from './edges.js';
+import { CONTEXT_TARGET_TYPES } from '../ingest/validation.js';
 
 // A holder of an assignment is an account, or a resource when no account has
 // the id or the assignment names a group (the rule of GET
@@ -105,9 +106,33 @@ export async function loadAccounts(ids, side) {
   return r.rows;
 }
 
+// Where one node belongs: the contexts it is a member of (by name), and the
+// manager of an account or a person.
+const MANAGER_SQL = {
+  principal: `SELECT m.id FROM "Principals" p
+                JOIN "Principals" m ON m.id = p."managerId" AND m."deletedAt" IS NULL
+               WHERE p.id = $1`,
+  identity: `SELECT m.id FROM "Identities" i
+               JOIN "Identities" m ON m.id = i."managerIdentityId"
+              WHERE i.id = $1`,
+};
+export async function loadBelongs(kind, id) {
+  const memberType = CONTEXT_TARGET_TYPES.find(t => t.toLowerCase() === kind);
+  const [contexts, manager] = await Promise.all([
+    db.query(`
+      SELECT cm."contextId" AS id
+        FROM "ContextMembers" cm
+        JOIN "Contexts" c ON c.id = cm."contextId"
+       WHERE cm."memberType" = $1 AND cm."memberId" = $2
+       ORDER BY c."displayName"`, [memberType, id]),
+    MANAGER_SQL[kind] ? db.query(MANAGER_SQL[kind], [id]) : { rows: [] },
+  ]);
+  return { contexts: contexts.rows.map(r => r.id), manager: manager.rows[0]?.id ?? null };
+}
+
 // Name, type and system of every node the walk reached.
-export async function loadNodes({ resource = [], principal = [], identity = [] }) {
-  const [res, pri, idn] = await Promise.all([
+export async function loadNodes({ resource = [], principal = [], identity = [], context = [] }) {
+  const [res, pri, idn, ctx] = await Promise.all([
     resource.length ? db.query(`
       SELECT r.id, r."displayName" AS label, r."resourceType" AS type, s."displayName" AS system
         FROM "Resources" r LEFT JOIN "Systems" s ON s.id = r."systemId"
@@ -120,8 +145,12 @@ export async function loadNodes({ resource = [], principal = [], identity = [] }
       SELECT i.id, i."displayName" AS label
         FROM "Identities" i
        WHERE i.id = ANY($1::uuid[])`, [identity]) : { rows: [] },
+    context.length ? db.query(`
+      SELECT c.id, c."displayName" AS label, c."contextType" AS type
+        FROM "Contexts" c
+       WHERE c.id = ANY($1::uuid[])`, [context]) : { rows: [] },
   ]);
-  return { resource: res.rows, principal: pri.rows, identity: idn.rows };
+  return { resource: res.rows, principal: pri.rows, identity: idn.rows, context: ctx.rows };
 }
 
-export const sqlLoaders = { loadAssignments, loadOwners, loadOwnedResource, loadRelationships, loadAccounts, loadNodes };
+export const sqlLoaders = { loadAssignments, loadOwners, loadOwnedResource, loadRelationships, loadAccounts, loadBelongs, loadNodes };
