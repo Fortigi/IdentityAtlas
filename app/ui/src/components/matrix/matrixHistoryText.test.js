@@ -1,7 +1,7 @@
 // How a saved matrix's history reads. Pure wording rules — no rendering.
 
 import { describe, it, expect } from 'vitest';
-import { actorLabel, provenanceLine, eventSummary, changeLine, lastChangedLine } from './matrixHistoryText';
+import { actorLabel, provenanceLine, eventSummary, changeLine, lastChangedLine, lastOpenedLine, openCountLine } from './matrixHistoryText';
 
 describe('actorLabel', () => {
   it('keeps a real actor and names an absent one rather than leaving a gap', () => {
@@ -78,5 +78,35 @@ describe('lastChangedLine', () => {
   it('says nothing at all when the row has never been stamped', () => {
     expect(lastChangedLine({ updatedBy: 'anna@example.com' }, '3d ago')).toBe('');
     expect(lastChangedLine(undefined, '3d ago')).toBe('');
+  });
+});
+
+describe('lastOpenedLine', () => {
+  it('names the time and the opener', () => {
+    expect(lastOpenedLine({ lastOpenedAt: '2026-09-14T09:00:00Z', lastOpenedBy: 'anna@example.com' }, '3h ago')).toBe('3h ago by anna@example.com');
+  });
+
+  it('names the time alone when the opener is not on record', () => {
+    expect(lastOpenedLine({ lastOpenedAt: '2026-09-14T09:00:00Z', lastOpenedBy: null }, '3h ago')).toBe('3h ago');
+  });
+
+  it('claims no more than it knows for a matrix with no open on record', () => {
+    // The relative label for a missing date is "never"; it must not leak through.
+    expect(lastOpenedLine({ lastOpenedAt: null, lastOpenedBy: 'anna@example.com' }, 'never')).toBe('No open recorded');
+    expect(lastOpenedLine(undefined, 'never')).toBe('No open recorded');
+  });
+});
+
+describe('openCountLine', () => {
+  it('spells out opens and people, each in the singular and the plural', () => {
+    expect(openCountLine({ openCount: 1, openerCount: 1 })).toBe('Opened 1 time by 1 person');
+    expect(openCountLine({ openCount: 12, openerCount: 3 })).toBe('Opened 12 times by 3 people');
+    expect(openCountLine({ openCount: 4, openerCount: 1 })).toBe('Opened 4 times by 1 person');
+  });
+
+  it('says nothing when there are no opens to describe', () => {
+    expect(openCountLine({ openCount: 0, openerCount: 0 })).toBe('');
+    expect(openCountLine({})).toBe('');
+    expect(openCountLine()).toBe('');
   });
 });

@@ -12,6 +12,7 @@ export const SORT_COLUMNS = {
   createdBy: { label: 'Created by',   value: row => row.createdBy, text: true },
   createdAt: { label: 'Created',      value: row => row.createdAt, text: false },
   updatedAt: { label: 'Last changed', value: row => row.updatedAt, text: false },
+  lastOpenedAt: { label: 'Last opened', value: row => row.lastOpenedAt, text: false },
 };
 
 export const DEFAULT_SORT = { key: 'name', dir: 'asc' };
@@ -53,17 +54,34 @@ export function sortMatrices(rows, sort = DEFAULT_SORT) {
 }
 
 // Does the row match what was typed? The search covers the name and the people
-// on it, so typing a colleague's address lists everything they made or changed.
+// on it, so typing a colleague's address lists everything they made, changed or were
+// the last to open.
 function matchesSearch(row, needle) {
   if (!needle) return true;
-  return [row.name, row.description, row.createdBy, row.updatedBy]
+  return [row.name, row.description, row.createdBy, row.updatedBy, row.lastOpenedBy]
     .some(value => typeof value === 'string' && value.toLowerCase().includes(needle));
 }
 
-// The rows on screen: narrowed by the search box and "Only mine", then sorted.
-export function visibleMatrices(rows, { search = '', onlyMine = false, sort = DEFAULT_SORT } = {}) {
+// How long a matrix may go unopened before "Not opened lately" lists it.
+export const UNUSED_AFTER_DAYS = 90;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Has nobody opened this matrix in the last UNUSED_AFTER_DAYS days? One with no
+// open on record counts: opens are only recorded from the release that added
+// them, and an old matrix nobody has touched since is exactly what the filter
+// is for.
+export function isUnused(row, now = Date.now()) {
+  if (!row.lastOpenedAt) return true;
+  return now - new Date(row.lastOpenedAt).getTime() > UNUSED_AFTER_DAYS * DAY_MS;
+}
+
+// The rows on screen: narrowed by the search box, "Only mine" and "Not opened
+// lately", then sorted.
+export function visibleMatrices(rows, { search = '', onlyMine = false, onlyUnused = false, sort = DEFAULT_SORT, now } = {}) {
   const needle = search.trim().toLowerCase();
-  const shown = rows.filter(row => (!onlyMine || row.mine === true) && matchesSearch(row, needle));
+  const shown = rows.filter(row => (!onlyMine || row.mine === true)
+    && (!onlyUnused || isUnused(row, now))
+    && matchesSearch(row, needle));
   return sortMatrices(shown, sort);
 }
 

@@ -40,6 +40,52 @@ describe('matrix saved-filters', () => {
     expect(sql).not.toMatch(/"displayName"/);
   });
 
+  it('GET /matrix/saved-filters reads usage from both analysts opening it and share recipients', async () => {
+    query.mockResolvedValue({ rows: [] });
+    await request(app).get('/api/matrix/saved-filters');
+    const sql = query.mock.calls[0][0];
+    expect(sql).toContain('FROM "SavedMatrixOpens" o');
+    expect(sql).toContain('FROM "MatrixShareAccesses" a');
+    for (const column of ['lastOpenedAt', 'lastOpenedBy', 'openCount', 'openerCount']) {
+      expect(sql).toContain(`"${column}"`);
+    }
+  });
+
+  describe('POST /matrix/saved-filters/:id/opened', () => {
+    it('records the open against the caller and answers 204', async () => {
+      query.mockResolvedValue({ rowCount: 1, rows: [{ openCount: 3 }] });
+      const res = await request(app).post(`/api/matrix/saved-filters/${VALID}/opened`);
+      expect(res.status).toBe(204);
+      expect(query).toHaveBeenCalledTimes(1);
+      const [sql, params] = query.mock.calls[0];
+      expect(sql).toContain('INSERT INTO "SavedMatrixOpens"');
+      // One row per matrix and person: a second open counts up, it does not add.
+      expect(sql).toContain('ON CONFLICT ("savedFilterId", "userKey") DO UPDATE');
+      expect(sql).toContain('"openCount"    = "SavedMatrixOpens"."openCount" + 1');
+      expect(params).toEqual([VALID, 'unknown']);
+    });
+
+    it('answers 404 for a matrix that no longer exists, having written nothing', async () => {
+      query.mockResolvedValue({ rowCount: 0, rows: [] });
+      const res = await request(app).post(`/api/matrix/saved-filters/${VALID}/opened`);
+      expect(res.status).toBe(404);
+      expect(res.body).toEqual({ error: 'Filter not found' });
+    });
+
+    it('rejects a malformed id before touching the database', async () => {
+      const res = await request(app).post('/api/matrix/saved-filters/nope/opened');
+      expect(res.status).toBe(400);
+      expect(query).not.toHaveBeenCalled();
+    });
+
+    it('answers 500 with a generic message when the write fails', async () => {
+      query.mockRejectedValue(new Error('relation "SavedMatrixOpens" does not exist'));
+      const res = await request(app).post(`/api/matrix/saved-filters/${VALID}/opened`);
+      expect(res.status).toBe(500);
+      expect(res.body).toEqual({ error: 'Failed to record the open' });
+    });
+  });
+
   it('POST 400 when name is missing', async () => {
     expect((await request(app).post('/api/matrix/saved-filters').send({ filter: {} })).status).toBe(400);
   });

@@ -164,6 +164,7 @@ export const TABLE_CLASSIFICATION = Object.freeze([
   t('CrawlerAuditLog', 'audit', 'audit', 'What registered crawlers did.'),
   t('McpToolCalls', 'audit', 'audit', 'MCP tool calls.'),
   t('MatrixShareAccesses', 'audit', 'audit', 'Who opened a matrix share.'),
+  t('SavedMatrixOpens', 'audit', 'audit', 'Who opened a saved matrix.'),
   t('UpdateLog', 'audit', 'audit', 'Update checks and applied updates.'),
   t('ComponentVersions', 'audit', 'audit', 'Last-seen version of each component.'),
   t('BotConversations', 'audit', 'audit', 'Teams bot conversation log.'),

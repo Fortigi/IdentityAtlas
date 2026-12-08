@@ -7,7 +7,7 @@
 
 import { formatDateOnly, formatRelativeTime } from '@ui/utils/formatters';
 import { sharedWithLabel } from './shareState';
-import { lastChangedLine } from './matrixHistoryText';
+import { lastChangedLine, lastOpenedLine, openCountLine } from './matrixHistoryText';
 import { SORT_COLUMNS, ariaSortOf } from './openMatrixListModel';
 
 const TH = 'px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400';
@@ -71,6 +71,8 @@ function MatrixRow({ row, selected, onToggle, onOpen, onDelete }) {
       {/* Who last moved this matrix, not just when: a matrix that stopped
           producing rows is somebody's change, and that somebody is who to ask. */}
       <td className={TD}>{lastChangedLine(row, formatRelativeTime(row.updatedAt))}</td>
+      {/* Whether anybody still looks at it: the question a clean-up starts from. */}
+      <td className={TD} title={openCountLine(row) || undefined}>{lastOpenedLine(row, formatRelativeTime(row.lastOpenedAt))}</td>
       <td className={`${TD} w-px whitespace-nowrap text-right`}>
         <button
           type="button"

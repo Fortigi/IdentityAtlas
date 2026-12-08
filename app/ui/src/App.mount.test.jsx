@@ -111,6 +111,22 @@ describe('App — the matrix tab with no matrix on screen', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'New matrix' }));
     expect(await screen.findByText('Create matrix')).toBeInTheDocument();
   });
+
+  it('records the open when a saved matrix is opened from the list, once', async () => {
+    window.location.hash = '#matrix';
+    const stubs = matrixAuth(null);
+    const opens = () => stubs.auth.authFetch.mock.calls
+      .filter(([url, opts]) => opts?.method === 'POST' && String(url).endsWith('/opened'))
+      .map(([url]) => url);
+    renderWithProviders(h(App), stubs);
+
+    const row = await screen.findByRole('button', { name: 'HR users' }, { timeout: 3000 });
+    // Listing the saved matrices is not using them.
+    expect(opens()).toEqual([]);
+
+    await userEvent.setup().click(row);
+    await waitFor(() => expect(opens()).toEqual(['/api/matrix/saved-filters/sf-1/opened']));
+  });
 });
 
 // The matrix keeps its filter in the URL, so a matrix can be bookmarked and

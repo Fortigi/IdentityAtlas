@@ -118,6 +118,7 @@
     "119_identities_system_id.sql": "b14a8cd84c9a376e5eee7967567874d24b2cf7b5e40e594bc7fc284da7c24eda",
     "120_composition_review_steps.sql": "201109ae41b0ca255e126ff8b5e5dc2d3dbfcd6d8dd10c0f24198e26b4689571",
     "121_review_campaigns.sql": "41137dce68358a06961cd9f4eedb31e95bdc5993f8e788ac6006c5587b6f9c74",
-    "122_composition_review_improvements.sql": "1e45d3e402152e17e4b1302eb18b72de9569ce7646fc3c625313341ca5e0d416"
+    "122_composition_review_improvements.sql": "1e45d3e402152e17e4b1302eb18b72de9569ce7646fc3c625313341ca5e0d416",
+    "123_saved_matrix_opens.sql": "587afd4946e83dc407885f50ca93bf80dc05b4fbeb2c91606c3ddfab6ac9bfb2"
   }
 }
