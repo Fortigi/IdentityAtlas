@@ -1,0 +1,2 @@
+- Fixed the Entra ID crawler failing to save the friendly names of directory-extension attributes (for example `sfTeamID` instead of `extension_<appId>_sfTeamID`) on every run. The log showed "Display-name stamping failed (non-critical)" after five attempts; the names are now saved and the step no longer costs half a minute per run.
+- The ingest API now answers a record that leaves out a required value with a clear "422 — a record is missing a required value" instead of a generic server error, so crawlers stop retrying a batch that can never succeed.
