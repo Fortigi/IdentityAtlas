@@ -9,6 +9,7 @@ import {
 import { getAccessPackageColor } from '@ui/utils/colors';
 import { isApCategoryBoundary, apLeftBorderClass, isProposedStart, PROPOSED_GAP_STYLE } from './MatrixColumnHeaders.helpers';
 import { getApRoleBadge } from '@ui/utils/accessPackageStyles';
+import RowParentLabel from './RowParentLabel';
 import { useIsDark } from '@ui/contexts/ThemeContext';
 
 // What the row's expand chevron says. An application grants nothing itself and
@@ -193,9 +194,12 @@ function ResourceNameCell({
         {/* The bare display name, on an element of its own: the name cell also
             carries fold/expand toggles, the nesting elbow and the BR chips, so
             scraping the cell's text no longer yields the name. */}
-        <div data-row-name className="truncate cursor-pointer hover:text-blue-600 dark:hover:text-blue-400"
-          onClick={() => onOpenDetail?.('resource', group.realGroupId || group.id, group.displayName)}>
-          {group.displayName}
+        <div className="min-w-0">
+          <div data-row-name className="truncate cursor-pointer hover:text-blue-600 dark:hover:text-blue-400"
+            onClick={() => onOpenDetail?.('resource', group.realGroupId || group.id, group.displayName)}>
+            {group.displayName}
+          </div>
+          <RowParentLabel parents={group.parents} onOpenDetail={onOpenDetail} />
         </div>
         <RoleOwnerChip owners={group.roleOwners} onOpenDetail={onOpenDetail} />
         <RoleFoldChip fold={roleFold} />

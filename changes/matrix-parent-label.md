@@ -1,0 +1,2 @@
+- Matrix: app roles, delegated and app-only permissions and ownership rows now show which application (or group) they belong to, as a small clickable line under the row name.
+- Matrix: when two applications with the same name appear in one matrix (for example a production and a test registration), each row also shows the start of its application's app id, so the two can be told apart.

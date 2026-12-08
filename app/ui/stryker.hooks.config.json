@@ -17,6 +17,8 @@
     "src/hooks/useMatrix.js",
     "src/hooks/useMatrixRowOrder.js",
     "src/hooks/useNestedGroupExpand.js",
+    "src/components/matrix/RowParentLabel.jsx",
+    "src/components/matrix/rowParent.helpers.js",
     "src/components/matrix/useAccessRoutes.js",
     "src/components/matrix/accessRoutes.helpers.js",
     "src/components/matrix/AccessRoutesCard.jsx"
@@ -55,6 +57,7 @@
     "src/components/MatrixView.mount.test.jsx",
     "src/App.mount.test.jsx",
     "src/components/matrix/nestedRows.helpers.test.js",
+    "src/components/matrix/RowParentLabel.mount.test.jsx",
     "src/components/matrix/AccessRoutesCard.mount.test.jsx",
     "src/components/matrix/accessRoutes.helpers.test.js"
   ],

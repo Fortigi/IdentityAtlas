@@ -25,6 +25,7 @@
     "src/matrix/inheritedAccess.js",
     "src/matrix/relatedAccess.js",
     "src/matrix/resourceContexts.js",
+    "src/matrix/resourceParents.js",
     "src/matrix/rollupBuilders.js",
     "src/matrix/scopeHistory.js",
     "src/lib/attributeLabels.js",
