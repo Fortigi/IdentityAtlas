@@ -18,6 +18,9 @@ export const REL_STYLES = {
   // Where the centre belongs rather than what it gets (drawn from the centre only).
   inContext: { label: 'In context', light: '#4d7c0f', dark: '#a3e635', dash: '2 4', belongs: true },
   manager:   { label: 'Reports to', light: '#be185d', dark: '#f472b6', dash: '6 3 1 3', belongs: true },
+  // Who answers for a context (drawn into a context at the centre).
+  accountable: { label: 'Accountable', light: '#9a3412', dark: '#fdba74', dash: 'none' },
+  responsible: { label: 'Responsible', light: '#a16207', dark: '#fde047', dash: '4 3' },
 };
 const UNKNOWN_REL = { label: 'Related', light: '#64748b', dark: '#94a3b8', dash: 'none' };
 export const relStyle = (rel) => REL_STYLES[rel] || UNKNOWN_REL;
@@ -83,7 +86,7 @@ function resourceLook(type = '') {
 // The words under a node's name: its kind, and the system when it is not obvious.
 export function typeLabel(node) {
   if (node.kind === 'identity') return 'Person';
-  if (node.kind === 'cluster') return node.memberKind === 'principal' ? 'Accounts' : 'Resources';
+  if (node.kind === 'cluster') return CLUSTER_NOUNS[node.memberKind]?.title ?? 'Resources';
   if (node.kind === 'context') return friendlyLabel(node.type || 'Context');
   if (node.kind === 'principal' && (!node.type || node.type === 'User')) return 'Account';
   return friendlyLabel(node.type || 'Resource');
@@ -101,9 +104,24 @@ export function nodeLook(node) {
 }
 
 // A cluster's name: "111 accounts", or "108 more accounts" once a few are shown.
+const CLUSTER_NOUNS = {
+  principal: { title: 'Accounts', noun: 'accounts' },
+  identity: { title: 'Persons', noun: 'persons' },
+  context: { title: 'Contexts', noun: 'contexts' },
+  resource: { title: 'Resources', noun: 'resources' },
+};
 export function clusterLabel(node) {
-  const noun = node.memberKind === 'principal' ? 'accounts' : 'resources';
+  const noun = CLUSTER_NOUNS[node.memberKind]?.noun ?? 'resources';
   return node.opened ? `${node.count} more ${noun}` : `${node.count} ${noun}`;
+}
+
+// The captions over the two sides. A context at the centre has what is in it on
+// the left and where it sits on the right; anything else has who ends up with it
+// and what it gives (and where it belongs, once a context or manager is drawn).
+export function sideCaptions(focus, edges) {
+  if (focus.startsWith('context:')) return { up: 'WHAT IS IN IT · WHO ANSWERS FOR IT', down: 'WHERE IT SITS' };
+  const belongs = edges.some(e => relStyle(e.rel).belongs && e.from === focus);
+  return { up: 'WHO ENDS UP WITH IT', down: belongs ? 'WHAT IT GIVES · WHERE IT BELONGS' : 'WHAT IT GIVES' };
 }
 
 // Which detail page a node opens: the kinds onOpenDetail takes.
@@ -116,10 +134,10 @@ export function detailTarget(node) {
 }
 
 // Whether the graph can be centred on a node: the kinds the API walks from.
-export const canCentre = (node) => ['resource', 'principal', 'identity'].includes(node.kind);
+export const canCentre = (node) => ['resource', 'principal', 'identity', 'context'].includes(node.kind);
 
 // The API kind for a detail page's entityKind (a business role is a resource).
-export const API_KIND = { resource: 'resource', 'access-package': 'resource', user: 'principal', identity: 'identity' };
+export const API_KIND = { resource: 'resource', 'access-package': 'resource', user: 'principal', identity: 'identity', context: 'context' };
 
 // How the selected node is linked to the focus, in one line.
 export function howLine(paths, side) {
@@ -139,13 +157,15 @@ export function accessGraphUrl({ kind, id }, { depth, direction, persons }) {
 
 // The full list behind a stacked card: its request, its title and its rows
 // (the row shape ExpandedItemsList takes).
-export function clusterListUrl({ anchor, side, rel }) {
+export function clusterListUrl({ anchor, side, rel, memberKind }) {
   const at = anchor.indexOf(':');
-  return `/api/access-graph/${anchor.slice(0, at)}/${encodeURIComponent(anchor.slice(at + 1))}/cluster?side=${side}&rel=${rel}`;
+  const kind = memberKind ? `&kind=${memberKind}` : '';
+  return `/api/access-graph/${anchor.slice(0, at)}/${encodeURIComponent(anchor.slice(at + 1))}/cluster?side=${side}&rel=${rel}${kind}`;
 }
 
 export function clusterListTitle({ side, rel }, anchorLabel) {
   const how = relStyle(rel).label;
+  if (rel === 'inContext' && side === 'up') return `In ${anchorLabel}`;
   return side === 'up' ? `Who has ${anchorLabel} — ${how}` : `What ${anchorLabel} gives — ${how}`;
 }
 

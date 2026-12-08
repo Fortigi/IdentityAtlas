@@ -3,7 +3,7 @@ import { accessGraphFindings } from './accessGraphFindings';
 import { layoutGraph } from './accessGraphLayout';
 import {
   REL_STYLES, relStyle, relText, nodeLook, typeLabel, clusterLabel, detailTarget, isNonHumanAccount, API_KIND, howLine,
-  clusterListUrl, clusterListTitle, clusterListItems, canCentre,
+  clusterListUrl, clusterListTitle, clusterListItems, canCentre, sideCaptions,
 } from './accessGraphPresentation';
 import { contrastRatio } from '@ui/utils/colors';
 
@@ -136,14 +136,15 @@ describe('the list behind a stacked card', () => {
 });
 
 describe('where the centre belongs', () => {
-  it('a context reads as its type, opens the context page, and cannot be the centre', () => {
+  it('a context reads as its type, opens the context page, and can be the centre', () => {
     const ctx = { kind: 'context', type: 'Department' };
     expect(typeLabel(ctx)).toBe('Department');
     expect(typeLabel({ kind: 'context' })).toBe('Context');
     expect(nodeLook(ctx).icon).not.toBe(nodeLook({ kind: 'resource' }).icon);
     expect(detailTarget(ctx)).toBe('context');
-    expect(canCentre(ctx)).toBe(false);
-    expect(['resource', 'principal', 'identity'].every(kind => canCentre({ kind }))).toBe(true);
+    expect(['resource', 'principal', 'identity', 'context'].every(kind => canCentre({ kind }))).toBe(true);
+    expect(canCentre({ kind: 'cluster' })).toBe(false);
+    expect(API_KIND.context).toBe('context');
   });
   it('a manager one step out reads as "Reports to", a direct grant as "Given directly"', () => {
     const e = (rel) => [[{ from: 'a', to: 'b', rel }]];
@@ -153,5 +154,34 @@ describe('where the centre belongs', () => {
   });
   it('only the belong-relations are marked as such', () => {
     expect(Object.keys(REL_STYLES).filter(r => REL_STYLES[r].belongs)).toEqual(['inContext', 'manager']);
+  });
+});
+
+describe('a context at the centre', () => {
+  it('names its sides for what is in it and where it sits', () => {
+    expect(sideCaptions('context:c', [])).toEqual({ up: 'WHAT IS IN IT · WHO ANSWERS FOR IT', down: 'WHERE IT SITS' });
+  });
+  it('anything else says where it belongs only when the centre itself belongs somewhere', () => {
+    expect(sideCaptions('resource:f', [{ from: 'resource:f', to: 'context:c', rel: 'inContext' }]).down).toBe('WHAT IT GIVES · WHERE IT BELONGS');
+    expect(sideCaptions('resource:f', [{ from: 'resource:x', to: 'context:c', rel: 'inContext' }]).down).toBe('WHAT IT GIVES');
+    expect(sideCaptions('resource:f', []).up).toBe('WHO ENDS UP WITH IT');
+  });
+  it('Accountable and Responsible are drawn apart from membership, and readable', () => {
+    expect(relText('accountable')).toBe('Accountable');
+    expect(relText('responsible')).toBe('Responsible');
+    expect(REL_STYLES.accountable.light).not.toBe(REL_STYLES.inContext.light);
+    expect(REL_STYLES.responsible.dash).not.toBe(REL_STYLES.accountable.dash);
+  });
+  it('a stacked card names its kind: accounts, persons, contexts or resources', () => {
+    expect(clusterLabel({ memberKind: 'identity', count: 12 })).toBe('12 persons');
+    expect(clusterLabel({ memberKind: 'context', count: 30, opened: true })).toBe('30 more contexts');
+    expect(typeLabel({ kind: 'cluster', memberKind: 'identity' })).toBe('Persons');
+    expect(typeLabel({ kind: 'cluster', memberKind: 'resource' })).toBe('Resources');
+    expect(typeLabel({ kind: 'cluster', memberKind: 'unknown' })).toBe('Resources');
+  });
+  it('the list asks for one kind, and is titled after the context', () => {
+    expect(clusterListUrl({ anchor: 'context:c1', side: 'up', rel: 'inContext', memberKind: 'resource' }))
+      .toBe('/api/access-graph/context/c1/cluster?side=up&rel=inContext&kind=resource');
+    expect(clusterListTitle({ side: 'up', rel: 'inContext' }, 'Finance')).toBe('In Finance');
   });
 });

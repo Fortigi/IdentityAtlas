@@ -1,19 +1,20 @@
 import { NODE_W, NODE_H, LANE_GAP, edgePath, pathBetween } from './accessGraphLayout';
-import { nodeLook, relStyle, relText, clusterLabel } from './accessGraphPresentation';
+import { nodeLook, relStyle, relText, clusterLabel, sideCaptions } from './accessGraphPresentation';
 
 // The drawing: one SVG for the edges, a button per node on top. Hovering a node
 // lights up its route to the focus (and names each step), the rest fades.
 export default function AccessGraphCanvas({ graph, layout, selected, active, isDark, onSelect, onHover }) {
   const lit = active ? pathBetween(layout, active) : null;
   const labels = lit ? layout.edges.filter(lit.has) : [];
+  const captions = sideCaptions(graph.focus, layout.edges);
 
   return (
     <div className="relative" style={{ width: layout.width, height: layout.height }}>
       {layout.upCols > 0 && (
-        <div className="absolute left-4 top-3 text-[11px] font-bold tracking-wider text-gray-600 dark:text-gray-400">WHO ENDS UP WITH IT</div>
+        <div className="absolute left-4 top-3 text-[11px] font-bold tracking-wider text-gray-600 dark:text-gray-400">{captions.up}</div>
       )}
       {layout.downCols > 0 && (
-        <div className="absolute top-3 text-[11px] font-bold tracking-wider text-gray-600 dark:text-gray-400" style={{ left: layout.downCaptionX }}>{layout.edges.some(e => relStyle(e.rel).belongs) ? 'WHAT IT GIVES · WHERE IT BELONGS' : 'WHAT IT GIVES'}</div>
+        <div className="absolute top-3 text-[11px] font-bold tracking-wider text-gray-600 dark:text-gray-400" style={{ left: layout.downCaptionX }}>{captions.down}</div>
       )}
       <svg aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-visible" width={layout.width} height={layout.height}>
         {layout.edges.map(e => {

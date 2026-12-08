@@ -7,3 +7,4 @@
 - Clicking a stacked card in the access graph lists all of its accounts or resources under the graph, sortable, with an export to CSV — as the old relationship graph could.
 - The access graph shows the contexts the centre is a member of and the manager of an account or person, on the right under "where it belongs"; a context opens its own page.
 - The access graph's side panel now uses the same button and text sizes as the rest of the app.
+- A context's page now has an Access graph section (when the access graph is switched on) with the context at the centre: its members, its sub-contexts and its Accountable and Responsible people on the left, the context it sits in on the right. Any context in the graph can be made the centre.

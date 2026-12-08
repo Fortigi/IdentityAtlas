@@ -4,6 +4,7 @@ import { createElement as h } from 'react';
 import AccessGraphView from './AccessGraphView';
 import { accessGraphUrl } from './accessGraphPresentation';
 import EntityDetailPage from '@ui/components/EntityDetailPage';
+import { AccessGraphSection } from '@ui/components/contexts/page/PageSections';
 import { renderWithProviders, makeAuthFetch, screen, waitFor, userEvent, within } from '@ui/test-utils/renderWithProviders';
 
 const F = 'resource:ff';
@@ -143,7 +144,7 @@ describe('AccessGraphView', () => {
     await userEvent.click(await nodeButton('111 accounts'));
     expect(screen.getByText('The full list is under the graph, with an export to CSV.')).toBeInTheDocument();
     expect(await screen.findByText('Who has Team-ServiceDesk — Direct')).toBeInTheDocument();
-    expect(authFetch.mock.calls.some(([u]) => String(u) === '/api/access-graph/resource/sd/cluster?side=up&rel=direct')).toBe(true);
+    expect(authFetch.mock.calls.some(([u]) => String(u) === '/api/access-graph/resource/sd/cluster?side=up&rel=direct&kind=principal')).toBe(true);
     const table = screen.getByRole('table');
     const names = within(table).getAllByRole('button').map(b => b.textContent);
     expect(names).toEqual(['Aiko Tanaka', 'Bo Berg']);
@@ -165,7 +166,7 @@ describe('AccessGraphView', () => {
     expect(await screen.findByText(/The list could not be loaded/)).toBeInTheDocument();
   });
 
-  it('an account shows where it belongs: its context opens the context page, its manager can be the centre', async () => {
+  it('an account shows where it belongs: its context opens the context page; both can be the centre', async () => {
     const graph = {
       focus: 'principal:ines', truncated: false, summary: null,
       nodes: [node('principal:ines', 'Ines Varga', { type: 'User' }), node('context:fin', 'Finance', { type: 'Department' }), node('principal:boss', 'Bo Boss', { type: 'User' })],
@@ -177,11 +178,30 @@ describe('AccessGraphView', () => {
     expect(await screen.findByText('WHAT IT GIVES · WHERE IT BELONGS')).toBeInTheDocument();
     await userEvent.click(await nodeButton('Finance'));
     expect(screen.getByText('In context — one step')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Centre the graph here' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Centre the graph here' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Open its page' }));
     expect(onOpenDetail).toHaveBeenCalledWith('context', 'fin', 'Finance');
     await userEvent.click(await nodeButton('Bo Boss'));
     expect(screen.getByText('Reports to — one step')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Centre the graph here' })).toBeInTheDocument();
+  });
+
+  it('a context at the centre: what is in it and who answers for it on the left, where it sits on the right', async () => {
+    const graph = {
+      focus: 'context:fin', truncated: false, summary: null,
+      nodes: [node('context:fin', 'Finance', { type: 'Department' }), node('principal:ines', 'Ines Varga', { type: 'User' }),
+        node('context:ap', 'Accounts Payable', { type: 'Department' }), node('context:org', 'Contoso', { type: 'Department' })],
+      edges: [{ from: 'principal:ines', to: 'context:fin', rel: 'inContext' }, { from: 'principal:ines', to: 'context:fin', rel: 'accountable' },
+        { from: 'context:ap', to: 'context:fin', rel: 'inContext' }, { from: 'context:fin', to: 'context:org', rel: 'inContext' }],
+    };
+    const authFetch = makeAuthFetch({ '/api/access-graph/context/fin': graph });
+    renderWithProviders(h(AccessGraphView, { entityKind: 'context', entityId: 'fin', entityName: 'Finance', authFetch, onOpenDetail: vi.fn() }), { auth: { authFetch } });
+    expect(await screen.findByText('WHAT IS IN IT · WHO ANSWERS FOR IT')).toBeInTheDocument();
+    expect(screen.getByText('WHERE IT SITS')).toBeInTheDocument();
+    await userEvent.click(await nodeButton('Ines Varga'));
+    expect(screen.getByText('2 paths', { exact: false })).toBeInTheDocument();
+    expect(screen.getAllByText('Accountable').length).toBeGreaterThan(0);
+    await userEvent.click(await nodeButton('Accounts Payable'));
     expect(screen.getByRole('button', { name: 'Centre the graph here' })).toBeInTheDocument();
   });
 
@@ -219,5 +239,26 @@ describe('EntityDetailPage — which graph the Relationships tab draws', () => {
     const authFetch = page({});
     expect(await screen.findByText(/Click a node in the graph to fan it out/)).toBeInTheDocument();
     expect(authFetch.mock.calls.some(([u]) => String(u).includes('/api/access-graph'))).toBe(false);
+  });
+});
+
+describe('a context page — the Access graph section', () => {
+  const graph = { focus: 'context:fin', truncated: false, summary: null, edges: [], nodes: [node('context:fin', 'Finance', { type: 'Department' })] };
+  function section(features) {
+    const authFetch = makeAuthFetch({ '/api/access-graph/context/fin': graph });
+    renderWithProviders(h(AccessGraphSection, { contextId: 'fin', name: 'Finance', authFetch, onOpenDetail: vi.fn() }), { auth: { authFetch }, features });
+    return authFetch;
+  }
+
+  it('is open, centred on the context, when the flag is on', async () => {
+    const authFetch = section({ accessGraph: true });
+    expect(screen.getByRole('button', { name: /Access graph/ })).toHaveAttribute('aria-expanded', 'true');
+    await waitFor(() => expect(authFetch.mock.calls.some(([u]) => String(u).startsWith('/api/access-graph/context/fin?'))).toBe(true));
+  });
+
+  it('is not there while the flag is off', () => {
+    const authFetch = section({});
+    expect(screen.queryByRole('region', { name: 'Access graph' })).not.toBeInTheDocument();
+    expect(authFetch).not.toHaveBeenCalled();
   });
 });
