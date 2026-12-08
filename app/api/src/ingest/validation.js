@@ -465,6 +465,9 @@ export const ENTITY_SCOPE_MAP = {
   'principal-relationships': ['relationshipType'],
   'contexts': ['variant', 'contextType', 'scopeSystemId', 'sourceAlgorithmId'],
   'context-members': ['contextId'],
+  // One access-review round per full sync: the Entra crawler re-reads only the
+  // rounds that can still change, so each upload may reconcile only its own round.
+  'governance/certifications': ['reviewInstanceId'],
 };
 
 /**
