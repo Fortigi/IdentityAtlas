@@ -73,7 +73,7 @@ A filled cell carries a one-letter badge. There are exactly three:
 | Badge | Means | Read it as |
 |---|---|---|
 | **D** | **Direct** | The account was given this resource itself. |
-| **I** | **Indirect** | The account has it through something else, for example a group it is a member of. |
+| **I** | **Indirect** | The account has it through something else, for example a group it is a member of. When a source grants a role to a group (an Azure role, an app role, a CSV grant), every member of that group, also through nested groups, gets an **I** on it. |
 | **E** | **Eligible** | The account can switch this access on, but does not have it right now. |
 
 The badge says *how* the access is held. It never says *what kind* of access it is; the
@@ -87,8 +87,19 @@ the account holds the resource in two ways, for example both directly and throug
 that is worth reviewing, but it is not using it today. That is why Eligible has its own letter
 instead of being counted as Direct.
 
-Hover a cell to read the same information as text. Where an **I** badge is clickable, clicking
-it opens **How this inherited access arose**: the place the access was granted and the chain
+Hover a cell to read the same information as text.
+
+**Which group gave this access?** Rest the pointer on an **I** badge for a moment and a card
+lists every route to that access. Each route is the chain of groups from the one the account
+is a member of up to the group that holds the resource. The card also says which routes are
+governed (a business role hands out a group on the way) and which go through an eligible
+membership. Click a group to open it. Click or press Enter on the badge to keep the card open.
+The access only goes away when every route is gone, which is why the card shows all of them,
+not just one. A matrix whose columns are people rather than accounts shows no card, because a
+route belongs to one account.
+
+Where the **I** comes from an Azure role granted higher up the scope tree, clicking it opens
+**How this inherited access arose** instead: the place the access was granted and the chain
 that leads from there to the account.
 
 ### Ownership is its own row
@@ -97,6 +108,30 @@ There is no badge for "owner". Owning a group is a separate resource with its ow
 owner has a **D** on that row. The **Type** column tells you that the row is an ownership and
 not the group itself. So an account that is both a member and an owner of a group has two
 filled cells: one on the group's row, one on the ownership row.
+
+### Which application a row belongs to
+
+An app role, a delegated or app-only permission, and an ownership row each belong to something
+else: an application, or the group or app it is the owners of. A small line under the row's
+name says which, for example **in Identity Atlas**. Click it to open that application.
+
+Two applications can have the same name, such as a production and a test registration both
+called "Identity Atlas". Their roles then also share a name ("Admin on Identity Atlas"). When
+two different applications with the same name appear in one matrix, each label also shows the
+first characters of the application's app id (**in Identity Atlas · 3f2a8c1d**). Hover the
+label for the full app id.
+
+### An application's row is empty: open it
+
+An application grants nothing by itself. Access to it comes through its parts: its app roles,
+its delegated and application permissions, and its owners. So the application's own row never
+has a badge. Click the **▶** in front of its name (**Show its roles and permissions**) and its
+parts appear beneath it as rows of their own, each with the badges of the accounts that hold
+it. That is how you see who has access to an application.
+
+The parts always show, also when the matrix is filtered to applications only: they are what the
+row is. When two applications have the same name (a production and a test app, say), opening
+each one shows which roles belong to which.
 
 ---
 

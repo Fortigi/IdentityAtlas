@@ -12,6 +12,7 @@ import { expandCapabilityDown } from '../../effectiveAccess/engine.js';
 import { useSql, db } from './shared.js';
 import { parseFilter, buildSubqueries } from '../matrix/shared.js';
 import { GROUP_PRINCIPAL_TYPE } from '../../lib/principalTypes.js';
+import { PARENTS_WITH_CHILDREN_SQL, expandChildren } from './childExpand.js';
 
 const router = Router();
 
@@ -45,7 +46,9 @@ router.get('/groups-with-nested', async (req, res) => {
     //     subscription) whose node has propagating Contains children — expands DOWN
     //     the containment tree via the effective-access engine. This is generic:
     //     Azure RM, DevOps, FileShares, SharePoint all qualify with no per-source code.
-    // Both are current-state only: a soft-deleted ("deletedAt") assignment or
+    //  3. A resource with parts (an application's app roles and permissions, an
+    //     ownership row) — expands to those parts (childExpand.js).
+    // All are current-state only: a soft-deleted ("deletedAt") assignment or
     // resource is history and must not offer an expand affordance.
     const result = await timedQuery(p, 'groups-with-nested', res, `
       SELECT DISTINCT "principalId"::text AS "groupId"
@@ -64,6 +67,8 @@ router.get('/groups-with-nested', async (req, res) => {
               AND rr."parentResourceId"::text = r."targetNodeId"
               AND COALESCE((rr."extendedAttributes"->>'propagates')::boolean, true) = true
          )
+      UNION
+      ${PARENTS_WITH_CHILDREN_SQL}
     `, []);
     return res.json({ groupIds: result.rows.map(r => r.groupId) });
   } catch (err) {
@@ -92,6 +97,12 @@ async function nestedGroupsHandler(req, res) {
     if (containment) return res.json({ groups: containment.groups, memberships: containment.memberships });
 
     const p = await db.getPool();
+
+    // An application (or any resource with parts) opens to those parts. Not
+    // scoped by the matrix's resource filter: the parts are what the row IS, so
+    // a matrix filtered to Applications still shows each application's roles.
+    const parts = await expandChildren(p, res, req.params.groupId);
+    if (parts) return res.json(parts);
 
     // Constrain nested resources to the matrix's resource-type filter (if any),
     // reusing the exact subquery /matrix/data builds for the top-level grid.

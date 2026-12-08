@@ -203,6 +203,7 @@ $syncStart = Get-Date
 # Runs before the data phases (it depends only on config) and no-ops when no
 # configured attribute is extension-shaped.
 Sync-EntraAttributeDisplayNames -TenantId $Global:TenantId `
+    -SystemDisplayName (Get-EntraSystemDisplayName -TenantId $Global:TenantId -ConfigName ([string]$RawConfig['_configName'])) `
     -CustomUserAttributes $CustomUserAttributes -CustomGroupAttributes $CustomGroupAttributes | Out-Null
 
 # Sentinel resourceId for aggregate per-principal activity rows (the DEFAULT on

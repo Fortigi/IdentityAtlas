@@ -233,19 +233,29 @@ function deltaTokenEndpoint(req) {
   return endpoint;
 }
 
-selfServiceCrawlersRouter.get(DELTA_TOKEN_PATH, async (req, res) => {
-  if (!req.crawler) return res.status(401).json({ error: 'Not authenticated' });
-  if (!useSql) return res.status(503).json({ error: 'SQL not configured' });
+// The `?systemId=` of a crawler read about one system's stored state, or null
+// once an error response has been sent (401 / 503 / 400 / 403).
+// Security (SEC-NEW-3): every such read is scoped to systems this crawler may
+// access. The built-in worker (systemIds=null) keeps full access; a
+// system-scoped external crawler cannot read another system's state.
+function scopedSystemIdQuery(req, res) {
+  if (!req.crawler) { res.status(401).json({ error: 'Not authenticated' }); return null; }
+  if (!useSql) { res.status(503).json({ error: 'SQL not configured' }); return null; }
   const systemId = parseInt(req.query.systemId, 10);
   if (!Number.isInteger(systemId) || systemId <= 0) {
-    return res.status(400).json({ error: 'systemId query param required' });
+    res.status(400).json({ error: 'systemId query param required' });
+    return null;
   }
-  // Security (SEC-NEW-3): scope delta tokens to systems this crawler may access.
-  // The built-in worker (systemIds=null) keeps full access; a system-scoped
-  // external crawler can no longer read another system's token.
   if (!crawlerHasSystemAccess(req, systemId)) {
-    return res.status(403).json({ error: 'Crawler not authorized for this system' });
+    res.status(403).json({ error: 'Crawler not authorized for this system' });
+    return null;
   }
+  return systemId;
+}
+
+selfServiceCrawlersRouter.get(DELTA_TOKEN_PATH, async (req, res) => {
+  const systemId = scopedSystemIdQuery(req, res);
+  if (systemId === null) return undefined;
   const endpoint = deltaTokenEndpoint(req);
   if (!endpoint) return res.status(400).json({ error: 'Invalid endpoint format' });
   try {
@@ -315,15 +325,8 @@ selfServiceCrawlersRouter.put(DELTA_TOKEN_PATH, async (req, res) => {
 // impossible, and it inherits any identity filter the principals phase applied
 // for free.
 selfServiceCrawlersRouter.get('/crawlers/photo-state', async (req, res) => {
-  if (!req.crawler) return res.status(401).json({ error: 'Not authenticated' });
-  if (!useSql) return res.status(503).json({ error: 'SQL not configured' });
-  const systemId = parseInt(req.query.systemId, 10);
-  if (!Number.isInteger(systemId) || systemId <= 0) {
-    return res.status(400).json({ error: 'systemId query param required' });
-  }
-  if (!crawlerHasSystemAccess(req, systemId)) {
-    return res.status(403).json({ error: 'Crawler not authorized for this system' });
-  }
+  const systemId = scopedSystemIdQuery(req, res);
+  if (systemId === null) return undefined;
   try {
     // The photo bytes are deliberately NOT selected — only the timestamp. The
     // caller is deciding what to fetch, not reading images back.
@@ -344,13 +347,40 @@ selfServiceCrawlersRouter.get('/crawlers/photo-state', async (req, res) => {
   }
 });
 
+// ─── Access-review state ─────────────────────────────────────────────────
+//
+// "Which access-review rounds of this system are already stored, and with what
+// status?" A finished round (Completed / Applied) never changes again, so the
+// Entra crawler skips re-reading its decisions — on a tenant with years of
+// recurring reviews that is thousands of throttled Graph calls per run. The
+// crawler also uses the list to remove rounds that no longer exist in Entra.
+//
+// One row per round. `reviewInstanceStatus` is null when the stored decisions of
+// a round disagree on it, which the crawler reads as "not settled — fetch again".
+selfServiceCrawlersRouter.get('/crawlers/certification-state', async (req, res) => {
+  const systemId = scopedSystemIdQuery(req, res);
+  if (systemId === null) return undefined;
+  try {
+    const r = await db.query(
+      `SELECT "reviewInstanceId", MIN("reviewDefinitionId"::text) AS "reviewDefinitionId",
+              CASE WHEN COUNT(DISTINCT "reviewInstanceStatus") = 1
+                   THEN MIN("reviewInstanceStatus") END AS "reviewInstanceStatus"
+         FROM "CertificationDecisions"
+        WHERE "systemId" = $1
+          AND "reviewInstanceId" IS NOT NULL
+        GROUP BY "reviewInstanceId"`,
+      [systemId]
+    );
+    res.json({ instances: r.rows });
+  } catch (err) {
+    console.error('Certification-state read failed:', err.message);
+    res.status(500).json({ error: 'Failed to read certification state' });
+  }
+});
+
 selfServiceCrawlersRouter.delete(DELTA_TOKEN_PATH, async (req, res) => {
-  if (!req.crawler) return res.status(401).json({ error: 'Not authenticated' });
-  if (!useSql) return res.status(503).json({ error: 'SQL not configured' });
-  const systemId = parseInt(req.query.systemId, 10);
-  if (!Number.isInteger(systemId) || systemId <= 0) return res.status(400).json({ error: 'systemId query param required' });
-  // Security (SEC-NEW-3): scope delta-token deletes to systems this crawler may access.
-  if (!crawlerHasSystemAccess(req, systemId)) return res.status(403).json({ error: 'Crawler not authorized for this system' });
+  const systemId = scopedSystemIdQuery(req, res);
+  if (systemId === null) return undefined;
   const endpoint = deltaTokenEndpoint(req);
   if (!endpoint) return res.status(400).json({ error: 'Invalid endpoint format' });
   try {
