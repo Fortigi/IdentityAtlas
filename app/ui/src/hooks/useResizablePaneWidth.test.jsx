@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { renderHook, act } from '@ui/test-utils/renderWithProviders';
 import useResizablePaneWidth, {
-  PANE_DEFAULT_WIDTH, PANE_MIN_WIDTH, PANE_MAX_WIDTH, clampPaneWidth, readStoredPane,
+  PANE_DEFAULT_WIDTH, PANE_MIN_WIDTH, PANE_MAX_WIDTH, clampPaneWidth, readStoredWidth,
 } from './useResizablePaneWidth';
 
 const KEY = 'test.pane';
@@ -18,60 +18,51 @@ afterEach(() => {
   document.body.style.userSelect = '';
 });
 
-describe('clampPaneWidth / readStoredPane', () => {
+describe('clampPaneWidth / readStoredWidth', () => {
   it('keeps a width between a usable pane and an unreachable one, in whole pixels', () => {
     expect(clampPaneWidth(10)).toBe(PANE_MIN_WIDTH);
     expect(clampPaneWidth(PANE_MAX_WIDTH + 900)).toBe(PANE_MAX_WIDTH);
     expect(clampPaneWidth(501.6)).toBe(502);
   });
 
-  it('falls back to the default width and the split mode on nothing, garbage or unknown values', () => {
-    const fallback = { width: PANE_DEFAULT_WIDTH, mode: 'normal' };
-    expect(readStoredPane(KEY)).toEqual(fallback);
-    localStorage.setItem(KEY, '{not json');
-    expect(readStoredPane(KEY)).toEqual(fallback);
-    localStorage.setItem(KEY, JSON.stringify({ width: 'wide', mode: 'sideways' }));
-    expect(readStoredPane(KEY)).toEqual(fallback);
-    localStorage.setItem(KEY, JSON.stringify({ width: -40, mode: 'collapsed' }));
-    expect(readStoredPane(KEY)).toEqual({ width: PANE_DEFAULT_WIDTH, mode: 'collapsed' });
+  it('falls back to the default width on nothing, garbage or a non-positive value', () => {
+    expect(readStoredWidth(KEY)).toBe(PANE_DEFAULT_WIDTH);
+    localStorage.setItem(KEY, 'wide');
+    expect(readStoredWidth(KEY)).toBe(PANE_DEFAULT_WIDTH);
+    localStorage.setItem(KEY, '-40');
+    expect(readStoredWidth(KEY)).toBe(PANE_DEFAULT_WIDTH);
   });
 
-  it('reads back a stored width and mode, clamping a width out of range', () => {
-    localStorage.setItem(KEY, JSON.stringify({ width: 9999, mode: 'expanded' }));
-    expect(readStoredPane(KEY)).toEqual({ width: PANE_MAX_WIDTH, mode: 'expanded' });
+  it('reads back a stored width, clamping one out of range', () => {
+    localStorage.setItem(KEY, '612');
+    expect(readStoredWidth(KEY)).toBe(612);
+    localStorage.setItem(KEY, '9999');
+    expect(readStoredWidth(KEY)).toBe(PANE_MAX_WIDTH);
   });
 });
 
 describe('useResizablePaneWidth', () => {
   it('starts from what was remembered, and remembers every change', () => {
-    localStorage.setItem(KEY, JSON.stringify({ width: 600, mode: 'collapsed' }));
+    localStorage.setItem(KEY, '600');
     const { result } = renderHook(() => useResizablePaneWidth(KEY));
-    expect(result.current).toMatchObject({ width: 600, mode: 'collapsed', isCustom: true });
-
-    act(() => result.current.setMode('expanded'));
-    expect(JSON.parse(localStorage.getItem(KEY))).toEqual({ width: 600, mode: 'expanded' });
+    expect(result.current.width).toBe(600);
+    act(() => result.current.resizeBy(48));
+    expect(localStorage.getItem(KEY)).toBe('648');
   });
 
-  it('ignores a mode it does not know', () => {
+  it('resizeBy grows and shrinks within the bounds', () => {
     const { result } = renderHook(() => useResizablePaneWidth(KEY));
-    act(() => result.current.setMode('sideways'));
-    expect(result.current.mode).toBe('normal');
-  });
-
-  it('resizeBy grows and shrinks within the bounds, and brings a folded pane back beside the detail', () => {
-    const { result } = renderHook(() => useResizablePaneWidth(KEY));
-    act(() => result.current.setMode('collapsed'));
     act(() => result.current.resizeBy(100));
-    expect(result.current).toMatchObject({ width: PANE_DEFAULT_WIDTH + 100, mode: 'normal', isCustom: true });
+    expect(result.current.width).toBe(PANE_DEFAULT_WIDTH + 100);
     act(() => result.current.resizeBy(-5000));
     expect(result.current.width).toBe(PANE_MIN_WIDTH);
   });
 
   it('reset goes back to the default width', () => {
-    localStorage.setItem(KEY, JSON.stringify({ width: 700, mode: 'expanded' }));
+    localStorage.setItem(KEY, '700');
     const { result } = renderHook(() => useResizablePaneWidth(KEY));
     act(() => result.current.reset());
-    expect(result.current).toMatchObject({ width: PANE_DEFAULT_WIDTH, mode: 'normal', isCustom: false });
+    expect(result.current.width).toBe(PANE_DEFAULT_WIDTH);
   });
 
   it('a drag follows the pointer from where it started, and stops listening on pointerup', () => {

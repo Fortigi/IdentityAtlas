@@ -1,82 +1,51 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-// How wide a side pane (the Contexts tree) is, and whether it is shown at all.
+// How wide a side pane (the Contexts tree) is: the user drags (or arrow-keys)
+// the divider beside it, and the width is remembered across sessions.
 //
-// Three modes:
-//   - 'normal'    the pane sits beside the detail at `width`, which the user
-//                 drags (or arrow-keys) and which is remembered across sessions;
-//   - 'collapsed' the pane folds down to a thin rail, the detail gets the room;
-//   - 'expanded'  the pane takes the whole row, the detail is hidden — for a
-//                 deep tree whose names don't fit beside it.
-//
-// Same shape as useResizableGridHeight (the matrix grip), but horizontal and
-// with the two extra modes.
+// Same shape as useResizableGridHeight (the matrix grip), but horizontal.
 
 export const PANE_DEFAULT_WIDTH = 384;
 export const PANE_MIN_WIDTH = 240;
 export const PANE_MAX_WIDTH = 1600;
 // One arrow-key press.
 export const PANE_RESIZE_STEP = 48;
-export const PANE_MODES = ['normal', 'collapsed', 'expanded'];
 
 export const clampPaneWidth = (px) =>
   Math.min(PANE_MAX_WIDTH, Math.max(PANE_MIN_WIDTH, Math.round(px)));
 
-export function readStoredPane(storageKey) {
-  const fallback = { width: PANE_DEFAULT_WIDTH, mode: 'normal' };
+export function readStoredWidth(storageKey) {
   try {
-    const raw = localStorage.getItem(storageKey);
-    if (raw == null) return fallback;
-    const parsed = JSON.parse(raw);
-    const width = Number(parsed?.width);
-    return {
-      width: Number.isFinite(width) && width > 0 ? clampPaneWidth(width) : PANE_DEFAULT_WIDTH,
-      mode: PANE_MODES.includes(parsed?.mode) ? parsed.mode : 'normal',
-    };
+    const n = Number(localStorage.getItem(storageKey));
+    return Number.isFinite(n) && n > 0 ? clampPaneWidth(n) : PANE_DEFAULT_WIDTH;
   } catch {
-    return fallback; // corrupt JSON or storage disabled
+    return PANE_DEFAULT_WIDTH; // storage disabled
   }
 }
 
-function writeStoredPane(storageKey, value) {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(value));
-  } catch { /* storage disabled — the width still applies for this session */ }
-}
-
 /**
- * @param {string} storageKey  where width + mode are remembered (localStorage)
- * @returns {{width:number, mode:'normal'|'collapsed'|'expanded', isCustom:boolean,
- *            startDrag:(clientX:number)=>void, resizeBy:(delta:number)=>void,
- *            reset:()=>void, setMode:(mode:string)=>void}}
+ * @param {string} storageKey  where the width is remembered (localStorage)
+ * @returns {{width:number, startDrag:(clientX:number)=>void,
+ *            resizeBy:(delta:number)=>void, reset:()=>void}}
  */
 export default function useResizablePaneWidth(storageKey) {
-  const [state, setState] = useState(() => readStoredPane(storageKey));
+  const [width, setWidthState] = useState(() => readStoredWidth(storageKey));
 
-  useEffect(() => { writeStoredPane(storageKey, state); }, [storageKey, state]);
+  useEffect(() => {
+    try { localStorage.setItem(storageKey, String(width)); } catch { /* storage disabled — the width still applies for this session */ }
+  }, [storageKey, width]);
 
   // A drag still in progress must not keep listening after unmount.
   const endDragRef = useRef(null);
   useEffect(() => () => endDragRef.current?.(), []);
 
-  const setWidth = useCallback((px) => {
-    setState({ width: clampPaneWidth(px), mode: 'normal' });
-  }, []);
-
-  const resizeBy = useCallback((delta) => {
-    setState((s) => ({ width: clampPaneWidth(s.width + delta), mode: 'normal' }));
-  }, []);
-
-  const reset = useCallback(() => setWidth(PANE_DEFAULT_WIDTH), [setWidth]);
-
-  const setMode = useCallback((mode) => {
-    if (!PANE_MODES.includes(mode)) return;
-    setState((s) => ({ ...s, mode }));
-  }, []);
+  const setWidth = useCallback((px) => setWidthState(clampPaneWidth(px)), []);
+  const resizeBy = useCallback((delta) => setWidthState((w) => clampPaneWidth(w + delta)), []);
+  const reset = useCallback(() => setWidthState(PANE_DEFAULT_WIDTH), []);
 
   const startDrag = useCallback((clientX) => {
     endDragRef.current?.();
-    const startWidth = state.width;
+    const startWidth = width;
     const onMove = (e) => setWidth(startWidth + (e.clientX - clientX));
     const end = () => {
       window.removeEventListener('pointermove', onMove);
@@ -91,15 +60,7 @@ export default function useResizablePaneWidth(storageKey) {
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', end);
     window.addEventListener('pointercancel', end);
-  }, [state.width, setWidth]);
+  }, [width, setWidth]);
 
-  return {
-    width: state.width,
-    mode: state.mode,
-    isCustom: state.width !== PANE_DEFAULT_WIDTH,
-    startDrag,
-    resizeBy,
-    reset,
-    setMode,
-  };
+  return { width, startDrag, resizeBy, reset };
 }

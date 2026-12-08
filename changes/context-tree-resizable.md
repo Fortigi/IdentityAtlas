@@ -1,2 +1,2 @@
 - The tree on the Contexts page can now be made wider or narrower by dragging the divider beside it (or with the arrow keys), and the width you choose is remembered.
-- The tree can also be folded away to give the details all the room, or opened to the full width to read long, deep trees; picking a unit brings the details back beside it.
+- The same applies to the navigation on the page a context owner signs in to.

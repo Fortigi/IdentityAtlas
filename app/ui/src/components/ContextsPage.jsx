@@ -100,11 +100,8 @@ export default function ContextsPage({ onOpenDetail, onNavigate }) {
     viewKey: viewKeyOf(activeTab, activeKind), visibleRoots, forestNodes: forest.nodes, setChosenTab, setChosenKind,
   });
   const { selectedId } = selection;
-  // The tree pane's width (dragged, remembered) and whether it is folded away or
-  // takes the whole row; picking a unit while it fills the row brings the detail back.
+  // The tree pane's width: dragged by the user, remembered.
   const treePane = useResizablePaneWidth('iatlas.contexts.treePane');
-  function showDetail() { if (treePane.mode === 'expanded') treePane.setMode('normal'); }
-  function selectUnit(id) { showDetail(); selection.select(id); }
   const treeRootId = rootContaining(forest.nodes, selectedId)?.id;
   // Bumped after a tree edit, so the detail on the right re-reads the context.
   const [detailVersion, setDetailVersion] = useState(0);
@@ -173,7 +170,7 @@ export default function ContextsPage({ onOpenDetail, onNavigate }) {
         roots={groupRoots}
         forestNodes={forest.nodes}
         selectedId={selectedId}
-        onSelect={selectUnit}
+        onSelect={selection.select}
         onExpandNode={loadRoot}
         onLoadMembers={edits.loadMembers}
         onOpenMember={(id, name, kind) => onOpenDetail?.(kind || 'user', id, name)}
@@ -200,7 +197,7 @@ export default function ContextsPage({ onOpenDetail, onNavigate }) {
             renderTree={renderTree}
             notice={<TreeStatus syncing={edits.syncing} syncMsg={edits.syncMsg} errors={[edits.editError, edits.deleteError]} />}
             onNewTree={canWrite ? () => openWizard() : undefined}
-            onOpenContext={(id) => { showDetail(); selection.jumpTo(id); }}
+            onOpenContext={(id) => selection.jumpTo(id)}
             loading={rootsLoading}
           />
         )}

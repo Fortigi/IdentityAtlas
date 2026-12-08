@@ -10,6 +10,7 @@ import {
   within,
   waitFor,
   userEvent,
+  fireEvent,
 } from '@ui/test-utils/renderWithProviders';
 
 beforeEach(() => { sessionStorage.clear(); localStorage.clear(); });
@@ -249,32 +250,14 @@ describe('ContextsPage — the tree on the left', () => {
 });
 
 describe('ContextsPage — the width of the tree pane', () => {
-  it('folds the tree away and back, and remembers it', async () => {
-    const { user } = mount();
-    await screen.findByText('Backend Squad');
-    await user.click(screen.getByRole('button', { name: 'Collapse the tree' }));
-    expect(screen.queryByTestId('context-tree-pane')).not.toBeInTheDocument();
-    expect(detailPane()).toBeInTheDocument();
-    expect(JSON.parse(localStorage.getItem('iatlas.contexts.treePane')).mode).toBe('collapsed');
-    await user.click(screen.getByRole('button', { name: 'Show the tree' }));
-    expect(pane()).toBeInTheDocument();
-  });
-
-  it('a full-width tree hides the detail; picking a unit brings the detail back beside it', async () => {
-    const { user } = mount();
-    await screen.findByText('Backend Squad');
-    await user.click(screen.getByRole('button', { name: 'Expand the tree to full width' }));
-    expect(screen.queryByTestId('context-detail-pane')).not.toBeInTheDocument();
-    await user.click(node('Backend Squad'));
-    await shownContext('Backend Squad');
-    expect(screen.getByRole('separator', { name: 'Resize the tree' })).toBeInTheDocument();
-  });
-
-  it('opens at the width the user left it at', async () => {
-    localStorage.setItem('iatlas.contexts.treePane', JSON.stringify({ width: 720, mode: 'normal' }));
+  it('opens at the width the user left it at, and the divider widens it', async () => {
+    localStorage.setItem('iatlas.contexts.treePane', '720');
     mount();
     await screen.findByText('Backend Squad');
     expect(screen.getByTestId('split-pane-side')).toHaveStyle({ width: '720px' });
+    fireEvent.keyDown(screen.getByRole('separator', { name: 'Resize the tree' }), { key: 'ArrowRight' });
+    expect(screen.getByTestId('split-pane-side')).toHaveStyle({ width: '768px' });
+    expect(localStorage.getItem('iatlas.contexts.treePane')).toBe('768');
   });
 });
 
