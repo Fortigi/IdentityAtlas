@@ -25,12 +25,16 @@
     "src/matrix/inheritedAccess.js",
     "src/matrix/relatedAccess.js",
     "src/matrix/resourceContexts.js",
+    "src/matrix/resourceParents.js",
     "src/matrix/rollupBuilders.js",
     "src/matrix/scopeHistory.js",
     "src/lib/attributeLabels.js",
     "src/lib/entitySearch.js",
     "src/routes/attributeLabels.js",
-    "src/routes/matrix/savedFilterHistory.js"
+    "src/routes/matrix/savedFilterHistory.js",
+    "src/routes/permissions/childExpand.js",
+    "src/lib/childResources.js",
+    "src/lib/groupResourceTypes.js"
   ],
   "tests_comment": [
     "Narrow include, for the same reason as the other vitest.stryker.* configs: Stryker",
@@ -110,7 +114,9 @@
     "src/lib/entitySearch.migration.test.js",
     "src/routes/tags.coverage.test.js",
     "src/routes/identities/listQuery.test.js",
-    "src/routes/contexts.coverage.test.js"
+    "src/routes/contexts.coverage.test.js",
+    "src/routes/permissions.coverage.test.js",
+    "src/lib/childResources.guard.test.js"
   ],
   "mutator": {
     "excludedMutations": [

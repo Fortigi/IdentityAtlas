@@ -1,5 +1,42 @@
 ## Changes in this PR
 
+- Matrix: when a role or permission is granted to a group, every member of that group (also through nested groups) now shows an **I** on it, for every source. Azure RM roles assigned to a group, which showed no members before, are the main case; it also applies to CSV and SQL connector grants.
+- An Azure role a group holds on a subscription now also reaches its members on the resource groups and resources beneath it when "include inherited access" is on.
+- Access through a governed group counts as governed.
+
+## Changes in this PR
+
+- Matrix: an application's row can now be opened (▶) to show its app roles, delegated and application permissions and owners beneath it, each with the accounts that hold them, so you can see who has access to an application. Groups open as before.
+- Matrix: app roles, delegated and app-only permissions and ownership rows now show which application (or group) they belong to, as a small clickable line under the row name.
+- Matrix: when two applications with the same name appear in one matrix (for example a production and a test registration), each row also shows the start of its application's app id, so the two can be told apart.
+
+## Changes in this PR
+
+- Fixed a high-severity security advisory in a ZIP library used when reading and writing Excel files (unzipper, Zip Slip — GHSA-2756-j7rr-9464) by moving it to the patched version.
+
+## Changes in this PR
+
+- Matrix: an application's row can now be opened (▶) to show its app roles, delegated and application permissions and owners beneath it, each with the accounts that hold them, so you can see who has access to an application. Groups open as before.
+
+## Changes in this PR
+
+- Matrix: resting the pointer on an **I** (indirect) badge now shows every route to that access, as the chain of groups from the one the person is in up to the group that holds the resource, with governed and eligible routes marked. Click the badge (or press Enter) to keep the card open; click a group to open it.
+- Context owners can see these routes for the resources they may open; groups they may not open are named but not linked.
+
+## Changes in this PR
+
+- Fixed the Entra ID crawler failing to save the friendly names of directory-extension attributes (for example `sfTeamID` instead of `extension_<appId>_sfTeamID`) on every run. The log showed "Display-name stamping failed (non-critical)" after five attempts; the names are now saved and the step no longer costs half a minute per run.
+- The ingest API now answers a record that leaves out a required value with a clear "422 — a record is missing a required value" instead of a generic server error, so crawlers stop retrying a batch that can never succeed.
+
+## Changes in this PR
+
+- Fixed Entra ID full syncs never finishing on tenants with many access reviews. The access-review step used to re-read every round of every review on every run, and Microsoft Graph throttles that API to roughly one call per 17 seconds, so the step could run for many hours and every later step (app roles, OAuth2 grants, app owners, directory roles, group nesting and access-package contents) never ran. Finished review rounds that have not changed since the last sync are now skipped, and finished reviews are not even listed.
+- The access-review step now has a time budget of 30 minutes. What it does not reach is kept as stored and picked up first on the next run, so a full sync always completes and a large backlog is worked through over a few runs.
+- Access-review rounds that were removed in Entra ID are now removed from Identity Atlas too; a round whose decisions could not be read is kept as it was instead of being emptied.
+- The crawler log now shows progress through the access reviews and a summary of how many rounds were read, unchanged, failed and removed.
+
+## Changes in this PR
+
 - Added "Related access" options to the matrix wizard's Resources step. **Also show the groups that grant this access** adds the groups that hold the filtered resources, including groups nested inside them. You can now filter on, for example, Azure role assignments and see every group that gives access to them, and who is in those groups, without listing every group in the tenant.
 - Added **Also show what these groups grant**, the reverse direction: filter on groups and also see every resource they hold, directly or through the groups they are members of.
 - Exclude conditions still apply to the rows these options add. The options are saved and shared with the matrix, and are not available in a context owner's matrix.
