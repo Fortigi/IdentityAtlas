@@ -32,9 +32,14 @@ router.get('/matrix/saved-filters', async (req, res) => {
     // trip. Deliberately counts only — WHO it is shared with is `data.share`
     // information and stays behind GET /api/matrix/shares. Everyone who can
     // edit an org-wide saved matrix needs to know that recipients will see it.
+    //
+    // `mine` is decided here, against the same actor string a save is
+    // attributed to, so the list's "Only mine" filter never has to guess in the
+    // browser which of a user's names the server wrote into createdBy.
     const r = await db.query(`
       SELECT f.id, f."name", f."description", f."filter", f."isDefault",
              f."createdBy", f."createdAt", f."updatedBy", f."updatedAt",
+             (f."createdBy" = $1) AS "mine",
              (sh.id IS NOT NULL) AS "shared",
              COALESCE(sh."recipientCount", 0)::int AS "recipientCount"
         FROM "SavedMatrixFilters" f
@@ -46,7 +51,7 @@ router.get('/matrix/saved-filters', async (req, res) => {
            LIMIT 1
         ) sh ON TRUE
        ORDER BY LOWER(f."name")
-    `);
+    `, [getActor(req)]);
     res.json(r.rows);
   } catch (err) {
     console.error('GET matrix/saved-filters failed:', err.message);

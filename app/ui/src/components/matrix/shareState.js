@@ -129,3 +129,18 @@ export function renameShareWarning(row) {
   if (!row?.shared) return '';
   return `${sharedWithLabel(row.recipientCount)} — they will see the new name.`;
 }
+
+// Asks before deleting a saved matrix; resolves true when the analyst confirmed.
+// Deleting one is an org-wide act, and deleting a SHARED one also closes the
+// link its recipients hold — so the question names them. One wording for the
+// name menu, the wizard's loader and the "Open a matrix" table.
+export function confirmDeleteSavedMatrix(dialog, row) {
+  return dialog.confirm({
+    title: 'Delete this saved matrix?',
+    message: row.shared
+      ? `"${row.name}" is shared. ${sharedWithLabel(row.recipientCount)} — deleting it stops their link working. This affects everyone in the org.`
+      : `"${row.name}" is visible to everyone in the org, and deleting it affects them all.`,
+    confirmLabel: 'Delete matrix',
+    danger: true,
+  });
+}
