@@ -48,6 +48,11 @@ describe('converting a tag', () => {
 
   it('becomes a top-level application: same id, members kept, colour gone, no longer a tag', async () => {
     const id = await newTag('Convert Contract B');
+    // A resource no other tag holds: the root counts distinct members, so only
+    // this one shows the tag leaving the Tags tree.
+    const resourceId = (await pool.query(
+      `INSERT INTO "Resources" (id, "systemId", "displayName", "resourceType")
+       VALUES (gen_random_uuid(), $1, 'Only In Tag B', 'Group') RETURNING id`, [systemId])).rows[0].id;
     await agent.post(`/api/tags/${id}/assign`).send({ entityIds: [resourceId] });
     const rootId = (await context(id)).parentContextId;
     expect((await context(rootId)).totalMemberCount).toBeGreaterThanOrEqual(1);
