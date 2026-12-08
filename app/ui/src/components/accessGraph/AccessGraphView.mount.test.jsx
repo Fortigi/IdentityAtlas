@@ -116,6 +116,21 @@ describe('AccessGraphView', () => {
     expect(onOpenDetail).toHaveBeenCalledWith('user', 'ines', 'Ines Varga');
   });
 
+  it('an ownership record says which group it owns; the graph is that group\'s', async () => {
+    const authFetch = makeAuthFetch({ '/api/access-graph/resource/own': { ...GRAPH, ownershipRecord: 'resource:own' } });
+    renderWithProviders(h(AccessGraphView, { entityKind: 'resource', entityId: 'own', entityName: 'CA-Exclude owners', authFetch }), { auth: { authFetch } });
+    expect(await nodeButton('Ines Varga')).toBeInTheDocument();
+    const note = screen.getByText(/is the ownership of/);
+    expect(note).toHaveTextContent('CA-Exclude owners is the ownership of CA-Exclude. The graph is centred on that group');
+    expect(screen.queryByRole('button', { name: /^Back to/ })).not.toBeInTheDocument();
+  });
+
+  it('an ordinary resource has no ownership note', async () => {
+    mount();
+    await nodeButton('Ines Varga');
+    expect(screen.queryByText(/is the ownership of/)).not.toBeInTheDocument();
+  });
+
   it('says so when the graph cannot be loaded', async () => {
     mount({ authFetch: makeAuthFetch({}) });
     expect(await screen.findByText(/could not be loaded/)).toBeInTheDocument();

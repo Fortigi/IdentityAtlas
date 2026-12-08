@@ -6,7 +6,7 @@ import AccessGraphPanel from './AccessGraphPanel';
 import AccessGraphToolbar from './AccessGraphToolbar';
 import { layoutGraph, openClusters, hideRelations } from './accessGraphLayout';
 import { accessGraphFindings } from './accessGraphFindings';
-import { API_KIND, detailTarget, accessGraphUrl } from './accessGraphPresentation';
+import { API_KIND, detailTarget, accessGraphUrl, typeLabel } from './accessGraphPresentation';
 
 const toggle = (set, value) => {
   const next = new Set(set);
@@ -36,7 +36,9 @@ export default function AccessGraphView({ entityKind, entityId, entityName, auth
     const rels = [...new Set(data.edges.map(e => e.rel))];
     const graph = hideRelations(openClusters(data, open), hidden);
     const layout = layoutGraph(graph);
-    return { rels, graph, layout, findings: accessGraphFindings(graph, layout) };
+    // Asked for an ownership record, the API centres on the resource it is about.
+    const owned = data.ownershipRecord ? data.nodes.find(n => n.key === data.focus) : null;
+    return { rels, graph, layout, owned, findings: accessGraphFindings(graph, layout) };
   }, [data, open, hidden]);
 
   const reset = (next) => { setSelected(null); setHover(null); setOpen(new Set()); setFocus(next); };
@@ -53,6 +55,11 @@ export default function AccessGraphView({ entityKind, entityId, entityName, auth
         <div className="flex flex-wrap items-center gap-3 text-sm text-gray-700 dark:text-gray-300">
           <span>Centred on <b className="text-gray-900 dark:text-gray-100">{focus.label}</b></span>
           <button type="button" onClick={() => reset(home)} className="underline text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200">Back to {home.label}</button>
+        </div>
+      )}
+      {view?.owned && (
+        <div className="px-3 py-2 rounded-lg text-sm bg-blue-50 text-blue-900 dark:bg-blue-900/30 dark:text-blue-200">
+          <b>{focus.label}</b> is the ownership of <b>{view.owned.label}</b>. The graph is centred on that {typeLabel(view.owned).toLowerCase()}: its owners are drawn with an Owner line, next to its members and what it gives.
         </div>
       )}
       {view?.graph && data.truncated && (
