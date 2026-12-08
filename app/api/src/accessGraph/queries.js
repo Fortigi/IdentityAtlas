@@ -23,12 +23,18 @@ const HOLDER_LIVE = `(hr.id IS NOT NULL OR (p.id IS NOT NULL AND p."deletedAt" I
 const OWNERSHIP_TYPES_SQL = OWNERSHIP_RELATIONSHIP_TYPES.map(t => `'${t}'`).join(', ');
 
 // Direct / Eligible assignments, ownership records left out (see owners below).
+// `viaRole`: a business role the holder has Contains the resource, so the role
+// delivers this row (Entra stores an access package's group membership as a
+// plain Direct one). The rule is the matrix's coverage matview, read as is.
 export async function loadAssignments(ids, side) {
   if (!ids.length) return [];
   const col = side === 'up' ? 'ra."resourceId"' : 'ra."principalId"';
   const r = await db.query(`
     SELECT ra."principalId", ra."resourceId", ra."assignmentType", ra.governed,
-           ${HOLDER_KIND} AS "holderKind"
+           ${HOLDER_KIND} AS "holderKind",
+           EXISTS (SELECT 1 FROM "vw_UserPermissionAssignmentViaBusinessRole" cov
+                    WHERE cov."userId" = ra."principalId" AND cov."resourceId" = ra."resourceId"
+                      AND cov."businessRoleId" <> ra."resourceId") AS "viaRole"
       FROM "ResourceAssignments" ra
       JOIN "Resources" r ON r.id = ra."resourceId" AND r."deletedAt" IS NULL
       ${HOLDER_JOINS}

@@ -2,3 +2,4 @@
 - Asked for an ownership record (such as a Group Ownership), the access graph centres on the group or application it is about, so its owners, its members and what it gives all show.
 - In the access graph, an owner who is also a member of the same group is now shown with both lines, Owner and Direct, instead of only the membership.
 - Added a full, named list behind each stacked card of the access graph (all accounts holding a group by one relation, or all resources an account holds), for the list and CSV export under the graph.
+- In the access graph, a group membership that a business role (access package) hands out is drawn once, on the role's path, instead of a second time as a direct membership; anyone who holds the group directly outside the role still shows as Direct.

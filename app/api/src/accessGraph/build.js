@@ -31,8 +31,14 @@ function idsByKind(keys) {
   return out;
 }
 
+// A row a business role delivers (viaRole) is drawn on the role's path: the
+// role is in this ring (it Contains the resource) and its holders in the next.
+// Only on the last ring, where that next ring is not read, is the row kept,
+// as Governed. So one person never shows up twice for one grant.
+const deliveredHere = (row, last) => row.viaRole && row.assignmentType !== 'Eligible' && !last;
+
 // Every edge of one ring: those ending at the frontier ('up') or starting at it ('down').
-async function readRing(frontier, side, persons, loaders) {
+async function readRing(frontier, side, persons, loaders, last) {
   const ids = idsByKind(frontier);
   const atFrontier = new Set(frontier);
   const near = (e) => (side === 'up' ? e.to : e.from);
@@ -44,7 +50,7 @@ async function readRing(frontier, side, persons, loaders) {
     loadAccountRing(ids, side, persons, loaders),
   ]);
   const edges = [
-    ...assignments.map(assignmentEdge),
+    ...assignments.filter(r => !deliveredHere(r, last)).map(assignmentEdge),
     ...owners.map(ownerEdge),
     ...relationships.map(relationshipEdge),
     ...accounts.map(accountEdge),
@@ -93,7 +99,7 @@ async function walkSide(state, side, depth, persons, loaders) {
   let frontier = [state.focus];
   const far = (e) => (side === 'up' ? e.from : e.to);
   for (let d = 1; d <= depth && frontier.length; d++) {
-    const ring = await readRing(frontier, side, persons, loaders);
+    const ring = await readRing(frontier, side, persons, loaders, d === depth);
     const { kept, clusters, clusterEdges } = clusterRing(ring, side, state.seen);
     const next = [];
     for (const e of kept) {
@@ -177,7 +183,7 @@ export async function buildAccessGraph({ focus: asked, depth = 2, direction = 'b
 export async function clusterMembers({ anchor, side, rel }, loaders) {
   const far = (e) => (side === 'up' ? e.from : e.to);
   const memberKind = side === 'up' ? 'principal' : 'resource';
-  const ring = await readRing([anchor], side, false, loaders);
+  const ring = await readRing([anchor], side, false, loaders, true);
   const all = [...new Set(ring.filter(e => e.rel === rel && kindOf(far(e)) === memberKind).map(far))];
   const keys = all.slice(0, LIMITS.listMax);
   const rows = await loaders.loadNodes(idsByKind(keys));

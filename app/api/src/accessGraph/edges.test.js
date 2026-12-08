@@ -23,6 +23,10 @@ describe('assignmentEdge — holder → resource', () => {
   it('a governed Direct assignment is governed', () => {
     expect(assignmentEdge(row({ governed: true })).rel).toBe(REL.governed);
   });
+  it('a Direct row a business role delivers is governed', () => {
+    expect(assignmentEdge(row({ viaRole: true })).rel).toBe(REL.governed);
+    expect(assignmentEdge(row({ viaRole: true, assignmentType: 'Eligible' })).rel).toBe(REL.eligible);
+  });
   it('Eligible wins over governed', () => {
     expect(assignmentEdge(row({ assignmentType: 'Eligible', governed: true })).rel).toBe(REL.eligible);
   });
