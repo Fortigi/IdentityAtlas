@@ -1,0 +1,48 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "_comment": "Mutation testing for the access graph on the Relationships tab (accessGraph flag): the pure helpers that decide where a node sits (layoutGraph), which nodes a hidden relation or an opened cluster leaves on screen (hideRelations, openClusters), which routes lead from a node to the focus (findPaths), what the findings list calls out (accessGraphFindings) and how a node or relation is labelled (accessGraphPresentation). A wrong comparison here does not crash; it quietly draws a route that is not there or drops one that is. The four .jsx files render what these helpers return and carry a written exclusion. Run: cd app/ui && npm run test:mutation:accessgraph MUTATION FLOOR: measured 75.1% (355 killed incl. timeouts, 115 survived, 3 without coverage) when `break` was set to 72; it only ratchets up, enforced by the weekly js-mutation.yml, never on a PR.",
+  "packageManager": "npm",
+  "testRunner": "vitest",
+  "vitest": {
+    "configFile": "vitest.stryker.accessgraph.config.js"
+  },
+  "reporters": [
+    "clear-text",
+    "json"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/stryker-ui-accessgraph.json"
+  },
+  "mutate": [
+    "src/components/accessGraph/accessGraphLayout.js",
+    "src/components/accessGraph/accessGraphPresentation.js",
+    "src/components/accessGraph/accessGraphFindings.js"
+  ],
+  "tests_comment": [
+    "Standalone for the same sandbox reason as vitest.stryker.roles.config.js. The include is the helpers own unit tests plus the mounted view, which drives the helpers through the screen."
+  ],
+  "tests": [
+    "src/components/accessGraph/*.test.js",
+    "src/components/accessGraph/*.test.jsx"
+  ],
+  "mutationExclusions": {
+    "src/components/accessGraph/AccessGraphView.jsx": "Composition: reads the graph through useFetch and passes it through openClusters, hideRelations, layoutGraph and accessGraphFindings (all mutated here) to the canvas, toolbar and panel. What is left is state for the selected node, the open clusters and the hidden relations, each driven end to end by AccessGraphView.mount.test.jsx.",
+    "src/components/accessGraph/AccessGraphCanvas.jsx": "Presentational SVG: node boxes, edge paths and cluster labels. Positions come from layoutGraph / edgePath, the highlighted route from pathBetween, and every look and label from accessGraphPresentation — all mutated here. Selecting a node is asserted by AccessGraphView.mount.test.jsx; the hover highlight is the same pathBetween call.",
+    "src/components/accessGraph/AccessGraphPanel.jsx": "Presentational side panel for the selected node: its routes come from findPaths and the how-line, labels and detail link from accessGraphPresentation (howLine, detailTarget, relText), all mutated here; the findings list is accessGraphFindings, mutated here. Asserted by AccessGraphView.mount.test.jsx.",
+    "src/components/accessGraph/AccessGraphToolbar.jsx": "Presentational controls: direction, depth, persons and one toggle per relation, each calling back with the chosen value; the relation colours are relStyle (mutated here). Each control is driven by AccessGraphView.mount.test.jsx, which asserts the request URL it leads to."
+  },
+  "mutator": {
+    "excludedMutations": [
+      "StringLiteral",
+      "ObjectLiteral"
+    ]
+  },
+  "thresholds": {
+    "high": 90,
+    "low": 70,
+    "break": 72
+  },
+  "concurrency": 4,
+  "timeoutMS": 60000,
+  "disableTypeChecks": false
+}

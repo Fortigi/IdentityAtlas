@@ -179,19 +179,28 @@ export function openClusters(graph, open) {
   if (!open?.size) return graph;
   const have = new Set(graph.nodes.map(n => n.key));
   const nodes = [];
-  const edges = [...graph.edges];
+  let edges = [...graph.edges];
   for (const n of graph.nodes) {
     if (n.kind !== 'cluster' || !open.has(n.key)) { nodes.push(n); continue; }
-    const shown = n.sample.filter(s => !have.has(s.key));
-    for (const s of shown) {
-      nodes.push({ key: s.key, kind: n.memberKind, id: s.id, label: s.label, type: s.type });
-      edges.push(n.side === 'up' ? { from: s.key, to: n.anchor, rel: n.rel } : { from: n.anchor, to: s.key, rel: n.rel });
-    }
-    const left = n.count - n.sample.length;
-    if (left > 0) nodes.push({ ...n, count: left, opened: true });
-    else for (let i = edges.length - 1; i >= 0; i--) if (edges[i].from === n.key || edges[i].to === n.key) edges.splice(i, 1);
+    edges = openCluster(n, have, nodes, edges);
   }
   return { ...graph, nodes, edges };
+}
+
+// One opened cluster: push its sample (and what is left of it) onto `nodes`,
+// and return `edges` with the sample's edges added — or, when nothing is left,
+// with the cluster's own edges taken away.
+function openCluster(n, have, nodes, edges) {
+  for (const s of n.sample.filter(x => !have.has(x.key))) {
+    nodes.push({ key: s.key, kind: n.memberKind, id: s.id, label: s.label, type: s.type });
+    edges.push(n.side === 'up' ? { from: s.key, to: n.anchor, rel: n.rel } : { from: n.anchor, to: s.key, rel: n.rel });
+  }
+  const left = n.count - n.sample.length;
+  if (left > 0) {
+    nodes.push({ ...n, count: left, opened: true });
+    return edges;
+  }
+  return edges.filter(e => e.from !== n.key && e.to !== n.key);
 }
 
 // Leave out the edges of hidden relations, and the nodes only they reached.
