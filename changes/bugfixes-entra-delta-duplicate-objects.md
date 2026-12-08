@@ -1,0 +1,1 @@
+- Fixed Entra ID delta syncs failing on the users step with "ON CONFLICT DO UPDATE command cannot affect row a second time" when Microsoft Graph returned the same user (or service principal) more than once in one delta round
