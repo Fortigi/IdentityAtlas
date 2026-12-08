@@ -29,7 +29,7 @@ const { default: router, parseGraphQuery } = await import('./accessGraph.js');
 const app = mountRouter(router);
 
 const ID = '11111111-2222-3333-4444-555555555555';
-const GRAPH = { focus: `resource:${ID}`, nodes: [{ key: `resource:${ID}` }], edges: [], truncated: false };
+const GRAPH = { focus: `resource:${ID}`, nodes: [{ key: `resource:${ID}`, id: ID }], edges: [], truncated: false };
 
 beforeEach(() => {
   flagState.on = true;
@@ -66,6 +66,14 @@ describe('GET /api/access-graph/:kind/:id', () => {
   it('a resource carries how many accounts hold it, by assignment type', async () => {
     const res = await request(app).get(`/api/access-graph/resource/${ID}`);
     expect(res.body).toEqual({ ...GRAPH, summary: { Direct: 5, Indirect: 3, Eligible: 1 } });
+  });
+
+  it('for an ownership record, counts the holders of the resource drawn at the centre', async () => {
+    const GROUP = '99999999-8888-7777-6666-555555555555';
+    buildAccessGraph.mockResolvedValue({ ...GRAPH, focus: `resource:${GROUP}`, nodes: [{ key: `resource:${GROUP}`, id: GROUP }], ownershipRecord: `resource:${ID}` });
+    const res = await request(app).get(`/api/access-graph/resource/${ID}`);
+    expect(res.body.ownershipRecord).toBe(`resource:${ID}`);
+    expect(fetchMemberBreakdown.mock.calls[0][2]).toBe(GROUP);
   });
 
   it('an account or a person carries no summary', async () => {

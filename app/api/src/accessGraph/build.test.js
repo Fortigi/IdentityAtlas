@@ -32,6 +32,8 @@ function tenant(over = {}) {
   const loaders = {
     loadAssignments: async (ids, side) => { calls.push(['assignments', side, ids]); return assignments.filter(r => ids.includes(side === 'up' ? r.resourceId : r.principalId)); },
     loadOwners: async (ids, side) => owners.filter(r => ids.includes(side === 'up' ? r.ownedId : r.ownerId)),
+    // fo is F's ownership record (a GroupOwnership linked by HasOwnership).
+    loadOwnedResource: async (id) => ({ fo: 'f' })[id] ?? null,
     loadRelationships: async (ids) => relationships.filter(r => ids.includes(r.parentResourceId) || ids.includes(r.childResourceId)),
     loadAccounts: async (ids, side) => accounts.filter(r => ids.includes(side === 'up' ? r.principalId : r.identityId)),
     loadNodes: async ({ resource, principal, identity }) => ({
@@ -70,6 +72,27 @@ describe('buildAccessGraph — one ring', () => {
     expect(keys(up)).toContain('resource:n');
     const down = await buildAccessGraph({ focus: 'resource:f', depth: 1, direction: 'down' }, tenant().loaders);
     expect(keys(down)).toEqual(['resource:ar', 'resource:f', 'resource:p']);
+  });
+});
+
+describe('buildAccessGraph — an ownership record', () => {
+  it('is centred on the resource it is about: its owners, its members and what it gives', async () => {
+    const g = await buildAccessGraph({ focus: 'resource:fo', depth: 1 }, tenant().loaders);
+    expect(g.focus).toBe('resource:f');
+    expect(g.ownershipRecord).toBe('resource:fo');
+    expect(edge(g, 'principal:o1', 'resource:f').rel).toBe('owner');
+    expect(edge(g, 'principal:u1', 'resource:f').rel).toBe('direct');
+    expect(keys(g)).toContain('resource:p');
+    expect(keys(g)).not.toContain('resource:fo');
+  });
+
+  it('any other resource, and an account sharing a record\'s id, stay where they are', async () => {
+    const plain = await buildAccessGraph({ focus: 'resource:f', depth: 1 }, tenant().loaders);
+    expect(plain.focus).toBe('resource:f');
+    expect(plain).not.toHaveProperty('ownershipRecord');
+    const account = await buildAccessGraph({ focus: 'principal:fo', depth: 1 }, tenant().loaders);
+    expect(account.focus).toBe('principal:fo');
+    expect(account).not.toHaveProperty('ownershipRecord');
   });
 });
 

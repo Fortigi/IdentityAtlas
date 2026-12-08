@@ -160,6 +160,16 @@ describe('GET /api/access-graph — other focuses', () => {
     expect(relOf(res.body, k('principal', 'olaf'), k('resource', 'outer'))).toBe('owner');
   });
 
+  it('an ownership record: centred on the group it is about, with its owner and members', async () => {
+    const res = await agent.get(`/api/access-graph/resource/${id.own}?depth=1`);
+    expect(res.status).toBe(200);
+    expect(res.body.focus).toBe(k('resource', 'outer'));
+    expect(res.body.ownershipRecord).toBe(k('resource', 'own'));
+    expect(relOf(res.body, k('principal', 'olaf'), k('resource', 'outer'))).toBe('owner');
+    expect(relOf(res.body, k('principal', 'mia'), k('resource', 'outer'))).toBe('direct');
+    expect(res.body.summary).toEqual({ Direct: 2, Indirect: 0, Eligible: 1 });
+  });
+
   it('404 for an id that is nothing', async () => {
     expect((await agent.get('/api/access-graph/resource/00000000-0000-0000-0000-0000000000ab')).status).toBe(404);
   });

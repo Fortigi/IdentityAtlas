@@ -7,6 +7,8 @@
 //   ?persons=true     also draw the person behind each account
 // plus, for a resource, how many accounts hold it by assignment type, since the
 // graph folds crowds into clusters and leaves derived Indirect rows out.
+// Asked for an ownership record (GroupOwnership, …), it is centred on the
+// resource the record is about and says so in `ownershipRecord`.
 //
 // Behind the experimental `accessGraph` flag (gated per route, not on the shared
 // /api mount). Not open to context owners yet: the owner scope refuses paths it
@@ -42,8 +44,10 @@ router.get('/access-graph/:kind/:id', requireFeature('accessGraph'), async (req,
   try {
     const graph = await buildAccessGraph({ focus: nodeKey(kind, id), ...opts }, sqlLoaders);
     if (!graph) return res.status(404).json({ error: 'Not found' });
+    // The holders of the resource drawn at the centre: for an ownership record, the resource it is about.
+    const centreId = graph.nodes.find(n => n.key === graph.focus).id;
     const summary = kind === 'resource'
-      ? (await fetchMemberBreakdown(await db.getPool(), res, id)).assignmentByType
+      ? (await fetchMemberBreakdown(await db.getPool(), res, centreId)).assignmentByType
       : null;
     res.json({ ...graph, summary });
   } catch (err) {
