@@ -71,6 +71,7 @@ const RESOURCE = [
   [`resources/${UUID}/parent-resources`, [at('', 'resource', 'parentResourceId')]],
   [`resources/${UUID}/contexts`, CONTEXT_LIST],
   [`resources/${UUID}/members`, [at('', 'principal', 'memberId')]],
+  [`resources/${UUID}/access-routes`, [at('', 'principal', 'principalId'), at('routes.groups', 'resource', 'id')]],
   [`resources/${UUID}/history`, []],
   [`(?:resources|access-package)/${UUID}/(?:timeline|recent-changes)`, EVENTS],
   [`(?:resources|access-package)/${UUID}/diff`, DIFF],
