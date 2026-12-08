@@ -14,7 +14,7 @@
 //
 // Spec shape:
 //   { entity, match: 'all'|'any', conditions: [Condition], columns: [string],
-//     groupBy?: 'field', sort?: { field, direction }, limit? }
+//     groupBy?: 'field' | '<relation>.<field>', sort?: { field, direction }, limit? }
 
 //   Condition = { type:'field', field, op, value? }
 //             | { type:'relation', relation, quantifier:'some'|'none', match?, conditions:[field conditions] }
@@ -366,7 +366,12 @@ export function linkedColumns(entityName, extFields) {
     cardinality: rel.cardinality,
     columns: Object.entries(fieldsOf(rel.target, extFields))
       .filter(([fname]) => fname !== 'id')
-      .map(([fname, f]) => ({ key: `${relName}.${fname}`, label: f.label, ...(f.discovered ? { discovered: true } : {}) })),
+      .map(([fname, f]) => ({
+        key: `${relName}.${fname}`, label: f.label,
+        ...(f.discovered ? { discovered: true } : {}),
+        // Whether "Count per" may use it (resolveGroupBy).
+        ...(GROUPABLE_TYPES.includes(f.type) ? { groupable: true } : {}),
+      })),
   }));
 }
 
@@ -386,6 +391,31 @@ export function availableColumns(entityName, extFields) {
   }
   refs.push(...Object.keys(COMPARE_COLUMNS).map(s => `compare.${s}`));
   return refs.map(r => resolveColumn(entityName, r, extFields));
+}
+
+/**
+ * What a report can be counted per: a field of the record itself, or a field of
+ * a related record ("Owners › Department": how many groups have an owner in each
+ * department). `def` is the field definition the value is read with.
+ * @returns {{ key, label, def, relation?, field?, cardinality? } | null}
+ */
+export function resolveGroupBy(entityName, ref, extFields) {
+  if (typeof ref !== 'string') return null;
+  const own = fieldsOf(entityName, extFields);
+  if (has(own, ref)) return { key: ref, label: own[ref].label, def: own[ref] };
+  const dot = ref.indexOf('.');
+  if (dot === -1) return null;
+  const relName = ref.slice(0, dot);
+  const sub = ref.slice(dot + 1);
+  const relations = ENTITIES[entityName].relations;
+  if (!has(relations, relName)) return null;
+  const rel = relations[relName];
+  const target = fieldsOf(rel.target, extFields);
+  if (sub === 'id' || !has(target, sub)) return null;
+  return {
+    key: ref, label: `${rel.label} › ${target[sub].label}`, def: target[sub],
+    relation: relName, field: sub, cardinality: rel.cardinality,
+  };
 }
 
 /** Every field an entity can be grouped on — drives the "group by" picker. */
@@ -442,7 +472,8 @@ function validateSort(entityName, rawSort, groupBy, extFields, err) {
 
 /**
  * "How many users per department" — one row per distinct value of ONE field, with
- * the number of rows that hold it. Rejected for anything that would produce a
+ * the number of rows that hold it. The field may be one of a related record
+ * ("<relation>.<field>": groups per owner department). Rejected for anything that would produce a
  * group per row (a date) or that has nothing to count (a comparison, whose
  * columns describe one row against one reference).
  * @returns {string|undefined} the field name to group on
@@ -450,12 +481,12 @@ function validateSort(entityName, rawSort, groupBy, extFields, err) {
 function validateGroupBy(entityName, raw, comparing, extFields, err) {
   if (raw === undefined || raw === null || raw === '') return undefined;
   if (typeof raw !== 'string') { err('groupBy must be the name of a field'); return undefined; }
-  const fields = fieldsOf(entityName, extFields);
-  if (!has(fields, raw)) {
-    err(`"${raw}" is not a field of ${entityName}, so a report cannot be grouped on it`);
+  const group = resolveGroupBy(entityName, raw, extFields);
+  if (!group) {
+    err(`"${raw}" is not a field of ${entityName} or of a related record, so a report cannot be grouped on it`);
     return undefined;
   }
-  const field = fields[raw];
+  const field = group.def;
   if (!GROUPABLE_TYPES.includes(field.type)) {
     err(`"${raw}" holds a ${field.type}, which would put nearly every row in a group of its own. Group on a text, enum, number or true/false field.`);
     return undefined;

@@ -77,8 +77,8 @@ const CATALOG = {
       ],
       // Fields of related records, one group per relation (spec.js linkedColumns).
       linkedColumns: [
-        { relation: 'manager', label: 'Manager', cardinality: 'one', columns: [{ key: 'manager.department', label: 'Department' }] },
-        { relation: 'memberOf', label: 'Member of groups', cardinality: 'many', columns: [{ key: 'memberOf.displayName', label: 'Name' }] },
+        { relation: 'manager', label: 'Manager', cardinality: 'one', columns: [{ key: 'manager.department', label: 'Department', groupable: true }, { key: 'manager.createdDateTime', label: 'Created' }] },
+        { relation: 'memberOf', label: 'Member of groups', cardinality: 'many', columns: [{ key: 'memberOf.displayName', label: 'Name', groupable: true }] },
       ],
       // Dates are not here: counting per timestamp is one group per row.
       groupableFields: [
@@ -440,6 +440,24 @@ describe('counting per value', () => {
     await pick('Count per', 'Name');
 
     expect(last(onChange).sort).toBeUndefined();
+  });
+
+  it('counts per a field of a related record, offered under that relation', async () => {
+    const onChange = render(S([]));
+    const manager = within(combo('Count per')).getByRole('group', { name: 'Manager' });
+    // Only what the API marks groupable: a date is a column, not a group.
+    expect(within(manager).getAllByRole('option').map(o => o.textContent)).toEqual(['Manager › Department']);
+
+    await pick('Count per', 'Manager › Department');
+    expect(last(onChange)).toMatchObject({ groupBy: 'manager.department' });
+  });
+
+  it('says a record with several related records counts once per different value — only then', () => {
+    const { unmount } = renderWithProviders(<SpecEditor spec={S([], { groupBy: 'memberOf.displayName' })} catalog={CATALOG} onChange={() => {}} />);
+    expect(screen.getByText(/A user with several member of groups counts once for each different value/)).toBeInTheDocument();
+    unmount();
+    render(S([], { groupBy: 'manager.department' }));
+    expect(screen.queryByText(/counts once for each different value/)).toBeNull();
   });
 
   it('offers nothing to count per while the definition compares sets', () => {

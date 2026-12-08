@@ -55,3 +55,21 @@ export function specColumnCatalog(entity, hasCompare) {
   }
   return [...own, ...discovered, ...linked];
 }
+
+/**
+ * What the custom report can be counted per besides its own fields: per
+ * relation, the related record's fields the API marks `groupable` ("Count per
+ * Owners › Department"). `many` says a record can hold several values, and is
+ * then counted once for each different one.
+ * @returns {{ relation, label, many, fields: {name,label}[] }[]}
+ */
+export function relatedGroupables(entity) {
+  return (entity?.linkedColumns || [])
+    .map(g => ({
+      relation: g.relation,
+      label: g.label,
+      many: g.cardinality === 'many',
+      fields: g.columns.filter(c => c.groupable).map(c => ({ name: c.key, label: c.label })),
+    }))
+    .filter(g => g.fields.length > 0);
+}

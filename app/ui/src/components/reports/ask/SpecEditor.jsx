@@ -6,7 +6,7 @@
 // the catalog from GET /api/nl-reports/catalog — no field list lives here.
 
 import ColumnField from '@ui/components/ColumnField';
-import { specColumnCatalog } from '@ui/components/ColumnField.helpers';
+import { specColumnCatalog, relatedGroupables } from '@ui/components/ColumnField.helpers';
 import CompareCondition from './CompareCondition';
 import { newCompareCondition } from './CompareCondition.helpers';
 
@@ -216,6 +216,9 @@ export default function SpecEditor({ spec, catalog, onChange }) {
   // Comparison columns describe one row against one reference, so there is nothing
   // to count per value: the API rejects the combination, and it is not offered.
   const groupable = hasCompare ? [] : (entity.groupableFields || []);
+  // ...and per a field of a related record: "Count per Owners › Department".
+  const relatedGroups = hasCompare ? [] : relatedGroupables(entity);
+  const groupedOnMany = relatedGroups.find(g => g.many && g.fields.some(f => f.name === spec.groupBy));
   // A sort belongs to the shape of the report: sorting on a field is meaningless
   // once the rows are values with counts, and sorting on the count is meaningless
   // once they are records again. Either way it starts over.
@@ -245,12 +248,17 @@ export default function SpecEditor({ spec, catalog, onChange }) {
           onAdd={c => onChange({ ...spec, conditions: [...spec.conditions, c] })} />
       </div>
 
-      {groupable.length > 0 && (
+      {(groupable.length > 0 || relatedGroups.length > 0) && (
         <div className="flex flex-wrap items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
           <label htmlFor="spec-group-by">Count per</label>
           <select id="spec-group-by" className={INPUT} value={spec.groupBy || ''} onChange={e => setGroupBy(e.target.value)}>
             <option value="">nothing — list every {entity.label.toLowerCase()}</option>
             <FieldOptions fields={groupable} />
+            {relatedGroups.map(g => (
+              <optgroup key={g.relation} label={g.label}>
+                {g.fields.map(f => <option key={f.name} value={f.name}>{`${g.label} › ${f.label}`}</option>)}
+              </optgroup>
+            ))}
           </select>
         </div>
       )}
@@ -258,6 +266,7 @@ export default function SpecEditor({ spec, catalog, onChange }) {
       {spec.groupBy ? (
         <p className="text-sm text-gray-600 dark:text-gray-400">
           One row per distinct value, with the number of {entity.label.toLowerCase()}s that have it. Columns do not apply.
+          {groupedOnMany && ` A ${entity.label.toLowerCase()} with several ${groupedOnMany.label.toLowerCase()} counts once for each different value, so the counts can add up to more than the total.`}
         </p>
       ) : (
         <fieldset>

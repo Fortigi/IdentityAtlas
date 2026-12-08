@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { chosenChips, catalogFromLookup, specColumnCatalog } from './ColumnField.helpers';
+import { chosenChips, catalogFromLookup, specColumnCatalog, relatedGroupables } from './ColumnField.helpers';
 
 describe('chosenChips', () => {
   it('labels each chosen key from the catalog, then from known labels, else shows the key — in the order chosen', () => {
@@ -52,5 +52,23 @@ describe('specColumnCatalog', () => {
     expect(specColumnCatalog(entity, true).map(c => c.key)).toContain('compare.similarity');
     expect(specColumnCatalog({}, false)).toEqual([]);
     expect(specColumnCatalog(undefined, false)).toEqual([]);
+  });
+});
+
+describe('relatedGroupables', () => {
+  it('lists per relation only the fields marked groupable, and leaves out a relation without any', () => {
+    const entity = {
+      linkedColumns: [
+        { relation: 'manager', label: 'Manager', cardinality: 'one', columns: [{ key: 'manager.department', label: 'Department', groupable: true }, { key: 'manager.createdDateTime', label: 'Created' }] },
+        { relation: 'owners', label: 'Owners', cardinality: 'many', columns: [{ key: 'owners.ext.cc', label: 'Cost center', groupable: true, discovered: true }] },
+        { relation: 'events', label: 'Events', cardinality: 'many', columns: [{ key: 'events.at', label: 'At' }] },
+      ],
+    };
+    expect(relatedGroupables(entity)).toEqual([
+      { relation: 'manager', label: 'Manager', many: false, fields: [{ name: 'manager.department', label: 'Department' }] },
+      { relation: 'owners', label: 'Owners', many: true, fields: [{ name: 'owners.ext.cc', label: 'Cost center' }] },
+    ]);
+    expect(relatedGroupables({})).toEqual([]);
+    expect(relatedGroupables(undefined)).toEqual([]);
   });
 });
