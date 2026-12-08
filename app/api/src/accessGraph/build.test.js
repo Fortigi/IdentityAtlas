@@ -36,10 +36,16 @@ function tenant(over = {}) {
     loadOwnedResource: async (id) => ({ fo: 'f' })[id] ?? null,
     loadRelationships: async (ids) => relationships.filter(r => ids.includes(r.parentResourceId) || ids.includes(r.childResourceId)),
     loadAccounts: async (ids, side) => accounts.filter(r => ids.includes(side === 'up' ? r.principalId : r.identityId)),
-    loadNodes: async ({ resource, principal, identity }) => ({
+    // u1 sits in two contexts and reports to boss; F is in an application context.
+    loadBelongs: async (kind, id) => ({
+      'principal:u1': { contexts: ['c1', 'c2'], manager: 'boss' },
+      'resource:f': { contexts: over.focusContexts ?? [], manager: null },
+    })[`${kind}:${id}`] ?? { contexts: [], manager: null },
+    loadNodes: async ({ resource, principal, identity, context = [] }) => ({
       resource: resource.filter(id => id !== (over.missing || '')).map(id => ({ id, label: labels[id] || id, type: 'Group', system: 'Entra ID' })),
       principal: principal.map(id => ({ id, label: `User ${id}`, type: 'User', system: 'Entra ID' })),
       identity: identity.map(id => ({ id, label: labels[id] || id })),
+      context: (over.noContextRows ? [] : context).map(id => ({ id, label: `Context ${id}`, type: 'Department' })),
     }),
   };
   return { loaders, calls };
@@ -246,5 +252,39 @@ describe('a grant a business role delivers', () => {
     const { loaders } = tenant({ assignments: [delivered] });
     expect((await clusterMembers({ anchor: 'resource:f', side: 'up', rel: 'direct' }, loaders)).members.map(m => m.key)).toEqual(['principal:u1']);
     expect((await clusterMembers({ anchor: 'resource:f', side: 'up', rel: 'governed' }, loaders)).members.map(m => m.key)).toEqual(['principal:u2']);
+  });
+});
+
+describe('where the centre belongs: contexts and manager', () => {
+  it('an account: its contexts and its manager, as end points on the right', async () => {
+    const g = await buildAccessGraph({ focus: 'principal:u1', depth: 2, direction: 'down' }, tenant().loaders);
+    expect(edge(g, 'principal:u1', 'context:c1').rel).toBe('inContext');
+    expect(edge(g, 'principal:u1', 'context:c2').rel).toBe('inContext');
+    expect(edge(g, 'principal:u1', 'principal:boss').rel).toBe('manager');
+    expect(g.nodes.find(n => n.key === 'context:c1')).toMatchObject({ kind: 'context', label: 'Context c1', type: 'Department' });
+  });
+
+  it('is never walked on: nothing the manager holds is drawn', async () => {
+    const { loaders, calls } = tenant();
+    await buildAccessGraph({ focus: 'principal:u1', depth: 4, direction: 'down' }, loaders);
+    expect(calls.some(([, , ids]) => ids.includes('boss'))).toBe(false);
+  });
+
+  it('is read for the centre only, not for every node the walk reaches', async () => {
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 2 }, tenant({ focusContexts: ['app'] }).loaders);
+    expect(edge(g, 'resource:f', 'context:app').rel).toBe('inContext');
+    expect(keys(g).filter(k => k.startsWith('context:'))).toEqual(['context:app']);
+  });
+
+  it('only on the right: not when asked who has it', async () => {
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 1, direction: 'up' }, tenant({ focusContexts: ['app'] }).loaders);
+    expect(keys(g).some(k => k.startsWith('context:'))).toBe(false);
+  });
+
+  it('a node in very many contexts shows the first ones and says it was cut', async () => {
+    const many = Array.from({ length: LIMITS.clusterResourcesAt + 1 }, (_, i) => `c${String(i).padStart(2, '0')}`);
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 1, direction: 'down' }, tenant({ focusContexts: many }).loaders);
+    expect(keys(g).filter(k => k.startsWith('context:'))).toHaveLength(LIMITS.clusterResourcesAt);
+    expect(g.truncated).toBe(true);
   });
 });

@@ -5,7 +5,7 @@
 // walk along them. One rule for every source, so the client lays any graph out
 // the same way (left = who has it, right = what it gives).
 //
-// Node keys are `<kind>:<id>` (kind = principal | resource | identity), because
+// Node keys are `<kind>:<id>` (kind = principal | resource | identity | context), because
 // one id can be both an account and a resource (a service principal and its
 // enterprise app share theirs).
 //
@@ -20,6 +20,8 @@ export const REL = {
   grants: 'grants',     // GrantsAccessTo: holding the parent implies the child
   owner: 'owner',       // an owner of the resource
   account: 'account',   // a person's account (IdentityMembers)
+  inContext: 'inContext', // the centre is a member of a context (ContextMembers)
+  manager: 'manager',   // the centre's manager (an account's, or a person's)
 };
 export const REL_TYPES = Object.values(REL);
 
@@ -60,6 +62,15 @@ export function ownerEdge(row) {
 // A person → one of their accounts.
 export function accountEdge(row) {
   return { from: nodeKey('identity', row.identityId), to: nodeKey('principal', row.principalId), rel: REL.account };
+}
+
+// Where the centre belongs, not what it gets: drawn from the centre only, and
+// never walked on (a manager's access is not the account's).
+export function contextEdge(from, contextId) {
+  return { from, to: nodeKey('context', contextId), rel: REL.inContext };
+}
+export function managerEdge(from, managerId) {
+  return { from, to: nodeKey(from.slice(0, from.indexOf(':')), managerId), rel: REL.manager };
 }
 
 // One ResourceRelationships row → an edge, or null when it is not drawn.

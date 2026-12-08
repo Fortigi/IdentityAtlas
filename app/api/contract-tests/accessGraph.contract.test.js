@@ -207,6 +207,25 @@ describe('GET /api/access-graph — other focuses', () => {
     }
   });
 
+  it('an account shows its contexts and its manager, on the right', async () => {
+    const ctx = (await pool.query(
+      `INSERT INTO "Contexts" (id, variant, "targetType", "contextType", "displayName")
+       VALUES (gen_random_uuid(), 'synced', 'Principal', 'Department', 'contract-ag-finance') RETURNING id`,
+    )).rows[0].id;
+    await pool.query(`INSERT INTO "ContextMembers" ("contextId","memberId","memberType","addedBy") VALUES ($1,$2,'Principal','sync')`, [ctx, id.mia]);
+    await pool.query(`UPDATE "Principals" SET "managerId" = $1 WHERE id = $2`, [id.olaf, id.mia]);
+    try {
+      const g = (await agent.get(`/api/access-graph/principal/${id.mia}?depth=1&direction=down`)).body;
+      expect(relOf(g, k('principal', 'mia'), `context:${ctx}`)).toBe('inContext');
+      expect(g.nodes.find(n => n.key === `context:${ctx}`)).toMatchObject({ label: 'contract-ag-finance', type: 'Department' });
+      expect(relOf(g, k('principal', 'mia'), k('principal', 'olaf'))).toBe('manager');
+    } finally {
+      await pool.query(`UPDATE "Principals" SET "managerId" = NULL WHERE id = $1`, [id.mia]);
+      await pool.query(`DELETE FROM "ContextMembers" WHERE "contextId" = $1`, [ctx]);
+      await pool.query(`DELETE FROM "Contexts" WHERE id = $1`, [ctx]);
+    }
+  });
+
   it('404 for an id that is nothing', async () => {
     expect((await agent.get('/api/access-graph/resource/00000000-0000-0000-0000-0000000000ab')).status).toBe(404);
   });
