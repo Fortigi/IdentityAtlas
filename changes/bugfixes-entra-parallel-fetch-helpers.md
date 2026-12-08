@@ -1,0 +1,1 @@
+- Fixed the Entra ID crawler occasionally failing the group membership and ownership sync with "The term 'Get-FGHttpStatus' is not recognized" when a Graph call returned an error during the parallel fetch

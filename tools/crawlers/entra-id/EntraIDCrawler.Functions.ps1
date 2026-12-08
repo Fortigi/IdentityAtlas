@@ -292,6 +292,26 @@ function Invoke-FGGroupChildFetch {
     }
 }
 
+# The functions a parallel runspace needs to run Invoke-FGGroupChildFetch: the
+# fetch itself and every crawler helper it calls. Runspaces inherit none of the
+# caller's functions, so a helper missing here only fails when its branch runs —
+# the error path (Get-FGHttpStatus, Test-TransientHttpStatus) was missing, and one
+# failed group fetch then failed the whole Assignments phase. A guard test checks
+# this list against the commands the fetch actually calls.
+$script:FGParallelFetchFunctions = @('Invoke-FGGroupChildFetch', 'Get-FGHttpStatus', 'Test-TransientHttpStatus')
+
+# name -> function body for $script:FGParallelFetchFunctions, to re-create in a runspace.
+function Get-FGParallelFetchFunctionDefs {
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param()
+    $defs = @{}
+    foreach ($name in $script:FGParallelFetchFunctions) {
+        $defs[$name] = (Get-Command -Name $name -CommandType Function -ErrorAction Stop).ScriptBlock.ToString()
+    }
+    return $defs
+}
+
 # Run Invoke-FGGroupChildFetch across a batch of groups in parallel runspaces.
 # The fetch function is re-established inside each runspace via $using (runspaces
 # don't inherit the caller's functions). Isolated behind its own function so the
@@ -308,9 +328,9 @@ function Invoke-FGGroupChildBatchParallel {
         [int]$ThrottleLimit = 16
     )
 
-    $fetchDef = ${function:Invoke-FGGroupChildFetch}.ToString()
+    $defs = Get-FGParallelFetchFunctionDefs
     $Batch | ForEach-Object -Parallel {
-        ${function:Invoke-FGGroupChildFetch} = $using:fetchDef
+        foreach ($kv in ($using:defs).GetEnumerator()) { Set-Item -Path "function:$($kv.Key)" -Value $kv.Value }
         Invoke-FGGroupChildFetch -Group $_ -Token $using:Token -ChildPath $using:ChildPath -EntityType $using:EntityType -Select $using:Select
     } -ThrottleLimit $ThrottleLimit
 }
