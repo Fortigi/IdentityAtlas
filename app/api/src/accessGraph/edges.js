@@ -39,10 +39,12 @@ export const nodeKey = (kind, id) => `${kind}:${String(id).toLowerCase()}`;
 
 // One ResourceAssignments row → an edge holder → resource. `holderKind` says
 // whether the holder is an account or a resource (a nested group).
+// A row a business role delivers (viaRole) is governed too, though Entra stores
+// it as a plain Direct one.
 export function assignmentEdge(row) {
   let rel = REL.direct;
   if (row.assignmentType === 'Eligible') rel = REL.eligible;
-  else if (row.governed) rel = REL.governed;
+  else if (row.governed || row.viaRole) rel = REL.governed;
   return {
     from: nodeKey(row.holderKind, row.principalId),
     to: nodeKey('resource', row.resourceId),

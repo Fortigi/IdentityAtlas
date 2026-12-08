@@ -85,6 +85,7 @@ beforeAll(async () => {
     `INSERT INTO "Identities" ("id", "displayName") VALUES (gen_random_uuid(), 'Mia Person') RETURNING "id"`,
   )).rows[0].id;
   await pool.query(`INSERT INTO "IdentityMembers" ("identityId", "principalId") VALUES ($1, $2)`, [id.person, id.mia]);
+  await pool.query(`REFRESH MATERIALIZED VIEW "vw_UserPermissionAssignmentViaBusinessRole"`);
 });
 
 afterAll(async () => {
@@ -188,6 +189,22 @@ describe('GET /api/access-graph — other focuses', () => {
     expect(res.body.truncated).toBe(false);
     const owners = await agent.get(`/api/access-graph/resource/${id.outer}/cluster?side=up&rel=owner`);
     expect(owners.body.members.map(m => m.label)).toEqual(['Olaf']);
+  });
+
+  it('a membership the business role delivers is drawn once, on the role\'s path', async () => {
+    // Entra stores the group membership an access package hands out as a plain Direct row.
+    await assign('bea', 'outer');
+    await pool.query(`REFRESH MATERIALIZED VIEW "vw_UserPermissionAssignmentViaBusinessRole"`);
+    try {
+      const two = (await agent.get(`/api/access-graph/resource/${id.outer}?depth=2&direction=up`)).body;
+      expect(relOf(two, k('principal', 'bea'), k('resource', 'outer'))).toBeUndefined();
+      expect(relOf(two, k('principal', 'bea'), k('resource', 'role'))).toBe('governed');
+      const one = (await agent.get(`/api/access-graph/resource/${id.outer}?depth=1&direction=up`)).body;
+      expect(relOf(one, k('principal', 'bea'), k('resource', 'outer'))).toBe('governed');
+    } finally {
+      await pool.query(`DELETE FROM "ResourceAssignments" WHERE "resourceId" = $1 AND "principalId" = $2`, [id.outer, id.bea]);
+      await pool.query(`REFRESH MATERIALIZED VIEW "vw_UserPermissionAssignmentViaBusinessRole"`);
+    }
   });
 
   it('404 for an id that is nothing', async () => {

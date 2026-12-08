@@ -212,3 +212,39 @@ describe('clusterMembers — the list behind a stacked card', () => {
     }
   });
 });
+
+describe('a grant a business role delivers', () => {
+  // u2 holds Role (governed), Role Contains F, and Entra stored the membership
+  // Role hands out as a plain Direct row on F: the same grant, twice.
+  const delivered = { principalId: 'u2', resourceId: 'f', assignmentType: 'Direct', governed: false, holderKind: 'principal', viaRole: true };
+
+  it('is drawn once, on the role\'s path, when the role\'s holders are drawn', async () => {
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 2, direction: 'up' }, tenant({ assignments: [delivered] }).loaders);
+    expect(edge(g, 'principal:u2', 'resource:f')).toBeUndefined();
+    expect(edge(g, 'principal:u2', 'resource:br').rel).toBe('governed');
+    expect(edge(g, 'resource:br', 'resource:f').rel).toBe('contains');
+  });
+
+  it('on the last ring, where the role\'s holders are not read, it stays, as Governed', async () => {
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 1, direction: 'up' }, tenant({ assignments: [delivered] }).loaders);
+    expect(edge(g, 'principal:u2', 'resource:f').rel).toBe('governed');
+  });
+
+  it('seen from the account: the role, then what it contains — not the resource twice', async () => {
+    const g = await buildAccessGraph({ focus: 'principal:u2', depth: 2, direction: 'down' }, tenant({ assignments: [delivered] }).loaders);
+    expect(edge(g, 'principal:u2', 'resource:f')).toBeUndefined();
+    expect(edge(g, 'resource:br', 'resource:f').rel).toBe('contains');
+  });
+
+  it('an Eligible row is never folded into the role', async () => {
+    const eligible = { ...delivered, assignmentType: 'Eligible' };
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 2, direction: 'up' }, tenant({ assignments: [eligible] }).loaders);
+    expect(edge(g, 'principal:u2', 'resource:f').rel).toBe('eligible');
+  });
+
+  it('the Direct list leaves it out; the Governed list has it', async () => {
+    const { loaders } = tenant({ assignments: [delivered] });
+    expect((await clusterMembers({ anchor: 'resource:f', side: 'up', rel: 'direct' }, loaders)).members.map(m => m.key)).toEqual(['principal:u1']);
+    expect((await clusterMembers({ anchor: 'resource:f', side: 'up', rel: 'governed' }, loaders)).members.map(m => m.key)).toEqual(['principal:u2']);
+  });
+});
