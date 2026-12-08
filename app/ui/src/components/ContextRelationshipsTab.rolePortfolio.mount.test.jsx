@@ -5,9 +5,8 @@
 // instead of the resource type, the enabled flag and the roles a role is in.
 
 import { describe, it, expect, vi } from 'vitest';
-import { visibleMemberColumns } from './ContextRelationshipsTab.helpers';
-import { MembersPanel } from './ContextRelationshipsTab';
-import { renderWithProviders, screen, userEvent, within } from '@ui/test-utils/renderWithProviders';
+import { screen, userEvent, within } from '@ui/test-utils/renderWithProviders';
+import { renderMembersPanel, memberColumnLabels as labels } from '@ui/test-utils/membersPanelFixture';
 
 const MANUAL = { waysIn: ['Request'], waysOut: ['Review'], control: 'Manual', reviewRequired: true, reviewGap: false };
 const AUTOMATIC = { waysIn: ['Rule'], waysOut: ['Rule'], control: 'Automatic', reviewRequired: false, reviewGap: false };
@@ -21,20 +20,6 @@ const role = (id, displayName, { accessModel = MANUAL, review = NO_REVIEW, userC
 const group = (id, displayName) => ({
   id, displayName, resourceType: 'Group', description: null, enabled: true, holderCount: 4, businessRoles: [],
 });
-
-const labels = (members) => visibleMemberColumns('Resource', members).map(c => c.label);
-
-function Panel({ members, onOpenDetail = vi.fn() }) {
-  return (
-    <MembersPanel
-      contextId="c1" attrs={{ targetType: 'Resource', totalMemberCount: members.length, directMemberCount: members.length }}
-      canEditMembers={false} includeDescendants={false} onIncludeDescendantsChange={() => {}}
-      memberSearch="" onMemberSearchChange={() => {}} members={members} memberTotal={members.length}
-      membersLoading={false} membersError={null} memberPage={0} onMemberPageChange={() => {}} pageSize={50}
-      authFetch={vi.fn()} onMembersChanged={() => {}} onOpenDetail={onOpenDetail}
-    />
-  );
-}
 
 describe('role portfolio columns', () => {
   it('shows type, description, review status, users and resources — no status or business roles', () => {
@@ -59,10 +44,10 @@ describe('role portfolio rows', () => {
   const rowOf = (name) => screen.getByText(name).closest('tr');
 
   it('shows each role as the Business Roles list does', () => {
-    renderWithProviders(<Panel members={[
+    renderMembersPanel([
       role('a', 'Architect', { userCount: 14, resourceCount: 1085, review: { ...NO_REVIEW, complianceStatus: 'Compliant', reviewDeadline: '2026-11-01' } }),
       role('b', 'Data Steward', { accessModel: AUTOMATIC, userCount: 0, resourceCount: 3 }),
-    ]} />);
+    ]);
 
     const architect = rowOf('Architect');
     expect(within(architect).getByText('Manual')).toBeInTheDocument();
@@ -81,13 +66,13 @@ describe('role portfolio rows', () => {
   });
 
   it('marks a role with people deciding but no review set up', () => {
-    renderWithProviders(<Panel members={[role('a', 'Architect', { accessModel: { ...MANUAL, waysOut: ['Manual'], reviewGap: true } })]} />);
+    renderMembersPanel([role('a', 'Architect', { accessModel: { ...MANUAL, waysOut: ['Manual'], reviewGap: true } })]);
     expect(within(rowOf('Architect')).getByText('no review set up')).toBeInTheDocument();
   });
 
   it('opens the role from its row', async () => {
     const onOpenDetail = vi.fn();
-    renderWithProviders(<Panel members={[role('a', 'Architect')]} onOpenDetail={onOpenDetail} />);
+    renderMembersPanel([role('a', 'Architect')], { onOpenDetail });
     await userEvent.click(screen.getByText('Architect'));
     expect(onOpenDetail).toHaveBeenCalledWith('access-package', 'a', 'Architect');
   });
