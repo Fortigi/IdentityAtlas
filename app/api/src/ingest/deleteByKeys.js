@@ -15,6 +15,7 @@
 
 import * as db from '../db/connection.js';
 import { SOFT_DELETE_TABLES } from './engine.js';
+import { NOT_DERIVED } from './derivedAssignments.js';
 import { ownedRowPredicate } from './systemBoundary.js';
 import { UUID_RE, isBlank } from './validation.helpers.js';
 
@@ -33,7 +34,8 @@ export const DELETE_BY_KEY_ENTITIES = {
       { name: 'assignmentType', type: 'text' },
       { name: 'governed', type: 'boolean', default: false },
     ],
-    rowFilter: 't."principalId" IS NOT NULL',
+    // Principal arm only, and never a row the API derived from a group's grant.
+    rowFilter: `t."principalId" IS NOT NULL AND ${NOT_DERIVED('t')}`,
   },
 };
 
