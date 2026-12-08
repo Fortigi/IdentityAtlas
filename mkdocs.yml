@@ -206,6 +206,7 @@ nav:
           - Crawler Architecture: architecture/crawler-architecture.md
           - SQL Connector Internals: architecture/sql-connector-internals.md
           - Matrix Internals: architecture/matrix.md
+          - Group-Grant Expansion: architecture/group-grant-expansion.md
           - Detail Pages Internals: architecture/entity-detail-pages.md
           - Reports: architecture/reports.md
           - Custom Reports Internals: architecture/custom-reports.md

@@ -275,6 +275,49 @@ describe('self-service crawlers — happy paths (worker key)', () => {
     }
   });
 
+  // ── certification-state ────────────────────────────────────────────────
+  // Tells the Entra access-review phase which review rounds it already stored
+  // (and with what status), so it skips the finished ones.
+  it('GET certification-state returns one row per stored review round', async () => {
+    const rows = [
+      { reviewInstanceId: 'i1', reviewDefinitionId: 'd1', reviewInstanceStatus: 'Applied' },
+      { reviewInstanceId: 'i2', reviewDefinitionId: 'd1', reviewInstanceStatus: null },
+    ];
+    query.mockResolvedValue({ rows });
+    const res = await asWorker().get('/api/crawlers/certification-state?systemId=7');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ instances: rows });
+    const [sql, params] = query.mock.calls.at(-1);
+    expect(sql).toContain('FROM "CertificationDecisions"');
+    expect(sql).toContain('GROUP BY "reviewInstanceId"');
+    // A round whose rows disagree on the status must come back null, so the
+    // crawler fetches it again instead of trusting one of the two.
+    expect(sql).toMatch(/COUNT\(DISTINCT "reviewInstanceStatus"\) = 1/);
+    expect(params).toEqual([7]);
+  });
+
+  it('GET certification-state 400s without a usable systemId', async () => {
+    for (const q of ['', '?systemId=0', '?systemId=abc']) {
+      const res = await asWorker().get(`/api/crawlers/certification-state${q}`);
+      expect(res.status, `systemId="${q}"`).toBe(400);
+    }
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it('GET certification-state 403s for a system the crawler may not access', async () => {
+    const { crawlerHasSystemAccess } = await import('../middleware/crawlerAuth.js');
+    crawlerHasSystemAccess.mockReturnValueOnce(false);
+    const res = await asWorker().get('/api/crawlers/certification-state?systemId=9');
+    expect(res.status).toBe(403);
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it('GET certification-state 500s when the query fails', async () => {
+    query.mockRejectedValue(new Error('down'));
+    const res = await asWorker().get('/api/crawlers/certification-state?systemId=1');
+    expect(res.status).toBe(500);
+  });
+
   it('GET photo-state 500s when the query fails', async () => {
     query.mockRejectedValue(new Error('down'));
     const res = await asWorker().get('/api/crawlers/photo-state?systemId=1');
