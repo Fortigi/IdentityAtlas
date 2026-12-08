@@ -16,7 +16,8 @@
   "mutate": [
     "src/components/accessGraph/accessGraphLayout.js",
     "src/components/accessGraph/accessGraphPresentation.js",
-    "src/components/accessGraph/accessGraphFindings.js"
+    "src/components/accessGraph/accessGraphFindings.js",
+    "src/components/accessGraph/accessGraphViewModel.js"
   ],
   "tests_comment": [
     "Standalone for the same sandbox reason as vitest.stryker.roles.config.js. The include is the helpers own unit tests plus the mounted view, which drives the helpers through the screen."
@@ -26,10 +27,13 @@
     "src/components/accessGraph/*.test.jsx"
   ],
   "mutationExclusions": {
-    "src/components/accessGraph/AccessGraphView.jsx": "Composition: reads the graph through useFetch and passes it through openClusters, hideRelations, layoutGraph and accessGraphFindings (all mutated here) to the canvas, toolbar and panel. What is left is state for the selected node, the open clusters and the hidden relations, each driven end to end by AccessGraphView.mount.test.jsx.",
+    "src/components/accessGraph/AccessGraphView.jsx": "Composition: reads the graph through useFetch and hands it to viewOf (accessGraphViewModel.js, mutated here), then to the canvas, toolbar, panel and list. What is left is state for the selected node, the open clusters and the hidden relations, each driven end to end by AccessGraphView.mount.test.jsx.",
     "src/components/accessGraph/AccessGraphCanvas.jsx": "Presentational SVG: node boxes, edge paths and cluster labels. Positions come from layoutGraph / edgePath, the highlighted route from pathBetween, and every look and label from accessGraphPresentation — all mutated here. Selecting a node is asserted by AccessGraphView.mount.test.jsx; the hover highlight is the same pathBetween call.",
     "src/components/accessGraph/AccessGraphPanel.jsx": "Presentational side panel for the selected node: its routes come from findPaths and the how-line, labels and detail link from accessGraphPresentation (howLine, detailTarget, relText), all mutated here; the findings list is accessGraphFindings, mutated here. Asserted by AccessGraphView.mount.test.jsx.",
-    "src/components/accessGraph/AccessGraphToolbar.jsx": "Presentational controls: direction, depth, persons and one toggle per relation, each calling back with the chosen value; the relation colours are relStyle (mutated here). Each control is driven by AccessGraphView.mount.test.jsx, which asserts the request URL it leads to."
+    "src/components/accessGraph/AccessGraphToolbar.jsx": "Presentational controls: direction, depth, persons and one toggle per relation, each calling back with the chosen value; the relation colours are relStyle (mutated here). Each control is driven by AccessGraphView.mount.test.jsx, which asserts the request URL it leads to.",
+    "src/components/accessGraph/AccessGraphNotices.jsx": "Presentational: the centred-on line with its way back, the ownership note, the too-large note, and the graph box's error / loading / graph states. Each is rendered and asserted by AccessGraphView.mount.test.jsx; its only label logic is typeLabel (accessGraphPresentation, mutated here).",
+    "src/components/accessGraph/ClusterList.jsx": "Presentational: fetches the stacked card's list and hands it to ExpandedItemsList. Its request, title and rows come from clusterListUrl / clusterListTitle / clusterListItems (accessGraphPresentation, mutated here); the hint, the cut-short note, the error and the rows are asserted by AccessGraphView.mount.test.jsx.",
+    "src/utils/pillStyles.js": "Two Tailwind class strings picked by one boolean. StringLiteral mutants are excluded in every scope, so the only mutant left is the condition, whose effect is a colour; the pressed state it mirrors (aria-pressed) is asserted where the pills are used (AccessGraphView, EntityDiff and EntityTimeline mount tests)."
   },
   "mutator": {
     "excludedMutations": [
