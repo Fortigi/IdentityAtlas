@@ -58,7 +58,12 @@ export function columnExprFor(key, { table, alias, colNames, hasSystem = true })
       ? `(SELECT _lcs."displayName" FROM "Systems" _lcs WHERE _lcs.id = ${alias}."systemId")`
       : null;
   }
-  if (key.startsWith('rel.')) return relationCountSql(table, key, alias);
+  if (key.startsWith('rel.')) {
+    // count(*) is a bigint, which pg hands back as a string; a page of
+    // counts is far below int range, so cast and return a number.
+    const count = relationCountSql(table, key, alias);
+    return count && `(${count})::int`;
+  }
   if (colNames?.has(key) && !key.includes('"')) return `${alias}."${key}"`;
   return null;
 }

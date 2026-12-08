@@ -61,6 +61,9 @@ describe('columnExprFor', () => {
   it('a reference field is the count from the same registry the filter uses', () => {
     const sql = columnExprFor('rel.owners', P);
     expect(sql).toContain('count(*)');
+    // Cast, so pg returns a number rather than count(*)'s bigint-as-string.
+    expect(sql.startsWith('((SELECT count(*)')).toBe(true);
+    expect(sql.endsWith(')::int')).toBe(true);
     expect(sql).toContain('"PrincipalRelationships"');
     expect(sql).toContain(`pr."principalId" = u.id AND pr."relationshipType" = 'Owner'`);
     // The resources registry's `members` does not exist for principals.
