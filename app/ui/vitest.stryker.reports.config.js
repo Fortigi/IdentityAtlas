@@ -30,6 +30,8 @@ export default defineConfig({
       'src/utils/download.test.js',
       'src/components/reports/ask/CompareCondition.test.js',
       'src/components/reports/ask/ConfirmChoices.mount.test.jsx',
+      'src/components/reports/ask/LinkedColumns.helpers.test.js',
+      'src/components/reports/ask/SpecEditor.mount.test.jsx',
       'src/hooks/useCanBuildReports.test.js',
       'src/components/reports/ask/AskAssistant.mount.test.jsx',
       'src/components/reports/ask/AskAssistant.text.test.js',

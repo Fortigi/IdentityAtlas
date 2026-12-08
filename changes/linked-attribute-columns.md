@@ -1,0 +1,3 @@
+- The Columns dialog on the Users and Resources lists now opens linked items (Owners, Members, Manager, Sponsors, Direct reports): pick their name, email, department, job title, company, employee ID, account type or enabled state as a column, for example "Owners › Department". The find box searches these too.
+- Custom reports can show any field of a related record: every field of the manager, and for many related records (owners, members, groups) each different value once, for example "Owners › Department".
+- The Entitlement Pivot report can show the entitlement owner's department, job title, company, account type and enabled state as columns or pivot axes.

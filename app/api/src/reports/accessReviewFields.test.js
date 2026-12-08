@@ -16,7 +16,14 @@ const source = {
     resourceType: 'Entitlement', systemName: 'IdentityIQ', description: 'Post journals',
     extendedAttributes: { certfrequency: ' Quarterly ', requestable: true, nested: { a: 1 }, blank: '   ' },
   },
-  owner: { ownerName: 'Grace Hopper', ownerEmail: 'grace@example.com', ownerEmployeeId: 'E-4410' },
+  owner: {
+    ownerName: 'Grace Hopper', ownerEmail: 'grace@example.com', ownerEmployeeId: 'E-4410',
+    // Two owning accounts: a field they share shows once, one that differs shows both.
+    accounts: [
+      { department: 'Finance', jobTitle: 'Controller', companyName: 'Contoso', principalType: 'User', accountEnabled: true },
+      { department: 'Finance', jobTitle: 'CFO', companyName: '', principalType: 'User', accountEnabled: false },
+    ],
+  },
   count: { direct: 2, indirect: 5, eligible: 7 },
 };
 
@@ -37,7 +44,23 @@ describe('core fields', () => {
       'entitlement.ownerEmployeeId': 'E-4410',
       'entitlement.ownerEmail': 'grace@example.com',
       'entitlement.eligibleAssignments': 7,
+      'entitlement.owner.department': 'Finance',
+      'entitlement.owner.jobTitle': 'Controller, CFO',
+      'entitlement.owner.companyName': 'Contoso',
+      'entitlement.owner.principalType': 'User',
+      'entitlement.owner.accountEnabled': 'Yes, No',
     });
+  });
+
+  it('heads an owner field with the owner, and reads nothing when the owner has no account', () => {
+    const field = resolveField('entitlement.owner.department');
+    expect(field.label).toBe('Entitlement owner › Department');
+    expect(field.ownerAccounts).toBe(true);
+    expect(field.read({ owner: { ownerName: 'Source Name', accounts: [] } })).toBeNull();
+    expect(field.read({})).toBeNull();
+    // Name, email and employee ID keep their own keys; no second spelling.
+    expect(resolveField('entitlement.owner.displayName')).toBeNull();
+    expect(resolveField('entitlement.owner.email')).toBeNull();
   });
 
   it('falls back to the stored owner id when no account matched it', () => {

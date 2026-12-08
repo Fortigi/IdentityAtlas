@@ -5,6 +5,8 @@
 // all/any, remove a condition, add one, pick columns. Everything is driven by
 // the catalog from GET /api/nl-reports/catalog — no field list lives here.
 
+import LinkedColumns from './LinkedColumns';
+import { chosenLinkedColumns } from './LinkedColumns.helpers';
 import CompareCondition from './CompareCondition';
 import { newCompareCondition } from './CompareCondition.helpers';
 
@@ -214,6 +216,8 @@ export default function SpecEditor({ spec, catalog, onChange }) {
   const hasCompare = spec.conditions.some(c => c.type === 'compare' || (c.type === 'group' && c.conditions.some(ic => ic.type === 'compare')));
   const pickable = entity.columns.filter(c => !c.key.startsWith('compare.') || hasCompare);
   const discoveredColumns = pickable.filter(c => c.discovered);
+  // Linked fields already picked stay visible (and removable) with the others.
+  const linkedChosen = chosenLinkedColumns(entity.linkedColumns, spec.columns, pickable.map(c => c.key));
   // Comparison columns describe one row against one reference, so there is nothing
   // to count per value: the API rejects the combination, and it is not offered.
   const groupable = hasCompare ? [] : (entity.groupableFields || []);
@@ -265,7 +269,9 @@ export default function SpecEditor({ spec, catalog, onChange }) {
           <legend className="mb-1 text-sm font-semibold text-gray-800 dark:text-gray-200">Columns</legend>
           <div className="flex flex-wrap gap-1.5">
             {pickable.filter(c => !c.discovered).map(c => <ColumnChip key={c.key} column={c} spec={spec} onToggle={toggleColumn} />)}
+            {linkedChosen.map(c => <ColumnChip key={c.key} column={c} spec={spec} onToggle={toggleColumn} />)}
           </div>
+          <LinkedColumns groups={entity.linkedColumns} chosen={spec.columns} onToggle={toggleColumn} Chip={ColumnChip} />
           {discoveredColumns.length > 0 && (
             <details className="mt-2">
               <summary className="cursor-pointer text-xs text-gray-600 dark:text-gray-400">

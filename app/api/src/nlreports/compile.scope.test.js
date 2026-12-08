@@ -85,6 +85,10 @@ describe('every relation of the catalog', () => {
       expect(scopesSomeAlias(ids, table)).toBe(true);
       const count = compileSpec(spec(entity, { columns: [`${name}.count`] }), {}, { scope: SCOPE });
       expect(scopedAliasCount(count.text, table) - base(entity, table)).toBe(0);
+      // Any other field of the related records says more than a name: scoped.
+      const other = Object.keys(ENTITIES[rel.target].fields).find(f => f !== 'displayName' && f !== 'id');
+      const field = compileSpec(spec(entity, { columns: [`${name}.${other}`] }), {}, { scope: SCOPE });
+      expect(scopedAliasCount(field.text, table) - base(entity, table)).toBe(1);
     });
 
   it.each(relations.filter(r => r.rel.cardinality === 'one').map(r => [`${r.entity}.${r.name}`, r]))(

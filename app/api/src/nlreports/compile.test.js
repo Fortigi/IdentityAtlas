@@ -715,3 +715,13 @@ describe('entities kept away from the language model', () => {
     expect(matchQuestionAttributes('users per sfDepartmentID', fields).map(m => m.key)).toEqual(['ext.sfDepartmentID']);
   });
 });
+
+describe('compileSpec — a field of related records', () => {
+  it('lists the distinct values of the owners\' department, as text, over the same relation as the names', () => {
+    const { text, columns } = compile({ entity: 'group', columns: ['displayName', 'owners.department'] });
+    expect(text).toMatch(/string_agg\(DISTINCT \(t\d+\."department"\)::text, ', ' ORDER BY \(t\d+\."department"\)::text\)/);
+    expect(text).toContain(`"relationshipType" IN ('HasOwnership','HasAppOwnership')`);
+    expect(text).toMatch(/::text <> ''\) AS "owners\.department"/);
+    expect(columns[1]).toEqual({ key: 'owners.department', alias: 'owners.department', label: 'Owners › Department', type: 'text' });
+  });
+});

@@ -75,6 +75,11 @@ const CATALOG = {
         { key: 'ext.sfDepartmentID', label: 'sfDepartmentID', discovered: true },
         { key: 'compare.similarity', label: 'Similarity %' },
       ],
+      // Fields of related records, one group per relation (spec.js linkedColumns).
+      linkedColumns: [
+        { relation: 'manager', label: 'Manager', cardinality: 'one', columns: [{ key: 'manager.department', label: 'Department' }] },
+        { relation: 'memberOf', label: 'Member of groups', cardinality: 'many', columns: [{ key: 'memberOf.displayName', label: 'Name' }] },
+      ],
       // Dates are not here: counting per timestamp is one group per row.
       groupableFields: [
         { name: 'displayName', label: 'Name' },
@@ -445,5 +450,35 @@ describe('attributes from this deployment', () => {
     await pick('Field', 'sfDepartmentID');
 
     expect(last(onChange).conditions[0]).toEqual({ type: 'field', field: 'ext.sfDepartmentID', op: 'contains', value: '' });
+  });
+});
+
+describe('SpecEditor — fields of linked items', () => {
+  it('opens one relation at a time, adds its field as a column, and keeps a picked one visible', async () => {
+    const onChange = render(S([]));
+    expect(screen.queryByRole('button', { name: 'Department' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Manager ›' }));
+    expect(screen.getByRole('button', { name: 'Manager ›' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText("The manager's own fields.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Department' }));
+    expect(last(onChange).columns).toEqual(['displayName', 'manager.department']);
+    // The picked linked column is shown with the others, under its full name.
+    expect(screen.getByRole('button', { name: 'Manager › Department' })).toHaveAttribute('aria-pressed', 'true');
+
+    // Another relation replaces the open one; a many-relation says how values combine.
+    await userEvent.click(screen.getByRole('button', { name: 'Member of groups ›' }));
+    expect(screen.queryByRole('button', { name: 'Department' })).toBeNull();
+    expect(screen.getByText(/each different value once/)).toBeInTheDocument();
+    // Clicking the open one closes it.
+    await userEvent.click(screen.getByRole('button', { name: 'Member of groups ›' }));
+    expect(screen.queryByText(/each different value once/)).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Manager › Department' }));
+    expect(last(onChange).columns).toEqual(['displayName']);
+  });
+
+  it('shows nothing extra for an entity without linked columns', () => {
+    render(S([], { entity: 'group', columns: ['displayName'] }));
+    expect(screen.queryByText('Fields of linked items:')).toBeNull();
   });
 });

@@ -146,6 +146,11 @@ function columnSql(entityName, colDef, alias, ctx) {
     return `(SELECT ${fieldExpr(ENTITIES[rel.target].fields[colDef.field], inner, ctx)} FROM ${from} WHERE ${where} LIMIT 1)`;
   }
   if (colDef.kind === 'manyCount') return `(SELECT count(DISTINCT ${inner}."id") FROM ${from} WHERE ${where})`;
+  if (colDef.kind === 'manyField') {
+    // Distinct values as text, so a date, number or yes/no field joins too.
+    const v = `(${fieldExpr(ENTITIES[rel.target].fields[colDef.field], inner, ctx)})::text`;
+    return `(SELECT string_agg(DISTINCT ${v}, ', ' ORDER BY ${v}) FROM ${from} WHERE ${where} AND ${v} <> '')`;
+  }
   return `(SELECT string_agg(DISTINCT ${inner}."displayName", ', ' ORDER BY ${inner}."displayName") FROM ${from} WHERE ${where})`;
 }
 

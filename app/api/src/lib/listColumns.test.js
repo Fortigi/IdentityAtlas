@@ -71,6 +71,16 @@ describe('columnExprFor', () => {
     expect(columnExprFor('rel.members', { ...P, table: 'resources', alias: 'r' })).toContain('"ResourceAssignments"');
   });
 
+  it('a reference field with a field after it is that field of the linked accounts', () => {
+    const sql = columnExprFor('rel.owners.department', P);
+    expect(sql).toMatch(/SELECT DISTINCT rp."department" AS v/);
+    expect(sql).toContain(`pr."principalId" = u.id AND pr."relationshipType" = 'Owner'`);
+    expect(columnExprFor('rel.owners.department', { ...P, table: 'resources', alias: 'r' }))
+      .toContain(`rr."relationshipType" = 'HasOwnership'`);
+    // A field off the linked-field list is not a column.
+    expect(columnExprFor('rel.owners.photo', P)).toBeNull();
+  });
+
   it('tag and last-sign-in keys are left to the page (it shows them already)', () => {
     expect(columnExprFor('__userTag', P)).toBeNull();
     expect(columnExprFor('__lastSignIn', P)).toBeNull();

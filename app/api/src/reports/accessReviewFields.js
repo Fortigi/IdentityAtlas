@@ -14,6 +14,8 @@
 //   context.ext.<key>       anything the context's source stored in extendedAttributes
 //   entitlement.<core>      a fact every resource has (type, system, owner, …)
 //   entitlement.ext.<key>   anything the resource's source stored in extendedAttributes
+//   entitlement.owner.<f>   a field of the entitlement's owning account(s) — their
+//                           department, job title, … (lib/linkedFields.js)
 //
 // "Entitlement" is the review's word for any resource a context holds — a group,
 // an app role, an IdentityIQ entitlement. Nothing here filters on resource type.
@@ -22,6 +24,7 @@
 // already fetched; a key never reaches SQL, so there is nothing to inject into.
 
 import { stripExtensionPrefix } from '../lib/attributeLabels.js';
+import { LINKED_ACCOUNT_FIELDS, linkedCellValue } from '../lib/linkedFields.js';
 
 // House rule for every array input (app/api/CLAUDE.md -> Input validation).
 export const MAX_LIST = 500;
@@ -62,10 +65,23 @@ const CORE_FIELDS = [
   { key: 'entitlement.eligibleAssignments', label: 'Users eligible', read: ({ count }) => count?.eligible ?? 0 },
 ];
 
-const CORE_BY_KEY = new Map(CORE_FIELDS.map(f => [f.key, f]));
+// The owner's other fields. Several owners give each different value once.
+// Name, email and employee ID already have their own keys above.
+const OWNER_HAS_KEY = new Set(['displayName', 'email', 'employeeId']);
+const OWNER_FIELDS = LINKED_ACCOUNT_FIELDS.filter(({ field }) => !OWNER_HAS_KEY.has(field)).map(({ field, label }) => ({
+  key: `entitlement.owner.${field}`,
+  label: `Entitlement owner › ${label}`,
+  ownerAccounts: true,
+  read: ({ owner }) => {
+    const values = [...new Set((owner?.accounts || []).map(a => linkedCellValue(field, a[field])).filter(Boolean))];
+    return values.length ? values.join(', ') : null;
+  },
+}));
+
+const CORE_BY_KEY = new Map([...CORE_FIELDS, ...OWNER_FIELDS].map(f => [f.key, f]));
 
 /** Every built-in field, in the order a picker offers them. */
-export const coreFields = () => CORE_FIELDS.map(({ key, label }) => ({ key, label }));
+export const coreFields = () => [...CORE_FIELDS, ...OWNER_FIELDS].map(({ key, label }) => ({ key, label }));
 
 /**
  * One stored attribute as a cell value. Own properties only: `constructor` is a

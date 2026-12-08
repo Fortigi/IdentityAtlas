@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { validateSpec, resolveColumn, availableColumns, groupableFields, MAX_LIMIT, MAX_IN_VALUES } from './spec.js';
+import { validateSpec, resolveColumn, availableColumns, groupableFields, linkedColumns, MAX_LIMIT, MAX_IN_VALUES } from './spec.js';
+import { ENTITIES } from './catalog.js';
 
 const values = { principalType: ['ServicePrincipal', 'User'], userType: ['Guest', 'Member'], resourceType: ['Group'] };
 
@@ -114,9 +115,24 @@ describe('columns', () => {
   it('resolves one-relation fields and many-relation aggregates only', () => {
     expect(resolveColumn('account', 'manager.displayName').kind).toBe('oneRelationField');
     expect(resolveColumn('account', 'memberOf.names').kind).toBe('manyNames');
-    expect(resolveColumn('account', 'memberOf.displayName')).toBeNull();
+    // A field of every related record: its distinct values in one cell.
+    expect(resolveColumn('account', 'memberOf.displayName'))
+      .toEqual({ key: 'memberOf.displayName', label: 'Member of groups › Name', kind: 'manyField', relation: 'memberOf', field: 'displayName' });
+    expect(resolveColumn('account', 'memberOf.nope')).toBeNull();
     expect(resolveColumn('account', 'manager.count')).toBeNull();
     expect(resolveColumn('account', 'manager.displayName.x')).toBeNull();
+  });
+
+  it('groups every field of every related record per relation, for the picker to open one at a time', () => {
+    const groups = linkedColumns('group');
+    expect(groups.map(g => g.relation)).toEqual(Object.keys(ENTITIES.group.relations));
+    const owners = groups.find(g => g.relation === 'owners');
+    expect(owners).toMatchObject({ label: 'Owners', cardinality: 'many' });
+    expect(owners.columns).toContainEqual({ key: 'owners.department', label: 'Department' });
+    expect(owners.columns.map(c => c.key)).not.toContain('owners.id');
+    // Every key it offers is one the compiler accepts.
+    for (const g of groups) for (const c of g.columns) expect(resolveColumn('group', c.key)).not.toBeNull();
+    expect(linkedColumns('user').find(g => g.relation === 'manager').columns).toContainEqual({ key: 'manager.department', label: 'Department' });
   });
 
   it('offers the business roles of an account, the way it always has for a group', () => {

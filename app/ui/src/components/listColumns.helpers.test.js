@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildColumnCatalog, defaultColumnKeys, visibleColumns, extraColumnKeys, toggleColumnKey,
+  buildColumnCatalog, defaultColumnKeys, visibleColumns, extraColumnKeys, toggleColumnKey, pickerView,
 } from './listColumns.helpers';
 
 const TABLE = [
@@ -48,5 +48,47 @@ describe('chosen columns', () => {
   it('toggles a key on and off', () => {
     expect(toggleColumnKey(['upn'], 'city')).toEqual(['upn', 'city']);
     expect(toggleColumnKey(['upn', 'city'], 'upn')).toEqual(['city']);
+  });
+});
+
+describe('linked fields — a relation to an account becomes a group', () => {
+  const LINKED = [
+    { key: 'city', label: 'City' },
+    { key: 'rel.owners', label: 'Owners', fields: [
+      { key: 'rel.owners.department', label: 'Department' },
+      { key: 'rel.owners.email', label: 'Email' },
+    ] },
+    { key: 'rel.manager', label: 'Manager', fields: [{ key: 'rel.manager.department', label: 'Department' }] },
+  ];
+  const cat = buildColumnCatalog(TABLE, LINKED, '__userTag');
+
+  it('offers the count and each linked field, labelled with the relation', () => {
+    expect(cat.filter(c => c.groupKey === 'rel.owners')).toEqual([
+      { group: 'Owners', groupKey: 'rel.owners', builtIn: false, key: 'rel.owners', label: 'Owners (count)', itemLabel: 'Count' },
+      { group: 'Owners', groupKey: 'rel.owners', builtIn: false, key: 'rel.owners.department', label: 'Owners › Department', itemLabel: 'Department' },
+      { group: 'Owners', groupKey: 'rel.owners', builtIn: false, key: 'rel.owners.email', label: 'Owners › Email', itemLabel: 'Email' },
+    ]);
+  });
+
+  it('lists ungrouped columns first, then one row per group with how many of it are shown', () => {
+    const view = pickerView(cat, ['rel.owners.email', 'rel.owners', 'city'], null, '');
+    expect(view.rows.map(r => r.key)).toEqual(['upn', 'department', 'city']);
+    expect(view.groups).toEqual([
+      { key: 'rel.owners', label: 'Owners', chosen: 2 },
+      { key: 'rel.manager', label: 'Manager', chosen: 0 },
+    ]);
+  });
+
+  it('an opened group lists its own fields by their short label', () => {
+    expect(pickerView(cat, [], 'rel.manager', '').rows).toEqual([
+      { key: 'rel.manager', label: 'Count', builtIn: false },
+      { key: 'rel.manager.department', label: 'Department', builtIn: false },
+    ]);
+  });
+
+  it('a find text searches every column flat, inside groups too, whatever group is open', () => {
+    const view = pickerView(cat, [], 'rel.manager', ' DEPARTMENT ');
+    expect(view.rows.map(r => r.label)).toEqual(['Department', 'Owners › Department', 'Manager › Department']);
+    expect(view.groups).toEqual([]);
   });
 });

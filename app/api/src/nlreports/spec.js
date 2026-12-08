@@ -21,6 +21,7 @@
 //             | { type:'group', match, conditions:[field or relation conditions] }
 //             | { type:'compare', relation, measure, minSimilarity?, reference:{ entity, name, id? } }   (see compare.js)
 //   Column    = 'field' | '<one-relation>.<field>' | '<many-relation>.count' | '<many-relation>.names'
+//             | '<many-relation>.<field>'   (the distinct values of that field over the related records)
 //             | 'compare.<similarity|shared|onlyHere|onlyReference|onlyHereNames|onlyReferenceNames>'
 
 import { ENTITIES, OPERATORS, OPERATORS_BY_TYPE, fieldsOf } from './catalog.js';
@@ -339,7 +340,30 @@ export function resolveColumn(entityName, ref, extFields) {
   if (rel.cardinality === 'many' && (sub === 'count' || sub === 'names')) {
     return { key: ref, label: sub === 'count' ? `${rel.label} (count)` : rel.label, kind: sub === 'count' ? 'manyCount' : 'manyNames', relation: relName };
   }
+  // A field of the related records: "Owners › Department" lists every distinct
+  // department of the owners in one cell.
+  if (rel.cardinality === 'many' && has(target.fields, sub)) {
+    return { key: ref, label: `${rel.label} › ${target.fields[sub].label}`, kind: 'manyField', relation: relName, field: sub };
+  }
   return null;
+}
+
+/**
+ * Every field of every related record, grouped per relation: the columns a user
+ * reaches by opening "Manager ›" or "Owners ›" in the column picker. Kept out
+ * of availableColumns() so the flat list stays short; the picker shows a
+ * group only when it is opened.
+ */
+export function linkedColumns(entityName) {
+  const entity = ENTITIES[entityName];
+  return Object.entries(entity.relations).map(([relName, rel]) => ({
+    relation: relName,
+    label: rel.label,
+    cardinality: rel.cardinality,
+    columns: Object.entries(ENTITIES[rel.target].fields)
+      .filter(([fname]) => fname !== 'id')
+      .map(([fname, f]) => ({ key: `${relName}.${fname}`, label: f.label })),
+  }));
 }
 
 /** Every column a user could pick for an entity — drives the column picker. */
