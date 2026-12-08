@@ -16,7 +16,7 @@
         <link rel="prev" href="../sql-connector-internals/">
       
       
-        <link rel="next" href="../entity-detail-pages/">
+        <link rel="next" href="../group-grant-expansion/">
       
       
         
@@ -4499,6 +4499,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../group-grant-expansion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Group-Grant Expansion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../entity-detail-pages/" class="md-nav__link">
         
   
@@ -7184,7 +7212,7 @@ Brand new? Start at <a href="../../start/glossary/">The words you need first</a>
 <li><strong>Not for owners.</strong> A context owner's application matrix is anchored on their context; widening would reach resources outside it, so <code>auth/ownerAccess/matrixFilter.js</code> strips both flags.</li>
 <li><strong>The scope-statistics timeline does not widen.</strong> It rebuilds scope from <code>_history</code> (<code>matrix/scopeHistory.js</code>) and still counts the analyst's own scope; the live counts include the widened rows.</li>
 </ul>
-<p>This is query-time widening of which <strong>rows</strong> appear. It does not change any <strong>cell</strong>: a member of a granting group still has no cell on the role's row (the crawler stores the grant on the group), so the matrix reads as "these people are in this group, and this group holds the role".</p>
+<p>This is query-time widening of which <strong>rows</strong> appear. It does not change any <strong>cell</strong>. The cells of a granting group's members come from <a href="../group-grant-expansion/">group-grant expansion</a>: after every ingest, each member of a group that holds a grant gets a stored <code>Indirect</code> row on it, whatever the source.</p>
 <h2 id="data-source">Data source<a class="headerlink" href="#data-source" title="Permanent link">&para;</a></h2>
 <p>A single materialized view: <code>vw_ResourceUserPermissionAssignments</code>. Refreshed at end-of-sync via <code>POST /api/ingest/refresh-views</code>, and at web boot via <code>bootstrap.js → ensureMatrixViewsPopulated()</code>.</p>
 <h3 id="when-the-views-get-rebuilt-and-why-there-is-no-timer">When the views get rebuilt, and why there is no timer<a class="headerlink" href="#when-the-views-get-rebuilt-and-why-there-is-no-timer" title="Permanent link">&para;</a></h3>

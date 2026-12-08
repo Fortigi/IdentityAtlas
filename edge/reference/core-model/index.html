@@ -4590,6 +4590,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../architecture/group-grant-expansion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Group-Grant Expansion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../architecture/entity-detail-pages/" class="md-nav__link">
         
   
@@ -9196,6 +9224,13 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td>timestamp with time zone</td>
 <td></td>
 <td>Soft-delete tombstone: set when the source stopped reporting the row; NULL while live.</td>
+</tr>
+<tr>
+<td><code>derived</code></td>
+<td><code>ia:derived</code></td>
+<td>boolean</td>
+<td></td>
+<td>The row was derived by Identity Atlas, not sent by a source: an Indirect assignment for a member of a group that holds the resource. No source reconcile removes it; a source sending the same key takes it over.</td>
 </tr>
 <tr>
 <td><code>effect</code></td>
