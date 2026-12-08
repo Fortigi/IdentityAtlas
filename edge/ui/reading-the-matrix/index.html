@@ -1461,6 +1461,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#which-application-a-row-belongs-to" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which application a row belongs to
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#an-applications-row-is-empty-open-it" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6331,6 +6342,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#which-application-a-row-belongs-to" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which application a row belongs to
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#an-applications-row-is-empty-open-it" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6678,6 +6700,15 @@ that leads from there to the account.</p>
 owner has a <strong>D</strong> on that row. The <strong>Type</strong> column tells you that the row is an ownership and
 not the group itself. So an account that is both a member and an owner of a group has two
 filled cells: one on the group's row, one on the ownership row.</p>
+<h3 id="which-application-a-row-belongs-to">Which application a row belongs to<a class="headerlink" href="#which-application-a-row-belongs-to" title="Permanent link">&para;</a></h3>
+<p>An app role, a delegated or app-only permission, and an ownership row each belong to something
+else: an application, or the group or app it is the owners of. A small line under the row's
+name says which, for example <strong>in Identity Atlas</strong>. Click it to open that application.</p>
+<p>Two applications can have the same name, such as a production and a test registration both
+called "Identity Atlas". Their roles then also share a name ("Admin on Identity Atlas"). When
+two different applications with the same name appear in one matrix, each label also shows the
+first characters of the application's app id (<strong>in Identity Atlas · 3f2a8c1d</strong>). Hover the
+label for the full app id.</p>
 <h3 id="an-applications-row-is-empty-open-it">An application's row is empty: open it<a class="headerlink" href="#an-applications-row-is-empty-open-it" title="Permanent link">&para;</a></h3>
 <p>An application grants nothing by itself. Access to it comes through its parts: its app roles,
 its delegated and application permissions, and its owners. So the application's own row never
