@@ -58,6 +58,18 @@ export async function loadOwners(ids, side) {
   return r.rows;
 }
 
+// The resource an ownership record is about (a GroupOwnership → its group), or null.
+export async function loadOwnedResource(id) {
+  const r = await db.query(`
+    SELECT rr."parentResourceId" AS id
+      FROM "ResourceRelationships" rr
+      JOIN "Resources" owned ON owned.id = rr."parentResourceId" AND owned."deletedAt" IS NULL
+     WHERE rr."childResourceId" = $1
+       AND rr."relationshipType" IN (${OWNERSHIP_TYPES_SQL})
+     LIMIT 1`, [id]);
+  return r.rows[0]?.id ?? null;
+}
+
 // Resource ↔ resource relationships touching the ids, either end. Which way
 // each one points is decided in edges.js (relationshipEdge), so both sides
 // read the same rows and filter after.
@@ -106,4 +118,4 @@ export async function loadNodes({ resource = [], principal = [], identity = [] }
   return { resource: res.rows, principal: pri.rows, identity: idn.rows };
 }
 
-export const sqlLoaders = { loadAssignments, loadOwners, loadRelationships, loadAccounts, loadNodes };
+export const sqlLoaders = { loadAssignments, loadOwners, loadOwnedResource, loadRelationships, loadAccounts, loadNodes };

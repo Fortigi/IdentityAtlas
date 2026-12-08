@@ -10,7 +10,7 @@
 // Pure apart from the loaders it is handed (./queries.js in production), so the
 // whole walk is unit-tested against in-memory rows.
 
-import { assignmentEdge, ownerEdge, relationshipEdge, accountEdge, dedupeEdges } from './edges.js';
+import { assignmentEdge, ownerEdge, relationshipEdge, accountEdge, dedupeEdges, nodeKey } from './edges.js';
 
 export const LIMITS = {
   maxDepth: 4,
@@ -136,12 +136,25 @@ async function resolveNodes(state, loaders) {
   return nodes;
 }
 
+// An ownership record (GroupOwnership, …) is folded away everywhere: its holders
+// are drawn as Owner lines into the resource it is about. Asked for the record
+// itself, the graph is therefore centred on that resource, where its owners,
+// its members and what it gives all show.
+async function resolveFocus(asked, loaders) {
+  if (kindOf(asked) !== 'resource') return asked;
+  const owned = await loaders.loadOwnedResource(idOf(asked));
+  return owned ? nodeKey('resource', owned) : asked;
+}
+
 /**
- * Walk out from `focus` (a node key) and return { focus, nodes, edges, truncated }.
+ * Walk out from `asked` (a node key) and return { focus, nodes, edges, truncated },
+ * plus `ownershipRecord` (the key asked for) when that was an ownership record
+ * and `focus` is the resource it is about.
  * @param {{focus: string, depth?: number, direction?: string, persons?: boolean}} opts
  * @param {object} loaders  the ./queries.js loaders (or test doubles)
  */
-export async function buildAccessGraph({ focus, depth = 2, direction = 'both', persons = false }, loaders) {
+export async function buildAccessGraph({ focus: asked, depth = 2, direction = 'both', persons = false }, loaders) {
+  const focus = await resolveFocus(asked, loaders);
   const state = { focus, seen: new Set([focus]), edges: [], clusters: [], truncated: false };
   const d = Math.max(1, Math.min(LIMITS.maxDepth, depth));
   if (direction !== 'down') await walkSide(state, 'up', d, persons, loaders);
@@ -150,5 +163,6 @@ export async function buildAccessGraph({ focus, depth = 2, direction = 'both', p
   const present = new Set(nodes.map(n => n.key));
   if (!present.has(focus)) return null;
   const edges = dedupeEdges(state.edges).filter(e => present.has(e.from) && present.has(e.to));
-  return { focus, nodes, edges, truncated: state.truncated };
+  const graph = { focus, nodes, edges, truncated: state.truncated };
+  return focus === asked ? graph : { ...graph, ownershipRecord: asked };
 }
