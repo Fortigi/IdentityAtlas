@@ -38,6 +38,8 @@ export default defineConfig({
       'src/routes/contexts.coverage.test.js',
       'src/lib/listColumns.test.js',
       'src/routes/identities.coverage.test.js',
+      'src/routes/permissions.coverage.test.js',
+      'src/lib/childResources.guard.test.js',
     ],
     exclude: ['**/node_modules/**'],
     coverage: { ...base.test.coverage, thresholds: undefined },

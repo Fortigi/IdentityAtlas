@@ -45,6 +45,10 @@ export const SERVER_MANAGED_COLUMNS = new Set([
   'analystOverride', 'analystVerified', 'analystNotes',
   'createdAt', 'updatedAt', 'lastCalculatedAt', 'lastSyncDateTime',
   'userRenamed', 'userReparented',
+  // An assignment the API derived from a grant a group holds (#1785,
+  // groupGrantExpansion.js). A crawler setting it would hide its own rows from
+  // every reconcile.
+  'derived',
 ]);
 
 export function writableCoreColumns(columns) {
