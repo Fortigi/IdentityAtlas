@@ -72,7 +72,7 @@ describe('buildMatrixContext', () => {
 });
 
 const EMPTY_PAYLOAD = {
-  data: [], rowType: 'principal', managedByPackages: [], resourceContexts: [],
+  data: [], rowType: 'principal', managedByPackages: [], resourceContexts: [], resourceParents: [],
   subjectCount: 0, subjectTotal: 0, resourceCount: 0, resourceTotal: 0, assignmentCount: 0,
 };
 

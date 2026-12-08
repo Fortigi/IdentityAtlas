@@ -999,3 +999,20 @@ Describe 'Get-FGGraphErrorDetail' {
         $detail.Length | Should -BeLessThan 320
     }
 }
+
+# ─── Get-EntraSystemDisplayName ─────────────────────────────────────────────────
+# One name for every ingest/systems record a run sends: the registration and the
+# attribute-label stamp must agree, or the stamp renames the System.
+Describe 'Get-EntraSystemDisplayName' {
+    BeforeAll {
+        . (Join-Path $script:repoRoot 'tools' 'crawlers' 'shared' 'Get-CrawlerSystemName.ps1')
+    }
+
+    It 'names the System after the crawler when the run carries a crawler name' {
+        Get-EntraSystemDisplayName -TenantId 'tenant-1' -ConfigName 'HR Entra' | Should -Be 'HR Entra'
+    }
+
+    It 'falls back to the type + tenant label for an unnamed run' {
+        Get-EntraSystemDisplayName -TenantId 'tenant-1' -ConfigName '' | Should -Be 'Entra ID (tenant-1)'
+    }
+}
