@@ -176,51 +176,29 @@ describe('context upload against PostgreSQL', () => {
 
   it('deleting the list removes its trees, what hangs on them and its system — and nothing else', async () => {
     const k1 = contextIdFor(listId, 'Principal', 'K1');
-    await pool.query(`INSERT INTO "ContextMembers" ("contextId", "memberType", "memberId", "addedBy") VALUES (    expect(await listSystem()).toHaveLength(1);
-  });
-, 'Principal', $2, 'analyst')`, [k1, P.ann]);
+    await pool.query(`INSERT INTO "ContextMembers" ("contextId", "memberType", "memberId", "addedBy") VALUES ($1, 'Principal', $2, 'analyst')`, [k1, P.ann]);
     const before = await listContents(db, listId);
     expect(before).toMatchObject({ trees: 2, units: 2, membersAddedByHand: 1, interviews: 0, claims: 0, memberDecisions: 0, investigations: 0 });
     expect(before.memberships).toBeGreaterThanOrEqual(2);
 
     // Aimed at a crawler's system it counts nothing and deletes nothing.
-    await pool.query(`INSERT INTO "Contexts" (id, "displayName", variant, "targetType", "contextType", "scopeSystemId") VALUES (gen_random_uuid(),     expect(await listSystem()).toHaveLength(1);
-  });
-, 'synced', 'Principal', 'OrgUnit', $2)`, [`dir-ctx-${SUFFIX}`, dirSystem]);
+    await pool.query(`INSERT INTO "Contexts" (id, "displayName", variant, "targetType", "contextType", "scopeSystemId") VALUES (gen_random_uuid(), $1, 'synced', 'Principal', 'OrgUnit', $2)`, [`dir-ctx-${SUFFIX}`, dirSystem]);
     expect(await listContents(db, dirSystem)).toMatchObject({ trees: 0, units: 0, memberships: 0 });
     expect(await deleteList(db, dirSystem)).toBe(false);
-    expect((await pool.query(`SELECT 1 FROM "Contexts" WHERE "scopeSystemId" =     expect(await listSystem()).toHaveLength(1);
-  });
-`, [dirSystem])).rowCount).toBe(1);
-    expect((await pool.query(`SELECT 1 FROM "Systems" WHERE id =     expect(await listSystem()).toHaveLength(1);
-  });
-`, [dirSystem])).rowCount).toBe(1);
+    expect((await pool.query(`SELECT 1 FROM "Contexts" WHERE "scopeSystemId" = $1`, [dirSystem])).rowCount).toBe(1);
+    expect((await pool.query(`SELECT 1 FROM "Systems" WHERE id = $1`, [dirSystem])).rowCount).toBe(1);
 
     expect(await deleteList(db, listId)).toBe(true);
     expect(await listSystem()).toEqual([]);
     expect(await contexts(listId)).toEqual([]);
     for (const table of ['ContextMembers', 'ContextRoles']) {
-      expect((await pool.query(`SELECT 1 FROM "${table}" WHERE "contextId" =     expect(await listSystem()).toHaveLength(1);
-  });
-`, [k1])).rowCount).toBe(0);
+      expect((await pool.query(`SELECT 1 FROM "${table}" WHERE "contextId" = $1`, [k1])).rowCount).toBe(0);
     }
-    expect((await pool.query(`SELECT 1 FROM "ContextRelationships" WHERE "contextId" =     expect(await listSystem()).toHaveLength(1);
-  });
- OR "relatedContextId" =     expect(await listSystem()).toHaveLength(1);
-  });
-`, [k1])).rowCount).toBe(0);
-    expect((await pool.query(`SELECT 1 FROM "ContextUploads" WHERE "systemId" =     expect(await listSystem()).toHaveLength(1);
-  });
-`, [listId])).rowCount).toBe(0);
+    expect((await pool.query(`SELECT 1 FROM "ContextRelationships" WHERE "contextId" = $1 OR "relatedContextId" = $1`, [k1])).rowCount).toBe(0);
+    expect((await pool.query(`SELECT 1 FROM "ContextUploads" WHERE "systemId" = $1`, [listId])).rowCount).toBe(0);
     // The accounts and the group the list pointed at are still there.
-    expect((await pool.query(`SELECT 1 FROM "Principals" WHERE id = ANY(    expect(await listSystem()).toHaveLength(1);
-  });
-::uuid[])`, [[P.ann, P.bob, P.owner]])).rowCount).toBe(3);
-    expect((await pool.query(`SELECT 1 FROM "Resources" WHERE id =     expect(await listSystem()).toHaveLength(1);
-  });
-`, [P.g1])).rowCount).toBe(1);
-    await pool.query(`DELETE FROM "Contexts" WHERE "scopeSystemId" =     expect(await listSystem()).toHaveLength(1);
-  });
-`, [dirSystem]);
+    expect((await pool.query(`SELECT 1 FROM "Principals" WHERE id = ANY($1::uuid[])`, [[P.ann, P.bob, P.owner]])).rowCount).toBe(3);
+    expect((await pool.query(`SELECT 1 FROM "Resources" WHERE id = $1`, [P.g1])).rowCount).toBe(1);
+    await pool.query(`DELETE FROM "Contexts" WHERE "scopeSystemId" = $1`, [dirSystem]);
   });
 });
