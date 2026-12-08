@@ -53,6 +53,8 @@ export const ROUTE_PERMISSIONS = Object.freeze({
   'PUT /matrix/saved-filters/:id': ANY,
   'DELETE /matrix/saved-filters/:id': ANY,
   'GET /matrix/saved-filters/:id/history': ANY,
+  // Stamps "last opened": anyone who may open a saved matrix may be seen to.
+  'POST /matrix/saved-filters/:id/opened': ANY,
   'GET /matrix/default-filter': ANY,
   'POST /matrix/shares': ['data.share'],
   'PUT /matrix/shares/:id/recipients': ['data.share'],
