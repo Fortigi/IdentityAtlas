@@ -1,5 +1,10 @@
 ## Changes in this PR
 
+- Matrix: resting the pointer on an **I** (indirect) badge now shows every route to that access, as the chain of groups from the one the person is in up to the group that holds the resource, with governed and eligible routes marked. Click the badge (or press Enter) to keep the card open; click a group to open it.
+- Context owners can see these routes for the resources they may open; groups they may not open are named but not linked.
+
+## Changes in this PR
+
 - Fixed the Entra ID crawler failing to save the friendly names of directory-extension attributes (for example `sfTeamID` instead of `extension_<appId>_sfTeamID`) on every run. The log showed "Display-name stamping failed (non-critical)" after five attempts; the names are now saved and the step no longer costs half a minute per run.
 - The ingest API now answers a record that leaves out a required value with a clear "422 — a record is missing a required value" instead of a generic server error, so crawlers stop retrying a batch that can never succeed.
 
