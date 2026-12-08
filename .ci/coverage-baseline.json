@@ -397,7 +397,7 @@
     "app/api/src/routes/crawlers.js": 43,
     "app/api/src/routes/crawlers/admin.js": 89,
     "app/api/src/routes/crawlers/crawlerGuards.js": 99,
-    "app/api/src/routes/crawlers/selfService.js": 85,
+    "app/api/src/routes/crawlers/selfService.js": 86,
     "app/api/src/routes/crawlers/shared.js": 99,
     "app/api/src/routes/dataExport.js": 99,
     "app/api/src/routes/details.js": 99,
