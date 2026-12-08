@@ -178,6 +178,20 @@ function CompositionReviewCard({ features }) {
   );
 }
 
+// The access graph: the Relationships tab draws the real objects around an
+// entity instead of the radial category graph. Off brings the old graph back.
+function AccessGraphCard({ features }) {
+  return (
+    <FlagCard features={features} name="accessGraph" title="Access graph" what="the access graph">
+      Replaces the graph on the <B>Relationships</B> tab of a resource, an account, a person and a business role. It
+      draws the objects around the one you are looking at and how each is linked: on the left who ends up with it
+      (accounts, nested groups, business roles, owners), on the right what it gives in turn. Hover a node to light up
+      its path; click it to see every path and to centre the graph on it. It only reads; turning it off brings the
+      previous graph back.
+    </FlagCard>
+  );
+}
+
 // What a sync writes on its own: the owner a source names for a synced context
 // becomes its Accountable. On by default; off leaves every Accountable alone.
 function SourceOwnerSettings({ features }) {
@@ -236,6 +250,7 @@ export default function ExperimentalFeaturesSection({ features, version }) {
       <McpServerCard features={features} />
       <OrgKnowledgeCard features={features} />
       <CompositionReviewCard features={features} />
+      <AccessGraphCard features={features} />
       <RiskScoringCard features={features} />
       <SourceOwnerSettings features={features} />
     </div>

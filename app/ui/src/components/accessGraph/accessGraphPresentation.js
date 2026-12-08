@@ -1,0 +1,126 @@
+// Access graph — how each relation and each kind of node is drawn.
+//
+// REL_STYLES' keys are the API's relation vocabulary (app/api/src/accessGraph/
+// edges.js REL). The UI cannot import the API, so
+// app/api/src/accessGraph/relStyles.guard.test.js fails when the two disagree.
+
+import { friendlyLabel } from '@ui/utils/formatters';
+
+export const REL_STYLES = {
+  direct:   { label: 'Direct',     light: '#475569', dark: '#94a3b8', dash: 'none' },
+  governed: { label: 'Governed',   light: '#1d4ed8', dark: '#60a5fa', dash: 'none' },
+  eligible: { label: 'Eligible',   light: '#b45309', dark: '#fbbf24', dash: '6 5' },
+  contains: { label: 'Contains',   light: '#7e22ce', dark: '#c084fc', dash: '1 5' },
+  partOf:   { label: 'Part of',    light: '#7e22ce', dark: '#c084fc', dash: '1 5' },
+  grants:   { label: 'Grants',     light: '#0369a1', dark: '#38bdf8', dash: '8 4' },
+  owner:    { label: 'Owner',      light: '#0f766e', dark: '#2dd4bf', dash: '10 4 2 4' },
+  account:  { label: 'Account of', light: '#64748b', dark: '#94a3b8', dash: 'none' },
+};
+const UNKNOWN_REL = { label: 'Related', light: '#64748b', dark: '#94a3b8', dash: 'none' };
+export const relStyle = (rel) => REL_STYLES[rel] || UNKNOWN_REL;
+
+// The words for one edge in a path: "Direct", "Contains", "Has account".
+export function relText(rel) {
+  return rel === 'account' ? 'Has account' : relStyle(rel).label;
+}
+
+// Icon paths (24×24, heroicons-outline style, stroked with currentColor).
+const ICONS = {
+  account: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 20a8 8 0 0116 0',
+  service: 'M7 7h10v10H7zM10 10h4v4h-4zM9 4v3M15 4v3M9 17v3M15 17v3M4 9h3M4 15h3M17 9h3M17 15h3',
+  mailbox: 'M4 6h16v12H4zM4 7l8 6 8-6',
+  machine: 'M4 5h16v10H4zM9 19h6M12 15v4',
+  person: 'M3 6h18v12H3zM8.5 12.5a2 2 0 100-4 2 2 0 000 4zM5.5 16a3 3 0 016 0M14 10h4M14 13h4',
+  group: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19a6 6 0 0112 0M16 5.2a3 3 0 010 5.6M17 14a6 6 0 014 5',
+  role: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16',
+  key: 'M15 8a3 3 0 11-6 0 3 3 0 016 0zM12 11v9M12 16h3M12 19h2',
+  app: 'M4 5h16v14H4zM4 9h16',
+  shield: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z',
+  cloud: 'M7 18a4 4 0 01-.5-7.97A6 6 0 0118 9.5 4.25 4.25 0 0117.5 18z',
+  cube: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5',
+  stack: 'M4 8l8-4 8 4-8 4zM4 12l8 4 8-4M4 16l8 4 8-4',
+};
+
+// Tailwind chip colours per family; every pair passes AA in both themes.
+const CHIPS = {
+  blue:   'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+  indigo: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
+  navy:   'bg-blue-900 text-white dark:bg-blue-200 dark:text-blue-900',
+  teal:   'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300',
+  amber:  'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
+  purple: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
+  orange: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300',
+  slate:  'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
+  gray:   'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200',
+};
+
+const NON_HUMAN = new Set(['ServicePrincipal', 'ManagedIdentity', 'WorkloadIdentity', 'AIAgent']);
+export const isNonHumanAccount = (node) => node?.kind === 'principal' && NON_HUMAN.has(node.type);
+
+function principalLook(type) {
+  if (NON_HUMAN.has(type)) return { icon: ICONS.service, chip: CHIPS.indigo };
+  if (type === 'SharedMailbox') return { icon: ICONS.mailbox, chip: CHIPS.blue };
+  if (type === 'MachineAccount') return { icon: ICONS.machine, chip: CHIPS.slate };
+  return { icon: ICONS.account, chip: CHIPS.blue };
+}
+
+// resourceType is an open vocabulary: match on the families we know, grey cube otherwise.
+function resourceLook(type = '') {
+  if (type === 'Group') return { icon: ICONS.group, chip: CHIPS.teal };
+  if (type === 'BusinessRole') return { icon: ICONS.role, chip: CHIPS.amber };
+  if (/Role$|Permission$/.test(type) && type !== 'EntraDirectoryRole' && !/^Azure/.test(type)) return { icon: ICONS.key, chip: CHIPS.purple };
+  if (/^(Application|AppRegistration)$/.test(type)) return { icon: ICONS.app, chip: CHIPS.purple };
+  if (type === 'EntraDirectoryRole') return { icon: ICONS.shield, chip: CHIPS.orange };
+  if (/^Azure/.test(type)) return { icon: ICONS.cloud, chip: CHIPS.slate };
+  return { icon: ICONS.cube, chip: CHIPS.gray };
+}
+
+// The words under a node's name: its kind, and the system when it is not obvious.
+export function typeLabel(node) {
+  if (node.kind === 'identity') return 'Person';
+  if (node.kind === 'cluster') return node.memberKind === 'principal' ? 'Accounts' : 'Resources';
+  if (node.kind === 'principal' && (!node.type || node.type === 'User')) return 'Account';
+  return friendlyLabel(node.type || 'Resource');
+}
+
+/** Icon path, chip classes and type label for a node. */
+export function nodeLook(node) {
+  let look;
+  if (node.kind === 'identity') look = { icon: ICONS.person, chip: CHIPS.navy };
+  else if (node.kind === 'cluster') look = { icon: ICONS.stack, chip: CHIPS.gray };
+  else if (node.kind === 'principal') look = principalLook(node.type);
+  else look = resourceLook(node.type);
+  return { ...look, type: typeLabel(node) };
+}
+
+// A cluster's name: "111 accounts", or "108 more accounts" once a few are shown.
+export function clusterLabel(node) {
+  const noun = node.memberKind === 'principal' ? 'accounts' : 'resources';
+  return node.opened ? `${node.count} more ${noun}` : `${node.count} ${noun}`;
+}
+
+// Which detail page a node opens: the kinds onOpenDetail takes.
+export function detailTarget(node) {
+  if (node.kind === 'principal') return 'user';
+  if (node.kind === 'identity') return 'identity';
+  if (node.kind === 'resource') return node.type === 'BusinessRole' ? 'access-package' : 'resource';
+  return null;
+}
+
+// The API kind for a detail page's entityKind (a business role is a resource).
+export const API_KIND = { resource: 'resource', 'access-package': 'resource', user: 'principal', identity: 'identity' };
+
+// How the selected node is linked to the focus, in one line.
+export function howLine(paths, side) {
+  if (!paths.length) return 'Not linked to the centre in what is drawn';
+  const shortest = paths[0];
+  let how;
+  if (shortest.length === 1) how = side === 'up' ? `${relText(shortest[0].rel)} — one step` : 'Given directly';
+  else how = `Indirect — ${shortest.length - 1} ${shortest.length === 2 ? 'step' : 'steps'} in between`;
+  return paths.length > 1 ? `${how}, ${paths.length} paths` : how;
+}
+
+// The request for one graph: the API kind and id, and the view's options.
+export function accessGraphUrl({ kind, id }, { depth, direction, persons }) {
+  return `/api/access-graph/${kind}/${encodeURIComponent(id)}?depth=${depth}&direction=${direction}&persons=${persons}`;
+}

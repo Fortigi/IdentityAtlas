@@ -51,7 +51,7 @@ const EDGE_VERSION = '5.649.20260908.1151';
 function render(experimentalCrawlers, toggleResponse, matrixSharing = !experimentalCrawlers, overrides = {}, auth = {}) {
   return renderWithProviders(
     h(ExperimentalFeaturesSection, {
-      features: { riskScoring: matrixSharing, accountLinking: true, experimentalCrawlers, matrixSharing, customReports: matrixSharing, contextAssistant: matrixSharing, mcpServer: matrixSharing, sourceOwnerAccountables: matrixSharing, sourceOwnerNameMatch: matrixSharing, orgKnowledge: matrixSharing, compositionReview: matrixSharing, ...overrides },
+      features: { riskScoring: matrixSharing, accountLinking: true, experimentalCrawlers, matrixSharing, customReports: matrixSharing, contextAssistant: matrixSharing, mcpServer: matrixSharing, sourceOwnerAccountables: matrixSharing, sourceOwnerNameMatch: matrixSharing, orgKnowledge: matrixSharing, compositionReview: matrixSharing, accessGraph: matrixSharing, ...overrides },
       version: EDGE_VERSION,
     }),
     { auth: { authFetch: makeAuthFetch({ '/api/admin/features/toggle': toggleResponse ?? {}, ...auth.routes }), ...auth.user } },
@@ -63,9 +63,9 @@ describe('ExperimentalFeaturesSection', () => {
     render(false);
     const toggle = await screen.findByRole('switch', { name: 'Experimental crawlers' });
     await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'false'));
-    // Ten cards: experimental crawlers off; matrix sharing, custom reports, the context assistant, the MCP server, organisation knowledge, composition review, risk scoring and both source-owner settings on.
+    // Eleven cards: experimental crawlers off; matrix sharing, custom reports, the context assistant, the MCP server, organisation knowledge, composition review, the access graph, risk scoring and both source-owner settings on.
     expect(screen.getAllByText('Disabled')).toHaveLength(1);
-    expect(screen.getAllByText('Enabled')).toHaveLength(9);
+    expect(screen.getAllByText('Enabled')).toHaveLength(10);
   });
 
   it('shows the flag as Enabled when the feature is on', async () => {
@@ -73,7 +73,7 @@ describe('ExperimentalFeaturesSection', () => {
     const toggle = await screen.findByRole('switch', { name: 'Experimental crawlers' });
     await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'));
     expect(screen.getAllByText('Enabled')).toHaveLength(1);
-    expect(screen.getAllByText('Disabled')).toHaveLength(9);
+    expect(screen.getAllByText('Disabled')).toHaveLength(10);
   });
 
   it('lists the experimental crawlers this build ships, by name — so the switch says what it covers', async () => {
@@ -259,6 +259,19 @@ describe('ExperimentalFeaturesSection', () => {
       await waitFor(() => expect(reload).toHaveBeenCalled());
       const [, opts] = authFetch.mock.calls.find(([u]) => String(u).includes('/features/toggle'));
       expect(JSON.parse(opts.body)).toEqual({ feature: 'compositionReview', enabled: true });
+    });
+  });
+
+  describe('Access graph', () => {
+    it('turns it ON by posting accessGraph:true, and says turning it off brings the old graph back', async () => {
+      const { authFetch } = render(true, undefined, false);
+      const sw = await screen.findByRole('switch', { name: 'Access graph' });
+      await waitFor(() => expect(sw).toHaveAttribute('aria-checked', 'false'));
+      expect(screen.getByText(/turning it off brings the previous graph back/)).toBeInTheDocument();
+      await userEvent.click(sw);
+      await waitFor(() => expect(reload).toHaveBeenCalled());
+      const [, opts] = authFetch.mock.calls.find(([u]) => String(u).includes('/features/toggle'));
+      expect(JSON.parse(opts.body)).toEqual({ feature: 'accessGraph', enabled: true });
     });
   });
 

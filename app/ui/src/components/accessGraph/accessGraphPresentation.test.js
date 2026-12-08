@@ -1,0 +1,120 @@
+import { describe, it, expect } from 'vitest';
+import { accessGraphFindings } from './accessGraphFindings';
+import { layoutGraph } from './accessGraphLayout';
+import {
+  REL_STYLES, relStyle, relText, nodeLook, typeLabel, clusterLabel, detailTarget, isNonHumanAccount, API_KIND, howLine,
+} from './accessGraphPresentation';
+import { contrastRatio } from '@ui/utils/colors';
+
+const hex = (h) => ({ r: parseInt(h.slice(1, 3), 16), g: parseInt(h.slice(3, 5), 16), b: parseInt(h.slice(5, 7), 16) });
+
+describe('relation styles', () => {
+  it('every relation colour reads as a label on its background, light and dark (AA, 4.5:1)', () => {
+    for (const [rel, s] of Object.entries(REL_STYLES)) {
+      expect(contrastRatio(hex(s.light), hex('#ffffff')), `${rel} light`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(hex(s.dark), hex('#111827')), `${rel} dark`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+  it('an unknown relation still draws, as "Related"', () => {
+    expect(relStyle('somethingNew').label).toBe('Related');
+  });
+  it('an account link reads "Has account" in a path', () => {
+    expect(relText('account')).toBe('Has account');
+    expect(relText('governed')).toBe('Governed');
+  });
+});
+
+describe('node looks', () => {
+  it.each([
+    [{ kind: 'principal', type: 'User' }, 'Account'],
+    [{ kind: 'principal' }, 'Account'],
+    [{ kind: 'principal', type: 'ServicePrincipal' }, 'Service Principal'],
+    [{ kind: 'identity' }, 'Person'],
+    [{ kind: 'resource', type: 'BusinessRole' }, 'Business Role'],
+    [{ kind: 'cluster', memberKind: 'principal' }, 'Accounts'],
+    [{ kind: 'cluster', memberKind: 'resource' }, 'Resources'],
+  ])('%o reads as %s', (node, label) => {
+    expect(typeLabel(node)).toBe(label);
+  });
+
+  it('families get their own icon; an unknown resource type falls back to the cube', () => {
+    const icon = (node) => nodeLook(node).icon;
+    expect(icon({ kind: 'resource', type: 'Group' })).not.toBe(icon({ kind: 'resource', type: 'BusinessRole' }));
+    expect(icon({ kind: 'resource', type: 'AppRole' })).toBe(icon({ kind: 'resource', type: 'DelegatedPermission' }));
+    expect(icon({ kind: 'resource', type: 'EntraDirectoryRole' })).not.toBe(icon({ kind: 'resource', type: 'AppRole' }));
+    expect(icon({ kind: 'resource', type: 'AzureRoleAssignment' })).not.toBe(icon({ kind: 'resource', type: 'AppRole' }));
+    expect(icon({ kind: 'resource', type: 'SapTransaction' })).toBe(icon({ kind: 'resource' }));
+    expect(icon({ kind: 'principal', type: 'ManagedIdentity' })).toBe(icon({ kind: 'principal', type: 'AIAgent' }));
+  });
+
+  it('only service-type accounts count as non-human', () => {
+    expect(isNonHumanAccount({ kind: 'principal', type: 'ManagedIdentity' })).toBe(true);
+    expect(isNonHumanAccount({ kind: 'principal', type: 'User' })).toBe(false);
+    expect(isNonHumanAccount({ kind: 'resource', type: 'ServicePrincipal' })).toBe(false);
+  });
+
+  it('a cluster names what it holds, and how many are left once opened', () => {
+    expect(clusterLabel({ memberKind: 'principal', count: 111 })).toBe('111 accounts');
+    expect(clusterLabel({ memberKind: 'resource', count: 3, opened: true })).toBe('3 more resources');
+  });
+
+  it('each node opens the detail page of its kind', () => {
+    expect(detailTarget({ kind: 'principal' })).toBe('user');
+    expect(detailTarget({ kind: 'identity' })).toBe('identity');
+    expect(detailTarget({ kind: 'resource', type: 'BusinessRole' })).toBe('access-package');
+    expect(detailTarget({ kind: 'resource', type: 'Group' })).toBe('resource');
+    expect(detailTarget({ kind: 'cluster' })).toBeNull();
+    expect(API_KIND['access-package']).toBe('resource');
+  });
+});
+
+describe('howLine', () => {
+  const e = (rel) => ({ from: 'a', to: 'b', rel });
+  it('names a one-step holder by its relation', () => {
+    expect(howLine([[e('eligible')]], 'up')).toBe('Eligible — one step');
+    expect(howLine([[e('direct')]], 'down')).toBe('Given directly');
+  });
+  it('counts the steps in between and the number of paths', () => {
+    expect(howLine([[e('direct'), e('direct')], [e('direct'), e('direct'), e('contains')]], 'up')).toBe('Indirect — 1 step in between, 2 paths');
+    expect(howLine([[e('direct'), e('direct'), e('direct')]], 'up')).toBe('Indirect — 2 steps in between');
+  });
+  it('says so when nothing drawn links it', () => {
+    expect(howLine([], 'up')).toMatch(/Not linked/);
+  });
+});
+
+describe('accessGraphFindings', () => {
+  const node = (key, extra = {}) => ({ key, kind: key.split(':')[0], label: key.split(':')[1], ...extra });
+  const graph = {
+    focus: 'resource:f',
+    nodes: [node('resource:f'), node('principal:ines'), node('resource:sd'), node('principal:scan', { type: 'ServicePrincipal' }),
+      node('principal:mira'), node('resource:c'), node('resource:fe'), node('principal:far')],
+    edges: [
+      { from: 'principal:ines', to: 'resource:f', rel: 'direct' },
+      { from: 'principal:ines', to: 'resource:sd', rel: 'direct' },
+      { from: 'resource:sd', to: 'resource:f', rel: 'direct' },
+      { from: 'principal:scan', to: 'resource:f', rel: 'direct' },
+      { from: 'principal:mira', to: 'resource:f', rel: 'eligible' },
+      { from: 'principal:far', to: 'resource:c', rel: 'direct' },
+      { from: 'resource:c', to: 'resource:fe', rel: 'direct' },
+      { from: 'resource:fe', to: 'resource:f', rel: 'direct' },
+    ],
+  };
+  const notes = accessGraphFindings(graph, layoutGraph(graph));
+
+  it('notes an account that gets it more than one way, and points at it', () => {
+    expect(notes).toContainEqual({ key: 'principal:ines', text: 'ines gets it 2 ways.' });
+  });
+  it('notes non-human accounts, eligible holders and a long chain', () => {
+    expect(notes.map(x => x.text)).toEqual([
+      'ines gets it 2 ways.',
+      '1 service principal or managed identity gets it.',
+      '1 holder is only eligible (not active yet).',
+      'The longest route is 3 steps, from far.',
+    ]);
+  });
+  it('says nothing about a plain graph', () => {
+    const plain = { focus: 'resource:f', nodes: [node('resource:f'), node('principal:a')], edges: [{ from: 'principal:a', to: 'resource:f', rel: 'direct' }] };
+    expect(accessGraphFindings(plain, layoutGraph(plain))).toEqual([]);
+  });
+});
