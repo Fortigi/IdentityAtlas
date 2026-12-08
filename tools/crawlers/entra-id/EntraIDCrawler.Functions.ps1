@@ -330,8 +330,10 @@ function Invoke-FGGroupChildBatchParallel {
 
     $defs = Get-FGParallelFetchFunctionDefs
     $Batch | ForEach-Object -Parallel {
-        foreach ($kv in ($using:defs).GetEnumerator()) { Set-Item -Path "function:$($kv.Key)" -Value $kv.Value }
-        Invoke-FGGroupChildFetch -Group $_ -Token $using:Token -ChildPath $using:ChildPath -EntityType $using:EntityType -Select $using:Select
+        $group  = $_
+        $fnDefs = $using:defs
+        $fnDefs.Keys | ForEach-Object { Set-Item -Path "function:$_" -Value $fnDefs[$_] }
+        Invoke-FGGroupChildFetch -Group $group -Token $using:Token -ChildPath $using:ChildPath -EntityType $using:EntityType -Select $using:Select
     } -ThrottleLimit $ThrottleLimit
 }
 
