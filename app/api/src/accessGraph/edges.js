@@ -22,6 +22,8 @@ export const REL = {
   account: 'account',   // a person's account (IdentityMembers)
   inContext: 'inContext', // the centre is a member of a context (ContextMembers)
   manager: 'manager',   // the centre's manager (an account's, or a person's)
+  accountable: 'accountable', // answers for a context (ContextRoles, at most one)
+  responsible: 'responsible', // looks after a context (ContextRoles)
 };
 export const REL_TYPES = Object.values(REL);
 
@@ -73,6 +75,22 @@ export function managerEdge(from, managerId) {
   return { from, to: nodeKey(from.slice(0, from.indexOf(':')), managerId), rel: REL.manager };
 }
 
+// A context's own ring: what sits in it, its child contexts, and who answers
+// for it — all pointing at the context, so they are drawn on its left.
+const MEMBER_KINDS = new Set(['principal', 'resource', 'identity']);
+export function contextMemberEdge(row) {
+  const kind = String(row.memberType).toLowerCase();
+  if (!MEMBER_KINDS.has(kind)) return null; // a System member has no node
+  return { from: nodeKey(kind, row.memberId), to: nodeKey('context', row.contextId), rel: REL.inContext };
+}
+export function childContextEdge(row) {
+  return { from: nodeKey('context', row.id), to: nodeKey('context', row.parentContextId), rel: REL.inContext };
+}
+export function contextRoleEdge(row) {
+  const from = row.principalId ? nodeKey('principal', row.principalId) : nodeKey('identity', row.identityId);
+  return { from, to: nodeKey('context', row.contextId), rel: row.role === 'Accountable' ? REL.accountable : REL.responsible };
+}
+
 // One ResourceRelationships row → an edge, or null when it is not drawn.
 //
 // "Contains" means two different things in the data, told apart by the parent:
@@ -100,13 +118,16 @@ export function relationshipEdge(row) {
 
 // One edge per (from, to): the first one seen wins, so callers put assignment
 // edges (which carry governed / eligible) before relationship edges. Owning is
-// not a way of holding, so an owner who is also a member keeps both lines.
+// not a way of holding, so an owner who is also a member keeps both lines; nor
+// is answering for a context, so a member who is also Accountable or
+// Responsible keeps both too.
+const OWN_LINE = new Set([REL.owner, REL.accountable, REL.responsible]);
 export function dedupeEdges(edges) {
   const seen = new Set();
   const out = [];
   for (const e of edges) {
     if (!e || e.from === e.to) continue;
-    const k = `${e.from}>${e.to}${e.rel === REL.owner ? '|owner' : ''}`;
+    const k = `${e.from}>${e.to}${OWN_LINE.has(e.rel) ? `|${e.rel}` : ''}`;
     if (seen.has(k)) continue;
     seen.add(k);
     out.push(e);

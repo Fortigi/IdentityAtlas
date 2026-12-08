@@ -27,6 +27,23 @@ function tenant(over = {}) {
     { parentResourceId: 'a', childResourceId: 'ar', relationshipType: 'HasAppRole', parentType: 'Application', parentGovernance: false, childType: 'AppRole' },
   ];
   const accounts = [{ identityId: 'i1', principalId: 'u1' }, { identityId: 'i1', principalId: 'u9' }];
+  // Context org: members u1, F and person i1 (and a system, which has no node),
+  // child context team (holding u2), o1 Accountable, i1 Responsible. Context big
+  // holds 12 accounts and 30 resources.
+  const contextMembers = [
+    { contextId: 'org', memberType: 'Principal', memberId: 'u1' },
+    { contextId: 'org', memberType: 'Resource', memberId: 'f' },
+    { contextId: 'org', memberType: 'Identity', memberId: 'i1' },
+    { contextId: 'org', memberType: 'System', memberId: 's1' },
+    { contextId: 'team', memberType: 'Principal', memberId: 'u2' },
+    ...many.map(m => ({ contextId: 'big', memberType: 'Principal', memberId: m })),
+    ...Array.from({ length: 30 }, (_, i) => ({ contextId: 'big', memberType: 'Resource', memberId: `r${String(i).padStart(2, '0')}` })),
+  ];
+  const childContexts = [{ id: 'team', parentContextId: 'org' }];
+  const contextRoles = [
+    { contextId: 'org', principalId: 'o1', identityId: null, role: 'Accountable' },
+    { contextId: 'org', principalId: null, identityId: 'i1', role: 'Responsible' },
+  ];
   const labels = { f: 'Focus', n: 'Nested', br: 'Role', p: 'Parent', ar: 'Role.Read', a: 'App', i1: 'Ines' };
   const calls = [];
   const loaders = {
@@ -37,8 +54,14 @@ function tenant(over = {}) {
     loadRelationships: async (ids) => relationships.filter(r => ids.includes(r.parentResourceId) || ids.includes(r.childResourceId)),
     loadAccounts: async (ids, side) => accounts.filter(r => ids.includes(side === 'up' ? r.principalId : r.identityId)),
     // u1 sits in two contexts and reports to boss; F is in an application context.
+    loadContextRing: async (ids) => ({
+      members: contextMembers.filter(r => ids.includes(r.contextId)),
+      children: childContexts.filter(r => ids.includes(r.parentContextId)),
+      roles: contextRoles.filter(r => ids.includes(r.contextId)),
+    }),
     loadBelongs: async (kind, id) => ({
       'principal:u1': { contexts: ['c1', 'c2'], manager: 'boss' },
+      'context:team': { contexts: ['org'], manager: null },
       'resource:f': { contexts: over.focusContexts ?? [], manager: null },
     })[`${kind}:${id}`] ?? { contexts: [], manager: null },
     loadNodes: async ({ resource, principal, identity, context = [] }) => ({
@@ -174,10 +197,18 @@ describe('buildAccessGraph — what is missing', () => {
   });
 
   it('stops at the node cap and says so', async () => {
-    const lots = Array.from({ length: LIMITS.maxNodes + 5 }, (_, i) => ({ principalId: `g${i}`, resourceId: 'f', assignmentType: 'Direct', governed: false, holderKind: 'resource' }));
-    const g = await buildAccessGraph({ focus: 'resource:f', depth: 1, direction: 'up' }, tenant({ assignments: lots }).loaders);
+    // 24 nested groups (with N, just under a fold), each held by 10 accounts
+    // directly and 10 more as eligible (just under a fold each): 500+ nodes, none folded.
+    const groups = Array.from({ length: LIMITS.clusterResourcesAt - 1 }, (_, i) => `g${i}`);
+    const lots = groups.flatMap(g => [
+      { principalId: g, resourceId: 'f', assignmentType: 'Direct', governed: false, holderKind: 'resource' },
+      ...Array.from({ length: 2 * LIMITS.clusterAccountsAt }, (_, j) => ({
+        principalId: `${g}u${j}`, resourceId: g, assignmentType: j % 2 ? 'Eligible' : 'Direct', governed: false, holderKind: 'principal' })),
+    ]);
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 2, direction: 'up' }, tenant({ assignments: lots }).loaders);
     expect(g.truncated).toBe(true);
-    expect(g.nodes.length).toBeLessThanOrEqual(LIMITS.maxNodes);
+    // The cap counts real nodes; stacked cards come on top of it.
+    expect(g.nodes.filter(n => n.kind !== 'cluster').length).toBe(LIMITS.maxNodes);
   });
 
   it('is not truncated when everything fits', async () => {
@@ -286,5 +317,80 @@ describe('where the centre belongs: contexts and manager', () => {
     const g = await buildAccessGraph({ focus: 'resource:f', depth: 1, direction: 'down' }, tenant({ focusContexts: many }).loaders);
     expect(keys(g).filter(k => k.startsWith('context:'))).toHaveLength(LIMITS.clusterResourcesAt);
     expect(g.truncated).toBe(true);
+  });
+});
+
+describe('a context at the centre', () => {
+  it('draws its members, its child contexts and who answers for it on the left', async () => {
+    const g = await buildAccessGraph({ focus: 'context:org', depth: 1 }, tenant().loaders);
+    expect(edge(g, 'principal:u1', 'context:org').rel).toBe('inContext');
+    expect(edge(g, 'resource:f', 'context:org').rel).toBe('inContext');
+    expect(g.edges.some(e => e.from === 'identity:i1' && e.to === 'context:org' && e.rel === 'responsible')).toBe(true);
+    expect(edge(g, 'context:team', 'context:org').rel).toBe('inContext');
+    expect(edge(g, 'principal:o1', 'context:org').rel).toBe('accountable');
+    expect(keys(g).some(k => k.includes('s1'))).toBe(false);
+  });
+
+  it('a person who is both member and Responsible keeps both lines', async () => {
+    const g = await buildAccessGraph({ focus: 'context:org', depth: 1 }, tenant().loaders);
+    const rels = g.edges.filter(e => e.from === 'identity:i1' && e.to === 'context:org').map(e => e.rel).sort();
+    expect(rels).toEqual(['inContext', 'responsible']);
+  });
+
+  it('ring 2 opens the child context to its own members', async () => {
+    const g = await buildAccessGraph({ focus: 'context:org', depth: 2, direction: 'up' }, tenant().loaders);
+    expect(edge(g, 'principal:u2', 'context:team').rel).toBe('inContext');
+  });
+
+  it('its parent context is on the right; a top context has none', async () => {
+    const team = await buildAccessGraph({ focus: 'context:team', depth: 1 }, tenant().loaders);
+    expect(edge(team, 'context:team', 'context:org').rel).toBe('inContext');
+    const org = await buildAccessGraph({ focus: 'context:org', depth: 1, direction: 'down' }, tenant().loaders);
+    expect(org.edges).toEqual([]);
+  });
+
+  it('folds its accounts past 10 and its resources past 25, each in a card of its own kind', async () => {
+    const g = await buildAccessGraph({ focus: 'context:big', depth: 1 }, tenant().loaders);
+    const cards = g.nodes.filter(n => n.kind === 'cluster').map(n => [n.memberKind, n.count, n.key]).sort();
+    expect(cards).toEqual([
+      ['principal', 12, 'cluster:up:context:big:inContext:principal'],
+      ['resource', 30, 'cluster:up:context:big:inContext:resource'],
+    ]);
+  });
+
+  it('25 resources are still drawn one by one', async () => {
+    const { loaders } = tenant();
+    const ring = await loaders.loadContextRing(['big']);
+    loaders.loadContextRing = async () => ({ ...ring, members: ring.members.filter(m => m.memberType === 'Resource').slice(0, LIMITS.clusterResourcesAt) });
+    const g = await buildAccessGraph({ focus: 'context:big', depth: 1 }, loaders);
+    expect(g.nodes.filter(n => n.kind === 'cluster')).toEqual([]);
+    expect(g.edges).toHaveLength(LIMITS.clusterResourcesAt);
+  });
+
+  it('lists one crowd by kind: its accounts, or its resources', async () => {
+    const { loaders } = tenant();
+    const people = await clusterMembers({ anchor: 'context:big', side: 'up', rel: 'inContext', kind: 'principal' }, loaders);
+    const things = await clusterMembers({ anchor: 'context:big', side: 'up', rel: 'inContext', kind: 'resource' }, loaders);
+    expect(people.members).toHaveLength(12);
+    expect(people.members[0]).toMatchObject({ kind: 'principal', id: 'm00' });
+    expect(things.members).toHaveLength(30);
+    expect(things.members.every(m => m.kind === 'resource')).toBe(true);
+  });
+
+  it('is not read on the right', async () => {
+    const { loaders } = tenant();
+    const asked = [];
+    const inner = loaders.loadContextRing;
+    loaders.loadContextRing = async (ids) => { asked.push(...ids); return inner(ids); };
+    await buildAccessGraph({ focus: 'context:org', depth: 1, direction: 'down' }, loaders);
+    expect(asked).toEqual([]);
+  });
+});
+
+describe('who holds a resource, on the left', () => {
+  it('folds more than 25 groups holding it into one card of groups', async () => {
+    const lots = Array.from({ length: LIMITS.clusterResourcesAt + 1 }, (_, i) => ({ principalId: `g${i}`, resourceId: 'f', assignmentType: 'Direct', governed: false, holderKind: 'resource' }));
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 1, direction: 'up' }, tenant({ assignments: lots }).loaders);
+    expect(g.nodes.find(n => n.key === 'cluster:up:resource:f:direct:resource')).toMatchObject({ memberKind: 'resource', count: LIMITS.clusterResourcesAt + 2 });
   });
 });

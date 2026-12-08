@@ -1,6 +1,6 @@
 // GET /api/access-graph/:kind/:id — the access graph around one node.
 //
-// kind = resource | principal | identity. Returns the real nodes and typed
+// kind = resource | principal | identity | context. Returns the real nodes and typed
 // relationships around it (src/accessGraph/), walked `depth` rings out:
 //   ?depth=1..4       rings on each side (default 2)
 //   ?direction=both|up|down   up = who ends up with it, down = what it gives
@@ -26,7 +26,8 @@ import { sqlLoaders } from '../accessGraph/queries.js';
 import { fetchMemberBreakdown } from './resources/detail.js';
 
 const router = Router();
-const KINDS = new Set(['resource', 'principal', 'identity']);
+const KINDS = new Set(['resource', 'principal', 'identity', 'context']);
+const MEMBER_KINDS = new Set(['resource', 'principal', 'identity', 'context']);
 
 // The kind and id in the path, or a 400 message.
 function nodeError({ kind, id }) {
@@ -65,18 +66,20 @@ router.get('/access-graph/:kind/:id', requireFeature('accessGraph'), async (req,
   }
 });
 
-// GET /api/access-graph/:kind/:id/cluster?side=up|down&rel=<relation>
+// GET /api/access-graph/:kind/:id/cluster?side=up|down&rel=<relation>[&kind=<member kind>]
 // Every member of the stacked card on this node: the accounts that hold it by
 // `rel` (side=up) or the resources it holds by `rel` (side=down), by name, for
-// the list and CSV export under the graph.
+// the list and CSV export under the graph. `kind` picks the members' kind where
+// one node has several crowds on one relation (a context's accounts and resources).
 router.get('/access-graph/:kind/:id/cluster', requireFeature('accessGraph'), async (req, res) => {
   const bad = nodeError(req.params);
   if (bad) return res.status(400).json({ error: bad });
-  const { side, rel } = req.query;
+  const { side, rel, kind } = req.query;
   if (side !== 'up' && side !== 'down') return res.status(400).json({ error: 'side must be up or down' });
   if (!REL_TYPES.includes(rel)) return res.status(400).json({ error: 'Unknown relation' });
+  if (kind !== undefined && !MEMBER_KINDS.has(kind)) return res.status(400).json({ error: 'Unknown member kind' });
   try {
-    res.json(await clusterMembers({ anchor: nodeKey(req.params.kind, req.params.id), side, rel }, sqlLoaders));
+    res.json(await clusterMembers({ anchor: nodeKey(req.params.kind, req.params.id), side, rel, kind }, sqlLoaders));
   } catch (err) {
     console.error('GET /access-graph cluster failed:', err.message);
     res.status(500).json({ error: 'Failed to list the cluster' });

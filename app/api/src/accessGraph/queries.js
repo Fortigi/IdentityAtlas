@@ -116,10 +116,13 @@ const MANAGER_SQL = {
                JOIN "Identities" m ON m.id = i."managerIdentityId"
               WHERE i.id = $1`,
 };
+// A context belongs to its parent context; anything else to the contexts it is a member of.
+const PARENT_CONTEXT_SQL = `SELECT c."parentContextId" AS id FROM "Contexts" c
+                             WHERE c.id = $1 AND c."parentContextId" IS NOT NULL`;
 export async function loadBelongs(kind, id) {
   const memberType = CONTEXT_TARGET_TYPES.find(t => t.toLowerCase() === kind);
   const [contexts, manager] = await Promise.all([
-    db.query(`
+    kind === 'context' ? db.query(PARENT_CONTEXT_SQL, [id]) : db.query(`
       SELECT cm."contextId" AS id
         FROM "ContextMembers" cm
         JOIN "Contexts" c ON c.id = cm."contextId"
@@ -128,6 +131,32 @@ export async function loadBelongs(kind, id) {
     MANAGER_SQL[kind] ? db.query(MANAGER_SQL[kind], [id]) : { rows: [] },
   ]);
   return { contexts: contexts.rows.map(r => r.id), manager: manager.rows[0]?.id ?? null };
+}
+
+// The left ring of contexts: their live members, their child contexts, and who
+// is Accountable or Responsible for them.
+export async function loadContextRing(ids) {
+  if (!ids.length) return { members: [], children: [], roles: [] };
+  const [members, children, roles] = await Promise.all([
+    db.query(`
+      SELECT cm."contextId", cm."memberType", cm."memberId"
+        FROM "ContextMembers" cm
+        LEFT JOIN "Principals" p ON cm."memberType" = 'Principal' AND p.id = cm."memberId"
+        LEFT JOIN "Resources"  r ON cm."memberType" = 'Resource'  AND r.id = cm."memberId"
+       WHERE cm."contextId" = ANY($1::uuid[])
+         AND p."deletedAt" IS NULL AND r."deletedAt" IS NULL`, [ids]),
+    db.query(`
+      SELECT c.id, c."parentContextId"
+        FROM "Contexts" c
+       WHERE c."parentContextId" = ANY($1::uuid[])`, [ids]),
+    db.query(`
+      SELECT cr."contextId", cr."principalId", cr."identityId", cr.role
+        FROM "ContextRoles" cr
+        LEFT JOIN "Principals" p ON p.id = cr."principalId"
+       WHERE cr."contextId" = ANY($1::uuid[])
+         AND p."deletedAt" IS NULL`, [ids]),
+  ]);
+  return { members: members.rows, children: children.rows, roles: roles.rows };
 }
 
 // Name, type and system of every node the walk reached.
@@ -153,4 +182,4 @@ export async function loadNodes({ resource = [], principal = [], identity = [], 
   return { resource: res.rows, principal: pri.rows, identity: idn.rows, context: ctx.rows };
 }
 
-export const sqlLoaders = { loadAssignments, loadOwners, loadOwnedResource, loadRelationships, loadAccounts, loadBelongs, loadNodes };
+export const sqlLoaders = { loadAssignments, loadOwners, loadOwnedResource, loadRelationships, loadAccounts, loadBelongs, loadContextRing, loadNodes };
