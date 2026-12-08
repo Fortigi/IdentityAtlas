@@ -43,7 +43,7 @@ export const USAGE_JOIN = `
 // route tells a stale id from a recorded open without a second round trip.
 export const RECORD_OPEN_SQL = `
   INSERT INTO "SavedMatrixOpens" ("savedFilterId", "userKey", "openCount")
-  SELECT f.id, $2, 1 FROM "SavedMatrixFilters" f WHERE f.id = $1
+  SELECT f.id, $2::text, 1 FROM "SavedMatrixFilters" f WHERE f.id = $1
   ON CONFLICT ("savedFilterId", "userKey") DO UPDATE
     SET "lastOpenedAt" = now(),
         "openCount"    = "SavedMatrixOpens"."openCount" + 1
