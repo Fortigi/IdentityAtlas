@@ -86,13 +86,14 @@ export function relationshipEdge(row) {
 }
 
 // One edge per (from, to): the first one seen wins, so callers put assignment
-// edges (which carry governed / eligible) before relationship edges.
+// edges (which carry governed / eligible) before relationship edges. Owning is
+// not a way of holding, so an owner who is also a member keeps both lines.
 export function dedupeEdges(edges) {
   const seen = new Set();
   const out = [];
   for (const e of edges) {
     if (!e || e.from === e.to) continue;
-    const k = `${e.from}>${e.to}`;
+    const k = `${e.from}>${e.to}${e.rel === REL.owner ? '|owner' : ''}`;
     if (seen.has(k)) continue;
     seen.add(k);
     out.push(e);
