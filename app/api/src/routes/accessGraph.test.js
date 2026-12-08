@@ -19,11 +19,12 @@ vi.mock('../featureFlags.js', async (importOriginal) => ({
 vi.mock('../accessGraph/build.js', async (importOriginal) => ({
   ...(await importOriginal()),
   buildAccessGraph: vi.fn(),
+  clusterMembers: vi.fn(),
 }));
 vi.mock('./resources/detail.js', () => ({ fetchMemberBreakdown: vi.fn() }));
 vi.mock('../db/connection.js');
 
-const { buildAccessGraph } = await import('../accessGraph/build.js');
+const { buildAccessGraph, clusterMembers } = await import('../accessGraph/build.js');
 const { fetchMemberBreakdown } = await import('./resources/detail.js');
 const { default: router, parseGraphQuery } = await import('./accessGraph.js');
 const app = mountRouter(router);
@@ -34,6 +35,7 @@ const GRAPH = { focus: `resource:${ID}`, nodes: [{ key: `resource:${ID}`, id: ID
 beforeEach(() => {
   flagState.on = true;
   buildAccessGraph.mockReset().mockResolvedValue(GRAPH);
+  clusterMembers.mockReset().mockResolvedValue({ members: [{ key: 'principal:a', label: 'Ada' }], truncated: false });
   fetchMemberBreakdown.mockReset().mockResolvedValue({ memberCount: 9, assignmentByType: { Direct: 5, Indirect: 3, Eligible: 1 } });
 });
 
@@ -110,5 +112,43 @@ describe('GET /api/access-graph/:kind/:id', () => {
     const res = await request(app).get(`/api/access-graph/resource/${ID}`);
     expect(res.status).toBe(500);
     expect(res.body.error).not.toMatch(/relation/);
+  });
+});
+
+describe('GET /api/access-graph/:kind/:id/cluster', () => {
+  const url = (q) => `/api/access-graph/resource/${ID}/cluster${q}`;
+
+  it('lists the members on the side and relation asked for', async () => {
+    const res = await request(app).get(url('?side=up&rel=owner'));
+    expect(res.status).toBe(200);
+    expect(res.body.members).toEqual([{ key: 'principal:a', label: 'Ada' }]);
+    expect(clusterMembers).toHaveBeenCalledWith({ anchor: `resource:${ID}`, side: 'up', rel: 'owner' }, expect.any(Object));
+  });
+
+  it.each([
+    ['?side=left&rel=direct', /side/],
+    ['?side=up&rel=friendOf', /relation/],
+    ['?side=up', /relation/],
+  ])('400 for %s', async (q, msg) => {
+    const res = await request(app).get(url(q));
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(msg);
+    expect(clusterMembers).not.toHaveBeenCalled();
+  });
+
+  it('400 for a bad kind or id before anything is read', async () => {
+    expect((await request(app).get(`/api/access-graph/context/${ID}/cluster?side=up&rel=direct`)).body.error).toMatch(/kind/i);
+    expect((await request(app).get('/api/access-graph/resource/x/cluster?side=up&rel=direct')).body.error).toMatch(/ID/);
+    expect(clusterMembers).not.toHaveBeenCalled();
+  });
+
+  it('404 while the flag is off, 500 with a generic message when it fails', async () => {
+    flagState.on = false;
+    expect((await request(app).get(url('?side=up&rel=direct'))).status).toBe(404);
+    flagState.on = true;
+    clusterMembers.mockRejectedValue(new Error('relation "x" does not exist'));
+    const res = await request(app).get(url('?side=up&rel=direct'));
+    expect(res.status).toBe(500);
+    expect(res.body.error).not.toMatch(/relation "x"/);
   });
 });

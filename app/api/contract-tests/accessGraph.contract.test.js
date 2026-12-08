@@ -181,6 +181,15 @@ describe('GET /api/access-graph — other focuses', () => {
     }
   });
 
+  it('a stacked card lists every member by name: the direct accounts of the group', async () => {
+    const res = await agent.get(`/api/access-graph/resource/${id.outer}/cluster?side=up&rel=direct`);
+    expect(res.status).toBe(200);
+    expect(res.body.members.map(m => m.label)).toEqual(['Mia']);
+    expect(res.body.truncated).toBe(false);
+    const owners = await agent.get(`/api/access-graph/resource/${id.outer}/cluster?side=up&rel=owner`);
+    expect(owners.body.members.map(m => m.label)).toEqual(['Olaf']);
+  });
+
   it('404 for an id that is nothing', async () => {
     expect((await agent.get('/api/access-graph/resource/00000000-0000-0000-0000-0000000000ab')).status).toBe(404);
   });

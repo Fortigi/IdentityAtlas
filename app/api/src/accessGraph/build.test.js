@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildAccessGraph, LIMITS } from './build.js';
+import { buildAccessGraph, clusterMembers, LIMITS } from './build.js';
 
 // An in-memory tenant, read through the same loader interface as the SQL.
 //   focus group F holds: user u1 (direct), nested group N (direct), owner o1,
@@ -176,5 +176,39 @@ describe('buildAccessGraph — what is missing', () => {
 
   it('is not truncated when everything fits', async () => {
     expect((await buildAccessGraph({ focus: 'resource:f', depth: 1 }, tenant().loaders)).truncated).toBe(false);
+  });
+});
+
+describe('clusterMembers — the list behind a stacked card', () => {
+  it('every account holding the anchor by that relation, by name', async () => {
+    const { members, truncated } = await clusterMembers({ anchor: 'resource:n', side: 'up', rel: 'direct' }, tenant().loaders);
+    expect(members).toHaveLength(13);
+    expect(members[0]).toMatchObject({ key: 'principal:m00', kind: 'principal', id: 'm00', label: 'User m00', type: 'User' });
+    expect(members.at(-1).key).toBe('principal:u1');
+    expect(truncated).toBe(false);
+  });
+
+  it('another relation on the same anchor is another list; a nested group is not an account', async () => {
+    const owners = await clusterMembers({ anchor: 'resource:f', side: 'up', rel: 'owner' }, tenant().loaders);
+    expect(owners.members.map(m => m.key)).toEqual(['principal:o1']);
+    const direct = await clusterMembers({ anchor: 'resource:f', side: 'up', rel: 'direct' }, tenant().loaders);
+    expect(direct.members.map(m => m.key)).toEqual(['principal:u1']);
+  });
+
+  it('down: the resources the anchor holds by that relation', async () => {
+    const { members } = await clusterMembers({ anchor: 'principal:u1', side: 'down', rel: 'direct' }, tenant().loaders);
+    expect(members.map(m => m.key)).toEqual(['resource:f', 'resource:n']);
+  });
+
+  it('stops at listMax and says so', async () => {
+    const was = LIMITS.listMax;
+    LIMITS.listMax = 3;
+    try {
+      const { members, truncated } = await clusterMembers({ anchor: 'resource:n', side: 'up', rel: 'direct' }, tenant().loaders);
+      expect(members).toHaveLength(3);
+      expect(truncated).toBe(true);
+    } finally {
+      LIMITS.listMax = was;
+    }
   });
 });

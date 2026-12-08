@@ -18,6 +18,7 @@ export const LIMITS = {
   clusterAccountsAt: 10, // more accounts than this on one node and one relation → a cluster
   clusterResourcesAt: 25,
   sample: 5,
+  listMax: 20000,         // most members one cluster's list returns
 };
 
 export const DIRECTIONS = ['both', 'up', 'down'];
@@ -165,4 +166,22 @@ export async function buildAccessGraph({ focus: asked, depth = 2, direction = 'b
   const edges = dedupeEdges(state.edges).filter(e => present.has(e.from) && present.has(e.to));
   const graph = { focus, nodes, edges, truncated: state.truncated };
   return focus === asked ? graph : { ...graph, ownershipRecord: asked };
+}
+
+/**
+ * Every member of one cluster, by name: the far ends of `anchor`'s ring on
+ * `side` that hold (or are held) by `rel`. Read through the same ring as the
+ * walk, so the list is exactly what the stacked card stands for.
+ * @returns {{members: object[], truncated: boolean}}
+ */
+export async function clusterMembers({ anchor, side, rel }, loaders) {
+  const far = (e) => (side === 'up' ? e.from : e.to);
+  const memberKind = side === 'up' ? 'principal' : 'resource';
+  const ring = await readRing([anchor], side, false, loaders);
+  const all = [...new Set(ring.filter(e => e.rel === rel && kindOf(far(e)) === memberKind).map(far))];
+  const keys = all.slice(0, LIMITS.listMax);
+  const rows = await loaders.loadNodes(idsByKind(keys));
+  const members = (rows[memberKind] || []).map(row => nodeFromRow(memberKind, row))
+    .sort((a, b) => a.label.localeCompare(b.label));
+  return { members, truncated: all.length > keys.length };
 }
