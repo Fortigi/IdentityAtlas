@@ -1,5 +1,11 @@
 ## Changes in this PR
 
+- Fixed the relationship graph on a group's page showing a nested group as a user named by its id: a group that is a member of the group is now listed by its name with the type "Group", opens the group's page, and can be expanded in the graph to see its own members. Nested groups come first among the members.
+- Fixed the relationship graph keeping the previous list when you click another category: clicking "Direct Members" after "Indirect Members" now switches the graph, the heading and the list together, instead of showing the direct members under the "Indirect Members" heading.
+- Fixed expanding "Direct Members" of a nested group inside the graph collapsing the whole graph instead of opening that group's members.
+
+## Changes in this PR
+
 - Added "Delete this list…" to an uploaded list's tree menu on the Contexts page: it removes every tree the upload made, after a confirmation that says how many units and memberships go and names any work recorded on them (interviews, members added by hand, and so on). The people, accounts and resources themselves stay. You can now try an upload and undo it.
 
 ## Changes in this PR
