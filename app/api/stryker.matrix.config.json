@@ -126,7 +126,8 @@
     "src/lib/referenceFilters.test.js",
     "src/routes/identities.coverage.test.js",
     "src/routes/permissions.coverage.test.js",
-    "src/lib/childResources.guard.test.js"
+    "src/lib/childResources.guard.test.js",
+    "src/lib/groupResourceTypes.test.js"
   ],
   "mutator": {
     "excludedMutations": [

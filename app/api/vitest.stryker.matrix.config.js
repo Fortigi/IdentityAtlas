@@ -42,6 +42,7 @@ export default defineConfig({
       'src/routes/identities.coverage.test.js',
       'src/routes/permissions.coverage.test.js',
       'src/lib/childResources.guard.test.js',
+      'src/lib/groupResourceTypes.test.js',
     ],
     exclude: ['**/node_modules/**'],
     coverage: { ...base.test.coverage, thresholds: undefined },
