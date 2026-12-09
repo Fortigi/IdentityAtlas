@@ -1,5 +1,9 @@
 ## Changes in this PR
 
+- Added a "Columns" button to the Users, Resources and Identities lists: pick which columns to show, hide the default ones you don't need, and add any field you can filter on (including extended attributes, the source system, and relationship counts such as owners or members) as a column. Your choice is remembered per list.
+
+## Changes in this PR
+
 - Added an internal network mode for Azure deployments (`networkMode=internal`): the web app has no public endpoint and can only be reached from your own network, through a private endpoint. For new deployments.
 - Added the `vnetAddressPrefix` parameter, so the network the Azure template creates can get an address range that does not overlap yours.
 - The Azure deployment reference explains the internal mode: what it closes, what you connect on your own network afterwards, and what it leaves open.
