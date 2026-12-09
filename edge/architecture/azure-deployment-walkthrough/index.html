@@ -6694,6 +6694,7 @@
 <ul>
 <li>An App Service for Linux Containers running the Identity Atlas web image</li>
 <li>A Postgres Flexible Server (random admin password kept in Key Vault; firewall limited to the web app's outbound IP addresses, or reachable only through a private endpoint with <code>networkMode=private</code>)</li>
+<li>Optionally, a web app that cannot be reached from the internet at all, only from your own network: <code>networkMode=internal</code>, see <a href="../azure-deployment/#internal-mode-no-access-from-the-internet">Internal mode</a></li>
 <li>A Container App worker that polls Microsoft Graph on a schedule</li>
 <li>Key Vault, Storage Account (for <code>/data/uploads</code>), Log Analytics</li>
 <li>Entra ID single sign-on enforced on every API endpoint — <strong>no anonymous access</strong></li>

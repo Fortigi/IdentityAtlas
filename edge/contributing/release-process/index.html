@@ -6998,7 +6998,7 @@
 <li><strong>Data across an Azure upgrade without sign-in.</strong> Nothing can be loaded into a locked install, so <code>main-upgrade</code> checks only that the upgrade migrates and stays locked; data surviving an Azure upgrade is checked by <code>auth-upgrade</code>.</li>
 <li><strong>Real data.</strong> Only the synthetic demo dataset and a handful of ingested records. No crawler talks to a real system, and nothing is large: volume is covered, partly, by the load and soak tests in PR CI.</li>
 <li><strong>Upgrades across more than one release</strong>, downgrades, and rolling back by restoring onto the older version.</li>
-<li><strong>Azure beyond the defaults</strong>: private network mode, your own container registry, <code>webAccessDefaultAction=Deny</code>, sizes other than <code>xs</code>. On Azure the report generator is checked to be deployed, not asked a question. And Azure is skipped for releases that did not change the templates (see <a href="#release-policy">the policy</a>): an image that starts in Docker but not on App Service would be caught at the next minor.</li>
+<li><strong>Azure beyond the defaults</strong>: private and internal network modes, your own container registry, <code>webAccessDefaultAction=Deny</code>, sizes other than <code>xs</code>. On Azure the report generator is checked to be deployed, not asked a question. And Azure is skipped for releases that did not change the templates (see <a href="#release-policy">the policy</a>): an image that starts in Docker but not on App Service would be caught at the next minor.</li>
 <li><strong>The portable report model</strong> (<code>-WithLLM</code>), and external LLM providers anywhere.</li>
 </ul>
 <hr />
