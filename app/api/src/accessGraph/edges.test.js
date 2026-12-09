@@ -143,8 +143,8 @@ describe('the ring of a context', () => {
 describe('syncedEdges — one account in two directories', () => {
   const row = { principalId: 'COPY', relatedPrincipalId: 'src' };
   it('starts at whichever half is on the frontier', () => {
-    expect(syncedEdges(row, new Set(['principal:copy']))).toEqual([{ from: 'principal:copy', to: 'principal:src', rel: 'synced' }]);
-    expect(syncedEdges(row, new Set(['principal:src']))).toEqual([{ from: 'principal:src', to: 'principal:copy', rel: 'synced' }]);
+    expect(syncedEdges(row, new Set(['principal:copy']))).toEqual([{ from: 'principal:copy', to: 'principal:src', rel: 'synced', source: 'principal:src' }]);
+    expect(syncedEdges(row, new Set(['principal:src']))).toEqual([{ from: 'principal:src', to: 'principal:copy', rel: 'synced', source: 'principal:src' }]);
   });
   it('gives nothing when neither half is on the frontier', () => {
     expect(syncedEdges(row, new Set(['principal:other']))).toEqual([]);

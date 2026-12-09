@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { accessGraphFindings } from './accessGraphFindings';
 import { layoutGraph } from './accessGraphLayout';
 import {
-  REL_STYLES, relStyle, relText, nodeLook, typeLabel, clusterLabel, detailTarget, isNonHumanAccount, API_KIND, howLine,
+  REL_STYLES, relStyle, relText, edgeText, SYNC_ROLE_TEXT, nodeLook, typeLabel, clusterLabel, detailTarget, isNonHumanAccount, API_KIND, howLine,
   clusterListUrl, clusterListTitle, clusterListItems, canCentre, sideCaptions,
 } from './accessGraphPresentation';
 import { contrastRatio } from '@ui/utils/colors';
@@ -22,6 +22,16 @@ describe('relation styles', () => {
   it('an account link reads "Has account" in a path', () => {
     expect(relText('account')).toBe('Has account');
     expect(relText('governed')).toBe('Governed');
+  });
+
+  it('a synced line says where the account is synced from; others say their relation', () => {
+    const byKey = new Map([['principal:ad', { system: 'Active Directory' }], ['principal:x', {}]]);
+    expect(edgeText({ rel: 'synced', source: 'principal:ad' }, byKey)).toBe('Synced from Active Directory');
+    // Without a system name, or without a source, it falls back to the relation.
+    expect(edgeText({ rel: 'synced', source: 'principal:x' }, byKey)).toBe('Same account (synced)');
+    expect(edgeText({ rel: 'synced' }, byKey)).toBe('Same account (synced)');
+    expect(edgeText({ rel: 'account', source: 'principal:ad' }, byKey)).toBe('Has account');
+    expect(SYNC_ROLE_TEXT).toEqual({ source: 'Source', copy: 'Synced copy' });
   });
 });
 

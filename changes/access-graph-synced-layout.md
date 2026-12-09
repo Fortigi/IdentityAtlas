@@ -1,0 +1,2 @@
+- The access graph draws a synced account (an Active Directory account and its Entra ID copy) as one account: both halves sit in the same column, the source on top and the copy right under it, joined by a short line from source to copy.
+- Each half of a synced account carries a "Source" or "Synced copy" badge, and the line between them reads "Synced from Active Directory" (the name of the source's system), on hover and in the side panel's paths.
