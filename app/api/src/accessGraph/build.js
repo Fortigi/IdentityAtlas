@@ -12,7 +12,7 @@
 
 import {
   assignmentEdge, ownerEdge, relationshipEdge, accountEdge, contextEdge, managerEdge,
-  contextMemberEdge, childContextEdge, contextRoleEdge, dedupeEdges, nodeKey,
+  contextMemberEdge, childContextEdge, contextRoleEdge, dedupeEdges, nodeKey, REL,
 } from './edges.js';
 
 export const LIMITS = {
@@ -133,16 +133,38 @@ async function walkSide(state, side, depth, persons, loaders) {
   }
 }
 
-// The centre's contexts and manager: end points on the right, never walked on.
-// A node in very many contexts shows the first ones by name and says it was cut.
+// The centre's contexts, manager and direct reports: end points, never walked
+// on. A node in very many contexts shows the first ones by name and says it was cut.
 async function addBelongs(state, loaders) {
-  const { contexts, manager } = await loaders.loadBelongs(kindOf(state.focus), idOf(state.focus));
+  const { contexts, manager, reports = [] } = await loaders.loadBelongs(kindOf(state.focus), idOf(state.focus));
+  addReports(state, reports);
   const edges = contexts.slice(0, LIMITS.clusterResourcesAt).map(c => contextEdge(state.focus, c));
   if (contexts.length > LIMITS.clusterResourcesAt) state.truncated = true;
   if (manager) edges.push(managerEdge(state.focus, manager));
   for (const e of edges) {
     state.seen.add(e.to);
     state.edges.push(e);
+  }
+}
+
+// Who reports to the centre: each with a Reports to line into it (so they sit
+// left of it, under its manager); more than an account crowd folds into one
+// stacked card, whose list (clusterMembers) names them all.
+function reportsClusterKey(focus) {
+  return `cluster:up:${focus}:${REL.manager}:${kindOf(focus)}`;
+}
+function addReports(state, reports) {
+  const keys = reports.map(id => nodeKey(kindOf(state.focus), id)).filter(k => k !== state.focus);
+  if (keys.length > LIMITS.clusterAccountsAt) {
+    const key = reportsClusterKey(state.focus);
+    const sample = [...keys].sort().slice(0, LIMITS.sample);
+    state.clusters.push({ key, side: 'up', anchor: state.focus, rel: REL.manager, memberKind: kindOf(state.focus), count: keys.length, sample });
+    state.edges.push({ from: key, to: state.focus, rel: REL.manager });
+    return;
+  }
+  for (const k of keys) {
+    state.seen.add(k);
+    state.edges.push(managerEdge(k, idOf(state.focus)));
   }
 }
 
@@ -210,11 +232,21 @@ export async function buildAccessGraph({ focus: asked, depth = 2, direction = 'b
  * walk, so the list is exactly what the stacked card stands for.
  * @returns {{members: object[], truncated: boolean}}
  */
-export async function clusterMembers({ anchor, side, rel, kind }, loaders) {
+// The keys behind one stacked card: who reports to the anchor, or the far ends
+// of one relation in the anchor's ring.
+async function clusterKeys({ anchor, side, rel, memberKind }, loaders) {
   const far = (e) => (side === 'up' ? e.from : e.to);
-  const memberKind = kind || (side === 'up' ? 'principal' : 'resource');
+  if (side === 'up' && rel === REL.manager) {
+    const { reports = [] } = await loaders.loadBelongs(kindOf(anchor), idOf(anchor));
+    return reports.map(id => nodeKey(kindOf(anchor), id)).filter(k => k !== anchor && kindOf(k) === memberKind);
+  }
   const ring = await readRing([anchor], side, false, loaders, true);
-  const all = [...new Set(ring.filter(e => e.rel === rel && kindOf(far(e)) === memberKind).map(far))];
+  return [...new Set(ring.filter(e => e.rel === rel && kindOf(far(e)) === memberKind).map(far))];
+}
+
+export async function clusterMembers({ anchor, side, rel, kind }, loaders) {
+  const memberKind = kind || (side === 'up' ? 'principal' : 'resource');
+  const all = await clusterKeys({ anchor, side, rel, memberKind }, loaders);
   const keys = all.slice(0, LIMITS.listMax);
   const rows = await loaders.loadNodes(idsByKind(keys));
   const members = (rows[memberKind] || []).map(row => nodeFromRow(memberKind, row))

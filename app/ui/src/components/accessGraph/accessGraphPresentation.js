@@ -110,8 +110,10 @@ const CLUSTER_NOUNS = {
   context: { title: 'Contexts', noun: 'contexts' },
   resource: { title: 'Resources', noun: 'resources' },
 };
+// A stacked card of who reports to the centre: "12 direct reports".
+const isReports = (c) => c.rel === 'manager' && c.side === 'up';
 export function clusterLabel(node) {
-  const noun = CLUSTER_NOUNS[node.memberKind]?.noun ?? 'resources';
+  const noun = isReports(node) ? 'direct reports' : (CLUSTER_NOUNS[node.memberKind]?.noun ?? 'resources');
   return node.opened ? `${node.count} more ${noun}` : `${node.count} ${noun}`;
 }
 
@@ -121,7 +123,13 @@ export function clusterLabel(node) {
 export function sideCaptions(focus, edges) {
   if (focus.startsWith('context:')) return { top: 'WHO ANSWERS FOR IT', left: 'WHERE IT SITS', right: 'MEMBERS', bottom: 'SUB-UNITS' };
   const belongs = edges.some(e => relStyle(e.rel).belongs && e.from === focus);
-  return { up: 'WHO ENDS UP WITH IT', down: belongs ? 'WHAT IT GIVES · WHERE IT BELONGS' : 'WHAT IT GIVES' };
+  // The left holds who ends up with the centre and, for an account or a person,
+  // who reports to it (a Reports to line into the centre).
+  const reports = edges.some(e => e.rel === 'manager' && e.to === focus);
+  const holders = edges.some(e => e.rel !== 'manager' && e.to === focus);
+  let up = 'WHO ENDS UP WITH IT';
+  if (reports) up = holders ? 'WHO ENDS UP WITH IT · DIRECT REPORTS' : 'DIRECT REPORTS';
+  return { up, down: belongs ? 'WHAT IT GIVES · WHERE IT BELONGS' : 'WHAT IT GIVES' };
 }
 
 // Which detail page a node opens: the kinds onOpenDetail takes.
@@ -166,6 +174,7 @@ export function clusterListUrl({ anchor, side, rel, memberKind }) {
 export function clusterListTitle({ side, rel }, anchorLabel) {
   const how = relStyle(rel).label;
   if (rel === 'inContext' && side === 'up') return `In ${anchorLabel}`;
+  if (isReports({ side, rel })) return `Who reports to ${anchorLabel}`;
   return side === 'up' ? `Who has ${anchorLabel} — ${how}` : `What ${anchorLabel} gives — ${how}`;
 }
 
