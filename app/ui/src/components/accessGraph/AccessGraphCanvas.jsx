@@ -1,4 +1,4 @@
-import { NODE_W, NODE_H, LANE_GAP, edgePath, pathBetween } from './accessGraphLayout';
+import { NODE_W, NODE_H, edgeGeometry, pathBetween } from './accessGraphLayout';
 import { nodeLook, relStyle, relText, clusterLabel, sideCaptions } from './accessGraphPresentation';
 
 // The drawing: one SVG for the edges, a button per node on top. Hovering a node
@@ -7,15 +7,13 @@ export default function AccessGraphCanvas({ graph, layout, selected, active, isD
   const lit = active ? pathBetween(layout, active) : null;
   const labels = lit ? layout.edges.filter(lit.has) : [];
   const captions = sideCaptions(graph.focus, layout.edges);
+  const geometry = (e) => edgeGeometry(layout.pos.get(e.from), layout.pos.get(e.to), layout.lane.get(e), layout.vertical?.has(e));
 
   return (
     <div className="relative" style={{ width: layout.width, height: layout.height }}>
-      {layout.upCols > 0 && (
-        <div className="absolute left-4 top-3 text-[11px] font-bold tracking-wider text-gray-600 dark:text-gray-400">{captions.up}</div>
-      )}
-      {layout.downCols > 0 && (
-        <div className="absolute top-3 text-[11px] font-bold tracking-wider text-gray-600 dark:text-gray-400" style={{ left: layout.downCaptionX }}>{captions.down}</div>
-      )}
+      {layout.captions.map(c => (
+        <div key={c.key} className="absolute text-[11px] font-bold tracking-wider text-gray-600 dark:text-gray-400" style={{ left: c.x, top: c.y }}>{captions[c.key]}</div>
+      ))}
       <svg aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-visible" width={layout.width} height={layout.height}>
         {layout.edges.map(e => {
           const a = layout.pos.get(e.from);
@@ -24,7 +22,7 @@ export default function AccessGraphCanvas({ graph, layout, selected, active, isD
           const s = relStyle(e.rel);
           const on = lit?.has(e);
           return (
-            <path key={`${e.from}>${e.to}>${e.rel}`} d={edgePath(a, b, layout.lane.get(e))} fill="none"
+            <path key={`${e.from}>${e.to}>${e.rel}`} d={geometry(e).d} fill="none"
               stroke={isDark ? s.dark : s.light} strokeDasharray={s.dash === 'none' ? undefined : s.dash}
               strokeWidth={on ? 2.75 : 1.5} strokeLinecap="round" strokeLinejoin="round"
               opacity={lit ? (on ? 1 : 0.15) : 0.85} />
@@ -41,13 +39,12 @@ export default function AccessGraphCanvas({ graph, layout, selected, active, isD
         );
       })}
       {labels.map(e => {
-        const a = layout.pos.get(e.from);
-        const b = layout.pos.get(e.to);
+        const { mid } = geometry(e);
         const s = relStyle(e.rel);
         const color = isDark ? s.dark : s.light;
         return (
           <div key={`l:${e.from}>${e.to}>${e.rel}`} className="absolute w-24 text-center pointer-events-none"
-            style={{ left: Math.round((a.x + NODE_W + b.x) / 2 - 48), top: Math.round((a.y + b.y + NODE_H) / 2 - 9 + layout.lane.get(e) * 2.25 * LANE_GAP) }}>
+            style={{ left: Math.round(mid.x - 48), top: Math.round(mid.y - 9) }}>
             <span className="inline-block px-1.5 rounded-full bg-white dark:bg-gray-900 border text-[11px] leading-[14px] font-semibold"
               style={{ borderColor: color, color }}>{relText(e.rel)}</span>
           </div>

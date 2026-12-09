@@ -115,11 +115,11 @@ export function clusterLabel(node) {
   return node.opened ? `${node.count} more ${noun}` : `${node.count} ${noun}`;
 }
 
-// The captions over the two sides. A context at the centre has what is in it on
-// the left and where it sits on the right; anything else has who ends up with it
-// and what it gives (and where it belongs, once a context or manager is drawn).
+// The captions over each part of the graph, by the layout's caption keys. A
+// context at the centre has four parts around it; anything else has who ends up
+// with it and what it gives (and where it belongs, once a context is drawn).
 export function sideCaptions(focus, edges) {
-  if (focus.startsWith('context:')) return { up: 'WHAT IS IN IT · WHO ANSWERS FOR IT', down: 'WHERE IT SITS' };
+  if (focus.startsWith('context:')) return { top: 'WHO ANSWERS FOR IT', left: 'WHERE IT SITS', right: 'MEMBERS', bottom: 'SUB-UNITS' };
   const belongs = edges.some(e => relStyle(e.rel).belongs && e.from === focus);
   return { up: 'WHO ENDS UP WITH IT', down: belongs ? 'WHAT IT GIVES · WHERE IT BELONGS' : 'WHAT IT GIVES' };
 }

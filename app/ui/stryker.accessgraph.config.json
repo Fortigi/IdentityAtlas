@@ -17,7 +17,8 @@
     "src/components/accessGraph/accessGraphLayout.js",
     "src/components/accessGraph/accessGraphPresentation.js",
     "src/components/accessGraph/accessGraphFindings.js",
-    "src/components/accessGraph/accessGraphViewModel.js"
+    "src/components/accessGraph/accessGraphViewModel.js",
+    "src/components/accessGraph/accessGraphContextLayout.js"
   ],
   "tests_comment": [
     "Standalone for the same sandbox reason as vitest.stryker.roles.config.js. The include is the helpers own unit tests plus the mounted view, which drives the helpers through the screen."

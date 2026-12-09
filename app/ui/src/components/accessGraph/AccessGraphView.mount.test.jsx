@@ -184,9 +184,19 @@ describe('AccessGraphView', () => {
     await userEvent.click(await nodeButton('Bo Boss'));
     expect(screen.getByText('Reports to — one step')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Centre the graph here' })).toBeInTheDocument();
+    // The manager sits left of the account, one row above it.
+    const box = (name) => screen.getByRole('button', { name: new RegExp(`^${name},`) }).style;
+    expect(parseFloat(box('Bo Boss').left)).toBeLessThan(parseFloat(box('Ines Varga').left));
+    expect(parseFloat(box('Ines Varga').top) - parseFloat(box('Bo Boss').top)).toBe(54);
+    // Centred on the context, the graph goes one step out; back on the account, two again.
+    await userEvent.click(await nodeButton('Finance'));
+    await userEvent.click(screen.getByRole('button', { name: 'Centre the graph here' }));
+    await waitFor(() => expect(String(authFetch.mock.calls.at(-1)[0])).toContain('/context/fin?depth=1&'));
+    await userEvent.click(screen.getByRole('button', { name: /^Back to/ }));
+    await waitFor(() => expect(String(authFetch.mock.calls.at(-1)[0])).toContain('/principal/ines?depth=2&'));
   });
 
-  it('a context at the centre: what is in it and who answers for it on the left, where it sits on the right', async () => {
+  it('a context at the centre: who answers above, where it sits left, sub-units below, members right; one step', async () => {
     const graph = {
       focus: 'context:fin', truncated: false, summary: null,
       nodes: [node('context:fin', 'Finance', { type: 'Department' }), node('principal:ines', 'Ines Varga', { type: 'User' }),
@@ -196,8 +206,13 @@ describe('AccessGraphView', () => {
     };
     const authFetch = makeAuthFetch({ '/api/access-graph/context/fin': graph });
     renderWithProviders(h(AccessGraphView, { entityKind: 'context', entityId: 'fin', entityName: 'Finance', authFetch, onOpenDetail: vi.fn() }), { auth: { authFetch } });
-    expect(await screen.findByText('WHAT IS IN IT · WHO ANSWERS FOR IT')).toBeInTheDocument();
-    expect(screen.getByText('WHERE IT SITS')).toBeInTheDocument();
+    expect(await screen.findByText('WHO ANSWERS FOR IT')).toBeInTheDocument();
+    for (const caption of ['WHERE IT SITS', 'SUB-UNITS']) expect(screen.getByText(caption)).toBeInTheDocument();
+    // Her only member is Accountable as well: she sits above, so there is no Members part.
+    expect(screen.queryByText('MEMBERS')).not.toBeInTheDocument();
+    expect(String(authFetch.mock.calls[0][0])).toContain('depth=1');
+    const at = (name) => parseFloat(screen.getByRole('button', { name: new RegExp(`^${name},`) }).style.left);
+    expect(at('Contoso')).toBeLessThan(at('Finance'));
     await userEvent.click(await nodeButton('Ines Varga'));
     expect(screen.getByText('2 paths', { exact: false })).toBeInTheDocument();
     expect(screen.getAllByText('Accountable').length).toBeGreaterThan(0);

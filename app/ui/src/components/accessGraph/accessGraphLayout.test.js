@@ -1,3 +1,5 @@
+import { layoutContextGraph, contextParts } from './accessGraphContextLayout';
+import { edgeGeometry } from './accessGraphLayout';
 import { describe, it, expect } from 'vitest';
 import {
   layoutGraph, findPaths, pathBetween, openClusters, hideRelations, edgePath, edgeLanes, LANE_GAP, reach, indexEdges, NODE_W, NODE_H,
@@ -170,5 +172,115 @@ describe('helpers', () => {
   });
   it('an edge leaves the right edge of one node and ends at the left edge of the next', () => {
     expect(edgePath({ x: 0, y: 0 }, { x: 300, y: 100 })).toMatch(new RegExp(`^M ${NODE_W} ${NODE_H / 2} C .* 297 ${100 + NODE_H / 2} M`));
+  });
+});
+
+describe('the manager of the centre', () => {
+  const g = (extraUp = []) => ({
+    focus: 'principal:c',
+    nodes: [{ key: 'principal:c' }, { key: 'principal:boss' }, { key: 'resource:g' }, ...extraUp.map(k => ({ key: k }))],
+    edges: [{ from: 'principal:c', to: 'resource:g', rel: 'direct' }, { from: 'principal:c', to: 'principal:boss', rel: 'manager' },
+      ...extraUp.map(k => ({ from: k, to: 'principal:c', rel: 'owner' }))],
+  });
+  it('sits left of the centre, one row above it, not among what it gives', () => {
+    const L = layoutGraph(g());
+    const [c, boss, grp] = ['principal:c', 'principal:boss', 'resource:g'].map(k => L.pos.get(k));
+    expect(boss.x).toBeLessThan(c.x);
+    expect(c.y - boss.y).toBe(54);
+    expect(grp.x).toBeGreaterThan(c.x);
+    expect(L.side.get('principal:boss')).toBe('down');
+    expect(L.captions.map(x => x.key)).toEqual(['down']);
+  });
+  it('with holders on the left, it sits just above them', () => {
+    const L = layoutGraph(g(['principal:o1', 'principal:o2']));
+    const tops = ['principal:o1', 'principal:o2'].map(k => L.pos.get(k).y);
+    expect(L.pos.get('principal:boss').x).toBe(L.pos.get('principal:o1').x);
+    expect(Math.min(...tops) - L.pos.get('principal:boss').y).toBe(54);
+    expect(L.captions.map(x => x.key)).toEqual(['up', 'down']);
+  });
+  it('is drawn right to left, its arrow pointing at the manager', () => {
+    const { d } = edgeGeometry({ x: 300, y: 0 }, { x: 0, y: 0 });
+    expect(d).toMatch(new RegExp(`^M 300 ${NODE_H / 2} C .* ${NODE_W + 3} ${NODE_H / 2} M ${NODE_W + 9} `));
+  });
+});
+
+describe('a context at the centre', () => {
+  // ctx sits in top; o1 Accountable, i1 Responsible and member; u1, r1 members;
+  // sub-units s1, s2, s3; s1 holds u5 (ring 2). u6 holds u1 (ring 2, right) and
+  // is in s1 too, a line between two parts.
+  const graph = {
+    focus: 'context:ctx',
+    nodes: ['context:ctx', 'context:top', 'principal:o1', 'identity:i1', 'principal:u1', 'resource:r1', 'context:s1', 'context:s2', 'context:s3', 'principal:u5', 'principal:u6'].map(key => ({ key })),
+    edges: [
+      { from: 'context:ctx', to: 'context:top', rel: 'inContext' },
+      { from: 'principal:o1', to: 'context:ctx', rel: 'accountable' },
+      { from: 'identity:i1', to: 'context:ctx', rel: 'inContext' },
+      { from: 'identity:i1', to: 'context:ctx', rel: 'responsible' },
+      { from: 'principal:u1', to: 'context:ctx', rel: 'inContext' },
+      { from: 'resource:r1', to: 'context:ctx', rel: 'inContext' },
+      { from: 'context:s1', to: 'context:ctx', rel: 'inContext' },
+      { from: 'context:s2', to: 'context:ctx', rel: 'inContext' },
+      { from: 'context:s3', to: 'context:ctx', rel: 'inContext' },
+      { from: 'principal:u5', to: 'context:s1', rel: 'inContext' },
+      { from: 'principal:u6', to: 'principal:u1', rel: 'direct' },
+      { from: 'principal:u6', to: 'context:s1', rel: 'inContext' },
+    ],
+  };
+  const L = layoutContextGraph(graph);
+  const p = (k) => L.pos.get(k);
+  const c = p('context:ctx');
+
+  it('puts each node in its part, a role winning over membership', () => {
+    const { part, ring } = contextParts(graph);
+    expect(Object.fromEntries(part)).toEqual({
+      'principal:o1': 'top', 'identity:i1': 'top', 'principal:u1': 'right', 'resource:r1': 'right',
+      'context:s1': 'bottom', 'context:s2': 'bottom', 'context:s3': 'bottom', 'context:top': 'left', 'principal:u5': 'bottom', 'principal:u6': 'right',
+    });
+    expect(ring.get('principal:u5')).toBe(2);
+  });
+  it('the context it sits in left, who answers above, members right, sub-units below', () => {
+    expect(p('context:top').x).toBeLessThan(c.x);
+    expect(p('context:top').y).toBe(c.y);
+    expect(p('principal:o1').y).toBeLessThan(c.y);
+    expect(p('principal:o1').x).toBe(c.x);
+    expect(p('identity:i1').x).toBeGreaterThan(c.x);
+    expect(p('principal:u1').x).toBeGreaterThan(c.x);
+    expect(p('resource:r1').y - p('principal:u1').y).toBe(54);
+    for (const s of ['context:s1', 'context:s2', 'context:s3']) expect(p(s).y).toBeGreaterThan(c.y);
+  });
+  it('sub-units fill two columns under the parent and the centre; the next ring starts a new row', () => {
+    expect(p('context:s1').x).toBe(p('context:top').x);
+    expect(p('context:s2').x).toBe(c.x);
+    expect(p('context:s3').y - p('context:s1').y).toBe(54);
+    expect(p('principal:u5').y - p('context:s3').y).toBe(54);
+  });
+  it('draws lines inside a part and to the centre only, up and down ones vertically', () => {
+    expect(L.edges.some(e => e.from === 'principal:u6' && e.to === 'context:s1')).toBe(false);
+    expect(L.edges.some(e => e.from === 'principal:u6' && e.to === 'principal:u1')).toBe(true);
+    expect(p('principal:u6').x).toBeGreaterThan(p('principal:u1').x);
+    expect(L.edges.some(e => e.from === 'principal:u5' && e.to === 'context:s1')).toBe(true);
+    const v = (from) => L.edges.filter(e => e.from === from).every(e => L.vertical.has(e));
+    expect(v('context:s1') && v('principal:o1')).toBe(true);
+    expect(L.edges.filter(e => e.from === 'principal:u1').some(e => L.vertical.has(e))).toBe(false);
+    expect(L.side.get('context:top')).toBe('down');
+    expect(L.side.get('principal:u1')).toBe('up');
+  });
+  it('a caption over each part', () => {
+    expect(Object.fromEntries(L.captions.map(k => [k.key, k.x]))).toEqual({ top: c.x, left: p('context:top').x, right: p('principal:u1').x, bottom: p('context:s1').x });
+    for (const k of L.captions) expect(k.y).toBeGreaterThanOrEqual(0);
+    expect(L.height).toBe(p('principal:u5').y + NODE_H + 16);
+  });
+  it('without members, sub-units spread over four columns; without a parent nothing sits left', () => {
+    const lone = layoutContextGraph({ focus: 'context:a', nodes: ['context:a', 'context:b1', 'context:b2', 'context:b3', 'context:b4'].map(key => ({ key })),
+      edges: ['b1', 'b2', 'b3', 'b4'].map(b => ({ from: `context:${b}`, to: 'context:a', rel: 'inContext' })) });
+    expect(new Set(['b1', 'b2', 'b3', 'b4'].map(b => lone.pos.get(`context:${b}`).y)).size).toBe(1);
+    expect(lone.captions.map(k => k.key)).toEqual(['bottom']);
+  });
+  it('a vertical line runs bottom to top of the nodes, its arrow pointing the way it goes', () => {
+    const up = edgeGeometry({ x: 0, y: 200 }, { x: 0, y: 0 }, 0, true);
+    expect(up.d).toMatch(new RegExp(`^M ${NODE_W / 2} 200 C .* ${NODE_W / 2} ${NODE_H + 3} M ${NODE_W / 2 - 4} ${NODE_H + 9} `));
+    const down = edgeGeometry({ x: 0, y: 0 }, { x: 0, y: 200 }, 1, true);
+    expect(down.d).toMatch(new RegExp(`^M ${NODE_W / 2 + 8} ${NODE_H} C .* 197 M `));
+    expect(down.mid).toEqual({ x: NODE_W / 2 + 8 + 100, y: (NODE_H + 197) / 2 });
   });
 });

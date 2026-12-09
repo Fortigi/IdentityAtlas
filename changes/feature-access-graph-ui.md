@@ -8,3 +8,4 @@
 - The access graph shows the contexts the centre is a member of and the manager of an account or person, on the right under "where it belongs"; a context opens its own page.
 - The access graph's side panel now uses the same button and text sizes as the rest of the app.
 - A context's page now has an Access graph section (when the access graph is switched on) with the context at the centre: its members, its sub-contexts and its Accountable and Responsible people on the left, the context it sits in on the right. Any context in the graph can be made the centre.
+- A context at the centre of the access graph is now laid out like an org chart: the context it sits in on the left, its Accountable and Responsible people above, its sub-units below and its members on the right. It opens one step out; centring on anything else goes back to two steps. The manager of an account or person now sits to the left of it, just above, instead of among what it gives.

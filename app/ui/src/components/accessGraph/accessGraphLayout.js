@@ -99,6 +99,8 @@ export function layoutGraph(graph) {
   const up = reach(focus, pred, 'from');
   const down = reach(focus, succ, 'to');
   for (const k of up) down.delete(k);       // a cycle: keep it on the left
+  const aside = managersOf(graph, up);
+  for (const k of aside) down.delete(k);
   const order = nodes.map(n => n.key);
   const upCol = columns(up, succ, 'to', focus);
   const downCol = columns(down, pred, 'from', focus);
@@ -107,13 +109,21 @@ export function layoutGraph(graph) {
 
   const upCols = Math.max(0, ...[...up].map(k => upCol.get(k)));
   const downCols = Math.max(0, ...[...down].map(k => downCol.get(k)));
+  const leftCols = Math.max(upCols, aside.length ? 1 : 0);
   const centre = Math.max(U.row.get(focus), D.row.get(focus));
+  const cells = [[focus, 0, centre, 'focus']];
+  for (const k of up) cells.push([k, -upCol.get(k), U.row.get(k) + centre - U.row.get(focus), 'up']);
+  for (const k of down) cells.push([k, downCol.get(k), D.row.get(k) + centre - D.row.get(focus), 'down']);
+  // The manager sits left of the centre, just above what holds the centre directly.
+  const top = Math.min(centre, ...cells.filter(c => c[1] === -1).map(c => c[2]));
+  aside.forEach((k, i) => cells.push([k, -1, top - 1 - i, 'down']));
+  const lift = Math.max(0, -Math.min(...cells.map(c => c[2])));
   const pos = new Map();
-  const side = new Map([[focus, 'focus']]);
-  const put = (key, c, r) => pos.set(key, { x: PAD_X + (c + upCols) * PITCH, y: Math.round(PAD_Y + r * ROW) });
-  put(focus, 0, centre);
-  for (const k of up) { put(k, -upCol.get(k), U.row.get(k) + centre - U.row.get(focus)); side.set(k, 'up'); }
-  for (const k of down) { put(k, downCol.get(k), D.row.get(k) + centre - D.row.get(focus)); side.set(k, 'down'); }
+  const side = new Map();
+  for (const [k, c, r, s] of cells) {
+    pos.set(k, { x: PAD_X + (c + leftCols) * PITCH, y: Math.round(PAD_Y + (r + lift) * ROW) });
+    side.set(k, s);
+  }
 
   // An edge is drawn when both ends sit on one side (or one is the focus).
   const sameSide = (e) => {
@@ -121,16 +131,23 @@ export function layoutGraph(graph) {
     const b = side.get(e.to);
     return a && b && (a === b || a === 'focus' || b === 'focus');
   };
-  const rowsUsed = Math.max(U.count + centre - U.row.get(focus), D.count + centre - D.row.get(focus));
+  const rowsUsed = Math.max(...cells.map(c => c[2])) + lift + 1;
   const edges = graph.edges.filter(sameSide);
+  const captions = [];
+  if (up.size) captions.push({ key: 'up', x: PAD_X, y: 12 });
+  if (down.size) captions.push({ key: 'down', x: PAD_X + (leftCols + 1) * PITCH, y: 12 });
   return {
-    pos, side, edges,
+    pos, side, edges, captions,
     lane: edgeLanes(edges),
     upCols, downCols,
-    width: PAD_X * 2 + (upCols + downCols) * PITCH + NODE_W,
+    width: PAD_X * 2 + (leftCols + downCols) * PITCH + NODE_W,
     height: PAD_Y + rowsUsed * ROW + 16,
-    downCaptionX: PAD_X + (upCols + 1) * PITCH,
   };
+}
+
+// Who the centre reports to: drawn left of it rather than among what it gives.
+function managersOf(graph, up) {
+  return graph.edges.filter(e => e.from === graph.focus && e.rel === 'manager' && !up.has(e.to)).map(e => e.to);
 }
 
 // Two lines between one pair (an owner who is also a member) are drawn side by
@@ -149,16 +166,39 @@ export function edgeLanes(edges) {
 
 export const LANE_GAP = 8;
 
-// The curve of one edge, out of the right edge of `from` into the left edge of
-// `to`, ending in a small arrowhead; `lane` shifts it off a parallel line.
-export function edgePath(a, b, lane = 0) {
-  const x1 = a.x + NODE_W;
-  const y1 = a.y + NODE_H / 2 + lane * LANE_GAP;
-  const x2 = b.x - 3;
-  const y2 = b.y + NODE_H / 2 + lane * LANE_GAP;
+// The curve of one edge, ending in a small arrowhead, and the middle of it (for
+// its label). Sideways it runs from the side of `from` that faces `to` into the
+// facing side of `to`; `vertical` runs it from the bottom (or top) of one into
+// the top (or bottom) of the other. `lane` shifts it off a parallel line.
+export function edgeGeometry(a, b, lane = 0, vertical = false) {
+  const off = lane * LANE_GAP;
+  if (vertical) {
+    const down = b.y > a.y;
+    const x1 = a.x + NODE_W / 2 + off;
+    const x2 = b.x + NODE_W / 2 + off;
+    const y1 = down ? a.y + NODE_H : a.y;
+    const y2 = down ? b.y - 3 : b.y + NODE_H + 3;
+    const dy = (y2 - y1) / 2;
+    const w = down ? -6 : 6;
+    return {
+      d: `M ${x1} ${y1} C ${x1} ${y1 + dy}, ${x2} ${y2 - dy}, ${x2} ${y2} M ${x2 - 4} ${y2 + w} L ${x2} ${y2} L ${x2 + 4} ${y2 + w}`,
+      mid: { x: (x1 + x2) / 2 + lane * 100, y: (y1 + y2) / 2 },
+    };
+  }
+  const rightward = b.x >= a.x;
+  const x1 = rightward ? a.x + NODE_W : a.x;
+  const x2 = rightward ? b.x - 3 : b.x + NODE_W + 3;
+  const y1 = a.y + NODE_H / 2 + off;
+  const y2 = b.y + NODE_H / 2 + off;
   const dx = (x2 - x1) / 2;
-  return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2} M ${x2 - 6} ${y2 - 4} L ${x2} ${y2} L ${x2 - 6} ${y2 + 4}`;
+  const w = rightward ? -6 : 6;
+  return {
+    d: `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2} M ${x2 + w} ${y2 - 4} L ${x2} ${y2} L ${x2 + w} ${y2 + 4}`,
+    mid: { x: (x1 + x2) / 2, y: (y1 + y2) / 2 + lane * 1.25 * LANE_GAP },
+  };
 }
+
+export const edgePath = (a, b, lane = 0) => edgeGeometry(a, b, lane).d;
 
 // The nodes and edges between `key` and the focus — what lights up on hover.
 export function pathBetween(layout, key) {

@@ -9,6 +9,9 @@ import { AccessGraphNotices, GraphBox } from './AccessGraphNotices';
 import { viewOf } from './accessGraphViewModel';
 import { API_KIND, detailTarget, accessGraphUrl } from './accessGraphPresentation';
 
+// A context opens one step out (its members, sub-units and people); anything else two.
+const depthFor = (kind) => (kind === 'context' ? 1 : 2);
+
 const toggle = (set, value) => {
   const next = new Set(set);
   if (next.has(value)) next.delete(value); else next.add(value);
@@ -24,7 +27,7 @@ export default function AccessGraphView({ entityKind, entityId, entityName, auth
   const isDark = useIsDark();
   const home = useMemo(() => ({ kind: API_KIND[entityKind], id: entityId, label: entityName }), [entityKind, entityId, entityName]);
   const [focus, setFocus] = useState(home);
-  const [opts, setOpts] = useState({ depth: 2, direction: 'both', persons: false });
+  const [opts, setOpts] = useState(() => ({ depth: depthFor(home.kind), direction: 'both', persons: false }));
   const [selected, setSelected] = useState(null);
   const [hover, setHover] = useState(null);
   const [hidden, setHidden] = useState(() => new Set());
@@ -33,7 +36,11 @@ export default function AccessGraphView({ entityKind, entityId, entityName, auth
   const { data, loading, error } = useFetch(accessGraphUrl(focus, opts), { authFetch });
   const view = useMemo(() => (data ? viewOf(data, open, hidden) : null), [data, open, hidden]);
 
-  const reset = (next) => { setSelected(null); setHover(null); setOpen(new Set()); setFocus(next); };
+  const reset = (next) => {
+    setSelected(null); setHover(null); setOpen(new Set());
+    if ((next.kind === 'context') !== (focus.kind === 'context')) setOpts(o => ({ ...o, depth: depthFor(next.kind) }));
+    setFocus(next);
+  };
   const setOpt = (key) => (value) => { setSelected(null); setOpts(o => ({ ...o, [key]: value })); };
   const atHome = focus.kind === home.kind && focus.id === home.id;
   const nodeAt = (key) => view?.graph.nodes.find(n => n.key === key);

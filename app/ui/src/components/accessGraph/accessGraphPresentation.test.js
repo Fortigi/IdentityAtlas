@@ -158,8 +158,8 @@ describe('where the centre belongs', () => {
 });
 
 describe('a context at the centre', () => {
-  it('names its sides for what is in it and where it sits', () => {
-    expect(sideCaptions('context:c', [])).toEqual({ up: 'WHAT IS IN IT · WHO ANSWERS FOR IT', down: 'WHERE IT SITS' });
+  it('names its four parts', () => {
+    expect(sideCaptions('context:c', [])).toEqual({ top: 'WHO ANSWERS FOR IT', left: 'WHERE IT SITS', right: 'MEMBERS', bottom: 'SUB-UNITS' });
   });
   it('anything else says where it belongs only when the centre itself belongs somewhere', () => {
     expect(sideCaptions('resource:f', [{ from: 'resource:f', to: 'context:c', rel: 'inContext' }]).down).toBe('WHAT IT GIVES · WHERE IT BELONGS');
