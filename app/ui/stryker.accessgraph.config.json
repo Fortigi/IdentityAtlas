@@ -18,7 +18,8 @@
     "src/components/accessGraph/accessGraphPresentation.js",
     "src/components/accessGraph/accessGraphFindings.js",
     "src/components/accessGraph/accessGraphViewModel.js",
-    "src/components/accessGraph/accessGraphContextLayout.js"
+    "src/components/accessGraph/accessGraphContextLayout.js",
+    "src/components/accessGraph/accessGraphHoldings.js"
   ],
   "tests_comment": [
     "Standalone for the same sandbox reason as vitest.stryker.roles.config.js. The include is the helpers own unit tests plus the mounted view, which drives the helpers through the screen."
@@ -34,6 +35,8 @@
     "src/components/accessGraph/AccessGraphToolbar.jsx": "Presentational controls: direction, depth, persons and one toggle per relation, each calling back with the chosen value; the relation colours are relStyle (mutated here). Each control is driven by AccessGraphView.mount.test.jsx, which asserts the request URL it leads to.",
     "src/components/accessGraph/AccessGraphNotices.jsx": "Presentational: the centred-on line with its way back, the ownership note, the too-large note, and the graph box's error / loading / graph states. Each is rendered and asserted by AccessGraphView.mount.test.jsx; its only label logic is typeLabel (accessGraphPresentation, mutated here).",
     "src/components/accessGraph/ClusterList.jsx": "Presentational: fetches the stacked card's list and hands it to ExpandedItemsList. Its request, title and rows come from clusterListUrl / clusterListTitle / clusterListItems (accessGraphPresentation, mutated here); the hint, the cut-short note, the error and the rows are asserted by AccessGraphView.mount.test.jsx.",
+    "src/components/accessGraph/HoldingsList.jsx": "Presentational: the list of what an account holds. Its counts, filters, rows and CSV come from holdingFacets / filterHoldings / holdingsCsv (accessGraphHoldings.js, mutated here); paging, search, the pills, the export and the card note are driven by AccessGraphView.mount.test.jsx.",
+    "src/components/accessGraph/useAccountHoldings.js": "A hook: fetches the holdings with useFetch and keeps the reader's filter per centre. The rules it applies, which card stands for which filter (cardFilter) and the summary lines (holdingsSummary), are in accessGraphHoldings.js, mutated here; the hook itself is driven by AccessGraphView.mount.test.jsx (summary click, card click, Show everything, re-centring).",
     "src/utils/pillStyles.js": "Two Tailwind class strings picked by one boolean. StringLiteral mutants are excluded in every scope, so the only mutant left is the condition, whose effect is a colour; the pressed state it mirrors (aria-pressed) is asserted where the pills are used (AccessGraphView, EntityDiff and EntityTimeline mount tests)."
   },
   "mutator": {

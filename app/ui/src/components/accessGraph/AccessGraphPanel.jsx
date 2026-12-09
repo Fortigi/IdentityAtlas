@@ -5,9 +5,26 @@ const btnPrimary = 'px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-
 const btnSecondary = 'px-3 py-1.5 text-sm rounded border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700';
 const caption = 'text-[11px] font-bold tracking-wider text-gray-600 dark:text-gray-400';
 
-function Summary({ summary, findings, onPick }) {
+// What an account holds, one line per kind; each line opens the list under the graph on it.
+function Holds({ lines, onPickHoldings }) {
+  return (
+    <div className="flex flex-col text-sm">
+      <div className={caption}>WHAT IT HOLDS</div>
+      {lines.map(l => (
+        <button key={l.key} type="button" onClick={() => onPickHoldings(l.key)}
+          className="flex flex-col gap-0.5 py-2 border-b border-gray-200 dark:border-gray-700 text-left text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-700/50">
+          <span className="flex justify-between w-full"><span>{l.label}</span><b>{l.count}</b></span>
+          {l.parts && <span className="text-xs text-gray-600 dark:text-gray-400">{l.parts}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Summary({ summary, holdings, findings, onPick, onPickHoldings }) {
   return (
     <div className="flex flex-col gap-4">
+      {holdings?.length > 0 && <Holds lines={holdings} onPickHoldings={onPickHoldings} />}
       {summary && (
         <div className="flex flex-col text-sm">
           <div className={caption}>HOLDERS</div>
@@ -29,6 +46,7 @@ function Summary({ summary, findings, onPick }) {
           ))}
         </div>
       )}
+      {holdings?.length > 0 && <p className="text-xs text-gray-600 dark:text-gray-400">Click a line to see it in the list under the graph, with an export to CSV.</p>}
       <p className="text-xs text-gray-600 dark:text-gray-400">Hover a node to light up its path. Click it for the details, and to centre the graph on it.</p>
     </div>
   );
@@ -101,12 +119,12 @@ function Selected({ node, graph, layout, isDark, onFocus, onOpen, onToggleCluste
 }
 
 // The side panel: the selected node's paths, or the focus's summary and notes.
-export default function AccessGraphPanel({ graph, layout, selectedNode, summary, findings, onPick, ...actions }) {
+export default function AccessGraphPanel({ graph, layout, selectedNode, summary, holdings, findings, onPick, onPickHoldings, ...actions }) {
   return (
     <div className="flex-1 basis-72 max-w-sm min-w-0 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
       {selectedNode
         ? <Selected node={selectedNode} graph={graph} layout={layout} {...actions} />
-        : <Summary summary={summary} findings={findings} onPick={onPick} />}
+        : <Summary summary={summary} holdings={holdings} findings={findings} onPick={onPick} onPickHoldings={onPickHoldings} />}
     </div>
   );
 }

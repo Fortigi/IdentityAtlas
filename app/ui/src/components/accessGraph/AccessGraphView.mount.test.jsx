@@ -191,9 +191,9 @@ describe('AccessGraphView', () => {
     // Centred on the context, the graph goes one step out; back on the account, two again.
     await userEvent.click(await nodeButton('Finance'));
     await userEvent.click(screen.getByRole('button', { name: 'Centre the graph here' }));
-    await waitFor(() => expect(String(authFetch.mock.calls.at(-1)[0])).toContain('/context/fin?depth=1&'));
+    await waitFor(() => expect(authFetch.mock.calls.map(([u]) => String(u)).filter(u => !u.includes('/holdings')).at(-1)).toContain('/context/fin?depth=1&'));
     await userEvent.click(screen.getByRole('button', { name: /^Back to/ }));
-    await waitFor(() => expect(String(authFetch.mock.calls.at(-1)[0])).toContain('/principal/ines?depth=2&'));
+    await waitFor(() => expect(authFetch.mock.calls.map(([u]) => String(u)).filter(u => !u.includes('/holdings')).at(-1)).toContain('/principal/ines?depth=2&'));
   });
 
   it('a context at the centre: who answers above, where it sits left, sub-units below, members right; one step', async () => {

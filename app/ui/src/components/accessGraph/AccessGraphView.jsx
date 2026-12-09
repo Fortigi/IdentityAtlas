@@ -5,6 +5,9 @@ import AccessGraphCanvas from './AccessGraphCanvas';
 import AccessGraphPanel from './AccessGraphPanel';
 import AccessGraphToolbar from './AccessGraphToolbar';
 import ClusterList from './ClusterList';
+import HoldingsList from './HoldingsList';
+import { useAccountHoldings } from './useAccountHoldings';
+import { ALL_HOLDINGS } from './accessGraphHoldings';
 import { AccessGraphNotices, GraphBox } from './AccessGraphNotices';
 import { viewOf } from './accessGraphViewModel';
 import { API_KIND, detailTarget, accessGraphUrl } from './accessGraphPresentation';
@@ -46,6 +49,7 @@ export default function AccessGraphView({ entityKind, entityId, entityName, auth
   const nodeAt = (key) => view?.graph.nodes.find(n => n.key === key);
   const selectedNode = nodeAt(selected) || null;
   const listed = selectedNode?.kind === 'cluster' ? selectedNode : null;
+  const holdings = useAccountHoldings({ focus, authFetch, card: listed, graphFocus: view?.graph.focus });
 
   return (
     <div className="flex flex-col gap-4">
@@ -63,16 +67,22 @@ export default function AccessGraphView({ entityKind, entityId, entityName, auth
         </GraphBox>
         {view && (
           <AccessGraphPanel graph={view.graph} layout={view.layout} selectedNode={selectedNode} isDark={isDark}
-            summary={atHome ? data.summary : null} findings={view.findings} onPick={setSelected}
+            summary={atHome ? data.summary : null} holdings={holdings.summary} findings={view.findings} onPick={setSelected}
+            onPickHoldings={(what) => { setSelected(null); holdings.pick(what); }}
             onClear={() => setSelected(null)}
             onToggleCluster={(key) => setOpen(o => toggle(o, key))}
             onFocus={(node) => reset({ kind: node.kind, id: node.id, label: node.label })}
             onOpen={(node) => onOpenDetail?.(detailTarget(node), node.id, node.label)} />
         )}
       </div>
+      {view && holdings.on && (
+        <HoldingsList data={holdings.data} error={holdings.error} filter={holdings.filter} onFilter={holdings.choose}
+          name={focus.label} fromCard={holdings.fromCard} onOpenDetail={onOpenDetail}
+          onShowAll={() => { setSelected(null); holdings.choose(ALL_HOLDINGS); }} />
+      )}
       {view && (
-        <ClusterList cluster={listed} anchorLabel={nodeAt(listed?.anchor)?.label} authFetch={authFetch}
-          hasClusters={view.hasClusters} onOpenDetail={onOpenDetail} />
+        <ClusterList cluster={holdings.fromCard ? null : listed} anchorLabel={nodeAt(listed?.anchor)?.label} authFetch={authFetch}
+          hasClusters={view.hasClusters && !holdings.on} onOpenDetail={onOpenDetail} />
       )}
     </div>
   );
