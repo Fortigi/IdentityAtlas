@@ -34,6 +34,7 @@ $JobId = 0
 . (Join-Path $PSScriptRoot 'LdapCrawler.Functions.ps1')
 . (Join-Path $PSScriptRoot 'LdapCrawler.Transform.ps1')
 . (Join-Path $PSScriptRoot 'LdapCrawler.Phases.ps1')
+. (Join-Path $PSScriptRoot 'Test-LdapFixtures.ps1')
 
 $script:failures = [System.Collections.Generic.List[string]]::new()
 
@@ -66,22 +67,6 @@ function Test-Count {
 
 #region Fixture
 function New-Guid16 { return ,([guid]::NewGuid()).ToByteArray() }
-
-function New-SidBytes {
-    param([uint32[]]$SubAuthorities)
-    $bytes = [System.Collections.Generic.List[byte]]::new()
-    $bytes.Add(1); $bytes.Add([byte]$SubAuthorities.Count)
-    foreach ($b in 0, 0, 0, 0, 0, 5) { $bytes.Add([byte]$b) }
-    foreach ($s in $SubAuthorities) { $bytes.AddRange([BitConverter]::GetBytes([uint32]$s)) }
-    return ,$bytes.ToArray()
-}
-
-function New-Bag {
-    param([hashtable]$Attrs)
-    $bag = @{}
-    foreach ($k in $Attrs.Keys) { $bag[$k.ToLowerInvariant()] = @($Attrs[$k]) }
-    return $bag
-}
 
 $runTag = ([guid]::NewGuid().ToString('N')).Substring(0, 8)
 $base = "DC=ldaptest$runTag,DC=local"

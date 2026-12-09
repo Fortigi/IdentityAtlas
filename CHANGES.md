@@ -1,5 +1,19 @@
 ## Changes in this PR
 
+- Added a tag overview (**Manage tags**) on the Users, Resources and Identities lists: who made each tag and when, how many rows carry it, when it was last changed and last used, and which saved matrices and report views still filter on it. Search, sort and quick filters (Mine, By others, Empty, Never used) help find tags to clean up
+- The tag row above a list now shows only your own tags; tags made by colleagues are behind **Tags by others**, so a long shared list no longer buries the page
+- Deleting a tag that a saved matrix or report view still uses now names them in the confirmation
+- "Last used" is recorded from this version on: a tag used before the upgrade shows *never* until someone filters on it again
+
+## Changes in this PR
+
+- The Columns dialog on the Users and Resources lists now opens linked items (Owners, Members, Manager, Sponsors, Direct reports): pick their name, email, department, job title, company, employee ID, account type or enabled state as a column, for example "Owners › Department". The accounts' own attributes are offered too. The find box searches all of these.
+- Custom reports pick their columns in the same Columns dialog: the record's own fields, its attributes, and every field and attribute of each related record (manager, owners, members, groups), for example "Owners › Department".
+- The Entitlement Pivot report picks its columns, rows and filters in the same Columns dialog, grouped under Entitlement owner, Context and attributes. The entitlement owner's department, job title, company, account type, enabled state and own attributes can be shown as columns or used as pivot axes.
+- Custom reports can count per a field or attribute of a related record, for example "Count per Owners › Department" or "Manager › Department". A record with several related records counts once for each different value; records without one form their own row.
+
+## Changes in this PR
+
 - Fixed the build failing on every pull request since the resizable tree pane landed: its two new files now have a mutation-testing decision on record
 
 ## Changes in this PR

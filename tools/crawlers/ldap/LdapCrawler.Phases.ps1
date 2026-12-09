@@ -190,15 +190,7 @@ function Invoke-LdapSyncPhases {
 function Complete-LdapRun {
     [CmdletBinding()]
     param()
-    Update-CrawlerProgress -Step 'Refreshing views' -Pct 95
-    try {
-        Invoke-IngestAPI -Endpoint 'ingest/refresh-views' -Body @{} | Out-Null
-        Write-Host "  Views refreshed" -ForegroundColor Green
-    }
-    catch {
-        Write-Host "  View refresh failed (non-critical): $($_.Exception.Message)" -ForegroundColor Yellow
-    }
-
+    Invoke-CrawlerViewRefresh | Out-Null
     Update-CrawlerProgress -Step 'Completed' -Pct 100
     Write-Host "`n=== Active Directory Sync Complete ===" -ForegroundColor Green
 }

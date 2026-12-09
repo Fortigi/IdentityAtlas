@@ -18,25 +18,9 @@
 BeforeAll {
     $script:repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
     . (Join-Path $script:repoRoot 'tools' 'crawlers' 'ldap' 'LdapCrawler.Transform.ps1')
+    . (Join-Path $script:repoRoot 'tools' 'crawlers' 'ldap' 'Test-LdapFixtures.ps1')
 
-    # SID bytes for S-1-5-21-<a>-<b>-<c>-<rid>.
-    function New-SidBytes {
-        param([uint32[]]$SubAuthorities)
-        $bytes = [System.Collections.Generic.List[byte]]::new()
-        $bytes.Add(1); $bytes.Add([byte]$SubAuthorities.Count)
-        foreach ($b in 0, 0, 0, 0, 0, 5) { $bytes.Add([byte]$b) }
-        foreach ($s in $SubAuthorities) { $bytes.AddRange([BitConverter]::GetBytes([uint32]$s)) }
-        return ,$bytes.ToArray()
-    }
-
-    function New-Bag {
-        param([hashtable]$Attrs)
-        $bag = @{}
-        foreach ($k in $Attrs.Keys) { $bag[$k.ToLowerInvariant()] = @($Attrs[$k]) }
-        return $bag
-    }
-
-    $script:guidA = [guid]'11111111-2222-3333-4444-555555555555'
+            $script:guidA = [guid]'11111111-2222-3333-4444-555555555555'
     $script:guidB = [guid]'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'
 }
 
@@ -161,6 +145,38 @@ Describe 'Flag decoding' {
         Get-LdapPrincipalType @('top', 'user', 'computer', 'msDS-ManagedServiceAccount') | Should -Be 'ManagedIdentity'
         Get-LdapPrincipalType @('top', 'person', 'organizationalPerson', 'user', 'computer') | Should -Be 'MachineAccount'
         Get-LdapPrincipalType @('top', 'person', 'organizationalPerson', 'user') | Should -Be 'User'
+    }
+}
+
+Describe 'Record helpers' {
+    It 'Select-LdapFirstSet returns the first value that is set, skipping $null and empty strings' {
+        Select-LdapFirstSet @($null, '', 'cn-name', 'sam') | Should -Be 'cn-name'
+        Select-LdapFirstSet @('display', 'cn-name') | Should -Be 'display'
+        Select-LdapFirstSet @($null, '') | Should -BeNullOrEmpty
+        Select-LdapFirstSet @() | Should -BeNullOrEmpty
+    }
+    It 'Test-LdapAccountExpired is true only strictly before -Now, and false for never' {
+        $now = [DateTime]::new(2026, 6, 1, 12, 0, 0, [DateTimeKind]::Utc)
+        Test-LdapAccountExpired -Expires '2026-06-01T11:59:59Z' -Now $now | Should -BeTrue
+        Test-LdapAccountExpired -Expires '2026-06-01T12:00:00Z' -Now $now | Should -BeFalse
+        Test-LdapAccountExpired -Expires '2026-06-01T12:00:01Z' -Now $now | Should -BeFalse
+        Test-LdapAccountExpired -Expires $null -Now $now | Should -BeFalse
+    }
+    It 'Remove-LdapEmptyAttribute drops nulls, empty lists and false flags, but keeps 0, lists and the listed false flags' {
+        $in = [ordered]@{ a = $null; b = @(); c = $false; d = $true; e = 0; f = @('x'); g = $false; h = 'v' }
+        $out = Remove-LdapEmptyAttribute -Attributes $in -KeepFalse 'g'
+        @($out.Keys | Sort-Object) | Should -Be @('d', 'e', 'f', 'g', 'h')
+        $out['g'] | Should -BeFalse
+        $out['e'] | Should -Be 0
+        (Remove-LdapEmptyAttribute -Attributes ([ordered]@{ c = $false })).Count | Should -Be 0
+    }
+    It 'Resolve-LdapManagerId maps the manager DN, and gives $null for an unknown or self manager' {
+        $entry = New-Bag @{ manager = 'CN=Boss,OU=X,DC=c' }
+        $map = @{ 'cn=boss,ou=x,dc=c' = 'boss-id' }
+        Resolve-LdapManagerId -Entry $entry -GuidByDn $map -Id 'me' | Should -Be 'boss-id'
+        Resolve-LdapManagerId -Entry $entry -GuidByDn $map -Id 'boss-id' | Should -BeNullOrEmpty
+        Resolve-LdapManagerId -Entry $entry -GuidByDn @{} -Id 'me' | Should -BeNullOrEmpty
+        Resolve-LdapManagerId -Entry (New-Bag @{}) -GuidByDn $map -Id 'me' | Should -BeNullOrEmpty
     }
 }
 

@@ -13,7 +13,7 @@ const securityRadios = html => [...html.matchAll(/<input[^>]*name="security"[^>]
 describe('LDAP ConfigWizard render', () => {
   it('renders the add-mode connection step with LDAPS selected', () => {
     const html = render();
-    expect(html).toContain('Add Active Directory Crawler');
+    expect(html).toContain('Add Active Directory (LDAP) Crawler');
     expect(html).toContain('Domain controller');
     expect(html).toContain('Base DN');
     expect(html).toContain('placeholder="636"');
@@ -41,7 +41,7 @@ describe('LDAP ConfigWizard render', () => {
       isEdit: true,
       initialConfig: { id: 7, displayName: 'Corp AD', host: 'dc01.corp.local', port: 3269, baseDn: 'DC=corp,DC=local', username: 'reader' },
     });
-    expect(html).toContain('Edit Active Directory Crawler');
+    expect(html).toContain('Edit Active Directory (LDAP) Crawler');
     expect(html).toContain('value="Corp AD"');
     expect(html).toContain('value="dc01.corp.local"');
     expect(html).toContain('value="3269"');

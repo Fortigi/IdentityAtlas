@@ -25,24 +25,9 @@ BeforeAll {
     . (Join-Path $crawler 'LdapCrawler.Functions.ps1')
     . (Join-Path $crawler 'LdapCrawler.Transform.ps1')
     . (Join-Path $crawler 'LdapCrawler.Phases.ps1')
-
-    function New-Bag {
-        param([hashtable]$Attrs)
-        $bag = @{}
-        foreach ($k in $Attrs.Keys) { $bag[$k.ToLowerInvariant()] = @($Attrs[$k]) }
-        return $bag
-    }
+    . (Join-Path $crawler 'Test-LdapFixtures.ps1')
 
     function New-GuidBytes { param([string]$Guid) return ,([guid]$Guid).ToByteArray() }
-
-    function New-SidBytes {
-        param([uint32[]]$SubAuthorities)
-        $bytes = [System.Collections.Generic.List[byte]]::new()
-        $bytes.Add(1); $bytes.Add([byte]$SubAuthorities.Count)
-        foreach ($b in 0, 0, 0, 0, 0, 5) { $bytes.Add([byte]$b) }
-        foreach ($s in $SubAuthorities) { $bytes.AddRange([BitConverter]::GetBytes([uint32]$s)) }
-        return ,$bytes.ToArray()
-    }
 
     # A small directory: Ann (manager Bob), Bob, a computer, a gMSA; Domain Users
     # (primary group, RID 513), SHR-Finance owned by Ann, ROLE-Helpdesk nested in
