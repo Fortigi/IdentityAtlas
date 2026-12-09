@@ -1,0 +1,2 @@
+- The tree on the Contexts page can now be made wider or narrower by dragging the divider beside it (or with the arrow keys), and the width you choose is remembered.
+- The same applies to the navigation on the page a context owner signs in to.

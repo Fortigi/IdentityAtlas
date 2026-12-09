@@ -91,6 +91,7 @@ describe('ContextOwnerPage — one context', () => {
     mount([ctx(UNIT, 'Finance', 'Accountable')]);
     expect(await screen.findByRole('heading', { name: 'Finance', level: 2 })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'What you answer for' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument();
     expect(screen.getByText('Olivia Owner')).toBeInTheDocument();
   });
 
