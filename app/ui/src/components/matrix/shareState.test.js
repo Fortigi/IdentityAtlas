@@ -8,6 +8,7 @@ import { describe, it, expect } from 'vitest';
 import {
   matchSavedMatrix, activeShareOf, sharedWithLabel, liveShareWarning, wizardPreferredSavedId, tagWithSavedMatrix,
   savedMatrixLoadArgs, currentSavedMatrix, appliedSavedMatrix, copyName, renameShareWarning, shareRequestBody,
+  confirmDeleteSavedMatrix,
 } from './shareState';
 
 const FILTER = {
@@ -236,5 +237,40 @@ describe('copyName / renameShareWarning', () => {
     expect(renameShareWarning({ shared: true, recipientCount: 1 })).toBe('Shared with 1 person — they will see the new name.');
     expect(renameShareWarning({ shared: false, recipientCount: 4 })).toBe('');
     expect(renameShareWarning(null)).toBe('');
+  });
+});
+
+describe('confirmDeleteSavedMatrix', () => {
+  // A stand-in dialog that records the question and gives the scripted answer.
+  const dialogAnswering = (answer) => {
+    const asked = [];
+    return { asked, confirm: async (opts) => { asked.push(opts); return answer; } };
+  };
+
+  it('asks before deleting, as a destructive action, and passes the answer on', async () => {
+    const yes = dialogAnswering(true);
+    expect(await confirmDeleteSavedMatrix(yes, { name: 'Sales', shared: false })).toBe(true);
+    expect(yes.asked).toEqual([{
+      title: 'Delete this saved matrix?',
+      message: '"Sales" is visible to everyone in the org, and deleting it affects them all.',
+      confirmLabel: 'Delete matrix',
+      danger: true,
+    }]);
+    const no = dialogAnswering(false);
+    expect(await confirmDeleteSavedMatrix(no, { name: 'Sales', shared: false })).toBe(false);
+  });
+
+  it('names the people who lose their link when the matrix is shared', async () => {
+    const dialog = dialogAnswering(true);
+    await confirmDeleteSavedMatrix(dialog, { name: 'HR', shared: true, recipientCount: 3 });
+    expect(dialog.asked[0].message).toBe(
+      '"HR" is shared. Shared with 3 people — deleting it stops their link working. This affects everyone in the org.',
+    );
+  });
+
+  it('does not mention a share that is not there, whatever the stale count says', async () => {
+    const dialog = dialogAnswering(true);
+    await confirmDeleteSavedMatrix(dialog, { name: 'HR', shared: false, recipientCount: 3 });
+    expect(dialog.asked[0].message).not.toMatch(/shared/i);
   });
 });

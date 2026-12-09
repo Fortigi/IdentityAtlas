@@ -212,7 +212,7 @@ describe('MatrixView (mounted)', () => {
     // No matrix on screen: no lens to switch and nothing to export.
     expect(screen.queryByRole('button', { name: 'Governed' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Export/ })).not.toBeInTheDocument();
-    await userEvent.setup().click(await screen.findByRole('button', { name: /HR users/ }));
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'HR users' }));
     expect(onLoadSaved).toHaveBeenCalledWith({ rowType: 'principal', savedFilterId: 'sf-1' }, 'managed');
   });
 
