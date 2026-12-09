@@ -22,7 +22,7 @@ const TABLE_COLUMNS = [
   { key: 'displayName',       label: 'Name' },
   { key: 'primaryAccountUpn', label: 'Email', filterKey: 'email',
     renderCell: (i) => <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs font-mono">{i.primaryAccountUpn || ''}</td> },
-  { key: 'accountCount',      label: 'Accounts',
+  { key: 'accountCount',      label: 'Accounts', filterKey: 'rel.accounts',
     renderCell: (i) => <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs">{i.accountCount ?? ''}</td> },
   { key: 'department',        label: 'Department',
     renderCell: (i) => <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs">{i.department || ''}</td> },

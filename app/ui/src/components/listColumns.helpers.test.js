@@ -70,6 +70,17 @@ describe('linked fields — a relation to an account becomes a group', () => {
     ]);
   });
 
+  it('drops only the count of a group the table already counts, keeping its linked fields', () => {
+    // The Identities page's Accounts column IS the count of rel.accounts.
+    const table = [{ key: 'displayName', label: 'Name' }, { key: 'accountCount', label: 'Accounts', filterKey: 'rel.accounts' }];
+    const fields = [
+      { key: 'rel.accounts', label: 'Accounts', fields: [{ key: 'rel.accounts.displayName', label: 'Name' }] },
+      { key: 'accountCount', label: 'Accounts' },
+    ];
+    expect(buildColumnCatalog(table, fields, '__identityTag').map(c => c.key))
+      .toEqual(['accountCount', 'rel.accounts.displayName']);
+  });
+
   it('lists ungrouped columns first, then one row per group with how many of it are shown', () => {
     const view = pickerView(cat, ['rel.owners.email', 'rel.owners', 'city'], null, '');
     expect(view.rows.map(r => r.key)).toEqual(['upn', 'department', 'city']);
