@@ -15,18 +15,21 @@ $script:LabInheritAll = 'ContainerInherit, ObjectInherit'
 # One declared ACE: who (a trustee spec, see Resolve-LabTrustee), which right, allow or deny,
 # and whether it stays on this folder only.
 function New-LabAce {
+  [CmdletBinding()]
   param([string]$Who, [string]$Right, [string]$Type = 'Allow', [switch]$ThisFolderOnly)
   @{ Who = $Who; Right = $Right; Type = $Type; ThisFolderOnly = [bool]$ThisFolderOnly }
 }
 
 # A department share: the SHR-<code>-* groups go on its root (Get-LabRootAces).
 function New-LabDeptShare {
+  [CmdletBinding()]
   param([hashtable]$Codes, [string]$Name, [object[]]$Folders, [object[]]$ExtraRoot = @())
   @{ Name = $Name; Desc = "$Name department"; Code = $Codes[$Name]; Root = $ExtraRoot; Folders = $Folders }
 }
 
 # The root of a share: its Owner / Modify / Read groups (department shares), then its own extras.
 function Get-LabRootAces {
+  [CmdletBinding()]
   param([hashtable]$Share)
   $aces = @()
   if ($Share.Code) {
@@ -40,6 +43,7 @@ function Get-LabRootAces {
 # folder (inheritance off) gets Administrators + SYSTEM + CREATOR OWNER unless NoAdmins (a planted
 # finding), and the crawler's reader List on folders so the crawl can still walk in.
 function Get-LabRuleSpecs {
+  [CmdletBinding()]
   param([object[]]$Aces = @(), [bool]$Protected = $false, [bool]$NoAdmins = $false, [string]$ReaderSid)
   $specs = @()
   if ($Protected -and -not $NoAdmins) {
@@ -62,6 +66,7 @@ function Get-LabRuleSpecs {
 # real work) + Administrators Full; a share may override with Full / Change / Read lists.
 # Access-based enumeration is always on.
 function Get-LabShareParameters {
+  [CmdletBinding()]
   param([hashtable]$Share, [string]$Path)
   $p = @{ Name = $Share.Name; Path = $Path; Description = $Share.Desc; FullAccess = @('BUILTIN\Administrators'); FolderEnumerationMode = 'AccessBased' }
   $perm = $Share.Share
@@ -76,6 +81,7 @@ function Get-LabShareParameters {
 #   grp:<sam>  sam:<sam>  well:<NT name>  sid:<SID>  emp:<employeeID>  head:<DEP code>
 #   dept:<code>:<n>  leaver:<n>  contractor:<n>
 function Split-LabTrusteeSpec {
+  [CmdletBinding()]
   param([string]$Spec)
   $kind, $rest = $Spec.Split(':', 2)
   if ($kind -notin 'grp', 'sam', 'well', 'sid', 'emp', 'head', 'dept', 'leaver', 'contractor' -or -not $rest) {
