@@ -3664,6 +3664,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#access-graph" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Access graph
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Access graph">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-the-switch-does-precisely_8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the switch does, precisely
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-the-switch-does-not-do_8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the switch does not do
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#accountables-from-source-owners-a-setting-not-experimental" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6765,6 +6804,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#access-graph" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Access graph
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Access graph">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-the-switch-does-precisely_8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the switch does, precisely
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-the-switch-does-not-do_8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the switch does not do
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#accountables-from-source-owners-a-setting-not-experimental" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7083,6 +7161,29 @@ grid ticks <strong>Composition review</strong> for that role (Accountable or Res
 <h3 id="what-the-switch-does-not-do_7">What the switch does <em>not</em> do<a class="headerlink" href="#what-the-switch-does-not-do_7" title="Permanent link">&para;</a></h3>
 <p>Turning it off <strong>deletes nothing</strong>: every review and its snapshot is kept, and turning it back
 on shows them again.</p>
+<hr />
+<h2 id="access-graph">Access graph<a class="headerlink" href="#access-graph" title="Permanent link">&para;</a></h2>
+<p>A new <strong>Relationships</strong> tab on the detail page of a resource, an account and a person. It draws
+the real objects around the one you are looking at, joined by the relationship that links them:
+on the left who ends up with it (accounts, nested groups, business roles, owners), on the right
+what it gives in turn (parent groups, app roles, roles in other systems), and where it belongs (the
+contexts it is a member of, and the manager of an account or person). Hovering a node lights
+up its path; clicking it lists every path and can centre the graph on it. A crowd of accounts or
+resources is drawn as one stacked card; clicking it lists all of them under the graph, with an
+export to CSV. A context's page has the same graph in an <strong>Access graph</strong> section, with the
+context at the centre: its members, its sub-contexts and who is Accountable or Responsible for it on
+the left, its parent context on the right. It is experimental
+because it is new and still being shaped.</p>
+<p>Environment variable: <code>FEATURE_ACCESS_GRAPH=true</code>.</p>
+<h3 id="what-the-switch-does-precisely_8">What the switch does, precisely<a class="headerlink" href="#what-the-switch-does-precisely_8" title="Permanent link">&para;</a></h3>
+<p><strong>On</strong> — <code>GET /api/access-graph/{kind}/{id}</code> and <code>GET /api/access-graph/{kind}/{id}/cluster</code> (the
+full list behind a stacked card) and <code>GET /api/access-graph/principal/{id}/holdings</code> (everything an
+account holds, with how and through what) answer, the Relationships tab draws the access graph
+with, for an account, the list of everything it holds under it, and an analyst sees the Access
+graph section on a context's page.</p>
+<p><strong>Off</strong> — those endpoints answer <code>404</code> and the Relationships tab keeps the radial graph it has today.</p>
+<h3 id="what-the-switch-does-not-do_8">What the switch does <em>not</em> do<a class="headerlink" href="#what-the-switch-does-not-do_8" title="Permanent link">&para;</a></h3>
+<p>It changes no data: the graph only reads. Context owners keep the radial graph either way for now.</p>
 <hr />
 <h2 id="accountables-from-source-owners-a-setting-not-experimental">Accountables from source owners (a setting, not experimental)<a class="headerlink" href="#accountables-from-source-owners-a-setting-not-experimental" title="Permanent link">&para;</a></h2>
 <p>Shown on the same tab, under <strong>Contexts — what a sync sets on its own</strong>, because it is
