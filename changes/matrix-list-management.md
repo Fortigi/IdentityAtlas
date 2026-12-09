@@ -1,3 +1,0 @@
-- The "Open a matrix" list is now a table: it shows who made each saved matrix and when, and who last changed it
-- Saved matrices can be searched by name or person, sorted on any column, and narrowed to the ones you made yourself
-- Saved matrices can be deleted from the list, one at a time or several at once

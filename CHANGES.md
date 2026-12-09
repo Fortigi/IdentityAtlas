@@ -1,5 +1,11 @@
 ## Changes in this PR
 
+- The "Open a matrix" list is now a table: it shows who made each saved matrix and when, and who last changed it
+- Saved matrices can be searched by name or person, sorted on any column, and narrowed to the ones you made yourself
+- Saved matrices can be deleted from the list, one at a time or several at once
+
+## Changes in this PR
+
 - Fixed Entra ID delta syncs failing on the users step with "ON CONFLICT DO UPDATE command cannot affect row a second time" when Microsoft Graph returned the same user (or service principal) more than once in one delta round
 
 ## Changes in this PR
