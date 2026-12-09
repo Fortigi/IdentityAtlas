@@ -14,13 +14,14 @@
 //
 // Spec shape:
 //   { entity, match: 'all'|'any', conditions: [Condition], columns: [string],
-//     groupBy?: 'field', sort?: { field, direction }, limit? }
+//     groupBy?: 'field' | '<relation>.<field>', sort?: { field, direction }, limit? }
 
 //   Condition = { type:'field', field, op, value? }
 //             | { type:'relation', relation, quantifier:'some'|'none', match?, conditions:[field conditions] }
 //             | { type:'group', match, conditions:[field or relation conditions] }
 //             | { type:'compare', relation, measure, minSimilarity?, reference:{ entity, name, id? } }   (see compare.js)
 //   Column    = 'field' | '<one-relation>.<field>' | '<many-relation>.count' | '<many-relation>.names'
+//             | '<many-relation>.<field>'   (the distinct values of that field over the related records)
 //             | 'compare.<similarity|shared|onlyHere|onlyReference|onlyHereNames|onlyReferenceNames>'
 
 import { ENTITIES, OPERATORS, OPERATORS_BY_TYPE, fieldsOf } from './catalog.js';
@@ -326,20 +327,56 @@ export function resolveColumn(entityName, ref, extFields) {
     return { key: ref, label: field.label, kind: 'field', field: ref, ...(field.discovered ? { discovered: true } : {}) };
   }
 
-  const [relName, sub, extra] = ref.split('.');
-  if (relName === 'compare' && extra === undefined && has(COMPARE_COLUMNS, sub)) {
+  // <relation>.<rest>: the rest may itself hold a dot (`ext.<key>`).
+  const dot = ref.indexOf('.');
+  const relName = dot === -1 ? ref : ref.slice(0, dot);
+  const sub = dot === -1 ? undefined : ref.slice(dot + 1);
+  if (relName === 'compare' && has(COMPARE_COLUMNS, sub)) {
     return { key: ref, label: COMPARE_COLUMNS[sub].label, kind: 'compare', sub };
   }
-  if (extra !== undefined || !has(entity.relations, relName)) return null;
-  const rel = entity.relations[relName];
-  const target = ENTITIES[rel.target];
-  if (rel.cardinality === 'one' && has(target.fields, sub)) {
-    return { key: ref, label: `${rel.label} ${target.fields[sub].label.toLowerCase()}`, kind: 'oneRelationField', relation: relName, field: sub };
+  if (!has(entity.relations, relName)) return null;
+  return resolveRelationColumn(ref, relName, entity.relations[relName], sub, extFields);
+}
+
+/** The relation part of resolveColumn: `<relation>.<sub>` on one relation. */
+function resolveRelationColumn(ref, relName, rel, sub, extFields) {
+  // The related record's fields include this deployment's own attributes.
+  const targetFields = fieldsOf(rel.target, extFields);
+  if (rel.cardinality === 'one' && has(targetFields, sub)) {
+    return { key: ref, label: `${rel.label} ${targetFields[sub].label.toLowerCase()}`, kind: 'oneRelationField', relation: relName, field: sub };
   }
   if (rel.cardinality === 'many' && (sub === 'count' || sub === 'names')) {
     return { key: ref, label: sub === 'count' ? `${rel.label} (count)` : rel.label, kind: sub === 'count' ? 'manyCount' : 'manyNames', relation: relName };
   }
+  // A field of the related records: "Owners › Department" lists every distinct
+  // department of the owners in one cell.
+  if (rel.cardinality === 'many' && has(targetFields, sub)) {
+    return { key: ref, label: `${rel.label} › ${targetFields[sub].label}`, kind: 'manyField', relation: relName, field: sub };
+  }
   return null;
+}
+
+/**
+ * Every field of every related record, grouped per relation: the columns a user
+ * reaches by opening "Manager ›" or "Owners ›" in the column picker. Kept out
+ * of availableColumns() so the flat list stays short; the picker shows a
+ * group only when it is opened.
+ */
+export function linkedColumns(entityName, extFields) {
+  const entity = ENTITIES[entityName];
+  return Object.entries(entity.relations).map(([relName, rel]) => ({
+    relation: relName,
+    label: rel.label,
+    cardinality: rel.cardinality,
+    columns: Object.entries(fieldsOf(rel.target, extFields))
+      .filter(([fname]) => fname !== 'id')
+      .map(([fname, f]) => ({
+        key: `${relName}.${fname}`, label: f.label,
+        ...(f.discovered ? { discovered: true } : {}),
+        // Whether "Count per" may use it (resolveGroupBy).
+        ...(GROUPABLE_TYPES.includes(f.type) ? { groupable: true } : {}),
+      })),
+  }));
 }
 
 /** Every column a user could pick for an entity — drives the column picker. */
@@ -358,6 +395,31 @@ export function availableColumns(entityName, extFields) {
   }
   refs.push(...Object.keys(COMPARE_COLUMNS).map(s => `compare.${s}`));
   return refs.map(r => resolveColumn(entityName, r, extFields));
+}
+
+/**
+ * What a report can be counted per: a field of the record itself, or a field of
+ * a related record ("Owners › Department": how many groups have an owner in each
+ * department). `def` is the field definition the value is read with.
+ * @returns {{ key, label, def, relation?, field?, cardinality? } | null}
+ */
+export function resolveGroupBy(entityName, ref, extFields) {
+  if (typeof ref !== 'string') return null;
+  const own = fieldsOf(entityName, extFields);
+  if (has(own, ref)) return { key: ref, label: own[ref].label, def: own[ref] };
+  const dot = ref.indexOf('.');
+  if (dot === -1) return null;
+  const relName = ref.slice(0, dot);
+  const sub = ref.slice(dot + 1);
+  const relations = ENTITIES[entityName].relations;
+  if (!has(relations, relName)) return null;
+  const rel = relations[relName];
+  const target = fieldsOf(rel.target, extFields);
+  if (sub === 'id' || !has(target, sub)) return null;
+  return {
+    key: ref, label: `${rel.label} › ${target[sub].label}`, def: target[sub],
+    relation: relName, field: sub, cardinality: rel.cardinality,
+  };
 }
 
 /** Every field an entity can be grouped on — drives the "group by" picker. */
@@ -414,7 +476,8 @@ function validateSort(entityName, rawSort, groupBy, extFields, err) {
 
 /**
  * "How many users per department" — one row per distinct value of ONE field, with
- * the number of rows that hold it. Rejected for anything that would produce a
+ * the number of rows that hold it. The field may be one of a related record
+ * ("<relation>.<field>": groups per owner department). Rejected for anything that would produce a
  * group per row (a date) or that has nothing to count (a comparison, whose
  * columns describe one row against one reference).
  * @returns {string|undefined} the field name to group on
@@ -422,12 +485,12 @@ function validateSort(entityName, rawSort, groupBy, extFields, err) {
 function validateGroupBy(entityName, raw, comparing, extFields, err) {
   if (raw === undefined || raw === null || raw === '') return undefined;
   if (typeof raw !== 'string') { err('groupBy must be the name of a field'); return undefined; }
-  const fields = fieldsOf(entityName, extFields);
-  if (!has(fields, raw)) {
-    err(`"${raw}" is not a field of ${entityName}, so a report cannot be grouped on it`);
+  const group = resolveGroupBy(entityName, raw, extFields);
+  if (!group) {
+    err(`"${raw}" is not a field of ${entityName} or of a related record, so a report cannot be grouped on it`);
     return undefined;
   }
-  const field = fields[raw];
+  const field = group.def;
   if (!GROUPABLE_TYPES.includes(field.type)) {
     err(`"${raw}" holds a ${field.type}, which would put nearly every row in a group of its own. Group on a text, enum, number or true/false field.`);
     return undefined;

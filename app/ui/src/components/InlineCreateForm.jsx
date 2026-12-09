@@ -1,15 +1,18 @@
 import { TAG_COLORS } from '@ui/utils/colors';
 
-// Inline create-category form: name input, colour swatches, Create / Cancel.
-export default function CreateCategoryForm({ name, setName, color, setColor, onCreate, onCancel, busy }) {
+// The inline create form above a list (a tag on the entity lists, a category on the
+// business roles page): a name, a colour, Create and Cancel. Create is disabled while
+// the name is blank or a request is running; Enter in the name field creates too.
+export default function InlineCreateForm({ noun, name, color, busy, onNameChange, onColorChange, onCreate, onCancel }) {
   return (
     <div className="flex items-center gap-2 mb-3 p-3 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-700 rounded-lg text-sm">
       <input
         type="text"
         value={name}
-        onChange={e => setName(e.target.value)}
+        onChange={e => onNameChange(e.target.value)}
         onKeyDown={e => e.key === 'Enter' && onCreate()}
-        placeholder="Category name..."
+        aria-label={`${noun} name`}
+        placeholder={`${noun} name...`}
         className="px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm w-48 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500"
         autoFocus
       />
@@ -17,7 +20,9 @@ export default function CreateCategoryForm({ name, setName, color, setColor, onC
         {TAG_COLORS.map(c => (
           <button
             key={c}
-            onClick={() => setColor(c)}
+            aria-label={`Colour ${c}`}
+            aria-pressed={color === c}
+            onClick={() => onColorChange(c)}
             className={`w-5 h-5 rounded-full border-2 ${color === c ? 'border-gray-800 scale-110' : 'border-transparent'}`}
             style={{ backgroundColor: c }}
           />
