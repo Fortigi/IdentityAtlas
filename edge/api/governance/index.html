@@ -7154,7 +7154,7 @@
 <h2 id="tag-management">Tag Management<a class="headerlink" href="#tag-management" title="Permanent link">&para;</a></h2>
 <p>Tags are free-form labels for users and resources. Unlike categories, an entity can have <strong>multiple tags</strong>, and tags are scoped by <code>entityType</code> (<code>user</code>, <code>group</code>, <code>resource</code> or <code>identity</code>; <code>group</code> and <code>resource</code> both target Resources). Tags are stored as Contexts (<code>contextType='Tag'</code>) with their members in <code>ContextMembers</code>; reads go through <code>GraphTags</code> and <code>GraphTagAssignments</code>, which since the v6 Contexts redesign are <strong>read-only backward-compatibility views</strong> over that model, not standalone base tables.</p>
 <h3 id="get-apitags">GET /api/tags<a class="headerlink" href="#get-apitags" title="Permanent link">&para;</a></h3>
-<p>List all tags, optionally filtered by entity type.</p>
+<p>List all tags, optionally filtered by entity type, with who made each one and whether it is still in use.</p>
 <p><strong>Query Parameters</strong></p>
 <table>
 <thead>
@@ -7172,20 +7172,58 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Response</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">{</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="nt">"data"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="p">{</span>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">      </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"VIP"</span><span class="p">,</span>
-<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">      </span><span class="nt">"color"</span><span class="p">:</span><span class="w"> </span><span class="s2">"#F59E0B"</span><span class="p">,</span>
-<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">      </span><span class="nt">"entityType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"user"</span><span class="p">,</span>
-<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">      </span><span class="nt">"assignmentCount"</span><span class="p">:</span><span class="w"> </span><span class="mi">17</span>
-<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="w">  </span><span class="p">]</span>
-<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="p">}</span>
+<p><strong>Response</strong> — an array, ordered by name:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">[</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="p">{</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"5f0c2a4e-8d1b-4c7a-9e3f-2b6d1a7c9e10"</span><span class="p">,</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"VIP"</span><span class="p">,</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">    </span><span class="nt">"color"</span><span class="p">:</span><span class="w"> </span><span class="s2">"#F59E0B"</span><span class="p">,</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">    </span><span class="nt">"entityType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"user"</span><span class="p">,</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">    </span><span class="nt">"assignmentCount"</span><span class="p">:</span><span class="w"> </span><span class="mi">17</span><span class="p">,</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">    </span><span class="nt">"createdAt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-03-02T09:14:00.000Z"</span><span class="p">,</span>
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">    </span><span class="nt">"createdBy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ann@example.com"</span><span class="p">,</span>
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="w">    </span><span class="nt">"mine"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="w">    </span><span class="nt">"lastChangedAt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-11-20T13:05:00.000Z"</span><span class="p">,</span>
+<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="w">    </span><span class="nt">"lastChangedBy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ann@example.com"</span><span class="p">,</span>
+<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="w">    </span><span class="nt">"lastUsedAt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-01T08:30:00.000Z"</span><span class="p">,</span>
+<a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a><span class="w">    </span><span class="nt">"lastUsedBy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"bob@example.com"</span><span class="p">,</span>
+<a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a><span class="w">    </span><span class="nt">"usedIn"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a><span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">"kind"</span><span class="p">:</span><span class="w"> </span><span class="s2">"matrix"</span><span class="p">,</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"…"</span><span class="p">,</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"VIP access"</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a><span class="w">    </span><span class="p">]</span>
+<a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a><span class="p">]</span>
 </code></pre></div>
-<p><strong>Reads From:</strong> <code>GraphTags</code> + <code>GraphTagAssignments</code> (COUNT via LEFT JOIN)</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>createdBy</code></td>
+<td>Who made the tag, or <code>null</code> when nobody was recorded.</td>
+</tr>
+<tr>
+<td><code>mine</code></td>
+<td>Whether the caller made the tag. With sign-in off, every tag without a recorded creator is the caller's.</td>
+</tr>
+<tr>
+<td><code>lastChangedAt</code>, <code>lastChangedBy</code></td>
+<td>The last rename or change of the tagged rows. For a tag not changed since this was recorded, <code>lastChangedAt</code> is the tag's own update time and <code>lastChangedBy</code> is <code>null</code>.</td>
+</tr>
+<tr>
+<td><code>lastUsedAt</code>, <code>lastUsedBy</code></td>
+<td>The last time someone filtered a list (<code>?tagId=</code> or a <code>__userTag</code> / <code>__resourceTag</code> / <code>__groupTag</code> / <code>__identityTag</code> filter) or a matrix on the tag. Written at most once an hour per tag; <code>null</code> when never.</td>
+</tr>
+<tr>
+<td><code>usedIn</code></td>
+<td>The saved matrices (<code>matrix</code>), matrix shares that carry their own filter (<code>share</code>) and report views (<code>reportView</code>) that refer to the tag.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reads From:</strong> <code>GraphTags</code> + <code>GraphTagAssignments</code>, <code>Contexts</code> (creator), <code>ContextActivity</code> (last changed / last used), and <code>SavedMatrixFilters</code>, <code>MatrixShares</code>, <code>ReportViews</code> (used in)</p>
 <hr />
 <h3 id="post-apitags">POST /api/tags<a class="headerlink" href="#post-apitags" title="Permanent link">&para;</a></h3>
 <p>Create a new tag.</p>
