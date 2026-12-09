@@ -14,8 +14,16 @@
 //
 // db is injected so the logic is unit-testable without a live database.
 
-// S-<revision>-<authority>-<sub>... ; AD SIDs stay far below 20 parts.
-const SID_PATTERN = /^S-1-\d{1,15}(-\d{1,10}){0,15}$/;
+// S-1-<authority>-<sub>... ; AD SIDs stay far below 18 parts. Checked part by part,
+// so there is no nested regex quantifier to backtrack on hostile input.
+const SID_PARTS_MAX = 18;
+const AUTHORITY = /^\d{1,15}$/;
+const SUB_AUTHORITY = /^\d{1,10}$/;
+function isSid(s) {
+  const parts = s.split('-');
+  if (parts.length < 3 || parts.length > SID_PARTS_MAX || parts[0] !== 'S' || parts[1] !== '1') return false;
+  return AUTHORITY.test(parts[2]) && parts.slice(3).every((p) => SUB_AUTHORITY.test(p));
+}
 
 // The most SIDs one request may ask about. A file server's ACLs name a few thousand
 // distinct trustees at most; the cap only stops a malformed request from becoming
@@ -26,7 +34,7 @@ export const MAX_SIDS_PER_REQUEST = 20000;
 export function normalizeSidQuery(body) {
   const systemId = Number.isInteger(body?.systemId) ? body.systemId : null;
   const raw = Array.isArray(body?.sids) ? body.sids : [];
-  const sids = [...new Set(raw.filter((s) => typeof s === 'string').map((s) => s.toUpperCase()).filter((s) => SID_PATTERN.test(s)))];
+  const sids = [...new Set(raw.filter((s) => typeof s === 'string').map((s) => s.toUpperCase()).filter(isSid))];
   return { systemId, sids, tooMany: sids.length > MAX_SIDS_PER_REQUEST };
 }
 

@@ -22,6 +22,12 @@ describe('normalizeSidQuery', () => {
     expect(normalizeSidQuery(undefined)).toEqual({ systemId: null, sids: [], tooMany: false });
   });
 
+  it('accepts up to 18 parts and rejects 19, empty parts, an oversized sub-authority and trailing junk', () => {
+    const at18 = `S-1-5${'-1'.repeat(15)}`; // 3 + 15 = 18 parts
+    const sids = [at18, `${at18}-1`, 'S-1-5--21', 'S-1-5-21-12345678901', 'S-1-5-21 ', 'S-1-5-21-x', 'S-1-1234567890123456'];
+    expect(normalizeSidQuery({ systemId: 1, sids }).sids).toEqual([at18]);
+  });
+
   it('flags a request past the cap, but not one exactly at it', () => {
     const at = Array.from({ length: MAX_SIDS_PER_REQUEST }, (_, i) => `S-1-5-21-1-2-3-${i}`);
     expect(normalizeSidQuery({ systemId: 1, sids: at }).tooMany).toBe(false);
