@@ -3,6 +3,7 @@ import {
   buildRelationshipWhere,
   extractRelFilters,
   storeForEntityType,
+  relationCountSql,
   discoverReferenceFields,
   MULTI_OPTIONS,
   SINGLE_OPTIONS,
@@ -278,5 +279,25 @@ describe('picklists', () => {
     expect(SINGLE_OPTIONS).toEqual(['None (0)', 'Any (1 or more)']);
     expect(MULTI_OPTIONS).toContain('Exactly 1');
     expect(MULTI_OPTIONS).toContain('3 or more');
+  });
+});
+
+describe('relationCountSql', () => {
+  it('is the same count expression the rel.* filter compares', () => {
+    const shown = relationCountSql('principals', 'rel.directReports', 'u');
+    const filtered = buildRelationshipWhere(R(['rel.directReports', '2 or more']), 'principals', 'u');
+    expect(filtered).toBe(` AND (${shown}) >= 2`);
+  });
+
+  it('a single-valued relation counts 0 or 1', () => {
+    expect(relationCountSql('principals', 'rel.manager', 'u')).toMatch(/^\(CASE WHEN u\."managerId" IS NOT NULL/);
+  });
+
+  it('refuses an unknown field, a non-rel key, a wrong table or an unsafe alias', () => {
+    expect(relationCountSql('principals', 'rel.members', 'u')).toBeNull();
+    expect(relationCountSql('principals', 'owners', 'u')).toBeNull();
+    expect(relationCountSql('principals', undefined, 'u')).toBeNull();
+    expect(relationCountSql('identities', 'rel.owners', 'i')).toBeNull();
+    expect(relationCountSql('principals', 'rel.owners', 'u.id')).toBeNull();
   });
 });

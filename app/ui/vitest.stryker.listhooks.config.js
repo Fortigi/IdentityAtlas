@@ -24,6 +24,8 @@ export default defineConfig({
       'src/hooks/useEntityPage.test.jsx',
       'src/components/EntityListPage.mount.test.jsx',
       'src/utils/matchedOn.test.js',
+      'src/components/listColumns.helpers.test.js',
+      'src/components/ColumnPicker.mount.test.jsx',
     ],
     exclude: ['**/node_modules/**'],
   },
