@@ -7,8 +7,9 @@ import ExtendedSearchToggle from './ExtendedSearchToggle';
 import IncludeDeletedToggle from './IncludeDeletedToggle';
 import TagBar from './tags/TagBar';
 import TagManager from './tags/TagManager';
+import CreateTagForm from './tags/CreateTagForm';
 import { formatMatchedOn } from '@ui/utils/matchedOn';
-import { TAG_COLORS, tagPillStyle } from '@ui/utils/colors';
+import { tagPillStyle } from '@ui/utils/colors';
 import { useIsDark } from '@ui/contexts/ThemeContext';
 import usePersistedState from '@ui/hooks/usePersistedState';
 import { formatValue } from '@ui/utils/formatters';
@@ -112,42 +113,16 @@ export default function EntityListPage({
         <TagManager tags={ep.tags} label={label} busy={ep.busy} onDelete={ep.deleteTag} onClose={() => setShowTagManager(false)} />
       )}
 
-      {/* Create tag form */}
       {ep.showCreateTag && (
-        <div className="flex items-center gap-2 mb-3 p-3 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-700 rounded-lg text-sm">
-          <input
-            type="text"
-            value={ep.newTagName}
-            onChange={e => ep.setNewTagName(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && ep.createTag()}
-            placeholder="Tag name..."
-            className="px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm w-48 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500"
-            autoFocus
-          />
-          <div className="flex items-center gap-1">
-            {TAG_COLORS.map(c => (
-              <button
-                key={c}
-                onClick={() => ep.setNewTagColor(c)}
-                className={`w-5 h-5 rounded-full border-2 ${ep.newTagColor === c ? 'border-gray-800 scale-110' : 'border-transparent'}`}
-                style={{ backgroundColor: c }}
-              />
-            ))}
-          </div>
-          <button
-            onClick={ep.createTag}
-            disabled={!ep.newTagName.trim() || ep.busy}
-            className="px-3 py-1 rounded text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50"
-          >
-            Create
-          </button>
-          <button
-            onClick={() => ep.setShowCreateTag(false)}
-            className="px-2 py-1 rounded text-sm text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700"
-          >
-            Cancel
-          </button>
-        </div>
+        <CreateTagForm
+          name={ep.newTagName}
+          color={ep.newTagColor}
+          busy={ep.busy}
+          onNameChange={ep.setNewTagName}
+          onColorChange={ep.setNewTagColor}
+          onCreate={ep.createTag}
+          onCancel={() => ep.setShowCreateTag(false)}
+        />
       )}
 
       {/* Filter bar + search */}
@@ -202,59 +177,7 @@ export default function EntityListPage({
 
       {/* Action bar */}
       {ep.selected.size > 0 && (
-        <div className="flex items-center gap-3 mb-3 p-2 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700 rounded-lg text-sm">
-          <span className="font-medium text-blue-700 dark:text-blue-300">{ep.selected.size} selected</span>
-          <div className="border-l border-blue-200 dark:border-blue-700 h-5" />
-          {renderSelectionActions && (
-            <>
-              {renderSelectionActions([...ep.selected])}
-              <div className="border-l border-blue-200 dark:border-blue-700 h-5" />
-            </>
-          )}
-          <select
-            value={ep.actionTag}
-            onChange={e => ep.setActionTag(e.target.value)}
-            className="px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm dark:bg-gray-700 dark:text-gray-200"
-          >
-            <option value="">Select tag...</option>
-            {ep.tags.map(t => (
-              <option key={t.id} value={t.id}>{t.name}</option>
-            ))}
-          </select>
-          <button
-            onClick={ep.assignTag}
-            disabled={!ep.actionTag || ep.busy}
-            className="px-3 py-1 rounded text-sm font-medium text-white bg-green-600 hover:bg-green-700 disabled:opacity-50"
-          >
-            Assign Tag
-          </button>
-          <button
-            onClick={ep.removeTagFromSelected}
-            disabled={!ep.actionTag || ep.busy}
-            className="px-3 py-1 rounded text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 border border-red-200 dark:border-red-700 disabled:opacity-50"
-          >
-            Remove Tag
-          </button>
-          {ep.hasAnyFilter && ep.total > ep.selected.size && (
-            <>
-              <div className="border-l border-blue-200 dark:border-blue-700 h-5" />
-              <button
-                onClick={ep.assignTagToAll}
-                disabled={!ep.actionTag || ep.busy}
-                className="px-3 py-1 rounded text-sm font-medium text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border border-blue-300 dark:border-blue-700 disabled:opacity-50"
-                title={`Tag all ${ep.total} ${label} matching current filters`}
-              >
-                Tag all {ep.total} matching
-              </button>
-            </>
-          )}
-          <button
-            onClick={() => ep.setSelected(new Set())}
-            className="px-2 py-1 rounded text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 ml-auto"
-          >
-            Clear selection
-          </button>
-        </div>
+        <SelectionBar ep={ep} label={label} renderSelectionActions={renderSelectionActions} />
       )}
 
       {/* Table */}
@@ -294,6 +217,67 @@ export default function EntityListPage({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// The bar shown while rows are selected: tag them, untag them, tag everything the
+// filters match, or clear the selection. Its own component so EntityListPage's
+// render stays under the complexity ceiling.
+function SelectionBar({ ep, label, renderSelectionActions }) {
+  return (
+    <div className="flex items-center gap-3 mb-3 p-2 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700 rounded-lg text-sm">
+      <span className="font-medium text-blue-700 dark:text-blue-300">{ep.selected.size} selected</span>
+      <div className="border-l border-blue-200 dark:border-blue-700 h-5" />
+      {renderSelectionActions && (
+        <>
+          {renderSelectionActions([...ep.selected])}
+          <div className="border-l border-blue-200 dark:border-blue-700 h-5" />
+        </>
+      )}
+      <select
+        value={ep.actionTag}
+        onChange={e => ep.setActionTag(e.target.value)}
+        className="px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm dark:bg-gray-700 dark:text-gray-200"
+      >
+        <option value="">Select tag...</option>
+        {ep.tags.map(t => (
+          <option key={t.id} value={t.id}>{t.name}</option>
+        ))}
+      </select>
+      <button
+        onClick={ep.assignTag}
+        disabled={!ep.actionTag || ep.busy}
+        className="px-3 py-1 rounded text-sm font-medium text-white bg-green-600 hover:bg-green-700 disabled:opacity-50"
+      >
+        Assign Tag
+      </button>
+      <button
+        onClick={ep.removeTagFromSelected}
+        disabled={!ep.actionTag || ep.busy}
+        className="px-3 py-1 rounded text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 border border-red-200 dark:border-red-700 disabled:opacity-50"
+      >
+        Remove Tag
+      </button>
+      {ep.hasAnyFilter && ep.total > ep.selected.size && (
+        <>
+          <div className="border-l border-blue-200 dark:border-blue-700 h-5" />
+          <button
+            onClick={ep.assignTagToAll}
+            disabled={!ep.actionTag || ep.busy}
+            className="px-3 py-1 rounded text-sm font-medium text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border border-blue-300 dark:border-blue-700 disabled:opacity-50"
+            title={`Tag all ${ep.total} ${label} matching current filters`}
+          >
+            Tag all {ep.total} matching
+          </button>
+        </>
+      )}
+      <button
+        onClick={() => ep.setSelected(new Set())}
+        className="px-2 py-1 rounded text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 ml-auto"
+      >
+        Clear selection
+      </button>
     </div>
   );
 }
