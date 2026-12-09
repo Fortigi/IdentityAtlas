@@ -24,27 +24,36 @@ function partOf(edges) {
   return edges[0].from.startsWith('context:') ? 'bottom' : 'right';
 }
 
+// The edges into the focus, grouped by the node they come from.
+function edgesByNeighbour(edges) {
+  const near = new Map();
+  for (const e of edges) {
+    if (!near.has(e.from)) near.set(e.from, []);
+    near.get(e.from).push(e);
+  }
+  return near;
+}
+
+// The nodes one step further out from key: away from the centre on its own side.
+function stepOut(key, side, succ, pred) {
+  return side === 'left' ? (succ.get(key) || []).map(e => e.to) : (pred.get(key) || []).map(e => e.from);
+}
+
 // Every node's part and ring (steps from the centre), breadth first.
 export function contextParts(graph) {
   const { focus } = graph;
   const { succ, pred } = indexEdges(graph.edges);
   const part = new Map();
   const ring = new Map();
-  const near = new Map();
-  for (const e of pred.get(focus) || []) {
-    if (!near.has(e.from)) near.set(e.from, []);
-    near.get(e.from).push(e);
-  }
   let frontier = [];
   const add = (key, p, r) => { part.set(key, p); ring.set(key, r); frontier.push(key); };
-  for (const [key, edges] of near) add(key, partOf(edges), 1);
+  for (const [key, edges] of edgesByNeighbour(pred.get(focus) || [])) add(key, partOf(edges), 1);
   for (const e of succ.get(focus) || []) if (!part.has(e.to)) add(e.to, 'left', 1);
   for (let r = 2; frontier.length; r++) {
     const at = frontier;
     frontier = [];
     for (const key of at) {
-      const out = part.get(key) === 'left' ? (succ.get(key) || []).map(e => e.to) : (pred.get(key) || []).map(e => e.from);
-      for (const next of out) if (next !== focus && !part.has(next)) add(next, part.get(key), r);
+      for (const next of stepOut(key, part.get(key), succ, pred)) if (next !== focus && !part.has(next)) add(next, part.get(key), r);
     }
   }
   return { part, ring };
