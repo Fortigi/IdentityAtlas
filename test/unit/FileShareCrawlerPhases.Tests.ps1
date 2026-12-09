@@ -110,8 +110,16 @@ Describe 'SMB wrappers' {
         Should -Invoke Invoke-FsSmbTool -ParameterFilter { $Tool -eq 'smbclient' -and $Arguments[-1] -eq 'cd "Q1 Plans"; ls' }
     }
 
+    It 'turns the config password into a read-only credential, and refuses an empty one' {
+        $c = New-FsCredential -UserName 'svc' -Cfg @{ password = 'p w!' }
+        $c.UserName | Should -Be 'svc'
+        $c.GetNetworkCredential().Password | Should -Be 'p w!'
+        $c.Password.IsReadOnly() | Should -BeTrue
+        { New-FsCredential -UserName 'svc' -Cfg @{ password = '' } } | Should -Throw '*password is required*'
+    }
+
     It 'writes an auth file with the credential and the domain' {
-        $p = New-FsAuthFile -UserName 'u' -Password 'p w' -Domain 'LAB'
+        $p = New-FsAuthFile -Credential (New-FsCredential -UserName 'u' -Cfg @{ password = 'p w' }) -Domain 'LAB'
         try { Get-Content $p | Should -Be @('username=u', 'password=p w', 'domain=LAB') }
         finally { Remove-Item $p }
     }

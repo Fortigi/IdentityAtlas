@@ -39,13 +39,8 @@ Param(
 $ErrorActionPreference = 'Stop'
 $ApiBaseUrl = $ApiBaseUrl.TrimEnd('/')
 
-. (Join-Path $PSScriptRoot '..' 'shared' 'Invoke-CrawlerIngest.ps1')
-. (Join-Path $PSScriptRoot '..' 'shared' 'Get-CrawlerSystemName.ps1')
-. (Join-Path $PSScriptRoot '..' 'shared' 'Get-CapabilityId.ps1')
-. (Join-Path $PSScriptRoot 'FileShareCrawler.Parse.ps1')
-. (Join-Path $PSScriptRoot 'FileShareCrawler.Transform.ps1')
-. (Join-Path $PSScriptRoot 'FileShareCrawler.Functions.ps1')
-. (Join-Path $PSScriptRoot 'FileShareCrawler.Phases.ps1')
+foreach ($helper in 'Invoke-CrawlerIngest', 'Get-CrawlerSystemName', 'Get-CapabilityId') { . (Join-Path $PSScriptRoot '..' 'shared' "$helper.ps1") }
+foreach ($part in 'Parse', 'Transform', 'Functions', 'Phases') { . (Join-Path $PSScriptRoot "FileShareCrawler.$part.ps1") }
 
 $Settings = Resolve-FsConfig -ConfigPath $ConfigPath
 $Cfg = $Settings.cfg
@@ -60,7 +55,7 @@ if ($Settings.requestedMode -ne 'full') {
 }
 
 $account = Split-FsUserName -UserName ([string]$Cfg.username) -Domain ([string]$Cfg.domain)
-$authFile = New-FsAuthFile -UserName $account.user -Password ([string]$Cfg.password) -Domain $account.domain
+$authFile = New-FsAuthFile -Credential (New-FsCredential -UserName $account.user -Cfg $Cfg) -Domain $account.domain
 try {
     $systemName = Get-CrawlerSystemName -TypeDefault "File server ($($Settings.host))" `
         -ConfigName ([string]$Cfg._configName) -SystemName ([string]$Cfg.systemName)

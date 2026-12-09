@@ -16,7 +16,8 @@
     the reconcile removes exactly his grant and the capability only he held. The
     base DN carries a per-run tag, so repeated runs never share a directory.
 #>
-[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'ApiKey', Justification = 'Read by Invoke-Api and the ingest helpers.')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'ApiKey', Justification = 'Read by Invoke-TestApi and the ingest helpers.')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', 'WriteResult', Justification = 'Read by Write-Result in the shared Test-Helpers.ps1.')]
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', 'JobId', Justification = 'Read by the shared ingest helpers (Update-CrawlerProgress).')]
 [CmdletBinding()]
 Param(
@@ -28,12 +29,8 @@ $ErrorActionPreference = 'Stop'
 $ApiBaseUrl = $ApiBaseUrl.TrimEnd('/')
 $JobId = 0
 
-. (Join-Path $PSScriptRoot '..' 'shared' 'Invoke-CrawlerIngest.ps1')
-. (Join-Path $PSScriptRoot '..' 'shared' 'Get-CapabilityId.ps1')
-. (Join-Path $PSScriptRoot 'FileShareCrawler.Parse.ps1')
-. (Join-Path $PSScriptRoot 'FileShareCrawler.Transform.ps1')
-. (Join-Path $PSScriptRoot 'FileShareCrawler.Functions.ps1')
-. (Join-Path $PSScriptRoot 'FileShareCrawler.Phases.ps1')
+foreach ($helper in 'Invoke-CrawlerIngest', 'Get-CapabilityId', 'Test-Helpers') { . (Join-Path $PSScriptRoot '..' 'shared' "$helper.ps1") }
+foreach ($part in 'Parse', 'Transform', 'Functions', 'Phases') { . (Join-Path $PSScriptRoot "FileShareCrawler.$part.ps1") }
 . (Join-Path $PSScriptRoot 'Test-FileShareFixtures.ps1')
 
 # The SMB boundary, answered by the canned server.
@@ -43,27 +40,12 @@ function Invoke-FsSmbTool {
     return Get-FsFixtureToolOutput -Tool $Tool -Arguments $Arguments
 }
 
-$script:failures = [System.Collections.Generic.List[string]]::new()
-
-function Write-Result {
-    param([string]$Name, [bool]$Pass, [string]$Detail = '')
-    if ($Pass) { Write-Host "  PASS  $Name" -ForegroundColor Green }
-    else {
-        Write-Host "  FAIL  $Name $Detail" -ForegroundColor Red
-        $script:failures.Add("$Name $Detail")
-    }
-}
-
-function Invoke-Api {
-    param([string]$Path, [string]$Method = 'Get', $Body)
-    $p = @{ Uri = "$ApiBaseUrl$Path"; Method = $Method; Headers = @{ Authorization = "Bearer $ApiKey" }; ContentType = 'application/json' }
-    if ($null -ne $Body) { $p.Body = ($Body | ConvertTo-Json -Depth 10) }
-    return Invoke-RestMethod @p
-}
+$WriteResult = $null
+$script:standaloneFailures = 0
 
 function Test-Count {
     param([string]$Name, [string]$Entity, [int]$SystemId, [hashtable]$Scope, [int]$Expected)
-    $n = [int](Invoke-Api -Path '/ingest/count' -Method Post -Body @{ entity = $Entity; systemId = $SystemId; scope = $Scope; before = '1970-01-01T00:00:00.000Z' }).count
+    $n = [int](Invoke-TestApi -Path '/ingest/count' -Method Post -Body @{ entity = $Entity; systemId = $SystemId; scope = $Scope; before = '1970-01-01T00:00:00.000Z' }).count
     Write-Result $Name ($n -eq $Expected) "(expected $Expected, got $n)"
 }
 
@@ -74,7 +56,7 @@ $baseDn = "dc=fstest$runTag,dc=local"
 $fsHost = "fs01.$domain"
 
 Write-Host "`n=== File share crawler integration test ($fsHost) ===" -ForegroundColor Cyan
-$ad = Invoke-Api -Path '/ingest/systems' -Method Post -Body @{ syncMode = 'delta'; records = @(@{ systemType = 'ActiveDirectory'; displayName = "AD $domain"; tenantId = $baseDn; enabled = $true }) }
+$ad = Invoke-TestApi -Path '/ingest/systems' -Method Post -Body @{ syncMode = 'delta'; records = @(@{ systemType = 'ActiveDirectory'; displayName = "AD $domain"; tenantId = $baseDn; enabled = $true }) }
 $adId = if ($ad.systemIds) { [int]$ad.systemIds[0] } else { [int]$ad.systemId }
 
 $sid = $script:FsFixtureSid
@@ -82,8 +64,8 @@ $adIds = @{}
 foreach ($k in $sid.Keys) { $adIds[$k] = [guid]::NewGuid().ToString() }
 $users = @('bob', 'carol', 'crawler') | ForEach-Object { @{ id = $adIds[$_]; displayName = $_; principalType = 'User'; extendedAttributes = @{ objectSid = $sid[$_] } } }
 $groups = @('admins', 'financeRw', 'financeRo', 'payroll', 'domainUsers') | ForEach-Object { @{ id = $adIds[$_]; displayName = $_; resourceType = 'Group'; extendedAttributes = @{ objectSid = $sid[$_] } } }
-Invoke-Api -Path '/ingest/principals' -Method Post -Body @{ systemId = $adId; syncMode = 'full'; scope = @{ principalType = 'User' }; records = $users } | Out-Null
-Invoke-Api -Path '/ingest/resources' -Method Post -Body @{ systemId = $adId; syncMode = 'full'; scope = @{ resourceType = 'Group' }; records = $groups } | Out-Null
+Invoke-TestApi -Path '/ingest/principals' -Method Post -Body @{ systemId = $adId; syncMode = 'full'; scope = @{ principalType = 'User' }; records = $users } | Out-Null
+Invoke-TestApi -Path '/ingest/resources' -Method Post -Body @{ systemId = $adId; syncMode = 'full'; scope = @{ resourceType = 'Group' }; records = $groups } | Out-Null
 #endregion Directory
 
 #region Run 1
@@ -91,7 +73,7 @@ $settings = ConvertTo-FsSettings -Cfg ([pscustomobject]@{ host = $fsHost; exclud
 $fsId = Register-FsSystem -SystemName "File server $fsHost" -TenantKey $settings.directoryBaseDn
 $model = Invoke-FsSyncPhases -SystemId $fsId -Settings $settings -AuthFile 'unused'
 
-$lookup = Invoke-Api -Path '/ingest/directory-sids' -Method Post -Body @{ systemId = $fsId; sids = @($sid.bob, $sid.deleted) }
+$lookup = Invoke-TestApi -Path '/ingest/directory-sids' -Method Post -Body @{ systemId = $fsId; sids = @($sid.bob, $sid.deleted) }
 Write-Result 'the file server is linked to the Active Directory with its base DN' ($lookup.directoryLinked -and [int]$lookup.directorySystemId -eq $adId)
 Write-Result 'a SID resolves to the AD row' ($lookup.matches.($sid.bob).id -eq $adIds.bob)
 Write-Result 'a deleted account does not resolve' ($null -eq $lookup.matches.($sid.deleted))
@@ -120,8 +102,8 @@ Test-Count 'run 2: the capability only Bob held is removed' 'resources' $fsId @{
 Test-Count 'run 2: folders unchanged' 'resources' $fsId @{ resourceType = 'Folder' } 3
 #endregion Run 2
 
-if ($script:failures.Count -gt 0) {
-    Write-Host "`n$($script:failures.Count) check(s) failed" -ForegroundColor Red
+if ($script:standaloneFailures -gt 0) {
+    Write-Host "`n$($script:standaloneFailures) check(s) failed" -ForegroundColor Red
     exit 1
 }
 Write-Host "`nAll file share crawler checks passed" -ForegroundColor Green

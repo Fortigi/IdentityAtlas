@@ -244,9 +244,10 @@ function New-FsTrusteeStub {
     $id = Get-CapabilityId -TargetNodeId ("\\$HostName".ToLowerInvariant()) -CapabilityId "sid-$($Sid.ToUpperInvariant())"
     $name = $script:FsWellKnownSids[$Sid]
     if ($name) {
-        return @{ kind = 'resource'; principalType = 'Group'
-                  record = @{ id = $id; displayName = $name; resourceType = 'Group'; enabled = $true
-                              extendedAttributes = @{ objectSid = $Sid; wellKnownSid = $true; fileServer = $HostName } } }
+        # A group holds the grant: its holder type is its own resource type.
+        $record = @{ id = $id; displayName = $name; resourceType = 'Group'; enabled = $true
+                     extendedAttributes = @{ objectSid = $Sid; wellKnownSid = $true; fileServer = $HostName } }
+        return @{ kind = 'resource'; principalType = $record.resourceType; record = $record }
     }
     return @{ kind = 'principal'; principalType = 'User'
               record = @{ id = $id; displayName = "Unresolved account ($Sid)"; principalType = 'User'
@@ -265,7 +266,7 @@ function Resolve-FsTrustees {
         if ($script:FsIgnoredSids -contains $sid) { continue }
         $m = $DirectoryMatches[$sid]
         if ($m) {
-            $ptype = if ($m.kind -eq 'resource') { 'Group' } else { [string]$m.type }
+            $ptype = [string]$m.type   # the directory says: Group, User, MachineAccount, ...
             $bySid[$sid] = @{ id = [string]$m.id; principalType = $ptype }
             continue
         }

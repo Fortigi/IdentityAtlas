@@ -15,7 +15,7 @@ const render = makeWizardRenderer(ConfigWizard);
 describe('File share ConfigWizard render', () => {
   it('renders the add-mode server step', () => {
     const html = render();
-    expect(html).toContain('Add File Share Crawler');
+    expect(html).toContain('Add File Shares (SMB) Crawler');
     expect(html).toContain('File server');
     expect(html).toContain('Active Directory');
     expect(html).toContain('value="File shares"');
@@ -23,7 +23,7 @@ describe('File share ConfigWizard render', () => {
 
   it('edit mode seeds the host and shows the directory it derives', () => {
     const html = render({ isEdit: true, initialConfig: { id: 4, displayName: 'Lab FS', host: 'lab-dc-01.lab.identityatlas.io' } });
-    expect(html).toContain('Edit File Share Crawler');
+    expect(html).toContain('Edit File Shares (SMB) Crawler');
     expect(html).toContain('value="lab-dc-01.lab.identityatlas.io"');
     expect(html).toContain('Blank = DC=lab,DC=identityatlas,DC=io');
   });
