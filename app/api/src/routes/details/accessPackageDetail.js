@@ -10,55 +10,36 @@ import * as db from '../../db/connection.js';
 import { timedQuery } from '../../perf/sqlTimer.js';
 import { isMissingSchema } from '../../db/schemaErrors.js';
 import { cleanRow, countHistory } from './shared.js';
+import { catalogJoinSql } from '../../lib/businessRoleCatalog.js';
+import { ACCESS_MODEL_AGGREGATES, deriveAccessModel, holderCountSql, resourceCountSql } from '../../lib/businessRoleAccessModel.js';
 
-// 1. Current attributes + catalog name. Returns the cleaned attribute row, or
-//    null when the access package doesn't exist (handler → 404).
+// 1. Current attributes + the catalog it sits in (a Catalog context; catalogId
+//    is that context's id). Returns the cleaned attribute row, or null when the
+//    access package doesn't exist (handler → 404).
 export async function fetchApAttributes(pool, res, apId) {
-  let apResult;
-  try {
-    apResult = await timedQuery(pool, 'ap-attributes', res, `
-      SELECT ap.*, c."displayName" AS "catalogName"
+  const apResult = await timedQuery(pool, 'ap-attributes', res, `
+      SELECT ap.*, c.id AS "catalogId", c."displayName" AS "catalogName"
       FROM "Resources" ap
-      LEFT JOIN "GovernanceCatalogs" c ON ap."catalogId" = c.id
+      ${catalogJoinSql('ap.id')}
       WHERE ap.id = $1 AND ap."resourceType" = 'BusinessRole'
     `, [apId]);
-  } catch {
-    // GovernanceCatalogs may not exist — fall back to AP-only query
-    apResult = await timedQuery(pool, 'ap-attributes', res,
-      `SELECT * FROM "Resources" WHERE id = $1 AND "resourceType" = 'BusinessRole'`, [apId]);
-  }
   if (apResult.rows.length === 0) return null;
   return cleanRow(apResult.rows[0]);
 }
 
-// 2. Assignment count — current only: a soft-deleted assignment or principal is
-//    history (still listed, flagged), not someone who holds the role now.
+// 2. People holding the role now — counted as on the Business Roles list.
 export async function fetchAssignmentCount(pool, res, apId) {
   try {
-    const r = await timedQuery(pool, 'ap-assignment-count', res, `
-      SELECT COUNT(*)::int AS cnt
-      FROM "ResourceAssignments" a
-      WHERE a."resourceId" = $1
-        AND a."deletedAt" IS NULL
-        AND NOT EXISTS (SELECT 1 FROM "Principals" p
-                         WHERE p.id = a."principalId" AND p."deletedAt" IS NOT NULL)
-    `, [apId]);
+    const r = await timedQuery(pool, 'ap-assignment-count', res, `SELECT ${holderCountSql('$1')} AS cnt`, [apId]);
     return r.rows[0].cnt;
   } catch (e) { if (!isMissingSchema(e)) throw e; return 0; /* table may not exist */ }
 }
 
-// 3. Group count (resources linked to this AP) — a contained resource
-//    soft-deleted in the source is history, not counted. A child with no
-//    Resources row at all still counts (the list shows it by its roleName).
+// 3. Resources in the role — counted as on the Business Roles list. A child
+//    with no Resources row at all still counts (the list shows it by its roleName).
 export async function fetchGroupCount(pool, res, apId) {
   try {
-    const r = await timedQuery(pool, 'ap-group-count', res, `
-      SELECT COUNT(DISTINCT rrs."childResourceId")::int AS cnt
-      FROM "ResourceRelationships" rrs
-      WHERE rrs."parentResourceId" = $1 AND rrs."relationshipType" = 'Contains'
-        AND NOT EXISTS (SELECT 1 FROM "Resources" r
-                         WHERE r.id = rrs."childResourceId" AND r."deletedAt" IS NOT NULL)
-    `, [apId]);
+    const r = await timedQuery(pool, 'ap-group-count', res, `SELECT ${resourceCountSql('$1')} AS cnt`, [apId]);
     return r.rows[0].cnt;
   } catch (e) { if (!isMissingSchema(e)) throw e; return 0; /* table may not exist */ }
 }
@@ -77,7 +58,7 @@ export async function fetchPendingRequestCount(pool, res, apId) {
   try {
     const r = await timedQuery(pool, 'ap-pending-request-count', res, `
       SELECT COUNT(*)::int AS cnt FROM "AssignmentRequests"
-      WHERE "resourceId" = $1 AND "requestState" = 'PendingApproval'
+      WHERE "resourceId" = $1 AND lower("requestState") = 'pendingapproval'
     `, [apId]);
     return r.rows[0].cnt;
   } catch (e) { if (!isMissingSchema(e)) throw e; return null; /* table may not exist */ }
@@ -154,6 +135,37 @@ export async function fetchPolicySummary(pool, res, apId) {
       autoRemovePolicyCount: r.rows[0].autoRemoveOnly,
     };
   } catch (e) { if (!isMissingSchema(e)) throw e; return { policyCount: 0, autoAddPolicyCount: 0, autoRemovePolicyCount: 0 }; }
+}
+
+// 6a. How the role is gained and lost (lib/businessRoleAccessModel.js).
+export async function fetchAccessModel(pool, res, apId) {
+  try {
+    const r = await timedQuery(pool, 'ap-access-model', res, `
+      SELECT COUNT(*)::int AS "policyCount", ${ACCESS_MODEL_AGGREGATES}
+      FROM "AssignmentPolicies"
+      WHERE "resourceId" = $1
+    `, [apId]);
+    return deriveAccessModel(r.rows[0]);
+  } catch (e) { if (!isMissingSchema(e)) throw e; return deriveAccessModel(null); }
+}
+
+// 6a-bis. How many holders a rule both adds and removes. The rest is the part a
+// regular review has to cover.
+export async function fetchAutomaticHolderCount(pool, res, apId) {
+  try {
+    const r = await timedQuery(pool, 'ap-automatic-holders', res, `
+      SELECT COUNT(*)::int AS cnt
+        FROM "ResourceAssignments" a
+       WHERE a."resourceId" = $1 AND a."deletedAt" IS NULL
+         AND NOT EXISTS (SELECT 1 FROM "Principals" u WHERE u.id = a."principalId" AND u."deletedAt" IS NOT NULL)
+         AND EXISTS (
+           SELECT 1 FROM "AssignmentPolicies" p
+            WHERE p."resourceId" = a."resourceId" AND p."hasAutoAddRule" AND p."hasAutoRemoveRule"
+              AND (p.id = a."policyId"
+                   OR COALESCE(a."extendedAttributes"->'assignmentPolicyIds', '[]'::jsonb) ? p.id::text))
+    `, [apId]);
+    return r.rows[0].cnt;
+  } catch (e) { if (!isMissingSchema(e)) throw e; return 0; }
 }
 
 // Pure: derive the assignment-type label from the policy summary counts.

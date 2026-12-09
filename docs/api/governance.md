@@ -19,6 +19,9 @@ Paginated list of business roles with category and compliance metadata. This pow
 | `uncategorized` | string | | `true` = only roles with no category assigned |
 | `limit` | int | 100 | Page size. Maximum: 500. |
 | `offset` | int | 0 | Pagination offset. |
+| `sortCol` | string | `displayName` | One of `displayName`, `totalAssignments`, `userCount`, `resourceCount`, `category`, `catalog` |
+| `sortDir` | string | `asc` | `asc` or `desc` |
+| `includeDeleted` | string | | `true` = also list business roles deleted in the source |
 
 !!! note
     `categoryId` and `uncategorized=true` are mutually exclusive. If both are provided, `categoryId` takes precedence.
@@ -29,17 +32,32 @@ Paginated list of business roles with category and compliance metadata. This pow
 {
   "data": [
     {
-      "resourceId": "ap-001",
+      "id": "ap-001",
       "displayName": "Finance Base Access",
       "description": "Grants baseline access for Finance employees",
-      "catalogId": "cat-001",
-      "catalogDisplayName": "Corporate Catalog",
-      "isHidden": false,
-      "categoryId": 3,
-      "categoryName": "Finance",
-      "categoryColor": "#3B82F6",
-      "assignmentCount": 48,
-      "hasReview": true
+      "deletedAt": null,
+      "catalogName": "Corporate Catalog",
+      "catalogId": "c1a2b3c4-0000-0000-0000-000000000001",
+      "totalAssignments": 48,
+      "userCount": 47,
+      "resourceCount": 5,
+      "category": { "id": 3, "name": "Finance", "color": "#3B82F6" },
+      "assignmentType": "Request-based",
+      "accessModel": {
+        "waysIn": ["Request"],
+        "waysOut": ["Review", "Expiry"],
+        "control": "Manual",
+        "reviewRequired": true,
+        "reviewGap": false
+      },
+      "lastReviewDate": "2026-03-01T00:00:00Z",
+      "lastReviewedBy": "Jane Doe",
+      "complianceStatus": "Compliant",
+      "reviewDeadline": null,
+      "daysOverdue": 0,
+      "hasReviewConfigured": true,
+      "reviewerInfo": null,
+      "missedReviewsCount": 0
     }
   ],
   "total": 67
@@ -50,13 +68,16 @@ Paginated list of business roles with category and compliance metadata. This pow
 
 | Field | Type | Description |
 |---|---|---|
-| `isHidden` | boolean | Whether the role is hidden in the Entra ID My Access portal |
-| `categoryId` / `categoryName` | int / string | Assigned category (null if uncategorized) |
-| `categoryColor` | string | Hex color for the category indicator stripe (null if uncategorized) |
-| `assignmentCount` | int | Number of active governed assignments (`state='Delivered'`) |
-| `hasReview` | boolean | Whether any certification decisions exist for this role |
+| `catalogName` / `catalogId` | string / uuid | The role portfolio holding the role: the name and id of its `Catalog` context (null if none). When a role sits in more than one, a synced one is picked first |
+| `totalAssignments` | int | Number of live governed assignments (`state='Delivered'` or no state) |
+| `userCount` | int | Distinct live accounts holding the role, however they hold it |
+| `resourceCount` | int | Resources the role contains (`Contains`), excluding ones deleted in the source |
+| `category` | object | Assigned category `{ id, name, color }` (null if uncategorized) |
+| `assignmentType` | string | Summary of the role's assignment policies: `Auto-assigned`, `Request-based`, `Request-based with auto-removal` or `Both` (null without policies) |
+| `accessModel` | object | How the role is gained and lost, from its assignment policies. `waysIn` holds any of `Rule`, `Request`, `Assigned`; `waysOut` any of `Rule`, `Review`, `Expiry`, `Manual`. `Unknown` means the source does not say; an empty `waysOut` means the policies state nothing removes access. `control` is `Automatic` only when a rule alone hands the role out and a rule takes it away, otherwise `Manual` (or `Unknown`). A `Manual` role has `reviewRequired: true`, and `reviewGap: true` when no review takes it away |
+| `complianceStatus` | string | Status of the most recent review (null when there are no active assignments and the review would be Overdue / In Progress) |
 
-**Reads From:** `Resources` (`resourceType='BusinessRole'`) + `GovernanceCatalogs` + `GovernanceCategoryAssignments` + `GovernanceCategories` + `ResourceAssignments` (`governed=true`)
+**Reads From:** `Resources` (`resourceType='BusinessRole'`) + `Contexts` (`contextCategory='Catalog'`) + `GovernanceCategoryAssignments` + `GovernanceCategories` + `ResourceAssignments` (`governed=true`) + `AssignmentPolicies` + `CertificationDecisions`
 
 ---
 
@@ -88,11 +109,11 @@ Tenant-wide review-compliance KPIs — one count per compliance status across al
 
 | Field | Type | Description |
 |---|---|---|
-| `totalAPs` | int | Access packages that have at least one review instance |
-| `compliant` | int | APs whose last review was fully completed on time |
-| `overdue` | int | APs whose last review deadline passed with decisions still outstanding (`Missed`) |
-| `reviewedLate` | int | APs whose last review was completed, but after the deadline |
-| `inProgress` | int | APs whose last review is still open and not yet past its deadline |
+| `totalAPs` | int | Business roles (access packages in Entra ID) that have at least one review instance |
+| `compliant` | int | Business roles whose last review was fully completed on time |
+| `overdue` | int | Business roles whose last review deadline passed with decisions still outstanding (`Missed`) |
+| `reviewedLate` | int | Business roles whose last review was completed, but after the deadline |
+| `inProgress` | int | Business roles whose last review is still open and not yet past its deadline |
 
 **Reads From:** `CertificationDecisions`
 
@@ -141,7 +162,7 @@ A JSON array (not wrapped in a `data` envelope), one object per access package:
 |---|---|---|
 | `resourceId` | string | The business role (access package) id |
 | `accessPackageName` | string | Access package display name |
-| `catalogName` | string | Owning `GovernanceCatalogs` name (null if none) |
+| `catalogName` | string | Name of the Catalog context the role is a member of (null if none) |
 | `categoryName` / `categoryColor` | string | Assigned category label and hex color (null if uncategorized) |
 | `complianceStatus` | string | `Compliant`, `Missed`, `Reviewed Late`, or `In Progress` |
 | `deadline` | datetime | End date of the last review instance |
@@ -154,7 +175,7 @@ A JSON array (not wrapped in a `data` envelope), one object per access package:
 | `lastReviewedBy` | string | Display name of the most recent reviewer |
 | `reviewInstanceStatus` | string | Raw instance status from the source IGA platform |
 
-**Reads From:** `CertificationDecisions` + `Resources` (`resourceType='BusinessRole'`) + `GovernanceCatalogs` + `GovernanceCategoryAssignments` + `GovernanceCategories`
+**Reads From:** `CertificationDecisions` + `Resources` (`resourceType='BusinessRole'`) + `Contexts` (`contextCategory='Catalog'`) + `GovernanceCategoryAssignments` + `GovernanceCategories`
 
 ---
 
@@ -162,7 +183,7 @@ A JSON array (not wrapped in a `data` envelope), one object per access package:
 
 Categories are single-assignment labels for business roles. Unlike tags, a business role can have **at most one** category. This constraint is enforced by a primary key on `(resourceId)` in the `GovernanceCategoryAssignments` table.
 
-Categories drive AP column ordering in the Matrix view — SOLL columns are sorted first by category name, then by total assignment count within each category. Uncategorized business roles appear at the end. Category boundaries are marked with thicker borders and a colored indicator stripe.
+Categories drive business-role column ordering in the Matrix view — the columns are sorted first by category name, then by total assignment count within each category. Uncategorized business roles appear at the end. Category boundaries are marked with thicker borders and a colored indicator stripe.
 
 ### GET /api/categories
 

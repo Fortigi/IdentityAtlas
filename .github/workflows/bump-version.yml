@@ -1,5 +1,5 @@
 # ─── Version Bump + Changelog Merge on PR Merge ──────────────────────────────
-# On every PR merge to main this workflow:
+# On every PR merge to main (the push it makes) this workflow:
 #   1. Collects all fragment files from changes/*.md and prepends them to
 #      CHANGES.md, then deletes the fragments.
 #   2. Increments Minor and updates the timestamp → Major.Minor.yyyyMMdd.HHmm
@@ -19,17 +19,22 @@
 name: Bump version on PR merge
 
 on:
-  # pull_request_target, not pull_request: the run then carries main as its ref, which the
-  # release-automation environment requires. Safe here because the job checks out `main`
-  # explicitly and never runs anything from the PR head.
-  pull_request_target:
-    types: [closed]
+  # The push of a merge to main. The run carries main as its ref, which the
+  # release-automation environment requires. This used to be `pull_request_target: closed`,
+  # but since 2 Dec 2026 GitHub blocks every `pull_request_target` run on a public repository
+  # that has no Actions policy allowing it — the merge of #1771 got no bump, and so no :edge.
+  push:
     branches:
       - main
 
 jobs:
   bump-version:
-    if: github.event.pull_request.merged == true
+    # Only a PR merge. On a protected main that is a person's push (the actor is whoever
+    # clicked merge) or the merge queue's. The automation that commits straight to main —
+    # this workflow's own bump, coverage, the SBOM, the mutation scores — pushes as
+    # fortigi-ci-bot[bot]. Without this, every bump would trigger the next one, and each would
+    # publish an :edge image. A skipped run ends `skipped`, which docker-publish.yml ignores.
+    if: ${{ !endsWith(github.actor, '[bot]') || github.actor == 'github-merge-queue[bot]' }}
     runs-on: ubuntu-latest
     # The release App key lives in this environment, which only admits runs on main or a
     # release/* branch — a workflow file edited on a PR branch cannot read it.
@@ -40,7 +45,7 @@ jobs:
     steps:
       - name: Generate bot token
         id: bot-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.BOT_APP_ID }}
           private-key: ${{ secrets.BOT_PRIVATE_KEY }}

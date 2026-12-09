@@ -29,6 +29,8 @@ BeforeAll {
     . (Join-Path $script:entraDir 'EntraIDCrawler.Functions.ps1')
     # The unit under test.
     . (Join-Path $script:entraDir 'EntraIDCrawler.Transform.ps1')
+    . (Join-Path $script:entraDir 'EntraIDCrawler.GovernanceOrigin.ps1')
+    . (Join-Path $script:entraDir 'EntraIDCrawler.GovernanceParticipants.ps1')
     # App-role record shapers live here now (extracted for the file-length ratchet).
     . (Join-Path $script:entraDir 'EntraIDCrawler.AppRoles.ps1')
     # ConvertTo-EntraAppOwnershipGraph lives here now (extracted for the file-length ratchet).
@@ -46,6 +48,67 @@ BeforeAll {
     function Add-FGEntraCalculatedAttributes {
         param($Object, $Ext, $Type)
         if ($Object.onPremisesDistinguishedName) { $Ext['_calc'] = $Type }
+    }
+}
+
+Describe 'ConvertTo-EntraPrincipalRecord — manager@delta (delta runs, #1627)' {
+    # /users/delta cannot $expand=manager; with manager in the primed $select it
+    # reports the relationship as a manager@delta annotation instead. Three
+    # outcomes must stay distinguishable: set, cleared, and "not reported".
+
+    It 'maps a manager@delta entry to managerId (manager set or changed)' {
+        $u = [pscustomobject]@{
+            id = 'u1'; displayName = 'U1'
+            'manager@delta' = @([pscustomobject]@{ '@odata.type' = '#microsoft.graph.directoryObject'; id = 'mgr-9' })
+        }
+        (ConvertTo-EntraPrincipalRecord -User $u)['managerId'] | Should -Be 'mgr-9'
+    }
+
+    It 'maps an @removed manager@delta entry to an EXPLICIT null managerId (manager cleared)' {
+        $u = [pscustomobject]@{
+            id = 'u2'; displayName = 'U2'
+            'manager@delta' = @([pscustomobject]@{ id = 'mgr-9'; '@removed' = [pscustomobject]@{ reason = 'changed' } })
+        }
+        $rec = ConvertTo-EntraPrincipalRecord -User $u
+        $rec.ContainsKey('managerId') | Should -BeTrue     # key present …
+        $rec['managerId'] | Should -Be $null                # … with null = "clear", not "unknown"
+    }
+
+    It 'takes the new manager when the annotation carries both the removed old one and the new one' {
+        # A change A -> B can arrive as [A @removed, B]. Reading "any @removed"
+        # as a clear would drop B; reading the first entry would keep A.
+        $u = [pscustomobject]@{
+            id = 'u4'; displayName = 'U4'
+            'manager@delta' = @(
+                [pscustomobject]@{ id = 'old-mgr'; '@removed' = [pscustomobject]@{ reason = 'changed' } }
+                [pscustomobject]@{ id = 'new-mgr' }
+            )
+        }
+        (ConvertTo-EntraPrincipalRecord -User $u)['managerId'] | Should -Be 'new-mgr'
+    }
+
+    It 'leaves managerId out entirely when there is no manager annotation (no change)' {
+        # Discriminates "clear" from "unchanged": an absent key must stay absent so the
+        # delta COALESCE upsert keeps the stored manager.
+        (ConvertTo-EntraPrincipalRecord -User ([pscustomobject]@{ id = 'u3'; displayName = 'U3' })).ContainsKey('managerId') |
+            Should -BeFalse
+    }
+
+    It 'leaves managerId out for an empty annotation or an entry with neither id nor @removed' {
+        # Neither says anything about the manager, so neither may clear it.
+        (ConvertTo-EntraPrincipalRecord -User ([pscustomobject]@{ id = 'u5'; displayName = 'U5'; 'manager@delta' = @() })).ContainsKey('managerId') |
+            Should -BeFalse
+        $odd = [pscustomobject]@{ id = 'u6'; displayName = 'U6'; 'manager@delta' = @([pscustomobject]@{ '@odata.type' = '#microsoft.graph.user' }) }
+        (ConvertTo-EntraPrincipalRecord -User $odd).ContainsKey('managerId') | Should -BeFalse
+    }
+
+    It 'prefers the full-fetch $expand manager when both shapes are present' {
+        $u = [pscustomobject]@{
+            id = 'u7'; displayName = 'U7'
+            manager = [pscustomobject]@{ id = 'expanded-mgr' }
+            'manager@delta' = @([pscustomobject]@{ id = 'x'; '@removed' = [pscustomobject]@{ reason = 'changed' } })
+        }
+        (ConvertTo-EntraPrincipalRecord -User $u)['managerId'] | Should -Be 'expanded-mgr'
     }
 }
 
@@ -629,22 +692,6 @@ Describe 'ConvertTo-EntraPimRecord' {
     }
 }
 
-Describe 'ConvertTo-EntraGovernanceCatalogRecord' {
-
-    It 'maps a catalog and derives enabled from isPublished' {
-        $cat = [pscustomobject]@{ id = 'c1'; displayName = 'General'; description = 'd'; catalogType = 'UserManaged'; isPublished = $true; createdDateTime = '2020-01-01T00:00:00Z'; modifiedDateTime = '2021-01-01T00:00:00Z' }
-        $rec = ConvertTo-EntraGovernanceCatalogRecord -Catalog $cat
-        $rec['id']      | Should -Be 'c1'
-        $rec['enabled'] | Should -BeTrue
-        $rec['catalogType'] | Should -Be 'UserManaged'
-    }
-
-    It 'maps enabled = $false for an unpublished catalog' {
-        $cat = [pscustomobject]@{ id = 'c2'; displayName = 'Draft'; isPublished = $false }
-        (ConvertTo-EntraGovernanceCatalogRecord -Catalog $cat)['enabled'] | Should -BeFalse
-    }
-}
-
 Describe 'ConvertTo-EntraAccessPackageRecord' {
 
     It 'maps an access package to a governance BusinessRole resource' {
@@ -653,7 +700,8 @@ Describe 'ConvertTo-EntraAccessPackageRecord' {
         $rec['resourceType']       | Should -Be 'BusinessRole'
         $rec['governanceResource'] | Should -BeTrue
         $rec['enabled']            | Should -BeTrue
-        $rec['catalogId']          | Should -Be 'c1'
+        # The catalog is a context membership now, not a field on the role.
+        $rec.ContainsKey('catalogId') | Should -BeFalse
         $rec['isHidden']           | Should -BeFalse
     }
 }
@@ -745,6 +793,166 @@ Describe 'ConvertTo-EntraAssignmentPolicyRecord' {
     It 'returns $null when no access-package id can be resolved' {
         ConvertTo-EntraAssignmentPolicyRecord -Policy ([pscustomobject]@{ id = 'p3' }) | Should -BeNullOrEmpty
     }
+
+    It 'stores the rule, the approval and the expiry of a rule-based policy' {
+        $pol = [pscustomobject]@{
+            id = 'p4'; accessPackageId = 'ap4'; allowedTargetScope = 'specificDirectoryUsers'
+            specificAllowedTargets = @(
+                [pscustomobject]@{ '@odata.type' = '#microsoft.graph.attributeRuleMembers'; membershipRule = '(user.department -eq "IT")' }
+                [pscustomobject]@{ '@odata.type' = '#microsoft.graph.groupMembers'; groupId = 'g1' }
+            )
+            requestApprovalSettings = [pscustomobject]@{ isApprovalRequiredForAdd = $true }
+            expiration = [pscustomobject]@{ type = 'afterDuration'; duration = 'P365D' }
+        }
+        $rec = ConvertTo-EntraAssignmentPolicyRecord -Policy $pol
+        $rec['targetRule']             | Should -Be '(user.department -eq "IT")'
+        $rec['requiresApproval']       | Should -BeTrue
+        $rec['hasExpiration']          | Should -BeTrue
+        $rec['allowsDirectAssignment'] | Should -BeFalse
+        @($rec['extendedAttributes'].specificAllowedTargets).Count | Should -Be 2
+    }
+
+    It 'leaves a setting Graph did not return out of the record (NULL, not "no")' {
+        $rec = ConvertTo-EntraAssignmentPolicyRecord -Policy ([pscustomobject]@{ id = 'p5'; accessPackageId = 'ap5' })
+        foreach ($key in 'allowsRequest', 'allowsRemovalRequest', 'allowsDirectAssignment', 'requiresApproval', 'hasExpiration', 'targetRule') {
+            $rec.ContainsKey($key) | Should -BeFalse -Because "$key was not in the Graph response"
+        }
+    }
+
+    It 'reads <name> as allowsRequest=<add> and allowsRemovalRequest=<remove>' -ForEach @(
+        @{ name = 'self add only'; s = @{ enableTargetsToSelfAddAccess = $true }; add = $true; remove = $false }
+        @{ name = 'on-behalf add only'; s = @{ enableOnBehalfRequestorsToAddAccess = $true }; add = $true; remove = $false }
+        @{ name = 'self remove only'; s = @{ enableTargetsToSelfRemoveAccess = $true }; add = $false; remove = $true }
+        @{ name = 'on-behalf remove only'; s = @{ enableOnBehalfRequestorsToRemoveAccess = $true }; add = $false; remove = $true }
+        @{ name = 'nothing enabled'; s = @{ enableTargetsToSelfAddAccess = $false }; add = $false; remove = $false }
+    ) {
+        $rec = ConvertTo-EntraAssignmentPolicyRecord -Policy ([pscustomobject]@{ id = 'p6'; accessPackageId = 'ap6'; requestorSettings = [pscustomobject]$s })
+        $rec['allowsRequest']        | Should -Be $add
+        $rec['allowsRemovalRequest'] | Should -Be $remove
+    }
+
+    It 'reads expiry type <type> as hasExpiration=<expected>' -ForEach @(
+        @{ type = 'afterDateTime'; expected = $true }
+        @{ type = 'afterDuration'; expected = $true }
+        @{ type = 'noExpiration'; expected = $false }
+        @{ type = 'notSpecified'; expected = $false }
+    ) {
+        $rec = ConvertTo-EntraAssignmentPolicyRecord -Policy ([pscustomobject]@{ id = 'p7'; accessPackageId = 'ap7'; expiration = [pscustomobject]@{ type = $type } })
+        $rec['hasExpiration'] | Should -Be $expected
+    }
+
+    It 'stores the participants as one flat list, also for a single participant' {
+        $one = [pscustomobject]@{
+            id = 'p10'; accessPackageId = 'a'
+            reviewSettings = [pscustomobject]@{ isEnabled = $true; primaryReviewers = @([pscustomobject]@{ '@odata.type' = '#microsoft.graph.targetManager'; managerLevel = 1 }) }
+        }
+        $rec = ConvertTo-EntraAssignmentPolicyRecord -Policy $one
+        $json = @{ participants = $rec['participants'] } | ConvertTo-Json -Depth 6 | ConvertFrom-Json -NoEnumerate
+        @($json.participants).Count | Should -Be 1
+        @($json.participants)[0].participation | Should -Be 'Reviewer'
+    }
+
+    It 'sends an empty list for a policy that names nobody' {
+        $rec = ConvertTo-EntraAssignmentPolicyRecord -Policy ([pscustomobject]@{ id = 'p11'; accessPackageId = 'a' })
+        $rec.ContainsKey('participants') | Should -BeTrue
+        (@{ participants = $rec['participants'] } | ConvertTo-Json -Compress) | Should -Be '{"participants":[]}'
+    }
+
+    It 'marks only the notSpecified scope as handed out by an administrator' {
+        (ConvertTo-EntraAssignmentPolicyRecord -Policy ([pscustomobject]@{ id = 'p8'; accessPackageId = 'a'; allowedTargetScope = 'notSpecified' }))['allowsDirectAssignment'] | Should -BeTrue
+        (ConvertTo-EntraAssignmentPolicyRecord -Policy ([pscustomobject]@{ id = 'p9'; accessPackageId = 'a'; allowedTargetScope = 'allMemberUsers' }))['allowsDirectAssignment'] | Should -BeFalse
+    }
+}
+
+Describe 'Get-EntraPolicyTargetRule' {
+
+    It 'joins several attribute rules and ignores group targets' {
+        $targets = @(
+            [pscustomobject]@{ '@odata.type' = '#microsoft.graph.attributeRuleMembers'; membershipRule = 'rule-a' }
+            [pscustomobject]@{ '@odata.type' = '#microsoft.graph.groupMembers'; membershipRule = 'not-a-rule' }
+            [pscustomobject]@{ '@odata.type' = '#microsoft.graph.attributeRuleMembers'; membershipRule = 'rule-b' }
+        )
+        Get-EntraPolicyTargetRule -Targets $targets | Should -Be "rule-a`nrule-b"
+    }
+
+    It 'returns $null when no target is a rule' {
+        Get-EntraPolicyTargetRule -Targets @([pscustomobject]@{ '@odata.type' = '#microsoft.graph.groupMembers' }) | Should -BeNullOrEmpty
+        Get-EntraPolicyTargetRule -Targets $null | Should -BeNullOrEmpty
+    }
+}
+
+Describe 'Add-EntraAccessPackageAssignment with several policies' {
+
+    It 'lists every policy behind one person, and keeps the rule policy as the main one' {
+        $records = [System.Collections.Generic.List[hashtable]]::new()
+        $seen = @{}
+        $req  = @{ resourceId = 'ap1'; principalId = 'u1'; origin = 'Requested'; policyId = 'pol-req'; extendedAttributes = @{ assignmentPolicyIds = @('pol-req') } }
+        $auto = @{ resourceId = 'ap1'; principalId = 'u1'; origin = 'Automatic'; policyId = 'pol-auto'; extendedAttributes = @{ assignmentPolicyIds = @('pol-auto') } }
+        Add-EntraAccessPackageAssignment -Records $records -Seen $seen -Record $req
+        Add-EntraAccessPackageAssignment -Records $records -Seen $seen -Record $auto
+
+        $records.Count | Should -Be 1
+        $records[0].policyId | Should -Be 'pol-auto'
+        @($records[0].extendedAttributes.assignmentPolicyIds) | Should -Be @('pol-req', 'pol-auto')
+    }
+
+    It 'does not list the same policy twice and keeps the stronger policy as main' {
+        $records = [System.Collections.Generic.List[hashtable]]::new()
+        $seen = @{}
+        $auto = @{ resourceId = 'ap1'; principalId = 'u1'; origin = 'Automatic'; policyId = 'pol-auto'; extendedAttributes = @{ assignmentPolicyIds = @('pol-auto') } }
+        $again = @{ resourceId = 'ap1'; principalId = 'u1'; origin = 'Automatic'; policyId = 'pol-auto'; extendedAttributes = @{ assignmentPolicyIds = @('pol-auto') } }
+        $req  = @{ resourceId = 'ap1'; principalId = 'u1'; origin = 'Requested'; policyId = 'pol-req'; extendedAttributes = @{ assignmentPolicyIds = @('pol-req') } }
+        Add-EntraAccessPackageAssignment -Records $records -Seen $seen -Record $auto
+        Add-EntraAccessPackageAssignment -Records $records -Seen $seen -Record $again
+        Add-EntraAccessPackageAssignment -Records $records -Seen $seen -Record $req
+
+        $records[0].policyId | Should -Be 'pol-auto'
+        @($records[0].extendedAttributes.assignmentPolicyIds) | Should -Be @('pol-auto', 'pol-req')
+    }
+}
+
+Describe 'ConvertTo-EntraAssignmentRequestRecord' {
+
+    BeforeAll {
+        . (Join-Path $script:entraDir 'EntraIDCrawler.GovernanceRequests.ps1')
+    }
+
+    It 'keeps an open request with its requestor' {
+        $r = [pscustomobject]@{
+            id = 'r1'; state = 'pendingApproval'; status = 'PendingApproval'; requestType = 'userAdd'; justification = 'need it'
+            accessPackage = [pscustomobject]@{ id = 'ap1' }
+            requestor = [pscustomobject]@{ objectId = 'u1'; displayName = 'Ann'; email = 'ann@example.test' }
+        }
+        $rec = ConvertTo-EntraAssignmentRequestRecord -Request $r
+        $rec['resourceId']   | Should -Be 'ap1'
+        $rec['requestState'] | Should -Be 'pendingApproval'
+        $rec['requestorId']  | Should -Be 'u1'
+        $rec['requestor'].displayName | Should -Be 'Ann'
+    }
+
+    It 'treats state <state> as open=<open>' -ForEach @(
+        @{ state = 'submitted'; open = $true }
+        @{ state = 'pendingApproval'; open = $true }
+        @{ state = 'delivering'; open = $true }
+        @{ state = 'scheduled'; open = $true }
+        @{ state = 'delivered'; open = $false }
+        @{ state = 'denied'; open = $false }
+        @{ state = 'canceled'; open = $false }
+        @{ state = 'deliveryFailed'; open = $false }
+    ) {
+        $r = [pscustomobject]@{ id = 'r2'; state = $state; accessPackage = [pscustomobject]@{ id = 'ap1' } }
+        [bool](ConvertTo-EntraAssignmentRequestRecord -Request $r) | Should -Be $open
+    }
+
+    It 'skips a request that names no access package' {
+        ConvertTo-EntraAssignmentRequestRecord -Request ([pscustomobject]@{ id = 'r3'; state = 'pendingApproval' }) | Should -BeNullOrEmpty
+    }
+
+    It 'keeps a request without a requestor, leaving the requestor out' {
+        $rec = ConvertTo-EntraAssignmentRequestRecord -Request ([pscustomobject]@{ id = 'r4'; state = 'submitted'; accessPackage = [pscustomobject]@{ id = 'ap1' } })
+        $rec.ContainsKey('requestorId') | Should -BeFalse
+        $rec.ContainsKey('requestor')   | Should -BeFalse
+    }
 }
 
 Describe 'ConvertTo-EntraAccessPackageScopeRelationship' {
@@ -798,6 +1006,99 @@ Describe 'ConvertTo-EntraAccessPackageAssignmentRecord' {
     It 'returns $null when the package or target is missing' {
         ConvertTo-EntraAccessPackageAssignmentRecord -Assignment ([pscustomobject]@{ target = [pscustomobject]@{ objectId = 'u1' } }) | Should -BeNullOrEmpty
         ConvertTo-EntraAccessPackageAssignmentRecord -Assignment ([pscustomobject]@{ accessPackage = [pscustomobject]@{ id = 'ap1' } }) | Should -BeNullOrEmpty
+    }
+
+    It 'takes the origin from the policy behind the assignment' {
+        $a = [pscustomobject]@{ accessPackage = [pscustomobject]@{ id = 'ap1' }; target = [pscustomobject]@{ objectId = 'u1' }; assignmentState = 'Delivered'; assignmentPolicyId = 'pol-auto' }
+        $map = @{ 'pol-auto' = @{ origin = 'Automatic'; originDetail = 'AutoAssign: All' }; 'pol-req' = @{ origin = 'Requested'; originDetail = 'Request' } }
+        $rec = ConvertTo-EntraAccessPackageAssignmentRecord -Assignment $a -PolicyOrigins $map
+        $rec['origin']       | Should -Be 'Automatic'
+        $rec['originDetail'] | Should -Be 'AutoAssign: All'
+    }
+
+    It 'sends no origin at all for an unknown or absent policy' {
+        $known = @{ 'pol-auto' = @{ origin = 'Automatic'; originDetail = 'x' } }
+        foreach ($policy in @('pol-other', $null)) {
+            $a = [pscustomobject]@{ accessPackage = [pscustomobject]@{ id = 'ap1' }; target = [pscustomobject]@{ objectId = 'u1' }; assignmentState = 'Delivered'; assignmentPolicyId = $policy }
+            $rec = ConvertTo-EntraAccessPackageAssignmentRecord -Assignment $a -PolicyOrigins $known
+            $rec.ContainsKey('origin')       | Should -BeFalse
+            $rec.ContainsKey('originDetail') | Should -BeFalse
+        }
+    }
+}
+
+Describe 'ConvertTo-EntraPolicyOriginMap' {
+
+    It 'reads a rule as Automatic, and a policy without one, or with the rule off, as Requested' {
+        $map = ConvertTo-EntraPolicyOriginMap -Policies @(
+            [pscustomobject]@{ id = 'p1'; displayName = 'Auto'; automaticRequestSettings = [pscustomobject]@{ requestAccessForAllowedTargets = $true } }
+            [pscustomobject]@{ id = 'p2'; displayName = 'Off'; automaticRequestSettings = [pscustomobject]@{ requestAccessForAllowedTargets = $false } }
+            [pscustomobject]@{ id = 'p3'; displayName = 'Request'; automaticRequestSettings = $null }
+        )
+        $map['p1'].origin | Should -Be 'Automatic'
+        $map['p2'].origin | Should -Be 'Requested'
+        $map['p3'].origin | Should -Be 'Requested'
+        $map['p3'].originDetail | Should -Be 'Request'
+    }
+
+    It 'cuts the name at exactly the ingest limit of 100 and skips a policy without an id' {
+        $map = ConvertTo-EntraPolicyOriginMap -Policies @(
+            [pscustomobject]@{ id = 'long'; displayName = ('x' * 101) }
+            [pscustomobject]@{ id = 'fits'; displayName = ('y' * 100) }
+            [pscustomobject]@{ id = $null; displayName = 'none' }
+        )
+        $map['long'].originDetail.Length | Should -Be 100
+        $map['fits'].originDetail.Length | Should -Be 100
+        $map.Count | Should -Be 2
+    }
+}
+
+Describe 'Get-EntraPolicyOriginMap' {
+
+    It 'returns an empty map when Graph refuses, so the assignments still sync' {
+        function Invoke-FGGetRequest { param($URI) throw 'forbidden' }
+        (Get-EntraPolicyOriginMap).Count | Should -Be 0
+    }
+
+    It 'maps what Graph returns' {
+        function Invoke-FGGetRequest { param($URI) [pscustomobject]@{ id = 'p1'; displayName = 'Request' } }
+        (Get-EntraPolicyOriginMap)['p1'].origin | Should -Be 'Requested'
+    }
+}
+
+Describe 'Add-EntraAccessPackageAssignment' {
+
+    BeforeEach {
+        $script:records = [System.Collections.Generic.List[hashtable]]::new()
+        $script:seen = @{}
+    }
+
+    It 'keeps one record per package and person, and separate ones otherwise' {
+        Add-EntraAccessPackageAssignment -Records $script:records -Seen $script:seen -Record @{ resourceId = 'a'; principalId = 'u1' }
+        Add-EntraAccessPackageAssignment -Records $script:records -Seen $script:seen -Record @{ resourceId = 'a'; principalId = 'u1' }
+        Add-EntraAccessPackageAssignment -Records $script:records -Seen $script:seen -Record @{ resourceId = 'a'; principalId = 'u2' }
+        Add-EntraAccessPackageAssignment -Records $script:records -Seen $script:seen -Record @{ resourceId = 'b'; principalId = 'u1' }
+        $script:records.Count | Should -Be 3
+    }
+
+    It 'lets Automatic win in either order, with its own detail' {
+        $auto = @{ resourceId = 'a'; principalId = 'u1'; origin = 'Automatic'; originDetail = 'rule' }
+        $req = @{ resourceId = 'a'; principalId = 'u1'; origin = 'Requested'; originDetail = 'request' }
+        Add-EntraAccessPackageAssignment -Records $script:records -Seen $script:seen -Record $req.Clone()
+        Add-EntraAccessPackageAssignment -Records $script:records -Seen $script:seen -Record $auto.Clone()
+        $script:records[0].origin | Should -Be 'Automatic'
+        $script:records[0].originDetail | Should -Be 'rule'
+        $script:records.Clear(); $script:seen.Clear()
+        Add-EntraAccessPackageAssignment -Records $script:records -Seen $script:seen -Record $auto.Clone()
+        Add-EntraAccessPackageAssignment -Records $script:records -Seen $script:seen -Record $req.Clone()
+        $script:records[0].origin | Should -Be 'Automatic'
+        $script:records[0].originDetail | Should -Be 'rule'
+    }
+
+    It 'fills in an origin when the first record had none' {
+        Add-EntraAccessPackageAssignment -Records $script:records -Seen $script:seen -Record @{ resourceId = 'a'; principalId = 'u1' }
+        Add-EntraAccessPackageAssignment -Records $script:records -Seen $script:seen -Record @{ resourceId = 'a'; principalId = 'u1'; origin = 'Requested'; originDetail = 'request' }
+        $script:records[0].origin | Should -Be 'Requested'
     }
 }
 

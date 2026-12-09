@@ -9,6 +9,8 @@
 
 > **Reuse before creating.** Search before writing any function, constant, helper, hook, or component. Only create something new when nothing suitable exists. Applies across all languages (PowerShell, JavaScript, SQL). See each subdirectory CLAUDE.md for known utilities specific to that layer.
 
+> **Declare once — derive or guard every copy.** A list or definition that more than one file needs is declared in **one** place: a closed vocabulary (principal, assignment or relationship types), a per-type presentation map, a test or mutation scope, a workflow body. Every other place **derives** it: imports it, is generated from it (with a CI check that the generated file is current, like `npm run ontology:check`), references it (`$ref`, a reusable workflow, a composite action), or reads it at runtime. Where a copy genuinely cannot be derived (a JSON Schema enum, a PowerShell list in a crawler that cannot import JS), a **guard test fails CI when the copy disagrees with the source**, naming the file (the `assignmentTypes.guard.test.js` pattern). The smell to catch in your own PR: **making the same edit in two or more files.** Stop and move the thing to one place instead of adding another copy. Hand-kept copies drift silently: the CSV crawler's private principal-type list turned every type it didn't know into `User`, `WorkloadIdentity` went missing from the non-human list, and adding one principal type took 36 files ([#1695](https://github.com/Fortigi/IdentityAtlas/issues/1695)). Existing copies are being removed by [#1695](https://github.com/Fortigi/IdentityAtlas/issues/1695), [#1696](https://github.com/Fortigi/IdentityAtlas/issues/1696) and [#1697](https://github.com/Fortigi/IdentityAtlas/issues/1697); don't add new ones meanwhile. See principle **C2** in [`docs/architecture/decision-principles.md`](docs/architecture/decision-principles.md).
+
 > **Fix at the source, not the surface.** When a value is missing, wrongly shaped, or derived, fix it where the data is produced — the crawler, the ingest layer, the schema, or the matview — so every consumer benefits. **Before writing any client-side workaround** (computing, deriving, reshaping, or faking in the UI what the data should already provide), stop and ask: *should this live in the data model instead?* Client-side patches that paper over a data-model gap silently accrue as duplication and drift — e.g. the matrix once simulated "owner as its own row" in React while the data still stamped `assignmentType='Owner'` on the group; two mechanisms for one concept, kept in sync by hand. Prefer the deeper fix. If a surface-level fix is genuinely the right call, say why in the PR.
 
 > **Grow coverage toward 100% — every code change must ratchet it up, never down.** This applies to **functional code changes only** (PowerShell, JavaScript, SQL) — *not* to documentation, CI/workflow/pipeline files, config, or generated artifacts. We are not at 100% line + branch coverage yet and you do **not** have to reach it in one commit — the rule is directional: a commit that adds or changes code must (a) ship tests that cover the lines and branches it introduces or touches, and (b) **not lower** the suite's line or branch coverage. New functions/modules ship with tests; when you edit existing code, extend its tests to cover the new paths. Over time this walks every layer (API, UI, PowerShell SDK, crawlers) up to full coverage. If a change genuinely can't be unit-tested, say why in the PR.
@@ -23,11 +25,12 @@
 
 ### Enforcement
 
-The five principles above are framed identically ("MUST"), but they are **not** enforced identically. Some are hard CI gates that fail your PR; others rely on reviewer judgement. Know which is which:
+The six principles above are framed identically ("MUST"), but they are **not** enforced identically. Some are hard CI gates that fail your PR; others rely on reviewer judgement. Know which is which:
 
 | Principle | How it's actually enforced |
 |-----------|----------------------------|
 | **Reuse before creating** | Reviewer judgement, backed by the `jscpd` duplication gate — `Lint: Code duplication (jscpd)` in `.github/workflows/pr.yml`, threshold in `.jscpd.json`. It catches copy-paste, not all missed-reuse. |
+| **Declare once** | Per list, not globally: a copy is only caught where a guard or generation check exists for it (`assignmentTypes.guard.test.js`, `npm run ontology:check`, the release-key environment guard). Everywhere else it is reviewer judgement: a PR that makes the same edit in several files gets asked why. [#1695](https://github.com/Fortigi/IdentityAtlas/issues/1695) (vocabularies) and [#1696](https://github.com/Fortigi/IdentityAtlas/issues/1696) (mutation scopes) add checks for the biggest existing copies. |
 | **Fix at the source, not the surface** | Reviewer only — no automated gate. Call out in the PR when you took a surface fix and why. |
 | **Architecture fit** | Reviewer/architect judgement per `docs/architecture/decision-principles.md` — no automated gate. The 🟢/🟡 confidence labels are the only signal of how settled an answer is. |
 | **Coverage never down** | Hard gate — two committed ratchets, both enforced by the `Unit Tests: Vitest (API)` / `Unit Tests: Vitest (UI)` PR Checks jobs (`npm run test:coverage`): the **aggregate** floor (Vitest thresholds in `app/api/vitest.config.js` + `app/ui/vite.config.js`) and a **per-file** floor (`tools/coverage/ratchet.py` + `.ci/coverage-baseline.json`, only ratchets up) so one file can't quietly shed coverage while another rises. A drop below either floor fails the PR. Changed-line coverage (80% of a PR's changed lines) is reported by the `Diff coverage (advisory)` job in PR Checks (it reuses the suites' lcov rather than re-running them), which is **advisory, not blocking** — it is not aggregated into `CI Passed` and no ruleset requires it, because pure-JSX page shells still produce expected reds ([#725](https://github.com/Fortigi/IdentityAtlas/issues/725)). Treat a red there as a question to answer, not a gate to pass. |
@@ -42,7 +45,7 @@ Identity Atlas is a Docker-deployed application that pulls authorization data fr
 **Key Information:**
 - **Languages:** PowerShell (crawlers), JavaScript (Node API + React UI), SQL (postgres migrations)
 - **Stack:** PostgreSQL 16 + Node.js API (port 3001) + PowerShell worker — all in Docker
-- **Author:** Wim van den Heijkant / Fortigi — https://github.com/Fortigi/IdentityAtlas
+- **Author:** IdentityAtlas — https://github.com/Fortigi/IdentityAtlas
 - **Current Version:** 6.x.yyyyMMdd.HHmm (auto-bumped by `bump-version.yml` on every PR merge to `main`; `Major` follows the newest release tag)
 
 **Subdirectory coding guides (loaded contextually):**
@@ -65,12 +68,14 @@ Identity Atlas is a Docker-deployed application that pulls authorization data fr
 |--------|---------|-------------|-------------------|
 | `main` | Integration trunk. Never commit directly. Merges push `:edge` Docker tag. | Yes | Yes (at least 1) |
 | `feature/<name>` | All feature work. Created from `main`. Merged back to `main` via PR. | Yes (to `main`) | No |
-| `bugfixes/<name>` | Bug fixes. Branch from `main` for pre-release fixes; branch from a **release tag** for hotfixes. | Yes (to `main`) | No |
+| `bugfixes/<name>` | Bug fixes. Branch from `main`. To bring a merged fix to the stable line, branch from `release/X.Y` and `cherry-pick -x` it. | Yes (to `main`, or to `release/X.Y`) | No |
+| `release/X.Y` | The **one** maintained stable line (newest stable minor). Created by Cut Release at `vX.Y.0`; Dependabot updates it weekly; the weekly stable route releases it. | Yes | No (CI must pass) |
 
 **Rules:**
 - `feature/` branches must be branched off `main`.
-- `bugfixes/` branches branch from `main` for pre-release fixes. For hotfixes to an already-released version, branch from the release tag: `git checkout -b bugfixes/fix-foo v5.2.0`.
-- **Main first — nothing is released that is not on `main`.** A hotfix is fixed on `main` (PR, approval, merge) *before* it is released; the hotfix branch then holds only `git cherry-pick -x <main commit>`s. Cut Release / Cut Beta / Cut Hotfix enforce this (`tools/release/Assert-ReleaseFromMain.ps1`) and refuse to tag anything else.
+- `bugfixes/` branches branch from `main`. A fix the stable line needs too is merged to `main` first, then brought over in a PR into `release/X.Y` holding one `git cherry-pick -x <main commit>`.
+- **Main first — nothing is released that is not on `main`,** with exactly one exception: Dependabot's own dependency updates merged into `release/X.Y` (they cannot be cherry-picked onto its drifted lockfiles). Cut Release / Cut Beta / Cut Hotfix enforce both (`tools/release/Assert-ReleaseFromMain.ps1`: the exception only admits Dependabot-authored, GitHub-merged commits on that line that change nothing but dependency versions) and refuse to tag anything else.
+- **Only the newest stable minor is maintained.** When `X.Y.0` is released, the previous line gets nothing more; 5.x has ended.
 - All merges go through a Pull Request — no direct pushes to `main` ever.
 - Branch names: `feature/<short-descriptive-name>` or `bugfixes/<short-descriptive-name>` (lowercase, hyphens).
 - When starting work, always create a new branch. Never work directly on `main`.
@@ -81,7 +86,8 @@ Identity Atlas is a Docker-deployed application that pulls authorization data fr
 | Context | Version format | Example | Docker tag pushed |
 |---------|---------------|---------|-------------------|
 | `main` dev builds | `Major.Minor.yyyyMMdd.HHmm` | `5.3.20260419.1430` | `:edge` |
-| Pre-release tags (`v*-beta.*` etc.) | `Major.Minor.Patch-beta.N` | `5.3.0-beta.1` | `:beta` |
+| Betas of the next minor | `Major.Minor.0-beta.N` | `6.2.0-beta.1` | `:beta` |
+| Patch betas of the release line | `Major.Minor.Patch-beta.N` | `6.1.2-beta.1` | its own tag only (never `:beta`) |
 | Release tags (`v*`) | `Major.Minor.Patch.0` | `5.2.1.0` | `:latest` |
 | `feature/*` / `bugfixes/*` | — | — | Nobody |
 
@@ -90,8 +96,8 @@ Identity Atlas is a Docker-deployed application that pulls authorization data fr
 | Context | Who updates it | When |
 |---------|---------------|------|
 | `main` dev builds | `bump-version.yml` (automated) | Every PR merge — increments `Minor`, updates timestamp. `Major` follows the highest `vX.Y.Z` tag (Minor restarts when it moves), so cutting `v7.0.0` puts `main` on `7.x` |
-| Pre-release tags | `cut-beta.yml` (automated) | When you run Actions → Cut Beta |
-| Release tags | `cut-release.yml` / `cut-hotfix.yml` (automated) | When you run Actions → Cut Release or Cut Hotfix |
+| Pre-release tags | `cut-beta.yml` (automated) | Weekly (Tuesday): a beta of `main` when it got Dependabot updates of shipped code, a patch beta of `release/X.Y` when that moved. Or by hand (Actions → Cut Beta) |
+| Release tags | `cut-hotfix.yml` / `cut-release.yml` (automated) | Patch releases: the weekly stable route, once the patch beta passed the release test. A new minor `X.Y.0`: by hand, Actions → Cut Release |
 | `feature/*` / `bugfixes/*` | **Nobody** | Never touch `setup/IdentityAtlas.psd1` on a branch |
 
 ### Changelog Fragments
@@ -200,13 +206,13 @@ See `docs/architecture/context-redesign.md` for the design.
 
 Business roles, certifications, and access policies from any IGA platform. Business roles and their assignments/resource grants are stored in the shared Resources, ResourceAssignments, and ResourceRelationships tables.
 
-**Governance-specific tables:** GovernanceCatalogs, AssignmentPolicies, AssignmentRequests, CertificationDecisions.
+**Governance-specific tables:** AssignmentPolicies, AssignmentRequests, CertificationDecisions. A **catalog** (Entra access package catalog) is not a table: it is a synced context of the `Catalog` template whose members are its business roles (migration 117 dropped `GovernanceCatalogs` and `Resources.catalogId`).
 
 **IGA platform mapping:**
 
 | Table | Column Filter | Entra ID | Omada | SailPoint |
 |-------|---------------|----------|-------|-----------|
-| GovernanceCatalogs | — | Catalog | — | Source |
+| Contexts | `contextCategory='Catalog'` | Catalog | — | Source |
 | Resources | `resourceType='BusinessRole'` | Access Package | Business Role | Access Profile |
 | ResourceRelationships | `relationshipType='Contains'` | Resource Role Scopes | Role Entitlements | Entitlements |
 | ResourceAssignments | `governed=true` | AP Assignment | Role Assignment | Access Request Result |
@@ -229,7 +235,7 @@ no longer used).
 | Secret | Purpose |
 |--------|---------|
 | `BOT_APP_ID` | Client ID of the GitHub App used to mint the installation token. |
-| `BOT_PRIVATE_KEY` | Private key (PEM) for that GitHub App. |
+| `BOT_PRIVATE_KEY` | Private key (PEM) for that GitHub App. An **environment** secret of `release-automation` (main and `release/*` only), never a repository secret: every job that reads it must declare `environment: release-automation` (`app/api/src/releaseKeyEnvironment.guard.test.js` enforces this). |
 
 ### Branch Protection
 
@@ -256,14 +262,15 @@ git checkout main && git pull
 git checkout -b bugfixes/<name>
 ```
 
-**Hotfix (bug in a released version):**
+**Fix for the stable line (bug in a released version):**
 ```bash
 # 1. Fix it on main first: bugfixes/<name> from main → PR → approval → merge
-# 2. Then branch from the release tag and cherry-pick the MERGED commit with -x
-git checkout -b bugfixes/<name>-hotfix v5.2.0
+# 2. Then branch from the release line and cherry-pick the MERGED commit with -x
+git checkout -b bugfixes/<name>-on-6.1 origin/release/6.1
 git cherry-pick -x <merged commit on main>
-git push origin bugfixes/<name>-hotfix
-# 3. Run Actions → Cut Hotfix (from main) with the branch name and new version
+git push origin bugfixes/<name>-on-6.1
+gh pr create --base release/6.1        # ONE cherry-pick per PR; CI must pass, no approval needed
+# 3. Nothing else: the weekly stable route releases release/6.1 as 6.1.(Z+1)
 ```
 
 ### Making Changes
@@ -296,27 +303,31 @@ When a bottom PR merges, retarget the next one: `gh pr edit <number> --base main
 
 1. Open PR from `feature/<name>` or `bugfixes/<name>` into `main`
 2. Use the fragment content from `changes/<branch-name>.md` as the PR description
-3. Requires 1 approval — merge when CI passes
+3. Requires 1 approval — then add it to the **merge queue** (`gh pr merge --squash --auto`, or "Merge when ready"). The queue re-runs PR Checks against the current `main` before it lands, because a PR's own green run can be weeks old. Integration tests are not re-run in the queue. See `docs/architecture/ci-scope-testing.md` → "Merge queue"
 4. After merge: `bump-version.yml` increments Minor + timestamp; `docker-publish.yml` pushes `:edge`
 
-### Cutting a Release
+### Release policy (Nov 2026)
 
-1. Go to **Actions → Cut Release → Run workflow**
-2. Enter the version: `Major.Minor.Patch` (e.g. `5.2.0`)
-3. The workflow creates tag `v5.2.0` on the current `main` HEAD
-4. `docker-publish.yml` pushes `:latest` + `:5.2.0.0`
+- `Major.Minor` = features built and tested together (6.1 ≠ 6.2). The last digit counts dependency updates since `X.Y.0`; at most one new stable a week.
+- **Every Dependabot update ships, once a week** (Tuesday), security or not: no labels, no triage. Something that cannot wait a week: run Release weekly by hand.
+- **Only the newest stable minor is maintained**; no major library upgrades on it (they come with the next minor).
+- **Test what changed**: Docker upgrade + backup/restore, fresh install, sign-in and portable for every release; Azure only for the first beta of a minor and when the Azure templates changed.
 
-### Hotfix Releases
+Details, the weekly routes, failure handling and the one-time setup: [`docs/contributing/release-process.md`](docs/contributing/release-process.md).
 
-Merge the fix to `main` through an approved PR first, then:
+### What happens each week (`release-weekly.yml`, Tuesday 02:07 UTC)
 
-```bash
-git checkout -b bugfixes/fix-foo-hotfix v5.2.0
-git cherry-pick -x <merged commit on main>
-git push origin bugfixes/fix-foo-hotfix
-```
+- **Stable route:** `release/X.Y` moved since `vX.Y.Z` → `vX.Y.(Z+1)-beta.N` → release test → `vX.Y.(Z+1)` on `:latest`, same commit, only if green.
+- **Beta route:** `main` got Dependabot updates of shipped code → `vX.(Y+1).0-beta.N` on `:beta` → release test. No promotion.
+- A failure publishes nothing further and opens one issue per route. A manual run is a dry run unless unticked; do not untick it to "try it out".
 
-Then: **Actions → Cut Hotfix** with branch name and new version (e.g. `5.2.1`). The workflow refuses any commit that is not a clean `-x` cherry-pick of a commit on `main`.
+### Cutting a Release (a new minor, by hand)
+
+1. Pick the `X.Y.0-beta.N` you are promoting and make sure it passed a **full** release test, Azure included (the first beta of a minor always does; otherwise run Release weekly by hand with that tag as `candidate`)
+2. **Actions → Cut Release → Run workflow**, version `X.Y.0`, ref = that beta tag
+3. The workflow tags it (it must be on `main`), `docker-publish.yml` pushes `:latest` + `:X.Y.0.0`, and it creates `release/X.Y` and opens a PR that points Dependabot's release-line entries at it. **Merge that PR the same day.** The previous line then stops.
+
+Patch releases are never cut by hand: bring a fix to `release/X.Y` (see "Fix for the stable line" above) and the weekly stable route releases it.
 
 ---
 

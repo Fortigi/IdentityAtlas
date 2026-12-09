@@ -279,6 +279,35 @@ describe('matrix/data — flat per-subject grid', () => {
     }]);
   });
 
+  it('returns the parent each visible resource belongs to, grouped per resource', async () => {
+    labelHandlers = {
+      'matrix-data[': [
+        { resourceId: UUID, memberId: 'm1' },
+        { resourceId: UUID2, memberId: 'm2' },
+      ],
+      'matrix-data-resource-parents': [
+        { resourceId: UUID, id: 'app-prod', displayName: 'Identity Atlas', resourceType: 'Application', relationshipType: 'HasAppRole' },
+        { resourceId: UUID2, id: 'app-test', displayName: 'Identity Atlas (test)', resourceType: 'Application', relationshipType: 'HasAppRole' },
+      ],
+    };
+    const res = await post({ filter: {} });
+    expect(res.status).toBe(200);
+    expect(res.body.resourceParents).toEqual([
+      { resourceId: UUID, parents: [{ id: 'app-prod', displayName: 'Identity Atlas', resourceType: 'Application', relationshipType: 'HasAppRole' }] },
+      { resourceId: UUID2, parents: [{ id: 'app-test', displayName: 'Identity Atlas (test)', resourceType: 'Application', relationshipType: 'HasAppRole' }] },
+    ]);
+  });
+
+  it('a parents query failure leaves the matrix without parent labels', async () => {
+    labelHandlers = {
+      'matrix-data[': [{ resourceId: UUID, memberId: 'm1' }],
+      'matrix-data-resource-parents': () => { throw new Error('ResourceRelationships missing'); },
+    };
+    const res = await post({ filter: {} });
+    expect(res.status).toBe(200);
+    expect(res.body.resourceParents).toEqual([]);
+  });
+
   it('Contexts query failure is swallowed (empty resourceContexts)', async () => {
     labelHandlers = {
       'matrix-data[': [{ resourceId: UUID, memberId: 'm1' }],

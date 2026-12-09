@@ -10,7 +10,7 @@ type: reference
 >
 > Companion code: [`app/api/src/analytics/`](https://github.com/Fortigi/IdentityAtlas/tree/main/app/api/src/analytics),
 > [`routes/analytics.js`](https://github.com/Fortigi/IdentityAtlas/blob/main/app/api/src/routes/analytics.js),
-> migration `112_analytics_profiles.sql`. End-user procedure: [Power BI analytics](../admin/power-bi-analytics.md).
+> migration `127_analytics_profiles.sql`. End-user procedure: [Power BI analytics](../admin/power-bi-analytics.md).
 
 ## 1. What this is for, in one paragraph
 
@@ -49,7 +49,7 @@ so a chart never claims history that the database does not hold.
 | Soft delete (040) | `deletedAt` on Principals, Resources, ResourceAssignments only; recorded in `_history` as an **U** row. Every other table hard-deletes. |
 | Bulk rewrites | Migrations 045, 049, 052/058, 070, 074 rewrote rows and left `U` events stamped with the migration time; pre-052 snapshots carry old `resourceType` names. |
 | Import runs | No per-row run id, no firstSeen/lastSeen. `GraphSyncLog` (per batch), `CrawlerJobs`, `Systems.lastSyncDateTime` (overwritten), `updatedAt` = "last ingested" (072, backfilled). No created-at on Principals/Resources/RA; source timestamps `createdDateTime` exist on Principals/Resources. |
-| Snapshots | `DashboardSnapshots` (027): one installation-wide row per day since that migration, no breakdown. Most columns are `reltuples` **estimates that include tombstones**; `governedAssignments` is an exact count of `governed = true` rows **without a `deletedAt` filter**. (`dashboard-trends.md` still says it counts `assignmentType='Governed'`; the code changed in 049.) |
+| Snapshots | `DashboardSnapshots` (027): one installation-wide row per day since that migration, no breakdown. Most columns are `reltuples` **estimates that include tombstones**; `governedAssignments` is an exact count of `governed = true` rows **without a `deletedAt` filter**. (Before migration 049 it counted a separate governed assignment type; it now counts the governed flag (governed=true).) |
 | Existing as-of code | `matrix/scopeHistory.js` reconstructs state at instant D as *prevData of the first event after D* ∪ *live rows with no event after D*. |
 
 **Defects found in existing as-of code (reported, not fixed on this branch — one issue per branch):**

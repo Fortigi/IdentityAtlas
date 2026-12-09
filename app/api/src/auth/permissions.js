@@ -36,7 +36,10 @@ export const PERMISSIONS = Object.freeze({
   'data.write.identity':       { label: 'Identity link decisions',  group: 'Write',
     description: 'Confirm, reject, or clear account-linking decisions on an identity\'s linked accounts.' },
   'data.write.certifications': { label: 'Certification decisions', group: 'Write',
-    description: 'Approve, revoke, or comment on certification decisions.' },
+    description: 'Review a business role step by step (who answers for it, its lifecycle, what it contains) and sign the review. Certification decisions from the source are still ingested by the crawlers.' },
+
+  'data.write.review-campaigns': { label: 'Review campaigns', group: 'Write',
+    description: 'Set up campaigns that ask the Accountable of business roles to review them, and follow their progress on the Reviews tab (experimental, part of Composition review). Doing a review a campaign asks of you needs no permission.' },
 
   'admin.crawlers':            { label: 'Crawler configuration',   group: 'Admin',
     description: 'Create / edit / run crawlers, manage crawler API keys and schedules.' },

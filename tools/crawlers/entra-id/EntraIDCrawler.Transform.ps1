@@ -22,6 +22,25 @@
 # materialises Indirect assignments — see tools/crawlers/shared/.
 . (Join-Path $PSScriptRoot '..' 'shared' 'Get-NestedGroupUserSet.ps1')
 
+# A delta run's manager@delta annotation, applied to a principal record (#1627).
+#   a live entry (id, no @removed) -> managerId = that id   (set or changed;
+#                                     a change can arrive as [old @removed, new])
+#   only @removed entries          -> managerId = EXPLICIT null (cleared — the
+#                                     ingest clears the stored link)
+#   no annotation / no usable entry -> key left out (unchanged — the delta upsert
+#                                     keeps the stored manager)
+function Add-EntraDeltaManagerId {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] [hashtable]$Record, $Annotation)
+    $entries = @($Annotation | Where-Object { $_ })
+    $live = @($entries | Where-Object { $_.id -and -not $_.'@removed' })
+    if ($live.Count -gt 0) {
+        $Record['managerId'] = [string]$live[0].id
+    } elseif (@($entries | Where-Object { $_.'@removed' }).Count -gt 0) {
+        $Record['managerId'] = $null
+    }
+}
+
 # Maps one Graph user object → an ingest/principals record hashtable.
 # Verbatim from the inline `$records = @($users | ForEach-Object { ... })` block.
 function ConvertTo-EntraPrincipalRecord {
@@ -44,9 +63,12 @@ function ConvertTo-EntraPrincipalRecord {
         employeeId       = $User.employeeId
         createdDateTime  = $User.createdDateTime
     }
-    # Manager relationship (from $expand=manager)
+    # Manager relationship: $expand=manager on a full run, the manager@delta
+    # annotation on a delta run (#1627, see Add-EntraDeltaManagerId).
     if ($User.manager -and $User.manager.id) {
         $rec['managerId'] = $User.manager.id
+    } else {
+        Add-EntraDeltaManagerId -Record $rec -Annotation $User.'manager@delta'
     }
 
     # Build extendedAttributes: userType, externalUserState, custom attrs.
@@ -400,24 +422,9 @@ function ConvertTo-EntraPimRecord {
     }
 }
 
-# Maps one entitlement-management catalog → an ingest/governance/catalogs record.
-# Verbatim from the inline `$catalogs | ForEach-Object { ... }` block.
-function ConvertTo-EntraGovernanceCatalogRecord {
-    [CmdletBinding()]
-    param([Parameter(Mandatory)] $Catalog)
-    return @{
-        id               = $Catalog.id
-        displayName      = $Catalog.displayName
-        description      = $Catalog.description
-        catalogType      = $Catalog.catalogType
-        enabled          = [bool]$Catalog.isPublished
-        createdDateTime  = $Catalog.createdDateTime
-        modifiedDateTime = $Catalog.modifiedDateTime
-    }
-}
-
 # Maps one access package → an ingest/resources record (resourceType='BusinessRole',
-# governanceResource). Verbatim from the inline `$accessPackages | ForEach-Object`.
+# governanceResource). The catalog it sits in is a context membership, sent by
+# Sync-EntraGovernanceCatalogs (EntraIDCrawler.Catalogs.ps1), not a field here.
 function ConvertTo-EntraAccessPackageRecord {
     [CmdletBinding()]
     param([Parameter(Mandatory)] $AccessPackage)
@@ -427,7 +434,6 @@ function ConvertTo-EntraAccessPackageRecord {
         description        = $AccessPackage.description
         resourceType       = 'BusinessRole'
         governanceResource = $true
-        catalogId          = $AccessPackage.catalogId
         isHidden           = [bool]$AccessPackage.isHidden
         enabled            = $true
         createdDateTime    = $AccessPackage.createdDateTime
@@ -453,7 +459,7 @@ function ConvertTo-EntraAssignmentPolicyRecord {
     if ($Policy.reviewSettings) {
         $hasReview = [bool]$Policy.reviewSettings.isEnabled
     }
-    return @{
+    $record = @{
         id                 = $Policy.id
         resourceId         = $apId
         displayName        = $Policy.displayName
@@ -465,6 +471,9 @@ function ConvertTo-EntraAssignmentPolicyRecord {
         reviewSettings     = $Policy.reviewSettings
         policyConditions   = $Policy.requestorSettings
     }
+    $details = Get-EntraPolicyAccessDetails -Policy $Policy
+    foreach ($key in $details.Keys) { $record[$key] = $details[$key] }
+    return $record
 }
 
 # Maps one access-package resourceRoleScope → a Contains relationship (access
@@ -490,17 +499,18 @@ function ConvertTo-EntraAccessPackageScopeRelationship {
 
 # Maps one access-package assignment → a governed Direct BusinessRole assignment,
 # or $null when the package/target is missing or the state is inactive. Caller
-# owns dedup. Verbatim from the inline streaming `ForEach-Object { ... }` block.
+# owns dedup. $PolicyOrigins (ConvertTo-EntraPolicyOriginMap) says how the policy
+# behind the assignment hands it out; an unknown policy leaves the origin empty.
 function ConvertTo-EntraAccessPackageAssignmentRecord {
     [CmdletBinding()]
-    param([Parameter(Mandatory)] $Assignment)
+    param([Parameter(Mandatory)] $Assignment, [hashtable]$PolicyOrigins = @{})
     $apId     = if ($Assignment.accessPackage) { $Assignment.accessPackage.id } else { $null }
     $targetId = if ($Assignment.target) { $Assignment.target.objectId } else { $null }
     if (-not $apId -or -not $targetId) { return $null }
     $state = $Assignment.assignmentState
     # Skip non-active states (Expired, Removed, Denied)
     if ($state -and $state -notin @('Delivered', 'PendingApproval', 'Active')) { return $null }
-    return @{
+    $record = @{
         resourceId         = $apId
         principalId        = $targetId
         principalType      = 'User'
@@ -511,6 +521,16 @@ function ConvertTo-EntraAccessPackageAssignmentRecord {
         assignmentStatus   = $Assignment.assignmentStatus
         expirationDateTime = $Assignment.expiredDateTime
     }
+    $policyId = [string]$Assignment.assignmentPolicyId
+    if ($policyId) {
+        $record.policyId = $policyId
+        $record.extendedAttributes = @{ assignmentPolicyIds = @($policyId) }
+    }
+    if ($policyId -and $PolicyOrigins.ContainsKey($policyId)) {
+        $record.origin = $PolicyOrigins[$policyId].origin
+        if ($PolicyOrigins[$policyId].originDetail) { $record.originDetail = $PolicyOrigins[$policyId].originDetail }
+    }
+    return $record
 }
 
 # Maps a distinct OAuth2 client SP id (+ its resolved info) → an Application
@@ -771,6 +791,23 @@ function ConvertTo-EntraIdentityRecord {
         companyName = $u.companyName
         employeeId  = $u.employeeId
     }
+    # Manager relationship (from the full-sync fetch's $expand=manager).
+    #
+    # An identity's manager is another IDENTITY, so the column is
+    # managerIdentityId — "Identities" has no managerId. The manager's USER id is
+    # the right value because the identity sub-sync keys each identity by the
+    # user's own object id (Sync-EntraIdentities sends identityId = user id), so
+    # the manager's user id is also the manager's identity id.
+    #
+    # Delta runs can't $expand=manager (/users/delta rejects it), so they omit the
+    # key entirely and the upsert keeps the last full-sync value — the same
+    # behaviour principals already have. A manager outside the identity filter
+    # leaves a link to an identity that was never loaded; the ingest's
+    # manager-link repair sweep clears those once the whole set is in the table.
+    if ($u.manager -and $u.manager.id) {
+        $idRec['managerIdentityId'] = $u.manager.id
+    }
+
     # Identities also get custom attributes in extendedAttributes
     if ($CustomUserAttributes.Count -gt 0) {
         $ext = @{}

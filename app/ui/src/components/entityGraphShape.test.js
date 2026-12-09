@@ -396,6 +396,30 @@ describe('fetchCategoryItems — resource categories', () => {
   });
 });
 
+describe('fetchCategoryItems — a group nested in a group', () => {
+  const rows = [
+    { principalId: 'u1', principalKind: 'principal', principalDisplayName: 'Ada', assignmentType: 'Direct' },
+    { principalId: 'g7', principalKind: 'resource', principalResourceType: 'Group', principalDisplayName: 'Nested', assignmentType: 'Direct' },
+    { principalId: 'u2', principalKind: 'principal', principalDisplayName: 'Bob', assignmentType: 'Direct' },
+    { principalId: 'br', principalKind: 'resource', principalResourceType: 'BusinessRole', principalDisplayName: 'Role', assignmentType: 'Direct' },
+  ];
+
+  it('a member that is a group is a resource item carrying its type, not a user', async () => {
+    const out = await fetchCategoryItems('resource', 'r1', 'members-direct', stub({ '/assignments': rows }), {});
+    const nested = out.find((i) => i.entityId === 'g7');
+    expect(nested).toEqual({ key: 'resource:g7', label: 'Nested', kind: 'item', entityKind: 'resource', entityId: 'g7', resourceType: 'Group' });
+    // A business role opens its own page.
+    expect(out.find((i) => i.entityId === 'br')).toMatchObject({ key: 'access-package:br', entityKind: 'access-package', resourceType: 'BusinessRole' });
+    // An account stays a user, with no resource type.
+    expect(out.find((i) => i.entityId === 'u1')).toEqual({ key: 'user:u1', label: 'Ada', kind: 'item', entityKind: 'user', entityId: 'u1' });
+  });
+
+  it('lists the nested groups before the accounts, each in the order the API gave', async () => {
+    const out = await fetchCategoryItems('resource', 'r1', 'members-direct', stub({ '/assignments': rows }), {});
+    expect(out.map((i) => i.entityId)).toEqual(['g7', 'br', 'u1', 'u2']);
+  });
+});
+
 describe('fetchCategoryItems — access-package categories', () => {
   it('assignments map principals to user items', async () => {
     const af = stub({ '/assignments': [{ principalId: 'p1', targetDisplayName: 'User One' }] });
@@ -429,11 +453,11 @@ describe('fetchCategoryItems — access-package categories', () => {
     expect(req[0].label).toBe('Req');
   });
 
-  it('catalog uses extras, [] without catalogId', async () => {
+  it('catalog uses extras and opens as a context, [] without catalogId', async () => {
     const out = await fetchCategoryItems('access-package', 'ap1', 'catalog', stub(), {
       catalogId: 'cat1', catalogName: 'Catalog One',
     });
-    expect(out[0]).toMatchObject({ key: 'leaf:cat1', label: 'Catalog One', entityKind: 'leaf' });
+    expect(out[0]).toMatchObject({ key: 'context:cat1', label: 'Catalog One', entityKind: 'context' });
     expect(await fetchCategoryItems('access-package', 'ap1', 'catalog', stub(), {})).toEqual([]);
   });
 });

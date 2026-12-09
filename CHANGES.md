@@ -1,5 +1,516 @@
 ## Changes in this PR
 
+- Fixed the build failing on every pull request since the resizable tree pane landed: its two new files now have a mutation-testing decision on record
+
+## Changes in this PR
+
+- Added the data behind the new access graph (experimental, off by default; switch on with `FEATURE_ACCESS_GRAPH=true`): for any resource, account or person it returns the objects around it and how each is linked (direct, governed, eligible, contained in a business role, part of an application, owner, account of a person), walked up to four steps out in both directions. Large groups of accounts come back as one cluster with a few names.
+- Asked for an ownership record (such as a Group Ownership), the access graph centres on the group or application it is about, so its owners, its members and what it gives all show.
+- In the access graph, an owner who is also a member of the same group is now shown with both lines, Owner and Direct, instead of only the membership.
+- Added a full, named list behind each stacked card of the access graph (all accounts holding a group by one relation, or all resources an account holds), for the list and CSV export under the graph.
+- In the access graph, a group membership that a business role (access package) hands out is drawn once, on the role's path, instead of a second time as a direct membership; anyone who holds the group directly outside the role still shows as Direct.
+- The access graph now also shows where the centre belongs: the contexts it is a member of, and the manager of an account or person.
+- The access graph can now be centred on a context: it returns the context's members, its sub-contexts and who is Accountable or Responsible for it, and the context it sits in. A context with many members comes back with its accounts and its resources each as one stacked card.
+- Added a list of everything an account holds for the access graph: every group, app role, business role and ownership, each with how the account has it (directly, through a business role, through a nested group, eligible, or as owner) and through which role or group.
+
+## Changes in this PR
+
+- Fixed the relationship graph on a group's page showing a nested group as a user named by its id: a group that is a member of the group is now listed by its name with the type "Group", opens the group's page, and can be expanded in the graph to see its own members. Nested groups come first among the members.
+- Fixed the relationship graph keeping the previous list when you click another category: clicking "Direct Members" after "Indirect Members" now switches the graph, the heading and the list together, instead of showing the direct members under the "Indirect Members" heading.
+- Fixed expanding "Direct Members" of a nested group inside the graph collapsing the whole graph instead of opening that group's members.
+
+## Changes in this PR
+
+- Added "Delete this list…" to an uploaded list's tree menu on the Contexts page: it removes every tree the upload made, after a confirmation that says how many units and memberships go and names any work recorded on them (interviews, members added by hand, and so on). The people, accounts and resources themselves stay. You can now try an upload and undo it.
+
+## Changes in this PR
+
+- The "Open a matrix" list is now a table: it shows who made each saved matrix and when, and who last changed it
+- Saved matrices can be searched by name or person, sorted on any column, and narrowed to the ones you made yourself
+- Saved matrices can be deleted from the list, one at a time or several at once
+
+## Changes in this PR
+
+- Fixed Entra ID delta syncs failing on the users step with "ON CONFLICT DO UPDATE command cannot affect row a second time" when Microsoft Graph returned the same user (or service principal) more than once in one delta round
+
+## Changes in this PR
+
+- Fixed the Entra ID crawler occasionally failing the group membership and ownership sync with "The term 'Get-FGHttpStatus' is not recognized" when a Graph call returned an error during the parallel fetch
+- The tree on the Contexts page can now be made wider or narrower by dragging the divider beside it (or with the arrow keys), and the width you choose is remembered.
+- The same applies to the navigation on the page a context owner signs in to.
+
+## Changes in this PR
+
+- Added a "Columns" button to the Users, Resources and Identities lists: pick which columns to show, hide the default ones you don't need, and add any field you can filter on (including extended attributes, the source system, and relationship counts such as owners or members) as a column. Your choice is remembered per list.
+
+## Changes in this PR
+
+- Added an internal network mode for Azure deployments (`networkMode=internal`): the web app has no public endpoint and can only be reached from your own network, through a private endpoint. For new deployments.
+- Added the `vnetAddressPrefix` parameter, so the network the Azure template creates can get an address range that does not overlap yours.
+- The Azure deployment reference explains the internal mode: what it closes, what you connect on your own network afterwards, and what it leaves open.
+
+## Changes in this PR
+
+- The members list of a role portfolio (an access package catalog) now reads like the Business Roles list: each business role shows its type (Manual / Rule based), its review status, how many users hold it and how many resources it contains. The resource type, Active status and Business roles columns, which said nothing useful about a business role, are gone from that list.
+
+## Changes in this PR
+
+- Matrix: when a role or permission is granted to a group, every member of that group (also through nested groups) now shows an **I** on it, for every source. Azure RM roles assigned to a group, which showed no members before, are the main case; it also applies to CSV and SQL connector grants.
+- An Azure role a group holds on a subscription now also reaches its members on the resource groups and resources beneath it when "include inherited access" is on.
+- Access through a governed group counts as governed.
+
+## Changes in this PR
+
+- Matrix: an application's row can now be opened (▶) to show its app roles, delegated and application permissions and owners beneath it, each with the accounts that hold them, so you can see who has access to an application. Groups open as before.
+- Matrix: app roles, delegated and app-only permissions and ownership rows now show which application (or group) they belong to, as a small clickable line under the row name.
+- Matrix: when two applications with the same name appear in one matrix (for example a production and a test registration), each row also shows the start of its application's app id, so the two can be told apart.
+
+## Changes in this PR
+
+- Fixed a high-severity security advisory in a ZIP library used when reading and writing Excel files (unzipper, Zip Slip — GHSA-2756-j7rr-9464) by moving it to the patched version.
+
+## Changes in this PR
+
+- Matrix: an application's row can now be opened (▶) to show its app roles, delegated and application permissions and owners beneath it, each with the accounts that hold them, so you can see who has access to an application. Groups open as before.
+
+## Changes in this PR
+
+- Matrix: resting the pointer on an **I** (indirect) badge now shows every route to that access, as the chain of groups from the one the person is in up to the group that holds the resource, with governed and eligible routes marked. Click the badge (or press Enter) to keep the card open; click a group to open it.
+- Context owners can see these routes for the resources they may open; groups they may not open are named but not linked.
+
+## Changes in this PR
+
+- Fixed the Entra ID crawler failing to save the friendly names of directory-extension attributes (for example `sfTeamID` instead of `extension_<appId>_sfTeamID`) on every run. The log showed "Display-name stamping failed (non-critical)" after five attempts; the names are now saved and the step no longer costs half a minute per run.
+- The ingest API now answers a record that leaves out a required value with a clear "422 — a record is missing a required value" instead of a generic server error, so crawlers stop retrying a batch that can never succeed.
+
+## Changes in this PR
+
+- Fixed Entra ID full syncs never finishing on tenants with many access reviews. The access-review step used to re-read every round of every review on every run, and Microsoft Graph throttles that API to roughly one call per 17 seconds, so the step could run for many hours and every later step (app roles, OAuth2 grants, app owners, directory roles, group nesting and access-package contents) never ran. Finished review rounds that have not changed since the last sync are now skipped, and finished reviews are not even listed.
+- The access-review step now has a time budget of 30 minutes. What it does not reach is kept as stored and picked up first on the next run, so a full sync always completes and a large backlog is worked through over a few runs.
+- Access-review rounds that were removed in Entra ID are now removed from Identity Atlas too; a round whose decisions could not be read is kept as it was instead of being emptied.
+- The crawler log now shows progress through the access reviews and a summary of how many rounds were read, unchanged, failed and removed.
+
+## Changes in this PR
+
+- Added "Related access" options to the matrix wizard's Resources step. **Also show the groups that grant this access** adds the groups that hold the filtered resources, including groups nested inside them. You can now filter on, for example, Azure role assignments and see every group that gives access to them, and who is in those groups, without listing every group in the tenant.
+- Added **Also show what these groups grant**, the reverse direction: filter on groups and also see every resource they hold, directly or through the groups they are members of.
+- Exclude conditions still apply to the rows these options add. The options are saved and shared with the matrix, and are not available in a context owner's matrix.
+
+## Changes in this PR
+
+- The monthly security review now links its report from the documentation site's navigation, so its pull request no longer fails the docs-structure check
+
+## Changes in this PR
+
+- Cleared the open minimatch and glob security advisories in the build and test tooling, so `npm audit` reports no vulnerabilities for the API or the UI.
+
+## Changes in this PR
+
+- Updated the bundled `cross-spawn` and `tar` dependencies to versions without known security advisories (GHSA-ghv9-86vm-4v8m and the node-tar symlink-containment advisories)
+- Fixed merges to `main` no longer bumping the version, refreshing the SBOM or publishing the `:edge` image: GitHub now blocks the `pull_request_target` trigger these relied on, so they run on the push to `main` instead. Dependabot updates on release lines merge themselves again.
+
+## Changes in this PR
+
+- Composition review (experimental): a new step, Improvements, just before signing, with what role mining suggests to make the business role better — only when it is at least 95% sure, and without AI
+- It suggests a permission every holder of the role has and nobody else has, a new permission (since the last review) that nearly every holder has, or, for a role handed out by hand, a rule on department, job title or company that would hand it out to the right people
+- Each suggestion shows how sure it is and why; the reviewer proposes it, declines it or asks about it. When nothing is that sure, the step says so plainly
+- A suggestion declined in the last review is not asked again; review campaigns can ask this step like the others
+
+## Changes in this PR
+
+- Review campaigns (experimental, part of Composition review): a new top-level Reviews tab where you ask the Accountable of business roles to review them
+- Choose which steps to review (who answers for the role, its lifecycle, its permissions), which business roles (whole role portfolios, roles one by one, or both) and when: once, or every month, quarter, half year or year, with a number of days to do the review
+- A business role with nobody Accountable falls outside the campaign: the form says how many there are, and the campaign lists them apart
+- Whoever is asked sees a notice right after signing in, with the date and a button per role; the role is marked under Role portfolios and its page starts the review, which asks only the steps the campaign asks
+- A campaign shows per role whether the review is waiting, late, done without findings or done with findings; you can end or delete a campaign, the reviews stay
+- New permission "Review campaigns" for setting up campaigns; doing a review a campaign asks of you needs no permission
+
+## Changes in this PR
+
+- Composition review (experimental) is now a wizard: **Review this role** walks through who answers for the role, its lifecycle and its permissions, and ends with a screen to sign
+- Each step gets a verdict: Good, Needs a change (say what should change) or I do not understand what I am reading (with room for your question)
+- On the first step you can propose other Accountable and Responsible people by picking them from the directory; this is stored as a proposal and changes nothing on the role
+- The lifecycle step shows who approves a request and who reviews the holders where that applies, with who has the role now and who lost it in the last 90 days one click away
+- A review with findings is still a finished review: the role shows "Reviewed: no findings" or the number of findings, and every review lists what was said per step
+- A review now also records who approved requests and reviewed the holders at that moment, and the page says when other people have come to answer for the role since the last review
+- Breaking for this experimental feature: reviews saved as notes with a Signed off tick are removed on upgrade
+
+## Changes in this PR
+
+- Added a monthly documentation audit: once a month (and on demand) all hand-written documentation, the coding guides and the ontology are checked against the code, and every place where the docs would mislead a reader is filed as a GitHub issue, ready to be picked up by the bug pipeline. Issues are not filed twice, and a finding closed as "not planned" is never filed again.
+
+## Changes in this PR
+
+- Corrected the API documentation of a user's and a group's business roles, the matrix's business-role columns and the business roles list: the documented responses now match what the API returns, including the role portfolio a business role sits in and how the role is gained and lost
+- Documented that the context-roles ingest endpoint accepts role portfolios and has a reconciling mode that removes roles the source no longer states
+- Corrected the documentation of relative permissions: access is set per template and role in the grid, sub-units only count where Sub-units is ticked, MCP access follows the grid's MCP cells, and matrix-share recipients are not a relative permission
+- Added Role portfolios to the documented Contexts tabs and to the business role detail page, and counted the Catalog template in the ontology pages
+- Added an explanation of how a business role is gained and lost (ways in and out, Rule based or Manual) to the governance model page
+- Updated the demo dataset format description: catalogs are contexts, and the file also carries account activity, context roles and context links
+
+## Changes in this PR
+
+- Fixed the monthly security review stopping after a few minutes without a result: its review streams now finish before the review writes its findings, and a run that ends without findings says so plainly.
+
+## Changes in this PR
+
+- Fixed the composition review of a business role, which failed to load or save after catalogs became role portfolios: the review now shows the role portfolio the business role belongs to.
+
+## Changes in this PR
+
+- Fixed: a crawler's full identities sync no longer deletes people that came from somewhere else. Each identity now remembers which source sent it, and a full sync only removes that source's own people. Uploaded lists, CSV imports, demo data, account-linking results and other crawlers' identities survive, and so do the units and contexts they belong to.
+- Fixed: a CSV run with identities in more than one system no longer deletes its own earlier batches.
+- People that existed before this upgrade stay in place until their source sends them again, and a source then takes them over. Removing a system leaves its people in place, without an owner.
+
+## Changes in this PR
+
+- Fixed: group-in-group nesting from Entra ID now appears as `Contains` resource relationships, so the ResourceRelationships tab of the Excel export (and the relationships API) lists Group→Group rows. The edges are refreshed on full runs.
+- Fixed: a group's detail page no longer counts or lists a parent group as one of its access packages.
+- The demo dataset's realism slice now includes the group-in-group relationships.
+- Fixed people never getting a manager unless the source system sent it for the person directly: a person now takes their manager from the managers of their linked accounts, for every source (CSV, SQL, Entra ID, custom connectors) and after every Account Linking run. On CSV and SQL datasets the Missing Managers report no longer lists everyone.
+- A manager the source sends for a person still always wins; when a person's accounts name different managers, the HR-authoritative account counts first, then the primary one, and when that still leaves it unclear the manager stays empty instead of being guessed. Links rejected by an analyst are ignored.
+
+## Changes in this PR
+
+- Fixed CSV full syncs keeping Eligible and Indirect assignments live forever after they were removed from Assignments.csv. They are now removed like vanished Direct assignments. The first full sync after upgrading removes any such assignments left behind by earlier runs, so a one-time drop in assignment counts is expected.
+
+## Changes in this PR
+
+- Fixed: Entra ID delta runs now pick up a changed, added or removed manager. Before, a user's manager (and the Manager Hierarchy built from it) only updated on the next full sync, and users created between full runs had no manager at all.
+- The first Entra ID run after upgrading re-reads all users once (as a full fetch) to start tracking manager changes; later delta runs are incremental again.
+
+## Changes in this PR
+
+- Fixed an intermittent failure of the report-generator proxy tests in PR checks: they read the in-flight request count a moment before the proxy had released it.
+
+## Changes in this PR
+
+- Fixed CSV full syncs keeping accounts of any type other than User (service accounts, external users, shared mailboxes) live forever after they were removed from Users.csv. They are now removed like vanished user accounts.
+
+## Changes in this PR
+
+- CSV Import: a source export no longer has to be converted to the Identity Atlas schema first. Pick **Custom mapping** as the source format in the wizard, upload the files as they are, and map each file's columns onto the schema per field. The mapping is stored with the crawler and applied on every run — the uploaded files are never rewritten.
+- The column dropdowns are pre-filled by exact column-name match and are fully overridable; required schema fields are marked, and a file that still doesn't supply one is flagged in the wizard rather than failing later in the job.
+- Each uploaded file's delimiter is now detected (comma, semicolon or tab) and shown per file, with a per-file override. The crawler-level delimiter remains the fallback, so existing crawlers are unaffected.
+- A mapped column can be split on a separator: a memberships cell holding `user1;user2;user3` becomes three assignments.
+- Columns you leave unmapped are still kept as extended attributes under their source names; for Assignments, Identity Members and Context Members they are named in the job log, as before.
+- Fixed: choosing **Tab** as the CSV delimiter stored a value no CSV reader could use, so a Tab-delimited import always failed. Existing Tab-configured crawlers now work without being re-saved.
+- Files already in the Identity Atlas schema load exactly as they did before — mapping is bypassed entirely.
+
+## Changes in this PR
+
+- Fixed Omada full syncs keeping accounts of a type (external user, service account) live forever after the last account of that type was removed in Omada. They are now removed like any other vanished account.
+- Fixed SQL-connector syncs keeping rows live forever when a statement that reads its complete set starts returning no rows at all. Rows the source no longer holds are now removed. Statements that read only recent changes, and staged assignment loads, still leave existing rows alone.
+
+## Changes in this PR
+
+- Fixed the PR integration and Playwright checks reporting "demo data loaded" when the demo-data job had failed or never finished. The step now fails with the job's status, so a broken demo load no longer shows up as unrelated test failures.
+
+## Changes in this PR
+
+- The Entra ID crawler now reads who answers for each access package catalog: a catalog with one owner shows that person as its Owner (Accountable); with several owners each owner is Responsible; access package managers and access package assignment managers are Responsible. Catalog readers are left out.
+- A catalog's page shows its Owner and Responsible people, and an analyst can set or change them like on an application. A choice made by an analyst survives the next crawl.
+- When an owner or manager is removed in Entra ID, the next full crawl removes that role in Identity Atlas too.
+- Catalogs are now contexts: each Entra ID access package catalog is synced as a context of the new **Catalog** type, holding its access packages (business roles) as members, with the catalog's type, published state, external visibility and dates as attributes.
+- Added a **Catalogs** tab on the Contexts page that lists every catalog under the name it has in Entra ID.
+- The catalog name on a business role's page now opens that catalog.
+- The separate governance catalog table and the `catalogId` field on business roles are removed, along with the `POST /api/ingest/governance/catalogs` and `GET /api/governance-catalogs` endpoints and the GovernanceCatalogs sheet of the Excel export. Catalogs appear on the Contexts sheet instead. Existing catalog rows are dropped on upgrade; the next Entra ID crawl writes them again as contexts.
+- Fixed catalogs always showing as unpublished: the catalog's published state is now read from the field Microsoft Graph actually returns.
+- Context owners who are Accountable or Responsible for business roles can get a "Business roles" tab on their own page, listing exactly those roles
+- That tab sits on the same row as Organisation and Applications, so an owner sees one set of tabs; their side list is now headed "What you answer for" instead of "Your contexts"
+- From there they open each role read-only and, when allowed, sign off its composition review
+- A new relative permission under Admin → Roles & Permissions, "Context owners also see the business roles they answer for", switches this on; it is off by default and only works while context-owner access is on
+- The business roles a context owner answers for no longer have a separate "Business roles" tab: they now appear on the **Role portfolios** tab of the owner's page, so everything an owner answers for is organised by context.
+- A role in a portfolio the owner does not answer for is shown under that portfolio's name, in a light colour and not as a link, the same way the units above an owner's organisation tree are shown. A role in no portfolio is shown under "Default portfolio".
+- A role in a portfolio the owner does answer for is listed once, among that portfolio's business roles.
+- Fixed the Composition review snapshot, which still read a business role's catalog from the removed catalog table.
+- A business role now always opens on its Overview, also for an owner on their own page. The composition review used to open first for them.
+- A business role's Resources and People are now folded sections on its Overview, each showing its count, instead of separate tabs.
+- The composition review now sits at the top of the **Requests & reviews** tab instead of on a tab of its own. Its "See the resources" link opens the Overview with Resources unfolded.
+- Someone who answers only for business roles, and for no unit or application, opens on Role portfolios with their first role selected.
+- Relative permissions under Admin → Roles & Permissions are now one grid instead of separate switches: for each kind of thing people answer for (organisation units, applications, role portfolios, business roles), choose separately for the Accountable and the Responsible whether they may sign in and see it, also see its sub-units, use the MCP server, or sign off a business role's composition review
+- People who answer only for business roles (and for no unit or application) can now sign in to see those roles, when the grid allows it
+- Upgrading keeps the access people had: until the grid is first saved it shows what the earlier switches gave
+- Catalogs are now called **role portfolios** throughout the app: the Contexts page tab, a business role's page, the matrix tooltip, the risk-scoring list and the business roles Excel export.
+- Someone who is Accountable or Responsible for a role portfolio can sign in without an Identity Atlas role, like the owner of a unit or an application. Their page shows the portfolio on a **Role portfolios** tab (this needs context-owner access switched on).
+- A business role in a role portfolio's member list now opens the business role page, not the plain resource page.
+
+## Changes in this PR
+
+- Business roles have a Composition review tab: write notes about what the role contains and tick Signed off when you agree with it
+- Each review is kept as its own record with who saved it, when, and a snapshot of the role at that moment: its type, holders, Accountable and Responsible people, policies with their rules, and resources
+- Every review shows what was reviewed, exactly as it was; for the latest sign-off the tab says what changed since (resources added or removed, a different type, or a changed policy or rule)
+- Composition review is an experimental feature, off by default: switch it on under Admin → Experimental
+- Signing off needs the Certification decisions permission; with the new relative permission "Business-role owners may sign off a composition review" (Admin → Roles & Permissions) the role's own Accountable or Responsible can sign off too
+- Everyone who can read data sees the reviews
+- The core ontology describes the composition review (ia:CompositionReview, version 2.7.0)
+
+## Changes in this PR
+
+- Fixed the Azure part of the release test, which failed on every variant: an Azure install has sign-in on from the first deploy, so the variants without Entra now check that a fresh deploy and an upgrade come up locked (sign-in reported as on but not configured, every data endpoint refusing a request without a token) instead of expecting open data.
+- Fixed the Azure sign-in variants checking the app before it had restarted with its sign-in settings: after the sign-in step the test now waits until the app reports the configured Entra app.
+- The Azure sign-in variants now load the demo data and read it back as a signed-in Admin caller, and the Azure upgrade with sign-in also checks that person-made data (tags, contexts, settings, read API keys and more) survives the upgrade. This needs a new app registration and the `RELEASE_TEST_ADMIN_CLIENT_ID` environment variable (see the release process guide, One-time setup); without it those variants fail at once with a message that says what to set.
+
+## Changes in this PR
+
+- Each JavaScript mutation-test scope now lists its source files and its tests in one place; the matching Vitest config is generated from it and CI fails when the two drift apart or a mutated file has no test in its scope.
+
+## Changes in this PR
+
+- The Business Roles list shows how many people hold each role and how many resources it contains, in place of the review date and reviewer; both columns sort
+- A role's People figure counts each person once, the same way as the list
+- The team overview on an organisational unit shows each business role's type (Rule based, Manual, Unknown) and review status in their own columns, as on the Business Roles list, and marks who holds a role with a blue tick, as on an application's page
+- The team overview shows team members' names vertically, so a whole team fits side by side
+- The Team roles tab of the unit report shows the same: a type and review status column per role, and a tick per person who holds it
+- A business role's Overview warns when its last review was missed, or when people decide who holds it but no review is set up, with a link to the Lifecycle tab for the details
+
+## Changes in this PR
+
+- Added a `MachineAccount` principal type, so a computer account (an Active Directory computer account, a server's own account) can be imported as the security principal it is instead of being dropped or mislabelled as a person. It is accepted by the ingest API and selectable in the CSV, SQL, SCIM and midPoint principal-type mappings.
+- Machine accounts are shown as machines, not people: the Principals page has a "Machine Accounts" tab (deep-linkable), the account detail header shows a machine-account pill of its own colour in light and dark mode, and context member tables call them "Machine account".
+- Machine accounts are left out of identity correlation, the same way service principals and AI agents already are: Account Linking never attaches one to a person, and they do not appear in the Orphaned Accounts report or the orphaned-accounts context.
+- Risk scoring scores a machine account against the Agents classifiers rather than the Users ones.
+- Memberships held by a machine account appear in the matrix like any other principal's.
+
+## Changes in this PR
+
+- Made the business role page calmer. The header now only shows whether a role is Manual or Rule only, and the Overview shows its size and who answers for it.
+- Added a Lifecycle tab that shows how people get, keep and lose a role, including the request scope, approvers, reviewers and rules. The detail per policy is folded away.
+- Every business role now has one primary type: Rule based (a rule adds and removes people, so only what it contains needs a review), Manual (requested, approved or assigned, which needs a periodic review), or Unknown. The Business Roles list shows only this type, with the detail on hover, and the role page and the org unit team overview use the same words.
+- The org unit team overview now marks each person's role as Rule based, Manual or Unknown, based on the policy that gave them the role. A rule that adds someone but never removes them now counts as Manual.
+- Added a guided setup for organisation trees built from the manager chain: first choose who belongs, then where managers sit, then how teams are named.
+- Added a people filter for organisation trees, starting from "people managed by HR" (accounts with an employee ID), with a count of how many accounts it keeps.
+- Admin and other second accounts no longer turn their owner into a manager: they can be left out even when they carry a copy of the owner's employee ID.
+- Added the choice to make a manager a member of the team they manage, or of the team above.
+- Added "Change settings" to Adjust tree: reopen the wizard on the settings a generated tree was built with, change them and apply them to the same tree, keeping your adjustments.
+- Fixed the automated secrets-vault check failing on dependency-update pull requests, so these updates get their full integration test again
+
+## Changes in this PR
+
+- Set the Accountable and Responsible people of many business roles at once by uploading a CSV or Excel list. A preview shows what will change first, and a person chosen by hand is never replaced.
+- The Omada crawler now sets the owners Omada names on a business role as its Accountable or Responsible people.
+- Redesigned the business role page. It now opens on an Overview with who answers for the role, how it is gained and lost, each policy's rule, approval, expiry and review, and how many people hold the role through it.
+- Added a Resources tab with what the role contains, and a People tab that shows how each person got the role, with search and a filter.
+- Requests and access reviews now have their own tab, shown for roles that can be requested or reviewed.
+- The Business Roles list now shows how each role is gained and lost, can filter on it, and has an Import owners button.
+- Business roles are now either Automatic (only a rule adds and removes people) or Manual (anything else). A Manual role shows how many people a regular review has to cover, and warns when no review is set up.
+- The Entra ID crawler now collects each policy's approvers, reviewers and who may request the role, and other crawlers can send the same data.
+- The business role page shows the approvers, reviewers and request scope. Named approvers and reviewers count as Responsible.
+- A request scope links to a context when it matches exactly, and suggestions for the Accountable person now use that context and the managers of the approvers and reviewers.
+
+## Changes in this PR
+
+- Business roles can now have one Accountable and any number of Responsible people, as contexts do.
+- Identity Atlas suggests who could be Accountable or Responsible for a business role, from the managers of its holders and the owners of its resources. A suggestion you turn down is not offered again.
+
+## Changes in this PR
+
+- The Entra ID crawler now reads each access package policy's rule text, approval setting, expiry and who may request or remove access.
+- Open access package requests now appear on the business role page. They were always empty because no crawler collected them.
+- Each business role assignment now records every policy that gave the person the role.
+- Business roles now state how they are gained (rule, request, assigned) and how they are lost (rule, review, expiry, manual). A role can have several of each, and shows Unknown when the source does not say.
+
+## Changes in this PR
+
+- Application contexts now show a matrix of permissions against business roles: one column per role with a tick where the role contains the permission, next to the type, description, owner and user count. Each role heading opens the role's page.
+
+## Changes in this PR
+
+- Added a team overview to every organizational unit, for owners, analysts and admins alike: a simple grid of business roles per direct team member, the number of ungoverned permissions per person, and a list of who recently joined, left, or gained or lost a business role. The previous people list stays available, folded under "People details".
+- The team overview shows whether each business role was assigned automatically by a rule or by hand (requested and approved, or assigned). The Entra ID crawler now records this for access package assignments.
+- People who own a context now navigate by the same tabs and tree as the Contexts page, showing only what they answer for, so they can always get back from a sub-unit. The Sub-units section is gone wherever the tree is shown.
+- Business roles in the team overview are clickable and open the role's page, showing what the role contains.
+- Access inherited through a group that is part of someone's business role now counts as governed in the team overview.
+- The unit report download has a new "Team roles" tab with the same matrix: business roles per team member, how each was assigned, and the ungoverned count per person.
+- Clicking a person's ungoverned number lists exactly which permissions no business role covers, grouped by groups, application roles and ownerships, and marked when inherited.
+
+## Changes in this PR
+
+- The Azure part of the release test no longer fails when Azure has no capacity for the PostgreSQL server in West Europe: on `SkuNotAvailable` it throws that resource group away and runs the whole variant again in Sweden Central, then North Europe, logging which region it used. Any other deployment failure still fails the variant at once, and every fallback group is deleted at the end like the others.
+
+## Changes in this PR
+
+- Fixed portable beta builds failing to run any crawler or demo-data job: the module could not be loaded because of the pre-release version number. The portable app still reports the exact beta version (e.g. 6.2.0-beta.1).
+- Fixed the release test's "Docker: sign-in on" job, which always failed at its variable check even when every azure-release-test variable was set; it now passes when they are set and names exactly the missing ones when they are not.
+
+## Changes in this PR
+
+- Release and DoR automation now follow whichever GitHub organization owns the repository, instead of assuming Fortigi, so the project can move to its own organization without breaking releases.
+- After such a move, images can optionally keep being published to the old `ghcr.io/fortigi/*` location for a transition period, so existing installs keep receiving updates.
+- The license, the About page, the website footer and the PowerShell module now name IdentityAtlas as the copyright holder.
+
+## Changes in this PR
+
+- Fixed the "Bot App check" failing on every Dependabot pull request that updates GitHub Actions; the check now skips runs started by Dependabot, which cannot read the bot's credentials.
+
+## Changes in this PR
+
+- Findings from the monthly security review are filed automatically: Medium and higher as private security advisories with a public placeholder issue that reveals only the severity and OWASP category, Low and Informational as public bug reports that a maintainer hands to the automated bug pipeline with one label. A finding that is already tracked is not filed twice, and one that comes back after being closed is filed as a regression.
+- Added a monthly automated security review and penetration test. It reviews the code and tests a freshly built stack against the OWASP Top 10, OWASP API Security Top 10, OWASP ASVS, the NCSC web application guidelines, the OWASP Top 10 for LLM Applications and more, with an OWASP ZAP scan and a dependency audit. Each run files its findings and proposes a public summary page, which is added to the Security testing programme page.
+- Added a Security testing programme page to the documentation: the standards Identity Atlas is tested against (NCSC web application guidelines, OWASP Top 10, OWASP API Security Top 10, OWASP ASVS), the automated security checks on every change, the recurring vulnerability scans, the history of security reviews and penetration tests, how findings are handled, and how to commission an independent penetration test or share the results of your own.
+- Linked the security assessment pages, SECURITY.md and the website to the new page, and grouped the security pages under Set up & run → Security in the documentation.
+
+## Changes in this PR
+
+- Admin → Data → Clean database now removes only what a crawler or plugin can recreate (systems, accounts, resources, access, identities, governance data, synced and generated contexts, computed results, job history and the change history of all of that) and keeps what people made: settings, manual contexts and tags with the members you added, uploaded lists, saved matrix views, shares, reports and report views, business-role categories, analyst risk-score overrides, audit logs, and interviews, claims, decisions, change requests, tree adjustments and workbench investigations on contexts that are kept. Before, it also removed manual contexts and tags, interviews, tree adjustments, workbench investigations and more without saying so.
+- The confirmation dialog now lists exactly what is removed and what is kept, names the work of yours that still goes because it hangs on removed data (owners of a crawled system, org-chart manager overrides, Accountable and Responsible people, identity link decisions, work on a synced or generated context), and links to "Make a backup first". The list comes from the server, so it always matches what the clean does.
+- Clean database now runs in one transaction: if any step fails, nothing is removed and it reports the failure, instead of reporting "Database cleaned" after skipping tables.
+- Clean database now also removes sign-in activity and dashboard trend snapshots, which it used to leave behind, rebuilds the matrix views, and makes sure no cached access result from before the clean is served.
+- Removed the Curated Data export and import from Admin → Data. It covered only tags and business-role categories; a database backup carries everything people made in the app.
+- Added a note on Admin → Data that links to the guide for moving Identity Atlas to a new instance by backing up and restoring the database.
+- Added a "Move Identity Atlas to a new instance" guide for Docker, Azure and the portable version, including where the master key lives in each.
+- Documented exactly which backup settings the Azure template configures (7-day point-in-time restore, no geo-redundant backup, no high availability, no resource locks) and what you can add yourself if you need more.
+- The CSV import permission on its own no longer shows the Admin → Data tab; it still gates file uploads for crawlers.
+- Risk scoring is now an experimental feature: its on/off switch moved from Admin → Risk Scoring to Admin → Experimental. It is kept but not certified per release. Installs that had it switched on keep it on.
+- While risk scoring is off it does nothing and shows nothing: the Risk Scoring and LLM admin tabs, the Risk Scores page, the Dashboard's Risk Scoring card, the Risk scoring filter and runs on the Logs page, and risk data on user and resource details are all hidden, and no scoring run starts after a crawl.
+- While risk scoring is off, the API refuses every risk-scoring and risk-LLM endpoint (scores, profiles, classifiers, runs, the risk configuration and the LLM provider settings) with 404. Stored scores, profiles, classifiers and settings are kept, and come back when it is switched on again.
+- Renamed the Admin → LLM Settings tab to Risk Scoring LLM, because risk scoring is the only feature that uses that provider. A link to it, or to Admin → Risk Scoring, while risk scoring is off now opens Admin → Experimental, where the switch is.
+- Moved the status of the local model used by custom reports and the other assistants to Admin → Experimental, under Custom reports, so it stays reachable when risk scoring is off.
+- Fixed risk scoring still running after every crawl while the feature was switched off.
+- Added automated checks, run with sign-in on against a real database, that a read API key works until it is revoked or expires, is refused on any write or admin page, and is never shown again in the key list
+- Added automated checks that a change on Admin → Roles & Permissions applies to the very next request, that resetting to the defaults works, that an admin cannot remove their own last admin access, and that unknown permission names are rejected
+- Every API route is now checked against each built-in role (Admin, RoleMiner, Servicedesk) on every change, against a written-down list of what each route requires, so a route that is opened or closed to the wrong role is caught before release.
+- Added an end-to-end check that a person a matrix was shared with needs a role to open it, and with one (such as Servicedesk) opens only the shares addressed to them.
+
+## Changes in this PR
+
+- Fixed hundreds of known vulnerabilities in the published Docker images: all three images now install the latest operating-system security updates when they are built, instead of staying on whatever the base image shipped with.
+- The worker image now runs PowerShell 7.6 LTS on a current Ubuntu 24.04 base. Its previous base image, Microsoft's PowerShell image, had not been updated since January 2025 and still carried PowerShell 7.5.0 and its unpatched .NET libraries.
+- The web image no longer contains npm, which it never used at runtime; npm's own bundled packages were the source of every npm-related finding in the image scan.
+
+## Changes in this PR
+
+- The Azure template now sets up Key Vault with Azure role-based access control (RBAC) instead of vault access policies, which Microsoft is retiring. An existing deployment is switched over in place on its next redeploy; the stored secrets are kept.
+- The identity that runs the Azure deployment now needs the right to create role assignments on the resource group (Owner, User Access Administrator or Role Based Access Control Administrator); Contributor alone is no longer enough.
+- Fixed: the Azure deployment could replace the application's master key with a new one when it briefly could not read Key Vault, which would make every stored crawler and LLM secret unreadable. It now waits for access and stops with a clear error instead.
+- The worker's Container Apps environment now sends its logs through Azure Monitor diagnostic settings instead of the older direct Log Analytics connection, which Microsoft is retiring. Worker logs land in the `ContainerAppConsoleLogs` and `ContainerAppSystemLogs` tables (no longer `ContainerAppConsoleLogs_CL`), together with the environment's metrics.
+- The Azure template now sends Key Vault and PostgreSQL logs to Log Analytics: Key Vault audit events (every secret read or write, including refused attempts) and the PostgreSQL server log (connections, failed sign-ins, errors), together with the metrics of both.
+
+## Changes in this PR
+
+- Fixed: a business role that was deleted in the source no longer marks matrix cells as governed. Such a role kept its business-role colour on every group it granted — and kept counting toward the governed share in the scope statistics, and kept being listed by the Governed view — for as long as the membership row behind it was still live.
+- A membership whose only governing business role is gone now reads as non-governed on every surface at once: the grid, the Governed / Non-governed views, the scope statistics and the governed trend. Access that lost its control is no longer presented to a reviewer as access that already has one.
+- The same rule now applies to the resources a role grants: a group deleted in the source is no longer reported as covered by a live business role.
+- A role the source shows again is governed again after the next sync — no manual step.
+
+## Changes in this PR
+
+- The release test now proves that a backup, restore or upgrade keeps what people made in the app, not just the synced data: tags and their members, manual contexts, crawler configurations and their schedules, categories, the account-linking threshold, role → permission mappings, feature switches, saved matrices, read API keys and identity-link decisions are made before the backup and must come back with exactly the same values, on Docker and on the portable ZIPs
+- The backup and restore page now says that its Docker procedure is exercised by the release test for every release
+- The release criteria now require the authorization suites to be green before a beta or a stable release, and state that experimental features such as risk scoring are only checked for "off really is off"
+
+## Changes in this PR
+
+- Corrected the API reference overview: errors are returned as `{ "error": ... }`, the sign-in variables are `AUTH_TENANT_ID` / `AUTH_CLIENT_ID`, and the real rate limits and request-size limits per route group are listed
+- The API reference now points to the OpenAPI document served at `/api/docs` and lists the API areas that have no reference page yet
+- Corrected the Risk Scores API reference: removed the non-existent clusters endpoint, documented starting scoring runs and removing an override, and stated that a scoring run replaces earlier overrides
+- The Configuration page now lists every environment variable the containers read, grouped, with defaults; the outdated JSON config-file reference was removed
+- Moved the secrets vault and master-key material to its own page, "Secrets and the Master Key", and brought the LLM and risk-scoring internals page up to date with the four-layer engine and the current default model
+- Added a release test that checks a published beta, hotfix or edge build the way an operator uses it: an upgrade from the previous stable release with demo data, a backup and a restore as the backup documentation describes, and a fresh install that follows the quick start word for word, each with and without the local report generator.
+- The release test now checks sign-in with real Entra ID tokens: a caller with a role gets in, a caller without a role is refused, and a token for another service is rejected.
+- The release test now starts both portable Windows ZIPs (the default one and the PostgreSQL one), loads demo data, opens the matrix, and upgrades each from the previous stable release's ZIP while keeping its data.
+- The release test can now deploy a candidate to Azure with both templates (with and without sign-in), each with and without the report generator, check that it comes up, and upgrade the previous stable release's deployment to the candidate while keeping its data. Every test deployment gets its own resource group, which is deleted afterwards, also when the test fails.
+- Added a weekly release run, every Tuesday. It cuts a new beta and a new stable release in any week a dependency was updated, and gives every new beta the release test first. Weeks with nothing new test the latest development build as an early warning.
+- Which parts of the release test run now depends on what changed. Every release gets the upgrade, backup and restore, fresh install, sign-in and portable checks. The Azure deployment is tested for the first beta of every new minor version and whenever the Azure templates change, but not for a release that only updates libraries.
+- The stable release now receives every dependency update automatically, once a week, whether or not it is a security fix. Each week the stable line changed, a new patch version (for example 6.1.2, then 6.1.3) is published first as a test beta and released only once that beta passes the release test. When anything fails, nothing is published and an issue explains why.
+- Each week that the main branch received a dependency update, a new beta of the next minor version is published and tested.
+- The `beta` image tag now always points at the preview of the next minor version. A stable patch release's test beta gets only its own version tag, so `beta` users are never moved back to an older version.
+- Patch releases are published again: the image publishing check no longer refuses a release made only of changes already merged to the main branch.
+- Cut Beta can now cut a beta of the release line, and Cut Beta and Cut Hotfix have a dry-run option that checks everything without publishing.
+- Only the newest stable minor version is maintained. Releasing a new minor version now creates its release line and moves the weekly dependency updates there; the previous minor gets no more updates, and the 5.9 line has ended.
+- Dependabot now updates the 6.1 stable line every Monday with patch and minor updates of production dependencies and base images. Each update merges itself once CI passes. Major upgrades are left for the next minor version.
+- A release may now include Dependabot updates merged into the release line without first being on the main branch. The check only accepts updates that change nothing but dependency versions; everything else must still come from the main branch.
+- Added a release-process guide for maintainers. It covers the release policy (version numbers, weekly dependency releases, one maintained minor, what is tested when), the edge, beta and stable channels, the weekly routes step by step, what the release test covers and what it does not, what to do when a route fails, and a step-by-step checklist for the one-time Azure and GitHub setup.
+- The Docker setup page and the security policy now say which versions are supported, which image tag to run, and how quickly a dependency update reaches each tag.
+
+## Changes in this PR
+
+- Fixed the Missing Managers report listing every person under "Identity" even when their org chart was complete — the Entra ID crawler now records each identity's manager, not just each account's.
+- Manager links that point at somebody who was never imported are now cleared for identities as well as accounts, so a person never shows a manager that leads nowhere, and the sync log reports how many links were dropped.
+- The demo dataset now carries the same org chart at person level, so the Missing Managers report shows only the people who genuinely have nobody to certify their access.
+
+## Changes in this PR
+
+- Fixed: closing the detail tab you are looking at now always takes you back to where you came from, even when its address contains a space or an accented letter (e.g. a bookmarked `#department:Human Resources`). Previously the tab disappeared from the tab strip but its page stayed on screen with no tab highlighted.
+
+## Changes in this PR
+
+- Tests now cover the detail tabs of the app: opening one, returning to the page it was opened from when it is closed, and renaming a tab in place.
+- Tests now cover the matrix filter in the address bar: applying the default matrix, opening a shared matrix link, and ignoring a link with a broken filter.
+- Tests now cover the rest of the app shell: choosing which optional tabs to show, closing the settings menu, the "Backend not responding" screen, and applying or cancelling the matrix wizard.
+- The Azure deploy script (`azure/deploy.ps1`) now ends with the right next steps: sign-in is required from the first deploy, so it tells you to register the Entra app, create the `Admin` app role and assign it to yourself, and fill in the tenant and client IDs, before pointing you at Admin → Crawlers.
+- Azure walkthrough and authentication guide: a signed-in user without a role sees the "You don't have access to Identity Atlas yet" page and no data. "Restricting which users can sign in" now explains that you control access by assigning roles, and what `AUTH_REQUIRED_ROLES` still adds.
+- Fixed the Azure deployment pages so they agree with each other and with the product: sign-in is required from the first deploy, and the app shows a setup page until the Entra app is linked.
+- The Azure walkthrough now includes creating the `Admin` app role and assigning it to yourself. Without that step the first user could sign in but had no Admin tab.
+- Role names in the Azure walkthrough now match the built-in roles (`Admin`, `RoleMiner`, `Servicedesk`).
+- Corrected the list of Admin tabs on Azure (the Authentication tab is shown, not hidden) and removed the statement that there is no deploy workflow.
+- The authentication guide now mentions the SPA redirect URI and the `access` scope, and says what to do on Azure when you can sign in but have no Admin tab.
+- **Breaking:** with sign-in enabled, users without an Identity Atlas role no longer see any data. Before, anyone in the tenant who could sign in could read everything unless assignment was required on the Entra application or `AUTH_REQUIRED_ROLES` was set. Give people who should read the **Servicedesk** role (or another role); context owners keep their own access as before.
+- Users signed in without a role now see a page that explains they have no role and what to ask their administrator for, instead of empty screens.
+- Matrix share links now need the recipient to hold a role, such as Servicedesk.
+- The startup warning about `AUTH_REQUIRED_ROLES` not being set is gone, because leaving it unset no longer exposes data.
+- Fixed the advisory "Diff coverage" check failing on pull requests that only change the UI (or only the API): it could not find the coverage report when just one test suite had run.
+- Fixed the remaining broken links and file references in the documentation: the nightly-review page names the scripts and options that exist, the crawler authoring guide and the Secrets schema are linked at their real locations, and five in-page anchors that pointed at renamed headings resolve again.
+- Added a **Build a matrix** guide to the documentation: the four wizard steps, what the live counts mean, what happens when a matrix is too large, and how to save, reopen and adjust one.
+- Added a "Choose a deployment" page to the documentation: the public demo, Docker, Azure and Portable side by side, with who each is for, what it needs, its limits and how upgrades work.
+- Added a "Connect your systems: overview" page: which crawler to use for which system, what each one brings in, how scheduling works, what a refresh removes, and exactly what is supported for SailPoint.
+- The connector pages for Entra ID, Azure Resource Manager, Omada, midPoint and CSV Import now follow one layout: what you get, what you need first, the wizard steps with the labels you see on screen, a settings table with defaults, scheduling, what a refresh removes, limitations and troubleshooting.
+- New page "Schedule and run crawlers" explains the run buttons, schedules, delta versus full runs per crawler, and what to do when a crawler type is missing from Add Crawler.
+- The Entra ID page now lists, for each Graph permission, which object types it unlocks in the wizard.
+- The midPoint configuration reference is merged into the midPoint page.
+- The CSV Import page now starts with uploading files through the wizard and points to the CSV schema reference for the columns, instead of a shorter copy that disagreed with it.
+- The documentation now lives at docs.identityatlas.io; links in the app, the README and the website point there (the old fortigi.github.io address forwards to it)
+- The website's "Read the deployment documentation" link now opens the quick start instead of the documentation home page
+- Pull requests now fail when a documentation page uses retired vocabulary (SOLL/IST, org unit, the retired assignment types, `Start-FGSync`) more often than it did, so old terms cannot creep back while pages are being cleaned up.
+- Pull requests now fail on a new broken link, missing image or dead `#anchor` anywhere in the documentation, using the same anchor rules as the published site.
+- Added `npm run docs:check` and `npm run docs:baseline` (in `app/api`) to run these checks locally and record a page that was cleaned up.
+- Added a "Back up, restore and upgrade" guide for Docker deployments: what to back up (database, vault master key, configuration), a pg_dump/pg_restore procedure, the upgrade steps, what happens while migrations run or fail, rolling back, and uninstalling.
+- The Docker Setup page is now the single Docker reference: every setting the containers read, sizing, container security, a new section on running behind an HTTPS reverse proxy, and a new section on using your own PostgreSQL server.
+- The Troubleshooting page now opens with the problems people hit on a first start (missing or changed database password, migrations still running, no role after sign-in, unknown host name, missing master key, and the size limits behind a 413).
+- Corrected the Automatic Updates page: a failed migration does not stop the container; it is retried while the API answers 503.
+- Added a user-level "Reading the matrix" guide to the documentation: the layout, the Direct / Indirect / Eligible badges, governed cells, the markers above a badge, folding and roll-up, scope statistics and the Excel export.
+- Added a "Reading a detail page" guide: how to open the detail page of an account, identity, resource or business role, and what the Attributes, Relationships, Timeline, Diff and Risk tabs answer.
+- The engineering descriptions of the matrix and the detail pages moved from the Use tab to Reference → Under the hood ("Matrix Internals", "Detail Pages Internals").
+- Rewrote the risk scoring documentation to describe how scoring works today: set up in Admin → Risk Scoring, calculated by the built-in engine after every crawl. The retired PowerShell commands are gone from these pages.
+- "What a Risk Score Means" now explains the four layers and their weights, the tiers, how to read a score's explanation, and how overrides work.
+- "How Scoring Works" lists every signal the engine scores, with its points, and when a scoring run happens.
+- "Classifiers" now explains how to read the active classifier set in the Admin screen, what happens when a classifier matches, and how to change the classifiers.
+- "AI Agents & Non-Human Identities" now describes only the account types and scoring behaviour the product has.
+- Troubleshooting: the "Risk scores not visible" entry now lists the three things to check in Admin → Risk Scoring.
+- Documentation: the matrix architecture, scope statistics, style guide, SQL views and API reference pages now describe only the three assignment types (Direct, Indirect, Eligible), with ownership as its own resource and governance as a flag, and use "governed / non-governed" and "business-role columns" wording throughout.
+- Rewrote the SQL Server connector page as a short operator guide: what you get, what to prepare, the wizard steps with their real labels, every setting explained where it is listed, how refreshes and removals work, the SailPoint IdentityIQ example sets, limitations and troubleshooting.
+- Documented which run settings are not in the wizard (staged load, concurrency, watermark overlap and key-sweep limits) and how to set them.
+- Added a "SQL Connector Internals" reference page describing how loading, removal, watermarks, key sweeps and verification work, replacing the former "SQL Connector Delta Loading" design page.
+- Rewrote the "Who can access resource X, and why" guide to follow the real resource page: the Relationships tab's Direct Members, Indirect Members and Eligible nodes, the owner in the header, and how to trace an inherited holder through nested groups or the "How this inherited access arose" panel in the matrix.
+- Corrected the Contexts guide: contexts scope a matrix through **+ Context** in the matrix wizard's Subjects and Resources steps, the New context tree dialog's five options (including the experimental Describe it card) are listed as they appear, and "context type" is now explained.
+- Shortened "The app at a glance" to an accurate map of the app: the full tab list including Reports and which tabs are optional, how to switch optional tabs on, every Admin page, the difference between business roles in the grid and the Governed lens, and how risk scoring gets its scores.
+- Fixed the step numbering in the Custom Reports guide and linked each kind of record the builder offers to the glossary.
+- The Entitlement Pivot guide now says where the report lives and how "entitlement" relates to "resource".
+- The context assistant guide now names the buttons you actually click and uses English examples.
+- Added a "Reading the Trends tab" section to the Dashboard guide.
+- The automated issue interview now reads only comments by the requester, Fortigi members and the author of a vouched request; comments by other accounts no longer reach the build pipeline.
+- Added a secret-free sign-in for the Entra ID crawler: in an Azure deployment the crawler can sign in to Microsoft Graph with the deployment's managed identity instead of an app registration's client secret, so there is no secret to store, leak or renew.
+- The Azure deployment now creates a crawler identity (`<prefix>-mi-crawler`) with no permissions; `azure/Grant-CrawlerIdentityGraphPermissions.ps1` grants it the read-only Microsoft Graph permissions.
+- The Entra ID crawler wizard offers "Managed identity" as a sign-in method where the deployment has a crawler identity, and checks the permissions the identity actually holds.
+- Fixed the supported-sources table in the README: Azure RBAC, Omada, midPoint, SQL Server and SCIM 2.0 are listed with their built-in crawlers instead of as CSV-only or not at all.
+- Fixed the "Bug report" and "Feature request" links on the Report an issue page, which opened a blank issue instead of the form.
+- Fixed the command-line example on the SQL crawler page, which pointed at a folder that does not exist.
+- Fixed in-page links in the documentation that no longer jumped to the right section.
+- Corrected the Dashboard trends page: governed assignments are counted by the governed flag, not by a retired assignment type.
+- Security: the MCP server now only accepts sign-ins for the address in `PUBLIC_BASE_URL`. It no longer works out its own address from the incoming request, which someone in the same tenant could use to get in with a token from an app they registered themselves. **If you use the MCP server, set `PUBLIC_BASE_URL`**: without it the MCP endpoint is unavailable, and Admin → Experimental → MCP server tells you what to set.
+- Security: an installation behind a reverse proxy (nginx, Caddy, Traefik) can now be configured from the `.env` file: `docker-compose.prod.yml` passes `PUBLIC_BASE_URL`, `BEHIND_TLS`, `TRUST_PROXY_HOPS`, `TRUST_PROXY` and `ALLOWED_HOSTS` to the web container. Re-download the compose file to use them.
+- Security: behind a reverse proxy that is not configured as trusted, one client sending bad credentials can no longer get every user blocked. The API also logs once which setting is missing.
+- The key that lets release automation push to protected branches is now only available to workflows running on `main` or a release branch.
+- Security: the last two workflows that read the release automation key outside its protected environment (the weekly PowerShell module update and the Bot App check) now read it from there too, so the key is no longer needed as a repository-wide secret. A check now fails any future workflow that reads the key outside that environment.
+- A resource's page now shows its owner: named in the header as a link to that person, and as an **Owners** node on the Relationships tab. It is the same owner the context page already showed — the ownership link from the source, or otherwise the owner the source names on the resource.
+- A person's page now shows what they own: an **Owned Resources** node on the Relationships tab lists the resources they are the owner of.
+- Updated the September 2026 security assessment page: the 48 findings whose fixes have merged now show as fixed, with the merge date of each remediation pull request.
+- The website now shows the product: a screenshot of the access matrix near the top, plus a user detail page, a report and the crawler wizard, each in a light and a dark version.
+- The website now tells visitors how to reach us: a Contact link in the menu and the footer, and a support address under the closing call to action.
+- Corrected the website text on how access is held (direct, indirect or eligible, and whether it is governed), and the getting-started snippet now points to "Load Demo Data" first, as the README and quick start do.
+
+## Changes in this PR
+
 - A pull request that pushes a PowerShell function over the complexity ceiling now gets the finding on the line itself, through GitHub code scanning, as well as a failed complexity check. Each metric is its own rule, so cyclomatic and cognitive findings can be told apart.
 - The PowerShell complexity ceilings are now kept in one file, `.pscomplexity.json`, which both the complexity ratchet and the code-scanning findings read.
 - Each PowerShell mutant that no test catches now appears as a code-scanning alert on the line it changed. Alerts persist from week to week and close by themselves once a test starts catching the mutant, so the work of raising the mutation score has a visible list.

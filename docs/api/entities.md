@@ -1,6 +1,6 @@
 # Entity Detail API
 
-These endpoints power the detail pages for users, resources, business roles, systems, org units, and identities. All endpoints require `Authorization: Bearer <JWT>`.
+These endpoints power the detail pages for users, resources, business roles, systems, contexts, and identities. All endpoints require `Authorization: Bearer <JWT>`.
 
 ---
 
@@ -119,27 +119,24 @@ All resource memberships for a user, with membership type badges. Used by the Me
 
 #### GET /api/user/:id/access-packages
 
-Business role (access package) assignments for a user. Only returns active governed assignments (`state='Delivered'`).
+Business role (access package) assignments for a user, returned as a plain array. Current roles come first; a role whose assignment or role was deleted in the source stays in the list as history, flagged `deleted` with its `deletedAt`.
 
 **Response**
 
 ```json
-{
-  "data": [
-    {
-      "resourceId": "ap-001",
-      "displayName": "Finance Base Access",
-      "catalogDisplayName": "Corporate Catalog",
-      "assignmentStatus": "Delivered",
-      "assignedDateTime": "2026-01-10T09:00:00Z",
-      "expirationDateTime": null,
-      "policyId": "pol-001"
-    }
-  ]
-}
+[
+  {
+    "resourceId": "ap-001",
+    "accessPackageName": "Finance Base Access",
+    "state": "Delivered",
+    "expirationDateTime": null,
+    "deleted": false,
+    "deletedAt": null
+  }
+]
 ```
 
-**Reads From:** `ResourceAssignments` (`governed=true`) + `Resources` (`resourceType='BusinessRole'`) + `GovernanceCatalogs`
+**Reads From:** `ResourceAssignments` + `Resources` (`governanceResource=true`)
 
 ---
 
@@ -259,7 +256,7 @@ Paginated list of principals assigned to this resource, with membership type bad
 
 Version history for a resource. Same format as [`GET /api/user/:id/history`](#get-apiuseridhistory).
 
-**Reads From:** `Resources via `_history` audit table`
+**Reads From:** `_history` audit table (filtered by `tableName = 'Resources'`)
 
 ---
 
@@ -269,20 +266,21 @@ Business roles that include this resource as a contained resource (i.e. granting
 
 **Response**
 
+Returned as a plain array; a business role deleted in the source stays in the list after the current ones, flagged `deleted`.
+
 ```json
-{
-  "data": [
-    {
-      "resourceId": "ap-001",
-      "displayName": "Finance Base Access",
-      "roleName": "Member",
-      "catalogDisplayName": "Corporate Catalog"
-    }
-  ]
-}
+[
+  {
+    "resourceId": "ap-001",
+    "accessPackageName": "Finance Base Access",
+    "roleName": "Member",
+    "deleted": false,
+    "deletedAt": null
+  }
+]
 ```
 
-**Reads From:** `ResourceRelationships` (`relationshipType='Contains'`) + `Resources` (`resourceType='BusinessRole'`) + `GovernanceCatalogs`
+**Reads From:** `ResourceRelationships` (`relationshipType='Contains'`) + `Resources` (`resourceType='BusinessRole'`)
 
 ---
 
@@ -300,7 +298,7 @@ Review status distinguishes two "no decisions yet" states:
 | `"Pending first review"` | A review policy exists but no review instance has run yet |
 | `"Active"` | Review instance exists with decisions |
 
-**Reads From:** `Resources` (`resourceType='BusinessRole'`) + `GovernanceCatalogs` + `AssignmentPolicies` + `CertificationDecisions`
+**Reads From:** `Resources` (`resourceType='BusinessRole'`) + `Contexts` (`contextCategory='Catalog'`) + `AssignmentPolicies` + `CertificationDecisions`
 
 ---
 
@@ -333,7 +331,7 @@ Active governed assignments for a business role. Only assignments with `state='D
 
 ### GET /api/access-package/:id/resource-roles
 
-Resources granted by this business role (the SOLL definition — what resources a user gets when this role is assigned).
+Resources granted by this business role — what a user gets when the role is assigned.
 
 **Response**
 
@@ -421,7 +419,7 @@ Pending (open) assignment requests for a business role.
 
 Version history for the business role resource record. Same format as [`GET /api/user/:id/history`](#get-apiuseridhistory).
 
-**Reads From:** `Resources via `_history` audit table`
+**Reads From:** `_history` audit table (filtered by `tableName = 'Resources'`)
 
 ---
 
@@ -653,7 +651,7 @@ Returns the current user's tab visibility preferences.
 }
 ```
 
-Optional tabs that can be toggled: `systems`, `identities`, `contexts`, `sync-log`. All are hidden by default until the user enables them via the settings dropdown (user avatar, top right). Any other key is dropped on save.
+The API keeps only these keys: `systems`, `identities`, `contexts`, `sync-log`, `risk-scores`, `performance`, `admin`. Any other key is dropped on read and on save. The first four are the tabs a user can switch on in the settings menu; they are hidden until the user does. The last three are accepted so that preferences saved by older versions still read back.
 
 ---
 
@@ -669,7 +667,7 @@ Update the current user's tab visibility.
 }
 ```
 
-**Response:** `204 No Content`
+**Response:** `{ "ok": true, "visibleTabs": [ ... ] }`, with the keys that were kept. `400` when `visibleTabs` is not an array.
 
 ---
 

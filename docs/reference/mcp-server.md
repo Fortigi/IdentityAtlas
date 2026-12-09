@@ -55,7 +55,7 @@ do hold devices or nested groups, the assistant says how many and offers to list
 ## Who may use it
 
 Three things must all be true (or, instead of the third, the person is a
-[context owner](#context-owners) and the switch for them is on):
+[context owner](#context-owners) whose relative permission gives them MCP):
 
 1. **Sign-in is on.** With authentication off there is no user to act for: the endpoint
    answers `404` and the switch refuses to turn on.
@@ -72,15 +72,17 @@ API keys (`fgr_` / `fgc_`) are refused — they act for no one.
 A person who is **Accountable or Responsible for a context** but holds no Identity Atlas
 role (a department manager, an application owner —
 [context-owner access](../architecture/context-owner-access.md)) may also use the MCP
-server, when the admin turns on **Admin → Roles & Permissions → Relative permissions →
-Context owners may also use the MCP server** (next to the context-owner switch, which must
-be on too). They then see exactly what they see in the app, enforced by the same code:
+server, when the admin ticks **MCP** for their row (the kind of context and their role,
+Accountable or Responsible) under **Admin → Roles & Permissions → Relative permissions**.
+That needs **Sign in & view** on the same row. Only the contexts such a row covers count;
+business roles are not part of the MCP scope. They then see exactly what they see in the
+app, enforced by the same code:
 
 - every `run_query` lists only the records they may open — their contexts' members,
-  what those members hold (or, for an application, who holds it), their sub-units. For
-  those records, member lists and counts are complete by name, as in the app; anything
-  more about a related record outside their part (its other fields, filtering on it) is not
-  available;
+  what those members hold (or, for an application, who holds it), and their sub-units where
+  their row also has **Sub-units** ticked. For those records, member lists and counts are
+  complete by name, as in the app; anything more about a related record outside their part
+  (its other fields, filtering on it) is not available;
 - `search` and every name lookup find those records. Somebody outside their part, named
   by their exact full name, is reported as **existing but out of reach** — name and type
   only — so the assistant can say "she exists, but I can't show details" instead of "not
@@ -112,7 +114,7 @@ Experimental**.
 | You need | Why |
 |---|---|
 | **An address the assistant can reach** | Claude (web, desktop, mobile), ChatGPT and Microsoft Copilot call the MCP server **from their vendor's cloud**, not from the user's PC. Identity Atlas must answer on a public HTTPS address (`https://<your host>/mcp`). An installation that is only reachable on the internal network or on one laptop works with local clients only (Claude Code, VS Code). |
-| **`PUBLIC_BASE_URL`** set to that address | The server tells the assistant where to sign in and which resource to ask for, built from this address. Behind a reverse proxy, set it (or `TRUST_PROXY`) so the address is the public one. |
+| **`PUBLIC_BASE_URL`** set to that address | **Required.** The server tells the assistant where to sign in and which resource to ask for, and accepts only tokens issued for this address. It never takes the address from the request, so without this setting `/mcp` answers `503` and the **MCP server** card says what to set. With Docker Compose, put it in the `.env` file next to `docker-compose.prod.yml`. |
 | **Sign-in on, the feature on, the permission on a role** | See [Who may use it](#who-may-use-it). |
 | **A Microsoft Entra admin** (Application Administrator or higher) | For the two app-registration changes below. |
 | **The assistant's own plan or licence** | Per assistant — see [Connect an assistant](#3-connect-an-assistant). |
@@ -315,5 +317,6 @@ app's own tokens (scope `access`) and app-only tokens are refused, because they 
 | `403` with `insufficient_scope` | The client asked for a different scope; use `https://<your host>/mcp/Mcp.Read`. |
 | `403` naming `mcp.use` | The user's role lacks **Use the MCP server**. |
 | The assistant has no `run_query` | The user's role lacks **Ask questions in plain language**. |
+| `503` with "PUBLIC_BASE_URL is not set" | The feature is on but the public address is not configured. Set `PUBLIC_BASE_URL` and restart the web container. |
 | `401 invalid_token` | Expired token, or one from another tenant; check that `PUBLIC_BASE_URL` is the address the assistant uses. |
 | Everyone stops signing in on the same day | The client app's secret expired; create a new one and update each assistant. |

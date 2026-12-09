@@ -6,8 +6,11 @@
 // keeping it a table: a route added to the API tomorrow is closed to them until
 // someone adds it here on purpose.
 //
-// Reads only. A context owner cannot change a role, a member or a setting. The
-// one POST is the team matrix, a read whose filter is forced to their team.
+// Reads, with two POSTs. The team matrix is a read whose filter is forced to their
+// team. A composition review is the one write: only on a business role they
+// answer for themselves (OWNED_ROLE_PATHS), and the route then asks the
+// relative permission that lets a role's owners review it. The review's people
+// lookup (names to propose as an owner) is a read under the same condition.
 //
 // Paths are compared as middleware/auth.js guardPath() hands them over: the
 // full /api/... path, without the query string, lower-cased. Context ids are
@@ -25,10 +28,13 @@ export const CONTEXT_OWNER_DENIED = 'Context owners can only open their own cont
 // preferences and the attribute labels the detail page uses for headings.
 export const SHELL_PATHS = new Set([
   '/api/auth-me',
+  '/api/context-owner/tree',
   '/api/features',
   '/api/version',
   '/api/preferences',
   '/api/attribute-labels',
+  // The reviews a campaign asks of the caller: only ever their own.
+  '/api/review-requests/mine',
 ]);
 
 const UUID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
@@ -45,9 +51,29 @@ export const CONTEXT_PATHS = [
   // The People overview: who is in it, who left and what they still hold — from
   // confirmed claims only for a context owner (routes/contexts/read.js).
   new RegExp(`^/api/contexts/${UUID}/people$`),
+  // The team at a glance: business roles per direct member, a count of what no
+  // role covers (never the permissions themselves) and recent changes.
+  new RegExp(`^/api/contexts/${UUID}/team-overview$`),
   new RegExp(`^/api/contexts/${UUID}/timeline$`),
   new RegExp(`^/api/risk-scores/contexts/${UUID}$`),
 ];
+
+// A business role's composition reviews — read and saved only for a role the
+// owner answers for themselves (owner.access.ownedRoleIds), never one their team
+// merely holds. The verdict hands the role to the caller as `ownedRole`.
+export const OWNED_ROLE_PATHS = [new RegExp(`^/api/access-package/${UUID}/composition-reviews$`)];
+// The people a review can propose as an owner: read only, same condition.
+export const OWNED_ROLE_READ_PATHS = [new RegExp(`^/api/access-package/${UUID}/composition-reviews/(people|improvements)$`)];
+
+export function ownedRoleVerdict(method, path) {
+  if (method !== 'GET' && method !== 'POST') return null;
+  const shapes = method === 'GET' ? [...OWNED_ROLE_PATHS, ...OWNED_ROLE_READ_PATHS] : OWNED_ROLE_PATHS;
+  for (const shape of shapes) {
+    const m = shape.exec(path);
+    if (m) return { allow: false, ownedRole: m[1] };
+  }
+  return null;
+}
 
 // One member's direct references (names only, no ids — see
 // contexts/memberReferences.js). Allowed when the context is in scope AND the
@@ -56,6 +82,8 @@ export const CONTEXT_PATHS = [
 // (middleware/contextOwnerMode.js). A member id taken from another context, or
 // from one of this context's sub-units, is refused there.
 export const MEMBER_REFERENCES_PATH = new RegExp(`^/api/contexts/${UUID}/members/${UUID}/references$`);
+// One team member's ungoverned permissions, under the same two conditions.
+export const MEMBER_UNGOVERNED_PATH = new RegExp(`^/api/contexts/${UUID}/team-overview/${UUID}/ungoverned$`);
 
 // The Actions cards' downloads: the Entitlement Pivot (an application) and the
 // unit report (a unit of accounts or people). Allowed only when every context
@@ -111,7 +139,7 @@ export function reportExportVerdict(query, contextIds, refused = REPORT_EXPORTS.
 // A member's references: the context must be in scope; whether the member is
 // one of its members is for the caller to check. null when not this path.
 export function memberReferencesVerdict(path, contextIds) {
-  const m = MEMBER_REFERENCES_PATH.exec(path);
+  const m = MEMBER_REFERENCES_PATH.exec(path) || MEMBER_UNGOVERNED_PATH.exec(path);
   if (!m) return null;
   if (!contextIds.has(m[1])) return DENY;
   return { allow: false, member: { contextId: m[1], memberId: m[2] } };
@@ -141,9 +169,12 @@ export const MATRIX_VERDICT = Object.freeze({ allow: false, matrix: true });
 // contexts resolve to, { allow: false, member: { contextId, memberId } }
 // when it depends on that member being in that context, { allow: false,
 // entity: { kind, id } } when it depends on that object being openable, or
-// MATRIX_VERDICT for the team matrix.
+// MATRIX_VERDICT for the team matrix, or { allow: false, ownedRole } when it
+// depends on the owner answering for that business role.
 export function contextOwnerVerdict({ method, path, query }, contextIds) {
   if (method === 'POST' && path === MATRIX_DATA_PATH) return MATRIX_VERDICT;
+  const owned = ownedRoleVerdict(method, path);
+  if (owned) return owned;
   if (method !== 'GET') return DENY;
   if (SHELL_PATHS.has(path) || SCOPED_PATHS.has(path)) return ALLOW;
   for (const shape of CONTEXT_PATHS) {

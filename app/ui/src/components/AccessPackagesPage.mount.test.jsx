@@ -14,11 +14,14 @@ const packages = [
     id: 'ap1',
     displayName: 'Payroll Access',
     assignmentType: 'Auto-assigned',
+    accessModel: { waysIn: ['Rule'], waysOut: ['Rule'] },
     complianceStatus: 'Compliant',
     reviewDeadline: '2026-01-01T00:00:00Z',
     lastReviewDate: '2025-12-01T00:00:00Z',
     lastReviewedBy: 'alice',
     totalAssignments: 5,
+    userCount: 4,
+    resourceCount: 12,
     hasReviewConfigured: true,
     category: { id: 1, name: 'Finance', color: '#ef4444' },
   },
@@ -26,6 +29,7 @@ const packages = [
     id: 'ap2',
     displayName: 'Recruiting Access',
     assignmentType: 'Request-based',
+    accessModel: { waysIn: ['Request'], waysOut: ['Review'] },
     complianceStatus: 'Missed',
     reviewDeadline: '2026-02-01T00:00:00Z',
     daysOverdue: 12,
@@ -41,6 +45,7 @@ const packages = [
     id: 'ap3',
     displayName: 'Onboarding Access',
     assignmentType: 'Both',
+    accessModel: { waysIn: ['Request', 'Assigned'], waysOut: ['Rule'] },
     complianceStatus: null,
     totalAssignments: 0,
     hasReviewConfigured: false,
@@ -87,8 +92,14 @@ describe('AccessPackagesPage (mounted)', () => {
     expect(screen.getByText('Compliant')).toBeInTheDocument();
     expect(screen.getByText(/Missed/)).toBeInTheDocument();
     expect(screen.getByText('No assignments')).toBeInTheDocument();
-    // Auto-completed reviewer badge.
-    expect(screen.getByText('Auto')).toBeInTheDocument();
+    // How many people hold each role and how many resources it contains, in
+    // place of the last reviewer; a role the API sends no counts for shows 0.
+    expect(screen.getByRole('columnheader', { name: /Users/ })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /Resources/ })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /Reviewed By/ })).toBeNull();
+    expect(screen.getAllByTestId('role-users').map(c => c.textContent)).toEqual(['4', '0', '0']);
+    expect(screen.getAllByTestId('role-resources').map(c => c.textContent)).toEqual(['12', '0', '0']);
+    expect(screen.queryByText('alice')).toBeNull();
   });
 
   it('wraps the table in a horizontally-scrolling container, not overflow-hidden', async () => {
@@ -138,7 +149,7 @@ describe('AccessPackagesPage (mounted)', () => {
     // Pick a type only ap1 matches -> the other rows drop out.
     // The type filter is the first combobox on the page (no rows selected yet).
     const typeSelect = screen.getAllByRole('combobox')[0];
-    fireEvent.change(typeSelect, { target: { value: 'Auto-assigned' } });
+    fireEvent.change(typeSelect, { target: { value: 'in:Rule' } });
 
     await waitFor(() => {
       expect(screen.queryByText('Recruiting Access')).not.toBeInTheDocument();
@@ -158,6 +169,18 @@ describe('AccessPackagesPage (mounted)', () => {
       expect(authFetch).toHaveBeenCalledWith(expect.stringContaining('sortCol=displayName'));
     });
     expect(authFetch).toHaveBeenCalledWith(expect.stringContaining('sortDir=asc'));
+  });
+
+  it.each([['Users', 'userCount'], ['Resources', 'resourceCount']])('sorts on %s, right-aligned as a number', async (label, key) => {
+    const authFetch = routes();
+    renderWithProviders(h(AccessPackagesPage), { auth: { authFetch } });
+    const user = userEvent.setup();
+
+    await screen.findByText('Payroll Access');
+    const header = screen.getByRole('columnheader', { name: new RegExp(label) });
+    expect(header).toHaveClass('text-right');
+    await user.click(header);
+    await waitFor(() => expect(authFetch).toHaveBeenCalledWith(expect.stringContaining(`sortCol=${key}`)));
   });
 
   it('filters by category when a category chip is clicked', async () => {

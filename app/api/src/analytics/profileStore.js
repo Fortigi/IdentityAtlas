@@ -1,4 +1,4 @@
-// Analytics Profile persistence (migration 112).
+// Analytics Profile persistence (migration 127).
 //
 // "AnalyticsProfiles" holds the current definition; every save appends the full
 // definition to "AnalyticsProfileVersions" in the same transaction, so a number

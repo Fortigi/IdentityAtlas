@@ -29,11 +29,24 @@ function Write-Result {
 # dot-sourced, so those resolve from the caller at call time, the same way
 # Write-Result above is used. Returns the finished job object, or $null on
 # timeout so the caller can report a timeout distinctly from a failure.
+#
+# The timeout covers QUEUEING as well as running. The crawler integration tests
+# of one depth run in parallel, but the worker takes jobs one at a time and
+# polls for the next one every 30 s, so a job can sit behind an Entra sync
+# (minutes on its own) and two or three others. A crawler whose own run takes
+# 13 s timed out at 120 s because it was third in line (midPoint, PR #1790);
+# SCIM had hit the same wall at 180 s. Hence one budget for every caller,
+# declared here: $CrawlerJobWaitSec. Pass -TimeoutSec only to wait LONGER.
+$CrawlerJobWaitSec = 420
+$CrawlerJobPollSec = 3
+
 function Wait-JobComplete {
-    param([int]$JobId, [int]$TimeoutSec = 120)
-    $deadline = [datetime]::UtcNow.AddSeconds($TimeoutSec)
-    while ([datetime]::UtcNow -lt $deadline) {
-        Start-Sleep -Seconds 3
+    param([int]$JobId, [int]$TimeoutSec = $CrawlerJobWaitSec)
+    # Counted in polls rather than read off the clock, so a test can replay a
+    # long queue without waiting for it (test/unit/CrawlerJobWait.Tests.ps1).
+    $polls = [math]::Ceiling($TimeoutSec / $CrawlerJobPollSec)
+    for ($i = 0; $i -lt $polls; $i++) {
+        Start-Sleep -Seconds $CrawlerJobPollSec
         $j = Invoke-RestMethod -Uri "$ApiBaseUrl/admin/crawler-jobs/$JobId" `
             -Headers @{ Authorization = "Bearer $ApiKey" } -ErrorAction SilentlyContinue
         if ($j.status -in @('completed', 'failed')) { return $j }

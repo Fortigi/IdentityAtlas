@@ -6,8 +6,9 @@ import { useState, useEffect, useReducer, useCallback, useMemo, useRef } from 'r
 const setStateReducer = (s, a) => (typeof a === 'function' ? a(s) : a);
 import { useMatrix } from './hooks/useMatrix';
 import { useHashPage } from './hooks/useHashPage';
+import { useDetailTabs } from './hooks/useDetailTabs';
 import { useAuth } from './auth/AuthGate';
-import { useCanSeeAdminTab } from './auth/usePermissions';
+import { useCanSeeAdminTab, useHasPermission } from './auth/usePermissions';
 import { useTheme } from './hooks/useTheme';
 import { useAttributeLabels } from './hooks/useAttributeLabels';
 import { ThemeContext } from './contexts/ThemeContext';
@@ -15,7 +16,7 @@ import { FeaturesContext } from './contexts/FeaturesContext';
 import { computeNavTabs, availableOptionalTabs } from './utils/navTabs';
 import ErrorBoundary from './components/ErrorBoundary';
 import { resolvePageRoute } from './pageRegistry';
-import { isDetailPage, parseDetailRoute, relabelDetailTabs, replaceTabId, closeFallbackPage, wizardOpening } from './App.helpers';
+import { isDetailPage, wizardOpening } from './App.helpers';
 import AppHeader from './components/app/AppHeader';
 import AppMain from './components/app/AppMain';
 import AppFooter from './components/app/AppFooter';
@@ -82,11 +83,14 @@ export default function App() {
   // How it opens this time: on which step, and whether as a fresh matrix (#1202).
   const [wizardMode, setWizardMode] = useReducer(setStateReducer, wizardOpening());
 
-  const { data, rollup, counts, accessPackageGroups, managedByPackages, resourceContexts, groupTagMap, loading, refreshing, error, forceRefresh, hasData, defaultFilter, refetchPreChecks } = useMatrix(matrixFilter);
+  const { data, rollup, counts, accessPackageGroups, managedByPackages, resourceContexts, resourceParents, groupTagMap, loading, refreshing, error, forceRefresh, hasData, defaultFilter, refetchPreChecks } = useMatrix(matrixFilter);
   const { account, me, logout, authFetch } = useAuth();
   const [page, navigate] = useHashPage();
   const [moduleVersion, setModuleVersion] = useState(null);
-  const [features, setFeatures] = useState({ riskScoring: true, accountLinking: true });
+  // Until /api/features answers, an off-by-default (experimental) flag is absent —
+  // unknown, so its tabs stay hidden rather than flashing in. Account linking is on
+  // by default, so it starts on.
+  const [features, setFeatures] = useState({ accountLinking: true });
   const [visibleTabs, setVisibleTabs] = useState(null); // null = loading, [] = loaded
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsRef = useRef(null);
@@ -103,10 +107,12 @@ export default function App() {
   // than to let them find a locked one. The Auth → Roles & Permissions
   // page inside Admin further self-gates by admin.auth.
   const canSeeAdmin = useCanSeeAdminTab();
+  // Reviews (review campaigns) is for whoever may manage them.
+  const canSeeReviews = useHasPermission('data.write.review-campaigns');
 
   const navTabs = useMemo(
-    () => computeNavTabs({ features, visibleTabs, canSeeAdmin }),
-    [features, visibleTabs, canSeeAdmin]
+    () => computeNavTabs({ features, visibleTabs, canSeeAdmin, canSeeReviews }),
+    [features, visibleTabs, canSeeAdmin, canSeeReviews]
   );
 
   // Available optional tabs (respecting feature flags)
@@ -123,7 +129,7 @@ export default function App() {
   }, []);
 
   // Re-fetch features whenever the user navigates — picks up runtime toggle changes
-  // from the admin Risk Scoring sub-tab so the feature-gated Risk Scores / Identities
+  // from Admin → Experimental so the feature-gated Risk Scores / Identities
   // tabs appear or disappear without a hard reload.
   useEffect(() => {
     fetch('/api/features').then(r => r.json()).then(d => setFeatures(d)).catch(() => {});
@@ -164,75 +170,8 @@ export default function App() {
     return () => document.removeEventListener('mousedown', handleClick);
   }, [settingsOpen]);
 
-  // ─── Dynamic detail tabs ──────────────────────────────────────
-  // Each entry: { type: 'user'|'group', id, displayName }
-  const [detailTabs, setDetailTabs] = useReducer(setStateReducer, undefined, () => {
-    // Restore detail tab from URL on load (e.g., bookmarked #user:abc)
-    const { page: initPage } = parseHash();
-    const route = parseDetailRoute(initPage);
-    return route ? [{ type: route.type, id: route.id, displayName: route.id }] : [];
-  });
-
-  // ─── Detail data cache ─────────────────────────────────────────
-  // Keyed by "type:id", stores { core, memberships, accessPackages, history }
-  const detailCacheRef = useRef({});
-
-  const onCacheData = useCallback((id, type, partialData) => {
-    const key = `${type}:${id}`;
-    detailCacheRef.current[key] = { ...detailCacheRef.current[key], ...partialData };
-    // When a detail page loads its entity data, update the tab from the payload:
-    // its display name (a tab opened by URL only had the id) and, for a
-    // context, its template (the tab's icon). See relabelDetailTabs.
-    setDetailTabs(prev => relabelDetailTabs(prev, id, partialData));
-  }, []);
-
-  const openDetailTab = useCallback((type, id, displayName) => {
-    const tabKey = `${type}:${id}`;
-    setDetailTabs(prev => {
-      if (prev.some(t => `${t.type}:${t.id}` === tabKey)) return prev;
-      // Store the current page so closing this tab can return to where we came from
-      return [...prev, { type, id, displayName: displayName || id, returnPage: page }];
-    });
-    navigate(tabKey);
-  }, [navigate, page]);
-
-  const closeDetailTab = useCallback((type, id) => {
-    const tabKey = `${type}:${id}`;
-    const isActive = window.location.hash.replace('#', '') === tabKey;
-    setDetailTabs(prev => {
-      const idx = prev.findIndex(t => `${t.type}:${t.id}` === tabKey);
-      const closing = prev[idx];
-      // Any tab that pointed back to this one inherits this tab's returnPage,
-      // so closing an intermediate tab doesn't resurrect it later.
-      const remaining = prev
-        .filter(t => `${t.type}:${t.id}` !== tabKey)
-        .map(t => t.returnPage === tabKey ? { ...t, returnPage: closing?.returnPage } : t);
-      // Only navigate when closing the active tab
-      if (isActive) {
-        navigate(closing?.returnPage ?? closeFallbackPage(type));
-      }
-      return remaining;
-    });
-    delete detailCacheRef.current[tabKey];
-  }, [navigate]);
-
-  // Give an open tab a new id in place (the Compare tab when its users change).
-  const replaceDetailTab = useCallback((type, oldId, newId) => {
-    if (!newId || newId === oldId) return;
-    setDetailTabs(prev => replaceTabId(prev, type, oldId, newId));
-    delete detailCacheRef.current[`${type}:${oldId}`];
-    navigate(`${type}:${newId}`);
-  }, [navigate]);
-
-  // When navigating to a detail tab via URL that isn't tracked yet, add it
-  useEffect(() => {
-    const route = parseDetailRoute(page);
-    if (!route) return;
-    setDetailTabs(prev => {
-      if (prev.some(t => t.type === route.type && t.id === route.id)) return prev;
-      return [...prev, { type: route.type, id: route.id, displayName: route.id }];
-    });
-  }, [page]);
+  // Dynamic detail tabs (#user:id, …) and the data cache their pages fill.
+  const { detailTabs, detailCacheRef, onCacheData, openDetailTab, closeDetailTab, replaceDetailTab } = useDetailTabs(page, navigate);
 
   // When the user lands on the matrix tab without an applied filter:
   //  - If a default filter is seeded (e.g. demo data): auto-apply it, no wizard.
@@ -322,7 +261,7 @@ export default function App() {
   const matrixProps = {
     rollup, data, matrixFilter, counts, managedFilter, setManagedFilter,
     shareUrl, refreshing, onOpenDetail: openDetailTab, setMatrixFilter,
-    accessPackageGroups, managedByPackages, resourceContexts, groupTagMap, hasData,
+    accessPackageGroups, managedByPackages, resourceContexts, resourceParents, groupTagMap, hasData,
     wizardOpen,
     wizardMode,
     onAdjustFilter: (options) => { setWizardMode(wizardOpening(options)); setWizardOpen(true); },

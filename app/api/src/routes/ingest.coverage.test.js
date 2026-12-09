@@ -74,6 +74,7 @@ vi.mock('../ingest/crawlerPresence.js', () => ({
 
 const { default: router, viewRefresh, ensureMatrixViewsPopulated } = await import('./ingest.js');
 const crawlerAuth = await import('../middleware/crawlerAuth.js');
+const { DERIVE_IDENTITY_MANAGERS_SQL } = await import('../ingest/identityManagers.js');
 const app = express().use(express.json()).use(router);
 
 beforeEach(() => {
@@ -231,6 +232,36 @@ describe('ingest handler — single batch', () => {
     expect(res.body).not.toHaveProperty('warnings');
   });
 
+  // #1627: a delta batch says "manager cleared" with an explicit null, which the
+  // COALESCE delta upsert swallows — the handler has to clear it itself.
+  const MANAGER_COLUMNS = { rows: [{ column_name: 'id' }, { column_name: 'display_name' }, { column_name: 'manager_id' }], rowCount: 0 };
+  const OTHER_UUID = '22222222-2222-2222-2222-222222222222';
+  const clearCalls = () => mockQuery.mock.calls.filter(([sql]) => /"managerId" = NULL\s+WHERE "systemId" = \$1\s+AND id = ANY/.test(String(sql)));
+
+  it('clears the manager of exactly the records a delta batch sent with managerId: null (#1627)', async () => {
+    mockIngest.mockResolvedValue({ inserted: 0, updated: 2, deleted: 0 });
+    mockQuery.mockImplementation(async (sql) => (/information_schema\.columns/.test(String(sql))
+      ? MANAGER_COLUMNS : { rows: [], rowCount: 1 }));
+    const res = await request(app).post('/ingest/principals').send({
+      systemId: 7, syncMode: 'delta',
+      records: [{ id: UUID, managerId: null }, { id: OTHER_UUID }],
+    });
+    expect(res.status).toBe(201);
+    expect(clearCalls()).toHaveLength(1);
+    // Only the record that SAID null — not the one that simply left the key out.
+    expect(clearCalls()[0][1]).toEqual([7, [UUID]]);
+  });
+
+  it('does not run the clear for a full batch — the full upsert writes the NULL itself', async () => {
+    mockIngest.mockResolvedValue({ inserted: 0, updated: 1, deleted: 0 });
+    mockQuery.mockImplementation(async (sql) => (/information_schema\.columns/.test(String(sql))
+      ? MANAGER_COLUMNS : { rows: [], rowCount: 0 }));
+    await request(app).post('/ingest/principals').send({
+      systemId: 7, syncMode: 'full', records: [{ id: UUID, displayName: 'A', managerId: null }],
+    });
+    expect(clearCalls()).toHaveLength(0);
+  });
+
   it('never runs the manager repair for a non-principals batch', async () => {
     mockIngest.mockResolvedValue({ inserted: 1, updated: 0, deleted: 0 });
     await request(app).post('/ingest/resources')
@@ -242,6 +273,35 @@ describe('ingest handler — single batch', () => {
     mockIngest.mockResolvedValue({ inserted: 1, updated: 0, deleted: 0 });
     await request(app).post('/ingest/principals').send(goodPrincipal);
     expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes('"managerId" = NULL'))).toBe(false);
+    expect(mockQuery.mock.calls.some(([sql]) => String(sql) === DERIVE_IDENTITY_MANAGERS_SQL)).toBe(false);
+  });
+
+  // #1640: a person's manager follows from their accounts' managers, so the
+  // loads that can change that answer derive it again — and only those.
+  const derivations = () => mockQuery.mock.calls.filter(([sql]) => String(sql) === DERIVE_IDENTITY_MANAGERS_SQL).length;
+
+  it('derives person-level managers after an identity-members batch', async () => {
+    mockIngest.mockResolvedValue({ inserted: 1, updated: 0, deleted: 0 });
+    const res = await request(app).post('/ingest/identity-members')
+      .send({ records: [{ identityId: UUID, principalId: UUID }], systemId: 1, syncMode: 'delta' });
+    expect(res.status).toBe(201);
+    expect(derivations()).toBe(1);
+  });
+
+  it('derives them after a principals batch that carries a manager', async () => {
+    mockIngest.mockResolvedValue({ inserted: 1, updated: 0, deleted: 0 });
+    mockQuery.mockImplementation(async (sql) => (/information_schema\.columns/.test(String(sql))
+      ? { rows: [{ column_name: 'id' }, { column_name: 'display_name' }, { column_name: 'manager_id' }], rowCount: 0 }
+      : { rows: [], rowCount: 0 }));
+    await request(app).post('/ingest/principals').send(withManager);
+    expect(derivations()).toBe(1);
+  });
+
+  it('never derives them after a resources batch', async () => {
+    mockIngest.mockResolvedValue({ inserted: 1, updated: 0, deleted: 0 });
+    await request(app).post('/ingest/resources')
+      .send({ records: [{ displayName: 'G', resourceType: 'Group' }], systemId: 1, syncMode: 'full' });
+    expect(derivations()).toBe(0);
   });
 
   it('ingests a resources batch (governanceResource derivation path)', async () => {
@@ -879,8 +939,8 @@ describe('ingest handler — per-system boundary (H-04)', () => {
   });
 
   it('403 for an unscoped full sync of a table without a systemId column', async () => {
-    const res = await request(appAs(RESTRICTED)).post('/ingest/identities').send({
-      systemId: 7, syncMode: 'full', records: [{ id: UUID, displayName: 'x' }],
+    const res = await request(appAs(RESTRICTED)).post('/ingest/identity-members').send({
+      systemId: 7, syncMode: 'full', records: [{ identityId: UUID, principalId: UUID }],
     });
     expect(res.status).toBe(403);
     expect(res.body.error).toMatch(/needs a scope/);

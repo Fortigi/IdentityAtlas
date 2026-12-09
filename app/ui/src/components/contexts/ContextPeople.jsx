@@ -40,7 +40,7 @@ import { useContextClaims } from './interviews/claimsContext';
 // says which system it came from; an analyst's choice replaces it and then
 // survives the next sync.
 
-const ROLED_CATEGORIES = new Set(['OrganizationalUnit', 'LogicalApplication']);
+const ROLED_CATEGORIES = new Set(['OrganizationalUnit', 'LogicalApplication', 'Catalog']);
 
 const ROLE_HELPERS = {
   Accountable: (noun) => `Answers for who may access ${noun}`,
@@ -181,7 +181,7 @@ function emptyRoleText(label) {
 
 // One role on one line: its name (what it means on hover, and for a screen
 // reader), then who holds it. Suggestions wrap below.
-function RoleBlock({ label, helper, holders, loading, sourceName, canWrite, onSet, onOpenDetail, children }) {
+export function RoleBlock({ label, helper, holders, loading, sourceName, canWrite, onSet, onOpenDetail, children }) {
   const empty = holders.length === 0;
   return (
     <div role="group" aria-label={label} className="flex flex-wrap items-start gap-x-3 gap-y-1">
@@ -236,6 +236,9 @@ function Holder({ role, sourceName, onOpenDetail }) {
       <EntityLink kind={kind} id={role.principalId || role.identityId} label={name} accessible={role.accessible}
         onOpenDetail={linkable ? onOpenDetail : undefined} className="font-medium hover:underline hover:text-blue-700 dark:hover:text-blue-300" plainClassName="font-medium" />
       {FROM_SOURCE.has(role.addedBy) && sourceName && <span className="text-xs text-gray-600 dark:text-gray-400">from {sourceName}</span>}
+      {role.derivedFrom?.length > 0 && (
+        <span className="text-xs text-gray-600 dark:text-gray-400">{role.derivedFrom.join(' and ').toLowerCase()}</span>
+      )}
       {role.sourceClaimId && (
         <span className="text-xs text-gray-600 dark:text-gray-400" title={role.sourceQuote || undefined}>
           from the interview with {role.sourceIntervieweeName}, {role.sourceInterviewedAt}

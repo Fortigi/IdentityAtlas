@@ -25,6 +25,7 @@ unchanged:
 | Removing what left the file | the ingest's full-sync delete, bounded to the list's own contexts by `scopeSystemId` |
 | History | the `_history` triggers record every change, as for any source |
 | Read-only tree | imported trees are not edited in place; the source (the file) is |
+| Deleting | the one thing an upload does differently: see "Deleting a list" |
 
 Each list is one `Systems` row: `systemType = 'Upload'`, no tenant,
 `displayName = '<list name> (upload)'`. `systemType` is an open vocabulary
@@ -82,9 +83,12 @@ POST /api/contexts/uploads/apply     { uploadDraftId, mapping, removeMissing }
    ← result + rootContextId
 
 GET  /api/contexts/uploads           the lists, each with its latest upload
+
+GET    /api/contexts/uploads/:listId/contents   what deleting the list would remove
+DELETE /api/contexts/uploads/:listId            delete the list
 ```
 
-All four need `data.write.contexts`.
+All six need `data.write.contexts`.
 
 The file is kept server-side between the steps as a draft: written to
 `<UPLOAD_ROOT>/context-uploads/<uuid>.<ext>` with a small JSON sidecar, re-read
@@ -120,6 +124,31 @@ row inserters of `routes/ingest/contextLinks.js`). There is no parallel writer.
   batch would.
 - **Root.** `externalId = '__root__'`, `displayName` = the list name. Rows go
   under it, or under their parent row when a parent column is mapped.
+
+## Deleting a list
+
+An imported tree is normally not deleted here: the next crawl would bring it
+back. An uploaded list has no crawl — only a person uploading the file makes it
+again — so its tree offers *Delete this list…* next to *Re-import…*. That is
+what makes an upload safe to try: import, look, and delete when the result is
+not what was hoped for.
+
+A list is deleted whole, never one tree of it: its contexts of every kind
+(the people tree and the linked resources tree), then its `Systems` row, in one
+transaction (`deleteList` in `contexts/upload/lists.js`). Everything that hangs
+on a context goes with it through the foreign keys' `ON DELETE CASCADE`:
+memberships, Accountable / Responsible roles, `SameUnitAs` links, and what
+people recorded on the units (members added by hand, interviews and their
+claims, "marked former" decisions, workbench investigations). The upload runs
+(`ContextUploads`) go with the system. A change request that named one of the
+units stays, without the link. The accounts, people and resources the list
+pointed at are not touched, and `_history` keeps the record of what was there.
+
+Because other people's work can sit on the units, the confirmation is built
+from `GET …/contents`: it counts the trees, units and memberships and names
+each kind of recorded work that would go. Both statements carry the test
+`systemType = 'Upload'` themselves, so the route cannot be aimed at a
+crawler's contexts.
 
 ## Mapping
 

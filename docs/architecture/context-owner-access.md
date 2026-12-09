@@ -9,50 +9,93 @@ opens Identity Atlas.
 
 ## Relative permissions
 
-Context-owner access is one of two **relative permissions**: access somebody
-gets because of how they relate to the data, rather than because they hold an
-Identity Atlas role. Both are read-only and limited to the data the person
-relates to:
+Context-owner access is a **relative permission**: access somebody gets
+because they are **Accountable** or **Responsible** for something, rather than
+because they hold an Identity Atlas role. It is read-only and limited to what
+they answer for; the one write is a business role's composition review (below).
+Who gets what is decided by the relative-permission grid
+([Turning it on](#turning-it-on)), then by the `ContextRoles` /
+`BusinessRoleOwners` rows. The allow-list and the tiers on this page enforce it,
+and the MCP server reuses both ([The MCP server](#the-mcp-server)).
 
-| Kind | Relation to the data | Decided by |
-|---|---|---|
-| Context owner | Accountable or Responsible for a context | The admin switch below, then the `ContextRoles` rows |
-| Matrix-share recipient | A saved matrix was shared with them | Whoever shares the matrix, per share ([Sharing a matrix](../ui/sharing-a-matrix.md)) |
+The **Roles & Permissions** admin tab shows the grid in a **Relative
+permissions** section below the role table. Matrix-share recipients are **not**
+a relative permission and have no setting there: someone a matrix is shared
+with needs a role to open it ([Sharing a matrix](../ui/sharing-a-matrix.md)).
 
-The **Roles & Permissions** admin tab groups them in a **Relative permissions**
-section below the role table. Matrix sharing has
-no setting there and its behaviour is unchanged. Today the two are enforced
-separately: a context owner by the allow-list and the tiers on this page (the
-MCP server reuses both — [The MCP server](#the-mcp-server)), a share recipient
-by the share itself. Running matrix shares under the same data-level scope is a
-later, separate track ([#1105](https://github.com/Fortigi/IdentityAtlas/issues/1105)).
+### Business roles they answer for
+
+A person can also be **Accountable** or **Responsible** for business roles
+(`BusinessRoleOwners`, through their account, their person or another account
+of that person). Where the grid's **Business roles** row for their role gives
+**Sign in & view**, those roles appear on the **Role portfolios** tab of their page, so
+everything they answer for is organised by context (an owner does not see the
+word "context"). A role in a portfolio they hold is one of its members and opens
+from there. A role in a portfolio they do not hold is listed under that
+portfolio's name, shown light and not as a link, the way the units above a tree are.
+A role in no portfolio is listed under **Default portfolio**, last. Each portfolio is
+named by `/api/auth-me` `contextOwner.businessRoles` (`portfolioId`,
+`portfolioName`, from the shared catalog join), and the grouping is
+`components/contextOwner/ownerPortfolios.js`. Each role opens read-only.
+Those roles open in full for them as the tier
+`owned` (`auth/ownerAccess/ownerAccess.js`), decided from the list itself and
+never cached across owners. A role their team merely holds stays as it was.
+
+The one write an owner may send is a role's composition review
+(`GET` / `POST /api/access-package/{id}/composition-reviews`,
+`OWNED_ROLE_PATHS` in `auth/contextOwnerScope.js`), and only for a role they
+answer for; saving then also needs **Composition review** ticked for their role
+in the grid and the experimental Composition review feature. That cell stands
+on its own: it also lets someone who signs in with an ordinary role sign off a
+role they answer for. Someone who answers for business roles but for no
+context signs in once their row gives **Sign in & view**, with an empty context
+scope. The MCP server does not take these roles into its scope.
 
 ## Turning it on
 
-**Admin → Roles & Permissions → Relative permissions → Context
-owners** (needs `admin.auth`). Off by default. The setting is stored in
-`WorkerConfig` as `CONTEXT_OWNER_ACCESS` and takes effect on the next request;
-no restart.
+**Admin → Roles & Permissions → Relative permissions** (needs `admin.auth`) is
+one grid (`auth/relativePermissions.js`). Each row is a thing people answer
+for, Accountable and Responsible apart:
 
-Below it, **Context owners may also use the MCP server** (`CONTEXT_OWNER_MCP`,
-off by default) lets the same people ask about their contexts from an AI
-assistant, under exactly the same scope — see [The MCP server](#the-mcp-server).
-It only has effect while the first switch is on.
+- every role-bearing context template (`ROLE_BEARING_CATEGORIES`:
+  organisation units, applications, role portfolios), with **Sign in & view**,
+  **Sub-units** and **MCP**;
+- **Business roles**, with **Sign in & view** and **Composition review**.
 
-API: `GET` / `PUT /api/admin/context-owner-access` with `{ "enabled": true }`
-and/or `{ "mcp": true }`; a field left out keeps its value.
+A person's scope is the union of the cells that apply to them: a context whose
+row is off is left out as if they did not hold it; **Sub-units** adds its
+descendants (otherwise only the context itself and its variants);
+**MCP** lets the same contexts be asked about from an AI assistant — see
+[The MCP server](#the-mcp-server). **Sub-units** and **MCP** only count while
+**Sign in & view** is on in that row; **Composition review** does not need it.
+Everything is off by default.
+
+The grid is stored in `WorkerConfig` as `RELATIVE_PERMISSIONS` (JSON) and
+takes effect on the next request; no restart. Until it is first saved, it
+stands for the switches it replaced, read from their own keys, so an upgrade
+keeps the access people had: `CONTEXT_OWNER_ACCESS` → every template, both
+roles, view and sub-units; `CONTEXT_OWNER_MCP` → MCP on those;
+`CONTEXT_OWNER_BUSINESS_ROLES` → business roles view; `BUSINESS_ROLE_OWNER_REVIEW`
+→ composition review, both roles.
+
+API: `GET /api/admin/context-owner-access` → `{ subjects, policy }` (the rows
+with their capabilities, and the grid); `PUT` with `{ "policy": … }` saves
+the whole grid — what is left out is off, an unknown name or a non-boolean is
+refused with 400.
 
 ## Who qualifies
 
 A signed-in user qualifies when **all** of these hold:
 
-- authentication is enabled and the switch is on;
+- authentication is enabled and the grid gives **Sign in & view** to some row;
 - they would otherwise have no access: their Entra app roles map to **no
   permission**, or they lack a role listed in `AUTH_REQUIRED_ROLES`;
 - they are matched to our data (`auth/resolveMe.js`: token `oid` = account id,
   else a unique email match), and a `ContextRoles` row (`Accountable` or
   `Responsible`) names their account, their person (Identity), or another account
-  linked to that person.
+  linked to that person, for a context whose template and role have
+  **Sign in & view** in the grid — or a `BusinessRoleOwners` row does, for a
+  role the **Business roles** row admits.
 
 Somebody who holds any real permission is **not** affected: they keep the
 ordinary app, unscoped. Somebody who qualifies on everything except holding a
@@ -63,15 +106,18 @@ context role is refused, as anyone without a role is: the "no role" 403, or the
 
 The contexts an owner may open are:
 
-1. **the contexts they hold a role on** — Accountable and Responsible count the
-   same;
-2. **all the sub-units below those** (descendants through `parentContextId`, to
-   any depth) — **also** a sub-unit that has an Accountable or Responsible of
+1. **the contexts they hold a role on**, where the grid gives **Sign in & view**
+   to that context's template for the role they hold (Accountable and
+   Responsible are separate rows, so one can be in while the other is not);
+2. **all the sub-units below those**, where that row also has **Sub-units**
+   ticked (descendants through `parentContextId`, to any depth) — **also** a sub-unit that has an Accountable or Responsible of
    its own: accountability is hierarchical, whoever answers for a unit answers
    for everything below it. That sub-unit's owner, in turn, gets only their own
    subtree — nothing walks upward;
 3. **the variants of the contexts they hold** (`SameUnitAs` — the same unit as
    people, accounts or resources). A sub-unit's variants are not added.
+
+With **Sub-units** ticked for Organisation, for both roles:
 
 | Example tree | Ann is Accountable for Finance | In Ann's scope |
 |---|---|---|
@@ -82,7 +128,8 @@ The contexts an owner may open are:
 | &nbsp;&nbsp;└ Treasury ops | no roles | yes — sub-unit |
 
 Bob, Responsible for Treasury, gets Treasury and Treasury ops — not Finance, not
-Accounts payable.
+Accounts payable. Without **Sub-units** in their row, Ann gets only Finance and
+Bob only Treasury (each with its variants).
 
 The scope is computed on every request (`auth/contextOwner.js`
 `findOwnedSubUnits`, one recursive statement over the indexed `parentContextId`
@@ -102,7 +149,7 @@ trip), so a change in the tree takes effect immediately.
 
 | One object's detail reads — `/api/user/:id` (and its memberships, contexts, activity, timeline, diff, …), `/api/identities/:id` (…), `/api/resources/:id`, `/api/group/:id`, `/api/access-package/:id` (…), `/api/org-chart/user/:id/manager|reports`, `/api/identities/by-user/:id`, `/api/risk-scores/{users,identities,groups,resources,business-roles}/:id` | the object opens in full for this owner (see [Exploring the team](#exploring-the-team)); the list is `auth/ownerAccess/endpoints.js` |
 | `/api/access-package-groups` — the business-role catalogue the matrix maps roles to their groups with | always, but the response is cut to the business roles the owner may open (`auth/ownerAccess/responses.js`): those their team holds, or that are themselves in scope — never the whole catalogue |
-| `POST /api/matrix/data` — the one POST, a read | the filter is bound to the owner's team (see [The team matrix](#the-team-matrix)) |
+| `POST /api/matrix/data` — the one POST, a read | the filter is bound to the owner's team (see [The team matrix](#the-team-and-application-matrices)) |
 
 Everything else — any other path, and every non-GET (but the team matrix) — answers
 `403 { "error": "Context owners can only open their own context" }`.
@@ -135,13 +182,39 @@ shows it, as an expandable member row.
 
 ## The owner's page
 
-In the UI an owner gets a bare page (no main navigation): their context
-directly, or a list on the left when they hold several. The page is the
+In the UI an owner gets a bare page (no main navigation), with the same sub-tabs
+(Organisation, Applications, ...) and tree as the Contexts page, holding only what
+they are Accountable or Responsible for and the sub-units below it
+(`GET /api/context-owner/tree`). The tree replaces the Sub-units section. The page is the
 ordinary context page in its business (reading) view, read-only: no Edit, no
 role pencils, no suggestion, no member editing, no Copy link or Open as page.
 People, members and role holders link to their page when the API marks them
 accessible (`components/EntityLink.jsx`); an opened page or the team matrix
 shows on top of the unit, with **Back** (`components/contextOwner/`).
+
+A **role portfolio** (the `Catalog` template: a set of business roles, such as an
+Entra ID access package catalog) has Accountable and Responsible people like a
+unit or an application, so it qualifies its holders the same way and sits on a
+**Role portfolios** sub-tab of their page. Its members are business roles, and
+each opens its business role page: a member of an in-scope context is in the
+**team** tier, so the role opens in full, and its holders open as **holders**.
+
+On an organizational unit of people the page, for every reader and not only an owner, opens with the **team overview**
+(`GET /api/contexts/:id/team-overview`): business roles down, direct members
+across, each person's count of ungoverned permissions (live access that no
+business role of theirs covers), and who joined, left or gained or lost a
+business role in the last 30 days. Each role mark shows how the person got it:
+automatically (a rule) or by hand (requested and approved, or assigned), from the
+assignment's `origin`, which the Entra crawler derives from the access package
+policy. The grid names roles and counts; a role's name opens its own page, which
+shows what is inside it.
+Access someone holds only by inheritance, through a group in one of their
+business roles, counts as governed; a direct grant does not. **Download report**
+carries the same grid on a **Team roles** tab.
+Clicking a count lists that person's ungoverned permissions
+(`GET /api/contexts/:id/team-overview/:memberId/ungoverned`, only for a direct
+member of that context). The People list is folded under it as **People
+details**, and is shown directly if the overview cannot be loaded.
 
 - **Sub-units** open in place — all of them, whoever else owns them. The **breadcrumb** names the direct parent without reading it, and
   opens it in place when it is in scope (a sub-unit's way back up).
@@ -275,9 +348,9 @@ built from, so a query that embeds it agrees with `canOpen` by construction.
 
 ### The MCP server
 
-With **Context owners may also use the MCP server** on, an owner can connect
+Where the grid ticks **MCP** for the template and role they hold, an owner can connect
 Claude, ChatGPT or Copilot ([MCP server](../reference/mcp-server.md#context-owners))
-and gets exactly the scope on this page: every query the assistant runs is
+and gets the scope on this page for those contexts (their sub-units where **Sub-units** is ticked; business roles are not part of it): every query the assistant runs is
 compiled with `OPENABLE_SQL` on its own table, inside every relation and inside
 every relation column; name lookups and search are restricted the same way; a
 report runs only when this page's allow-list would let the owner download it.

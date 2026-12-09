@@ -23,8 +23,7 @@ optional in the spec but always absent in practice, a quirk that only shows up a
 **Admin → Experimental** lists every experimental feature in the running build, with
 a switch for each one and the exact contents of each group.
 
-You need the **Feature flags** permission (`admin.feature-flags`) to change a switch —
-the same permission that governs the Risk Scoring toggle.
+You need the **Feature flags** permission (`admin.feature-flags`) to change a switch.
 
 Every switch is **off by default**, including after an upgrade, and your choice is
 stored in the database, so it survives container restarts and redeployments.
@@ -264,6 +263,105 @@ checked first, so a caller without it always gets `403`.
 
 Turning it off **does not delete any profile** or its version history; they are served again
 when the feature is switched back on. Nothing else in the app reads them.
+
+## Risk scoring
+
+Scores every account, group, business role, context and person from 0 to 100, against
+classifiers that an AI provider drafts from a profile of your organisation. See
+[How Scoring Works](../risk-scoring/overview.md) for the feature and
+[LLM & Risk Scoring Internals](../architecture/llm-and-risk-scoring.md) for how it works.
+
+Risk scoring is kept, but **frozen as experimental** until it is folded into the Org Info
+building blocks. Unlike the other features on this page it is **not certified per
+release**: a release is not held back for it, and its behaviour may change when it is
+merged. Switch it on only if you accept that.
+
+Environment variable: `FEATURE_RISK_SCORING=true`. An install that had risk scoring
+switched on before it moved to this tab keeps it on — the stored choice is the same.
+
+### What the switch does, precisely
+
+**On** — the **Risk Scores** tab can be shown in the main navigation, detail pages get a
+**Risk** tab, the Dashboard shows a Risk Scoring card and the Logs page lists scoring runs.
+**Admin → Risk Scoring** (profile, classifiers, **Run now**) and **Admin → Risk Scoring
+LLM** (the AI provider and its key) appear, and a scoring run starts after every crawl.
+
+**Off** — all of that is hidden, and nothing is scored: the run after a crawl does not
+start. The API answers `404` on every risk endpoint — `/api/risk-scores…`,
+`/api/risk-profiles…`, `/api/risk-classifiers…`, `/api/risk-scoring/runs…`,
+`/api/admin/risk-profile`, `/api/admin/classifiers` and `/api/admin/llm/…` — so the AI
+provider is never called. User and resource details carry no risk fields, and the
+Dashboard statistics carry no risk counts. A link to `#admin?sub=risk-scoring` or
+`#admin?sub=llm` lands on this tab.
+
+### What the switch does *not* do
+
+Turning it off **deletes nothing**: scores, overrides, profiles, classifiers, run history
+and the AI provider settings stay in the database, and turning it back on restores them.
+
+The provider on **Risk Scoring LLM** is used by risk scoring only. Custom reports, the
+context assistant and organisation knowledge use the model that runs inside the deployment
+(see [Report Generator](report-generator.md)); its status is shown on this tab under
+**Custom reports** while that switch is on.
+
+---
+
+## Composition review
+
+Somebody reviews a business role in a wizard — who answers for it, its lifecycle, the
+permissions it contains — gives each step a verdict and signs; each review is kept with who
+signed it, when, and a snapshot of the role at that moment, so a later reader sees what was
+reviewed, what was found and what changed since. See
+[Reviewing what a business role contains](../concepts/governance-model.md#reviewing-what-a-business-role-contains).
+It is experimental because it is new.
+
+Environment variable: `FEATURE_COMPOSITION_REVIEW=true`.
+
+### What the switch does, precisely
+
+**On** — a business role's **Requests & reviews** tab starts with a **Composition review** section, and a top-level **Reviews** tab appears for whoever holds the Review campaigns permission (see [Review campaigns](../concepts/governance-model.md#review-campaigns)). Saving a review takes the
+Certification decisions permission, or answering for the role where the relative-permission
+grid ticks **Composition review** for that role (Accountable or Responsible).
+
+**Off** — the tab is hidden and `GET` / `POST /api/access-package/{id}/composition-reviews`
+`GET …/composition-reviews/people` and `GET …/composition-reviews/improvements` answer `404`, as do `/api/review-campaigns` and `/api/review-requests/mine`. Campaigns already set up are kept and ask nobody while it is off.
+
+### What the switch does *not* do
+
+Turning it off **deletes nothing**: every review and its snapshot is kept, and turning it back
+on shows them again.
+
+---
+
+## Access graph
+
+A new **Relationships** tab on the detail page of a resource, an account and a person. It draws
+the real objects around the one you are looking at, joined by the relationship that links them:
+on the left who ends up with it (accounts, nested groups, business roles, owners), on the right
+what it gives in turn (parent groups, app roles, roles in other systems), and where it belongs (the
+contexts it is a member of, and the manager of an account or person). Hovering a node lights
+up its path; clicking it lists every path and can centre the graph on it. A crowd of accounts or
+resources is drawn as one stacked card; clicking it lists all of them under the graph, with an
+export to CSV. A context's page has the same graph in an **Access graph** section, with the
+context at the centre: its members, its sub-contexts and who is Accountable or Responsible for it on
+the left, its parent context on the right. It is experimental
+because it is new and still being shaped.
+
+Environment variable: `FEATURE_ACCESS_GRAPH=true`.
+
+### What the switch does, precisely
+
+**On** — `GET /api/access-graph/{kind}/{id}` and `GET /api/access-graph/{kind}/{id}/cluster` (the
+full list behind a stacked card) and `GET /api/access-graph/principal/{id}/holdings` (everything an
+account holds, with how and through what) answer, the Relationships tab draws the access graph
+with, for an account, the list of everything it holds under it, and an analyst sees the Access
+graph section on a context's page.
+
+**Off** — those endpoints answer `404` and the Relationships tab keeps the radial graph it has today.
+
+### What the switch does *not* do
+
+It changes no data: the graph only reads. Context owners keep the radial graph either way for now.
 
 ---
 

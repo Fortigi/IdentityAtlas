@@ -22,6 +22,7 @@ describe('entityEndpointFor — which object a detail path is about', () => {
     [`/api/access-package/${ID}/snapshot`, 'resource'],
     [`/api/resources/${ID}`, 'resource'],
     [`/api/resources/${ID}/assignments`, 'resource'],
+    [`/api/resources/${ID}/access-routes`, 'resource'],
     [`/api/access-package/${ID}/timeline`, 'resource'],
     [`/api/access-package/${ID}/reviews`, 'resource'],
     [`/api/group/${ID}/members`, 'resource'],
@@ -50,8 +51,19 @@ describe('entityEndpointFor — which object a detail path is about', () => {
 });
 
 describe('refsFor — where a response names other objects', () => {
-  it('a group\'s assignments name principals', () => {
-    expect(refsFor(`/api/resources/${ID}/assignments`)).toEqual([{ at: '', kind: 'principal', key: 'principalId' }]);
+  it('the team matrix names the parent each row belongs to', () => {
+    expect(refsFor('/api/matrix/data')).toEqual([{ at: 'resourceParents.parents', kind: 'resource', key: 'id' }]);
+  });
+
+  it('access routes name the principal and every group on every route', () => {
+    expect(refsFor(`/api/resources/${ID}/access-routes`)).toEqual([
+      { at: '', kind: 'principal', key: 'principalId' },
+      { at: 'routes.groups', kind: 'resource', key: 'id' },
+    ]);
+  });
+
+  it('a group\'s assignments name holders that carry their own kind (an account, or a nested group)', () => {
+    expect(refsFor(`/api/resources/${ID}/assignments`)).toEqual([{ at: '', kindKey: 'principalKind', key: 'principalId' }]);
   });
 
   it('a timeline\'s events carry their own kind', () => {
@@ -74,8 +86,17 @@ describe('refsFor — where a response names other objects', () => {
   });
 
   it('the owner\'s own context pages are marked too: members, people, roles, timeline', () => {
-    expect(refsFor(`/api/contexts/${ID}/members`)).toEqual([{ at: 'data', kind: 'member', key: 'id' }]);
+    expect(refsFor(`/api/contexts/${ID}/members`)).toEqual([
+      { at: 'data', kind: 'member', key: 'id' },
+      { at: 'data.businessRoles', kind: 'resource', key: 'id' },
+    ]);
     expect(refsFor(`/api/contexts/${ID}/people`).map(r => r.kind)).toEqual(['principal', 'identity']);
+    expect(refsFor(`/api/contexts/${ID}/team-overview`)).toEqual([
+      { at: 'people', kindKey: 'kind', key: 'id' },
+      { at: 'roles', kind: 'resource', key: 'id' },
+      { at: 'changes', kindKey: 'personKind', key: 'personId' },
+    ]);
+    expect(refsFor(`/api/contexts/${ID}/team-overview/${ID}/ungoverned`)).toEqual([{ at: 'items', kind: 'resource', key: 'id' }]);
     expect(refsFor(`/api/contexts/${ID}/roles`).map(r => r.at)).toEqual(['', '']);
     expect(refsFor(`/api/contexts/${ID}/timeline`)[0].at).toBe('events');
   });

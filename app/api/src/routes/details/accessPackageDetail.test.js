@@ -3,8 +3,69 @@
 // The DB-bound fetch helpers are covered through details.test.js +
 // accessPackageDetail.contract.test.js.
 
-import { describe, it, expect } from 'vitest';
-import { deriveAssignmentType, deriveCompliance } from './accessPackageDetail.js';
+import { describe, it, expect, vi } from 'vitest';
+import { deriveAssignmentType, deriveCompliance, fetchAccessModel, fetchAutomaticHolderCount, fetchApAttributes } from './accessPackageDetail.js';
+
+describe('fetchApAttributes', () => {
+  it('reads the catalog from the Catalog context the role is a member of', async () => {
+    const query = vi.fn(async () => ({ rows: [{ id: 'ap', displayName: 'Finance', catalogId: 'c1', catalogName: 'Finance catalog' }] }));
+    const row = await fetchApAttributes({ query }, {}, 'ap');
+    expect(row).toMatchObject({ catalogId: 'c1', catalogName: 'Finance catalog' });
+    const sql = query.mock.calls[0][0];
+    expect(sql).toContain('c.id AS "catalogId", c."displayName" AS "catalogName"');
+    expect(sql).toContain('cm."memberId" = ap.id');
+    expect(sql).toContain(`"contextCategory" = 'Catalog'`);
+    expect(sql).not.toContain('GovernanceCatalogs');
+    expect(query.mock.calls[0][1]).toEqual(['ap']);
+  });
+
+  it('is null for an unknown role', async () => {
+    const pool = { query: async () => ({ rows: [] }) };
+    expect(await fetchApAttributes(pool, {}, 'nope')).toBeNull();
+  });
+});
+
+describe('fetchAutomaticHolderCount', () => {
+  it('returns the count', async () => {
+    const pool = { query: async () => ({ rows: [{ cnt: 7 }] }) };
+    expect(await fetchAutomaticHolderCount(pool, {}, 'ap')).toBe(7);
+  });
+
+  it('counts only policies that both add and remove by rule', async () => {
+    const query = vi.fn(async () => ({ rows: [{ cnt: 0 }] }));
+    await fetchAutomaticHolderCount({ query }, {}, 'ap');
+    expect(query.mock.calls[0][0]).toContain('p."hasAutoAddRule" AND p."hasAutoRemoveRule"');
+  });
+
+  it('is 0 when the table is missing', async () => {
+    const pool = { query: async () => { throw Object.assign(new Error('x'), { code: '42P01' }); } };
+    expect(await fetchAutomaticHolderCount(pool, {}, 'ap')).toBe(0);
+  });
+
+  it('rethrows any other error', async () => {
+    const pool = { query: async () => { throw Object.assign(new Error('boom'), { code: '57014' }); } };
+    await expect(fetchAutomaticHolderCount(pool, {}, 'ap')).rejects.toThrow('boom');
+  });
+});
+
+describe('fetchAccessModel', () => {
+  const res = {};
+
+  it('reads several ways in and out from one role', async () => {
+    const pool = { query: async () => ({ rows: [{ policyCount: 2, inRequest: true, inAssigned: true, outRule: true, outReview: true }] }) };
+    expect(await fetchAccessModel(pool, res, 'ap')).toEqual({ waysIn: ['Request', 'Assigned'], waysOut: ['Rule', 'Review'] });
+  });
+
+  it('is Unknown when the policies table is missing', async () => {
+    const pool = { query: async () => { throw Object.assign(new Error('relation does not exist'), { code: '42P01' }); } };
+    expect(await fetchAccessModel(pool, res, 'ap')).toEqual({ waysIn: ['Unknown'], waysOut: ['Unknown'] });
+  });
+
+  it('rethrows any other database error', async () => {
+    const pool = { query: async () => { throw Object.assign(new Error('boom'), { code: '57014' }); } };
+    await expect(fetchAccessModel(pool, res, 'ap')).rejects.toThrow('boom');
+  });
+});
 
 describe('deriveAssignmentType', () => {
   it('returns null when there are no policies', () => {

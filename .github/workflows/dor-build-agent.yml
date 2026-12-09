@@ -101,11 +101,11 @@ jobs:
           persist-credentials: false
       - name: Mint a Members:read token (who counts as a trusted commenter)
         id: members
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.DOR_BOT_APP_ID }}
           private-key: ${{ secrets.DOR_BOT_PRIVATE_KEY }}
-          owner: Fortigi
+          owner: ${{ github.repository_owner }}
           permission-members: read
       - name: Decide — autonomous, or hold for the value gate?
         id: decide
@@ -343,11 +343,11 @@ jobs:
 
       - name: Mint a Members:read token (who counts as a trusted commenter)
         id: members
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.DOR_BOT_APP_ID }}
           private-key: ${{ secrets.DOR_BOT_PRIVATE_KEY }}
-          owner: Fortigi
+          owner: ${{ github.repository_owner }}
           permission-members: read
 
       # The spec holds ONLY text by the requestor of record, org members and the pipeline's bots. This
@@ -390,11 +390,11 @@ jobs:
 
       - name: Mint BOT token (open PR + board moves)
         id: bot
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.DOR_BOT_APP_ID }}
           private-key: ${{ secrets.DOR_BOT_PRIVATE_KEY }}
-          owner: Fortigi
+          owner: ${{ github.repository_owner }}
           permission-organization-projects: write
           permission-pull-requests: write
           permission-contents: write   # the flow pushes the branch AS the app so the PR's CI runs (a
@@ -441,11 +441,11 @@ jobs:
       - name: Token refresh 1/6 - mint a fresh BOT token
         id: bot_c1
         if: steps.flow.outputs.needs-token == 'true'
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.DOR_BOT_APP_ID }}
           private-key: ${{ secrets.DOR_BOT_PRIVATE_KEY }}
-          owner: Fortigi
+          owner: ${{ github.repository_owner }}
           permission-organization-projects: write
           permission-pull-requests: write
           permission-contents: write
@@ -474,11 +474,11 @@ jobs:
       - name: Token refresh 2/6 - mint a fresh BOT token
         id: bot_c2
         if: steps.flow_c1.outputs.needs-token == 'true'
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.DOR_BOT_APP_ID }}
           private-key: ${{ secrets.DOR_BOT_PRIVATE_KEY }}
-          owner: Fortigi
+          owner: ${{ github.repository_owner }}
           permission-organization-projects: write
           permission-pull-requests: write
           permission-contents: write
@@ -507,11 +507,11 @@ jobs:
       - name: Token refresh 3/6 - mint a fresh BOT token
         id: bot_c3
         if: steps.flow_c2.outputs.needs-token == 'true'
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.DOR_BOT_APP_ID }}
           private-key: ${{ secrets.DOR_BOT_PRIVATE_KEY }}
-          owner: Fortigi
+          owner: ${{ github.repository_owner }}
           permission-organization-projects: write
           permission-pull-requests: write
           permission-contents: write
@@ -540,11 +540,11 @@ jobs:
       - name: Token refresh 4/6 - mint a fresh BOT token
         id: bot_c4
         if: steps.flow_c3.outputs.needs-token == 'true'
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.DOR_BOT_APP_ID }}
           private-key: ${{ secrets.DOR_BOT_PRIVATE_KEY }}
-          owner: Fortigi
+          owner: ${{ github.repository_owner }}
           permission-organization-projects: write
           permission-pull-requests: write
           permission-contents: write
@@ -573,11 +573,11 @@ jobs:
       - name: Token refresh 5/6 - mint a fresh BOT token
         id: bot_c5
         if: steps.flow_c4.outputs.needs-token == 'true'
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.DOR_BOT_APP_ID }}
           private-key: ${{ secrets.DOR_BOT_PRIVATE_KEY }}
-          owner: Fortigi
+          owner: ${{ github.repository_owner }}
           permission-organization-projects: write
           permission-pull-requests: write
           permission-contents: write
@@ -606,11 +606,11 @@ jobs:
       - name: Token refresh 6/6 - mint a fresh BOT token
         id: bot_c6
         if: steps.flow_c5.outputs.needs-token == 'true'
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.DOR_BOT_APP_ID }}
           private-key: ${{ secrets.DOR_BOT_PRIVATE_KEY }}
-          owner: Fortigi
+          owner: ${{ github.repository_owner }}
           permission-organization-projects: write
           permission-pull-requests: write
           permission-contents: write
@@ -668,11 +668,11 @@ jobs:
       - name: Mint a fresh BOT token to reconcile the board
         if: always()
         id: bot2
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.DOR_BOT_APP_ID }}
           private-key: ${{ secrets.DOR_BOT_PRIVATE_KEY }}
-          owner: Fortigi
+          owner: ${{ github.repository_owner }}
           permission-organization-projects: write
           permission-issues: read
       - name: Reconcile the board column with the fresh token

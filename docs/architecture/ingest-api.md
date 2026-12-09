@@ -147,21 +147,22 @@ Response — `201 Created`:
 | `POST /api/ingest/contexts` | Contexts | `id` (GUID) | `variant`, `contextType`, `scopeSystemId`, `sourceAlgorithmId` |
 | `POST /api/ingest/context-members` | ContextMembers | `(contextId, memberId)` | `contextId` |
 | `POST /api/ingest/principal-activity` | PrincipalActivity | `(principalId, resourceId, activityType)` | — |
-| `POST /api/ingest/governance/catalogs` | GovernanceCatalogs | `id` (GUID) | — |
 | `POST /api/ingest/governance/policies` | AssignmentPolicies | `id` (GUID) | — |
 | `POST /api/ingest/governance/requests` | AssignmentRequests | `id` (GUID) | — |
 | `POST /api/ingest/governance/certifications` | CertificationDecisions | `id` (GUID) | — |
 
 ### Context Roles and Context Links
 
-Who answers for a context, and which contexts are one unit, come in through two small endpoints of their own. They are **additive** — not part of the generic engine above: each record is inserted when it is new and skipped otherwise, nothing is updated or removed, so an analyst's roles and links survive every crawl. Rows land as `addedBy='sync'`. A crawler may only write to contexts its system owns (`Contexts.scopeSystemId` = the envelope's `systemId`).
+Who answers for a context, and which contexts are one unit, come in through two small endpoints of their own. They are **additive** by default — not part of the generic engine above: each record is inserted when it is new and skipped otherwise, nothing is updated or removed, so an analyst's roles and links survive every crawl. Rows land as `addedBy='sync'`. A crawler may only write to contexts its system owns (`Contexts.scopeSystemId` = the envelope's `systemId`).
 
 | Endpoint | Record | Inserted only when |
 |----------|--------|--------------------|
-| `POST /api/ingest/context-roles` | `{ contextId, role: 'Accountable' \| 'Responsible', principalId \| identityId }` | the context is an OrganizationalUnit or LogicalApplication, the holder exists, and (for an Accountable) the context has none yet |
+| `POST /api/ingest/context-roles` | `{ contextId, role: 'Accountable' \| 'Responsible', principalId \| identityId }` | the context is an OrganizationalUnit, LogicalApplication or Catalog, the holder exists, and (for an Accountable) the context has none yet |
 | `POST /api/ingest/context-relationships` | `{ contextId, relatedContextId, relationshipType: 'SameUnitAs' }` | the related context exists, holds a different kind of member, and the pair is not linked yet (either way round) |
 
 Envelope `{ systemId, records }` (at most 5,000 records); the response is `{ inserted, skipped }`. One malformed record fails the whole batch with `400`, before anything is written. The demo dataset uses both.
+
+`context-roles` also takes a **reconciling** mode: add `syncMode: 'full'` and `scope: { contextType }` to the envelope. The source then states every role it knows for its synced contexts of that `contextType`, so a role it wrote before (`addedBy='sync'`) and no longer states is removed first, in the same transaction. Only the system's own synced contexts of that one type are touched, and only `sync` rows: an analyst's role, or an Accountable the owner reconcile wrote, always stays. The response adds `removed`: `{ inserted, skipped, removed }`. A full sync without `scope.contextType` is rejected with `400`. The Entra ID crawler uses it for its catalogs' owners and managers.
 
 ### Sync Modes
 
@@ -444,13 +445,28 @@ source's 150 logical applications, and a routine refresh removed an analyst's ta
 membership, while every count check passed. `contextSyncScope.contract.test.js` pins the
 bound against real PostgreSQL.
 
+#### Identities: owned by the system that sent them
+
+`Identities` has a nullable `systemId` (migration 119). The ingest stamps the envelope
+`systemId` on every identity it writes, so a full sync of `identities` removes only the
+sending system's people. Identities from another source, and identities no sync has claimed
+(`systemId` empty: anything created before the upgrade, by an upload, or by account
+linking), are never removed by a crawler's reconcile. A source claims an existing identity
+the next time it sends it. Removing a system leaves its people in place, unclaimed.
+
+Before this column existed, a full identities sync compared the whole table against its
+batch: an Entra ID full sync deleted every uploaded, CSV or HR identity, and a CSV run with
+identities in two systems deleted its own first batch. `identitiesReconcileOwnership.integration.test.js`
+pins the bound against real PostgreSQL. `identity-members` and `principal-activity` still
+have no `systemId` of their own.
+
 ### Keys restricted to specific systems
 
 A crawler key with `systemIds` set can only read and write data of those systems. On top of the envelope `systemId` check, every batch from such a key is refused (`403`) when:
 
 - a record carries a `systemId` (or a context's `scopeSystemId`) outside the key's systems;
-- the batch would update an existing row owned by another system — ownership is the row's `systemId`; for tables without one it is derived: a synced context's `scopeSystemId`, a context member's context, an identity member's or activity row's principal, and an identity's linked principals;
-- it is a `full` sync of `identities`, `identity-members`, `contexts`, `context-members` or `principal-activity` without a `scope`.
+- the batch would update an existing row owned by another system — ownership is the row's `systemId`; for tables without one it is derived: a synced context's `scopeSystemId`, a context member's context, an identity member's or activity row's principal. An identity is owned when it is linked only to principals of the key's systems;
+- it is a `full` sync of `identity-members`, `contexts`, `context-members` or `principal-activity` without a `scope`. (A full sync of `identities` is allowed: it is bounded by its own `systemId` and by that ownership.)
 
 `deletedIds`, `deletedKeys` and the full-sync reconcile only reach rows the key's systems own. Unrestricted keys (`systemIds` null, such as the built-in worker) are not subject to these checks. Columns the server or analysts own (`deletedAt`, `riskScore`, `riskTier`, `linkConfidence`, `analystOverride`, `createdAt`, `updatedAt` and similar) are never written from a crawler record; a field with such a name is kept in `extendedAttributes` like any other attribute.
 
@@ -463,7 +479,7 @@ A key can hold at most 3 multi-batch sessions open at once, and the API at most 
 | `id` (GUID) | Valid UUID v4 format, or `externalId` + `idGeneration: "deterministic"` |
 | `systemId` | Must exist in Systems table AND be in crawler's allowed systems |
 | `displayName` | Required, max 255 chars |
-| `principalType` | One of: `User`, `ServicePrincipal`, `ManagedIdentity`, `WorkloadIdentity`, `AIAgent`, `ExternalUser`, `SharedMailbox` |
+| `principalType` | One of: `User`, `ServicePrincipal`, `ManagedIdentity`, `WorkloadIdentity`, `AIAgent`, `ExternalUser`, `SharedMailbox`, `MachineAccount` |
 | `resourceType` | Free-form text — no enum check. Values the application relies on: `Group`, `BusinessRole`, `Application`, `AppRole`, `DelegatedPermission`, `ApplicationPermission`, `EntraDirectoryRole`, `GroupOwnership`, `ApplicationOwnership`, `ServicePrincipalOwnership`, `ResourceOwnership` |
 | `assignmentType` | One of exactly: `Direct`, `Indirect`, `Eligible` — ingest **rejects** any other value. Everything that used to be its own type is modelled differently: ownership is a `Direct` membership on a `GroupOwnership`/`*Ownership` resource; governance is the `governed=true` flag on the assignment; the former source-detail types (`OAuth2Grant`, `AppRole`, `AppRoleViaGroup`, `DirectoryRole`, `DirectoryRoleEligible`) collapse to `Direct`/`Indirect`/`Eligible` with `resourceType` carrying the detail |
 | `origin` | Optional, on assignments. One of exactly: `Automatic` (a rule or birthright policy assigned it), `Requested` (it was requested and approved), `Discovered` (the source found it on the target system) — ingest **rejects** any other value. Leave it out when the source does not say; that is not the same as `Discovered`. Not part of the row key or the reconcile scope, so a grant whose origin changes is the same row |

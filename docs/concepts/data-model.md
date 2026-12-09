@@ -68,6 +68,16 @@ The diagram below is **generated from the [core ontology](../reference/core-mode
 <!-- BEGIN GENERATED: ontology core-erd -->
 ```mermaid
 erDiagram
+    BusinessRoleCompositionReviewSteps {
+        uuid id PK
+        uuid reviewId FK
+        string step "ownership, lifecycle, contents, improvements"
+        string verdict "good, needsChange, notUnderstood"
+    }
+    BusinessRoleCompositionReviews {
+        uuid id PK
+        uuid resourceId FK
+    }
     ChangeRequests {
         uuid id PK
         uuid basisClaimId FK
@@ -130,7 +140,7 @@ erDiagram
     }
     Contexts {
         uuid id PK
-        string contextCategory "OrganizationalUnit, LogicalApplication, Tag, Segment"
+        string contextCategory "OrganizationalUnit, LogicalApplication, Tag, Segment, Catalog"
         string contextType "open vocabulary"
         string displayName
         uuid parentContextId FK
@@ -142,7 +152,9 @@ erDiagram
         uuid id PK
         string displayName
         uuid managerIdentityId FK
+        string managerIdentitySource "Source, Derived"
         uuid primaryPrincipalId FK
+        int systemId FK
     }
     IdentityMembers {
         string displayName
@@ -159,7 +171,7 @@ erDiagram
         uuid id PK
         string displayName
         uuid managerId FK
-        string principalType "User, ServicePrincipal, ManagedIdentity, WorkloadIdentity, AIAgent, ExternalUser, SharedMailbox"
+        string principalType "User, ServicePrincipal, ManagedIdentity, WorkloadIdentity, MachineAccount, AIAgent, ExternalUser, SharedMailbox"
         int systemId FK
     }
     ResourceAssignments {
@@ -184,12 +196,34 @@ erDiagram
         string resourceType "open vocabulary"
         int systemId FK
     }
+    ReviewCampaignRequests {
+        uuid id PK
+        uuid resourceId FK
+        uuid reviewId FK
+        uuid roundId FK
+    }
+    ReviewCampaignRounds {
+        uuid id PK
+        uuid campaignId FK
+    }
+    ReviewCampaignScopes {
+        uuid id PK
+        uuid campaignId FK
+        uuid contextId FK
+        uuid resourceId FK
+    }
+    ReviewCampaigns {
+        uuid id PK
+        string reviewKind "BusinessRoleComposition"
+    }
     Systems {
         int id PK
         int directorySystemId FK
         string displayName
     }
 
+    BusinessRoleCompositionReviews |o--o{ BusinessRoleCompositionReviewSteps : "reviewId"
+    Resources |o--o{ BusinessRoleCompositionReviews : "resourceId"
     ContextClaims |o--o{ ChangeRequests : "basisClaimId"
     Contexts |o--o{ ChangeRequests : "contextId"
     Identities |o--o{ ChangeRequests : "memberId"
@@ -227,6 +261,7 @@ erDiagram
     Systems |o--o{ Contexts : "scopeSystemId"
     Identities |o--o{ Identities : "managerIdentityId"
     Principals |o--o{ Identities : "primaryPrincipalId"
+    Systems |o--o{ Identities : "systemId"
     Identities |o--o{ IdentityMembers : "identityId"
     Principals |o--o{ IdentityMembers : "principalId"
     Principals |o--o{ PrincipalRelationships : "principalId"
@@ -242,6 +277,13 @@ erDiagram
     Resources |o--o{ ResourceRelationships : "parentResourceId"
     Systems |o--o{ ResourceRelationships : "systemId"
     Systems |o--o{ Resources : "systemId"
+    Resources |o--o{ ReviewCampaignRequests : "resourceId"
+    BusinessRoleCompositionReviews |o--o{ ReviewCampaignRequests : "reviewId"
+    ReviewCampaignRounds |o--o{ ReviewCampaignRequests : "roundId"
+    ReviewCampaigns |o--o{ ReviewCampaignRounds : "campaignId"
+    ReviewCampaigns |o--o{ ReviewCampaignScopes : "campaignId"
+    Contexts |o--o{ ReviewCampaignScopes : "contextId"
+    Resources |o--o{ ReviewCampaignScopes : "resourceId"
     Systems |o--o{ Systems : "directorySystemId"
 ```
 <!-- END GENERATED: ontology core-erd -->
@@ -376,7 +418,7 @@ Any permission-granting entity: Entra ID groups, directory roles, application ro
 | Audit history | Yes (via `_history` trigger) |
 | Created by | Migration `001_core_schema.sql` |
 
-Key columns: `displayName`, `resourceType`, `systemId`, `extendedAttributes` (JSON), `catalogId`, `isHidden`, `riskScore`. Classification/grouping is via `ContextMembers` (`memberType='Resource'`), not a column.
+Key columns: `displayName`, `resourceType`, `systemId`, `extendedAttributes` (JSON), `isHidden`, `riskScore`. Classification/grouping is via `ContextMembers` (`memberType='Resource'`), not a column.
 
 ---
 
@@ -473,9 +515,10 @@ The `principalType` column on the Principals table uses these standard values ac
 | `AIAgent` | AI agents: Copilot Studio, Azure OpenAI, custom bots | Entra ID crawler (tag/name auto-detection), CSV crawler |
 | `ExternalUser` | Guest / B2B accounts from another tenant | Omada crawler, CSV crawler |
 | `SharedMailbox` | Shared mailboxes and room/equipment accounts | CSV, SQL, SCIM and midPoint mappings only — no built-in crawler classifies accounts this way |
+| `MachineAccount` | A computer's own directory account (an AD computer account), a security principal in its own right | CSV, SQL, SCIM and midPoint mappings only — no built-in crawler classifies accounts this way |
 
 !!! note "Risk scoring behavior by principalType"
-    `User` principals receive the full set of stale sign-in, never-signed-in, and guest-account checks. Non-human types (`ServicePrincipal`, `ManagedIdentity`, `WorkloadIdentity`, `AIAgent`) receive structural signals only — no stale sign-in checks. All types participate in direct classifier matching, membership analysis, and risk propagation.
+    `User` principals receive the full set of stale sign-in, never-signed-in, and guest-account checks. Non-human types (`ServicePrincipal`, `ManagedIdentity`, `WorkloadIdentity`, `AIAgent`, `MachineAccount`) receive structural signals only — no stale sign-in checks. All types participate in direct classifier matching, membership analysis, and risk propagation.
 
 ---
 

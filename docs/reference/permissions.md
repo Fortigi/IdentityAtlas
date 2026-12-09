@@ -30,7 +30,7 @@ Permissions are grouped into **Read**, **Export**, **Write**, and **Admin**.
 
 | Permission | Label | Gated endpoint (representative) |
 |---|---|---|
-| `data.export.ui` | Export to Excel/CSV | `GET /api/admin/export/curated`, `POST /api/admin/data-export/workbook` |
+| `data.export.ui` | Export to Excel/CSV | `POST /api/admin/data-export/workbook` |
 | `data.export.apikey` | Generate read-only API keys | `POST /api/admin/read-tokens` (mint your own `fgr_` token) |
 | `data.share` | Create matrix share links | `POST /api/matrix/shares` (also `GET /api/matrix/shares` and `POST /api/matrix/shares/:id/revoke` — the Shared matrices management page). Only takes effect while the experimental **Matrix sharing** feature is switched on — see [Experimental features](experimental-features.md#matrix-sharing). See [Sharing a matrix](../ui/sharing-a-matrix.md). |
 
@@ -45,15 +45,16 @@ Permissions are grouped into **Read**, **Export**, **Write**, and **Admin**.
 | `data.write.contexts` | Build contexts | The context assistant (`/api/context-assistant/*`), and creating manual contexts and editing context members (`/api/contexts…` writes — also allowed with `admin.context-plugins`). Viewing contexts needs only Read data. |
 | `data.write.risk` | Risk score overrides | `PUT/DELETE /api/risk-scores/:type/:id/override` |
 | `data.write.identity` | Identity link decisions | `PUT/DELETE /api/identities/:id/members/:userId/override` (confirm / reject / clear an account-linking decision) |
-| `data.write.certifications` | Certification decisions | **Reserved** — no interactive endpoint yet. Certification decisions are currently ingested via the crawler (`POST /api/ingest/governance/certifications`). When an approve/revoke endpoint is added it will be gated by this permission. |
+| `data.write.certifications` | Certification decisions | Review a business role step by step and sign the review (`POST /api/access-package/:id/composition-reviews`, its people lookup `GET …/composition-reviews/people` and its role-mining suggestions `GET …/composition-reviews/improvements`; the **Composition review** section on Requests & reviews, experimental). A role's own Accountable or Responsible may do this without the permission where the relative-permission grid ticks **Composition review** for their role (Accountable or Responsible). Certification decisions from the source are still ingested by the crawlers (`POST /api/ingest/governance/certifications`). |
+| `data.write.review-campaigns` | Review campaigns | Set up campaigns that ask the Accountable of business roles to review them, and follow their progress (`/api/review-campaigns`, the **Reviews** tab; experimental, part of Composition review). Doing a review that a campaign asks of you needs no permission. |
 
 ### Admin
 
 | Permission | Label | Gated endpoint (representative) |
 |---|---|---|
 | `admin.crawlers` | Crawler configuration | `GET/POST/PATCH/DELETE /api/admin/crawlers…`, crawler jobs, trigger risk-scoring runs, account-linking config + runs (`GET/PUT /api/account-linking/config`, `POST /api/account-linking/runs`), risk profile/classifier reads (`GET /api/admin/risk-profile`, `/api/admin/classifiers`) |
-| `admin.systems` | Systems configuration | `PUT /api/systems/:id`, owners, clean-database, history-retention (read + write), auto-update status/log/toggle (`/api/admin/updates/*`) |
-| `admin.llm` | LLM configuration | `/api/admin/llm/*`, risk profiles/classifiers (incl. `GET /api/admin/risk-profile`, `/api/admin/classifiers`) |
+| `admin.systems` | Systems configuration | `PUT /api/systems/:id`, owners, clean-database (and its `/plan`), history-retention (read + write), auto-update status/log/toggle (`/api/admin/updates/*`) |
+| `admin.llm` | LLM configuration | `/api/admin/llm/*`, risk profiles/classifiers (incl. `GET /api/admin/risk-profile`, `/api/admin/classifiers`) — all `404` while risk scoring is switched off |
 | `admin.context-plugins` | Context plugins | `/api/context-plugins…` (run/configure clustering, manager-hierarchy, etc.) |
 | `admin.csv-import` | CSV import | `/api/admin/crawler-configs/:id/files` (any upload-supporting crawler type), custom-connector ingest |
 | `admin.read-tokens` | Manage read API keys | `GET/DELETE /api/admin/read-tokens` (list/revoke tokens minted by others) |
@@ -73,7 +74,7 @@ A fresh install ships with this mapping (customisable in the Admin UI):
 
 ### No-role users fail closed
 
-A signed-in user whose roles resolve to **no** permissions is **denied everything**: every endpoint except `/api/auth-me` answers 403 with `code: "NO_ROLE"`, and the app shows a "no role" page. There is deliberately no "no roles → full admin" fallback (that was a privilege-escalation flaw), and since November 2026 no "no roles → read everything" fallback either. The one way in without a role is [context-owner access](../admin/authentication.md#relative-permissions-letting-context-owners-in). `data.read` stays implicit: any caller who holds at least one permission reads.
+A signed-in user whose roles resolve to **no** permissions is **denied everything**: every endpoint except `/api/auth-me` answers 403 with `code: "NO_ROLE"`, and the app shows a "no role" page. There is deliberately no "no roles → full admin" fallback (that was a privilege-escalation flaw), and since November 2026 no "no roles → read everything" fallback either. The one way in without a role is [context-owner access](../admin/authentication.md#relative-permissions-letting-owners-in). `data.read` stays implicit: any caller who holds at least one permission reads.
 
 ### Getting the first admin in (bootstrap)
 
@@ -112,6 +113,10 @@ The SPA calls `GET /api/auth-me` after sign-in to learn its own permissions and 
 Enforcement is verified by:
 
 - **`app/api/src/auth/permissionMatrix.test.js`** — for every gated permission, asserts the representative endpoint is reachable **with** the permission and returns `403` **without** it; plus a completeness guard that fails if any catalog permission is unclassified.
+- **`app/api/test-utils/routePermissions.js`** — the committed table of what **every** route requires (one or more permissions, any permission, or a crawler key). Adding a route means adding its line here.
+  - **`app/api/src/auth/routePermissionTable.test.js`** — the table covers every route the app serves, and each route opens for exactly the permissions it lists.
+  - **`app/api/src/auth/routeRoleMatrix.test.js`** — every route × every shipped role (Admin, RoleMiner, Servicedesk) answers as the table says.
+- **`app/api/contract-tests/matrixShareRecipients.integration.test.js`** — a matrix-share recipient without a role cannot open the share; with Servicedesk they open the share addressed to them, and only that one.
 - **`app/api/src/middleware/requirePermission.test.js`** — unit tests for the gate decision logic.
 - **`app/ui/e2e/permission-gating.spec.js`** — confirms the UI shows/hides the Admin tab and sub-tabs per permission.
 - **`app/api/src/auth/docsCoverage.test.js`** — fails if a catalog permission is missing from this page.

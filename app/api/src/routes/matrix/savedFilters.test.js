@@ -32,6 +32,10 @@ describe('matrix saved-filters', () => {
     // saved matrix read as still shared (#1202).
     expect(sql).toMatch(/"savedFilterId" = f\.id AND s\."revokedAt" IS NULL/);
     expect(sql).toMatch(/AS "recipientCount"/);
+    // "Mine" is decided against the actor a save is attributed to. This app
+    // has no auth, so the actor is the same fallback a POST would write.
+    expect(sql).toContain('(f."createdBy" = $1) AS "mine"');
+    expect(query.mock.calls[0][1]).toEqual(['unknown']);
     // Counts only: who it is shared with is data.share information.
     expect(sql).not.toMatch(/"displayName"/);
   });

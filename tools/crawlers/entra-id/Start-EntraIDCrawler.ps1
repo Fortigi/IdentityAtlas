@@ -126,9 +126,15 @@ $ApiBaseUrl = $ApiBaseUrl.TrimEnd('/')
 . (Join-Path $PSScriptRoot 'EntraIDCrawler.Auth.ps1')
 . (Join-Path $PSScriptRoot 'EntraIDCrawler.Transform.ps1')
 . (Join-Path $PSScriptRoot 'EntraIDCrawler.DeltaSelect.ps1')
+. (Join-Path $PSScriptRoot 'EntraIDCrawler.UserDelta.ps1')
 . (Join-Path $PSScriptRoot 'EntraIDCrawler.AppRoles.ps1')
 . (Join-Path $PSScriptRoot 'EntraIDCrawler.Phases.ps1')
+. (Join-Path $PSScriptRoot 'EntraIDCrawler.Catalogs.ps1')
+. (Join-Path $PSScriptRoot 'EntraIDCrawler.ContainsEdges.ps1')
 . (Join-Path $PSScriptRoot 'EntraIDCrawler.AccessReviews.ps1')
+. (Join-Path $PSScriptRoot 'EntraIDCrawler.GovernanceOrigin.ps1')
+. (Join-Path $PSScriptRoot 'EntraIDCrawler.GovernanceRequests.ps1')
+. (Join-Path $PSScriptRoot 'EntraIDCrawler.GovernanceParticipants.ps1')
 . (Join-Path $PSScriptRoot 'EntraIDCrawler.AppOwners.ps1')
 . (Join-Path $PSScriptRoot 'EntraIDCrawler.AppPermissions.ps1')
 . (Join-Path $PSScriptRoot 'EntraIDCrawler.AppSecurity.ps1')
@@ -197,6 +203,7 @@ $syncStart = Get-Date
 # Runs before the data phases (it depends only on config) and no-ops when no
 # configured attribute is extension-shaped.
 Sync-EntraAttributeDisplayNames -TenantId $Global:TenantId `
+    -SystemDisplayName (Get-EntraSystemDisplayName -TenantId $Global:TenantId -ConfigName ([string]$RawConfig['_configName'])) `
     -CustomUserAttributes $CustomUserAttributes -CustomGroupAttributes $CustomGroupAttributes | Out-Null
 
 # Sentinel resourceId for aggregate per-principal activity rows (the DEFAULT on
@@ -273,6 +280,10 @@ if ($SyncPim) {
 if ($SyncGovernance) {
     Sync-EntraGovernance -SystemId $systemId -Timings $phaseTimings
 }
+
+# Group nesting + access-package scopes are both 'Contains': one batch, so neither
+# full sync deletes the other's rows (EntraIDCrawler.ContainsEdges.ps1).
+Send-EntraContainsRelationships -SystemId $systemId -NestingEnabled $SyncAssignments -GovernanceEnabled $SyncGovernance
 
 # ─── Sync OAuth2 Delegated Grants ────────────────────────────────
 # Per-user consent grants: user authorized client-app X to call target-API Y on

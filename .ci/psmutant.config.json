@@ -14,6 +14,7 @@
     "tools/crawlers/entra-id/EntraIDCrawler.AppPermissions.ps1",
     "tools/crawlers/entra-id/EntraIDCrawler.AppSecurity.ps1",
     "tools/crawlers/entra-id/EntraIDCrawler.PrincipalRelationships.ps1",
+    "tools/crawlers/entra-id/EntraIDCrawler.ContainsEdges.ps1",
     "tools/crawlers/shared/Get-NestedGroupUserSet.ps1",
     "tools/crawlers/shared/Get-CapabilityId.ps1",
     "tools/crawlers/shared/Invoke-CrawlerIngest.ps1",
@@ -35,6 +36,7 @@
     "tools/crawlers/entra-id/EntraIDCrawler.Functions.ps1",
     "tools/crawlers/entra-id/EntraIDCrawler.AttributeLabels.ps1",
     "tools/crawlers/entra-id/EntraIDCrawler.DeltaSelect.ps1",
+    "tools/crawlers/entra-id/EntraIDCrawler.UserDelta.ps1",
     "tools/crawlers/azure-rm/AzureRMCrawler.Functions.ps1",
     "tools/crawlers/omada/OmadaCrawler.Functions.ps1",
     "tools/crawlers/csv/CSVCrawler.Functions.ps1",
@@ -52,6 +54,7 @@
     "tools/crawlers/azure-rm/AzureRMCrawler.Transform.ps1",
     "tools/crawlers/azure-rm/AzureRMCrawler.Phases.ps1",
     "tools/crawlers/csv/CSVCrawler.Phases.ps1",
+    "tools/crawlers/csv/CSVCrawler.Mapping.ps1",
     "tools/powershell-sdk/helpers/Confirm-FGAccessPackage.ps1",
     "tools/powershell-sdk/helpers/Confirm-FGAccessPackagePolicy.ps1",
     "tools/powershell-sdk/helpers/Confirm-FGAccessPackageResource.ps1",
@@ -151,9 +154,26 @@
     "tools/crawlers/entra-id/EntraIDCrawler.Auth.ps1",
     "tools/powershell-sdk/graph/Get-FGAccessTokenManagedIdentity.ps1",
     "tools/crawlers/entra-id/EntraIDCrawler.GroupDelta.ps1",
-    "tools/crawlers/entra-id/EntraIDCrawler.AccessReviews.ps1"
+    "tools/crawlers/entra-id/EntraIDCrawler.AccessReviews.ps1",
+    "tools/crawlers/entra-id/EntraIDCrawler.GovernanceParticipants.ps1",
+    "tools/crawlers/omada/OmadaCrawler.BusinessRoleOwners.ps1",
+    "tools/crawlers/entra-id/EntraIDCrawler.GovernanceRequests.ps1",
+    "tools/crawlers/entra-id/EntraIDCrawler.GovernanceOrigin.ps1",
+    "tools/crawlers/entra-id/EntraIDCrawler.Catalogs.ps1"
   ],
   "tests": {
+    "tools/crawlers/entra-id/EntraIDCrawler.GovernanceParticipants.ps1": [
+      "test/unit/EntraIDCrawlerGovernanceParticipants.Tests.ps1"
+    ],
+    "tools/crawlers/omada/OmadaCrawler.BusinessRoleOwners.ps1": [
+      "test/unit/OmadaCrawlerBusinessRoleOwners.Tests.ps1"
+    ],
+    "tools/crawlers/entra-id/EntraIDCrawler.GovernanceRequests.ps1": [
+      "test/unit/EntraIDCrawlerTransform.Tests.ps1"
+    ],
+    "tools/crawlers/entra-id/EntraIDCrawler.Catalogs.ps1": [
+      "test/unit/EntraIDCrawlerCatalogs.Tests.ps1"
+    ],
     "tools/crawlers/shared/Invoke-CrawlerIngestStream.ps1": [
       "test/unit/CrawlerIngestStream.Tests.ps1"
     ],
@@ -197,6 +217,10 @@
       "test/unit/EntraIDCrawlerPhotos.Tests.ps1"
     ],
     "tools/crawlers/entra-id/EntraIDCrawler.AccessReviews.ps1": [
+      "test/unit/EntraIDCrawlerAccessReviews.Tests.ps1"
+    ],
+    "tools/crawlers/entra-id/EntraIDCrawler.GovernanceOrigin.ps1": [
+      "test/unit/EntraIDCrawlerTransform.Tests.ps1",
       "test/unit/EntraIDCrawlerPhases.Tests.ps1"
     ],
     "tools/crawlers/entra-id/EntraIDCrawler.AppOwners.ps1": [
@@ -213,6 +237,10 @@
     ],
     "tools/crawlers/entra-id/EntraIDCrawler.PrincipalRelationships.ps1": [
       "test/unit/EntraIDCrawlerPrincipalRelationships.Tests.ps1"
+    ],
+    "tools/crawlers/entra-id/EntraIDCrawler.ContainsEdges.ps1": [
+      "test/unit/EntraIDCrawlerContainsEdges.Tests.ps1",
+      "test/unit/EntraIDCrawlerPhases.Tests.ps1"
     ],
     "tools/crawlers/shared/Get-CapabilityId.ps1": [
       "test/unit/CapabilityId.Tests.ps1"
@@ -240,6 +268,10 @@
     ],
     "tools/crawlers/entra-id/EntraIDCrawler.DeltaSelect.ps1": [
       "test/unit/EntraIDCrawlerDeltaSelect.Tests.ps1"
+    ],
+    "tools/crawlers/entra-id/EntraIDCrawler.UserDelta.ps1": [
+      "test/unit/EntraIDCrawlerUserDelta.Tests.ps1",
+      "test/unit/EntraIDCrawlerPhases.Tests.ps1"
     ],
     "tools/crawlers/azure-rm/AzureRMCrawler.Functions.ps1": [
       "test/unit/AzureRMCrawlerFunctions.Tests.ps1"
@@ -290,6 +322,10 @@
       "test/unit/AzureRMCrawlerPhases.Tests.ps1"
     ],
     "tools/crawlers/csv/CSVCrawler.Phases.ps1": [
+      "test/unit/CSVCrawlerPhases.Tests.ps1"
+    ],
+    "tools/crawlers/csv/CSVCrawler.Mapping.ps1": [
+      "test/unit/CSVCrawlerMapping.Tests.ps1",
       "test/unit/CSVCrawlerPhases.Tests.ps1"
     ],
     "tools/powershell-sdk/helpers/Confirm-FGAccessPackage.ps1": [

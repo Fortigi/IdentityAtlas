@@ -19,11 +19,13 @@
 // body-parsing — a denied request never reaches validation, and an allowed one
 // only needs to get PAST the gate (any non-403 status counts).
 export const GATED_ENDPOINTS = {
-  'data.export.ui':        { method: 'GET',  path: '/api/admin/export/curated' },
+  'data.export.ui':        { method: 'POST', path: '/api/admin/data-export/workbook', body: { name: 'matrix-test' } },
   'data.export.apikey':    { method: 'POST', path: '/api/admin/read-tokens', body: { name: 'matrix-test' } },
   'data.share':            { method: 'POST', path: '/api/matrix/shares', body: { name: 'matrix-test', filter: {} } },
   'data.write.tags':       { method: 'POST', path: '/api/tags', body: { name: 'matrix-test' } },
   'data.write.categories': { method: 'POST', path: '/api/categories', body: { name: 'matrix-test' } },
+  // A business role's composition review; the ingested certification decisions stay crawler-auth.
+  'data.write.certifications': { method: 'POST', path: '/api/access-package/00000000-0000-0000-0000-000000000000/composition-reviews', body: { steps: [{ step: 'contents', verdict: 'good' }] } },
   'data.write.risk':       { method: 'PUT',  path: '/api/risk-scores/identity/1/override', body: { decision: 'accept' } },
   'data.write.identity':   { method: 'PUT',  path: '/api/identities/00000000-0000-0000-0000-000000000000/members/00000000-0000-0000-0000-000000000000/override', body: { action: 'confirmed' } },
   'admin.crawlers':        { method: 'GET',  path: '/api/admin/crawlers' },
@@ -46,6 +48,7 @@ export const GATED_ENDPOINTS = {
   'admin.context-plugins': { method: 'GET',  path: '/api/context-plugins' },
   'admin.csv-import':      { method: 'GET',  path: '/api/admin/crawler-configs/1/files' },
   'admin.read-tokens':     { method: 'GET',  path: '/api/admin/read-tokens' },
+  'data.write.review-campaigns': { method: 'GET', path: '/api/review-campaigns' },
   'admin.feature-flags':   { method: 'POST', path: '/api/admin/features/toggle', body: { key: 'RISK_SCORING', enabled: false } },
   'admin.auth':            { method: 'GET',  path: '/api/admin/roles' },
   // The MCP endpoint lives outside /api and checks the token itself
@@ -76,9 +79,4 @@ export const IMPLICIT_PERMISSIONS = {
 // yet wired to any endpoint. If you add an endpoint that should enforce one of
 // these, MOVE it to GATED_ENDPOINTS with a representative route so the matrix
 // test starts covering it.
-export const RESERVED_PERMISSIONS = {
-  'data.write.certifications':
-    'No interactive certification-decision endpoint exists yet — decisions are ingested via the crawler ' +
-    '(POST /api/ingest/governance/certifications, crawler-auth). When an approve/revoke endpoint is added, ' +
-    'gate it with data.write.certifications and move this entry to GATED_ENDPOINTS.',
-};
+export const RESERVED_PERMISSIONS = {};

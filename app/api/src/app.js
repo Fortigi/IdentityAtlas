@@ -39,7 +39,7 @@ import { readFeatures } from './featureFlags.js';
 import { createMcpRouter } from './mcp/router.js';
 import { perfMetrics } from './middleware/perfMetrics.js';
 import { createRequestOriginGuard } from './middleware/requestOriginGuard.js';
-import { resolveTrustProxy, principalRateLimitKey } from './middleware/rateLimitKeys.js';
+import { resolveTrustProxy, principalRateLimitKey, createUnconfiguredProxyCheck } from './middleware/rateLimitKeys.js';
 import permissionsRouter from './routes/permissions.js';
 import matrixRouter from './routes/matrix.js';
 import effectiveAccessRouter from './routes/effectiveAccess.js';
@@ -55,6 +55,7 @@ import identitiesRouter from './routes/identities.js';
 import preferencesRouter from './routes/preferences.js';
 import systemsRouter from './routes/systems.js';
 import resourcesRouter from './routes/resources.js';
+import accessGraphRouter from './routes/accessGraph.js';
 import attributeLabelsRouter from './routes/attributeLabels.js';
 import contextsRouter from './routes/contexts.js';
 import contextPluginsRouter from './routes/contextPlugins.js';
@@ -79,6 +80,7 @@ import crawlerFilesRouter from './routes/crawlerFiles.js';
 import dataExportRouter from './routes/dataExport.js';
 import bulkListsRouter from './routes/bulkLists.js';
 import updatesRouter from './routes/updates.js';
+import reviewCampaignsRouter from './routes/reviewCampaigns.js';
 import { isAuthEnabled, getTenantId, getClientId } from './config/authConfig.js';
 import { isSchemaReady } from './startupState.js';
 import swaggerUi from 'swagger-ui-express';
@@ -136,7 +138,8 @@ export function createApp() {
   // How many reverse-proxy hops may set X-Forwarded-For. Off unless the operator
   // declared a proxy (TRUST_PROXY_HOPS / TRUST_PROXY / BEHIND_TLS) — see
   // middleware/rateLimitKeys.js. Drives req.ip for rate limiters and audit rows.
-  app.set('trust proxy', resolveTrustProxy());
+  const trustProxy = resolveTrustProxy();
+  app.set('trust proxy', trustProxy);
 
   // ─── Security headers ────────────────────────────────────────────
   // HSTS and CSP `upgrade-insecure-requests` are opt-in via BEHIND_TLS=true.
@@ -191,10 +194,10 @@ export function createApp() {
   app.use(cors(corsOptions));
 
   // ─── Body parsing with size limits ───────────────────────────────
-  // Route-specific parsers for large payloads are set below (ingest: 10mb, import: 2mb).
+  // The ingest routes set their own, larger parser below.
   // The global parser handles all other routes with a conservative limit.
   app.use((req, res, next) => {
-    if (req.path.startsWith('/api/ingest') || req.path.startsWith('/api/admin/import')) {
+    if (req.path.startsWith('/api/ingest')) {
       return next(); // Skip global parser — route-specific parsers handle these
     }
     express.json({ limit: '100kb' })(req, res, next);
@@ -263,8 +266,11 @@ export function createApp() {
   // Before authentication nothing is verified, so the pre-auth limiter keys on
   // the client address and counts only FAILED requests: it bounds floods of bad
   // credentials without rationing an office of legitimate users behind one address.
+  // Skipped for requests through a proxy that is not configured as trusted: there
+  // the address is the proxy's, shared by everyone (F-35, rateLimitKeys.js).
   const preAuthFailureLimiter = perMinuteLimiter(6000, 'Too many requests, please slow down', {
     skipSuccessfulRequests: true,
+    skip: createUnconfiguredProxyCheck(trustProxy),
   });
   app.use(preAuthFailureLimiter);
 
@@ -365,7 +371,7 @@ export function createApp() {
       // the contexts they answer for, which the UI opens instead of the app, and
       // contextIds — those plus their variants — the scope the API enforces, so
       // the UI only offers what will open.
-      contextOwner: owner ? { contexts: owner.contexts, contextIds: [...owner.contextIds] } : null,
+      contextOwner: owner ? { contexts: owner.contexts, contextIds: [...owner.contextIds], businessRoles: owner.businessRoles || [] } : null,
     });
   });
 
@@ -400,6 +406,8 @@ export function createApp() {
   app.use('/api', authMiddleware, preferencesRouter);
   app.use('/api', authMiddleware, systemsRouter);
   app.use('/api', authMiddleware, resourcesRouter);
+  // The access graph — behind the experimental accessGraph flag, gated per route.
+  app.use('/api', authMiddleware, accessGraphRouter);
   app.use('/api', authMiddleware, attributeLabelsRouter);
   app.use('/api', authMiddleware, contextsRouter);
   // Reports — an analyst read surface (it exposes nothing the Contexts page
@@ -426,7 +434,6 @@ export function createApp() {
   // for every admin request in mount order, so it would gate unrelated routers'
   // endpoints too. Per-route gates fire only when that router's route matches.
   app.use('/api', authMiddleware, contextPluginsRouter);
-  app.use('/api/admin/import', express.json({ limit: '2mb' }));  // larger limit for import payloads
   // Role -> permission mapping (Admin → Authentication page). Gated per-route
   // by admin.auth inside the router so it's editable only by someone whose own
   // mapping already grants it.
@@ -434,8 +441,8 @@ export function createApp() {
   // The context-owner access switch on the same page — admin.auth per route.
   app.use('/api', authMiddleware, contextOwnerAccessRouter);
   // adminRouter is a grab-bag of /admin/* endpoints with mixed permission needs
-  // (read dashboards, write retention config, toggle feature flags, export curated
-  // dumps, …). Every handler in routes/admin/*.js carries its own gate — none is
+  // (read dashboards, write retention config, toggle feature flags, clean the
+  // database, …). Every handler in routes/admin/*.js carries its own gate — none is
   // authentication-only; auth/adminRouteGates.test.js fails on an ungated
   // /admin/* route.
   app.use('/api', authMiddleware, adminRouter);
@@ -452,6 +459,9 @@ export function createApp() {
   app.use('/api', authMiddleware, bulkListsRouter);
   // Auto-update status/intent/log + the admin toggle (admin.systems gated writes)
   app.use('/api', authMiddleware, updatesRouter);
+  // Review campaigns (experimental, compositionReview flag; the Reviews tab).
+  // Managing is gated per-route on data.write.review-campaigns; what the caller is asked is their own.
+  app.use('/api', authMiddleware, reviewCampaignsRouter);
   // Read API token CRUD + Excel workbook download (admin-scoped). Per-handler
   // gates in the router separate "create your own token" (data.export.apikey)
   // from "list/revoke any token in tenant" (admin.read-tokens) and the workbook

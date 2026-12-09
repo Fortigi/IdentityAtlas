@@ -122,7 +122,7 @@ own is that holding it never makes the holder a member of what it controls: `ia:
 
 Templates are the level the application reasons at: three for accounts (Person, Software, Agent),
 seven for resources (Group, TechnicalRole, Permission, Application, Scope, BusinessRole, Other) and
-four for contexts (OrganizationalUnit, LogicalApplication, Tag, Segment). Accounts have a second axis,
+five for contexts (OrganizationalUnit, LogicalApplication, Tag, Segment, Catalog). Accounts have a second axis,
 **accountability** (Personal, Shared, Autonomous): a property of each account with a default per type;
 an AI agent's stays unknown until the source, an Owner or Sponsor link, or a person settles it. The
 ontology declares the templates, the defaults and the holding rule now (2.0.0); the columns that
@@ -145,8 +145,8 @@ also pass free values through from source data is recorded too (`ia:passthroughF
 [`ontology/validation.json`](https://github.com/Fortigi/IdentityAtlas/blob/main/ontology/validation.json),
 so a *new* ingest entity type cannot silently fall outside the model:
 
-- the governance satellite tables (GovernanceCatalogs, AssignmentPolicies, AssignmentRequests,
-  CertificationDecisions) — business roles themselves *are* in the core, as Resources;
+- the governance satellite tables (AssignmentPolicies, AssignmentRequests, CertificationDecisions)
+  — business roles themselves *are* in the core, as Resources, and their catalogs are Catalog contexts;
 - PrincipalActivity and RiskScores;
 - the values a source passes through: whatever a CSV file, a SQL statement or an Omada / midPoint
   mapping calls its resource and context types. Those are exactly what the dynamic layer is for.
@@ -295,14 +295,16 @@ Found while adding the context types (version 1.1.0). Again none of the behaviou
 18. **Omada defines a resource-type map that is never applied.** `resourceTypeToIdentityAtlas` in
     `Start-OmadaCrawler.ps1` is declared, but `ConvertTo-AtlasResourceType` is never called; resource
     categories come from `resourceCategoryMapping` instead.
-19. **The CSV crawler scopes its principal reconcile to `principalType='User'`** even when its rows carry
-    other types.
+19. **Fixed (#1686):** the CSV crawler scoped its principal reconcile to `principalType='User'` even when
+    its rows carried other types, so a vanished account of any other type was never removed. The full
+    sync is now unscoped, bounded only by each system Users.csv feeds.
 14. **Two "non-human account" lists.** `NON_HUMAN_PRINCIPAL_TYPES` (account linking) is ServicePrincipal,
-    ManagedIdentity, AIAgent; `riskscoring/engine.js` keeps its own inline list that also includes
-    WorkloadIdentity.
-15. **`WorkloadIdentity` and `SharedMailbox` are accepted but no built-in crawler emits them.** They
-    arrive only through CSV, SQL, SCIM or midPoint mappings; the Entra crawler deliberately does not
-    classify workload identities.
+    ManagedIdentity, AIAgent, MachineAccount; `riskscoring/engine.js` keeps its own inline list that
+    also includes WorkloadIdentity.
+15. **`WorkloadIdentity`, `SharedMailbox` and `MachineAccount` are accepted but no built-in crawler
+    emits them.** They arrive only through CSV, SQL, SCIM or midPoint mappings; the Entra crawler
+    deliberately does not classify workload identities, and computer accounts come from a directory
+    source rather than from Graph.
 16. **A stale code comment, corrected here:** `buildMemberRows` said reports of a manager missing from
     the dataset go to the root; they stay together under an `Unknown` node.
 

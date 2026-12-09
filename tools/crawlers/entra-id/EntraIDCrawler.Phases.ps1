@@ -615,6 +615,8 @@ function Sync-EntraAssignments {
     Update-CrawlerProgress -Detail "Uploading $($indirectMembers.Count) indirect (nested-group) memberships..."
     Send-IngestBatch -Endpoint 'ingest/resource-assignments' -SystemId $SystemId -SyncMode 'full' `
         -Scope @{ assignmentType = 'Indirect'; resourceType = 'Group' } -Records $indirectMembers
+    # ...and the nesting edges themselves (Contains); sent by Send-EntraContainsRelationships.
+    Add-EntraContainsEdges -Source 'nesting' -Records @(ConvertTo-EntraGroupNestingRelationships -DirectMembers $allMembers)
 
     # Group Owners — modelled as a Direct assignment to a synthetic
     # GroupOwnership resource (named after the group), linked to the
@@ -806,7 +808,7 @@ function Get-EntraServicePrincipalData {
         $sps = Invoke-FGGetRequest -URI "https://graph.microsoft.com/beta/servicePrincipals?`$select=$spSelect&`$top=999"
         try {
             Write-Host "  Priming SP delta token (walks full /servicePrincipals/delta once)..." -ForegroundColor DarkGray
-            $primeResp = Invoke-FGGetDeltaRequest -URI "https://graph.microsoft.com/beta/servicePrincipals/delta?`$select=$(Get-EntraDeltaSelect -Select $spSelect -Unsupported @())"
+            $primeResp = Invoke-FGGetDeltaRequest -URI "https://graph.microsoft.com/beta/servicePrincipals/delta?`$select=$(Get-EntraDeltaSelect -Select $spSelect -Unsupported @() -Required @())"
             $newSpsToken = $primeResp.deltaToken
             if ($newSpsToken) { Write-Host "  Primed SP delta token for next run" -ForegroundColor DarkGray }
         } catch {
@@ -1077,30 +1079,8 @@ function Sync-EntraSignInLogs {
     Write-Phase -Name 'SignInLogs' -Duration $__phaseSW.Elapsed -ErrorMsg $__signInErrMsg
 }
 
-# ─── Governance: catalogs + access packages ──────────────────────
-# Fetch entitlement-management catalogs and access packages, upload catalogs and
-# the access-package-as-BusinessRole resources, and RETURN the raw access
-# packages so the resource-scopes sub-phase can expand each one. Out-Nulls its
-# ingest calls so it returns only the access packages.
-function Sync-EntraGovernanceCatalogs {
-    [CmdletBinding()]
-    param([Parameter(Mandatory)] [int]$SystemId)
-
-    Write-Host "`n[$(Get-Date -Format 'HH:mm:ss')] Syncing governance (catalogs)..." -ForegroundColor Cyan
-    $catalogs = Invoke-FGGetRequest -URI "https://graph.microsoft.com/beta/identityGovernance/entitlementManagement/accessPackageCatalogs?`$top=999"
-
-    $catRecords = @($catalogs | ForEach-Object { ConvertTo-EntraGovernanceCatalogRecord -Catalog $_ })
-    Send-IngestBatch -Endpoint 'ingest/governance/catalogs' -SystemId $SystemId -SyncMode 'full' -Records $catRecords | Out-Null
-
-    Write-Host "`n[$(Get-Date -Format 'HH:mm:ss')] Syncing governance (access packages -> business roles)..." -ForegroundColor Cyan
-    $accessPackages = Invoke-FGGetRequest -URI "https://graph.microsoft.com/beta/identityGovernance/entitlementManagement/accessPackages?`$top=999"
-
-    $apRecords = @($accessPackages | ForEach-Object { ConvertTo-EntraAccessPackageRecord -AccessPackage $_ })
-    Send-IngestBatch -Endpoint 'ingest/resources' -SystemId $SystemId -SyncMode 'full' `
-        -Scope @{ resourceType = 'BusinessRole' } -Records $apRecords | Out-Null
-
-    return $accessPackages
-}
+# Sync-EntraGovernanceCatalogs (catalogs as Catalog contexts + access packages)
+# lives in EntraIDCrawler.Catalogs.ps1.
 
 # ─── Governance sub-phase: access-package resource role scopes ────
 # Each access package's resourceRoleScopes describe the groups it Contains — the
@@ -1108,10 +1088,7 @@ function Sync-EntraGovernanceCatalogs {
 # (tight retry budget), deduped by (parent, child). Own timing/error wrapper.
 function Sync-EntraGovernanceResourceScopes {
     [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)] [int]$SystemId,
-        $AccessPackages
-    )
+    param($AccessPackages)
     $__scopeSW = [Diagnostics.Stopwatch]::StartNew()
     Write-Host "`n[$(Get-Date -Format 'HH:mm:ss')] Syncing governance (access package resource scopes)..." -ForegroundColor Cyan
     try {
@@ -1122,12 +1099,12 @@ function Sync-EntraGovernanceResourceScopes {
         # Dedupe (parent + child) — Graph can return duplicates if an AP has multiple roles on the same group.
         $relRecords = Select-FGDistinct -Items $relRecords -Key { "$($_.parentResourceId)|$($_.childResourceId)" }
 
-        if ($relRecords.Count -gt 0) {
-            Send-IngestBatch -Endpoint 'ingest/resource-relationships' -SystemId $SystemId -SyncMode 'full' `
-                -Scope @{ relationshipType = 'Contains' } -Records $relRecords
-        } else {
-            Write-Host "  No access package resource scopes found" -ForegroundColor Yellow
-        }
+        # Collected, not sent: the group-nesting Contains edges share its batch
+        # (Send-EntraContainsRelationships). Packages but no edges may mean every
+        # detail fetch failed, so nothing is collected and the stored rows are kept.
+        if ($relRecords.Count -gt 0 -or @($AccessPackages).Count -eq 0) {
+            Add-EntraContainsEdges -Source 'accessPackages' -Records $relRecords
+        } else { Write-Host "  No access package resource scopes found" -ForegroundColor Yellow }
     }
     catch {
         Write-Host "  Resource scope sync failed: $($_.Exception.Message)" -ForegroundColor Red
@@ -1173,13 +1150,10 @@ function Sync-EntraGovernanceAssignments {
         # expanded assignment list (which OOM-killed the worker).
         $assignRecords = [System.Collections.Generic.List[hashtable]]::new()
         $seenKeys = @{}
+        $policyOrigins = Get-EntraPolicyOriginMap
         Invoke-FGGetRequestStream -URI "https://graph.microsoft.com/beta/identityGovernance/entitlementManagement/accessPackageAssignments?`$expand=target,accessPackage&`$top=500" | ForEach-Object {
-            $apaRec = ConvertTo-EntraAccessPackageAssignmentRecord -Assignment $_
-            if (-not $apaRec) { return }
-            $key = "$($apaRec.resourceId)|$($apaRec.principalId)"
-            if ($seenKeys.ContainsKey($key)) { return }
-            $seenKeys[$key] = $true
-            $assignRecords.Add($apaRec)
+            $apaRec = ConvertTo-EntraAccessPackageAssignmentRecord -Assignment $_ -PolicyOrigins $policyOrigins
+            if ($apaRec) { Add-EntraAccessPackageAssignment -Records $assignRecords -Seen $seenKeys -Record $apaRec }
         }
         $assignRecords = @($assignRecords)
 
@@ -1233,15 +1207,11 @@ function Sync-EntraGovernancePolicies {
     Write-Phase -Name 'Governance/AssignmentPolicies' -Duration $__polSW.Elapsed -ErrorMsg $__polErrMsg
 }
 
-# Get-EntraAccessReviewCertRecords / Get-EntraReviewInstanceDecisions live in
-# EntraIDCrawler.AccessReviews.ps1 (moved out for the file-length ratchet).
-
 # ─── Governance sub-phase: access reviews -> certifications ───────
-# Walk access-review definitions scoped to an access package, pull their
-# instance decisions, and upload CertificationDecisions. Best-effort: a tenant
-# may not use access reviews at all. apId resolution + record shaping are pure
-# (Resolve-EntraAccessReviewApId / ConvertTo-EntraCertificationDecisionRecord);
-# per-definition decision fetching lives in Get-EntraAccessReviewCertRecords.
+# Walk access-review definitions scoped to an access package and sync their
+# rounds' decisions into CertificationDecisions — incrementally, within a time
+# budget (see EntraIDCrawler.AccessReviews.ps1). Best-effort: a tenant may not
+# use access reviews at all. apId resolution + record shaping are pure.
 function Sync-EntraGovernanceReviews {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [int]$SystemId)
@@ -1250,28 +1220,17 @@ function Sync-EntraGovernanceReviews {
     Write-Host "`n[$(Get-Date -Format 'HH:mm:ss')] Syncing governance (access review decisions)..." -ForegroundColor Cyan
     Update-CrawlerProgress -Step 'Syncing access review decisions' -Pct 74 -Detail 'Fetching review definitions from Graph...'
     try {
-        $reviewDefs = Invoke-FGGetRequest -URI "https://graph.microsoft.com/beta/identityGovernance/accessReviews/definitions?`$top=100"
+        $state  = Get-EntraCertificationState -SystemId $SystemId
+        $cursor = Get-FGDeltaToken -SystemId $SystemId -Endpoint $script:EntraReviewCursorEndpoint
+        $reviewDefs = @(Invoke-FGGetRequest -URI "$($script:EntraReviewGraphBase)?`$top=100")
         Write-Host "  Found $($reviewDefs.Count) review definitions; filtering to access-package scoped..." -ForegroundColor Gray
-        $certRecords = @()
-        $st = @{ noScope = 0; noApMatch = 0; sampleLogged = 0 }
-        $defIndex = 0
-        $defTotal = $reviewDefs.Count
-        foreach ($def in $reviewDefs) {
-            $defIndex++
-            # Keep the UI's step/detail line fresh — this phase can walk hundreds of
-            # definitions x many instances and previously looked frozen.
-            if (($defIndex % 25) -eq 1) {
-                Update-CrawlerProgress -Detail "Access reviews: $defIndex of $defTotal definitions..."
-            }
-            $apId = Get-EntraReviewDefApId -Def $def -State $st
-            if ($apId) { $certRecords += Get-EntraAccessReviewCertRecords -Definition $def -ApId $apId }
-        }
+        $st  = @{ noScope = 0; noApMatch = 0; sampleLogged = 0 }
+        $run = New-EntraReviewRun -SystemId $SystemId -State $state
+        Invoke-EntraReviewDefinitions -Run $run -Definitions (Get-EntraReviewDefinitionOrder -Definitions $reviewDefs -Cursor $cursor) -SkipState $st
         Write-Host "  Review definitions: $($reviewDefs.Count) total; skipped $($st.noScope) (no scope) + $($st.noApMatch) (no access-package id) = $($st.noScope + $st.noApMatch) skipped; kept $($reviewDefs.Count - $st.noScope - $st.noApMatch)" -ForegroundColor Gray
-        if ($certRecords.Count -gt 0) {
-            Send-IngestBatch -Endpoint 'ingest/governance/certifications' -SystemId $SystemId -SyncMode 'full' -Records $certRecords
-        } else {
-            Write-Host "  No access review decisions found" -ForegroundColor Yellow
-        }
+        Remove-EntraVanishedReviewRounds -Run $run
+        Save-EntraReviewCursor -Run $run -PreviousCursor $cursor
+        Write-EntraReviewRunSummary -Run $run
     }
     catch {
         Write-Host "  Access review sync failed: $($_.Exception.Message)" -ForegroundColor Red
@@ -1324,9 +1283,10 @@ function Sync-EntraGovernance {
     Update-CrawlerProgress -Step 'Syncing governance' -Pct 66 -Detail 'Catalogs, access packages, policies, reviews...'
     try {
         $accessPackages = Sync-EntraGovernanceCatalogs -SystemId $SystemId
-        Sync-EntraGovernanceResourceScopes -SystemId $SystemId -AccessPackages $accessPackages
+        Sync-EntraGovernanceResourceScopes -AccessPackages $accessPackages
         Sync-EntraGovernanceAssignments -SystemId $SystemId
         Sync-EntraGovernancePolicies -SystemId $SystemId
+        Sync-EntraGovernanceRequests -SystemId $SystemId
         Sync-EntraGovernanceReviews -SystemId $SystemId
     }
     catch {
@@ -1376,80 +1336,7 @@ function Get-EntraUserSelect {
 }
 
 # ─── Principals: fetch (delta vs full) ───────────────────────────
-# Delta/full fetch of users. `/users/delta` can't $expand=manager, so full runs
-# fetch with manager expand AND prime a delta token for the next run; delta runs
-# use the stored token and fall back to full on 400/410. Returns
-# @{ users; removedUserIds; newUsersToken; deltaHit }. Verbatim from the inline
-# fetch block.
-function Get-EntraUserData {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)] [int]$SystemId,
-        [string]$SyncMode = 'delta',
-        [string]$UserSelect
-    )
-    $usersEndpoint  = 'users/delta'
-    $usersToken     = $null
-    $newUsersToken  = $null
-    $deltaHit       = $false
-    $removedUserIds = @()
-    $users          = $null
-
-    if ($SyncMode -eq 'full') {
-        # Explicit full: wipe any stored token so stale context can't survive.
-        Remove-FGDeltaToken -SystemId $SystemId -Endpoint $usersEndpoint
-    } elseif ($SyncMode -eq 'delta') {
-        $usersToken = Get-FGDeltaToken -SystemId $SystemId -Endpoint $usersEndpoint
-    }
-
-    if ($usersToken) {
-        Write-Host "  Delta mode: fetching only changes since last run..." -ForegroundColor Gray
-        try {
-            $deltaUri = "https://graph.microsoft.com/beta/users/delta?`$deltatoken=$([uri]::EscapeDataString($usersToken))"
-            $resp = Invoke-FGGetDeltaRequest -URI $deltaUri
-            $split = Split-FGDeltaResponse -Response $resp
-            $users = $split.items
-            $removedUserIds = $split.removedIds
-            $newUsersToken = $resp.deltaToken
-            $deltaHit = $true
-            Write-Host "  Delta: $($users.Count) changed + $($removedUserIds.Count) removed" -ForegroundColor Gray
-        } catch [System.InvalidOperationException] {
-            Write-Host "  Delta token rejected by Graph — clearing and falling back to full fetch" -ForegroundColor Yellow
-            Remove-FGDeltaToken -SystemId $SystemId -Endpoint $usersEndpoint
-            $usersToken = $null
-            $users = $null
-        } catch {
-            Write-Host "  Delta fetch failed: $($_.Exception.Message) — falling back to full" -ForegroundColor Yellow
-            $usersToken = $null
-            $users = $null
-        }
-    }
-
-    if (-not $deltaHit) {
-        # Full path: authoritative fetch with manager expand, then prime a delta
-        # token (Graph only hands it out after walking the whole collection).
-        $users = Invoke-FGGetRequest -URI "https://graph.microsoft.com/beta/users?`$select=$UserSelect&`$expand=manager(`$select=id)&`$top=999"
-        try {
-            Write-Host "  Priming delta token (walks full /users/delta once)..." -ForegroundColor DarkGray
-            $primeResp = Invoke-FGGetDeltaRequest -URI "https://graph.microsoft.com/beta/users/delta?`$select=$(Get-EntraDeltaSelect -Select $UserSelect)"
-            $newUsersToken = $primeResp.deltaToken
-            if ($newUsersToken) {
-                Write-Host "  Primed delta token for next run" -ForegroundColor DarkGray
-            } else {
-                Write-Host "  (priming call succeeded but no deltaLink returned — Graph may have paginated further)" -ForegroundColor DarkGray
-            }
-        } catch {
-            Write-Host "  (delta token priming skipped: $($_.Exception.Message))" -ForegroundColor DarkGray
-        }
-    }
-
-    return @{
-        users          = $users
-        removedUserIds = $removedUserIds
-        newUsersToken  = $newUsersToken
-        deltaHit       = $deltaHit
-    }
-}
+# Get-EntraUserData lives in EntraIDCrawler.UserDelta.ps1.
 
 # Filter the fetched users down to the identity subset per the configured
 # IdentityFilter (attribute/condition/value(s)), coercing the configured value to
@@ -1542,11 +1429,10 @@ function Sync-EntraPrincipals {
         # Delta-hit runs forward @removed tombstones and use syncMode='delta' so
         # the ingest engine doesn't scoped-delete users we didn't see this run.
         $ingestMode = if ($data.deltaHit) { 'delta' } else { 'full' }
-        Send-IngestBatch -Endpoint 'ingest/principals' -SystemId $SystemId -SyncMode $ingestMode `
-            -Scope @{ principalType = 'User' } -Records $records -DeletedIds $data.removedUserIds
+        Send-EntraUserRecords -SystemId $SystemId -Records $records -DeltaHit $data.deltaHit -DeletedIds $data.removedUserIds
 
         if ($data.newUsersToken) {
-            Set-FGDeltaToken -SystemId $SystemId -Endpoint 'users/delta' -Token $data.newUsersToken -RecordsLastSeen $records.Count
+            Set-FGDeltaToken -SystemId $SystemId -Endpoint $script:EntraUsersDeltaEndpoint -Token $data.newUsersToken -RecordsLastSeen $records.Count
         }
 
         # Per-user aggregate sign-in activity (the four signInActivity timestamps
@@ -1699,9 +1585,7 @@ function Initialize-EntraCrawlerRun {
         syncMode = 'delta'
         records  = @(@{
             systemType   = 'EntraID'
-            # Named after the crawler when the run carries one; the type + tenant
-            # label is only the fallback for an unnamed/inline-config run (#1240).
-            displayName  = (Get-CrawlerSystemName -TypeDefault "Entra ID ($Global:TenantId)" -ConfigName $ConfigName)
+            displayName  = (Get-EntraSystemDisplayName -TenantId $Global:TenantId -ConfigName $ConfigName)
             tenantId     = $Global:TenantId
             enabled      = $true
             syncEnabled  = $true

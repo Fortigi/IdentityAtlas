@@ -18,9 +18,9 @@ describe('EntityListPage scaffold', () => {
     expect(src).toContain('searchPlaceholder');
   });
 
-  it('renders a table calling renderEntityCell and renderDataCells per row', () => {
+  it("renders a table calling renderEntityCell and each column's renderCell per row", () => {
     expect(src).toContain('renderEntityCell');
-    expect(src).toContain('renderDataCells');
+    expect(src).toContain('renderCell');
   });
 
   it('consumers (GroupsPage, UsersPage, IdentitiesPage) no longer contain pagination logic', () => {

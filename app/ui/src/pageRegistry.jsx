@@ -32,6 +32,7 @@ const ContextsPage = lazy(() => import('./components/ContextsPage'));
 const IdentitiesPage = lazy(() => import('./components/IdentitiesPage'));
 const AdminPage = lazy(() => import('./components/AdminPage'));
 const ReportsPage = lazy(() => import('./components/ReportsPage'));
+const ReviewsPage = lazy(() => import('./components/reviewCampaigns/ReviewsPage'));
 
 // Each entry is a small component that takes the shared render context as PROPS
 // and renders its page; multi-key routes (resources/groups; performance/crawlers/
@@ -44,6 +45,18 @@ const AdminRoute = ({ navigate, forceRefresh, onRiskScoresRefresh, features, ver
   <AdminPage onNavigate={navigate} onRefresh={forceRefresh} onRiskScoresRefresh={onRiskScoresRefresh}
              features={features} version={version} />
 );
+
+// Risk scoring is experimental: a #risk-scores link followed while it is off (or
+// before /api/features has said it is on) shows a one-line notice, never the page
+// — whose endpoints the API refuses while the flag is off anyway.
+const RiskScoresRoute = ({ openDetailTab, riskScoresRefreshKey, features }) => (features?.riskScoring === true
+  ? <RiskScoringPage key={riskScoresRefreshKey} onOpenDetail={openDetailTab} />
+  : <p className="max-w-6xl mx-auto px-2 text-sm text-gray-600 dark:text-gray-400">Risk scoring is not switched on for this installation.</p>);
+
+// Reviews is experimental too (Composition review): the same notice while it is off.
+const ReviewsRoute = ({ features }) => (features?.compositionReview === true
+  ? <ReviewsPage />
+  : <p className="max-w-6xl mx-auto px-2 text-sm text-gray-600 dark:text-gray-400">Reviews are not switched on for this installation.</p>);
 
 // pageKey → component. Two things make dispatch on the user-controlled hash key
 // provably safe (CodeQL js/unvalidated-dynamic-method-call):
@@ -62,10 +75,11 @@ export const PAGE_ROUTES = new Map([
   ['groups',          GroupsRoute],
   ['systems',         () => <SystemsPage />],
   ['access-packages', ({ openDetailTab }) => <AccessPackagesPage onOpenDetail={openDetailTab} />],
-  ['risk-scores',     ({ openDetailTab, riskScoresRefreshKey }) => <RiskScoringPage key={riskScoresRefreshKey} onOpenDetail={openDetailTab} />],
+  ['risk-scores',     RiskScoresRoute],
   ['identities',      ({ openDetailTab }) => <IdentitiesPage onOpenDetail={openDetailTab} />],
   ['contexts',        ({ navigate, openDetailTab }) => <ContextsPage onOpenDetail={openDetailTab} onNavigate={navigate} />],
   ['reports',         ({ openDetailTab }) => <ReportsPage onOpenDetail={openDetailTab} />],
+  ['reviews',         ReviewsRoute],
   ['shared-matrices', AdminRoute],
   ['performance',     AdminRoute],
   ['crawlers',        AdminRoute],

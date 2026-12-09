@@ -1,6 +1,9 @@
 import { Router } from 'express';
 import { requirePermission } from '../middleware/auth.js';
 import { createParams, likeContains } from '../db/sqlParams.js';
+import { lastReviewCtes } from '../lib/businessRoleReview.js';
+import { catalogJoinSql } from '../lib/businessRoleCatalog.js';
+import { ACCESS_MODEL_AGGREGATES, deriveAccessModel, deriveControl, holderCountSql, resourceCountSql } from '../lib/businessRoleAccessModel.js';
 
 const router = Router();
 const useSql = process.env.USE_SQL === 'true';
@@ -15,6 +18,16 @@ if (useSql) {
 // This function is a no-op kept for backward compatibility.
 async function ensureCategoryTables(_pool) {}
 export { ensureCategoryTables };
+
+// The list's older assignment-type label, from the policy counts of one row.
+function listAssignmentType(r) {
+  if (!(r.policyCount > 0)) return null;
+  const requestBasedCount = r.policyCount - r.autoAddCount - r.autoRemoveOnlyCount;
+  if (r.autoAddCount > 0 && (requestBasedCount > 0 || r.autoRemoveOnlyCount > 0)) return 'Both';
+  if (r.autoAddCount > 0) return 'Auto-assigned';
+  if (r.autoRemoveOnlyCount > 0) return 'Request-based with auto-removal';
+  return 'Request-based';
+}
 
 const TAG_COLORS = [
   '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
@@ -219,7 +232,9 @@ router.get('/access-packages', async (req, res) => {
     const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
     const SORT_COL_MAP = {
       displayName:      'ap."displayName"',
-      totalAssignments: 'totalAssignments',
+      totalAssignments: '"totalAssignments"',
+      userCount:        '"userCount"',
+      resourceCount:    '"resourceCount"',
       category:         'categoryName',
       catalog:          'catalogName',
     };
@@ -237,49 +252,13 @@ router.get('/access-packages', async (req, res) => {
     params.push(offset);
     const offsetIdx = params.length;
 
-    // Review compliance is computed only when CertificationDecisions exists.
-    // The CTE follows the same logic as governance.js LAST_REVIEW_CTE: pick the
-    // newest review instance per AP, then derive a status from the decisions in
-    // that instance (Compliant / In Progress / Missed / Reviewed Late).
+    // Review compliance is computed only when CertificationDecisions exists
+    // (lib/businessRoleReview.js, shared with the team overview).
     const hasReviewTable = await db.queryOne(
       `SELECT to_regclass('"CertificationDecisions"') AS t`
     ).then(r => !!r?.t).catch(() => false);
 
-    const reviewCte = hasReviewTable ? `, "LatestInstance" AS (
-        SELECT DISTINCT ON ("resourceId")
-               "resourceId",
-               "reviewInstanceId",
-               "reviewInstanceEndDateTime"
-          FROM "CertificationDecisions"
-         ORDER BY "resourceId", "reviewInstanceEndDateTime" DESC NULLS LAST
-      ), "LastReviewPerAP" AS (
-        SELECT li."resourceId",
-               li."reviewInstanceEndDateTime" AS deadline,
-               MAX(CASE WHEN d.decision <> 'NotReviewed' THEN d."reviewedDateTime" END)      AS "lastReviewDate",
-               MAX(CASE WHEN d.decision <> 'NotReviewed' THEN d."reviewedByDisplayName" END) AS "lastReviewedBy",
-               CASE
-                 WHEN SUM(CASE WHEN d.decision = 'NotReviewed' THEN 1 ELSE 0 END) = 0
-                  AND SUM(CASE WHEN d.decision <> 'NotReviewed' AND d."reviewedDateTime"::date > li."reviewInstanceEndDateTime"::date THEN 1 ELSE 0 END) = 0
-                   THEN 'Compliant'
-                 WHEN SUM(CASE WHEN d.decision = 'NotReviewed' THEN 1 ELSE 0 END) > 0
-                  AND li."reviewInstanceEndDateTime"::date >= current_date
-                   THEN 'In Progress'
-                 WHEN SUM(CASE WHEN d.decision = 'NotReviewed' THEN 1 ELSE 0 END) > 0
-                  AND li."reviewInstanceEndDateTime"::date < current_date
-                   THEN 'Missed'
-                 ELSE 'Reviewed Late'
-               END AS "complianceStatus",
-               CASE
-                 WHEN li."reviewInstanceEndDateTime"::date < current_date
-                   THEN (current_date - li."reviewInstanceEndDateTime"::date)
-                 ELSE 0
-               END AS "daysOverdue"
-          FROM "LatestInstance" li
-          INNER JOIN "CertificationDecisions" d
-            ON d."resourceId" = li."resourceId"
-           AND d."reviewInstanceId" = li."reviewInstanceId"
-         GROUP BY li."resourceId", li."reviewInstanceEndDateTime"
-      )` : '';
+    const reviewCte = hasReviewTable ? `, ${lastReviewCtes()}` : '';
 
     const reviewCols = hasReviewTable
       ? `, lr."lastReviewDate", lr."lastReviewedBy", lr."complianceStatus", lr.deadline AS "reviewDeadline", COALESCE(lr."daysOverdue", 0) AS "daysOverdue"`
@@ -304,21 +283,26 @@ router.get('/access-packages', async (req, res) => {
                COUNT(*)::int AS "policyCount",
                SUM(CASE WHEN "hasAutoAddRule" THEN 1 ELSE 0 END)::int AS "autoAddCount",
                SUM(CASE WHEN COALESCE("hasAutoAddRule", false) = false AND "hasAutoRemoveRule" THEN 1 ELSE 0 END)::int AS "autoRemoveOnlyCount",
-               BOOL_OR(COALESCE("hasAccessReview", false)) AS "hasReviewConfigured"
+               BOOL_OR(COALESCE("hasAccessReview", false)) AS "hasReviewConfigured",
+               ${ACCESS_MODEL_AGGREGATES}
           FROM "AssignmentPolicies"
          GROUP BY "resourceId"
       )${reviewCte}
       SELECT ap.id, ap."displayName", ap.description, ap."deletedAt",
              c."displayName" AS "catalogName", c.id AS "catalogId",
              COALESCE(ac.cnt, 0) AS "totalAssignments",
+             ${holderCountSql('ap.id')} AS "userCount",
+             ${resourceCountSql('ap.id')} AS "resourceCount",
              cat.id AS "categoryId", cat.name AS "categoryName", cat.color AS "categoryColor",
              COALESCE(pc."policyCount", 0) AS "policyCount",
              COALESCE(pc."autoAddCount", 0) AS "autoAddCount",
              COALESCE(pc."autoRemoveOnlyCount", 0) AS "autoRemoveOnlyCount",
-             COALESCE(pc."hasReviewConfigured", false) AS "hasReviewConfigured"
+             COALESCE(pc."hasReviewConfigured", false) AS "hasReviewConfigured",
+             pc."inRule", pc."inRequest", pc."inAssigned",
+             pc."outRule", pc."outReview", pc."outExpiry", pc."outManual"
              ${reviewCols}
         FROM "Resources" ap
-        LEFT JOIN "GovernanceCatalogs" c ON ap."catalogId" = c.id
+        ${catalogJoinSql('ap.id')}
         LEFT JOIN ac ON ap.id::text = ac."resourceId"::text
         LEFT JOIN "GovernanceCategoryAssignments" ca ON LOWER(ap.id::text) = LOWER(ca."resourceId")
         LEFT JOIN "GovernanceCategories" cat ON ca."categoryId" = cat.id
@@ -332,7 +316,7 @@ router.get('/access-packages', async (req, res) => {
     const countSql = `
       SELECT COUNT(*)::int AS total
         FROM "Resources" ap
-        LEFT JOIN "GovernanceCatalogs" c ON ap."catalogId" = c.id
+        ${catalogJoinSql('ap.id')}
         LEFT JOIN "GovernanceCategoryAssignments" ca ON LOWER(ap.id::text) = LOWER(ca."resourceId")
         LEFT JOIN "GovernanceCategories" cat ON ca."categoryId" = cat.id
        WHERE ${whereSql}
@@ -342,20 +326,8 @@ router.get('/access-packages', async (req, res) => {
     const countRes = await db.query(countSql, params.slice(0, params.length - 2));
 
     const data = dataRes.rows.map(r => {
-      // Derive assignment type from policy counts
-      let assignmentType = null;
-      if (r.policyCount > 0) {
-        const requestBasedCount = r.policyCount - r.autoAddCount - r.autoRemoveOnlyCount;
-        if (r.autoAddCount > 0 && (requestBasedCount > 0 || r.autoRemoveOnlyCount > 0)) {
-          assignmentType = 'Both';
-        } else if (r.autoAddCount > 0) {
-          assignmentType = 'Auto-assigned';
-        } else if (r.autoRemoveOnlyCount > 0) {
-          assignmentType = 'Request-based with auto-removal';
-        } else {
-          assignmentType = 'Request-based';
-        }
-      }
+      const assignmentType = listAssignmentType(r);
+      const accessModel = deriveAccessModel(r);
       return {
         id: r.id,
         displayName: r.displayName,
@@ -364,8 +336,11 @@ router.get('/access-packages', async (req, res) => {
         catalogName: r.catalogName,
         catalogId: r.catalogId,
         totalAssignments: r.totalAssignments,
+        userCount: r.userCount ?? 0,
+        resourceCount: r.resourceCount ?? 0,
         category: r.categoryId ? { id: r.categoryId, name: r.categoryName, color: r.categoryColor } : null,
         assignmentType,
+        accessModel: { ...accessModel, ...deriveControl(accessModel) },
         lastReviewDate: r.lastReviewDate || null,
         lastReviewedBy: r.lastReviewedBy || null,
         // Suppress Overdue/In Progress when there are no active assignments — the reviewer

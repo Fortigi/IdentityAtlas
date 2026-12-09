@@ -108,6 +108,18 @@
     "109_context_member_history.sql": "127b63938bc4ff6d2addf6ae2a4923dccdc570c9a609447d84035f2405dbba8f",
     "110_context_member_history_once.sql": "a6f125a13f1d9e7dc9be7f5aa54025be7ac99b11e52a17e8daccfbf036367bfd",
     "111_resource_owner_reference_index.sql": "511a60aee9fff4aecf8139b3782d4b8ec1c1abf4aaf955333883760764e6e76a",
-    "112_analytics_profiles.sql": "53057c3cf5a4182b6e0e92cbee216d633e6b56f8652b870937834533aaa74317"
+    "112_live_business_roles_govern.sql": "54adcc57263a551953b8eed0b94ede83f33a9f60a469cdb4297aca9e0499a50d",
+    "113_assignment_policy_access_details.sql": "a98ca86b756da2b4c281da120c2b1fbdb2ee4f099caf7ba981269a7945d496f6",
+    "114_business_role_owners.sql": "3380c33af06d8ef30e8d8514d2aa9a1b132485266b745af8c396163d0b1c74fb",
+    "115_assignment_policy_participants.sql": "c3ae47a6afe1e10f1c3c917e34fd3fa128762949e284dded3109cbd2216523be",
+    "116_business_role_composition_reviews.sql": "65987b1d11abbab16bf31bcbc4d4885008ae7dd4cb883c88d6a92d98256ae070",
+    "117_catalogs_as_contexts.sql": "861a0ebffeda0e8c5ed07606b5dfd7136b2d8abf521e991cc3afa2228ce3097e",
+    "118_identity_manager_source.sql": "60709c9f7fc0e995e448b515802c33232f09f46570eb8405e19ab96ad7a5f883",
+    "119_identities_system_id.sql": "b14a8cd84c9a376e5eee7967567874d24b2cf7b5e40e594bc7fc284da7c24eda",
+    "120_composition_review_steps.sql": "201109ae41b0ca255e126ff8b5e5dc2d3dbfcd6d8dd10c0f24198e26b4689571",
+    "121_review_campaigns.sql": "41137dce68358a06961cd9f4eedb31e95bdc5993f8e788ac6006c5587b6f9c74",
+    "122_composition_review_improvements.sql": "1e45d3e402152e17e4b1302eb18b72de9569ce7646fc3c625313341ca5e0d416",
+    "123_derived_group_grant_assignments.sql": "f80d25038e9fbe67c2253d4cd79db57f0f02b3fdb432ab3a7ef46602fe9b85ec",
+    "127_analytics_profiles.sql": "53057c3cf5a4182b6e0e92cbee216d633e6b56f8652b870937834533aaa74317"
   }
 }

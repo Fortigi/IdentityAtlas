@@ -3,13 +3,19 @@ import { useAuth } from '@ui/auth/AuthGate';
 import { useIsDark } from '@ui/contexts/ThemeContext';
 import { tagPillStyle } from '@ui/utils/colors';
 import useFeatures from '@ui/hooks/useFeatures';
+import { useFeatureFlags } from '@ui/contexts/FeaturesContext';
+import { useAnswersForRole } from '@ui/contexts/ContextOwnerScopeContext';
 import EntityDetailPage from './EntityDetailPage';
 import RiskScoreSection from './RiskScoreSection';
-import AccessPackageGovernance from './AccessPackageGovernance';
 import DeletedBadge from './DeletedBadge';
+import BusinessRoleOverview from './businessRoles/BusinessRoleOverview';
+import BusinessRoleLifecycle from './businessRoles/BusinessRoleLifecycle';
+import BusinessRoleRequestsAndReviews from './businessRoles/BusinessRoleRequestsAndReviews';
+import ReviewRequestNotice from './businessRoles/review/ReviewRequestNotice';
+import { useIsSharedView } from '@ui/contexts/SharedViewContext';
+import WayChips from './businessRoles/WayChips';
+import { showsRequestsAndReviews } from './businessRoles/accessModel';
 import { buildAttributeEntries } from '@ui/utils/attributeEntries';
-import { formatDate } from '@ui/utils/formatters';
-import { ASSIGNMENT_TYPE_STYLES, COMPLIANCE_STYLES } from '@ui/utils/accessPackageStyles';
 
 const HEADER_FIELDS = ['catalogName', 'catalogId', 'description'];
 const HIDDEN_FIELDS = new Set([
@@ -37,9 +43,9 @@ function getAccessPackageRootExtras(data) {
   };
 }
 
-function AccessPackageHeader({ data }) {
+function AccessPackageHeader({ data, onOpenDetail }) {
   const isDark = useIsDark();
-  const { attributes, assignmentType, category, lastReviewDate, lastReviewedBy } = data;
+  const { attributes, accessModel, category } = data;
   return (
     <>
       <div className="flex items-center gap-3">
@@ -47,11 +53,7 @@ function AccessPackageHeader({ data }) {
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">{attributes.displayName}</h2>
-            {assignmentType && (
-              <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium border ${ASSIGNMENT_TYPE_STYLES[assignmentType] || 'bg-gray-100 text-gray-600 border-gray-200'}`}>
-                {assignmentType}
-              </span>
-            )}
+            <span data-testid="role-type"><WayChips ways={[accessModel?.control ?? 'Unknown']} direction="control" /></span>
             {category && (
               <span className="inline-block px-2 py-0.5 rounded-full text-xs font-medium border"
                 style={tagPillStyle(category.color, isDark)}>
@@ -61,74 +63,36 @@ function AccessPackageHeader({ data }) {
             {attributes.deletedAt && <DeletedBadge at={attributes.deletedAt} label="Deleted in source" />}
           </div>
           {attributes.catalogName && (
-            <p className="text-sm text-gray-500 dark:text-gray-400">Catalog: {attributes.catalogName}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              Role portfolio:{' '}
+              {attributes.catalogId && onOpenDetail ? (
+                <button type="button" onClick={() => onOpenDetail('context', attributes.catalogId, attributes.catalogName)}
+                  className="text-blue-700 hover:underline dark:text-blue-300">{attributes.catalogName}</button>
+              ) : attributes.catalogName}
+            </p>
           )}
         </div>
       </div>
       {attributes.description && (
         <p className="text-sm text-gray-600 dark:text-gray-400 mt-2 max-w-2xl">{attributes.description}</p>
       )}
-      {lastReviewDate && (
-        <div className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-          <span className="text-gray-500 dark:text-gray-400">Last Certification:</span>{' '}
-          <span className="font-medium">{formatDate(lastReviewDate)}</span>
-          {lastReviewedBy && <span className="text-gray-500 dark:text-gray-400"> by {lastReviewedBy}</span>}
-        </div>
-      )}
     </>
-  );
-}
-
-// ─── Overview — the list's calculated fields, with the same badges/colours ──
-function OverviewRow({ label, children }) {
-  return (
-    <div className="flex items-baseline gap-3 py-1.5 border-b border-gray-50 dark:border-gray-700/50 last:border-b-0">
-      <span className="text-xs text-gray-500 dark:text-gray-400 w-32 shrink-0">{label}</span>
-      <span className="text-sm text-gray-900 dark:text-gray-100">{children}</span>
-    </div>
-  );
-}
-
-const BADGE = 'inline-block px-2 py-0.5 rounded-full text-xs font-medium border';
-const NEUTRAL = 'bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600';
-
-function OverviewPanel({ assignmentType, complianceStatus, daysOverdue, lastReviewDate, lastReviewedBy, category }) {
-  const isDark = useIsDark();
-  if (!(assignmentType || complianceStatus || lastReviewDate || lastReviewedBy || category)) return null;
-  return (
-    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
-      <div className="px-4 py-2.5 bg-gray-50 dark:bg-gray-900/40 border-b border-gray-200 dark:border-gray-700">
-        <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200">Overview</h3>
-      </div>
-      <div className="px-4 py-2">
-        {assignmentType && (
-          <OverviewRow label="Type">
-            <span className={`${BADGE} ${ASSIGNMENT_TYPE_STYLES[assignmentType] || NEUTRAL}`}>{assignmentType}</span>
-          </OverviewRow>
-        )}
-        {complianceStatus && (
-          <OverviewRow label="Review status">
-            <span className={`${BADGE} ${COMPLIANCE_STYLES[complianceStatus] || NEUTRAL}`}>
-              {complianceStatus}{daysOverdue ? ` (${daysOverdue}d ago)` : ''}
-            </span>
-          </OverviewRow>
-        )}
-        {lastReviewDate && <OverviewRow label="Review date">{formatDate(lastReviewDate)}</OverviewRow>}
-        {lastReviewedBy && <OverviewRow label="Reviewed by">{lastReviewedBy}</OverviewRow>}
-        {category && (
-          <OverviewRow label="Category">
-            <span className={BADGE} style={tagPillStyle(category.color, isDark)}>{category.name}</span>
-          </OverviewRow>
-        )}
-      </div>
-    </div>
   );
 }
 
 export default function AccessPackageDetailPage({ accessPackageId, cachedData, onCacheData, onClose, onOpenDetail }) {
   const { authFetch } = useAuth();
   const features = useFeatures();
+  const sharedView = useIsSharedView();
+  const compositionReview = useFeatureFlags().compositionReview === true;
+  // A context owner who answers for this role reviews it from their own page.
+  const answersForRole = useAnswersForRole(accessPackageId);
   const [riskData, setRiskData] = useState(null);
+  // Set by the Overview's "a review is waiting" notice: Requests & reviews then opens on the wizard.
+  const [startReview, setStartReview] = useState(false);
+  // Experimental (flag compositionReview). Not part of a shared view, except for
+  // a context owner who answers for the role.
+  const showComposition = compositionReview && (!sharedView || answersForRole);
 
   useEffect(() => {
     (async () => {
@@ -142,13 +106,31 @@ export default function AccessPackageDetailPage({ accessPackageId, cachedData, o
   const getTabs = useCallback((data, entries) => {
     const hasRisk = features.riskScoring && riskData && riskData.riskScore != null;
     return [
+      { key: 'overview', label: 'Overview' },
+      { key: 'lifecycle', label: 'Lifecycle' },
+      // Resources and People are folded sections of the Overview.
+      (showComposition || showsRequestsAndReviews(data)) && { key: 'requests', label: 'Requests & reviews', count: data.pendingRequestCount || undefined },
       { key: 'attributes', label: 'Attributes', count: entries.length },
       { key: 'relationships', label: 'Relationships' },
       { key: 'timeline', label: 'Timeline' },
       { key: 'diff', label: 'Diff' },
       hasRisk && { key: 'risk', label: 'Risk' },
     ];
-  }, [features, riskData]);
+  }, [features, riskData, showComposition]);
+
+  const renderCustomTab = useCallback((key, data, openTab) => {
+    if (key === 'overview') {
+      const notice = showComposition
+        ? <ReviewRequestNotice roleId={accessPackageId} onStart={() => { setStartReview(true); openTab('requests'); }} />
+        : null;
+      return <BusinessRoleOverview roleId={accessPackageId} data={data} onOpenDetail={onOpenDetail} onOpenTab={openTab} notice={notice} />;
+    }
+    if (key === 'lifecycle') return <BusinessRoleLifecycle roleId={accessPackageId} data={data} onOpenDetail={onOpenDetail} />;
+    // Attributes, Relationships, Timeline, Diff and Risk are EntityDetailPage's own.
+    if (key !== 'requests') return null;
+    return <BusinessRoleRequestsAndReviews roleId={accessPackageId} data={data} authFetch={authFetch} showComposition={showComposition}
+      showRequests={showsRequestsAndReviews(data)} answersForRole={answersForRole} onOpenDetail={onOpenDetail} startReview={startReview} />;
+  }, [accessPackageId, authFetch, onOpenDetail, answersForRole, showComposition, startReview]);
 
   return (
     <EntityDetailPage
@@ -161,21 +143,10 @@ export default function AccessPackageDetailPage({ accessPackageId, cachedData, o
       getGraphRootExtras={getAccessPackageRootExtras}
       graphCenterLabel="Business Role"
       getTabs={getTabs}
+      initialTab="overview"
+      renderCustomTab={renderCustomTab}
       getAttributeEntries={getAccessPackageAttributeEntries}
-      renderHeader={(data) => <AccessPackageHeader data={data} />}
-      renderAttributesBefore={(data) => (
-        <OverviewPanel
-          assignmentType={data.assignmentType}
-          complianceStatus={data.complianceStatus}
-          daysOverdue={data.daysOverdue}
-          lastReviewDate={data.lastReviewDate}
-          lastReviewedBy={data.lastReviewedBy}
-          category={data.category}
-        />
-      )}
-      renderAttributesExtra={() => (
-        <AccessPackageGovernance accessPackageId={accessPackageId} authFetch={authFetch} />
-      )}
+      renderHeader={(data) => <AccessPackageHeader data={data} onOpenDetail={onOpenDetail} />}
       renderRisk={riskData ? () => (
         <RiskScoreSection attributes={riskData} entityType="business-roles" entityId={accessPackageId} authFetch={authFetch} />
       ) : undefined}

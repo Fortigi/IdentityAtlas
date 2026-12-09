@@ -3,7 +3,7 @@
 // from MatrixView so the aggregation loops are unit-testable and each stays under
 // the complexity gate.
 
-import { contextsFor } from '@ui/utils/resourceContexts';
+import { contextsFor, sidecarFor } from '@ui/utils/resourceContexts';
 import { makeUserComparator, buildSortKeys } from './sortUsers';
 
 // Add one subject (deduped by memberId), precomputing its sort-key values.
@@ -38,6 +38,7 @@ function addGroup(groupMap, d, opts) {
     displayName: d.resourceDisplayName || d.groupDisplayName || gid,
     tags: opts.groupTagMap?.get(gid.toUpperCase()) || [],
     contexts: contextsFor(opts.resourceContextMap, gid),
+    parents: sidecarFor(opts.resourceParentMap, gid),
     description: d.resourceDescription || d.groupDescription || '',
     groupType: d.resourceType || d.groupTypeCalculated || '',
     systemName: d.systemName || '',
@@ -93,7 +94,7 @@ function buildGroups(groupMap, membershipMap, userList) {
 }
 
 // Build { users, groups, memberships, managedMap } from the flat assignment rows.
-// `opts`: { groupTagMap, resourceContextMap, sortAttrs, hierActive, hierDepth, hierPaths }.
+// `opts`: { groupTagMap, resourceContextMap, resourceParentMap, sortAttrs, hierActive, hierDepth, hierPaths }.
 export function buildMatrixModel(filteredData, opts) {
   const userMap = new Map();
   const groupMap = new Map();

@@ -19,6 +19,8 @@
 // Paths are compared as middleware/auth.js guardPath() hands them over: the full
 // /api/... path, without the query string, lower-cased.
 
+import { MATRIX_DATA_PATH } from './matrixFilter.js';
+
 const UUID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
 
 const at = (path, kind, key, flag) => ({ at: path, kind, key, ...(flag ? { flag } : {}) });
@@ -64,11 +66,13 @@ const IDENTITY = [
 
 const RESOURCE = [
   [`resources/${UUID}`, []],
-  [`resources/${UUID}/assignments`, [at('', 'principal', 'principalId')]],
+  // A holder is an account or, for a nested group, a resource: the row says which.
+  [`resources/${UUID}/assignments`, [{ at: '', kindKey: 'principalKind', key: 'principalId' }]],
   [`resources/${UUID}/business-roles`, [at('', 'resource', 'businessRoleId')]],
   [`resources/${UUID}/parent-resources`, [at('', 'resource', 'parentResourceId')]],
   [`resources/${UUID}/contexts`, CONTEXT_LIST],
   [`resources/${UUID}/members`, [at('', 'principal', 'memberId')]],
+  [`resources/${UUID}/access-routes`, [at('', 'principal', 'principalId'), at('routes.groups', 'resource', 'id')]],
   [`resources/${UUID}/history`, []],
   [`(?:resources|access-package)/${UUID}/(?:timeline|recent-changes)`, EVENTS],
   [`(?:resources|access-package)/${UUID}/diff`, DIFF],
@@ -80,6 +84,8 @@ const RESOURCE = [
   [`access-package/${UUID}/assignments`, [at('', 'principal', 'principalId')]],
   [`access-package/${UUID}/resource-roles`, [at('', 'resource', 'childResourceId')]],
   [`access-package/${UUID}/(?:policies|reviews|requests|history)`, []],
+  [`access-package/${UUID}/owners`, HOLDERS('')],
+  [`access-package/${UUID}/participants`, [at('', 'principal', 'principalId'), at('', 'resource', 'groupId', 'groupAccessible'), at('', 'context', 'contextId', 'contextAccessible')]],
 ];
 
 // eslint-disable-next-line security/detect-non-literal-regexp -- the suffixes are this file's own literals, never request input
@@ -110,16 +116,27 @@ export function entityEndpointFor(path) {
 // The context pages an owner already reads (auth/contextOwnerScope.js
 // CONTEXT_PATHS) whose responses name people or objects.
 const CONTEXT_REFS = [
-  [new RegExp(`^/api/contexts/${UUID}/members$`), [at('data', 'member', 'id')]],
+  [new RegExp(`^/api/contexts/${UUID}/members$`), [at('data', 'member', 'id'), at('data.businessRoles', 'resource', 'id')]],
   [new RegExp(`^/api/contexts/${UUID}/people$`), HOLDERS('data')],
+  [new RegExp(`^/api/contexts/${UUID}/team-overview$`), [
+    { at: 'people', kindKey: 'kind', key: 'id' },
+    { at: 'roles', kind: 'resource', key: 'id' },
+    { at: 'changes', kindKey: 'personKind', key: 'personId' },
+  ]],
+  [new RegExp(`^/api/contexts/${UUID}/team-overview/${UUID}/ungoverned$`), [at('items', 'resource', 'id')]],
   [new RegExp(`^/api/contexts/${UUID}/roles$`), HOLDERS('')],
   [new RegExp(`^/api/contexts/${UUID}/timeline$`), EVENTS],
 ];
+
+// The team matrix names the resource each row belongs to (its parent, #1783):
+// a parent the owner may not open is shown as plain text.
+const MATRIX_REFS = [at('resourceParents.parents', 'resource', 'id')];
 
 /** The refs to mark in this path's response, or null when there are none. */
 export function refsFor(path) {
   const entity = entityEndpointFor(path);
   if (entity) return entity.refs.length > 0 ? entity.refs : null;
+  if (path === MATRIX_DATA_PATH) return MATRIX_REFS;
   for (const [re, refs] of CONTEXT_REFS) if (re.test(path)) return refs;
   return null;
 }

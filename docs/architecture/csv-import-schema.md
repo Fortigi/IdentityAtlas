@@ -2,13 +2,18 @@
 
 ## Design principle
 
-Identity Atlas defines **one canonical CSV schema** per entity type. Column names, types, and relationships are fixed and documented. The crawler reads exactly this format — no column-name guessing, no aliases, no auto-detection.
+Identity Atlas defines **one canonical CSV schema** per entity type. Column names, types, and relationships are fixed and documented. Identity Atlas owns the target schema; the user owns how their source reaches it.
 
-Source-specific transformation (Omada → Identity Atlas, SAP → Identity Atlas, ServiceNow → Identity Atlas) happens **before import** via a lightweight pre-import script. Identity Atlas owns the target schema, the user owns the source mapping. This separation keeps the crawler simple and testable.
+A source whose columns are named differently reaches it one of two ways:
+
+1. **An explicit, admin-configured mapping in the crawler config — no guessing.** Upload the export as it is, pick each file's object type in the wizard, and map its columns onto the schema per schema field. The mapping (and each file's delimiter) is stored in `CrawlerConfigs.config` and applied by the crawler at read time on **every** run; the uploaded files are never rewritten. Nothing is inferred that the admin cannot see: the wizard detects each file's delimiter and shows what it chose, and the crawler itself detects nothing at all — it applies only stored values, and fails the job by name when a stored mapping no longer fits its file. There are no built-in aliases and no fuzzy column matching.
+2. **A pre-import transform script**, as before — the right tool when the source needs more than a column rename (splitting rows, resolving references, deriving values). See "Using the Omada transform" below; `tools/csv-templates/transforms/omada-to-identityatlas.ps1` remains fully supported.
+
+Files already in the canonical schema bypass mapping entirely and load exactly as they always have.
 
 ### CSV files and their schemas
 
-Every file is **semicolon-delimited, UTF-8 with BOM** (matching the de facto standard for European CSV exports). The delimiter is configurable per crawler config.
+Every file is **semicolon-delimited, UTF-8 with BOM** (matching the de facto standard for European CSV exports). The delimiter is configurable per crawler config, and **per file**: the wizard detects each uploaded file's delimiter (candidates `,` `;` tab — most columns wins; a tie, including a single-column file, keeps the config-level value), shows what it detected, and lets you override it. Pipe stays manually selectable and is never auto-detected. A file the config says nothing about is read with the config-level delimiter, so existing configs need no migration.
 
 All files are **optional** — import only what your source system has. The minimum viable import is: `Resources.csv` + `Users.csv` + `Assignments.csv`. Everything else adds depth.
 
@@ -52,7 +57,7 @@ People, service accounts, bots — anything that can hold permissions.
 | `EmployeeId` | string | no | HR employee number. The same number as `Identities.csv → EmployeeId`: it is Account Linking's strongest signal, so supplying it here is what lets an account be correlated to its person automatically |
 | `GivenName` | string | no | First name. Used by Account Linking's name signals |
 | `Surname` | string | no | Last name. Used by Account Linking's name signals |
-| `PrincipalType` | string | no | One of: `User`, `ServicePrincipal`, `ManagedIdentity`, `WorkloadIdentity`, `AIAgent`, `ExternalUser`, `SharedMailbox`. Any other value falls back to `User`. Default: `User` |
+| `PrincipalType` | string | no | One of: `User`, `ServicePrincipal`, `ManagedIdentity`, `WorkloadIdentity`, `AIAgent`, `ExternalUser`, `SharedMailbox`, `MachineAccount`. Any other value falls back to `User`. Default: `User` |
 | `JobTitle` | string | no | |
 | `Department` | string | no | Stored on the account; the `department-from-principal` context plugin can turn it into `Department` contexts |
 | `ManagerExternalId` | string | no | The `ExternalId` of another row in this file — the person's manager. Feeds the org chart, the manager-hierarchy contexts and the "reports to" filters. Order does not matter: the manager may appear anywhere in the file, or have been imported earlier. A row naming itself is ignored, and a manager that is not in the file (and not already imported) leaves the field empty and is counted in the job's warnings rather than stored as a link to nobody |
@@ -174,7 +179,7 @@ A column not in a file's schema is stored as JSON in the entity's `extendedAttri
 - The UI can show them on detail pages under "Extended Attributes"
 - No schema changes needed to support new source fields
 
-A **schema** column's name matches case-insensitively, so `department` is the `Department` column, not an extra one. An **extra** column, by contrast, keeps the spelling your header gives it, and the ingest matches a field to a real database column case-sensitively — so an extra column is stored as an extended attribute under its own name, and only an exact camelCase match (`employeeId`) would reach a real column. Don't rely on that: if a value belongs in a real column, the file needs an official schema column for it (which is why `Users.csv` has `EmployeeId`, `GivenName` and `Surname` — see #1441). Blank values are not stored, and a column named like an ingest bookkeeping field (`id`, `systemId`, `extendedAttributes`, `createdAt`, `updatedAt`, `deletedAt`) is never forwarded.
+A **schema** column's name matches case-insensitively, so `department` is the `Department` column, not an extra one. An **extra** column, by contrast, keeps the spelling your header gives it, and the ingest matches a field to a real database column case-sensitively — so an extra column is stored as an extended attribute under its own name, and only an exact camelCase match (`employeeId`) would reach a real column. Don't rely on that: if a value belongs in a real column, the file needs an official schema column for it (which is why `Users.csv` has `EmployeeId`, `GivenName` and `Surname`). Blank values are not stored, and a column named like an ingest bookkeeping field (`id`, `systemId`, `extendedAttributes`, `createdAt`, `updatedAt`, `deletedAt`) is never forwarded.
 
 Three files do **not** keep extra columns, and the job log names the ones it ignores: `Assignments.csv` (tens of millions of rows — an attribute per assignment costs more than it is worth), and `IdentityMembers.csv` / `ContextMembers.csv` (their tables have no attribute storage).
 
@@ -200,7 +205,7 @@ A `SystemName` that `Systems.csv` does not declare still loads — into the craw
 
 ### Pre-import transformation
 
-For each source system, the user writes a small transformation script that maps their column names to the Identity Atlas schema. We provide templates:
+For each source system, the user writes a small transformation script that maps their column names to the Identity Atlas schema. The schema templates and one example transform ship in the repository:
 
 ```
 tools/
@@ -221,8 +226,6 @@ tools/
   csv-templates/
     transforms/                  ← example transformation scripts
       omada-to-identityatlas.ps1
-      entra-export-to-identityatlas.ps1
-      generic-template.ps1
 ```
 
 Example Omada transform (the "pre-import script"):
@@ -265,28 +268,69 @@ Import-Csv "$SourceFolder/Account-Permission.csv" -Delimiter ";" |
   Export-Csv "$OutputFolder/Assignments.csv" -Delimiter ";" -NoTypeInformation
 ```
 
-This is ~30 lines per source system, easily auditable, and keeps Identity Atlas clean.
+A transform like this is short, easily auditable, and keeps Identity Atlas clean.
+
+### Custom column mapping (stored in the crawler config)
+
+Choosing **Custom mapping** as the source format in step 1 of the wizard adds a per-file section to `CrawlerConfigs.config`, keyed by uploaded file name:
+
+```jsonc
+{
+  "systemName": "Active Directory",
+  "systemType": "AD",
+  "delimiter": ";",                 // the fallback for any file without an entry
+  "sourceFormat": "custom",         // absent or "identityatlas" = today's behaviour
+  "files": {
+    "ad_users.csv": {
+      "slot": "users",              // which schema slot this file feeds (csv-slots.json key)
+      "delimiter": ",",             // this file's own delimiter
+      "columns": {                  // schema field -> this file's column
+        "ExternalId": "sAMAccountName",
+        "DisplayName": "cn",
+        "Email": "mail"
+      }
+    },
+    "ad_memberships.tsv.csv": {
+      "slot": "assignments",
+      "delimiter": "\t",
+      "columns": { "ResourceExternalId": "group", "UserExternalId": "members" },
+      "split": { "field": "UserExternalId", "delimiter": ";" }
+    }
+  }
+}
+```
+
+Rules, all enforced by the crawler:
+
+- **`slot` is what makes a non-canonical filename readable.** Every phase asks for its schema slot; without an entry it falls back to the canonical file name (`Users.csv`, …), which is why a config saved before this feature existed behaves identically. Two files claiming one slot fails the job naming both.
+- **Unmapped source columns** are kept as `extendedAttributes` under their **source** names, exactly as extra columns always were. For Assignments / IdentityMembers / ContextMembers — the three files that deliberately don't keep extras — they are named in the job log instead.
+- **`split`** turns a multi-value cell into one row per value (`user1;user2;user3` → three assignments). Offered on the **Assignments** slot only, on exactly one of `ResourceExternalId` / `UserExternalId`; empty segments are skipped and every value is trimmed. More than one split per file fails the job naming the file — a cartesian product is never produced silently.
+- **A mapping that no longer fits its file fails the job**, naming the file and the missing column, rather than quietly importing without that field. A configured file that is absent from the folder is named in a warning and the run continues under the usual optional/required rules.
+- Re-mapping an existing crawler reads each uploaded file's header from `GET /api/admin/crawler-configs/:configId/files/:filename/header` (first line, bounded read) — including files copied straight into the server folder.
 
 ### Implementation details
 
 | Component | What it does |
 |-----------|-------------|
-| **CSV crawler** (`tools/crawlers/csv/Start-CSVCrawler.ps1`) | Reads exactly the schema column names. `Assert-Columns` validates required columns upfront with clear error messages. No `Get-Col` fallback logic. |
+| **CSV crawler** (`tools/crawlers/csv/Start-CSVCrawler.ps1`) | Reads the schema column names. `Assert-Columns` validates required columns upfront with clear error messages — on the **post-mapping** header, so a mapped file is checked for what it actually supplies. No `Get-Col` fallback logic. |
+| **Column mapping** (`tools/crawlers/csv/CSVCrawler.Mapping.ps1`) | Applies the config's per-file section at read time: which uploaded file feeds which slot, its delimiter, its schema-field → source-column map, and an optional multi-value split. Pure functions, applied at the header/row boundary — the record shapers, streaming, dedup and reconcile scopes downstream are untouched. |
+| **Mapping rules, wizard side** (`tools/crawlers/csv/csvMapping.js`, `MappingEditor.jsx`) | Delimiter detection, the exact-name mapping pre-fill, and post-mapping validation. Detection happens here and only here — the crawler never sniffs. |
 | **Validation** (`app/api/src/ingest/validation.js`) | `requiredOneOf` supports both UUID and ExternalId forms (e.g. `resourceId` or `resourceExternalId`). |
 | **Normalization** (`app/api/src/ingest/normalization.js`) | Converts `*ExternalId` fields to deterministic UUIDs using `${sysPrefix}-resources` / `${sysPrefix}-principals` / `${sysPrefix}-identities` prefixes. |
 | **File slots** (`tools/crawlers/csv/csv-slots.json`) | 10 slots matching the schema files (label, required, hint). Shared by the wizard and the generic upload-schema endpoint — single source of truth, not hand-duplicated. |
 | **Upload + schema routes** (`app/api/src/routes/crawlerFiles.js`) | Generic per-crawler-type file upload/list/delete, and `GET /api/admin/crawlers/csv/upload-schema` reading real template files (not a hardcoded header map). |
 | **UI wizard** (`tools/crawlers/csv/ConfigWizard.jsx`) | Self-contained crawler plugin (see `docs/architecture/crawler-architecture.md`). "Download schema templates" link in the upload step. |
 | **Schema templates** (`tools/crawlers/csv/schema/*.csv`) | Header-only CSV files — the canonical spec. Lives under the crawler's own folder so it's covered by the same Docker/node-launcher mirroring as the rest of `tools/crawlers/`. |
-| **Omada transform** (`tools/csv-templates/transforms/omada-to-identityatlas.ps1`) | Example transform: ~160 lines mapping Omada columns to Identity Atlas schema. |
+| **Omada transform** (`tools/csv-templates/transforms/omada-to-identityatlas.ps1`) | Example transform mapping Omada CSV exports to the Identity Atlas schema. |
 | **Auto-classify** (`POST /api/ingest/classify-business-role-assignments`) | Post-import: flags Direct assignments to BusinessRole resources as `governed`. |
-| **Backpressure fix** (`app/api/src/ingest/engine.js`, `sessions.js`) | `pg-copy-streams` COPY FROM STDIN now respects write backpressure. |
 
 ### Design rules
 
-- No column-name guessing or auto-detection in the crawler
+- No column-name guessing in the crawler: it applies an explicit, admin-configured mapping, or nothing
+- No auto-detection at crawl time — the wizard detects a delimiter once, visibly, and the chosen value is what the crawler applies
+- A stored mapping that no longer fits its file fails the job naming file and column; it is never worked around
 - No source-specific logic in the crawler
-- One schema, clearly documented — user transforms their data to match
+- One schema, clearly documented — users map their columns onto it (in the wizard or with a transform script)
 - Extra columns preserved in `extendedAttributes` for every file except Assignments / IdentityMembers / ContextMembers
 - Subset imports supported (only provide what your source has)
 - Multi-system supported via optional `SystemName` column

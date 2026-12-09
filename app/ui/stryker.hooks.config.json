@@ -16,7 +16,50 @@
   "mutate": [
     "src/hooks/useMatrix.js",
     "src/hooks/useMatrixRowOrder.js",
-    "src/hooks/useNestedGroupExpand.js"
+    "src/hooks/useNestedGroupExpand.js",
+    "src/components/matrix/RowParentLabel.jsx",
+    "src/components/matrix/rowParent.helpers.js",
+    "src/components/matrix/useAccessRoutes.js",
+    "src/components/matrix/accessRoutes.helpers.js",
+    "src/components/matrix/AccessRoutesCard.jsx"
+  ],
+  "tests_comment": [
+    "Standalone rather than spreading vite.config.js, for the same reasons as",
+    "vitest.stryker.pilot.config.js: Stryker sandboxes app/ui alone, so the normal test",
+    "`include` reaching ../../tools/crawlers/** resolves nothing there and aborts the",
+    "run before a mutant is evaluated, and the tailwind plugin plus the '@crawlers'",
+    "alias are build concerns that buy the mutation run nothing.",
+    "",
+    "WIDER THAN THE THREE HOOKS' OWN TESTS, AND MEASURED RATHER THAN GUESSED. The",
+    "obvious include — just the *.test.jsx files next to the hooks — leaves branches",
+    "unexercised that the component mount tests do reach, and every one of those",
+    "would have come back a SURVIVOR that no test could ever kill. Measured before",
+    "choosing: coverage of the three hooks under the list below is 94.33% stmts /",
+    "82.94% branch / 87.83% funcs / 99.52% lines — identical to the full UI suite,",
+    "with the same uncovered lines. So the narrowing costs nothing.",
+    "",
+    "  MatrixView.mount.test.jsx       drives useMatrixRowOrder + useNestedGroupExpand",
+    "  App.mount.test.jsx              the only test that mounts the useMatrix caller",
+    "  nestedRows.helpers.test.js      the row builder that consumes the expand cache",
+    "",
+    "pageRegistry.test.jsx is deliberately absent: it was measured too and moved none",
+    "of these numbers, so it cannot be any mutant's only killer here.",
+    "",
+    "Re-measure this comparison when adding a hook to the `mutate` list — the answer",
+    "is per-file, not a property of the directory. And prefer a new config over a",
+    "longer include: every mutant pays for every test listed here, which is why",
+    "useEntityPage moved out to vitest.stryker.listhooks.config.js."
+  ],
+  "tests": [
+    "src/hooks/useMatrix.test.jsx",
+    "src/hooks/useNestedGroupExpand.test.jsx",
+    "src/hooks/useMatrixRowOrder.test.js",
+    "src/components/MatrixView.mount.test.jsx",
+    "src/App.mount.test.jsx",
+    "src/components/matrix/nestedRows.helpers.test.js",
+    "src/components/matrix/RowParentLabel.mount.test.jsx",
+    "src/components/matrix/AccessRoutesCard.mount.test.jsx",
+    "src/components/matrix/accessRoutes.helpers.test.js"
   ],
   "mutationExclusions": {
     "src/utils/schedules.js": "Not yet measured: Stryker's vitest runner does not activate mutants on the Windows workstation this was written on, so any score quoted here would be fiction. The file holds two small pure functions and the interval list, all pinned by src/utils/schedules.test.js with exact expected values: withFrequency is asserted for a missing, a valid and an invalid interval and for every other frequency leaving the schedule alone, formatSchedule is asserted on the full label for each frequency and for a schedule without one, and the interval list is asserted to divide an hour. The editor's use of them is covered by src/components/ScheduleEditor.test.jsx. Measure it on Linux and move it into a scope's mutate list.",
@@ -27,7 +70,8 @@
     "src/components/compare/entityCompare.helpers.js": "Not yet measured: Stryker's vitest runner does not activate mutants on the Windows workstation this was written on, so any score quoted here would be fiction. Pure N-way comparison of entity snapshots for the Compare tab, pinned by src/components/compare/entityCompare.helpers.test.js on three users built so every way a row can differ appears once (third column only, presence, held differently), with exact statuses, column counts, group order, the two view switches and the id parsing. Measure it on Linux and move it into a scope's mutate list.",
     "src/components/compare/EntityComparePage.jsx": "Not yet measured: Stryker's vitest runner does not activate mutants on the Windows workstation this was written on, so any score quoted here would be fiction. Compare tab container (picker, switches, notes, tab label). Its per-user fetches, default filtering, switches, tab relabel, add/remove routing, the fewer-than-two state and the error/cap notes are asserted by src/components/compare/EntityComparePage.mount.test.jsx. Measure it on Linux and move it into a scope's mutate list.",
     "src/components/compare/EntityCompareView.jsx": "Not yet measured: Stryker's vitest runner does not activate mutants on the Windows workstation this was written on, so any score quoted here would be fiction. Presentational N-column view; per-row status, gaps for missing items and detail links are asserted through src/components/compare/EntityComparePage.mount.test.jsx. Measure it on Linux and move it into a scope's mutate list.",
-    "src/hooks/useEntitySnapshots.js": "Not yet measured: Stryker's vitest runner does not activate mutants on the Windows workstation this was written on, so any score quoted here would be fiction. Parallel per-entity fetch of /snapshot; the URLs, the 404-to-'Not found' error and keeping a failed entity's place are asserted by src/components/compare/EntityComparePage.mount.test.jsx. Measure it on Linux and move it into a scope's mutate list."
+    "src/hooks/useEntitySnapshots.js": "Not yet measured: Stryker's vitest runner does not activate mutants on the Windows workstation this was written on, so any score quoted here would be fiction. Parallel per-entity fetch of /snapshot; the URLs, the 404-to-'Not found' error and keeping a failed entity's place are asserted by src/components/compare/EntityComparePage.mount.test.jsx. Measure it on Linux and move it into a scope's mutate list.",
+    "src/hooks/useDetailTabs.js": "Not yet measured: it landed with #1584 after this scope was last measured, and Stryker's vitest runner does not activate mutants on the Windows workstation used to decide it, so a score quoted here would be fiction. The hook decides which detail tabs are open, where closing one returns to, and each tab's data cache; src/hooks/useDetailTabs.test.jsx pins those with 14 tests on exact expected state (opening, switching instead of reopening, the origin a closed tab returns to and hands to tabs opened from it, cache merge and drop, renaming a tab in place). Its seam is App.mount, which this config already loads, so measure it on Linux and move it into mutate here."
   },
   "mutator": {
     "excludedMutations": [

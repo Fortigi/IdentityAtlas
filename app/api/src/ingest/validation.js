@@ -17,7 +17,7 @@ import {
 // (src/ontology/, `npm run ontology:check`) reads the model from the code that
 // enforces it instead of from a second hand-kept copy. Adding a value here
 // without describing it in /ontology/core.ttl fails CI.
-export const PRINCIPAL_TYPES = ['User', 'ServicePrincipal', 'ManagedIdentity', 'WorkloadIdentity', 'AIAgent', 'ExternalUser', 'SharedMailbox'];
+export const PRINCIPAL_TYPES = ['User', 'ServicePrincipal', 'ManagedIdentity', 'WorkloadIdentity', 'AIAgent', 'ExternalUser', 'SharedMailbox', 'MachineAccount'];
 // Hard rule (assignment-model redesign): an assignment is only ever one of the
 // three universal "how" values. Everything that used to be its own type is now
 // modelled differently — ownership is a Direct membership on a GroupOwnership
@@ -53,8 +53,10 @@ export const CONTEXT_TARGET_TYPES = ['Identity', 'Resource', 'Principal', 'Syste
 export const CONTEXT_MEMBER_ADDED_BY = ['sync', 'algorithm', 'analyst', 'sourceOwner'];
 // The template a context falls under (ontology/core.ttl, the ia:template classes
 // below ia:Context; docs/architecture/context-templates-phase-b.md). Nullable in
-// the database: a synced value nobody has placed yet shows as "Other".
-export const CONTEXT_CATEGORIES = ['OrganizationalUnit', 'LogicalApplication', 'Tag', 'Segment'];
+// the database: a synced value nobody has placed yet shows as "Other". Catalog
+// (migration 117): a grouping of business roles, such as an Entra ID access
+// package catalog.
+export const CONTEXT_CATEGORIES = ['OrganizationalUnit', 'LogicalApplication', 'Tag', 'Segment', 'Catalog'];
 // Who answers for a context: at most one Accountable, any number Responsible.
 // A context→person link, never access (migration 095 CHECK).
 export const CONTEXT_ROLE_TYPES = ['Accountable', 'Responsible'];
@@ -134,7 +136,6 @@ export const SCHEMAS = {
       enabled: { type: 'boolean' },
       externalId: { type: 'string', maxLength: 500 },
       contextId: { type: 'uuid' },
-      catalogId: { type: 'uuid' },
       isHidden: { type: 'boolean' },
       governanceResource: { type: 'boolean' },
       extendedAttributes: { type: 'json' },
@@ -316,22 +317,6 @@ export const SCHEMAS = {
       addedBy: { type: 'string', enum: CONTEXT_MEMBER_ADDED_BY },
     },
   },
-  'governance/catalogs': {
-    required: ['displayName'],
-    idField: 'id',
-    fields: {
-      id: { type: 'uuid' },
-      displayName: { type: 'string', maxLength: 500 },
-      description: { type: 'string' },
-      catalogType: { type: 'string', maxLength: 50 },
-      externalId: { type: 'string', maxLength: 500 },
-      isExternallyVisible: { type: 'boolean' },
-      enabled: { type: 'boolean' },
-      createdDateTime: { type: 'string' },
-      modifiedDateTime: { type: 'string' },
-      extendedAttributes: { type: 'json' },
-    },
-  },
   'governance/policies': {
     required: ['displayName'],
     idField: 'id',
@@ -341,6 +326,18 @@ export const SCHEMAS = {
       displayName: { type: 'string', maxLength: 500 },
       description: { type: 'string' },
       allowedTargetScope: { type: 'string', maxLength: 255 },
+      hasAutoAddRule: { type: 'boolean' },
+      hasAutoRemoveRule: { type: 'boolean' },
+      hasAccessReview: { type: 'boolean' },
+      allowsRequest: { type: 'boolean' },
+      allowsDirectAssignment: { type: 'boolean' },
+      allowsRemovalRequest: { type: 'boolean' },
+      requiresApproval: { type: 'boolean' },
+      hasExpiration: { type: 'boolean' },
+      expiration: { type: 'json' },
+      targetRule: { type: 'string' },
+      participants: { type: 'json' },
+      automaticRequestSettings: { type: 'json' },
       policyConditions: { type: 'json' },
       reviewSettings: { type: 'json' },
       extendedAttributes: { type: 'json' },
@@ -353,6 +350,7 @@ export const SCHEMAS = {
       id: { type: 'uuid' },
       resourceId: { type: 'uuid' },
       requestorId: { type: 'uuid' },
+      requestor: { type: 'json' },
       requestType: { type: 'string', maxLength: 50 },
       requestState: { type: 'string', maxLength: 50 },
       requestStatus: { type: 'string', maxLength: 50 },
@@ -421,7 +419,6 @@ export const ENTITY_TABLE_MAP = {
   'identity-members': 'IdentityMembers',
   'contexts': 'Contexts',
   'context-members': 'ContextMembers',
-  'governance/catalogs': 'GovernanceCatalogs',
   'governance/policies': 'AssignmentPolicies',
   'governance/requests': 'AssignmentRequests',
   'governance/certifications': 'CertificationDecisions',
@@ -441,7 +438,6 @@ export const ENTITY_KEY_MAP = {
   'identity-members': ['identityId', 'principalId'],
   'contexts': ['id'],
   'context-members': ['contextId', 'memberId'],
-  'governance/catalogs': ['id'],
   'governance/policies': ['id'],
   'governance/requests': ['id'],
   'governance/certifications': ['id'],
@@ -469,6 +465,9 @@ export const ENTITY_SCOPE_MAP = {
   'principal-relationships': ['relationshipType'],
   'contexts': ['variant', 'contextType', 'scopeSystemId', 'sourceAlgorithmId'],
   'context-members': ['contextId'],
+  // One access-review round per full sync: the Entra crawler re-reads only the
+  // rounds that can still change, so each upload may reconcile only its own round.
+  'governance/certifications': ['reviewInstanceId'],
 };
 
 /**
