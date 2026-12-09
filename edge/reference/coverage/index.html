@@ -6314,13 +6314,13 @@
 <tbody>
 <tr>
 <td><a href="../../coverage/api/">API (Node / Vitest — unit + contract)</a></td>
-<td>50.5%</td>
-<td>35.0%</td>
-<td>45.2%</td>
+<td>96.4%</td>
+<td>90.6%</td>
+<td>88.4%</td>
 <td>3.1 / 20</td>
 <td>1.7 / 15</td>
 <td>82.0%</td>
-<td>12,114 / 23,966</td>
+<td>23,224 / 24,082</td>
 </tr>
 <tr>
 <td><a href="../../coverage/ui/">UI (React / Vitest)</a></td>
@@ -6330,7 +6330,7 @@
 <td>2.6 / 28</td>
 <td>0.9 / 15</td>
 <td>80.2%</td>
-<td>13,851 / 14,905</td>
+<td>13,926 / 14,979</td>
 </tr>
 <tr>
 <td><a href="../../coverage/powershell/">PowerShell (Pester)</a></td>
@@ -6349,13 +6349,12 @@
 <p>Every figure above is scoped to what its tool actually measured. The notes below are generated from the same reports as the table, so they stay true as the numbers move. They are descriptive, not gates — no CI job fails on anything in this section.</p>
 <h3 id="api-node-vitest-unit-contract">API (Node / Vitest — unit + contract)<a class="headerlink" href="#api-node-vitest-unit-contract" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>Mutation is scoped.</strong> Mutation testing covers 244 file(s) of 523 — 46% of the suite's coverable lines. It describes that subset — not the suite — and is not comparable with the suite-wide line figure on the same row. <strong>The score itself is older than that scope:</strong> it was measured over 235 file(s), before the current list was committed. Mutation runs are regenerated on their own schedule, so the percentage catches up on the next run.</li>
-<li><strong>method coverage (45.2%) sits below line coverage (50.5%)</strong> — roughly a third of functions are never invoked, while the ones that are get exercised well. Typically components rendered but not interacted with: the untested part is event handlers, callbacks and conditional render paths.</li>
-<li><strong>The most complex code is the least branch-covered.</strong> <code>app/api/src/nlreports/assistantHttp.js</code> (Function 'parseInterpretRequest', cyclomatic 20, 0.0% branch), <code>app/api/src/routes/updates.js</code> (Async arrow function, cyclomatic 20, 0.0% branch), <code>app/api/src/lib/reviewCampaigns.js</code> (Function 'parseCampaignBody', cyclomatic 19, 0.0% branch) — each below this suite's own branch average, so the aggregate percentage overstates how well the hard parts are tested.</li>
+<li><strong>Mutation is scoped.</strong> Mutation testing covers 245 file(s) of 524 — 46% of the suite's coverable lines. It describes that subset — not the suite — and is not comparable with the suite-wide line figure on the same row. <strong>The score itself is older than that scope:</strong> it was measured over 235 file(s), before the current list was committed. Mutation runs are regenerated on their own schedule, so the percentage catches up on the next run.</li>
+<li><strong>method coverage (88.4%) sits below line coverage (96.4%)</strong> — roughly a third of functions are never invoked, while the ones that are get exercised well. Typically components rendered but not interacted with: the untested part is event handlers, callbacks and conditional render paths.</li>
 </ul>
 <h3 id="ui-react-vitest">UI (React / Vitest)<a class="headerlink" href="#ui-react-vitest" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>Mutation is scoped.</strong> Mutation testing covers 181 file(s) of 549 — 33% of the suite's coverable lines. It describes that subset — not the suite — and is not comparable with the suite-wide line figure on the same row. <strong>The score itself is older than that scope:</strong> it was measured over 171 file(s), before the current list was committed. Mutation runs are regenerated on their own schedule, so the percentage catches up on the next run.</li>
+<li><strong>Mutation is scoped.</strong> Mutation testing covers 184 file(s) of 552 — 33% of the suite's coverable lines. It describes that subset — not the suite — and is not comparable with the suite-wide line figure on the same row. <strong>The score itself is older than that scope:</strong> it was measured over 171 file(s), before the current list was committed. Mutation runs are regenerated on their own schedule, so the percentage catches up on the next run.</li>
 <li><strong>method coverage (81.5%) sits below line coverage (92.9%)</strong> — roughly a third of functions are never invoked, while the ones that are get exercised well. Typically components rendered but not interacted with: the untested part is event handlers, callbacks and conditional render paths.</li>
 <li><strong>The most complex code is the least branch-covered.</strong> <code>app/ui/src/components/RollupMatrixView.jsx</code> (Function 'RollupMatrixView', cyclomatic 28, 83.9% branch), <code>app/ui/src/components/EntityListPage.jsx</code> (Function 'EntityListPage', cyclomatic 20, 70.4% branch) — each below this suite's own branch average, so the aggregate percentage overstates how well the hard parts are tested.</li>
 </ul>
@@ -6371,7 +6370,7 @@
 <li><a href="../../coverage/ui/">UI (React / Vitest)</a></li>
 <li><a href="../../coverage/powershell/">PowerShell (Pester)</a></li>
 </ul>
-<p><em>Generated 2026-12-09 11:22 UTC from commit <code>c238085d</code>.</em></p>
+<p><em>Generated 2026-12-09 12:45 UTC from commit <code>69921a2d</code>.</em></p>
 
 
 
