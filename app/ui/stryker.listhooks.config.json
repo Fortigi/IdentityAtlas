@@ -15,7 +15,9 @@
   },
   "mutate": [
     "src/hooks/useEntityPage.js",
-    "src/utils/matchedOn.js"
+    "src/utils/matchedOn.js",
+    "src/components/listColumns.helpers.js",
+    "src/components/ColumnPicker.jsx"
   ],
   "tests_comment": [
     "Standalone rather than spreading vite.config.js, for the same reason as the other",
@@ -36,12 +38,16 @@
     "the contract to live and exactly the kind of dependency that turns into a false",
     "survivor when a scope is narrowed.",
     "",
-    "src/utils/matchedOn.test.js: src/utils/matchedOn.js (the \"Matched on\" text and the 3-character rule) joined this scope: its own test, plus the two above that drive it through useEntityPage and EntityListPage."
+    "src/utils/matchedOn.test.js: src/utils/matchedOn.js (the \"Matched on\" text and the 3-character rule) joined this scope: its own test, plus the two above that drive it through useEntityPage and EntityListPage.",
+    "",
+    "src/components/listColumns.helpers.test.js + src/components/ColumnPicker.mount.test.jsx: the list pages' Columns picker joined this scope — which columns are offered, shown and asked of the API (listColumns.helpers.js) and the dialog's find box and toggles (ColumnPicker.jsx). A wrong decision there silently shows or hides a column. EntityListPage.mount.test.jsx above drives both end to end."
   ],
   "tests": [
     "src/hooks/useEntityPage.test.jsx",
     "src/components/EntityListPage.mount.test.jsx",
-    "src/utils/matchedOn.test.js"
+    "src/utils/matchedOn.test.js",
+    "src/components/listColumns.helpers.test.js",
+    "src/components/ColumnPicker.mount.test.jsx"
   ],
   "mutationExclusions": {
     "src/components/tags/tagConversion.js": "Wording and small decisions of the convert-tag wizard (pure). Not yet measured: no Stryker run on the Windows box this was written on. components/tags/tagConversion.test.js pins each blocked reason verbatim, the request body for every combination of placement, parent and name, and each step's exit condition on both sides. Candidate for this config’s mutate list.",

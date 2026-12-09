@@ -2664,6 +2664,84 @@ paths:
           description: A list with this name was uploaded before; choose it to update it
         '410':
           description: The draft expired; upload the file again
+  /contexts/uploads/{listId}/contents:
+    get:
+      tags: [Contexts]
+      summary: What deleting an uploaded list would remove
+      operationId: getContextUploadContents
+      description: >
+        Counts the list's trees, units and memberships, and what people recorded on those units
+        (members added by hand, interviews, claims, member decisions, investigations). Reads only.
+        Needs `data.write.contexts`.
+      security:
+        - EntraIdBearer: []
+      parameters:
+        - { name: listId, in: path, required: true, schema: { type: integer }, description: The list's system id }
+      responses:
+        '200':
+          description: The counts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  listId: { type: integer }
+                  displayName: { type: string }
+                  contents:
+                    type: object
+                    properties:
+                      trees: { type: integer, description: Root contexts of the list (one per kind of member) }
+                      units: { type: integer, description: Contexts under those roots }
+                      memberships: { type: integer }
+                      membersAddedByHand: { type: integer, description: Memberships an analyst added on these units }
+                      interviews: { type: integer }
+                      claims: { type: integer }
+                      memberDecisions: { type: integer, description: '"Marked former" decisions on these units' }
+                      investigations: { type: integer }
+        '403':
+          description: The caller may not write contexts
+        '404':
+          description: No uploaded list has this id
+  /contexts/uploads/{listId}:
+    delete:
+      tags: [Contexts]
+      summary: Delete an uploaded list
+      operationId: deleteContextUpload
+      description: >
+        Deletes the list's contexts (every tree), with their memberships, roles, variant links and
+        what was recorded on them, then the list's system and its upload runs, in one transaction.
+        The accounts, people and resources the list pointed at are not touched. Only a system of
+        type `Upload` can be deleted this way. Cannot be undone; uploading the file again makes
+        the list anew. Needs `data.write.contexts`.
+      security:
+        - EntraIdBearer: []
+      parameters:
+        - { name: listId, in: path, required: true, schema: { type: integer }, description: The list's system id }
+      responses:
+        '200':
+          description: The list is deleted; the counts say what went
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  listId: { type: integer }
+                  displayName: { type: string }
+                  deleted:
+                    type: object
+                    properties:
+                      trees: { type: integer, description: Root contexts of the list (one per kind of member) }
+                      units: { type: integer, description: Contexts under those roots }
+                      memberships: { type: integer }
+                      membersAddedByHand: { type: integer, description: Memberships an analyst added on these units }
+                      interviews: { type: integer }
+                      claims: { type: integer }
+                      memberDecisions: { type: integer, description: '"Marked former" decisions on these units' }
+                      investigations: { type: integer }
+        '403':
+          description: The caller may not write contexts
+        '404':
+          description: No uploaded list has this id
   /contexts/tree:
     get:
       tags: [Contexts]

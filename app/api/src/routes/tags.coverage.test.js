@@ -487,6 +487,35 @@ describe('GET /users', () => {
     expect(res.body.data[0].matchedOn).toEqual(['email']);
   });
 
+  it('?columns= adds the asked fields to the page and returns them under row.columns', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: VALID, displayName: 'Jan', tagString: null, extendedAttributes: null,
+        _lc0: 'Contoso HR', _lc1: 'KP-12', _lc2: 2 }] })
+      .mockResolvedValueOnce({ rows: [{ total: 1 }] });
+    const cols = encodeURIComponent(JSON.stringify(['__system', 'ext.Cost Center', 'rel.owners', '__userTag']));
+    const res = await request(app).get(`/api/users?columns=${cols}`);
+    expect(res.status).toBe(200);
+    const [sql] = query.mock.calls[0];
+    expect(String(sql)).toContain('FROM "Systems" _lcs WHERE _lcs.id = u."systemId") AS "_lc0"');
+    expect(String(sql)).toContain(`u."extendedAttributes"->>'Cost Center' AS "_lc1"`);
+    expect(String(sql)).toMatch(/"PrincipalRelationships"[\s\S]*AS "_lc2"/);
+    // The tag key is not a column the API adds — the page shows tags already.
+    expect(String(sql)).not.toContain('"_lc3"');
+    // The count query is untouched.
+    expect(String(query.mock.calls[1][0])).not.toContain('_lc');
+    expect(res.body.data[0].columns).toEqual({ __system: 'Contoso HR', 'ext.Cost Center': 'KP-12', 'rel.owners': 2 });
+    expect(res.body.data[0]).not.toHaveProperty('_lc0');
+  });
+
+  it('without ?columns= the rows carry no columns object', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: VALID, displayName: 'Jan', tagString: null, extendedAttributes: null }] })
+      .mockResolvedValueOnce({ rows: [{ total: 1 }] });
+    const res = await request(app).get('/api/users');
+    expect(String(query.mock.calls[0][0])).not.toContain('_lc');
+    expect(res.body.data[0]).not.toHaveProperty('columns');
+  });
+
   it('500 when the query rejects', async () => {
     query.mockRejectedValueOnce(new Error('boom'));
     const res = await request(app).get('/api/users');

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import useEntityPage from '@ui/hooks/useEntityPage';
 import FilterBar from './FilterBar';
@@ -11,16 +11,29 @@ import ConvertTagWizard from './tags/ConvertTagWizard';
 import { formatMatchedOn } from '@ui/utils/matchedOn';
 import { TAG_COLORS, tagPillStyle } from '@ui/utils/colors';
 import { useIsDark } from '@ui/contexts/ThemeContext';
+import usePersistedState from '@ui/hooks/usePersistedState';
+import { formatValue } from '@ui/utils/formatters';
+import ColumnPicker from './ColumnPicker';
+import {
+  buildColumnCatalog, defaultColumnKeys, visibleColumns, extraColumnKeys, toggleColumnKey,
+} from './listColumns.helpers';
 
 /**
  * Shared scaffold for Resources, Users, and Identities list pages.
  *
  * Props:
  *   title, entityType, listEndpoint, columnsEndpoint, tagFilterKey
- *   tableColumns        [{key, label}] — sortable header columns (entity name + tags are added automatically)
+ *   tableColumns        [{key, label, renderCell?, filterKey?}] — the page's default, sortable
+ *                       columns. The first is the entity-name column (rendered by renderEntityCell,
+ *                       always shown); each other one renders its <td> with renderCell(item).
+ *                       filterKey names the filter field the column already shows, when it differs
+ *                       from key, so the column picker doesn't offer it twice. Tags are added automatically.
  *   fieldLabels         {column: 'Human Label'} — passed to getFilterFields
  *   renderEntityCell    (item, onOpenDetail) => <td> — the entity-name link cell
- *   renderDataCells     (item) => <td>…</td> — data cells between entity name and tags
+ *
+ *   The "Columns" button lets the user hide default columns and add any filter
+ *   field as a column (values come from the list endpoint's ?columns=). The
+ *   choice is kept per entityType in localStorage.
  *   searchPlaceholder   string
  *   showIncludeDeleted  boolean (default false)
  *   subTabBar           JSX rendered between header and tag bar (optional)
@@ -38,7 +51,6 @@ export default function EntityListPage({
   tableColumns,
   fieldLabels,
   renderEntityCell,
-  renderDataCells,
   searchPlaceholder,
   showIncludeDeleted = false,
   subTabBar = null,
@@ -52,6 +64,12 @@ export default function EntityListPage({
   const [showTagManager, setShowTagManager] = useState(false);
   const [convertingTag, setConvertingTag] = useState(null);
 
+  // The user's column choice: null = the page's defaults.
+  const [storedColumns, setStoredColumns] = usePersistedState(
+    entityType ? `iatlas.list.${entityType}.columns` : null, null, { local: true });
+  const chosenKeys = Array.isArray(storedColumns) ? storedColumns : defaultColumnKeys(tableColumns);
+  const extraColumns = extraColumnKeys(chosenKeys, tableColumns);
+
   const ep = useEntityPage({
     authFetch,
     entityType,
@@ -59,12 +77,16 @@ export default function EntityListPage({
     columnsEndpoint,
     tagFilterKey,
     baseFilters,
+    extraColumns,
   });
 
   const filterFields = useMemo(() => {
     const fields = ep.getFilterFields(fieldLabels);
     return customizeFilterFields ? customizeFilterFields(fields) : fields;
   }, [ep, fieldLabels, customizeFilterFields]);
+
+  const columnCatalog = buildColumnCatalog(tableColumns, filterFields, tagFilterKey);
+  const shownColumns = visibleColumns(columnCatalog, chosenKeys);
 
   const label = title.toLowerCase();
 
@@ -176,6 +198,15 @@ export default function EntityListPage({
             </button>
           </>
         )}
+
+        <div className="ml-auto">
+          <ColumnPicker
+            catalog={columnCatalog}
+            chosenKeys={chosenKeys}
+            onToggle={key => setStoredColumns(toggleColumnKey(chosenKeys, key))}
+            onReset={() => setStoredColumns(null)}
+          />
+        </div>
       </div>
 
       {/* Action bar */}
@@ -239,10 +270,10 @@ export default function EntityListPage({
       <EntityListTable
         ep={ep}
         label={label}
-        tableColumns={tableColumns}
+        entityColumn={tableColumns[0]}
+        shownColumns={shownColumns}
         fieldLabels={fieldLabels}
         renderEntityCell={renderEntityCell}
-        renderDataCells={renderDataCells}
         onOpenDetail={onOpenDetail}
         isDark={isDark}
       />
@@ -276,9 +307,31 @@ export default function EntityListPage({
   );
 }
 
+// One header cell. The page's own columns sort server-side; an added column
+// (a filter field) has no sort on the API, so its header is plain text.
+function ColumnHeader({ col, ep }) {
+  const base = 'text-left px-3 py-2 font-medium text-gray-700 dark:text-gray-300';
+  if (col.builtIn === false) return <th className={base}>{col.label}</th>;
+  return (
+    <th
+      onClick={() => ep.toggleSort(col.key)}
+      className={`${base} cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-700`}
+    >
+      <span className="inline-flex items-center gap-1">
+        {col.label}
+        {ep.sortCol === col.key ? (
+          <span className="text-blue-600 text-[10px]">{ep.sortDir === 'asc' ? '▲' : '▼'}</span>
+        ) : (
+          <span className="text-gray-500 dark:text-gray-500 text-[10px]">{'▴'}</span>
+        )}
+      </span>
+    </th>
+  );
+}
+
 // The list body's four states (loading / error / empty / table) are their
 // own component so EntityListPage's render stays under the complexity ceiling.
-function EntityListTable({ ep, label, tableColumns, fieldLabels, renderEntityCell, renderDataCells, onOpenDetail, isDark }) {
+function EntityListTable({ ep, label, entityColumn, shownColumns, fieldLabels, renderEntityCell, onOpenDetail, isDark }) {
   return (
     ep.loading ? (
         <div className="text-center text-gray-500 dark:text-gray-400 py-12">Loading {label}...</div>
@@ -325,21 +378,8 @@ function EntityListTable({ ep, label, tableColumns, fieldLabels, renderEntityCel
                     className="rounded"
                   />
                 </th>
-                {tableColumns.map(col => (
-                  <th
-                    key={col.key}
-                    onClick={() => ep.toggleSort(col.key)}
-                    className="text-left px-3 py-2 font-medium text-gray-700 dark:text-gray-300 cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-700"
-                  >
-                    <span className="inline-flex items-center gap-1">
-                      {col.label}
-                      {ep.sortCol === col.key ? (
-                        <span className="text-blue-600 text-[10px]">{ep.sortDir === 'asc' ? '▲' : '▼'}</span>
-                      ) : (
-                        <span className="text-gray-500 dark:text-gray-500 text-[10px]">{'▴'}</span>
-                      )}
-                    </span>
-                  </th>
+                {[entityColumn, ...shownColumns].map(col => (
+                  <ColumnHeader key={col.key} col={col} ep={ep} />
                 ))}
                 {ep.extendedActive && (
                   <th className="text-left px-3 py-2 font-medium text-gray-700 dark:text-gray-300">Matched on</th>
@@ -366,7 +406,13 @@ function EntityListTable({ ep, label, tableColumns, fieldLabels, renderEntityCel
                     />
                   </td>
                   {renderEntityCell(item, onOpenDetail)}
-                  {renderDataCells(item)}
+                  {shownColumns.map(col => (
+                    col.renderCell
+                      ? <Fragment key={col.key}>{col.renderCell(item)}</Fragment>
+                      : <td key={col.key} className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs">
+                          {formatValue(item.columns?.[col.key])}
+                        </td>
+                  ))}
                   {ep.extendedActive && (
                     <td className="px-3 py-2 text-xs text-gray-600 dark:text-gray-400">
                       {formatMatchedOn(item.matchedOn, fieldLabels)}

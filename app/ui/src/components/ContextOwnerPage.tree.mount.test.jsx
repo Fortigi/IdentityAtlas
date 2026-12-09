@@ -6,7 +6,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import ContextOwnerPage from './ContextOwnerPage';
 import { ownerTreeView, ownerPageTabs, ownerActiveTab, UNITS_TAB } from './contextOwner/useOwnerTree';
-import { renderWithProviders, makeAuthFetch, screen, userEvent, within } from '@ui/test-utils/renderWithProviders';
+import { renderWithProviders, makeAuthFetch, screen, userEvent, within, fireEvent } from '@ui/test-utils/renderWithProviders';
 
 const CTO = 'aaaaaaaa-0000-4000-8000-000000000001';
 const DEV = 'aaaaaaaa-0000-4000-8000-000000000002';
@@ -137,6 +137,18 @@ describe('ContextOwnerPage: the tree', () => {
     await user.click(await screen.findByRole('tab', { name: /Applications/ }));
     expect(await screen.findByRole('heading', { name: 'Azure', level: 2 })).toBeInTheDocument();
     expect(tree().queryByText('CTO unit')).toBeNull();
+  });
+});
+
+describe('ContextOwnerPage: the width of the tree', () => {
+  it('opens at the width the owner left it at, and the divider widens it', async () => {
+    localStorage.setItem('iatlas.owner.navPane', '640');
+    mount();
+    await screen.findByRole('navigation', { name: 'What you answer for' });
+    expect(screen.getByTestId('split-pane-side')).toHaveStyle({ width: '640px' });
+    fireEvent.keyDown(screen.getByRole('separator', { name: 'Resize the navigation' }), { key: 'ArrowRight' });
+    expect(screen.getByTestId('split-pane-side')).toHaveStyle({ width: '688px' });
+    localStorage.clear();
   });
 });
 
