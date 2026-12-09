@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import WizardShell from '@ui/components/WizardShell';
 import { canSubmitCredentials, buildCredentialFields } from '@ui/utils/crawlerCredentials';
-import CredentialFields from '@ui/components/crawler/CredentialFields';
 import useCredentialFields from '@ui/components/crawler/useCredentialFields';
 import useCrawlerSave from '@ui/components/crawler/useCrawlerSave';
-import { CrawlerField, OptionList, ScheduleList, WizardNav } from '@ui/components/crawler/wizardFields';
+import { CrawlerField, OptionList, WizardNav } from '@ui/components/crawler/wizardFields';
+import { BindCrawlerWizard } from '@ui/components/crawler/wizardSteps';
 import {
   OBJECT_OPTIONS, SECURITY_MODES, buildLdapConfigPayload, canSubmitConnection, defaultPort,
   isValidBaseDn, isValidCaPem, isValidPort, objectSelectionWarning, seedWizardState,
@@ -15,6 +14,8 @@ const CRAWLER_TYPE = 'ldap';
 // A simple bind is a name + password — the pair the shared BasicAuth credential
 // set collects and vaults. The config has no authMethod field.
 const AUTH_METHOD = 'BasicAuth';
+
+const STEP_LABELS = ['Connection', 'Bind account', 'Objects', 'Schedule'];
 
 const SKIP_CERT_OPTION = [
   { key: 'skipCertificateValidation', label: 'Accept any server certificate', description: 'still encrypted, but no longer proves it is your domain controller — labs only' },
@@ -130,67 +131,33 @@ export default function LdapConfigWizard({ onComplete, onCancel, initialConfig, 
     await save(displayName, configPayload);
   };
 
-  const steps = [
-    { n: 1, label: 'Connection' },
-    { n: 2, label: 'Bind account' },
-    { n: 3, label: 'Objects' },
-    { n: 4, label: 'Schedule' },
-  ];
-
   return (
-    <WizardShell
-      title={`${isEdit ? 'Edit' : 'Add'} Active Directory Crawler`}
-      onCancel={onCancel}
-      steps={steps}
-      currentStep={step}
-      onStepClick={setStep}
-      allowAllSteps={isEdit}
-      error={error}
+    <BindCrawlerWizard
+      title={`${isEdit ? 'Edit' : 'Add'} Active Directory (LDAP) Crawler`}
+      stepLabels={STEP_LABELS} step={step} setStep={setStep} isEdit={isEdit} error={error} onCancel={onCancel}
+      connection={<ConnectionStep fields={connectionFields} onNext={() => setStep(2)} nextDisabled={!canStep1} />}
+      credentials={{
+        intro: <>A read-only account is enough: any domain user can read users, groups and memberships.
+          Give the name as <code>reader@corp.local</code>, <code>CORPeader</code> or a distinguished name.</>,
+        authMethod: AUTH_METHOD, values: creds, onChange: setCred,
+        placeholders: { username: 'svc-identityatlas@corp.local' }, nextDisabled: !canStep2,
+      }}
+      schedule={{
+        intro: 'Schedule automatic syncs. Every run is a full read of the directory.',
+        schedules, onChange: setSchedules, saving, onSave: handleSave,
+      }}
     >
-      {step === 1 && <ConnectionStep fields={connectionFields} onNext={() => setStep(2)} nextDisabled={!canStep1} />}
-
-      {step === 2 && (
-        <div className="space-y-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            A read-only account is enough: any domain user can read users, groups and memberships.
-            Give the name as <code>reader@corp.local</code>, <code>CORP\reader</code> or a distinguished name.
-            {isEdit && <span className="ml-2 text-xs">(leave the password blank to keep the stored value)</span>}
-          </p>
-          <CredentialFields
-            authMethod={AUTH_METHOD} values={creds} onChange={setCred} isEdit={isEdit}
-            placeholders={{ username: 'svc-identityatlas@corp.local' }}
-          />
-          <WizardNav onBack={() => setStep(1)} onNext={() => setStep(3)} nextDisabled={!canStep2} />
-        </div>
-      )}
-
-      {step === 3 && (
-        <div className="space-y-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            What to read. Every run reads the selection in full and removes what the directory no longer has.
-          </p>
-          <OptionList
-            options={OBJECT_OPTIONS} type="checkbox" name="selectedObjects" selected={selectedObjects}
-            onSelect={(key, checked) => setSelectedObjects(prev => ({ ...prev, [key]: checked }))}
-          />
-          {selectionWarning && <p className="text-xs text-amber-600 dark:text-amber-400">{selectionWarning}</p>}
-          <WizardNav onBack={() => setStep(2)} onNext={() => setStep(4)} nextDisabled={!canStep3} />
-        </div>
-      )}
-
-      {step === 4 && (
-        <div className="space-y-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Schedule automatic syncs. Every run is a full read of the directory.
-          </p>
-          <ScheduleList schedules={schedules} onChange={setSchedules} />
-          <WizardNav
-            onBack={() => setStep(3)} onNext={handleSave} nextDisabled={saving}
-            nextLabel={saving ? 'Saving…' : isEdit ? 'Save Changes' : 'Add Crawler'}
-            nextCls="px-4 py-2 bg-green-600 text-white rounded text-sm hover:bg-green-700 disabled:opacity-50"
-          />
-        </div>
-      )}
-    </WizardShell>
+      <div className="space-y-4">
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          What to read. Every run reads the selection in full and removes what the directory no longer has.
+        </p>
+        <OptionList
+          options={OBJECT_OPTIONS} type="checkbox" name="selectedObjects" selected={selectedObjects}
+          onSelect={(key, checked) => setSelectedObjects(prev => ({ ...prev, [key]: checked }))}
+        />
+        {selectionWarning && <p className="text-xs text-amber-600 dark:text-amber-400">{selectionWarning}</p>}
+        <WizardNav onBack={() => setStep(2)} onNext={() => setStep(4)} nextDisabled={!canStep3} />
+      </div>
+    </BindCrawlerWizard>
   );
 }

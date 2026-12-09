@@ -196,6 +196,52 @@ function Get-LdapDnKey {
 
 #region Records
 
+# The first of the values that is set (not null, not empty), or $null.
+function Select-LdapFirstSet {
+    [CmdletBinding()]
+    param([object[]]$Values = @())
+    foreach ($v in $Values) { if ($v) { return $v } }
+    return $null
+}
+
+# Whether an accountExpires timestamp (ISO string, or $null for "never") lies
+# before -Now.
+function Test-LdapAccountExpired {
+    [CmdletBinding()]
+    param([string]$Expires, [DateTime]$Now = [DateTime]::UtcNow)
+    if (-not $Expires) { return $false }
+    return [DateTime]::Parse($Expires).ToUniversalTime() -lt $Now.ToUniversalTime()
+}
+
+# The attributes the entry actually says: no nulls, no empty lists, and no false
+# flags except the ones in -KeepFalse (a user does not carry computer keys and
+# an empty SPN list is not stored as []).
+function Remove-LdapEmptyAttribute {
+    [CmdletBinding()]
+    param([System.Collections.IDictionary]$Attributes, [string[]]$KeepFalse = @())
+    $clean = @{}
+    foreach ($k in $Attributes.Keys) {
+        $v = $Attributes[$k]
+        if ($null -eq $v) { continue }
+        if ($v -is [array] -and $v.Count -eq 0) { continue }
+        if ($v -is [bool] -and -not $v -and $k -notin $KeepFalse) { continue }
+        $clean[$k] = $v
+    }
+    return $clean
+}
+
+# The objectGUID of the entry's manager, from its manager DN — $null when the
+# manager is not in the read, or is the entry itself.
+function Resolve-LdapManagerId {
+    [CmdletBinding()]
+    param($Entry, [hashtable]$GuidByDn = @{}, [string]$Id)
+    $managerKey = Get-LdapDnKey (Get-LdapString -Entry $Entry -Name 'manager')
+    if (-not $managerKey -or -not $GuidByDn.ContainsKey($managerKey)) { return $null }
+    $managerId = $GuidByDn[$managerKey]
+    if ($managerId -eq $Id) { return $null }
+    return $managerId
+}
+
 # One user / computer / managed-service-account entry → a Principals record, or
 # $null when it has no usable objectGUID. -GuidByDn resolves the manager DN.
 # -Now decides whether accountExpires is already in the past.
@@ -209,17 +255,12 @@ function ConvertTo-LdapPrincipalRecord {
     $principalType = Get-LdapPrincipalType (Get-LdapValues -Entry $Entry -Name 'objectClass')
     $sam  = Get-LdapString -Entry $Entry -Name 'sAMAccountName'
     $upn  = Get-LdapString -Entry $Entry -Name 'userPrincipalName'
-    $name = Get-LdapString -Entry $Entry -Name 'displayName'
-    if (-not $name) { $name = Get-LdapString -Entry $Entry -Name 'cn' }
-    if (-not $name) { $name = $sam }
-    if (-not $name) { $name = $id }
+    $name = Select-LdapFirstSet @((Get-LdapString -Entry $Entry -Name 'displayName'), (Get-LdapString -Entry $Entry -Name 'cn'), $sam, $id)
 
     $uac = Get-LdapUacFlags (Get-LdapValue -Entry $Entry -Name 'userAccountControl')
     $expires = ConvertFrom-LdapFileTime (Get-LdapValue -Entry $Entry -Name 'accountExpires')
-    $expired = [bool]($expires -and ([DateTime]::Parse($expires).ToUniversalTime() -lt $Now.ToUniversalTime()))
-
-    $mail = Get-LdapString -Entry $Entry -Name 'mail'
-    $email = if ($mail) { $mail } else { $upn }
+    $expired = Test-LdapAccountExpired -Expires $expires -Now $Now
+    $email = Select-LdapFirstSet @((Get-LdapString -Entry $Entry -Name 'mail'), $upn)
 
     $ext = [ordered]@{
         distinguishedName   = Get-LdapString -Entry $Entry -Name 'distinguishedName'
@@ -245,16 +286,7 @@ function ConvertTo-LdapPrincipalRecord {
         operatingSystem     = Get-LdapString -Entry $Entry -Name 'operatingSystem'
         domainController    = $uac.domainController
     }
-    # Leave out what the entry does not say, so a user does not carry computer
-    # keys and an empty SPN list is not stored as [].
-    $clean = @{}
-    foreach ($k in $ext.Keys) {
-        $v = $ext[$k]
-        if ($null -eq $v) { continue }
-        if ($v -is [array] -and $v.Count -eq 0) { continue }
-        if ($v -is [bool] -and -not $v -and $k -ne 'accountExpired') { continue }
-        $clean[$k] = $v
-    }
+    $clean = Remove-LdapEmptyAttribute -Attributes $ext -KeepFalse 'accountExpired'
 
     $rec = @{
         id                 = $id
@@ -275,10 +307,8 @@ function ConvertTo-LdapPrincipalRecord {
     }
     foreach ($k in $fields.Keys) { if ($null -ne $fields[$k]) { $rec[$k] = $fields[$k] } }
 
-    $managerKey = Get-LdapDnKey (Get-LdapString -Entry $Entry -Name 'manager')
-    if ($managerKey -and $GuidByDn.ContainsKey($managerKey) -and $GuidByDn[$managerKey] -ne $id) {
-        $rec['managerId'] = $GuidByDn[$managerKey]
-    }
+    $managerId = Resolve-LdapManagerId -Entry $Entry -GuidByDn $GuidByDn -Id $id
+    if ($managerId) { $rec['managerId'] = $managerId }
 
     return $rec
 }
@@ -290,9 +320,7 @@ function ConvertTo-LdapGroupRecord {
     $id = ConvertFrom-LdapGuidBytes (Get-LdapValue -Entry $Entry -Name 'objectGUID')
     if (-not $id) { return $null }
     $sam  = Get-LdapString -Entry $Entry -Name 'sAMAccountName'
-    $name = Get-LdapString -Entry $Entry -Name 'cn'
-    if (-not $name) { $name = $sam }
-    if (-not $name) { $name = $id }
+    $name = Select-LdapFirstSet @((Get-LdapString -Entry $Entry -Name 'cn'), $sam, $id)
     $info = Get-LdapGroupInfo (Get-LdapValue -Entry $Entry -Name 'groupType')
 
     $ext = @{
