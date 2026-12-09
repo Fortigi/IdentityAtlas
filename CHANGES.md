@@ -1,5 +1,9 @@
 ## Changes in this PR
 
+- Fixed the build failing on every pull request since the resizable tree pane landed: its two new files now have a mutation-testing decision on record
+
+## Changes in this PR
+
 - Added the data behind the new access graph (experimental, off by default; switch on with `FEATURE_ACCESS_GRAPH=true`): for any resource, account or person it returns the objects around it and how each is linked (direct, governed, eligible, contained in a business role, part of an application, owner, account of a person), walked up to four steps out in both directions. Large groups of accounts come back as one cluster with a few names.
 - Asked for an ownership record (such as a Group Ownership), the access graph centres on the group or application it is about, so its owners, its members and what it gives all show.
 - In the access graph, an owner who is also a member of the same group is now shown with both lines, Owner and Direct, instead of only the membership.
