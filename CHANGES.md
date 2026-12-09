@@ -1,5 +1,16 @@
 ## Changes in this PR
 
+- Added the data behind the new access graph (experimental, off by default; switch on with `FEATURE_ACCESS_GRAPH=true`): for any resource, account or person it returns the objects around it and how each is linked (direct, governed, eligible, contained in a business role, part of an application, owner, account of a person), walked up to four steps out in both directions. Large groups of accounts come back as one cluster with a few names.
+- Asked for an ownership record (such as a Group Ownership), the access graph centres on the group or application it is about, so its owners, its members and what it gives all show.
+- In the access graph, an owner who is also a member of the same group is now shown with both lines, Owner and Direct, instead of only the membership.
+- Added a full, named list behind each stacked card of the access graph (all accounts holding a group by one relation, or all resources an account holds), for the list and CSV export under the graph.
+- In the access graph, a group membership that a business role (access package) hands out is drawn once, on the role's path, instead of a second time as a direct membership; anyone who holds the group directly outside the role still shows as Direct.
+- The access graph now also shows where the centre belongs: the contexts it is a member of, and the manager of an account or person.
+- The access graph can now be centred on a context: it returns the context's members, its sub-contexts and who is Accountable or Responsible for it, and the context it sits in. A context with many members comes back with its accounts and its resources each as one stacked card.
+- Added a list of everything an account holds for the access graph: every group, app role, business role and ownership, each with how the account has it (directly, through a business role, through a nested group, eligible, or as owner) and through which role or group.
+
+## Changes in this PR
+
 - Fixed the relationship graph on a group's page showing a nested group as a user named by its id: a group that is a member of the group is now listed by its name with the type "Group", opens the group's page, and can be expanded in the graph to see its own members. Nested groups come first among the members.
 - Fixed the relationship graph keeping the previous list when you click another category: clicking "Direct Members" after "Indirect Members" now switches the graph, the heading and the list together, instead of showing the direct members under the "Indirect Members" heading.
 - Fixed expanding "Direct Members" of a nested group inside the graph collapsing the whole graph instead of opening that group's members.
