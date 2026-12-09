@@ -1,0 +1,1 @@
+- Fixed the build failing on every pull request since the resizable tree pane landed: its two new files now have a mutation-testing decision on record
