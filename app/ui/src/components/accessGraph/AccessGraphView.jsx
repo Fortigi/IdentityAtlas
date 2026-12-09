@@ -22,6 +22,24 @@ const toggle = (set, value) => {
 };
 
 /**
+ * Under the graph: everything the account holds (when it is an account), or the
+ * members of the selected card when that card is not one the holdings list answers.
+ */
+function ListsBelow({ holdings, listed, anchorLabel, hasClusters, name, authFetch, onOpenDetail, onClearSelection }) {
+  return (
+    <>
+      {holdings.on && (
+        <HoldingsList data={holdings.data} error={holdings.error} filter={holdings.filter} onFilter={holdings.choose}
+          name={name} fromCard={holdings.fromCard} onOpenDetail={onOpenDetail}
+          onShowAll={() => { onClearSelection(); holdings.choose(ALL_HOLDINGS); }} />
+      )}
+      <ClusterList cluster={holdings.fromCard ? null : listed} anchorLabel={anchorLabel} authFetch={authFetch}
+        hasClusters={hasClusters && !holdings.on} onOpenDetail={onOpenDetail} />
+    </>
+  );
+}
+
+/**
  * The access graph of one entity (the Relationships tab, behind the accessGraph flag).
  * Clicking "Centre the graph here" re-centres it on another node in place;
  * "Back to …" returns to the page's own entity.
@@ -75,14 +93,9 @@ export default function AccessGraphView({ entityKind, entityId, entityName, auth
             onOpen={(node) => onOpenDetail?.(detailTarget(node), node.id, node.label)} />
         )}
       </div>
-      {view && holdings.on && (
-        <HoldingsList data={holdings.data} error={holdings.error} filter={holdings.filter} onFilter={holdings.choose}
-          name={focus.label} fromCard={holdings.fromCard} onOpenDetail={onOpenDetail}
-          onShowAll={() => { setSelected(null); holdings.choose(ALL_HOLDINGS); }} />
-      )}
       {view && (
-        <ClusterList cluster={holdings.fromCard ? null : listed} anchorLabel={nodeAt(listed?.anchor)?.label} authFetch={authFetch}
-          hasClusters={view.hasClusters && !holdings.on} onOpenDetail={onOpenDetail} />
+        <ListsBelow holdings={holdings} listed={listed} anchorLabel={nodeAt(listed?.anchor)?.label} hasClusters={view.hasClusters}
+          name={focus.label} authFetch={authFetch} onOpenDetail={onOpenDetail} onClearSelection={() => setSelected(null)} />
       )}
     </div>
   );
