@@ -1,5 +1,11 @@
 ## Changes in this PR
 
+- Added an internal network mode for Azure deployments (`networkMode=internal`): the web app has no public endpoint and can only be reached from your own network, through a private endpoint. For new deployments.
+- Added the `vnetAddressPrefix` parameter, so the network the Azure template creates can get an address range that does not overlap yours.
+- The Azure deployment reference explains the internal mode: what it closes, what you connect on your own network afterwards, and what it leaves open.
+
+## Changes in this PR
+
 - The members list of a role portfolio (an access package catalog) now reads like the Business Roles list: each business role shows its type (Manual / Rule based), its review status, how many users hold it and how many resources it contains. The resource type, Active status and Business roles columns, which said nothing useful about a business role, are gone from that list.
 
 ## Changes in this PR
