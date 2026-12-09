@@ -1,0 +1,1 @@
+- Added a lab script for the IIDemos demo domain that builds about 30 file shares with department groups, share and NTFS permissions, files, and planted mistakes (open shares, broken inheritance, direct user grants, a deny, a leaver, an account that no longer exists) for the File Shares crawler to find

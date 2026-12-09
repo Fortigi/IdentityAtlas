@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  From your workstation: copy New-IIDemosFileShares.ps1 to the lab domain controller over
+  From your workstation: copy New-IIDemosFileShares.ps1 (+ FileShareLab.Functions.ps1) to the lab domain controller over
   WinRM HTTPS and run it there.
 
 .DESCRIPTION
@@ -12,6 +12,7 @@
 .EXAMPLE
   .\Invoke-IIDemosFileShareLab.ps1
 #>
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'ReaderPassword', Justification = 'Passed to the remote script with $using: (the analyzer does not see $using: reads).')]
 [CmdletBinding()]
 param(
   [string] $ComputerName = '10.12.0.157',
@@ -23,9 +24,8 @@ $opt = New-PSSessionOption -SkipCACheck -SkipCNCheck
 $s = New-PSSession -ComputerName $ComputerName -Port 5986 -UseSSL -SessionOption $opt -Credential $Credential
 try {
   Invoke-Command -Session $s { New-Item -ItemType Directory -Force C:\lab | Out-Null }
-  Copy-Item -ToSession $s -Path (Join-Path $PSScriptRoot 'New-IIDemosFileShares.ps1') -Destination 'C:\lab\New-IIDemosFileShares.ps1' -Force
-  Invoke-Command -Session $s -ArgumentList $ReaderPassword {
-    param($pw)
-    & C:\lab\New-IIDemosFileShares.ps1 -ReaderPassword $pw
+  foreach ($file in 'New-IIDemosFileShares.ps1', 'FileShareLab.Functions.ps1') {
+    Copy-Item -ToSession $s -Path (Join-Path $PSScriptRoot $file) -Destination "C:\lab\$file" -Force
   }
+  Invoke-Command -Session $s { & C:\lab\New-IIDemosFileShares.ps1 -ReaderPassword $using:ReaderPassword }
 } finally { Remove-PSSession $s }

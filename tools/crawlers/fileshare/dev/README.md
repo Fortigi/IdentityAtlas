@@ -13,7 +13,7 @@ From a workstation that can reach the DC on 5986:
 .\Invoke-IIDemosFileShareLab.ps1
 ```
 
-Or on the DC itself, elevated: `.\New-IIDemosFileShares.ps1 -ReaderPassword (Read-Host -AsSecureString)`.
+Both files (`New-IIDemosFileShares.ps1` and `FileShareLab.Functions.ps1`, the unit-tested pure part) must sit side by side. Or on the DC itself, elevated: `.\New-IIDemosFileShares.ps1 -ReaderPassword (Read-Host -AsSecureString)`.
 It is idempotent: re-running converges share and NTFS permissions to the declaration.
 
 ## Then crawl
