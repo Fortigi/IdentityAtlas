@@ -12,6 +12,9 @@
         function Invoke-SpoHttp { param($Method = 'GET', $Uri, $Headers, $Form, $Body, $MaxRetries)
             Invoke-SpoFixtureRequest -Tenant $fixture -Method $Method -Uri $Uri -Body $Body }
 
+    Every made-up id is salted with -TenantId, so two lab tenants never share a node
+    (as on real SharePoint, where every site and list id is unique).
+
     A name the -Directory does not know gets a stable made-up id (groups) or is unknown
     to Graph (users), which is how a deleted account looks.
 #>
@@ -34,7 +37,7 @@ function ConvertTo-SpoFixtureMember {
     switch ($kind) {
         'user' { return [pscustomobject]@{ Id = 1000 + ($value.GetHashCode() -band 0xffff); PrincipalType = 1; LoginName = "i:0#.f|membership|$value"; Title = $value; UserPrincipalName = $value; Email = $value } }
         'group' {
-            $id = if ($Ctx.directory.groups[$value]) { $Ctx.directory.groups[$value] } else { New-SpoFixtureGuid "group:$value" }
+            $id = if ($Ctx.directory.groups[$value]) { $Ctx.directory.groups[$value] } else { New-SpoFixtureGuid "$($Ctx.tenantId)|group:$value" }
             return [pscustomobject]@{ Id = 2000 + ($value.GetHashCode() -band 0xffff); PrincipalType = 4; LoginName = "c:0t.c|tenant|$id"; Title = $value }
         }
         'spgroup' { $g = $SpGroups[$value]; if (-not $g) { throw "lab plan names SharePoint group '$value' that the site does not define" }; return [pscustomobject]@{ Id = $g.Id; PrincipalType = 8; LoginName = $value; Title = $value } }
@@ -64,7 +67,7 @@ function New-SpoFixtureLists {
     param($Lists = @(), [Parameter(Mandatory)][string]$WebUrl, [Parameter(Mandatory)][string]$ServerRelative, [Parameter(Mandatory)][hashtable]$Ctx, [hashtable]$SpGroups, [hashtable]$CustomRoles)
     return ,@(@($Lists) | Where-Object { $_ } | ForEach-Object {
         @{
-            obj = [pscustomobject]@{ Id = New-SpoFixtureGuid "list:$WebUrl/$($_.title)"; Title = $_.title; BaseTemplate = [int]$_.template; Hidden = $false
+            obj = [pscustomobject]@{ Id = New-SpoFixtureGuid "$($Ctx.tenantId)|list:$WebUrl/$($_.title)"; Title = $_.title; BaseTemplate = [int]$_.template; Hidden = $false
                 HasUniqueRoleAssignments = [bool]$_.unique; ItemCount = @($_.files).Count; RootFolder = [pscustomobject]@{ ServerRelativeUrl = "$ServerRelative/$($_.title -replace ' ', '')" } }
             roleAssignments = New-SpoFixtureAssignments -Permissions $_.permissions -Ctx $Ctx -SpGroups $SpGroups -CustomRoles $CustomRoles
         }
@@ -79,7 +82,7 @@ function Add-SpoFixtureWeb {
     $unique = $IsRoot -or [bool]$Plan.unique
     $web = @{
         site = $Site; url = $Url
-        obj = [pscustomobject]@{ Id = New-SpoFixtureGuid "web:$Url"; Title = $Plan.title; Url = $Url; ServerRelativeUrl = $rel; HasUniqueRoleAssignments = $unique; WebTemplate = if ($Plan.template -eq 'communication') { 'SITEPAGEPUBLISHING' } else { 'STS' } }
+        obj = [pscustomobject]@{ Id = New-SpoFixtureGuid "$($Ctx.tenantId)|web:$Url"; Title = $Plan.title; Url = $Url; ServerRelativeUrl = $rel; HasUniqueRoleAssignments = $unique; WebTemplate = if ($Plan.template -eq 'communication') { 'SITEPAGEPUBLISHING' } else { 'STS' } }
         roleAssignments = if ($unique) { New-SpoFixtureAssignments -Permissions $Plan.permissions -Ctx $Ctx -SpGroups $Site.groupsByName -CustomRoles $Site.customRoles } else { @() }
         lists = New-SpoFixtureLists -Lists $Plan.lists -WebUrl $Url -ServerRelative $rel -Ctx $Ctx -SpGroups $Site.groupsByName -CustomRoles $Site.customRoles
         subwebs = [System.Collections.Generic.List[object]]::new()
@@ -99,7 +102,7 @@ function Add-SpoFixtureSite {
     $url = "$($Ctx.rootUrl)$($Plan.url)"
     $customRoles = @{}
     foreach ($r in @($Plan.customRoles) | Where-Object { $_ }) { $customRoles[$r.name] = $r.description }
-    $site = @{ obj = [pscustomobject]@{ Id = New-SpoFixtureGuid "site:$url"; Url = $url }; customRoles = $customRoles; groupsByName = @{}; groups = @(); admins = @() }
+    $site = @{ obj = [pscustomobject]@{ Id = New-SpoFixtureGuid "$($Ctx.tenantId)|site:$url"; Url = $url }; customRoles = $customRoles; groupsByName = @{}; groups = @(); admins = @() }
     $n = 10
     foreach ($g in @($Plan.groups)) {
         $n++
