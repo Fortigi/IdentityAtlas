@@ -26,7 +26,9 @@ function tenant(over = {}) {
     { parentResourceId: 'f', childResourceId: 'n', relationshipType: 'Contains', parentType: 'Group', parentGovernance: false, childType: 'Group' },
     { parentResourceId: 'a', childResourceId: 'ar', relationshipType: 'HasAppRole', parentType: 'Application', parentGovernance: false, childType: 'AppRole' },
   ];
-  const accounts = [{ identityId: 'i1', principalId: 'u1' }, { identityId: 'i1', principalId: 'u9' }];
+  const accounts = [{ identityId: 'i1', principalId: 'u1' }, { identityId: 'i1', principalId: 'u9' }, ...(over.accounts || [])];
+  // Synced pairs: copy (principalId) → its source in another directory.
+  const synced = over.synced || [];
   // Context org: members u1, F and person i1 (and a system, which has no node),
   // child context team (holding u2), o1 Accountable, i1 Responsible. Context big
   // holds 12 accounts and 30 resources.
@@ -52,6 +54,7 @@ function tenant(over = {}) {
     // fo is F's ownership record (a GroupOwnership linked by HasOwnership).
     loadOwnedResource: async (id) => ({ fo: 'f' })[id] ?? null,
     loadRelationships: async (ids) => relationships.filter(r => ids.includes(r.parentResourceId) || ids.includes(r.childResourceId)),
+    loadSynced: async (ids) => { calls.push(['synced', 'down', ids]); return synced.filter(r => ids.includes(r.principalId) || ids.includes(r.relatedPrincipalId)); },
     loadAccounts: async (ids, side) => accounts.filter(r => ids.includes(side === 'up' ? r.principalId : r.identityId)),
     // u1 sits in two contexts and reports to boss; F is in an application context.
     loadContextRing: async (ids) => ({
@@ -456,5 +459,42 @@ describe('who holds a resource, on the left', () => {
     const lots = Array.from({ length: LIMITS.clusterResourcesAt + 1 }, (_, i) => ({ principalId: `g${i}`, resourceId: 'f', assignmentType: 'Direct', governed: false, holderKind: 'resource' }));
     const g = await buildAccessGraph({ focus: 'resource:f', depth: 1, direction: 'up' }, tenant({ assignments: lots }).loaders);
     expect(g.nodes.find(n => n.key === 'cluster:up:resource:f:direct:resource')).toMatchObject({ memberKind: 'resource', count: LIMITS.clusterResourcesAt + 2 });
+  });
+});
+
+describe('an account kept in two directories', () => {
+  // u1 is the Entra copy of AD account ad1; ad1 is in AD group adg.
+  const pair = {
+    synced: [{ principalId: 'u1', relatedPrincipalId: 'ad1' }],
+    assignments: [{ principalId: 'ad1', resourceId: 'adg', assignmentType: 'Direct', governed: false, holderKind: 'principal' }],
+  };
+
+  it('from the copy, the walk crosses to the source and on to what the source holds', async () => {
+    const { loaders } = tenant(pair);
+    const g = await buildAccessGraph({ focus: 'principal:u1', depth: 2, direction: 'down' }, loaders);
+    expect(edge(g, 'principal:u1', 'principal:ad1')).toEqual({ from: 'principal:u1', to: 'principal:ad1', rel: 'synced' });
+    expect(edge(g, 'principal:ad1', 'resource:adg')?.rel).toBe('direct');
+    expect(edge(g, 'principal:u1', 'resource:f')?.rel).toBe('direct');
+  });
+
+  it('from the source, the line runs to the copy and on to what the copy holds', async () => {
+    const { loaders } = tenant(pair);
+    const g = await buildAccessGraph({ focus: 'principal:ad1', depth: 2, direction: 'down' }, loaders);
+    expect(edge(g, 'principal:ad1', 'principal:u1')?.rel).toBe('synced');
+    expect(edge(g, 'principal:u1', 'resource:f')?.rel).toBe('direct');
+    expect(edge(g, 'principal:u1', 'principal:ad1')).toBeUndefined();
+  });
+
+  it('when a person opens to both halves, the pair is one line', async () => {
+    const { loaders } = tenant({ ...pair, accounts: [{ identityId: 'i1', principalId: 'ad1' }] });
+    const g = await buildAccessGraph({ focus: 'identity:i1', depth: 2, direction: 'down' }, loaders);
+    expect(g.edges.filter(e => e.rel === 'synced')).toHaveLength(1);
+  });
+
+  it('is not read on the left: a pair is not a way of getting the centre', async () => {
+    const { loaders, calls } = tenant(pair);
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 2, direction: 'up' }, loaders);
+    expect(g.edges.some(e => e.rel === 'synced')).toBe(false);
+    expect(calls.filter(c => c[0] === 'synced')).toEqual([]);
   });
 });

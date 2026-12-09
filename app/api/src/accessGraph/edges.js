@@ -24,6 +24,7 @@ export const REL = {
   manager: 'manager',   // the centre's manager (an account's, or a person's)
   accountable: 'accountable', // answers for a context (ContextRoles, at most one)
   responsible: 'responsible', // looks after a context (ContextRoles)
+  synced: 'synced',     // the same account kept in a second directory (PrincipalRelationships SyncedFrom)
 };
 export const REL_TYPES = Object.values(REL);
 
@@ -64,6 +65,20 @@ export function ownerEdge(row) {
 // A person → one of their accounts.
 export function accountEdge(row) {
   return { from: nodeKey('identity', row.identityId), to: nodeKey('principal', row.principalId), rel: REL.account };
+}
+
+// A synced pair (an AD account and its Entra copy) is one account in two
+// directories: what either half holds, the account holds. So the walk crosses
+// from whichever half it reached to the other, on the side of what the account
+// gets. The pair has no "getter" end, so the edge always starts at the half on
+// the frontier; dedupeEdges treats a→b and b→a as one line.
+export function syncedEdges(row, frontier) {
+  const copy = nodeKey('principal', row.principalId);
+  const source = nodeKey('principal', row.relatedPrincipalId);
+  const out = [];
+  if (frontier.has(copy)) out.push({ from: copy, to: source, rel: REL.synced });
+  if (frontier.has(source)) out.push({ from: source, to: copy, rel: REL.synced });
+  return out;
 }
 
 // Where the centre belongs, not what it gets: drawn from the centre only, and
@@ -120,14 +135,17 @@ export function relationshipEdge(row) {
 // edges (which carry governed / eligible) before relationship edges. Owning is
 // not a way of holding, so an owner who is also a member keeps both lines; nor
 // is answering for a context, so a member who is also Accountable or
-// Responsible keeps both too.
+// Responsible keeps both too. A synced pair is one line whichever half the
+// walk reached first.
 const OWN_LINE = new Set([REL.owner, REL.accountable, REL.responsible]);
 export function dedupeEdges(edges) {
   const seen = new Set();
   const out = [];
   for (const e of edges) {
     if (!e || e.from === e.to) continue;
-    const k = `${e.from}>${e.to}${OWN_LINE.has(e.rel) ? `|${e.rel}` : ''}`;
+    const k = e.rel === REL.synced
+      ? `${[e.from, e.to].sort().join('=')}|synced`
+      : `${e.from}>${e.to}${OWN_LINE.has(e.rel) ? `|${e.rel}` : ''}`;
     if (seen.has(k)) continue;
     seen.add(k);
     out.push(e);

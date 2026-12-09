@@ -22,6 +22,8 @@ export const REL_STYLES = {
   // Who answers for a context (drawn into a context at the centre).
   accountable: { label: 'Accountable', light: '#9a3412', dark: '#fdba74', dash: 'none' },
   responsible: { label: 'Responsible', light: '#a16207', dark: '#fde047', dash: '4 3' },
+  // One account kept in two directories (AD and its Entra copy): what either half holds, the account holds.
+  synced: { label: 'Same account (synced)', light: '#2563eb', dark: '#93c5fd', dash: '3 3' },
 };
 const UNKNOWN_REL = { label: 'Related', light: '#64748b', dark: '#94a3b8', dash: 'none' };
 export const relStyle = (rel) => REL_STYLES[rel] || UNKNOWN_REL;

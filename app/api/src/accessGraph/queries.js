@@ -108,6 +108,19 @@ export async function loadAccounts(ids, side) {
   return r.rows;
 }
 
+// Synced pairs (copy → source) with either half among the ids, both halves live.
+export async function loadSynced(ids) {
+  if (!ids.length) return [];
+  const r = await db.query(`
+    SELECT pr."principalId", pr."relatedPrincipalId"
+      FROM "PrincipalRelationships" pr
+      JOIN "Principals" c ON c.id = pr."principalId" AND c."deletedAt" IS NULL
+      JOIN "Principals" s ON s.id = pr."relatedPrincipalId" AND s."deletedAt" IS NULL
+     WHERE pr."relationshipType" = 'SyncedFrom'
+       AND (pr."principalId" = ANY($1::uuid[]) OR pr."relatedPrincipalId" = ANY($1::uuid[]))`, [ids]);
+  return r.rows;
+}
+
 // Where one node belongs: the contexts it is a member of (by name), the
 // manager of an account or a person, and who reports to it.
 const MANAGER_SQL = {
@@ -251,4 +264,4 @@ export async function loadNodes({ resource = [], principal = [], identity = [], 
   return { resource: res.rows, principal: pri.rows.map(withPhoto), identity: idn.rows.map(withPhoto), context: ctx.rows };
 }
 
-export const sqlLoaders = { loadAssignments, loadOwners, loadOwnedResource, loadRelationships, loadAccounts, loadBelongs, loadContextRing, loadNodes };
+export const sqlLoaders = { loadAssignments, loadOwners, loadOwnedResource, loadRelationships, loadAccounts, loadSynced, loadBelongs, loadContextRing, loadNodes };

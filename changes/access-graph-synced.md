@@ -1,0 +1,1 @@
+- The access graph draws an account that is kept in two directories (an Active Directory account and its Entra ID copy) as one "Same account (synced)" line, and walks on to what the other half holds, so a user's AD groups and Entra groups show in one picture

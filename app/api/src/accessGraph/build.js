@@ -12,7 +12,7 @@
 
 import {
   assignmentEdge, ownerEdge, relationshipEdge, accountEdge, contextEdge, managerEdge,
-  contextMemberEdge, childContextEdge, contextRoleEdge, dedupeEdges, nodeKey, REL,
+  contextMemberEdge, childContextEdge, contextRoleEdge, syncedEdges, dedupeEdges, nodeKey, REL,
 } from './edges.js';
 
 export const LIMITS = {
@@ -48,12 +48,13 @@ async function readRing(frontier, side, persons, loaders, last) {
   const atFrontier = new Set(frontier);
   const near = (e) => (side === 'up' ? e.to : e.from);
   const holders = side === 'up' ? ids.resource : [...ids.resource, ...ids.principal];
-  const [assignments, owners, relationships, accounts, ctx] = await Promise.all([
+  const [assignments, owners, relationships, accounts, ctx, synced] = await Promise.all([
     loaders.loadAssignments(holders, side),
     loaders.loadOwners(holders, side),
     loaders.loadRelationships(ids.resource),
     loadAccountRing(ids, side, persons, loaders),
     side === 'up' ? loaders.loadContextRing(ids.context) : NO_CONTEXT_RING,
+    side === 'down' ? loaders.loadSynced(ids.principal) : [],
   ]);
   const edges = [
     ...assignments.filter(r => !deliveredHere(r, last)).map(assignmentEdge),
@@ -63,6 +64,7 @@ async function readRing(frontier, side, persons, loaders, last) {
     ...ctx.members.map(contextMemberEdge),
     ...ctx.children.map(childContextEdge),
     ...ctx.roles.map(contextRoleEdge),
+    ...synced.flatMap(r => syncedEdges(r, atFrontier)),
   ];
   return dedupeEdges(edges).filter(e => atFrontier.has(near(e)));
 }
