@@ -377,6 +377,35 @@ Describe 'ConvertTo-LdapMembership' {
     }
 }
 
+Describe 'Membership helpers' {
+    It 'Get-LdapPrimaryGroupRid reads the RID and gives $null for none' {
+        Get-LdapPrimaryGroupRid '513' | Should -Be 513
+        Get-LdapPrimaryGroupRid $null | Should -BeNullOrEmpty
+        Get-LdapPrimaryGroupRid '' | Should -BeNullOrEmpty
+    }
+    It 'Get-LdapMemberGroupId resolves memberOf and the primary group, counting DNs outside the read' {
+        $m = @{ id = 'u'; memberOf = @('CN=A,DC=x', 'CN=Gone,DC=x'); primaryGroupId = 513 }
+        $r = Get-LdapMemberGroupId -Member $m -GroupIdByDn @{ 'cn=a,dc=x' = 'ga' } -GroupIdByRid @{ [int64]513 = 'du' }
+        @($r.ids | Sort-Object) | Should -Be @('du', 'ga')
+        $r.unresolved | Should -Be 1
+    }
+    It 'Split-LdapMembershipEdge indexes nested groups and direct members per group' {
+        $i = Split-LdapMembershipEdge -Edges @(
+            @{ groupId = 'g1'; memberId = 'g2'; memberKind = 'group' }, $null,
+            @{ groupId = 'g1'; memberId = 'u1'; memberKind = 'principal' }, @{ groupId = 'g1'; memberId = 'u1'; memberKind = 'principal' })
+        @($i.childGroups['g1']) | Should -Be @('g2')
+        $i.directUsers['g1'].Count | Should -Be 1
+        $i.childGroups.ContainsKey('g2') | Should -BeFalse
+    }
+    It 'New-LdapIndirectAssignment takes the known principal type, User otherwise' {
+        (New-LdapIndirectAssignment -GroupId 'g' -PrincipalId 'p' -PrincipalTypeById @{ p = 'MachineAccount' }).principalType | Should -Be 'MachineAccount'
+        $row = New-LdapIndirectAssignment -GroupId 'g' -PrincipalId 'q'
+        $row.principalType | Should -Be 'User'
+        $row.assignmentType | Should -Be 'Indirect'
+        $row.resourceId | Should -Be 'g'
+    }
+}
+
 Describe 'ConvertTo-LdapNestedGroupIndirectAssignments' {
     It 'gives every outer group an Indirect row for members of nested groups, through a cycle' {
         # OUTER ⊃ MID ⊃ INNER ⊃ MID (cycle); U1 in INNER, U2 in MID, U2 also directly in OUTER.

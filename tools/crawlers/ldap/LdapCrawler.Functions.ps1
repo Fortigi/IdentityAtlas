@@ -27,34 +27,54 @@ function Resolve-LdapConfig {
     return (ConvertTo-LdapSettings -Cfg $cfg)
 }
 
+# The configured connection security, lower-cased; ldaps when unset. Throws on
+# anything but ldaps, starttls or none.
+function Get-LdapSecurityMode {
+    [CmdletBinding()]
+    param($Value)
+    if (-not $Value) { return 'ldaps' }
+    $mode = ([string]$Value).ToLowerInvariant()
+    if ($mode -notin @('ldaps', 'starttls', 'none')) { throw "Unknown security mode '$Value': use ldaps, starttls or none" }
+    return $mode
+}
+
+# A configured number, or -Default when it is unset (or 0).
+function Get-LdapIntSetting {
+    [CmdletBinding()]
+    param($Value, [int]$Default)
+    if ($Value) { return [int]$Value }
+    return $Default
+}
+
+# Which object kinds to read: each one the selection leaves out (or names
+# without a value) is read.
+function Get-LdapObjectSelection {
+    [CmdletBinding()]
+    param($Selected)
+    $sync = @{}
+    foreach ($name in 'users', 'computers', 'groups', 'groupMembers', 'groupOwners') {
+        $sync[$name] = if ($Selected -and $null -ne $Selected.$name) { [bool]$Selected.$name } else { $true }
+    }
+    return $sync
+}
+
 # Pure: config object → settings with defaults applied.
 function ConvertTo-LdapSettings {
     [CmdletBinding()]
     param([Parameter(Mandatory)]$Cfg)
-    $security = if ($Cfg.security) { ([string]$Cfg.security).ToLowerInvariant() } else { 'ldaps' }
-    if ($security -notin @('ldaps', 'starttls', 'none')) { throw "Unknown security mode '$($Cfg.security)': use ldaps, starttls or none" }
-    $port = if ($Cfg.port) { [int]$Cfg.port } elseif ($security -eq 'ldaps') { 636 } else { 389 }
-
-    $sel = $Cfg.selectedObjects
-    $pick = { param($name) if ($sel -and $null -ne $sel.$name) { [bool]$sel.$name } else { $true } }
-
+    $security = Get-LdapSecurityMode $Cfg.security
+    $defaultPort = if ($security -eq 'ldaps') { 636 } else { 389 }
     $requestedMode = if ($Cfg._syncMode) { [string]$Cfg._syncMode } else { 'full' }
     return @{
         cfg           = $Cfg
         host          = ([string]$Cfg.host).Trim()
-        port          = $port
+        port          = Get-LdapIntSetting $Cfg.port $defaultPort
         security      = $security
         baseDn        = ([string]$Cfg.baseDn).Trim()
-        pageSize      = if ($Cfg.pageSize) { [int]$Cfg.pageSize } else { 500 }
-        timeout       = if ($Cfg.timeoutSeconds) { [int]$Cfg.timeoutSeconds } else { 120 }
+        pageSize      = Get-LdapIntSetting $Cfg.pageSize 500
+        timeout       = Get-LdapIntSetting $Cfg.timeoutSeconds 120
         requestedMode = $requestedMode
-        sync          = @{
-            users        = & $pick 'users'
-            computers    = & $pick 'computers'
-            groups       = & $pick 'groups'
-            groupMembers = & $pick 'groupMembers'
-            groupOwners  = & $pick 'groupOwners'
-        }
+        sync          = Get-LdapObjectSelection $Cfg.selectedObjects
     }
 }
 
@@ -170,28 +190,54 @@ function Connect-LdapDirectory {
     $conn.AuthType = [System.DirectoryServices.Protocols.AuthType]::Basic
     $conn.Credential = $Credential.GetNetworkCredential()
 
-    if ($Settings.security -ne 'none' -and $IsWindows -and ($skip -or $caPem)) {
-        $cas = if ($skip) { @() } else { ConvertFrom-LdapPem -Pem $caPem }
-        # Delegate (connection, certificate): only the certificate matters.
-        $conn.SessionOptions.VerifyServerCertificate = {
-            if ($skip) { return $true }
-            return (Test-LdapServerCertificate -Certificate $args[1] -TrustedCas $cas)
-        }.GetNewClosure()
+    if ($Settings.security -ne 'none' -and $IsWindows) {
+        Set-LdapWindowsCertificateCheck -Connection $conn -CaPem $caPem -SkipValidation $skip
     }
+    Set-LdapTransportSecurity -Connection $conn -Security $Settings.security
+    Invoke-LdapBind -Connection $conn -Settings $Settings -CaFile $caFile
+    return @{ connection = $conn; caFile = $caFile }
+}
 
-    if ($Settings.security -eq 'ldaps') { $conn.SessionOptions.SecureSocketLayer = $true }
-    elseif ($Settings.security -eq 'starttls') { $conn.SessionOptions.StartTransportLayerSecurity($null) }
-    else { Write-Host "  WARNING: unencrypted LDAP — the bind password crosses the network in clear text" -ForegroundColor Yellow }
+# On Windows the certificate is checked in .NET: against the configured CA
+# bundle, or not at all with -SkipValidation. Without either, the OS store decides.
+function Set-LdapWindowsCertificateCheck {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Connection, [string]$CaPem, [bool]$SkipValidation)
+    if (-not $SkipValidation -and -not $CaPem) { return }
+    $cas = if ($SkipValidation) { @() } else { ConvertFrom-LdapPem -Pem $CaPem }
+    $skip = $SkipValidation
+    # Delegate (connection, certificate): only the certificate matters.
+    $Connection.SessionOptions.VerifyServerCertificate = {
+        if ($skip) { return $true }
+        return (Test-LdapServerCertificate -Certificate $args[1] -TrustedCas $cas)
+    }.GetNewClosure()
+}
 
-    try { $conn.Bind() }
+# LDAPS from the first byte, StartTLS on the open connection, or plain LDAP
+# with a warning.
+function Set-LdapTransportSecurity {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Connection, [string]$Security)
+    switch ($Security) {
+        'ldaps'    { $Connection.SessionOptions.SecureSocketLayer = $true }
+        'starttls' { $Connection.SessionOptions.StartTransportLayerSecurity($null) }
+        default    { Write-Host "  WARNING: unencrypted LDAP — the bind password crosses the network in clear text" -ForegroundColor Yellow }
+    }
+}
+
+# Bind, or clean up (connection, temporary CA file) and throw a message a user
+# can act on.
+function Invoke-LdapBind {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Connection, [Parameter(Mandatory)]$Settings, [string]$CaFile)
+    try { $Connection.Bind() }
     catch {
-        $conn.Dispose()
-        if ($caFile) { Remove-Item -LiteralPath $caFile -ErrorAction SilentlyContinue }
+        $Connection.Dispose()
+        if ($CaFile) { Remove-Item -LiteralPath $CaFile -ErrorAction SilentlyContinue }
         $ex = $_.Exception
         if ($ex.InnerException) { $ex = $ex.InnerException }
         throw (Get-LdapBindFailureMessage -Settings $Settings -Message $ex.Message)
     }
-    return @{ connection = $conn; caFile = $caFile }
 }
 
 # "The LDAP server is unavailable" is what a failed TLS handshake looks like too,
