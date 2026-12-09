@@ -1,1 +1,0 @@
-- Added "Delete this list…" to an uploaded list's tree menu on the Contexts page: it removes every tree the upload made, after a confirmation that says how many units and memberships go and names any work recorded on them (interviews, members added by hand, and so on). The people, accounts and resources themselves stay. You can now try an upload and undo it.
