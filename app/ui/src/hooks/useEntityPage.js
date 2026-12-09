@@ -340,7 +340,8 @@ export default function useEntityPage({ authFetch, entityType, listEndpoint, col
       .filter(col => col.values && col.values.length >= 1 && col.values.length <= 500)
       .map(col => {
         if (col.label) {
-          return { key: col.column, label: col.label };
+          // A reference field may carry the linked account's fields (rel.owners.department …).
+          return col.fields ? { key: col.column, label: col.label, fields: col.fields } : { key: col.column, label: col.label };
         }
         if (fieldLabels[col.column]) {
           return { key: col.column, label: fieldLabels[col.column] };

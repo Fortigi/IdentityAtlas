@@ -715,3 +715,67 @@ describe('entities kept away from the language model', () => {
     expect(matchQuestionAttributes('users per sfDepartmentID', fields).map(m => m.key)).toEqual(['ext.sfDepartmentID']);
   });
 });
+
+describe('compileSpec — a field of related records', () => {
+  it('lists the distinct values of the owners\' department, as text, over the same relation as the names', () => {
+    const { text, columns } = compile({ entity: 'group', columns: ['displayName', 'owners.department'] });
+    expect(text).toMatch(/string_agg\(DISTINCT \(t\d+\."department"\)::text, ', ' ORDER BY \(t\d+\."department"\)::text\)/);
+    expect(text).toContain(`"relationshipType" IN ('HasOwnership','HasAppOwnership')`);
+    expect(text).toMatch(/::text <> ''\) AS "owners\.department"/);
+    expect(columns[1]).toEqual({ key: 'owners.department', alias: 'owners.department', label: 'Owners › Department', type: 'text' });
+  });
+});
+
+describe('compileSpec — an attribute of related records', () => {
+  const OWNER_EXT = { account: { 'ext.costCenter': attr('costCenter') }, user: { 'ext.costCenter': attr('costCenter') } };
+
+  it('reads a discovered attribute of the owners and of the manager', () => {
+    const many = compileWith({ entity: 'group', columns: ['owners.ext.costCenter'] }, OWNER_EXT);
+    expect(many.text).toMatch(/string_agg\(DISTINCT \(t\d+\."extendedAttributes"->>'costCenter'\)::text/);
+    expect(many.columns[0]).toMatchObject({ key: 'owners.ext.costCenter', label: 'Owners › costCenter', type: 'text' });
+    const one = compileWith({ entity: 'user', columns: ['manager.ext.costCenter'] }, OWNER_EXT);
+    expect(one.text).toMatch(/\(SELECT t\d+\."extendedAttributes"->>'costCenter' FROM "Principals" t\d+/);
+    expect(one.columns[0]).toMatchObject({ label: 'Manager costcenter', type: 'text' });
+  });
+
+  it('refuses an attribute this deployment does not have', () => {
+    expect(() => compileWith({ entity: 'group', columns: ['owners.ext.nope'] }, OWNER_EXT)).toThrow();
+  });
+});
+
+describe('compileSpec — counted per a field of related records', () => {
+  it('counts users per manager department: one value per user, no manager is a group of its own', () => {
+    const { text, columns, params } = compile({ entity: 'user', groupBy: 'manager.department' });
+    expect(text).toMatch(/FROM "Principals" t0\nLEFT JOIN LATERAL \(SELECT t1\."department" AS "v" FROM "Principals" t1 WHERE t1\."id" = t0\."managerId" AND t1\."deletedAt" IS NULL LIMIT 1\) t2 ON true\nWHERE /);
+    expect(text).toContain('SELECT t2."v" AS "manager.department",\n  count(*) AS "count"');
+    expect(text).toContain('GROUP BY t2."v"\nORDER BY count(*) DESC NULLS LAST, t2."v" ASC NULLS LAST');
+    expect(columns).toEqual([
+      { key: 'manager.department', alias: 'manager.department', label: 'Manager › Department', type: 'text' },
+      { key: 'count', alias: 'count', label: 'Count', type: 'number' },
+    ]);
+    expect(params).toEqual([1001]);
+  });
+
+  it('counts a group once per DIFFERENT owner department, leaving out owners without one', () => {
+    const { text } = compile({ entity: 'group', groupBy: 'owners.department', sort: { field: 'owners.department', direction: 'desc' } });
+    expect(text).toMatch(/LEFT JOIN LATERAL \(SELECT DISTINCT t1\."department" AS "v" FROM .* AND t1\."department" IS NOT NULL\) t4 ON true\nWHERE /s);
+    expect(text).toContain('ORDER BY t4."v" DESC NULLS LAST\n');
+  });
+
+  it('types the grouped column by the related field, a yes/no stays a yes/no', () => {
+    const { columns } = compile({ entity: 'user', groupBy: 'manager.accountEnabled' });
+    expect(columns[0]).toMatchObject({ label: 'Manager › Enabled', type: 'boolean' });
+  });
+
+  it('groups on an attribute of the related records', () => {
+    const OWNER_EXT = { account: { 'ext.costCenter': attr('costCenter') } };
+    const { text, columns } = compileWith({ entity: 'group', groupBy: 'owners.ext.costCenter' }, OWNER_EXT);
+    expect(text).toMatch(/SELECT DISTINCT \(?t1\."extendedAttributes"->>'costCenter'\)? AS "v"/);
+    expect(columns[0]).toMatchObject({ key: 'owners.ext.costCenter', label: 'Owners › costCenter', type: 'text' });
+  });
+
+  it('says what it counts per in the title', () => {
+    const spec = validateSpec({ entity: 'group', groupBy: 'owners.department' }, {}).spec;
+    expect(explainSpec(spec, {}).title).toBe('Groups counted per Owners › Department');
+  });
+});
