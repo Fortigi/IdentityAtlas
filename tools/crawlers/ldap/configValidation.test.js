@@ -4,6 +4,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { validateCrawlerConfig } from '@api/crawlerManifests.js';
+import manifest from './crawler.json';
 
 const v = (config) => validateCrawlerConfig('ldap', config);
 const minimal = { host: 'dc01.corp.local', baseDn: 'DC=corp,DC=local', username: 'reader@corp.local', password: 'p' };
@@ -34,5 +35,13 @@ describe('validateCrawlerConfig (ldap)', () => {
   it('rejects a port and a page size out of range', () => {
     expect(v({ ...minimal, port: 70000 })).toMatch(/port/);
     expect(v({ ...minimal, pageSize: 10 })).toMatch(/pageSize/);
+  });
+});
+
+describe('ldap manifest post-sync hooks', () => {
+  // Without accountCorrelation an AD account never joins the person it belongs to,
+  // and without buildContexts the OU tree is never derived: both shipped missing once.
+  it('runs account correlation and the context plugins after a sync', () => {
+    expect(manifest.postSyncHooks).toEqual(['buildContexts', 'accountCorrelation']);
   });
 });

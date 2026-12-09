@@ -8,6 +8,7 @@
   },
   "displayName": "Active Directory (LDAP)",
   "entryPoint": "Start-LdapCrawler.ps1",
+  "postSyncHooks": ["buildContexts", "accountCorrelation"],
   "dependsOn": [],
   "configSchema": {
     "type": "object",
