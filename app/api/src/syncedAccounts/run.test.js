@@ -5,7 +5,7 @@ const attachSyncedAccounts = vi.fn();
 const deriveIdentityManagers = vi.fn(async () => ({ derived: 0, cleared: 0 }));
 vi.mock('./derive.js', () => ({ deriveSyncedAccounts, attachSyncedAccounts }));
 vi.mock('../ingest/identityManagers.js', () => ({ deriveIdentityManagers }));
-vi.mock('../db/connection.js', () => ({ query: vi.fn() }));
+vi.mock('../db/connection.js');
 
 const { runSyncedAccounts } = await import('./run.js');
 const runner = { query: vi.fn() };

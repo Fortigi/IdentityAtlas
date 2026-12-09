@@ -8,7 +8,7 @@ import { fileURLToPath } from 'url';
 import { PRINCIPAL_RELATIONSHIP_TYPES } from '../../ingest/validation.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const sql = readFileSync(join(__dirname, '126_principal_relationship_synced_from.sql'), 'utf8');
+const sql = readFileSync(join(__dirname, '127_principal_relationship_synced_from.sql'), 'utf8');
 const statements = sql.split('\n').filter(line => !line.trimStart().startsWith('--')).join('\n');
 
 describe('migration 126 — SyncedFrom principal relationships', () => {
