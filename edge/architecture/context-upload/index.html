@@ -3829,6 +3829,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#deleting-a-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deleting a list
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#mapping" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6266,6 +6277,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#deleting-a-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deleting a list
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#mapping" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6444,6 +6466,10 @@ unchanged:</p>
 <td>Read-only tree</td>
 <td>imported trees are not edited in place; the source (the file) is</td>
 </tr>
+<tr>
+<td>Deleting</td>
+<td>the one thing an upload does differently: see "Deleting a list"</td>
+</tr>
 </tbody>
 </table>
 <p>Each list is one <code>Systems</code> row: <code>systemType = 'Upload'</code>, no tenant,
@@ -6527,8 +6553,11 @@ case-insensitively, and without it each would be a sequential scan.</p>
 <a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>   ← result + rootContextId
 <a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>
 <a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>GET  /api/contexts/uploads           the lists, each with its latest upload
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>GET    /api/contexts/uploads/:listId/contents   what deleting the list would remove
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>DELETE /api/contexts/uploads/:listId            delete the list
 </code></pre></div>
-<p>All four need <code>data.write.contexts</code>.</p>
+<p>All six need <code>data.write.contexts</code>.</p>
 <p>The file is kept server-side between the steps as a draft: written to
 <code>&lt;UPLOAD_ROOT&gt;/context-uploads/&lt;uuid&gt;.&lt;ext&gt;</code> with a small JSON sidecar, re-read
 by each step (parsing is cheap; nothing is held in memory between requests),
@@ -6562,6 +6591,27 @@ row inserters of <code>routes/ingest/contextLinks.js</code>). There is no parall
 <li><strong>Root.</strong> <code>externalId = '__root__'</code>, <code>displayName</code> = the list name. Rows go
   under it, or under their parent row when a parent column is mapped.</li>
 </ul>
+<h2 id="deleting-a-list">Deleting a list<a class="headerlink" href="#deleting-a-list" title="Permanent link">&para;</a></h2>
+<p>An imported tree is normally not deleted here: the next crawl would bring it
+back. An uploaded list has no crawl — only a person uploading the file makes it
+again — so its tree offers <em>Delete this list…</em> next to <em>Re-import…</em>. That is
+what makes an upload safe to try: import, look, and delete when the result is
+not what was hoped for.</p>
+<p>A list is deleted whole, never one tree of it: its contexts of every kind
+(the people tree and the linked resources tree), then its <code>Systems</code> row, in one
+transaction (<code>deleteList</code> in <code>contexts/upload/lists.js</code>). Everything that hangs
+on a context goes with it through the foreign keys' <code>ON DELETE CASCADE</code>:
+memberships, Accountable / Responsible roles, <code>SameUnitAs</code> links, and what
+people recorded on the units (members added by hand, interviews and their
+claims, "marked former" decisions, workbench investigations). The upload runs
+(<code>ContextUploads</code>) go with the system. A change request that named one of the
+units stays, without the link. The accounts, people and resources the list
+pointed at are not touched, and <code>_history</code> keeps the record of what was there.</p>
+<p>Because other people's work can sit on the units, the confirmation is built
+from <code>GET …/contents</code>: it counts the trees, units and memberships and names
+each kind of recorded work that would go. Both statements carry the test
+<code>systemType = 'Upload'</code> themselves, so the route cannot be aimed at a
+crawler's contexts.</p>
 <h2 id="mapping">Mapping<a class="headerlink" href="#mapping" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
