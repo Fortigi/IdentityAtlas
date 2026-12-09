@@ -252,6 +252,9 @@ export async function seedEverything(q) {
   exp('MatrixShareRecipients', '"shareId" = $1', [X.MS], 'kept');
   await q(`INSERT INTO "MatrixShareAccesses" ("shareId","userKey") VALUES ($1,'someone')`, [X.MS]);
   exp('MatrixShareAccesses', '"shareId" = $1', [X.MS], 'kept');
+  await q(`INSERT INTO "ContextActivity" ("contextId","lastUsedAt","lastUsedBy") VALUES ($1,now(),'someone'),($2,now(),'someone')`, [X.C_MANUAL, X.C_SYNC]);
+  exp('ContextActivity', '"contextId" = $1', [X.C_MANUAL], 'kept');
+  exp('ContextActivity', '"contextId" = $1', [X.C_SYNC], 'removed');
   await q(`INSERT INTO "SavedReports" (id,name,definition) VALUES ($1,$2,'{}'::jsonb)`, [X.SR, MARK]);
   exp('SavedReports', 'id = $1', [X.SR], 'kept');
   await q(`INSERT INTO "ReportViews" (id,"reportName",name) VALUES ($1,'ledger',$2)`, [X.RV, MARK]);

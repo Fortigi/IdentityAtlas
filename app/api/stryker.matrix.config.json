@@ -31,6 +31,7 @@
     "src/lib/attributeLabels.js",
     "src/lib/entitySearch.js",
     "src/lib/listColumns.js",
+    "src/lib/linkedFields.js",
     "src/routes/attributeLabels.js",
     "src/routes/matrix/savedFilterHistory.js",
     "src/routes/permissions/childExpand.js",
@@ -94,6 +95,8 @@
     "",
     "src/lib/listColumns.test.js: lib/listColumns.js — which filter fields a list page may add as columns, and the SQL that reads them. Its three list routes' tests (users in tags.coverage, resources, identities.coverage) are included so a mutant only a route test kills does not read as a survivor.",
     "",
+    "src/lib/linkedFields.test.js: lib/linkedFields.js — which fields of a linked account (owner, manager, member) a column may show, and how. Its callers' tests (referenceFilters, listColumns) are included so a mutant only they kill does not read as a survivor.",
+    "",
     "src/lib/extKeys.test.js: lib/extKeys.js — which extendedAttributes keys may be named in SQL. Its matrix callers' tests are already above; the list filter and the report builder's are added so a mutant only they kill does not read as a survivor."
   ],
   "tests": [
@@ -120,6 +123,8 @@
     "src/routes/identities/listQuery.test.js",
     "src/routes/contexts.coverage.test.js",
     "src/lib/listColumns.test.js",
+    "src/lib/linkedFields.test.js",
+    "src/lib/referenceFilters.test.js",
     "src/routes/identities.coverage.test.js",
     "src/routes/permissions.coverage.test.js",
     "src/lib/childResources.guard.test.js"
