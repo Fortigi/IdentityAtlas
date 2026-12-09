@@ -205,7 +205,7 @@ function ConvertTo-FsAceGrant {
     return @{
         capability = $cap
         grant = @{
-            resourceId = $cap.id; principalId = $trustee.id; principalType = $trustee.principalType
+            resourceId = $cap.id; resourceType = $cap.resourceType; principalId = $trustee.id; principalType = $trustee.principalType
             assignmentType = 'Direct'; effect = $effect; propagationScope = $scope; extendedAttributes = $ext
         }
     }

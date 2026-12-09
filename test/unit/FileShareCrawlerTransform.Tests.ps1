@@ -214,6 +214,7 @@ Describe 'ConvertTo-FsAceGrant' {
         $r.grant.principalId | Should -Be 'u1'
         $r.grant.principalType | Should -Be 'User'
         $r.grant.assignmentType | Should -Be 'Direct'
+        $r.grant.resourceType | Should -Be 'NtfsPermission' -Because 'the full-sync scope filters assignments on it'
         $r.grant.effect | Should -Be 'allow'
         $r.grant.propagationScope | Should -Be 'selfAndDescendants'
         $r.grant.extendedAttributes.accessMask | Should -Be '0x001301bf'
