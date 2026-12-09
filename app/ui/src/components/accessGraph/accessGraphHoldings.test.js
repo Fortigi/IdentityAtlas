@@ -4,7 +4,7 @@ import {
 } from './accessGraphHoldings';
 
 const h = (label, type, how, through = []) => ({ id: label.toLowerCase(), label, type, system: 'Entra ID', how, through });
-// Groups: 3 direct, 2 via a role, 1 through a group; app roles: 1 direct, 2 through a group;
+// Groups: 3 direct, 2 via a role, 1 through group nesting; app roles: 1 direct, 2 through group nesting;
 // one business role; owner of one group; one Azure role (another type).
 const HOLDINGS = [
   h('Sales', 'Group', 'direct'), h('Finance', 'Group', 'direct'), h('All Staff', 'Group', 'direct'),
@@ -51,7 +51,7 @@ describe('holdingFacets', () => {
 
 describe('filterHoldings', () => {
   const names = (f) => filterHoldings(HOLDINGS, f).map(x => x.label);
-  it('every group, by name: direct, via a role and through a group together', () => {
+  it('every group, by name: direct, via a role and through group nesting together', () => {
     expect(names({ what: 'Group', how: 'any' })).toEqual(['All Staff', 'Finance', 'Miro', 'Office', 'Parent', 'Sales']);
   });
   it('one How across every kind', () => {
@@ -69,8 +69,8 @@ describe('filterHoldings', () => {
 describe('holdingsSummary', () => {
   it('one line per kind, with how when that varies', () => {
     expect(holdingsSummary(HOLDINGS)).toEqual([
-      { key: 'Group', label: 'Groups', count: 6, parts: '3 direct · 2 via a business role · 1 through a group' },
-      { key: 'AppRole', label: 'App roles', count: 3, parts: '1 direct · 2 through a group' },
+      { key: 'Group', label: 'Groups', count: 6, parts: '3 direct · 2 via a business role · 1 through group nesting' },
+      { key: 'AppRole', label: 'App roles', count: 3, parts: '1 direct · 2 through group nesting' },
       { key: 'BusinessRole', label: 'Business roles', count: 1, parts: '' },
       { key: 'AzureRoleAssignment', label: whatLabel('AzureRoleAssignment'), count: 1, parts: '' },
       { key: 'owner', label: 'Owner of', count: 1, parts: '' },

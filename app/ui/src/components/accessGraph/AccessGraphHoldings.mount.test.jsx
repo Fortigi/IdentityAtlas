@@ -50,9 +50,9 @@ beforeEach(() => triggerDownload.mockReset());
 describe('AccessGraphView — what an account holds', () => {
   it('the side panel sums it up by kind, with how it is held', async () => {
     mount();
-    const groups = (await screen.findByText('27 direct · 2 via a business role · 1 through a group')).closest('button');
+    const groups = (await screen.findByText('27 direct · 2 via a business role · 1 through group nesting')).closest('button');
     expect(groups).toHaveTextContent(/^Groups30/);
-    expect(screen.getByText('1 direct · 1 through a group').closest('button')).toHaveTextContent(/^App roles2/);
+    expect(screen.getByText('1 direct · 1 through group nesting').closest('button')).toHaveTextContent(/^App roles2/);
     expect(screen.getByText('WHAT IT HOLDS')).toBeInTheDocument();
   });
 
@@ -70,11 +70,11 @@ describe('AccessGraphView — what an account holds', () => {
 
   it('a line in the side panel opens the list on it: every group, however held', async () => {
     mount();
-    await userEvent.click((await screen.findByText('27 direct · 2 via a business role · 1 through a group')).closest('button'));
+    await userEvent.click((await screen.findByText('27 direct · 2 via a business role · 1 through group nesting')).closest('button'));
     const region = await list();
     expect(pill('What', 'Groups')).toHaveAttribute('aria-pressed', 'true');
     expect(within(region).getByRole('button', { name: 'Export 30 to CSV' })).toBeInTheDocument();
-    await userEvent.click(pill('How', 'Through a group'));
+    await userEvent.click(pill('How', 'Through group nesting'));
     expect(names(region)).toEqual(['Parent']);
     expect(within(region).getByRole('row', { name: /Parent/ })).toHaveTextContent('Group 03');
   });

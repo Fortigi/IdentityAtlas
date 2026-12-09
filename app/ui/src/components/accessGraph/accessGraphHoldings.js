@@ -2,7 +2,7 @@
 //
 // The API (GET /api/access-graph/principal/:id/holdings) returns one row per
 // holding: { id, label, type, system, how, through }, `how` one of direct, role
-// (via a business role), nested (through a group), eligible, owner. These
+// (via a business role), nested (through group nesting: a group she is in is a member of it), eligible, owner. These
 // helpers turn that into the side panel's summary, the list's filters and
 // counts, the rows a filter keeps, and the CSV export.
 
@@ -14,7 +14,7 @@ export const holdingsUrl = (principalId) => `/api/access-graph/principal/${encod
 export const HOW_LABELS = {
   direct: 'Direct',
   role: 'Via a business role',
-  nested: 'Through a group',
+  nested: 'Through group nesting',
   eligible: 'Eligible',
   owner: 'Owner',
 };
@@ -72,7 +72,7 @@ export function filterHoldings(holdings, { what, how, search = '' }) {
     .sort((a, b) => a.label.localeCompare(b.label));
 }
 
-// "53 direct · 8 via a business role · 2 through a group", leaving out what is not there.
+// "53 direct · 8 via a business role · 2 through group nesting", leaving out what is not there.
 function howParts(list) {
   const counts = countBy(list, h => h.how);
   return HOW_ORDER.filter(k => counts.has(k)).map(k => `${counts.get(k)} ${HOW_LABELS[k].toLowerCase()}`).join(' · ');
