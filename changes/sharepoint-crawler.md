@@ -2,3 +2,4 @@
 - Access given at a site reaches its subsites and lists until one breaks inheritance, and access given to an Entra or SharePoint group reaches its members as Indirect access.
 - Grants to "Everyone" and "Everyone except external users", and accounts SharePoint still names but Entra ID no longer has, show up as such.
 - Crawler credentials can now be a certificate; it is stored in the vault like a client secret.
+- A SharePoint sign-in that fails now says why (for example a tenant without a SharePoint subscription, or a certificate the app does not know) instead of "400 Bad Request"

@@ -119,9 +119,26 @@ function Get-SpoAccessToken {
         client_assertion_type = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer'
         client_assertion = New-SpoClientAssertion -Certificate $Session.certificate -ClientId $Session.clientId -TokenEndpoint $endpoint
     }
-    $r = Invoke-SpoHttp -Method POST -Uri $endpoint -Form $body
+    try { $r = Invoke-SpoHttp -Method POST -Uri $endpoint -Form $body }
+    catch { throw (Get-SpoSignInError -Resource $Resource -Detail ([string]$_.ErrorDetails.Message) -Fallback $_.Exception.Message) }
     $Session.tokens[$Resource] = @{ token = $r.access_token; expires = [DateTime]::UtcNow.AddSeconds([int]$r.expires_in) }
     return $r.access_token
+}
+
+# The job error for a failed sign-in: Entra ID's own words instead of "400 (Bad Request)",
+# and what to do for the two failures an admin can fix.
+function Get-SpoSignInError {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)][string]$Resource, [string]$Detail, [string]$Fallback)
+    $text = $Fallback
+    try { $j = $Detail | ConvertFrom-Json; if ($j.error_description) { $text = ($j.error_description -split "`r?`n")[0] } } catch { $text = $Fallback }
+    $hint = switch -Regex ($text) {
+        'AADSTS500014' { ' The tenant has no active SharePoint Online subscription: give it a licence that includes SharePoint.'; break }
+        'AADSTS700027|AADSTS700024' { ' The certificate is not (or no longer) on the app registration: upload its public key under Certificates & secrets.'; break }
+        default { '' }
+    }
+    return "Sign-in for $Resource failed: $text$hint"
 }
 
 function New-SpoSession {

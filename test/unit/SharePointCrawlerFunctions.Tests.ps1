@@ -121,6 +121,33 @@ Describe 'Get-SpoAccessToken' {
         Get-SpoAccessToken -Session $s -Resource 'https://c.sharepoint.com' | Out-Null
         Should -Invoke Invoke-SpoHttp -Times 2 -Exactly
     }
+
+    It 'fails with Entra ID''s reason and a fix, not a bare 400' {
+        Mock Invoke-SpoHttp {
+            $resp = [System.Net.Http.HttpResponseMessage]::new([System.Net.HttpStatusCode]400)
+            $er = [System.Management.Automation.ErrorRecord]::new([Microsoft.PowerShell.Commands.HttpResponseException]::new('Response status code does not indicate success: 400 (Bad Request).', $resp), 'http', 'InvalidOperation', $null)
+            $er.ErrorDetails = [System.Management.Automation.ErrorDetails]::new('{"error":"invalid_resource","error_description":"AADSTS500014: The service principal for resource is disabled.\r\nTrace ID: x"}')
+            throw $er
+        }
+        $s = @{ tenantId = 'tid'; clientId = 'c'; certificate = $script:cert; tokens = @{} }
+        { Get-SpoAccessToken -Session $s -Resource 'https://c.sharepoint.com' } | Should -Throw 'Sign-in for https://c.sharepoint.com failed: AADSTS500014: The service principal for resource is disabled. The tenant has no active SharePoint Online subscription*'
+    }
+}
+
+Describe 'Get-SpoSignInError' {
+    It 'names the certificate as the fix when the app does not know it' {
+        Get-SpoSignInError -Resource 'r' -Detail '{"error_description":"AADSTS700027: Client assertion contains an invalid signature."}' -Fallback 'x' |
+            Should -Be 'Sign-in for r failed: AADSTS700027: Client assertion contains an invalid signature. The certificate is not (or no longer) on the app registration: upload its public key under Certificates & secrets.'
+    }
+
+    It 'passes any other reason through without a hint' {
+        Get-SpoSignInError -Resource 'r' -Detail '{"error_description":"AADSTS7000215: Invalid client."}' -Fallback 'x' | Should -Be 'Sign-in for r failed: AADSTS7000215: Invalid client.'
+    }
+
+    It 'falls back to the HTTP message when the body is not Entra ID JSON' {
+        Get-SpoSignInError -Resource 'r' -Detail '<html>gateway</html>' -Fallback '502 (Bad Gateway)' | Should -Be 'Sign-in for r failed: 502 (Bad Gateway)'
+        Get-SpoSignInError -Resource 'r' -Detail '' -Fallback 'timeout' | Should -Be 'Sign-in for r failed: timeout'
+    }
 }
 
 Describe 'Invoke-SpoHttp throttling' {
