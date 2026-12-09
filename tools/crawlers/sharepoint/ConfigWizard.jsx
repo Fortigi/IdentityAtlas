@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import ScheduleEditor from '@ui/components/ScheduleEditor';
 import WizardShell from '@ui/components/WizardShell';
+import useCrawlerSave from '@ui/components/crawler/useCrawlerSave';
 import { SECRET_PLACEHOLDER } from '@ui/utils/crawlerCredentials';
 import { canSubmitSharePointCredentials, certificateKind, buildSharePointConfig } from './wizardLogic.js';
 
@@ -129,29 +130,9 @@ function ScheduleStep({ form, set, onBack, onSave, saving, isEdit }) {
 export default function SharePointConfigWizard({ onComplete, onCancel, initialConfig, isEdit, authFetch }) {
   const [step, setStep] = useState(1);
   const [form, setForm] = useState(() => initialForm(initialConfig));
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState(null);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
-
-  const handleSave = async () => {
-    setSaving(true);
-    setError(null);
-    try {
-      const body = { displayName: form.displayName.trim(), config: buildSharePointConfig(form) };
-      const url = initialConfig?.id ? `/api/admin/crawler-configs/${initialConfig.id}` : '/api/admin/crawler-configs';
-      if (!initialConfig?.id) body.crawlerType = 'sharepoint';
-      const r = await authFetch(url, { method: initialConfig?.id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      if (!r.ok) {
-        const e = await r.json().catch(() => ({}));
-        throw new Error(e.error || `HTTP ${r.status}`);
-      }
-      onComplete();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSaving(false);
-    }
-  };
+  const { save, saving, error } = useCrawlerSave({ authFetch, crawlerType: 'sharepoint', configId: initialConfig?.id, onComplete });
+  const handleSave = () => save(form.displayName, buildSharePointConfig(form));
 
   const steps = [{ n: 1, label: 'App registration' }, { n: 2, label: 'Sites & Options' }, { n: 3, label: 'Schedule' }];
   return (
