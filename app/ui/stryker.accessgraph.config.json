@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
-  "_comment": "Mutation testing for the access graph on the Relationships tab (accessGraph flag): the pure helpers that decide where a node sits (layoutGraph), which nodes a hidden relation or an opened cluster leaves on screen (hideRelations, openClusters), which routes lead from a node to the focus (findPaths), what the findings list calls out (accessGraphFindings), the zoom arithmetic (graphZoom: range, steps, fit, keeping the point under the cursor in place) and how a node or relation is labelled (accessGraphPresentation). A wrong comparison here does not crash; it quietly draws a route that is not there or drops one that is. The four .jsx files render what these helpers return and carry a written exclusion. Run: cd app/ui && npm run test:mutation:accessgraph MUTATION FLOOR: measured 75.1% (355 killed incl. timeouts, 115 survived, 3 without coverage) when `break` was set to 72; it only ratchets up, enforced by the weekly js-mutation.yml, never on a PR.",
+  "_comment": "Mutation testing for the access graph on the Relationships tab (accessGraph flag): the pure helpers that decide where a node sits (layoutGraph, and accessGraphSyncedPairs for a synced account's two halves), which nodes a hidden relation or an opened cluster leaves on screen (hideRelations, openClusters), which routes lead from a node to the focus (findPaths), what the findings list calls out (accessGraphFindings), the zoom arithmetic (graphZoom: range, steps, fit, keeping the point under the cursor in place) and how a node or relation is labelled (accessGraphPresentation). A wrong comparison here does not crash; it quietly draws a route that is not there or drops one that is. The four .jsx files render what these helpers return and carry a written exclusion. Run: cd app/ui && npm run test:mutation:accessgraph MUTATION FLOOR: measured 75.1% (355 killed incl. timeouts, 115 survived, 3 without coverage) when `break` was set to 72; it only ratchets up, enforced by the weekly js-mutation.yml, never on a PR.",
   "packageManager": "npm",
   "testRunner": "vitest",
   "vitest": {
@@ -16,6 +16,7 @@
   "mutate": [
     "src/components/accessGraph/accessGraphLayout.js",
     "src/components/accessGraph/graphZoom.js",
+    "src/components/accessGraph/accessGraphSyncedPairs.js",
     "src/components/accessGraph/accessGraphPresentation.js",
     "src/components/accessGraph/accessGraphFindings.js",
     "src/components/accessGraph/accessGraphViewModel.js",
