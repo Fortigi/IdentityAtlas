@@ -10,10 +10,39 @@
 // third caller should use it too rather than growing a second one.
 
 import EntityLookup from '@ui/components/inputs/EntityLookup';
+import LookupColumnField from '@ui/components/inputs/LookupColumnField';
 import { lookupDependencies } from './SchemaConfigForm.helpers';
 
 const INPUT_CLASS = 'w-full text-sm px-2 py-1.5 rounded border border-gray-300 dark:border-gray-600 '
   + 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100';
+
+/** The input for a property that names a server-side lookup source (`x-lookup`). */
+function LookupInput({ prop, value, onChange, id, params }) {
+  // A list of fields (report columns, pivot axes) is picked in the column
+  // dialog, where a linked item's fields sit one click deeper.
+  if (prop['x-columnPicker']) {
+    return (
+      <LookupColumnField
+        source={prop['x-lookup']}
+        value={Array.isArray(value) ? value : []}
+        onChange={(next) => onChange(next.length ? next : undefined)}
+        defaultValue={prop.default || []}
+        dependsOn={lookupDependencies(prop, params)}
+        title={prop.title}
+      />
+    );
+  }
+  return (
+    <EntityLookup
+      source={prop['x-lookup']}
+      value={Array.isArray(value) ? value : (value ? [value] : [])}
+      onChange={(next) => onChange(next.length ? next : undefined)}
+      inputId={id}
+      placeholder={prop['x-lookupPlaceholder'] || 'Start typing…'}
+      dependsOn={lookupDependencies(prop, params)}
+    />
+  );
+}
 
 /**
  * One editable input for a single JSON-schema property. Exported for callers
@@ -26,18 +55,7 @@ export function FieldInput({ prop, value, onChange, id, params }) {
   // Checked first: it is a statement about what the value MEANS, which outranks
   // the `type` that says how it is carried. Same annotation style as
   // `x-attributeSource` in the context-plugin schemas.
-  if (prop['x-lookup']) {
-    return (
-      <EntityLookup
-        source={prop['x-lookup']}
-        value={Array.isArray(value) ? value : (value ? [value] : [])}
-        onChange={(next) => onChange(next.length ? next : undefined)}
-        inputId={id}
-        placeholder={prop['x-lookupPlaceholder'] || 'Start typing…'}
-        dependsOn={lookupDependencies(prop, params)}
-      />
-    );
-  }
+  if (prop['x-lookup']) return <LookupInput prop={prop} value={value} onChange={onChange} id={id} params={params} />;
   if (Array.isArray(prop.enum)) {
     return (
       <select id={id} className={INPUT_CLASS} value={value ?? ''}

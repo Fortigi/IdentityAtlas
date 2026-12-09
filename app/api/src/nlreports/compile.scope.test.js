@@ -51,6 +51,17 @@ describe('with a scope', () => {
     expect(where).toContain(scopePredicate('Principals', 't0', REF));
   });
 
+  it('counts per a field of related records only from the related records in scope, but per their name from all', () => {
+    // Inside the lateral join: the owners whose department is counted must be in
+    // scope; a name is what the app shows anyway (isNameOnly).
+    const lateral = (groupBy) => {
+      const { text } = compileSpec(spec('group', { groupBy }), {}, { scope: SCOPE });
+      return text.slice(text.indexOf('LEFT JOIN LATERAL'), text.indexOf('ON true'));
+    };
+    expect(lateral('owners.department')).toContain(scopePredicate('Principals', 't1', REF));
+    expect(lateral('owners.displayName')).not.toContain(REF);
+  });
+
   it('refuses a comparison instead of running half of it unscoped', () => {
     const s = spec('user', { conditions: [{ type: 'compare', relation: 'groups', measure: 'containsAll', reference: { entity: 'user', name: 'X', id: IDS[0] } }] });
     expect(() => compileSpec(s, {}, { scope: SCOPE })).toThrow(SCOPED_COMPARE_ERROR);
@@ -85,6 +96,10 @@ describe('every relation of the catalog', () => {
       expect(scopesSomeAlias(ids, table)).toBe(true);
       const count = compileSpec(spec(entity, { columns: [`${name}.count`] }), {}, { scope: SCOPE });
       expect(scopedAliasCount(count.text, table) - base(entity, table)).toBe(0);
+      // Any other field of the related records says more than a name: scoped.
+      const other = Object.keys(ENTITIES[rel.target].fields).find(f => f !== 'displayName' && f !== 'id');
+      const field = compileSpec(spec(entity, { columns: [`${name}.${other}`] }), {}, { scope: SCOPE });
+      expect(scopedAliasCount(field.text, table) - base(entity, table)).toBe(1);
     });
 
   it.each(relations.filter(r => r.rel.cardinality === 'one').map(r => [`${r.entity}.${r.name}`, r]))(
