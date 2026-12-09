@@ -15,6 +15,7 @@
 // does not list, and their pages keep the relationship graph they have.
 //
 // GET /api/access-graph/:kind/:id/cluster lists every member of one stacked card.
+// GET /api/access-graph/principal/:id/holdings lists everything one account holds.
 
 import { Router } from 'express';
 import { UUID_RE } from './details/shared.js';
@@ -22,7 +23,8 @@ import { requireFeature } from '../featureFlags.js';
 import * as db from '../db/connection.js';
 import { buildAccessGraph, clusterMembers, DIRECTIONS } from '../accessGraph/build.js';
 import { nodeKey, REL_TYPES } from '../accessGraph/edges.js';
-import { sqlLoaders } from '../accessGraph/queries.js';
+import { sqlLoaders, loadHoldingRows } from '../accessGraph/queries.js';
+import { accountHoldings } from '../accessGraph/holdings.js';
 import { fetchMemberBreakdown } from './resources/detail.js';
 
 const router = Router();
@@ -83,6 +85,20 @@ router.get('/access-graph/:kind/:id/cluster', requireFeature('accessGraph'), asy
   } catch (err) {
     console.error('GET /access-graph cluster failed:', err.message);
     res.status(500).json({ error: 'Failed to list the cluster' });
+  }
+});
+
+// GET /api/access-graph/principal/:id/holdings
+// Everything one account holds, each with how she has it (direct, via a
+// business role, through a nested group, eligible, owner) and through what:
+// the list, its filters and the CSV export under the graph.
+router.get('/access-graph/principal/:id/holdings', requireFeature('accessGraph'), async (req, res) => {
+  if (!UUID_RE.test(req.params.id)) return res.status(400).json({ error: 'Invalid ID format' });
+  try {
+    res.json(await accountHoldings(req.params.id, loadHoldingRows));
+  } catch (err) {
+    console.error('GET /access-graph holdings failed:', err.message);
+    res.status(500).json({ error: 'Failed to list what the account holds' });
   }
 });
 

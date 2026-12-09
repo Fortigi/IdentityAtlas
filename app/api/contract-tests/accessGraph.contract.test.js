@@ -253,6 +253,37 @@ describe('GET /api/access-graph — other focuses', () => {
     }
   });
 
+  it('an account holdings: direct, through a nested group, and an ownership as the group it is about', async () => {
+    await assign('mia', 'parent', { type: 'Indirect' });
+    await assign('mia', 'appRole', { type: 'Indirect' });
+    try {
+      const mia = (await agent.get(`/api/access-graph/principal/${id.mia}/holdings`)).body;
+      const byName = Object.fromEntries(mia.holdings.map(h => [h.label, h]));
+      expect(byName.Outer).toMatchObject({ id: id.outer, type: 'Group', how: 'direct', through: [] });
+      expect(byName.Parent).toMatchObject({ how: 'nested', through: ['Outer'] });
+      expect(byName['Role.Read']).toMatchObject({ type: 'AppRole', how: 'nested', through: ['Outer'] });
+      expect(mia.truncated).toBe(false);
+      const olaf = (await agent.get(`/api/access-graph/principal/${id.olaf}/holdings`)).body;
+      expect(olaf.holdings).toEqual([{ id: id.outer, label: 'Outer', type: 'Group', system: 'contract-access-graph', how: 'owner', through: [] }]);
+      const cy = (await agent.get(`/api/access-graph/principal/${id.cy}/holdings`)).body;
+      expect(cy.holdings.map(h => h.how)).toEqual(['eligible']);
+    } finally {
+      await pool.query(`DELETE FROM "ResourceAssignments" WHERE "principalId" = $1 AND "assignmentType" = 'Indirect'`, [id.mia]);
+    }
+  });
+
+  it('an account holdings: a membership a business role delivers, through that role', async () => {
+    await assign('bea', 'outer');
+    await pool.query(`REFRESH MATERIALIZED VIEW "vw_UserPermissionAssignmentViaBusinessRole"`);
+    try {
+      const bea = (await agent.get(`/api/access-graph/principal/${id.bea}/holdings`)).body;
+      expect(Object.fromEntries(bea.holdings.map(h => [h.label, [h.how, h.through]]))).toEqual({ Outer: ['role', ['Role']], Role: ['direct', []] });
+    } finally {
+      await pool.query(`DELETE FROM "ResourceAssignments" WHERE "principalId" = $1 AND "resourceId" = $2`, [id.bea, id.outer]);
+      await pool.query(`REFRESH MATERIALIZED VIEW "vw_UserPermissionAssignmentViaBusinessRole"`);
+    }
+  });
+
   it('404 for an id that is nothing', async () => {
     expect((await agent.get('/api/access-graph/resource/00000000-0000-0000-0000-0000000000ab')).status).toBe(404);
   });

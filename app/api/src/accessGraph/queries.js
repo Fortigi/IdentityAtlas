@@ -11,6 +11,7 @@
 import * as db from '../db/connection.js';
 import { OWNERSHIP_RELATIONSHIP_TYPES } from './edges.js';
 import { CONTEXT_TARGET_TYPES } from '../ingest/validation.js';
+import { HOLDINGS_MAX } from './holdings.js';
 
 // A holder of an assignment is an account, or a resource when no account has
 // the id or the assignment names a group (the rule of GET
@@ -157,6 +158,43 @@ export async function loadContextRing(ids) {
          AND p."deletedAt" IS NULL`, [ids]),
   ]);
   return { members: members.rows, children: children.rows, roles: roles.rows };
+}
+
+// One row per current assignment of the account, with the business roles that
+// deliver it, what it comes through when Indirect, and for an ownership record
+// the resource the record is about.
+export async function loadHoldingRows(principalId) {
+  const r = await db.query(`
+    WITH mine AS (
+      SELECT ra."resourceId", ra."assignmentType", ra.governed
+        FROM "ResourceAssignments" ra
+        JOIN "Resources" r ON r.id = ra."resourceId" AND r."deletedAt" IS NULL
+       WHERE ra."principalId" = $1 AND ra."deletedAt" IS NULL
+    )
+    SELECT r.id, r."displayName" AS label, r."resourceType" AS type, s."displayName" AS system,
+           m."assignmentType", m.governed,
+           (SELECT array_agg(DISTINCT br."displayName")
+              FROM "vw_UserPermissionAssignmentViaBusinessRole" v
+              JOIN "Resources" br ON br.id = v."businessRoleId"
+             WHERE v."userId" = $1 AND v."resourceId" = r.id AND v."businessRoleId" <> r.id) AS roles,
+           CASE WHEN m."assignmentType" = 'Indirect' THEN
+             (SELECT array_agg(DISTINCT g."displayName")
+                FROM "ResourceAssignments" gr
+                JOIN mine d ON d."resourceId" = gr."principalId" AND d."resourceId" <> r.id
+                JOIN "Resources" g ON g.id = gr."principalId"
+               WHERE gr."resourceId" = r.id AND gr."deletedAt" IS NULL)
+           END AS through,
+           (SELECT jsonb_build_object('id', o.id, 'label', o."displayName", 'type', o."resourceType")
+              FROM "ResourceRelationships" rr
+              JOIN "Resources" o ON o.id = rr."parentResourceId" AND o."deletedAt" IS NULL
+             WHERE rr."childResourceId" = r.id AND rr."relationshipType" IN (${OWNERSHIP_TYPES_SQL})
+             LIMIT 1) AS owned
+      FROM mine m
+      JOIN "Resources" r ON r.id = m."resourceId"
+      LEFT JOIN "Systems" s ON s.id = r."systemId"
+     ORDER BY r."displayName"
+     LIMIT ${HOLDINGS_MAX + 1}`, [principalId]);
+  return r.rows;
 }
 
 // Name, type and system of every node the walk reached.
