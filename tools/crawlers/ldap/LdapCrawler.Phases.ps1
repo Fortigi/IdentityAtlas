@@ -46,46 +46,67 @@ function Read-LdapObjects {
 function Build-LdapModel {
     [CmdletBinding()]
     param($PrincipalBags = @(), $GroupBags = @(), [DateTime]$Now = [DateTime]::UtcNow)
-    $principalIdByDn = @{}
-    foreach ($b in $PrincipalBags) {
+    $principalIdByDn = Get-LdapPrincipalIdByDn -Bags $PrincipalBags
+    $members = [System.Collections.Generic.List[object]]::new()
+    $p = ConvertTo-LdapPrincipalModel -Bags $PrincipalBags -GuidByDn $principalIdByDn -Members $members -Now $Now
+    $g = ConvertTo-LdapGroupModel -Bags $GroupBags -Members $members
+    return @{
+        principals = $p.principals; groups = $g.groups; members = $members; owned = $g.owned
+        principalTypeById = $p.principalTypeById; principalIdByDn = $principalIdByDn
+        groupIdByDn = $g.groupIdByDn; groupIdByRid = $g.groupIdByRid
+    }
+}
+
+# Account DN key → objectGUID, for the manager links.
+function Get-LdapPrincipalIdByDn {
+    [CmdletBinding()]
+    param($Bags = @())
+    $byDn = @{}
+    foreach ($b in $Bags) {
         $id = ConvertFrom-LdapGuidBytes (Get-LdapValue -Entry $b -Name 'objectGUID')
         $key = Get-LdapDnKey (Get-LdapString -Entry $b -Name 'distinguishedName')
-        if ($id -and $key) { $principalIdByDn[$key] = $id }
+        if ($id -and $key) { $byDn[$key] = $id }
     }
+    return $byDn
+}
 
+# Account bags → Principals records, their types, and a member entry each in -Members.
+function ConvertTo-LdapPrincipalModel {
+    [CmdletBinding()]
+    param($Bags = @(), [hashtable]$GuidByDn = @{}, [Parameter(Mandatory)]$Members, [DateTime]$Now = [DateTime]::UtcNow)
     $principals = [System.Collections.Generic.List[object]]::new()
     $principalTypeById = @{}
-    $members = [System.Collections.Generic.List[object]]::new()
-    foreach ($b in $PrincipalBags) {
-        $rec = ConvertTo-LdapPrincipalRecord -Entry $b -GuidByDn $principalIdByDn -Now $Now
+    foreach ($b in $Bags) {
+        $rec = ConvertTo-LdapPrincipalRecord -Entry $b -GuidByDn $GuidByDn -Now $Now
         if (-not $rec) { continue }
         $principals.Add($rec)
         $principalTypeById[$rec.id] = $rec.principalType
-        $members.Add(@{ id = $rec.id; kind = 'principal'; principalType = $rec.principalType
+        $Members.Add(@{ id = $rec.id; kind = 'principal'; principalType = $rec.principalType
                         memberOf = Get-LdapValues -Entry $b -Name 'memberOf'; primaryGroupId = Get-LdapValue -Entry $b -Name 'primaryGroupID' })
     }
+    return @{ principals = $principals; principalTypeById = $principalTypeById }
+}
 
+# Group bags → Resources records, the DN and RID lookups, the groups with a
+# managedBy owner, and a member entry each in -Members (groups nest).
+function ConvertTo-LdapGroupModel {
+    [CmdletBinding()]
+    param($Bags = @(), [Parameter(Mandatory)]$Members)
     $groups = [System.Collections.Generic.List[object]]::new()
     $groupIdByDn = @{}
     $groupIdByRid = @{}
     $owned = [System.Collections.Generic.List[object]]::new()
-    foreach ($b in $GroupBags) {
-        $rec = ConvertTo-LdapGroupRecord -Entry $b
-        if (-not $rec) { continue }
-        $groups.Add($rec)
-        $key = Get-LdapDnKey $rec.extendedAttributes.distinguishedName
-        if ($key) { $groupIdByDn[$key] = $rec.id }
-        $rid = Get-LdapSidRid $rec.extendedAttributes.objectSid
-        if ($null -ne $rid) { $groupIdByRid[$rid] = $rec.id }
-        $members.Add(@{ id = $rec.id; kind = 'group'; memberOf = Get-LdapValues -Entry $b -Name 'memberOf'; primaryGroupId = $null })
-        if ($rec.extendedAttributes.managedBy) { $owned.Add(@{ id = $rec.id; name = $rec.displayName; managedBy = $rec.extendedAttributes.managedBy }) }
+    foreach ($rec in @($Bags | ForEach-Object { @{ bag = $_; rec = ConvertTo-LdapGroupRecord -Entry $_ } } | Where-Object { $_.rec })) {
+        $g = $rec.rec
+        $groups.Add($g)
+        $key = Get-LdapDnKey $g.extendedAttributes.distinguishedName
+        if ($key) { $groupIdByDn[$key] = $g.id }
+        $rid = Get-LdapSidRid $g.extendedAttributes.objectSid
+        if ($null -ne $rid) { $groupIdByRid[$rid] = $g.id }
+        $Members.Add(@{ id = $g.id; kind = 'group'; memberOf = Get-LdapValues -Entry $rec.bag -Name 'memberOf'; primaryGroupId = $null })
+        if ($g.extendedAttributes.managedBy) { $owned.Add(@{ id = $g.id; name = $g.displayName; managedBy = $g.extendedAttributes.managedBy }) }
     }
-
-    return @{
-        principals = $principals; groups = $groups; members = $members; owned = $owned
-        principalTypeById = $principalTypeById; principalIdByDn = $principalIdByDn
-        groupIdByDn = $groupIdByDn; groupIdByRid = $groupIdByRid
-    }
+    return @{ groups = $groups; groupIdByDn = $groupIdByDn; groupIdByRid = $groupIdByRid; owned = $owned }
 }
 
 # The principalType buckets this run owns: a type whose objects were not read

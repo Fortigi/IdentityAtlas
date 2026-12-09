@@ -365,48 +365,66 @@ function ConvertTo-LdapGroupRecord {
 # -Members: list of @{ id; kind ('principal'|'group'); principalType; memberOf; primaryGroupId }
 # -GroupIdByDn: group DN key → group id.  -GroupIdByRid: RID → group id.
 # RETURNS @{ assignments; relationships; edges; unresolved }.
+# The read groups one member is in: its memberOf DNs that resolve, plus its
+# primary group. RETURNS @{ ids (HashSet); unresolved (memberOf DNs outside the read) }.
+function Get-LdapMemberGroupId {
+    [CmdletBinding()]
+    param($Member, [hashtable]$GroupIdByDn = @{}, [hashtable]$GroupIdByRid = @{})
+    $ids = [System.Collections.Generic.HashSet[string]]::new()
+    $unresolved = 0
+    foreach ($key in @($Member.memberOf | ForEach-Object { Get-LdapDnKey ([string]$_) } | Where-Object { $_ })) {
+        if ($GroupIdByDn.ContainsKey($key)) { [void]$ids.Add($GroupIdByDn[$key]) } else { $unresolved++ }
+    }
+    $rid = Get-LdapPrimaryGroupRid $Member.primaryGroupId
+    if ($null -ne $rid -and $GroupIdByRid.ContainsKey($rid)) { [void]$ids.Add($GroupIdByRid[$rid]) }
+    return @{ ids = $ids; unresolved = $unresolved }
+}
+
+# primaryGroupID as an int64 RID, or $null when the entry has none.
+function Get-LdapPrimaryGroupRid {
+    [CmdletBinding()]
+    param($Value)
+    if ($null -eq $Value -or "$Value" -eq '') { return $null }
+    return [int64]$Value
+}
+
+# One member in one group, into the lists of -Out: a nested group becomes a
+# Contains relationship, anything else a Direct assignment; both become an edge.
+function Add-LdapMembershipRow {
+    [CmdletBinding()]
+    param($Member, [string]$GroupId, [hashtable]$Out)
+    if ($Member.kind -eq 'group') {
+        [void]$Out.relationships.Add(@{ parentResourceId = $GroupId; childResourceId = $Member.id; relationshipType = 'Contains' })
+        [void]$Out.edges.Add(@{ groupId = $GroupId; memberId = $Member.id; memberKind = 'group' })
+        return
+    }
+    [void]$Out.assignments.Add(@{
+        resourceId     = $GroupId
+        principalId    = $Member.id
+        assignmentType = 'Direct'
+        resourceType   = 'Group'
+        principalType  = $Member.principalType
+    })
+    [void]$Out.edges.Add(@{ groupId = $GroupId; memberId = $Member.id; memberKind = 'principal' })
+}
+
 function ConvertTo-LdapMembership {
     [CmdletBinding()]
     param($Members, [hashtable]$GroupIdByDn = @{}, [hashtable]$GroupIdByRid = @{})
-    $assignments   = [System.Collections.Generic.List[object]]::new()
-    $relationships = [System.Collections.Generic.List[object]]::new()
-    $edges         = [System.Collections.Generic.List[object]]::new()
-    $unresolved    = 0
-
-    foreach ($m in @($Members)) {
-        if (-not $m -or -not $m.id) { continue }
-        $groupIds = [System.Collections.Generic.HashSet[string]]::new()
-        foreach ($dn in @($m.memberOf)) {
-            $key = Get-LdapDnKey ([string]$dn)
-            if (-not $key) { continue }
-            if ($GroupIdByDn.ContainsKey($key)) { [void]$groupIds.Add($GroupIdByDn[$key]) }
-            else { $unresolved++ }
-        }
-
-        if ($null -ne $m.primaryGroupId -and "$($m.primaryGroupId)" -ne '') {
-            $rid = [int64]$m.primaryGroupId
-            if ($GroupIdByRid.ContainsKey($rid)) { [void]$groupIds.Add($GroupIdByRid[$rid]) }
-        }
-
-        foreach ($gid in $groupIds) {
-            if ($gid -eq $m.id) { continue }
-            if ($m.kind -eq 'group') {
-                [void]$relationships.Add(@{ parentResourceId = $gid; childResourceId = $m.id; relationshipType = 'Contains' })
-                [void]$edges.Add(@{ groupId = $gid; memberId = $m.id; memberKind = 'group' })
-            }
-            else {
-                [void]$assignments.Add(@{
-                    resourceId     = $gid
-                    principalId    = $m.id
-                    assignmentType = 'Direct'
-                    resourceType   = 'Group'
-                    principalType  = $m.principalType
-                })
-                [void]$edges.Add(@{ groupId = $gid; memberId = $m.id; memberKind = 'principal' })
-            }
+    $out = @{
+        assignments   = [System.Collections.Generic.List[object]]::new()
+        relationships = [System.Collections.Generic.List[object]]::new()
+        edges         = [System.Collections.Generic.List[object]]::new()
+    }
+    $unresolved = 0
+    foreach ($m in @($Members | Where-Object { $_ -and $_.id })) {
+        $groups = Get-LdapMemberGroupId -Member $m -GroupIdByDn $GroupIdByDn -GroupIdByRid $GroupIdByRid
+        $unresolved += $groups.unresolved
+        foreach ($gid in @($groups.ids | Where-Object { $_ -ne $m.id })) {
+            Add-LdapMembershipRow -Member $m -GroupId $gid -Out $out
         }
     }
-    return @{ assignments = @($assignments); relationships = @($relationships); edges = @($edges); unresolved = $unresolved }
+    return @{ assignments = @($out.assignments); relationships = @($out.relationships); edges = @($out.edges); unresolved = $unresolved }
 }
 
 # Expand group-in-group nesting into Indirect assignments on every outer group:
@@ -416,38 +434,50 @@ function ConvertTo-LdapMembership {
 function ConvertTo-LdapNestedGroupIndirectAssignments {
     [CmdletBinding()]
     param([Parameter(Mandatory)][AllowEmptyCollection()] $Edges, [hashtable]$PrincipalTypeById = @{})
+    $index = Split-LdapMembershipEdge -Edges $Edges
+    $out = [System.Collections.Generic.List[object]]::new()
+    foreach ($rootId in $index.childGroups.Keys) {
+        $transitive = Get-NestedGroupUserSet -SeedGroups $index.childGroups[$rootId] -ChildGroups $index.childGroups -DirectUsers $index.directUsers
+        $rootDirect = $index.directUsers[$rootId]
+        foreach ($p in @($transitive | Where-Object { -not ($rootDirect -and $rootDirect.Contains($_)) })) {
+            [void]$out.Add((New-LdapIndirectAssignment -GroupId $rootId -PrincipalId $p -PrincipalTypeById $PrincipalTypeById))
+        }
+    }
+    return ,@($out)
+}
+
+# Membership edges indexed by group: @{ childGroups = group → nested group ids
+# (List); directUsers = group → direct principal ids (HashSet) }.
+function Split-LdapMembershipEdge {
+    [CmdletBinding()]
+    param([AllowEmptyCollection()] $Edges)
     $childGroups = @{}
     $directUsers = @{}
-    foreach ($e in @($Edges)) {
-        if (-not $e) { continue }
+    foreach ($e in @($Edges | Where-Object { $_ })) {
         $gid = [string]$e.groupId
         if ($e.memberKind -eq 'group') {
             if (-not $childGroups.ContainsKey($gid)) { $childGroups[$gid] = [System.Collections.Generic.List[string]]::new() }
             $childGroups[$gid].Add([string]$e.memberId)
+            continue
         }
-        else {
-            if (-not $directUsers.ContainsKey($gid)) { $directUsers[$gid] = [System.Collections.Generic.HashSet[string]]::new() }
-            [void]$directUsers[$gid].Add([string]$e.memberId)
-        }
+        if (-not $directUsers.ContainsKey($gid)) { $directUsers[$gid] = [System.Collections.Generic.HashSet[string]]::new() }
+        [void]$directUsers[$gid].Add([string]$e.memberId)
     }
+    return @{ childGroups = $childGroups; directUsers = $directUsers }
+}
 
-    $out = [System.Collections.Generic.List[object]]::new()
-    foreach ($rootId in $childGroups.Keys) {
-        $transitive = Get-NestedGroupUserSet -SeedGroups $childGroups[$rootId] -ChildGroups $childGroups -DirectUsers $directUsers
-        $rootDirect = if ($directUsers.ContainsKey($rootId)) { $directUsers[$rootId] } else { $null }
-        foreach ($p in $transitive) {
-            if ($rootDirect -and $rootDirect.Contains($p)) { continue }
-            $principalType = if ($PrincipalTypeById.ContainsKey($p)) { $PrincipalTypeById[$p] } else { 'User' }
-            [void]$out.Add(@{
-                resourceId     = $rootId
-                principalId    = $p
-                assignmentType = 'Indirect'
-                resourceType   = 'Group'
-                principalType  = $principalType
-            })
-        }
+# One Indirect group assignment; the principal type defaults to User.
+function New-LdapIndirectAssignment {
+    [CmdletBinding()]
+    param([string]$GroupId, [string]$PrincipalId, [hashtable]$PrincipalTypeById = @{})
+    $principalType = if ($PrincipalTypeById.ContainsKey($PrincipalId)) { $PrincipalTypeById[$PrincipalId] } else { 'User' }
+    return @{
+        resourceId     = $GroupId
+        principalId    = $PrincipalId
+        assignmentType = 'Indirect'
+        resourceType   = 'Group'
+        principalType  = $principalType
     }
-    return ,@($out)
 }
 
 # Group owners (managedBy) → one GroupOwnership resource per owned group, named

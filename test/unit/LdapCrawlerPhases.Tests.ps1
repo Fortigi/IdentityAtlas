@@ -264,6 +264,75 @@ Describe 'Send-LdapBatch' {
     }
 }
 
+Describe 'Connection helpers' {
+    BeforeAll {
+        function New-FakeConnection {
+            $opts = [pscustomobject]@{ SecureSocketLayer = $false; StartedTls = $false; VerifyServerCertificate = $null }
+            $opts | Add-Member -MemberType ScriptMethod -Name StartTransportLayerSecurity -Value { param($c) $this.StartedTls = $true }
+            $conn = [pscustomobject]@{ SessionOptions = $opts; Disposed = $false; Bound = $false; Fail = $null }
+            $conn | Add-Member -MemberType ScriptMethod -Name Dispose -Value { $this.Disposed = $true }
+            $conn | Add-Member -MemberType ScriptMethod -Name Bind -Value { if ($this.Fail) { throw $this.Fail }; $this.Bound = $true }
+            return $conn
+        }
+    }
+
+    It 'Set-LdapTransportSecurity: LDAPS sets SSL, StartTLS starts TLS, none does neither' {
+        $a = New-FakeConnection; Set-LdapTransportSecurity -Connection $a -Security 'ldaps'
+        $a.SessionOptions.SecureSocketLayer | Should -BeTrue; $a.SessionOptions.StartedTls | Should -BeFalse
+        $b = New-FakeConnection; Set-LdapTransportSecurity -Connection $b -Security 'starttls'
+        $b.SessionOptions.SecureSocketLayer | Should -BeFalse; $b.SessionOptions.StartedTls | Should -BeTrue
+        $c = New-FakeConnection; Set-LdapTransportSecurity -Connection $c -Security 'none' 6>$null
+        $c.SessionOptions.SecureSocketLayer | Should -BeFalse; $c.SessionOptions.StartedTls | Should -BeFalse
+    }
+
+    It 'Invoke-LdapBind binds and keeps the connection open when the bind succeeds' {
+        $conn = New-FakeConnection
+        Invoke-LdapBind -Connection $conn -Settings @{ host = 'dc01'; port = 636; security = 'ldaps' }
+        $conn.Bound | Should -BeTrue
+        $conn.Disposed | Should -BeFalse
+    }
+
+    It 'Invoke-LdapBind disposes, removes the CA file and throws the actionable message on a failed bind' {
+        $conn = New-FakeConnection
+        $conn.Fail = 'The LDAP server is unavailable.'
+        $ca = New-TemporaryFile
+        { Invoke-LdapBind -Connection $conn -Settings @{ host = 'dc01'; port = 636; security = 'ldaps' } -CaFile $ca.FullName } |
+            Should -Throw 'Could not connect to dc01:636 (The LDAP server is unavailable.)*certificate is trusted*'
+        $conn.Disposed | Should -BeTrue
+        Test-Path $ca.FullName | Should -BeFalse
+    }
+
+    It 'Set-LdapWindowsCertificateCheck leaves the OS check alone without a CA or skip, and accepts anything with skip' {
+        $none = New-FakeConnection
+        Set-LdapWindowsCertificateCheck -Connection $none -CaPem '' -SkipValidation $false
+        $none.SessionOptions.VerifyServerCertificate | Should -BeNullOrEmpty
+        $skip = New-FakeConnection
+        Set-LdapWindowsCertificateCheck -Connection $skip -CaPem '' -SkipValidation $true
+        (& $skip.SessionOptions.VerifyServerCertificate $null $null) | Should -BeTrue
+    }
+}
+
+Describe 'Settings helpers' {
+    It 'Get-LdapSecurityMode defaults to ldaps, lower-cases, and refuses anything else' {
+        Get-LdapSecurityMode $null | Should -Be 'ldaps'
+        Get-LdapSecurityMode 'StartTLS' | Should -Be 'starttls'
+        { Get-LdapSecurityMode 'ssl' } | Should -Throw "*'ssl'*"
+    }
+    It 'Get-LdapIntSetting uses the default for unset and 0, and the value otherwise' {
+        Get-LdapIntSetting $null 500 | Should -Be 500
+        Get-LdapIntSetting 0 500 | Should -Be 500
+        Get-LdapIntSetting '250' 500 | Should -Be 250
+    }
+    It 'Get-LdapObjectSelection reads every kind unless the selection says false' {
+        $all = Get-LdapObjectSelection $null
+        @($all.Values | Where-Object { -not $_ }).Count | Should -Be 0
+        $s = Get-LdapObjectSelection ([pscustomobject]@{ computers = $false; groupOwners = $null })
+        $s.computers | Should -BeFalse
+        $s.groupOwners | Should -BeTrue
+        $s.users | Should -BeTrue
+    }
+}
+
 Describe 'Build-LdapModel' {
     It 'resolves managers, primary groups, nesting and owners across the read objects' {
         $m = Build-LdapModel -PrincipalBags ($script:userBags + $script:computerBags) -GroupBags $script:groupBags
