@@ -635,7 +635,6 @@
     "app/ui/src/components/accessPackages/AccessPackagesTable.jsx": 99,
     "app/ui/src/components/accessPackages/CategoryManagementBar.jsx": 99,
     "app/ui/src/components/accessPackages/ComplianceStatusCell.jsx": 93,
-    "app/ui/src/components/accessPackages/CreateCategoryForm.jsx": 79,
     "app/ui/src/components/accessPackages/ReviewedByCell.jsx": 99,
     "app/ui/src/components/accessPackages/RowCategorySelect.jsx": 99,
     "app/ui/src/components/accessPackages/SelectionActionBar.jsx": 99,

@@ -3,6 +3,7 @@ import { useDebouncedValue } from './useDebouncedValue';
 import usePersistedState from './usePersistedState';
 import { useDialog } from '@ui/components/dialogContext';
 import { isExtendedSearchActive } from '@ui/utils/matchedOn';
+import { deleteTagMessage } from '@ui/components/tags/tagOverview';
 
 const PAGE_SIZE = 100;
 
@@ -304,11 +305,12 @@ export default function useEntityPage({ authFetch, entityType, listEndpoint, col
   };
 
   const deleteTag = async (tagId) => {
-    if (!(await dialog.confirm({ message: 'Delete this tag and all its assignments?', confirmLabel: 'Delete', danger: true }))) return;
+    // Says which saved matrices and report views still filter on the tag.
+    const deletedTag = tags.find(t => t.id === tagId);
+    if (!(await dialog.confirm({ message: deleteTagMessage(deletedTag), confirmLabel: 'Delete', danger: true }))) return;
     setBusy(true);
     try {
       await authFetch(`/api/tags/${tagId}`, { method: 'DELETE' });
-      const deletedTag = tags.find(t => t.id === tagId);
       if (deletedTag && activeTagFilter === deletedTag.name) {
         removeFilter(tagFilterKey);
       }
