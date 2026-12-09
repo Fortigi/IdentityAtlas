@@ -11,6 +11,8 @@
 //   __system      the display name of the row's source system
 //   rel.<key>     the count of related rows — the same registry entry the
 //                 `rel.*` filter uses (lib/referenceFilters.js)
+//   rel.<key>.<field>  a field of the linked account(s) — the owners'
+//                 department, the manager's email (lib/linkedFields.js)
 //
 // Anything else (tag keys, `__lastSignIn`, unknown names) is skipped: the page
 // already shows those as built-in columns. Expressions are emitted with
@@ -19,7 +21,7 @@
 // key with any character in it is harmless as an alias.
 
 import { extKeyOf, extValueSql } from './extKeys.js';
-import { relationCountSql } from './referenceFilters.js';
+import { relationCountSql, relationValuesSql } from './referenceFilters.js';
 import { SYSTEM_FILTER_KEY } from './systemFilter.js';
 
 export const MAX_LIST_COLUMNS = 30;
@@ -59,6 +61,8 @@ export function columnExprFor(key, { table, alias, colNames, hasSystem = true })
       : null;
   }
   if (key.startsWith('rel.')) {
+    // rel.<relation>.<field>: a field of the linked account(s), as text.
+    if (key.indexOf('.', 4) !== -1) return relationValuesSql(table, key, alias);
     // count(*) is a bigint, which pg hands back as a string; a page of
     // counts is far below int range, so cast and return a number.
     const count = relationCountSql(table, key, alias);

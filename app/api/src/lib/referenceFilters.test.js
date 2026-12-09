@@ -5,9 +5,17 @@ import {
   storeForEntityType,
   relationCountSql,
   discoverReferenceFields,
+  relationValuesSql,
   MULTI_OPTIONS,
   SINGLE_OPTIONS,
 } from './referenceFilters.js';
+import { LINKED_ACCOUNT_FIELDS } from './linkedFields.js';
+
+// The accounts' attribute discovery is linkedFields' own (tested there).
+vi.mock('./linkedFields.js', async (orig) => {
+  const real = await orig();
+  return { ...real, linkedAccountFieldList: vi.fn(async () => [...real.LINKED_ACCOUNT_FIELDS, { field: 'ext.costCenter', label: 'Cost center' }]) };
+});
 
 // Test helper: build the {field,value}[] shape extractRelFilters produces.
 const R = (...pairs) => pairs.map(([field, value]) => ({ field, value }));
@@ -171,10 +179,14 @@ describe('discoverReferenceFields — the probe the planner can flatten', () => 
     // c0 owners, c1 sponsors, c2 manager, c3 ownsAgents, c4 directReports
     const c = conn({ c0: false, c1: false, c2: true, c3: false, c4: true });
     const fields = await discoverReferenceFields('principals', {}, c);
-    expect(fields).toEqual([
+    expect(fields.map(({ fields: _f, ...rest }) => rest)).toEqual([
       { column: 'rel.manager', label: 'Manager', values: SINGLE_OPTIONS },
       { column: 'rel.directReports', label: 'Direct reports', values: MULTI_OPTIONS },
     ]);
+    // Each relation carries the linked account's fields as column keys.
+    expect(fields[0].fields).toContainEqual({ key: 'rel.manager.department', label: 'Department' });
+    expect(fields[1].fields.map(f => f.key)).toEqual([...LINKED_ACCOUNT_FIELDS.map(f => `rel.directReports.${f.field}`), 'rel.directReports.ext.costCenter']);
+    expect(fields[1].fields.at(-1).label).toBe('Cost center');
   });
 
   it('drives the resource probes from the assignment side too', async () => {
@@ -299,5 +311,54 @@ describe('relationCountSql', () => {
     expect(relationCountSql('principals', undefined, 'u')).toBeNull();
     expect(relationCountSql('identities', 'rel.owners', 'i')).toBeNull();
     expect(relationCountSql('principals', 'rel.owners', 'u.id')).toBeNull();
+  });
+});
+
+describe('relationValuesSql — a field of the linked account(s)', () => {
+  it('lists the distinct values of the owners of a resource, read through the account join', () => {
+    const sql = relationValuesSql('resources', 'rel.owners.department', 'r');
+    expect(sql).toContain('JOIN "Principals" rp ON rp.id = ra."principalId" AND rp."deletedAt" IS NULL');
+    expect(sql).toContain(`rr."parentResourceId" = r.id AND rr."relationshipType" = 'HasOwnership'`);
+    expect(sql).toMatch(/SELECT DISTINCT rp\."department" AS v/);
+    expect(sql).toContain(`string_agg(_lv.v, '; ' ORDER BY _lv.v)`);
+    expect(sql).toContain('LIMIT 25');
+  });
+
+  it('reads the manager through its own join, not the existence check the count uses', () => {
+    const sql = relationValuesSql('principals', 'rel.manager.email', 'u');
+    expect(sql).toContain('FROM "Principals" mgr');
+    expect(sql).toContain('mgr.id = u."managerId" AND mgr."deletedAt" IS NULL');
+    expect(sql).not.toContain('EXISTS');
+  });
+
+  it('joins the members to their accounts (the count does not need them)', () => {
+    const sql = relationValuesSql('resources', 'rel.members.jobTitle', 'r');
+    expect(sql).toMatch(/"ResourceAssignments" ra\s+JOIN "Principals" rp/);
+    expect(sql).toContain('ra."resourceId" = r.id');
+  });
+
+  it('shows a yes/no field as Yes / No', () => {
+    expect(relationValuesSql('principals', 'rel.owners.accountEnabled', 'u'))
+      .toContain(`CASE rp."accountEnabled" WHEN true THEN 'Yes' WHEN false THEN 'No' END`);
+  });
+
+  it('refuses an unknown relation, field, table or alias, and a bare count key', () => {
+    expect(relationValuesSql('resources', 'rel.nope.department', 'r')).toBeNull();
+    expect(relationValuesSql('resources', 'rel.owners.password', 'r')).toBeNull();
+    expect(relationValuesSql('resources', 'rel.owners."x"', 'r')).toBeNull();
+    expect(relationValuesSql('widgets', 'rel.owners.department', 'r')).toBeNull();
+    expect(relationValuesSql('resources', 'rel.owners.department', 'r; DROP')).toBeNull();
+    expect(relationValuesSql('resources', 'rel.owners', 'r')).toBeNull();
+    expect(relationValuesSql('resources', 'rel..department', 'r')).toBeNull();
+    expect(relationValuesSql('resources', 'owners.department', 'r')).toBeNull();
+    expect(relationValuesSql('resources', 42, 'r')).toBeNull();
+  });
+});
+
+describe('relationValuesSql — an attribute of the linked account', () => {
+  it('reads an ext key of the owners through the same join', () => {
+    const sql = relationValuesSql('resources', 'rel.owners.ext.Cost Center', 'r');
+    expect(sql).toContain(`SELECT DISTINCT (rp."extendedAttributes"->>'Cost Center') AS v`);
+    expect(relationValuesSql('resources', "rel.owners.ext.a'b", 'r')).toBeNull();
   });
 });

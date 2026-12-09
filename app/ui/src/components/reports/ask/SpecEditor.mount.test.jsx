@@ -75,6 +75,11 @@ const CATALOG = {
         { key: 'ext.sfDepartmentID', label: 'sfDepartmentID', discovered: true },
         { key: 'compare.similarity', label: 'Similarity %' },
       ],
+      // Fields of related records, one group per relation (spec.js linkedColumns).
+      linkedColumns: [
+        { relation: 'manager', label: 'Manager', cardinality: 'one', columns: [{ key: 'manager.department', label: 'Department', groupable: true }, { key: 'manager.createdDateTime', label: 'Created' }] },
+        { relation: 'memberOf', label: 'Member of groups', cardinality: 'many', columns: [{ key: 'memberOf.displayName', label: 'Name', groupable: true }] },
+      ],
       // Dates are not here: counting per timestamp is one group per row.
       groupableFields: [
         { name: 'displayName', label: 'Name' },
@@ -119,6 +124,17 @@ function render(spec) {
 }
 
 const last = (onChange) => onChange.mock.lastCall[0];
+// The columns are picked in the column dialog (ColumnPicker), as on the lists.
+const openColumns = () => userEvent.click(screen.getByRole('button', { name: 'Columns' }));
+const closeColumns = () => userEvent.click(screen.getByRole('button', { name: 'Done' }));
+/** Whether the column dialog offers a column (at its top level) — the dialog is closed again. */
+async function columnOffered(name) {
+  await openColumns();
+  const found = screen.queryByRole('checkbox', { name }) !== null;
+  await closeColumns();
+  return found;
+}
+const columnsSection = () => screen.queryByRole('group', { name: 'Columns' });
 const combo = (name) => screen.getByRole('combobox', { name });
 /** The one relation row, so its sentence is read apart from the root's. */
 const relationRow = () => combo('Has or has not').closest('div');
@@ -334,35 +350,47 @@ describe('SpecEditor', () => {
     expect(combo('Compared relation')).toHaveValue('memberOf');
     expect(screen.getByLabelText('Reference name')).toBeInTheDocument();
     // The comparison columns only make sense now, so they are offered.
-    expect(screen.getByRole('button', { name: 'Similarity %' })).toBeInTheDocument();
+    expect(await columnOffered('Similarity %')).toBe(true);
 
     await userEvent.click(screen.getByRole('button', { name: 'Remove condition' }));
     expect(onChange).toHaveBeenCalledWith(S([]));
   });
 
-  it('hides the comparison columns while the report compares nothing', () => {
+  it('hides the comparison columns while the report compares nothing', async () => {
     render(S([field('displayName', 'eq', 'a')]));
-    expect(screen.getByRole('button', { name: 'Name' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Similarity %' })).not.toBeInTheDocument();
+    expect(await columnOffered('Email')).toBe(true);
+    expect(await columnOffered('Similarity %')).toBe(false);
   });
 
-  it('offers the comparison columns when the comparison sits inside a group', () => {
+  it('offers the comparison columns when the comparison sits inside a group', async () => {
     const compare = { type: 'compare', relation: 'memberOf', measure: 'identical', reference: { entity: 'user', name: '' } };
     render(S([{ type: 'group', match: 'any', conditions: [compare] }]));
-    expect(screen.getByRole('button', { name: 'Similarity %' })).toBeInTheDocument();
+    expect(await columnOffered('Similarity %')).toBe(true);
   });
 
-  it('adds and removes a column as its chip is clicked', async () => {
+  it('adds a column in the dialog, removes one by its chip, and resets to the defaults', async () => {
     const onChange = render(S([], { columns: ['displayName'] }));
-    expect(screen.getByRole('button', { name: 'Name' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Email' })).toHaveAttribute('aria-pressed', 'false');
+    await openColumns();
+    expect(screen.getByRole('checkbox', { name: 'Name' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Email' })).not.toBeChecked();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Email' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Email' }));
     expect(onChange).toHaveBeenCalledWith(S([], { columns: ['displayName', 'email'] }));
+    await closeColumns();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Name' }));
     expect(last(onChange)).toEqual(S([], { columns: ['email'] }));
-    expect(screen.getByRole('button', { name: 'Name' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('button', { name: 'Remove Name' })).toBeNull();
+
+    await openColumns();
+    await userEvent.click(screen.getByRole('button', { name: 'Reset to default' }));
+    expect(last(onChange).columns).toEqual(['displayName', 'email']);
+    expect(last(onChange).columns).not.toBe(CATALOG.entities.user.defaultColumns);
+  });
+
+  it('says so when no column is picked', () => {
+    render(S([], { columns: [] }));
+    expect(screen.getByText('No columns: only the name is shown.')).toBeInTheDocument();
   });
 
   it('starts over with the new entity\'s default columns when the report subject changes', async () => {
@@ -373,7 +401,7 @@ describe('SpecEditor', () => {
     expect(onChange).toHaveBeenCalledWith({ entity: 'group', match: 'all', conditions: [], columns: ['displayName', 'memberCount'] });
     // A copy — the spec must never hand back the catalog's own array to mutate.
     expect(last(onChange).columns).not.toBe(CATALOG.entities.group.defaultColumns);
-    expect(screen.getByRole('button', { name: 'Member count' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Remove Member count' })).toBeInTheDocument();
   });
 });
 
@@ -386,12 +414,12 @@ describe('SpecEditor', () => {
 describe('counting per value', () => {
   it('reports what to count per, and takes the columns picker away', async () => {
     const onChange = render(S([]));
-    expect(screen.getByText('Columns')).toBeInTheDocument();
+    expect(columnsSection()).toBeInTheDocument();
 
     await pick('Count per', 'User type');
 
     expect(last(onChange)).toMatchObject({ entity: 'user', groupBy: 'userType' });
-    expect(screen.queryByText('Columns')).not.toBeInTheDocument();
+    expect(columnsSection()).not.toBeInTheDocument();
     expect(screen.getByText(/One row per distinct value/)).toBeInTheDocument();
   });
 
@@ -402,7 +430,7 @@ describe('counting per value', () => {
 
     expect(last(onChange).groupBy).toBeUndefined();
     expect(last(onChange).columns).toEqual(['displayName']);
-    expect(screen.getByText('Columns')).toBeInTheDocument();
+    expect(columnsSection()).toBeInTheDocument();
   });
 
   it('drops a sort that the new shape cannot have', async () => {
@@ -412,6 +440,24 @@ describe('counting per value', () => {
     await pick('Count per', 'Name');
 
     expect(last(onChange).sort).toBeUndefined();
+  });
+
+  it('counts per a field of a related record, offered under that relation', async () => {
+    const onChange = render(S([]));
+    const manager = within(combo('Count per')).getByRole('group', { name: 'Manager' });
+    // Only what the API marks groupable: a date is a column, not a group.
+    expect(within(manager).getAllByRole('option').map(o => o.textContent)).toEqual(['Manager › Department']);
+
+    await pick('Count per', 'Manager › Department');
+    expect(last(onChange)).toMatchObject({ groupBy: 'manager.department' });
+  });
+
+  it('says a record with several related records counts once per different value — only then', () => {
+    const { unmount } = renderWithProviders(<SpecEditor spec={S([], { groupBy: 'memberOf.displayName' })} catalog={CATALOG} onChange={() => {}} />);
+    expect(screen.getByText(/A user with several member of groups counts once for each different value/)).toBeInTheDocument();
+    unmount();
+    render(S([], { groupBy: 'manager.department' }));
+    expect(screen.queryByText(/counts once for each different value/)).toBeNull();
   });
 
   it('offers nothing to count per while the definition compares sets', () => {
@@ -432,10 +478,12 @@ describe('attributes from this deployment', () => {
     // …in the group-by picker…
     expect(within(combo('Count per')).getByRole('group', { name: 'From your data' })).toBeInTheDocument();
 
-    // …and behind a summary in the columns picker, so hundreds of them cannot
+    // …and one click deeper in the column dialog, so hundreds of them cannot
     // bury the catalog's own columns.
-    expect(screen.getByText('Attributes from your data (1)')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'sfDepartmentID' }));
+    await openColumns();
+    expect(screen.queryByRole('checkbox', { name: 'sfDepartmentID' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /Attributes from your data/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'sfDepartmentID' }));
     expect(last(onChange).columns).toEqual(['displayName', 'ext.sfDepartmentID']);
   });
 
@@ -445,5 +493,28 @@ describe('attributes from this deployment', () => {
     await pick('Field', 'sfDepartmentID');
 
     expect(last(onChange).conditions[0]).toEqual({ type: 'field', field: 'ext.sfDepartmentID', op: 'contains', value: '' });
+  });
+});
+
+describe('SpecEditor — fields of linked items', () => {
+  it('opens a relation in the column dialog, adds its field, and shows it as a chip under its full name', async () => {
+    const onChange = render(S([]));
+    await openColumns();
+    // Not at the top level: one click deeper, under the relation.
+    expect(screen.queryByRole('checkbox', { name: 'Department' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /^Manager/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Department' }));
+    expect(last(onChange).columns).toEqual(['displayName', 'manager.department']);
+    await closeColumns();
+    expect(screen.getByRole('button', { name: 'Remove Manager › Department' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Manager › Department' }));
+    expect(last(onChange).columns).toEqual(['displayName']);
+  });
+
+  it('offers no linked items for an entity without them', async () => {
+    render(S([], { entity: 'group', columns: ['displayName'] }));
+    await openColumns();
+    expect(screen.queryByText('Linked')).toBeNull();
   });
 });
