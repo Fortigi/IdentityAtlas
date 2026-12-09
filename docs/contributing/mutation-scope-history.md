@@ -52,6 +52,8 @@ SCOPE GROWTH (row scope for context owners over MCP): nlreports/scope.js joined 
 
 SPLIT (Nov 2026, #1548): src/nlreports/** and routes/nlReports.js moved to stryker.nlreports.config.json. With them this scope was 13,638 mutants and could not finish inside the weekly job's 60 minutes; the workflow's rule is to split a scope that approaches the limit, not to raise it. Each half now pays only for its own tests on the static mutants, which cost a full run of the include list each.
 
+SCOPE GROWTH (analytics profiles, Feature 2): src/analytics/* and routes/analytics.js joined `mutate` with their unit tests in the vitest include list. Same silent-failure shape as the report templates, sharper: a dimension read through the wrong identity bucket, an off-by-one in the minimum-group-size suppression or a dropped tombstone filter produces a Power BI chart that renders with a wrong number, and suppression errors leak small populations. The SQL is only string-asserted here; contract-tests/analyticsDatasets.contract.test.js runs it, with seeds chosen so each wrong variant gives a different number. NOT YET MEASURED with them in scope: Stryker on the Windows build machine does not run mutants correctly (the auth scope that scores 100% in CI scored 11.5% there), so the first weekly run is the first measurement.
+
 ## UI reports (`app/ui/stryker.reports.config.json`) {#ui-reports}
 
 SCOPE GROWTH (#1222): the report notices and parameter helpers, the schema-driven parameter form the report tab now renders (SchemaConfigForm.jsx, shared with the plugins page) and the user-detail activity section joined `mutate` when they landed, each with its own test in the vitest include list. Not yet measured with them in scope.

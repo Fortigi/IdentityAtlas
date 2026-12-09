@@ -22,7 +22,7 @@ export const IDS = {
   TA_KEEP: id(40), TA_GONE: id(41), TA_UPLOAD: id(42),
   WI_KEEP: id(50), WI_GONE: id(51), RP_KEEP: id(52), RP_GONE: id(53),
   SMF: id(60), MS: id(61), SR: id(62), RV: id(63), BOT: id(64), MEMBER: id(65), OWNER: id(66),
-  RS_KEEP: id(70), RS_GONE: id(71), U1: id(72), REVIEW: id(73), CAMPAIGN: id(74), ROUND: id(75),
+  RS_KEEP: id(70), RS_GONE: id(71), U1: id(72), REVIEW: id(73), CAMPAIGN: id(74), ROUND: id(75), AP: id(76),
 };
 
 const MARK = 'clean-db-contract';
@@ -242,6 +242,10 @@ export async function seedEverything(q) {
   // ── Saved work ──────────────────────────────────────────────────────────────
   await q(`INSERT INTO "SavedMatrixFilters" (id,name,filter) VALUES ($1,$2,'{}'::jsonb)`, [X.SMF, MARK]);
   exp('SavedMatrixFilters', 'id = $1', [X.SMF], 'kept');
+  await q(`INSERT INTO "AnalyticsProfiles" (id,name,definition) VALUES ($1,$2,'{}'::jsonb)`, [X.AP, MARK]);
+  exp('AnalyticsProfiles', 'id = $1', [X.AP], 'kept');
+  await q(`INSERT INTO "AnalyticsProfileVersions" ("profileId",version,name,status,definition) VALUES ($1,1,$2,'active','{}'::jsonb)`, [X.AP, MARK]);
+  exp('AnalyticsProfileVersions', '"profileId" = $1', [X.AP], 'kept');
   await q(`INSERT INTO "MatrixShares" (id,name,filter,"savedFilterId") VALUES ($1,$2,'{}'::jsonb,$3)`, [X.MS, MARK, X.SMF]);
   exp('MatrixShares', 'id = $1 AND "savedFilterId" = $2', [X.MS, X.SMF], 'kept');
   await q(`INSERT INTO "MatrixShareRecipients" ("shareId","userKey") VALUES ($1,'someone')`, [X.MS]);

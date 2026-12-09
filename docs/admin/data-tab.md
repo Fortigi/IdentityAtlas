@@ -107,7 +107,7 @@ the clean does not do.
 - Settings: crawler configurations and registrations, feature flags, role mapping, LLM, history retention and personal preferences
 - Risk profiles, risk classifiers and account-linking rules
 - Stored secrets and read-API keys
-- Saved matrix views, matrix shares, saved reports and report views
+- Saved matrix views, matrix shares, saved reports, report views and analytics profiles
 - Business-role categories and their assignments
 - Interviews, claims, decisions, change requests, tree adjustments, workbench investigations and role proposals on contexts that are kept
 - Audit logs: role changes, crawler audit, MCP tool calls, share access, when tags and contexts were last used, update checks and bot conversations

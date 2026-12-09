@@ -291,6 +291,18 @@ export const ROUTE_PERMISSIONS = Object.freeze({
   'GET /context-assistant/lookup': ['data.write.contexts'],
   'GET /context-assistant/recipe/:id': ['data.write.contexts'],
   'POST /context-assistant/save': ['data.write.contexts'],
+  // Analytics profiles for Power BI. Reading a profile or its datasets is open to any
+  // signed-in caller (read tokens included); writing one needs admin.analytics.
+  'GET /analytics/v1/catalog': ANY,
+  'GET /analytics/v1/profiles': ANY,
+  'POST /analytics/v1/profiles/validate': ['admin.analytics'],
+  'POST /analytics/v1/profiles': ['admin.analytics'],
+  'GET /analytics/v1/profiles/:id': ANY,
+  'GET /analytics/v1/profiles/:id/versions': ANY,
+  'PUT /analytics/v1/profiles/:id': ['admin.analytics'],
+  'DELETE /analytics/v1/profiles/:id': ['admin.analytics'],
+  'GET /analytics/v1/profiles/:id/metadata': ANY,
+  'GET /analytics/v1/profiles/:id/datasets/:datasetId': ANY,
   'GET /context-plugins': ['admin.context-plugins'],
   'GET /context-plugins/principal-attributes': ['admin.context-plugins'],
   'GET /context-plugins/tree-settings/:key': ['admin.context-plugins'],

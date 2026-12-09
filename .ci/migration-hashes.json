@@ -120,6 +120,7 @@
     "121_review_campaigns.sql": "41137dce68358a06961cd9f4eedb31e95bdc5993f8e788ac6006c5587b6f9c74",
     "122_composition_review_improvements.sql": "1e45d3e402152e17e4b1302eb18b72de9569ce7646fc3c625313341ca5e0d416",
     "123_derived_group_grant_assignments.sql": "f80d25038e9fbe67c2253d4cd79db57f0f02b3fdb432ab3a7ef46602fe9b85ec",
-    "124_context_activity.sql": "c2cce32ffcde140abf4c044da8ed5f9c3e634bdcaa1c8207aa2fdab0bad5a006"
+    "124_context_activity.sql": "c2cce32ffcde140abf4c044da8ed5f9c3e634bdcaa1c8207aa2fdab0bad5a006",
+    "127_analytics_profiles.sql": "53057c3cf5a4182b6e0e92cbee216d633e6b56f8652b870937834533aaa74317"
   }
 }

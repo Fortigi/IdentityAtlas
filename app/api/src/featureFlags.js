@@ -101,6 +101,14 @@ export const FEATURE_FLAGS = {
     key: 'ORG_KNOWLEDGE',
     envDefault: env => env.FEATURE_ORG_KNOWLEDGE === 'true',
   },
+  // Analytics profiles + the /api/analytics/v1 aggregate API for Power BI
+  // (docs/architecture/analytics-profiles.md). New and outward-facing (read
+  // tokens can pull aggregates), so it ships switched OFF; while off every
+  // /api/analytics endpoint answers 404. Profiles already saved are kept.
+  analytics: {
+    key: 'ANALYTICS',
+    envDefault: env => env.FEATURE_ANALYTICS === 'true',
+  },
   // Composition review: whoever answers for a business role (or holds the
   // certification permission) reviews the role step by step and signs, and the
   // review keeps a snapshot of the role as it was (migrations 116, 120). New, so OFF by
