@@ -1,5 +1,9 @@
 ## Changes in this PR
 
+- Fixed Entra ID delta syncs failing on the users step with "ON CONFLICT DO UPDATE command cannot affect row a second time" when Microsoft Graph returned the same user (or service principal) more than once in one delta round
+
+## Changes in this PR
+
 - Fixed the Entra ID crawler occasionally failing the group membership and ownership sync with "The term 'Get-FGHttpStatus' is not recognized" when a Graph call returned an error during the parallel fetch
 - The tree on the Contexts page can now be made wider or narrower by dragging the divider beside it (or with the arrow keys), and the width you choose is remembered.
 - The same applies to the navigation on the page a context owner signs in to.
