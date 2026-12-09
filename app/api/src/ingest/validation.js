@@ -42,7 +42,10 @@ export const RELATIONSHIP_TYPES = ['Contains', 'GrantsAccessTo', 'DelegatesScope
 // sponsorship of a guest are the two responsibility links between two Principals.
 // Add a value here (and to the CHECK in migration 057) to introduce a new kind —
 // ingest REJECTS anything else.
-export const PRINCIPAL_RELATIONSHIP_TYPES = ['Owner', 'Sponsor'];
+// SyncedFrom: principalId is a synced copy of relatedPrincipalId (the same account in two
+// directories, e.g. an Entra account synced from Active Directory). Usually derived by
+// the synced-accounts post-crawl job from exact anchors, but a source may state it too.
+export const PRINCIPAL_RELATIONSHIP_TYPES = ['Owner', 'Sponsor', 'SyncedFrom'];
 // Contexts: how a context came to exist, which kind of node it groups (and a
 // member is), and who added a member. Mirrors the CHECKs in migration 018 (and,
 // for addedBy, 105: one value scheme for members, roles and relationships —
