@@ -116,7 +116,7 @@ flowchart LR
       direction LR
       t_ExternalUser["ExternalUser<br/><small>demo, omada</small>"]:::Principal
       t_SharedMailbox["SharedMailbox<br/><small>demo</small>"]:::Principal
-      t_User["User<br/><small>azure-rm, csv, demo, entra-id, ldap, midpoint, mssql, omada, scim</small>"]:::Principal
+      t_User["User<br/><small>azure-rm, csv, demo, entra-id, fileshare, ldap, midpoint, mssql, omada, scim</small>"]:::Principal
       t_ExternalUser ~~~ t_SharedMailbox ~~~ t_User
     end
     subgraph g_Software["Software"]
@@ -162,7 +162,7 @@ flowchart LR
     end
     subgraph g_Group["Group"]
       direction LR
-      t_Group["Group<br/><small>demo, entra-id, ldap, scim</small>"]:::Resource
+      t_Group["Group<br/><small>demo, entra-id, fileshare, ldap, scim</small>"]:::Resource
     end
     subgraph g_Permission["Permission"]
       direction LR
@@ -171,11 +171,14 @@ flowchart LR
       t_DelegatedPermission["DelegatedPermission<br/><small>demo, entra-id</small>"]:::Resource
       t_Entitlement["Entitlement<br/><small>midpoint, mssql</small>"]:::Resource
       t_GroupOwnership["GroupOwnership<br/><small>demo, entra-id, ldap</small>"]:::Resource
+      t_NtfsPermission["NtfsPermission<br/><small>fileshare</small>"]:::Resource
       t_Resource["Resource<br/><small>omada</small>"]:::Resource
       t_ResourceOwnership["ResourceOwnership<br/><small>mssql</small>"]:::Resource
       t_ServicePrincipalOwnership["ServicePrincipalOwnership<br/><small>demo, entra-id</small>"]:::Resource
+      t_SharePermission["SharePermission<br/><small>fileshare</small>"]:::Resource
       t_ApplicationOwnership ~~~ t_ApplicationPermission ~~~ t_DelegatedPermission ~~~ t_Entitlement
-      t_GroupOwnership ~~~ t_Resource ~~~ t_ResourceOwnership ~~~ t_ServicePrincipalOwnership
+      t_GroupOwnership ~~~ t_NtfsPermission ~~~ t_Resource ~~~ t_ResourceOwnership
+      t_ServicePrincipalOwnership ~~~ t_SharePermission
     end
     subgraph g_Scope["Scope"]
       direction LR
@@ -184,7 +187,11 @@ flowchart LR
       t_AzureResourceGroup["AzureResourceGroup<br/><small>azure-rm, demo</small>"]:::Resource
       t_AzureScope["AzureScope<br/><small>azure-rm, demo</small>"]:::Resource
       t_AzureSubscription["AzureSubscription<br/><small>azure-rm</small>"]:::Resource
+      t_FileServer["FileServer<br/><small>fileshare</small>"]:::Resource
+      t_FileShare["FileShare<br/><small>fileshare</small>"]:::Resource
+      t_Folder["Folder<br/><small>fileshare</small>"]:::Resource
       t_AzureManagementGroup ~~~ t_AzureResource ~~~ t_AzureResourceGroup ~~~ t_AzureScope
+      t_AzureSubscription ~~~ t_FileServer ~~~ t_FileShare ~~~ t_Folder
     end
     subgraph g_TechnicalRole["Technical role"]
       direction LR
