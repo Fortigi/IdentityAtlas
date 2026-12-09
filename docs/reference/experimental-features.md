@@ -325,8 +325,10 @@ Environment variable: `FEATURE_ACCESS_GRAPH=true`.
 ### What the switch does, precisely
 
 **On** — `GET /api/access-graph/{kind}/{id}` and `GET /api/access-graph/{kind}/{id}/cluster` (the
-full list behind a stacked card) answer, the Relationships tab draws the access graph, and an
-analyst sees the Access graph section on a context's page.
+full list behind a stacked card) and `GET /api/access-graph/principal/{id}/holdings` (everything an
+account holds, with how and through what) answer, the Relationships tab draws the access graph
+with, for an account, the list of everything it holds under it, and an analyst sees the Access
+graph section on a context's page.
 
 **Off** — those endpoints answer `404` and the Relationships tab keeps the radial graph it has today.
 

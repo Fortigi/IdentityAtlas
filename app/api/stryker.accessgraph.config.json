@@ -15,7 +15,8 @@
   },
   "mutate": [
     "src/accessGraph/build.js",
-    "src/accessGraph/edges.js"
+    "src/accessGraph/edges.js",
+    "src/accessGraph/holdings.js"
   ],
   "tests_comment": [
     "Narrow include, for the same reason as vitest.stryker.auth.config.js: Stryker copies app/api",
