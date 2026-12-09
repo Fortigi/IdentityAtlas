@@ -22,7 +22,7 @@ import pg from 'pg';
 process.env.DATABASE_URL = process.env.CONTRACT_DB_URL;
 const db = await import('../src/db/connection.js');
 const { analyzeUpload, applyUpload } = await import('../src/contexts/upload/service.js');
-const { uploadProvenance } = await import('../src/contexts/upload/lists.js');
+const { uploadProvenance, listContents, deleteList } = await import('../src/contexts/upload/lists.js');
 const { contextIdFor } = await import('../src/contexts/upload/records.js');
 const { runIngest } = await import('../src/routes/ingest/handlers.js');
 const { insertRoleRows, insertOwnerRows, insertRelationshipRows } = await import('../src/routes/ingest/contextLinks.js');
@@ -172,5 +172,33 @@ describe('context upload against PostgreSQL', () => {
     await expect(applyUpload({ uploadDraftId: a.uploadDraftId, mapping: { ...a.guess, listName: LIST } }, 'x', deps))
       .rejects.toMatchObject({ status: 409 });
     expect(await listSystem()).toHaveLength(1);
+  });
+
+  it('deleting the list removes its trees, what hangs on them and its system — and nothing else', async () => {
+    const k1 = contextIdFor(listId, 'Principal', 'K1');
+    await pool.query(`INSERT INTO "ContextMembers" ("contextId", "memberType", "memberId", "addedBy") VALUES ($1, 'Principal', $2, 'analyst')`, [k1, P.ann]);
+    const before = await listContents(db, listId);
+    expect(before).toMatchObject({ trees: 2, units: 2, membersAddedByHand: 1, interviews: 0, claims: 0, memberDecisions: 0, investigations: 0 });
+    expect(before.memberships).toBeGreaterThanOrEqual(2);
+
+    // Aimed at a crawler's system it counts nothing and deletes nothing.
+    await pool.query(`INSERT INTO "Contexts" (id, "displayName", variant, "targetType", "contextType", "scopeSystemId") VALUES (gen_random_uuid(), $1, 'synced', 'Principal', 'OrgUnit', $2)`, [`dir-ctx-${SUFFIX}`, dirSystem]);
+    expect(await listContents(db, dirSystem)).toMatchObject({ trees: 0, units: 0, memberships: 0 });
+    expect(await deleteList(db, dirSystem)).toBe(false);
+    expect((await pool.query(`SELECT 1 FROM "Contexts" WHERE "scopeSystemId" = $1`, [dirSystem])).rowCount).toBe(1);
+    expect((await pool.query(`SELECT 1 FROM "Systems" WHERE id = $1`, [dirSystem])).rowCount).toBe(1);
+
+    expect(await deleteList(db, listId)).toBe(true);
+    expect(await listSystem()).toEqual([]);
+    expect(await contexts(listId)).toEqual([]);
+    for (const table of ['ContextMembers', 'ContextRoles']) {
+      expect((await pool.query(`SELECT 1 FROM "${table}" WHERE "contextId" = $1`, [k1])).rowCount).toBe(0);
+    }
+    expect((await pool.query(`SELECT 1 FROM "ContextRelationships" WHERE "contextId" = $1 OR "relatedContextId" = $1`, [k1])).rowCount).toBe(0);
+    expect((await pool.query(`SELECT 1 FROM "ContextUploads" WHERE "systemId" = $1`, [listId])).rowCount).toBe(0);
+    // The accounts and the group the list pointed at are still there.
+    expect((await pool.query(`SELECT 1 FROM "Principals" WHERE id = ANY($1::uuid[])`, [[P.ann, P.bob, P.owner]])).rowCount).toBe(3);
+    expect((await pool.query(`SELECT 1 FROM "Resources" WHERE id = $1`, [P.g1])).rowCount).toBe(1);
+    await pool.query(`DELETE FROM "Contexts" WHERE "scopeSystemId" = $1`, [dirSystem]);
   });
 });

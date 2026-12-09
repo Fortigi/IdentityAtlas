@@ -7,8 +7,11 @@ import { AdjustTreeMenuItem } from '@ui/components/adjustTree/AdjustTreeAction';
 // are kept), Re-import… (a list uploaded here: the file is its source, so it
 // changes by uploading it again) and "Delete this tree…" (when `onDelete` is
 // given). The page renders the menu on trees the user may change, and on an
-// uploaded list with Re-import alone: an imported tree (the next import would
-// bring it back; the API refuses) is never deleted from here. "Adjust tree"
+// uploaded list with Re-import and "Delete this list…" (when `onDeleteList` is
+// given: nothing but a person uploading the file brings such a list back, and
+// the page confirms with what the whole list holds). Any other imported tree
+// (the next import would bring it back; the API refuses) is never deleted from
+// here. "Adjust tree"
 // (when `onAdjust` is given) opens the tree's Adjust tree screen, or says why
 // this tree cannot be adjusted — the API decides, once the menu is open.
 
@@ -22,7 +25,7 @@ const ITEM_CLASS = 'block w-full px-3 py-1.5 text-left text-xs hover:bg-gray-100
 
 // `label` names the tree in the menu's accessible name when its display name
 // alone is ambiguous ("Tags · People" beside "Tags · Accounts").
-export default function TreeRootMenu({ root, label, onRefresh, refreshing, onDelete, onReimport, onAdjust }) {
+export default function TreeRootMenu({ root, label, onRefresh, refreshing, onDelete, onDeleteList, onReimport, onAdjust }) {
   const { open, toggle, close, triggerRef, panelRef } = usePopover();
   const dialog = useDialog();
   const canRefresh = root.variant === 'generated';
@@ -76,6 +79,14 @@ export default function TreeRootMenu({ root, label, onRefresh, refreshing, onDel
           )}
           {onAdjust && (
             <AdjustTreeMenuItem contextId={root.id} className={ITEM_CLASS} autoFocus={first === 'adjust'} onDone={close} onOpen={onAdjust} />
+          )}
+          {onDeleteList && (
+            <button
+              type="button" role="menuitem"
+              onClick={() => { close(); onDeleteList(root); }}
+              title="Delete the whole uploaded list: every tree it made"
+              className={`${ITEM_CLASS} text-red-700 dark:text-red-400`}
+            >Delete this list…</button>
           )}
           {onDelete && (
             <button
