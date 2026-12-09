@@ -161,6 +161,36 @@ Describe 'Scope settings' {
     }
 }
 
+Describe 'Get-SpoSiteUrls' {
+    BeforeEach {
+        Mock Invoke-SpoGraph {
+            switch -Wildcard ($Path) {
+                '/sites/getAllSites*' { [pscustomobject]@{ value = @(@{ webUrl = 'https://c.sharepoint.com/sites/b/' }, @{ webUrl = $null }, @{ webUrl = 'https://c-my.sharepoint.com/personal/x' }); '@odata.nextLink' = 'https://graph.microsoft.com/v1.0/sites/page2' } }
+                '/sites/page2' { [pscustomobject]@{ value = @(@{ webUrl = 'https://c.sharepoint.com/sites/a' }, @{ webUrl = 'https://c.sharepoint.com/sites/b' }) } }
+                default { throw "unexpected Graph path $Path" }
+            }
+        }
+    }
+
+    It 'reads every site Graph knows across pages, trimmed, unique and without OneDrive' {
+        $urls = Get-SpoSiteUrls -Session @{} -Settings (New-TestSettings)
+        $urls | Should -Be @('https://c.sharepoint.com/sites/a', 'https://c.sharepoint.com/sites/b')
+        Should -Invoke Invoke-SpoGraph -Times 1 -Exactly -ParameterFilter { $Path -eq '/sites/page2' }
+    }
+
+    It 'reads only the configured list, without asking Graph' {
+        $urls = Get-SpoSiteUrls -Session @{} -Settings (New-TestSettings @{ siteUrls = @('https://c.sharepoint.com/sites/z', 'https://c.sharepoint.com/sites/y') })
+        $urls | Should -Be @('https://c.sharepoint.com/sites/y', 'https://c.sharepoint.com/sites/z')
+        Should -Invoke Invoke-SpoGraph -Times 0 -Exactly
+    }
+
+    It 'asks Graph when the list holds a wildcard, and keeps the plain entries as the include filter' {
+        $urls = Get-SpoSiteUrls -Session @{} -Settings (New-TestSettings @{ siteUrls = @('https://c.sharepoint.com/sites/*', 'https://c.sharepoint.com/sites/a') })
+        $urls | Should -Be @('https://c.sharepoint.com/sites/a')
+        Should -Invoke Invoke-SpoGraph -Times 2 -Exactly
+    }
+}
+
 Describe 'Test-SpoSiteWanted' {
     It 'drops OneDrive and plumbing sites, and matches include / exclude on whole path segments' {
         Test-SpoSiteWanted -Url 'https://c-my.sharepoint.com/personal/x' | Should -BeFalse

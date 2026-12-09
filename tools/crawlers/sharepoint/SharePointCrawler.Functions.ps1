@@ -12,18 +12,26 @@
 #>
 
 #region Config
+# The vaulted password as a SecureString; no password is an empty one.
+function ConvertTo-SpoSecret {
+    [CmdletBinding()]
+    [OutputType([securestring])]
+    param([AllowEmptyString()][AllowNull()][string]$Value)
+    return [System.Net.NetworkCredential]::new('', [string]$Value).SecurePassword
+}
+
 # The vaulted certificate is either a base64 PFX (with the PFX password in `password`)
 # or PEM text holding the certificate and its private key.
 function Import-SpoCertificate {
     [CmdletBinding()]
-    param([Parameter(Mandatory)][string]$Certificate, [string]$Password)
+    param([Parameter(Mandatory)][string]$Certificate, [securestring]$Password = [securestring]::new())
     $flags = [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::EphemeralKeySet
     if ($Certificate -match '-----BEGIN') {
         $certPem = [regex]::Match($Certificate, '-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----').Value
         $keyPem = [regex]::Match($Certificate, '-----BEGIN (RSA |ENCRYPTED )?PRIVATE KEY-----[\s\S]+?-----END (RSA |ENCRYPTED )?PRIVATE KEY-----').Value
         if (-not $certPem -or -not $keyPem) { throw 'The PEM certificate must hold both the CERTIFICATE and its PRIVATE KEY' }
         if ($keyPem -match 'ENCRYPTED') {
-            return [System.Security.Cryptography.X509Certificates.X509Certificate2]::CreateFromEncryptedPem($certPem, $keyPem, $Password)
+            return [System.Security.Cryptography.X509Certificates.X509Certificate2]::CreateFromEncryptedPem($certPem, $keyPem, [System.Net.NetworkCredential]::new('', $Password).Password)
         }
 
         return [System.Security.Cryptography.X509Certificates.X509Certificate2]::CreateFromPem($certPem, $keyPem)
@@ -146,7 +154,7 @@ function New-SpoSession {
     param([Parameter(Mandatory)][hashtable]$Settings)
     return @{
         tenantId = $Settings.tenantId; clientId = $Settings.clientId; rootUrl = $Settings.rootUrl
-        certificate = Import-SpoCertificate -Certificate $Settings.certificate -Password $Settings.password
+        certificate = Import-SpoCertificate -Certificate $Settings.certificate -Password (ConvertTo-SpoSecret $Settings.password)
         tokens = @{}; calls = 0
     }
 }

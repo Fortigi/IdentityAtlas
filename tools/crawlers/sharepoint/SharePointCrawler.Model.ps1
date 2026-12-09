@@ -126,21 +126,33 @@ function Get-SpoPendingUpns {
     return ,@($Model.pending | Where-Object { $_.ref.kind -eq 'user' } | ForEach-Object { $_.ref.upn } | Sort-Object -Unique)
 }
 
-# One reference → @{ id; principalType; stub (principal record or $null); claim (resource or $null) }.
+# One reference → @{ id; holderType ('User' or 'Group': what the grant's principalType says);
+# orphan (unknown-user stub) or claim (claim resource) when the holder needs one }.
 function Resolve-SpoHolder {
     [CmdletBinding()]
     param([Parameter(Mandatory)][hashtable]$Ref, [hashtable]$UserIds = @{}, [Parameter(Mandatory)][string]$TenantId)
     switch ($Ref.kind) {
         'user' {
             $oid = $UserIds[$Ref.upn]
-            if ($oid) { return @{ id = $oid; principalType = 'User'; directory = $true } }
+            if ($oid) { return @{ id = $oid; holderType = 'User'; directory = $true } }
             $stub = New-SpoUnknownUserStub -TenantId $TenantId -Ref $Ref
-            return @{ id = $stub.id; principalType = 'User'; orphan = $stub }
+            return @{ id = $stub.id; holderType = 'User'; orphan = $stub }
         }
-        'group' { return @{ id = $Ref.objectId; principalType = 'Group'; directory = $true; title = $Ref.title; ownersClaim = $Ref.ownersClaim } }
-        'spgroup' { return @{ id = New-SpoSyntheticId -Scope $Ref.siteId -Key "spo-group:$($Ref.spGroupId)"; principalType = 'Group' } }
-        'claim' { $c = New-SpoClaimRecord -TenantId $TenantId -Ref $Ref; return @{ id = $c.id; principalType = 'Group'; claim = $c } }
+        'group' { return @{ id = $Ref.objectId; holderType = 'Group'; directory = $true; title = $Ref.title; ownersClaim = $Ref.ownersClaim } }
+        'spgroup' { return @{ id = New-SpoSyntheticId -Scope $Ref.siteId -Key "spo-group:$($Ref.spGroupId)"; holderType = 'Group' } }
+        'claim' { $c = New-SpoClaimRecord -TenantId $TenantId -Ref $Ref; return @{ id = $c.id; holderType = 'Group'; claim = $c } }
     }
+}
+
+# What a resolved holder needs beyond its grant: a stub, a claim resource, a directory
+# presence check, a display name. Added to the -Out buckets of ConvertTo-SpoHolderRecords.
+function Add-SpoHolderNeeds {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][hashtable]$Holder, [Parameter(Mandatory)][hashtable]$Out)
+    if ($Holder.orphan) { $Out.userStubs[$Holder.id] = $Holder.orphan }
+    if ($Holder.claim) { $Out.claims[$Holder.id] = $Holder.claim }
+    if ($Holder.directory) { $Out.directoryIds[$Holder.id] = $Holder.holderType }
+    if ($Holder.title) { $Out.groupTitles[$Holder.id] = $Holder.title }
 }
 
 # Pending references → grant / membership records, plus the stubs and claim resources
@@ -153,14 +165,11 @@ function ConvertTo-SpoHolderRecords {
     $seen = [System.Collections.Generic.HashSet[string]]::new()
     foreach ($p in $Model.pending) {
         $h = Resolve-SpoHolder -Ref $p.ref -UserIds $UserIds -TenantId $Model.tenantId
-        if ($h.orphan) { $out.userStubs[$h.id] = $h.orphan }
-        if ($h.claim) { $out.claims[$h.id] = $h.claim }
-        if ($h.directory) { $out.directoryIds[$h.id] = $h.principalType }
-        if ($h.title) { $out.groupTitles[$h.id] = $h.title }
+        Add-SpoHolderNeeds -Holder $h -Out $out
         if (-not $seen.Add("$($p.resourceId)|$($h.id)")) { continue }
         $extra = @{} + $p.extra
         if ($h.ownersClaim) { $extra.viaGroupOwnersClaim = $true }
-        $rec = New-SpoGrantRecord -ResourceId $p.resourceId -PrincipalId $h.id -PrincipalType $h.principalType -ResourceType $p.resourceType -Extra $extra
+        $rec = New-SpoGrantRecord -ResourceId $p.resourceId -PrincipalId $h.id -PrincipalType $h.holderType -ResourceType $p.resourceType -Extra $extra
         if ($p.resourceType -eq 'SharePointGroup') { $out.memberships.Add($rec) } else { $out.grants.Add($rec) }
     }
     return $out

@@ -78,7 +78,23 @@ Describe 'Import-SpoCertificate' {
 
     It 'loads a base64 PFX with its password' {
         $pfx = [Convert]::ToBase64String($script:cert.Export('Pfx', 'pw'))
-        (Import-SpoCertificate -Certificate $pfx -Password 'pw').HasPrivateKey | Should -BeTrue
+        $c = Import-SpoCertificate -Certificate $pfx -Password (ConvertTo-SpoSecret 'pw')
+        $c.HasPrivateKey | Should -BeTrue
+        $c.Thumbprint | Should -Be $script:cert.Thumbprint
+    }
+
+    It 'refuses a PFX opened with the wrong password' {
+        $pfx = [Convert]::ToBase64String($script:cert.Export('Pfx', 'pw'))
+        { Import-SpoCertificate -Certificate $pfx -Password (ConvertTo-SpoSecret 'not-pw') } | Should -Throw
+    }
+
+    It 'opens an encrypted PEM key with the password' {
+        $pbe = [System.Security.Cryptography.PbeParameters]::new('Aes256Cbc', 'SHA256', 1000)
+        $enc = $script:cert.ExportCertificatePem() + "`n" + $script:rsa.ExportEncryptedPkcs8PrivateKeyPem([char[]]'s3cret', $pbe)
+        $c = Import-SpoCertificate -Certificate $enc -Password (ConvertTo-SpoSecret 's3cret')
+        $c.HasPrivateKey | Should -BeTrue
+        $c.Thumbprint | Should -Be $script:cert.Thumbprint
+        { Import-SpoCertificate -Certificate $enc -Password (ConvertTo-SpoSecret 'wrong') } | Should -Throw
     }
 
     It 'refuses PEM without a private key' {
@@ -87,7 +103,15 @@ Describe 'Import-SpoCertificate' {
 
     It 'refuses a PFX without a private key' {
         $pub = [Convert]::ToBase64String([System.Security.Cryptography.X509Certificates.X509Certificate2]::new($script:cert.RawData).Export('Pfx', 'pw'))
-        { Import-SpoCertificate -Certificate $pub -Password 'pw' } | Should -Throw '*no private key*'
+        { Import-SpoCertificate -Certificate $pub -Password (ConvertTo-SpoSecret 'pw') } | Should -Throw '*no private key*'
+    }
+}
+
+Describe 'ConvertTo-SpoSecret' {
+    It 'carries the vaulted text, and no password becomes an empty secret' {
+        [System.Net.NetworkCredential]::new('', (ConvertTo-SpoSecret 'pw')).Password | Should -Be 'pw'
+        (ConvertTo-SpoSecret $null).Length | Should -Be 0
+        (ConvertTo-SpoSecret '') | Should -BeOfType [securestring]
     }
 }
 

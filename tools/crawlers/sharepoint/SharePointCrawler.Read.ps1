@@ -29,24 +29,28 @@ function Test-SpoSiteWanted {
     return $false
 }
 
-# The site collections to read: the configured list, or every site Graph knows.
+# Every site collection Graph knows, following its paging.
+function Get-SpoAllSiteUrls {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][hashtable]$Session)
+    $urls = [System.Collections.Generic.List[string]]::new()
+    $path = '/sites/getAllSites?$select=id,webUrl,displayName&$top=999'
+    while ($path) {
+        $r = Invoke-SpoGraph -Session $Session -Path $path
+        foreach ($s in @($r.value | Where-Object { $_.webUrl })) { $urls.Add(([string]$s.webUrl).TrimEnd('/')) }
+        $path = ([string]$r.'@odata.nextLink') -replace '^https://graph\.microsoft\.com/v1\.0', ''
+    }
+    return ,$urls
+}
+
+# The site collections to read: the configured list, or every site Graph knows when
+# there is no list or it holds a wildcard.
 function Get-SpoSiteUrls {
     [CmdletBinding()]
     param([Parameter(Mandatory)][hashtable]$Session, [Parameter(Mandatory)][hashtable]$Settings)
-    $urls = [System.Collections.Generic.List[string]]::new()
-    if ($Settings.siteUrls.Count -gt 0 -and -not ($Settings.siteUrls | Where-Object { $_ -match '\*' })) {
-        foreach ($u in $Settings.siteUrls) { $urls.Add($u) }
-    }
-    else {
-        $path = '/sites/getAllSites?$select=id,webUrl,displayName&$top=999'
-        while ($path) {
-            $r = Invoke-SpoGraph -Session $Session -Path $path
-            foreach ($s in @($r.value)) { if ($s.webUrl) { $urls.Add(([string]$s.webUrl).TrimEnd('/')) } }
-            $path = if ($r.'@odata.nextLink') { ([string]$r.'@odata.nextLink') -replace '^https://graph\.microsoft\.com/v1\.0', '' } else { $null }
-        }
-    }
-
     $include = @($Settings.siteUrls | Where-Object { $_ -notmatch '\*' })
+    $explicit = $include.Count -gt 0 -and $include.Count -eq @($Settings.siteUrls).Count
+    $urls = if ($explicit) { $include } else { Get-SpoAllSiteUrls -Session $Session }
     return ,@($urls | Sort-Object -Unique | Where-Object { Test-SpoSiteWanted -Url $_ -Include $include -Exclude $Settings.excludeUrls })
 }
 
