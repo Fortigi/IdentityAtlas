@@ -1,3 +1,5 @@
+import { isMissingSchema } from '../db/schemaErrors.js';
+
 // The newest review of each business role and how it went, one definition for
 // the Business Roles list and a unit's team overview. Same logic as
 // governance.js LAST_REVIEW_CTE: take the role's newest review instance, then
@@ -55,4 +57,15 @@ export function roleReviews(rows) {
     reviewDeadline: r.reviewDeadline ?? null,
     daysOverdue: r.daysOverdue ?? 0,
   }]));
+}
+
+// The review of each of these roles, by id. No review data at all (no
+// CertificationDecisions table) is no review, not an error.
+export async function loadRoleReviews(db, roleIds) {
+  try {
+    return roleReviews((await db.query(ROLE_REVIEW_SQL, [roleIds])).rows);
+  } catch (err) {
+    if (!isMissingSchema(err)) throw err;
+    return new Map();
+  }
 }

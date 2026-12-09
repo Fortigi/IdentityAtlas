@@ -1,5 +1,29 @@
 ## Changes in this PR
 
+- Fixed Entra ID delta syncs failing on the users step with "ON CONFLICT DO UPDATE command cannot affect row a second time" when Microsoft Graph returned the same user (or service principal) more than once in one delta round
+
+## Changes in this PR
+
+- Fixed the Entra ID crawler occasionally failing the group membership and ownership sync with "The term 'Get-FGHttpStatus' is not recognized" when a Graph call returned an error during the parallel fetch
+- The tree on the Contexts page can now be made wider or narrower by dragging the divider beside it (or with the arrow keys), and the width you choose is remembered.
+- The same applies to the navigation on the page a context owner signs in to.
+
+## Changes in this PR
+
+- Added a "Columns" button to the Users, Resources and Identities lists: pick which columns to show, hide the default ones you don't need, and add any field you can filter on (including extended attributes, the source system, and relationship counts such as owners or members) as a column. Your choice is remembered per list.
+
+## Changes in this PR
+
+- Added an internal network mode for Azure deployments (`networkMode=internal`): the web app has no public endpoint and can only be reached from your own network, through a private endpoint. For new deployments.
+- Added the `vnetAddressPrefix` parameter, so the network the Azure template creates can get an address range that does not overlap yours.
+- The Azure deployment reference explains the internal mode: what it closes, what you connect on your own network afterwards, and what it leaves open.
+
+## Changes in this PR
+
+- The members list of a role portfolio (an access package catalog) now reads like the Business Roles list: each business role shows its type (Manual / Rule based), its review status, how many users hold it and how many resources it contains. The resource type, Active status and Business roles columns, which said nothing useful about a business role, are gone from that list.
+
+## Changes in this PR
+
 - Matrix: when a role or permission is granted to a group, every member of that group (also through nested groups) now shows an **I** on it, for every source. Azure RM roles assigned to a group, which showed no members before, are the main case; it also applies to CSV and SQL connector grants.
 - An Azure role a group holds on a subscription now also reaches its members on the resource groups and resources beneath it when "include inherited access" is on.
 - Access through a governed group counts as governed.

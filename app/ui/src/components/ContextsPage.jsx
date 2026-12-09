@@ -10,8 +10,10 @@ import { useAuth } from '@ui/auth/AuthGate';
 import { useHasPermission } from '@ui/auth/usePermissions';
 import { useContextRoots, useContextForest } from '@ui/hooks/useContextTrees';
 import usePersistedState from '@ui/hooks/usePersistedState';
+import useResizablePaneWidth from '@ui/hooks/useResizablePaneWidth';
 import { useOrgKnowledge } from '@ui/hooks/useOrgKnowledge';
 import ContextDetailPage from './ContextDetailPage';
+import SplitPane from './SplitPane';
 import ContextTreeSelector from './contexts/ContextTreeSelector';
 import ContextTreeView from './contexts/ContextTreeView';
 import TreeRootMenu, { TreeStatus } from './contexts/ContextTreeActions';
@@ -98,6 +100,8 @@ export default function ContextsPage({ onOpenDetail, onNavigate }) {
     viewKey: viewKeyOf(activeTab, activeKind), visibleRoots, forestNodes: forest.nodes, setChosenTab, setChosenKind,
   });
   const { selectedId } = selection;
+  // The tree pane's width: dragged by the user, remembered.
+  const treePane = useResizablePaneWidth('iatlas.contexts.treePane');
   const treeRootId = rootContaining(forest.nodes, selectedId)?.id;
   // Bumped after a tree edit, so the detail on the right re-reads the context.
   const [detailVersion, setDetailVersion] = useState(0);
@@ -179,8 +183,10 @@ export default function ContextsPage({ onOpenDetail, onNavigate }) {
   return (
     <div className="flex flex-col h-[calc(100vh-180px)] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
       <TemplateTabs tabs={tabs} active={activeTab} onChange={setChosenTab} />
-      <div className="flex flex-1 min-h-0">
-        <div className="w-96 flex-shrink-0">
+      <SplitPane
+        pane={treePane}
+        label="tree"
+        side={(
           <ContextTreeSelector
             title={tabs.find(t => t.key === activeTab)?.label}
             tab={activeTab}
@@ -194,9 +200,9 @@ export default function ContextsPage({ onOpenDetail, onNavigate }) {
             onOpenContext={(id) => selection.jumpTo(id)}
             loading={rootsLoading}
           />
-        </div>
-
-        <div className="flex-1 min-w-0 overflow-auto bg-gray-50 dark:bg-gray-900/40">
+        )}
+      >
+        <div className="flex-1 min-w-0 min-h-0 overflow-auto bg-gray-50 dark:bg-gray-900/40">
           {rootsError && (
             <div className="p-4 text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/30 border-b border-red-100 dark:border-red-800">
               {rootsError}
@@ -226,7 +232,7 @@ export default function ContextsPage({ onOpenDetail, onNavigate }) {
             </div>
           )}
         </div>
-      </div>
+      </SplitPane>
 
       <NewContextWizard
         open={newModalOpen}

@@ -10,6 +10,7 @@ import {
   within,
   waitFor,
   userEvent,
+  fireEvent,
 } from '@ui/test-utils/renderWithProviders';
 
 beforeEach(() => { sessionStorage.clear(); localStorage.clear(); });
@@ -245,6 +246,18 @@ describe('ContextsPage — the tree on the left', () => {
     await screen.findByText('Backend Squad');
     expect(screen.queryByRole('button', { name: 'List' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Tree' })).toBeNull();
+  });
+});
+
+describe('ContextsPage — the width of the tree pane', () => {
+  it('opens at the width the user left it at, and the divider widens it', async () => {
+    localStorage.setItem('iatlas.contexts.treePane', '720');
+    mount();
+    await screen.findByText('Backend Squad');
+    expect(screen.getByTestId('split-pane-side')).toHaveStyle({ width: '720px' });
+    fireEvent.keyDown(screen.getByRole('separator', { name: 'Resize the tree' }), { key: 'ArrowRight' });
+    expect(screen.getByTestId('split-pane-side')).toHaveStyle({ width: '768px' });
+    expect(localStorage.getItem('iatlas.contexts.treePane')).toBe('768');
   });
 });
 
