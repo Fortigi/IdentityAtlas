@@ -182,3 +182,33 @@ describe('attachSyncedAccounts', () => {
     expect((await attachSyncedAccounts(db)).attached).toBe(0);
   });
 });
+
+describe('what the pages read', () => {
+  let agent;
+  beforeAll(async () => { ({ agent } = await bootContractApp()); });
+
+  it('the copy\'s page counts the account it is synced from, the source\'s page its copy', async () => {
+    const [copyPage, sourcePage] = await Promise.all([agent.get(`/api/user/${id.enAnchor}`), agent.get(`/api/user/${id.adAnchor}`)]);
+    expect(copyPage.status).toBe(200);
+    expect(copyPage.body).toMatchObject({ syncedFromCount: 1, syncedCopyCount: 0 });
+    expect(sourcePage.body).toMatchObject({ syncedFromCount: 0, syncedCopyCount: 1 });
+  });
+
+  it('lists the other half with the directory it lives in', async () => {
+    const res = await agent.get(`/api/user/${id.enAnchor}/principal-relationships?type=SyncedFrom`);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([expect.objectContaining({
+      principalId: id.adAnchor, relationshipType: 'SyncedFrom', systemDisplayName: `${TAG} AD`, deleted: false,
+    })]);
+    const reverse = await agent.get(`/api/user/${id.adAnchor}/principal-relationships?type=SyncedFrom&reverse=true`);
+    expect(reverse.body.map(r => r.principalId)).toEqual([id.enAnchor]);
+  });
+
+  it('the person\'s page tells each account which other account it is the same as', async () => {
+    const res = await agent.get(`/api/identities/${person.anchor}`);
+    expect(res.status).toBe(200);
+    const byId = Object.fromEntries(res.body.members.map(m => [m.principalId, m.syncedWith]));
+    expect(byId[id.enAnchor]).toEqual([{ principalId: id.adAnchor, role: 'copyOf' }]);
+    expect(byId[id.adAnchor]).toEqual([{ principalId: id.enAnchor, role: 'sourceOf' }]);
+  });
+});

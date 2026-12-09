@@ -640,6 +640,37 @@ describe('principal→principal relationship nodes (owners / sponsors / linked r
     expect(calledUrl).toContain(query);
     expect(out[0]).toMatchObject({ key: 'user:p9', label: 'Counterparty', entityKind: 'user' });
   });
+
+  it('shows the synced source on a copy and the copies on a source, only when there are any', () => {
+    const copy = Object.fromEntries(getRootNodes('user', { syncedFromCount: 1 }).map((n) => [n.key, n]));
+    expect(copy['synced-from']).toMatchObject({ label: 'Synced From', count: 1 });
+    expect(copy['synced-copies']).toBeUndefined();
+    const source = Object.fromEntries(getRootNodes('user', { syncedCopyCount: 2 }).map((n) => [n.key, n]));
+    expect(source['synced-copies']).toMatchObject({ label: 'Synced To', count: 2 });
+    expect(source['synced-from']).toBeUndefined();
+  });
+
+  it.each([
+    ['synced-from', 'type=SyncedFrom&reverse=false'],
+    ['synced-copies', 'type=SyncedFrom&reverse=true'],
+  ])('%s asks for %s and names the directory, because both halves share one name', async (categoryKey, query) => {
+    let calledUrl = '';
+    const af = async (url) => {
+      calledUrl = String(url);
+      return { ok: true, status: 200, json: async () => [
+        { principalId: 'p9', displayName: 'Ann Lee', systemDisplayName: 'Active Directory (corp)' },
+        { principalId: 'p8', displayName: 'Ann Lee' },
+      ] };
+    };
+    const out = await fetchCategoryItems('user', 'u1', categoryKey, af, {});
+    expect(calledUrl).toContain(query);
+    expect(out.map((i) => i.label)).toEqual(['Ann Lee (Active Directory (corp))', 'Ann Lee']);
+  });
+
+  it('keeps an owner name as it is, even when the row names a directory', async () => {
+    const af = async () => ({ ok: true, status: 200, json: async () => [{ principalId: 'p9', displayName: 'Bo', systemDisplayName: 'Entra' }] });
+    expect((await fetchCategoryItems('user', 'u1', 'owners', af, {}))[0].label).toBe('Bo');
+  });
 });
 
 // Every relationship list keeps history apart from current access: whatever the

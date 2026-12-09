@@ -104,6 +104,11 @@ function principalRelationshipNodes(core) {
     ...((core.sponsorCount || 0) > 0        ? [{ key: 'sponsors',          label: 'Sponsors',          count: core.sponsorCount,        kind: 'category' }] : []),
     ...((core.ownedAgentCount || 0) > 0     ? [{ key: 'owned-agents',      label: 'Owned Agents',      count: core.ownedAgentCount,     kind: 'category' }] : []),
     ...((core.sponsoredGuestCount || 0) > 0 ? [{ key: 'sponsored-guests',  label: 'Sponsored Guests',  count: core.sponsoredGuestCount, kind: 'category' }] : []),
+    // The same account in another directory (SyncedFrom, migration 126): on a copy
+    // (an Entra account synced from AD) the account it comes from, on the source
+    // the copies. Not access, and not a second account of the person.
+    ...((core.syncedFromCount || 0) > 0     ? [{ key: 'synced-from',       label: 'Synced From',       count: core.syncedFromCount,     kind: 'category' }] : []),
+    ...((core.syncedCopyCount || 0) > 0     ? [{ key: 'synced-copies',     label: 'Synced To',         count: core.syncedCopyCount,     kind: 'category' }] : []),
     // Resources this principal answers for as owner — the reverse of the
     // "Owners" node on a resource. Shown only when there are any.
     ...((core.ownedResourceCount || 0) > 0  ? [{ key: 'owned-resources',   label: 'Owned Resources',   count: core.ownedResourceCount,  kind: 'category' }] : []),
@@ -185,11 +190,15 @@ async function fetchUserItems(userId, categoryKey, authFetch, extras = {}) {
     'sponsors':         { type: 'Sponsor', reverse: false },
     'owned-agents':     { type: 'Owner',   reverse: true },
     'sponsored-guests': { type: 'Sponsor', reverse: true },
+    'synced-from':      { type: 'SyncedFrom', reverse: false },
+    'synced-copies':    { type: 'SyncedFrom', reverse: true },
   };
   if (prMap[categoryKey]) {
     const { type, reverse } = prMap[categoryKey];
     const rows = await get(`/api/user/${encodeURIComponent(userId)}/principal-relationships?type=${type}&reverse=${reverse}`);
-    return rows.map(p => toItem({ id: p.principalId, displayName: p.displayName, ...hist(p) }, 'user'));
+    // Both halves of a synced pair carry the same name: the directory tells them apart.
+    const label = (p) => (type === 'SyncedFrom' && p.systemDisplayName ? `${p.displayName} (${p.systemDisplayName})` : p.displayName);
+    return rows.map(p => toItem({ id: p.principalId, displayName: label(p), ...hist(p) }, 'user'));
   }
   return [];
 }

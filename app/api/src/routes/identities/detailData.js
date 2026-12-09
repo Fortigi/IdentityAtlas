@@ -19,6 +19,10 @@ export async function fetchIdentity(p, res, identityId) {
 // shows; it stays null for members whose Principal row is gone. `deleted` +
 // `deletedAt` mark an account soft-deleted in the source, so the table can badge
 // it rather than present a removed account as a current one.
+// Each account carries `syncedWith`: the accounts it is the same account as in
+// another directory (SyncedFrom, migration 126). role 'copyOf' = this account is
+// the synced copy of that one (an Entra account synced from AD); 'sourceOf' = the
+// reverse. The identity page draws such a pair as one account with two halves.
 export async function fetchIdentityMembers(p, res, identityId) {
   const membersResult = await timedQuery(p, 'identity-members', res, `
         SELECT m."identityId", m."principalId", m."isPrimary", m."isHrAuthoritative",
@@ -31,7 +35,17 @@ export async function fetchIdentityMembers(p, res, identityId) {
                u."accountEnabled" AS "userAccountEnabled",
                u."systemId",
                s."displayName" AS "systemDisplayName",
-               (u."deletedAt" IS NOT NULL) AS "deleted", u."deletedAt"
+               (u."deletedAt" IS NOT NULL) AS "deleted", u."deletedAt",
+               (SELECT COALESCE(json_agg(json_build_object('principalId', x.other, 'role', x.role)
+                                         ORDER BY x.role, x.other), '[]'::json)
+                  FROM (SELECT pr."relatedPrincipalId" AS other, 'copyOf' AS role
+                          FROM "PrincipalRelationships" pr
+                         WHERE pr."principalId" = m."principalId" AND pr."relationshipType" = 'SyncedFrom'
+                        UNION ALL
+                        SELECT pr."principalId", 'sourceOf'
+                          FROM "PrincipalRelationships" pr
+                         WHERE pr."relatedPrincipalId" = m."principalId" AND pr."relationshipType" = 'SyncedFrom') x
+               ) AS "syncedWith"
         FROM "IdentityMembers" m
         LEFT JOIN "Principals" u ON m."principalId" = u.id
         LEFT JOIN "Systems" s ON s.id = u."systemId"
