@@ -169,7 +169,9 @@ another kind makes a second tree, *"Klanten · Resources"*, with the same keys,
 each pair linked `SameUnitAs`.
 
 **Shapes.** `list`: one cell holds several values split on `;`, `,` or a line
-break. `long`: several rows share a key, one member per row; the other columns
+break — except a cell that is one name written `Surname, Given` (one comma,
+at most four words before it, one word after it: `Dijkstra, Ruben`,
+`van der Berg, Jan`, `Jansen, J.`), which stays one value. `long`: several rows share a key, one member per row; the other columns
 are read from the first row of the key.
 
 **SharePoint cells** (`contexts/upload/cellValues.js`). A person or lookup
