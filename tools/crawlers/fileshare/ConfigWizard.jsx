@@ -117,7 +117,7 @@ export default function FileShareConfigWizard({ onComplete, onCancel, initialCon
 
   return (
     <BindCrawlerWizard
-      title={`${isEdit ? 'Edit' : 'Add'} File Share Crawler`}
+      title={`${isEdit ? 'Edit' : 'Add'} File Shares (SMB) Crawler`}
       stepLabels={STEP_LABELS} step={step} setStep={setStep} isEdit={isEdit} error={error} onCancel={onCancel}
       connection={<ServerStep fields={serverFields} onNext={() => setStep(2)} nextDisabled={!canSubmitConnection({ displayName, host, directoryBaseDn })} />}
       credentials={{

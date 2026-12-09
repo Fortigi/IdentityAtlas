@@ -53,3 +53,12 @@ function Wait-JobComplete {
     }
     return $null
 }
+
+# One call to the Identity Atlas API with the test's crawler key. Like
+# Wait-JobComplete, reads $ApiBaseUrl / $ApiKey from the calling test script.
+function Invoke-TestApi {
+    param([string]$Path, [string]$Method = 'Get', $Body)
+    $p = @{ Uri = "$ApiBaseUrl$Path"; Method = $Method; Headers = @{ Authorization = "Bearer $ApiKey" }; ContentType = 'application/json' }
+    if ($null -ne $Body) { $p.Body = ($Body | ConvertTo-Json -Depth 10) }
+    return Invoke-RestMethod @p
+}

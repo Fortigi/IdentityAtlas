@@ -41,21 +41,38 @@ function ConvertFrom-RpcShareInfo {
     $current = $null
     foreach ($raw in $Lines) {
         $line = ([string]$raw).Trim()
-        if ($line -match '^path:\s*(.*)$' -and $null -eq $info.path) { $info.path = $Matches[1].Trim(); continue }
-        if ($line -match '^remark:\s*(.*)$' -and $null -eq $info.remark) { $info.remark = $Matches[1].Trim(); continue }
-        if ($line -eq 'DACL') { $info.hasDacl = $true; continue }
+        if (Read-RpcShareHeader -Line $line -Info $info) { continue }
         if ($line -eq 'ACE') { $current = [ordered]@{ type = $null; mask = $null; sid = $null }; continue }
-        if (-not $current) { continue }
-        if ($line -match '^type:\s*ACCESS (ALLOWED|DENIED)') { $current.type = $Matches[1].ToLowerInvariant(); continue }
-        if ($line -match '^Permissions:\s*0x([0-9a-fA-F]+)') { $current.mask = [Convert]::ToInt64($Matches[1], 16); continue }
-        if ($line -match '^SID:\s*(S-[\d-]+)') {
-            $current.sid = $Matches[1]
-            if ($current.type -and $null -ne $current.mask) { $info.aces.Add([pscustomobject]$current) }
-            $current = $null
-        }
+        if ($current) { $current = Read-RpcAceLine -Line $line -Ace $current -Info $info }
     }
     $info.aces = $info.aces.ToArray()
     return [pscustomobject]$info
+}
+
+# The share-level lines of netsharegetinfo (path, remark, the DACL marker); the
+# first path and remark win. True when the line was one of them.
+function Read-RpcShareHeader {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([string]$Line, $Info)
+    if ($Line -match '^path:\s*(.*)$' -and $null -eq $Info.path) { $Info.path = $Matches[1].Trim(); return $true }
+    if ($Line -match '^remark:\s*(.*)$' -and $null -eq $Info.remark) { $Info.remark = $Matches[1].Trim(); return $true }
+    if ($Line -eq 'DACL') { $Info.hasDacl = $true; return $true }
+    return $false
+}
+
+# One line inside an ACE block. The SID line closes the block: a complete ACE
+# (type and mask seen) is kept, and $null is returned so later lines are outside
+# any ACE until the next one opens. Otherwise the (updated) ACE is returned.
+function Read-RpcAceLine {
+    [CmdletBinding()]
+    param([string]$Line, $Ace, $Info)
+    if ($Line -match '^type:\s*ACCESS (ALLOWED|DENIED)') { $Ace.type = $Matches[1].ToLowerInvariant(); return $Ace }
+    if ($Line -match '^Permissions:\s*0x([0-9a-fA-F]+)') { $Ace.mask = [Convert]::ToInt64($Matches[1], 16); return $Ace }
+    if ($Line -notmatch '^SID:\s*(S-[\d-]+)') { return $Ace }
+    $Ace.sid = $Matches[1]
+    if ($Ace.type -and $null -ne $Ace.mask) { $Info.aces.Add([pscustomobject]$Ace) }
+    return $null
 }
 
 # `smbcacls --numeric`: CONTROL is the descriptor's control word in hex, OWNER the

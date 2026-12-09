@@ -93,11 +93,26 @@ function Select-FsShares {
 
 # Write the Samba authentication file (username / password / domain) readable by
 # this user only. Returns its path; Remove-Item it when done.
+# The account (user part of DOMAIN\user or user@domain) and the vaulted password the
+# dispatcher injected, as a PSCredential, so the password is not passed around bare.
+function New-FsCredential {
+    [CmdletBinding()]
+    [OutputType([PSCredential])]
+    param([Parameter(Mandatory)][string]$UserName, [Parameter(Mandatory)]$Cfg)
+    if (-not $Cfg.password) { throw 'password is required' }
+    $secure = [System.Security.SecureString]::new()
+    foreach ($ch in ([string]$Cfg.password).ToCharArray()) { $secure.AppendChar($ch) }
+    $secure.MakeReadOnly()
+    return [PSCredential]::new($UserName, $secure)
+}
+
+# The smbclient/rpcclient/smbcacls -A file (mode 0600). The tools read the password
+# from it, so it never appears on a command line.
 function New-FsAuthFile {
     [CmdletBinding()]
-    param([Parameter(Mandatory)][string]$UserName, [Parameter(Mandatory)][string]$Password, [string]$Domain)
+    param([Parameter(Mandatory)][PSCredential]$Credential, [string]$Domain)
     $path = Join-Path ([System.IO.Path]::GetTempPath()) ("ia-smb-" + [guid]::NewGuid().ToString('N'))
-    $lines = @("username=$UserName", "password=$Password")
+    $lines = @("username=$($Credential.UserName)", "password=$($Credential.GetNetworkCredential().Password)")
     if ($Domain) { $lines += "domain=$Domain" }
     [System.IO.File]::WriteAllText($path, ($lines -join "`n") + "`n")
     if (-not $IsWindows) { [System.IO.File]::SetUnixFileMode($path, [System.IO.UnixFileMode]'UserRead, UserWrite') }
