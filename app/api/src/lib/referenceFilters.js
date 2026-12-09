@@ -224,3 +224,16 @@ export function storeForEntityType(entityType) {
   if (entityType === 'resource' || entityType === 'group') return 'resources';
   return null; // identities have no reference fields (accountCount already filters them)
 }
+
+// The correlated count SQL for one `rel.<key>` field on `table`, written
+// against subject alias `alias` — or null for an unknown field or an unsafe
+// alias. Lets a list page SHOW a reference field as a column (its count per
+// row) from the same registry entry its filter uses, so the shown number and
+// the filtered number can't disagree.
+export function relationCountSql(table, field, alias) {
+  if (typeof field !== 'string' || !field.startsWith(REL_PREFIX)) return null;
+  if (!SAFE_ALIAS_RE.test(alias) || !TABLES[table]) return null;
+  const key = field.slice(REL_PREFIX.length);
+  const entry = REGISTRY.find((e) => e.table === table && e.key === key);
+  return entry ? countSqlFor(entry, alias) : null;
+}

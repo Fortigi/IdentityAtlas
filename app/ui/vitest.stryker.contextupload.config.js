@@ -23,6 +23,8 @@ export default defineConfig({
     include: [
       'src/components/contexts/upload/uploadMapping.helpers.test.js',
       'src/components/contexts/upload/UploadListFlow.mount.test.jsx',
+      'src/components/contexts/upload/deleteList.helpers.test.js',
+      'src/components/ContextsPage.mount.test.jsx',
     ],
     exclude: ['**/node_modules/**'],
   },

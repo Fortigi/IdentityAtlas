@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { sendJson, isNameClash } from './matrixRequests';
+import { sendJson, isNameClash, deleteSavedMatrices } from './matrixRequests';
 
 const response = (body, { ok = true, status = 200, badJson = false } = {}) => ({
   ok, status, json: badJson ? async () => { throw new Error('not json'); } : async () => body,
@@ -49,5 +49,34 @@ describe('isNameClash', () => {
     expect(isNameClash({ status: 409 })).toBe(true);
     expect(isNameClash({ status: 400 })).toBe(false);
     expect(isNameClash(null)).toBe(false);
+  });
+});
+
+describe('deleteSavedMatrices', () => {
+  it('deletes each id in turn and reports no failures', async () => {
+    const calls = [];
+    const authFetch = async (url, opts) => { calls.push([url, opts.method]); return { ok: true, status: 204 }; };
+    expect(await deleteSavedMatrices(authFetch, ['a', 'b'])).toBe(0);
+    expect(calls).toEqual([
+      ['/api/matrix/saved-filters/a', 'DELETE'],
+      ['/api/matrix/saved-filters/b', 'DELETE'],
+    ]);
+  });
+
+  it('counts a refusal and a network failure, and carries on past both', async () => {
+    const seen = [];
+    const authFetch = async (url) => {
+      seen.push(url.split('/').pop());
+      if (url.endsWith('/refused')) return { ok: false, status: 404 };
+      if (url.endsWith('/offline')) throw new Error('network down');
+      return { ok: true, status: 204 };
+    };
+    expect(await deleteSavedMatrices(authFetch, ['refused', 'offline', 'fine'])).toBe(2);
+    expect(seen).toEqual(['refused', 'offline', 'fine']);
+  });
+
+  it('does nothing for an empty selection', async () => {
+    const authFetch = async () => { throw new Error('must not be called'); };
+    expect(await deleteSavedMatrices(authFetch, [])).toBe(0);
   });
 });

@@ -198,6 +198,8 @@ export const ROUTE_PERMISSIONS = Object.freeze({
   'POST /contexts/uploads/analyze': ['data.write.contexts', 'admin.context-plugins'],
   'POST /contexts/uploads/preview': ['data.write.contexts', 'admin.context-plugins'],
   'POST /contexts/uploads/apply': ['data.write.contexts', 'admin.context-plugins'],
+  'GET /contexts/uploads/:listId/contents': ['data.write.contexts', 'admin.context-plugins'],
+  'DELETE /contexts/uploads/:listId': ['data.write.contexts', 'admin.context-plugins'],
   'GET /contexts/claims/mentions': ANY,
   'PATCH /contexts/claims/:claimId': ['data.write.contexts', 'admin.context-plugins'],
   'POST /contexts/claims/:claimId/undo': ['data.write.contexts', 'admin.context-plugins'],

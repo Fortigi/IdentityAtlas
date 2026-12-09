@@ -177,7 +177,7 @@ describe('RotatedMatrixView (mounted)', () => {
     const onLoadSaved = vi.fn();
     const authFetch = makeFetch({ '/api/matrix/saved-filters': [{ id: 'sf-7', name: 'Rotated HR', filter: { rowType: 'principal', orientation: 'rows-as-subjects' } }] });
     renderView({ filter: null, hasData: true, onLoadSaved }, authFetch);
-    fireEventClick(await screen.findByRole('button', { name: /Rotated HR/ }));
+    fireEventClick(await screen.findByRole('button', { name: 'Rotated HR' }));
     expect(onLoadSaved).toHaveBeenCalledWith({ rowType: 'principal', orientation: 'rows-as-subjects', savedFilterId: 'sf-7' }, 'all');
   });
 

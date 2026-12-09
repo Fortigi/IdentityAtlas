@@ -20,8 +20,7 @@
 import { loadUnitMembershipEvents } from './timeline/unitTimeline.js';
 import { changeAction } from '../routes/recentChanges/shared.js';
 import { ROLE_CONTROL_SQL, roleAccessModels } from '../lib/businessRoleAccessModel.js';
-import { ROLE_REVIEW_SQL, roleReviews } from '../lib/businessRoleReview.js';
-import { isMissingSchema } from '../db/schemaErrors.js';
+import { loadRoleReviews } from '../lib/businessRoleReview.js';
 
 export const MAX_TEAM = 200;
 export const MAX_CHANGES = 100;
@@ -148,16 +147,6 @@ export function teamGrid(members, holdings, models = new Map(), reviews = new Ma
     people,
     roles: [...roles.values()].sort((a, b) => b.holders.length - a.holders.length || byName(a, b)),
   };
-}
-
-// No review data at all (no CertificationDecisions table) is no review, not an error.
-async function loadRoleReviews(db, roleIds) {
-  try {
-    return roleReviews((await db.query(ROLE_REVIEW_SQL, [roleIds])).rows);
-  } catch (err) {
-    if (!isMissingSchema(err)) throw err;
-    return new Map();
-  }
 }
 
 /**

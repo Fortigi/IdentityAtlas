@@ -6,6 +6,7 @@ const muted = (value) => <span className="text-gray-600 dark:text-gray-400">{val
 const pill = (value) => (
   <span className="text-xs bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded px-1.5 py-0.5">{value}</span>
 );
+const count = (n) => <span className="tabular-nums text-gray-700 dark:text-gray-300">{Number(n).toLocaleString('en-US')}</span>;
 const status = (enabled) => (
   <span className={`text-xs rounded px-1.5 py-0.5 ${enabled
     ? 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-300'
@@ -16,6 +17,8 @@ const status = (enabled) => (
 
 import EntityLink from '@ui/components/EntityLink';
 import HeldTick from './HeldTick';
+import RoleTypeCell from '@ui/components/businessRoles/RoleTypeCell';
+import ComplianceStatusCell from '@ui/components/accessPackages/ComplianceStatusCell';
 
 // The kind of account in plain words; an unknown type is shown as stored.
 const ACCOUNT_TYPE_WORDS = {
@@ -64,10 +67,22 @@ export const MEMBER_TABLE_COLUMNS = {
     // An empty list still shows the column: "in no role" is the answer, not a gap.
     // With roles on the page, visibleMemberColumns swaps this for one column per role.
     { label: 'Business roles', value: m => m.businessRoles, render: () => muted('—') },
+    { label: 'Users', align: 'right', value: m => m.holderCount, render: m => count(m.holderCount) },
+  ],
+  // A unit whose members are all business roles (a role portfolio) reads like
+  // the Business Roles list: the role's type, its last review and its counts,
+  // from the API's `businessRole` facts — not the resource type, the enabled
+  // flag or the roles a role is in, which say nothing about a role.
+  BusinessRole: [
+    { label: 'Type', value: m => m.businessRole, render: m => <RoleTypeCell accessModel={m.businessRole.accessModel} /> },
     {
-      label: 'Users', align: 'right', value: m => m.holderCount,
-      render: m => <span className="tabular-nums text-gray-700 dark:text-gray-300">{Number(m.holderCount).toLocaleString('en-US')}</span>,
+      label: 'Description', value: m => m.description,
+      render: m => <span title={m.description} className="block max-w-[16rem] truncate text-gray-600 dark:text-gray-400">{m.description}</span>,
     },
+    { label: 'Review Status', value: m => m.businessRole, render: m => <span className="text-xs"><ComplianceStatusCell ap={m.businessRole.review} /></span> },
+    { label: 'Owner', value: m => m.ownerDisplayName, render: (m, ctx) => ownerCell(m, ctx) },
+    { label: 'Users', align: 'right', value: m => m.businessRole?.userCount, render: m => count(m.businessRole.userCount) },
+    { label: 'Resources', align: 'right', value: m => m.businessRole?.resourceCount, render: m => count(m.businessRole.resourceCount) },
   ],
   System: [
     { label: 'Description', value: m => m.description, render: m => muted(m.description) },
@@ -140,12 +155,19 @@ const hasValue = (v) => v !== null && v !== undefined && v !== '';
 // The columns of this kind that at least one member on the page fills — a
 // column empty for every row is left out. A cell empty in a shown column
 // renders nothing. Resources in business roles get one column per role after
-// the fixed columns; with no role on the page the single column says so.
+// the fixed columns; with no role on the page the single column says so. A page
+// of nothing but business roles gets the business-role columns instead.
+function memberColumnSet(targetType, members) {
+  const allRoles = targetType === 'Resource' && members.length > 0 && members.every(m => m.businessRole);
+  return allRoles ? 'BusinessRole' : targetType;
+}
+
 export function visibleMemberColumns(targetType, members) {
-  const fixed = (MEMBER_TABLE_COLUMNS[targetType] || [])
+  const set = memberColumnSet(targetType, members);
+  const fixed = (MEMBER_TABLE_COLUMNS[set] || [])
     .filter(c => members.some(m => hasValue(c.value(m))))
     .map(c => ({ label: c.label, align: c.align, render: (m, ctx) => (hasValue(c.value(m)) ? c.render(m, ctx) : null) }));
-  const roles = targetType === 'Resource' ? roleMatrixColumns(members) : [];
+  const roles = set === 'Resource' ? roleMatrixColumns(members) : [];
   return roles.length ? [...fixed.filter(c => c.label !== 'Business roles'), ...roles] : fixed;
 }
 

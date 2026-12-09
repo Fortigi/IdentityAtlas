@@ -5,8 +5,8 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import { visibleMemberColumns } from './ContextRelationshipsTab.helpers';
-import { MembersPanel } from './ContextRelationshipsTab';
 import { renderWithProviders, screen, userEvent, within } from '@ui/test-utils/renderWithProviders';
+import { renderMembersPanel, memberColumnLabels as labels } from '@ui/test-utils/membersPanelFixture';
 
 const role = (id, displayName, extra = {}) => ({ id, displayName, ...extra });
 const finance = role('r-f', 'Finance');
@@ -16,20 +16,6 @@ const resource = (id, displayName, businessRoles, extra = {}) => ({
   id, displayName, businessRoles, resourceType: 'Group', description: `${displayName} text`,
   enabled: true, ownerDisplayName: 'Olivia Owner', holderCount: 7, ...extra,
 });
-
-function Panel({ members, onOpenDetail = vi.fn() }) {
-  return (
-    <MembersPanel
-      contextId="c1" attrs={{ targetType: 'Resource', totalMemberCount: members.length, directMemberCount: members.length }}
-      canEditMembers={false} includeDescendants={false} onIncludeDescendantsChange={() => {}}
-      memberSearch="" onMemberSearchChange={() => {}} members={members} memberTotal={members.length}
-      membersLoading={false} membersError={null} memberPage={0} onMemberPageChange={() => {}} pageSize={50}
-      authFetch={vi.fn()} onMembersChanged={() => {}} onOpenDetail={onOpenDetail}
-    />
-  );
-}
-
-const labels = (members) => visibleMemberColumns('Resource', members).map(c => c.label);
 
 describe('business-role columns', () => {
   it('keeps type, description, owner and users, then one column per role by name', () => {
@@ -61,7 +47,7 @@ describe('business-role columns', () => {
 // One row in the given roles, or two rows in different roles.
 const reader = (roles) => resource('a', 'Reader', roles);
 const twoRows = () => [reader([finance]), resource('b', 'Writer', [audit])];
-const show = (members, props = {}) => renderWithProviders(<Panel members={members} {...props} />);
+const show = (members, props = {}) => renderMembersPanel(members, props);
 
 describe('business-role matrix', () => {
   it('ticks exactly the roles that contain each resource', () => {

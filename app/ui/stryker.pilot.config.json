@@ -72,7 +72,8 @@
     "src/components/contextOwner/teamOverview.helpers.js": "The sentences and tones of the team overview; TeamOverview.mount.test.jsx pins every change type, the unknown type and singular and plural. Not yet measured: Stryker gives no usable score on the Windows box this was written on.",
     "src/components/shared/readOnlyMatrixProps.js": "Pure prop mapping shared by SharedMatrixPage and OwnerTeamMatrix, with no decision in it; ownerExplore.test.js pins the pass-through and the switched-off editing hooks. Not yet measured: Stryker gives no usable score on the Windows box this was written on, and an unmeasured file would go straight behind this config's floor.",
     "src/components/admin/McpServerCard.jsx": "The MCP server switch on Admin -> Experimental: a FeatureToggleCard plus a read-only view of GET /api/admin/mcp. It decides nothing itself -- who may use MCP, whether it may be switched on with sign-in off, and what is logged are all enforced server-side (app/api/src/mcp/, routes/admin/settings.js, routes/admin/mcp.js, mutation-scoped in app/api/stryker.mcp.config.json). What the card does -- the feature name it toggles, showing the server refusal without reloading, fetching the log only while on, and the empty/error states -- is asserted in McpServerCard.mount.test.jsx.",
-    "src/components/admin/MoveInstanceNote.jsx": "Static note on Admin -> Data linking to the backup and restore guide: one paragraph and a docs link built by utils/docsUrl.js (which has its own tests). No state and no decision of its own. AdminPage.mount.test.jsx pins the link text and the exact edge-docs href with the anchor."
+    "src/components/admin/MoveInstanceNote.jsx": "Static note on Admin -> Data linking to the backup and restore guide: one paragraph and a docs link built by utils/docsUrl.js (which has its own tests). No state and no decision of its own. AdminPage.mount.test.jsx pins the link text and the exact edge-docs href with the anchor.",
+    "src/components/matrix/SavedMatrixTable.jsx": "The saved matrices as a table: markup only. Which rows it gets and in which order is ./openMatrixListModel.js, and the sentences in its cells are ./matrixHistoryText.js and ./shareState.js, all three mutated above. What is left here is the table element, the checkbox wiring and the aria-sort attribute, and mutating those yields className and JSX-structure mutants no assertion should be pinned to. The behaviour that does matter is asserted through the page that owns it, in OpenMatrixList.mount.test.jsx: the column a click sorts on and what aria-sort then says, which rows the header checkbox selects, and which matrix a Delete button names."
   },
   "mutate": [
     "src/auth/usePermissions.js",
@@ -97,7 +98,8 @@
     "src/auth/authMeState.js",
     "src/components/inputs/PeoplePicker.helpers.js",
     "src/utils/exportRotatedToExcel.js",
-    "src/components/admin/relativePermissionsGrid.helpers.js"
+    "src/components/admin/relativePermissionsGrid.helpers.js",
+    "src/components/matrix/openMatrixListModel.js"
   ],
   "tests_comment": [
     "Deliberately standalone rather than spreading vite.config.js, for two reasons",
@@ -146,7 +148,8 @@
     "src/components/matrix/matrixHistoryText.test.js",
     "src/components/inputs/PeoplePicker.mount.test.jsx",
     "src/utils/exportRotatedToExcel.test.js",
-    "src/components/admin/relativePermissionsGrid.helpers.test.js"
+    "src/components/admin/relativePermissionsGrid.helpers.test.js",
+    "src/components/matrix/openMatrixListModel.test.js"
   ],
   "thresholds": {
     "high": 90,
