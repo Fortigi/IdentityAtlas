@@ -201,23 +201,18 @@ Describe 'TLS trust' {
     }
 
     Context 'Set-LdapOpenLdapTrust' {
+        # The variables must reach the NATIVE environment (libldap's getenv), so the
+        # trust function is checked against the setter that does that, not $env:.
         BeforeEach {
-            $script:savedCacert = $env:LDAPTLS_CACERT
-            $script:savedReqcert = $env:LDAPTLS_REQCERT
-            $env:LDAPTLS_CACERT = $null
-            $env:LDAPTLS_REQCERT = $null
-        }
-
-        AfterEach {
-            $env:LDAPTLS_CACERT = $script:savedCacert
-            $env:LDAPTLS_REQCERT = $script:savedReqcert
+            $script:setVars = @{}
+            Mock Set-LdapNativeEnvironment { $script:setVars[$Name] = $Value }
         }
 
         It 'writes the CA to a temp file and points OpenLDAP at it with verification demanded' {
             $path = Set-LdapOpenLdapTrust -CaPem $script:pem -SkipValidation $false
             try {
-                $env:LDAPTLS_CACERT | Should -Be $path
-                $env:LDAPTLS_REQCERT | Should -Be 'demand'
+                $script:setVars['LDAPTLS_CACERT'] | Should -Be $path
+                $script:setVars['LDAPTLS_REQCERT'] | Should -Be 'demand'
                 (Get-Content $path -Raw) | Should -Be $script:pem
             }
             finally { Remove-Item $path -ErrorAction SilentlyContinue }
@@ -225,18 +220,32 @@ Describe 'TLS trust' {
 
         It 'switches verification off for skipCertificateValidation and writes no file' {
             Set-LdapOpenLdapTrust -CaPem $script:pem -SkipValidation $true | Should -BeNullOrEmpty
-            $env:LDAPTLS_REQCERT | Should -Be 'never'
-            $env:LDAPTLS_CACERT | Should -BeNullOrEmpty
+            $script:setVars['LDAPTLS_REQCERT'] | Should -Be 'never'
+            $script:setVars.ContainsKey('LDAPTLS_CACERT') | Should -BeFalse
         }
 
         It 'leaves OpenLDAP on the system trust store when no CA is given' {
             Set-LdapOpenLdapTrust -CaPem '' -SkipValidation $false | Should -BeNullOrEmpty
-            $env:LDAPTLS_REQCERT | Should -BeNullOrEmpty
+            $script:setVars.Count | Should -Be 0
         }
 
         It 'refuses a CA that is not a certificate before touching the environment' {
             { Set-LdapOpenLdapTrust -CaPem 'junk' -SkipValidation $false } | Should -Throw
-            $env:LDAPTLS_CACERT | Should -BeNullOrEmpty
+            $script:setVars.Count | Should -Be 0
+        }
+    }
+
+    Context 'Set-LdapNativeEnvironment' {
+        AfterEach { $env:IA_LDAP_TEST_VAR = $null }
+
+        It 'sets the variable for PowerShell' {
+            Set-LdapNativeEnvironment -Name IA_LDAP_TEST_VAR -Value 'one'
+            $env:IA_LDAP_TEST_VAR | Should -Be 'one'
+        }
+
+        It 'sets it in the native environment, where libldap reads it' -Skip:$IsWindows {
+            Set-LdapNativeEnvironment -Name IA_LDAP_TEST_VAR -Value 'native-two'
+            [Runtime.InteropServices.Marshal]::PtrToStringAnsi([IaLdap.Native]::getenv('IA_LDAP_TEST_VAR')) | Should -Be 'native-two'
         }
     }
 }

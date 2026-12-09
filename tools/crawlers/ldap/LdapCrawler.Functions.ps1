@@ -94,6 +94,25 @@ function Test-LdapServerCertificate {
     finally { $chain.Dispose() }
 }
 
+# Set a variable in the NATIVE process environment, where libldap reads it.
+# On Unix, $env: / Environment.SetEnvironmentVariable change only .NET's own copy:
+# OpenLDAP never sees them, and LDAPTLS_* set that way silently does nothing (the
+# bind then fails with "unable to get local issuer certificate"). libldap reads
+# the environment once, on its first use, so this must run before the connection.
+function Set-LdapNativeEnvironment {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)][string]$Value)
+    Set-Item -Path "env:$Name" -Value $Value
+    if ($IsWindows) { return }
+    if (-not ('IaLdap.Native' -as [type])) {
+        Add-Type -Namespace IaLdap -Name Native -MemberDefinition @'
+[DllImport("libc", SetLastError = true)] public static extern int setenv(string name, string value, int overwrite);
+[DllImport("libc")] public static extern IntPtr getenv(string name);
+'@
+    }
+    if ([IaLdap.Native]::setenv($Name, $Value, 1) -ne 0) { throw "setenv $Name failed" }
+}
+
 # Hand the CA / skip switch to OpenLDAP (Linux). Writes the PEM to a private temp
 # file and returns its path so the caller can remove it after the run.
 function Set-LdapOpenLdapTrust {
@@ -101,14 +120,14 @@ function Set-LdapOpenLdapTrust {
     param([string]$CaPem, [bool]$SkipValidation)
     $path = $null
     if ($SkipValidation) {
-        $env:LDAPTLS_REQCERT = 'never'
+        Set-LdapNativeEnvironment -Name LDAPTLS_REQCERT -Value 'never'
     }
     elseif ($CaPem) {
         [void](ConvertFrom-LdapPem -Pem $CaPem)
         $path = Join-Path ([IO.Path]::GetTempPath()) ("ia-ldap-ca-{0}.pem" -f [guid]::NewGuid())
         Set-Content -Path $path -Value $CaPem -NoNewline
-        $env:LDAPTLS_CACERT = $path
-        $env:LDAPTLS_REQCERT = 'demand'
+        Set-LdapNativeEnvironment -Name LDAPTLS_CACERT -Value $path
+        Set-LdapNativeEnvironment -Name LDAPTLS_REQCERT -Value 'demand'
     }
 
     return $path
