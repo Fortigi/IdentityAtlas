@@ -21,8 +21,10 @@ const FIELD_LABELS = {
 
 const TABLE_COLUMNS = [
   { key: 'displayName',  label: 'Display Name' },
-  { key: 'resourceType', label: 'Type' },
-  { key: 'description',  label: 'Description' },
+  { key: 'resourceType', label: 'Type',
+    renderCell: (g) => <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs">{g.resourceType || g.groupTypeCalculated || ''}</td> },
+  { key: 'description',  label: 'Description',
+    renderCell: (g) => <td className="px-3 py-2 text-gray-500 dark:text-gray-400 text-xs max-w-xs truncate" title={g.description || ''}>{g.description || ''}</td> },
 ];
 
 // Exported as both ResourcesPage (new) and GroupsPage (backward compat)
@@ -41,12 +43,6 @@ export default function ResourcesPage({ onOpenDetail }) {
           onClick={() => openDetail?.('resource', g.id, g.displayName)}>
           {g.displayName}{g.deletedAt && <> <DeletedBadge at={g.deletedAt} /></>}
         </td>
-      )}
-      renderDataCells={(g) => (
-        <>
-          <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs">{g.resourceType || g.groupTypeCalculated || ''}</td>
-          <td className="px-3 py-2 text-gray-500 dark:text-gray-400 text-xs max-w-xs truncate" title={g.description || ''}>{g.description || ''}</td>
-        </>
       )}
       searchPlaceholder="Search by resource name or description..."
       showIncludeDeleted

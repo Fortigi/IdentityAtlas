@@ -12,8 +12,17 @@ import { buildOrderBy } from '../../lib/listSort.js';
 import { useSql, db, hasTable } from './shared.js';
 import { parseTagString, buildIdentityListWhere, fetchIdentitySummary, fetchIdentityColumns } from './listQuery.js';
 import { parseExtendedSearch, withMatchedOn } from '../../lib/entitySearch.js';
+import { parseColumnsParam, buildListColumns, attachListColumns } from '../../lib/listColumns.js';
 
 const router = Router();
+
+// The Identities columns the filter bar offers (GET /identity-columns) — and so
+// also the ones the list can show as extra table columns (?columns=).
+const FILTER_COLS = [
+  'displayName', 'email', 'department', 'jobTitle',
+  'companyName', 'city', 'country', 'employeeId',
+];
+const FILTER_COL_SET = new Set(FILTER_COLS);
 
 // Columns the Identities page lets you sort by (its TABLE_COLUMNS keys), plus
 // two legacy keys (confidence/linkedAt) other callers pass. Values are the page
@@ -76,6 +85,8 @@ router.get('/identities', async (req, res) => {
     // Sort the whole result set server-side (audit H-14), column + direction
     // from the query; unknown columns fall back to displayName ASC.
     const orderBy = buildOrderBy(sort, dir, IDENTITY_SORTS);
+    // Columns the user added to the table — see lib/listColumns.js.
+    const listCols = buildListColumns(parseColumnsParam(req.query), { table: 'identities', alias: 'i', colNames: FILTER_COL_SET, hasSystem: false });
 
     // Page first, then resolve tags only for the page rows; count only on page 1.
     // (Same export-pagination fix as /api/users — the per-row tag subquery used to
@@ -91,7 +102,7 @@ router.get('/identities', async (req, res) => {
           i."givenName", i.surname, i."employeeId", i."companyName", NULL AS "employeeType",
           i.city, i.country, i."officeLocation", i."extendedAttributes",
           NULL AS "accountEnabled", i."linkedAt"
-          ${hasHrCols ? ', i."isHrAnchored", NULL AS "hrAccountId", i."orphanStatus"' : ''}
+          ${hasHrCols ? ', i."isHrAnchored", NULL AS "hrAccountId", i."orphanStatus"' : ''}${listCols.selectSql}
         FROM "Identities" i
         ${identityTagJoin}
         ${where}
@@ -127,7 +138,7 @@ router.get('/identities', async (req, res) => {
     }
     const rows = dataResult.rows.map(row => {
       const { tagString, ...rest } = row;
-      return { ...rest, tags: parseTagString(tagString) };
+      return attachListColumns({ ...rest, tags: parseTagString(tagString) }, listCols.keys);
     });
     const data = withMatchedOn('identity', rows, search, { extended: extendedSearch, fallback: 'linkedAccount' });
 
@@ -153,10 +164,6 @@ router.get('/identities', async (req, res) => {
 router.get('/identity-columns', async (req, res) => {
   if (!useSql) return res.json([]);
   const schemaOnly = req.query.schema === 'true';
-  const FILTER_COLS = [
-    'displayName', 'email', 'department', 'jobTitle',
-    'companyName', 'city', 'country', 'employeeId',
-  ];
   try {
     const p = await db.getPool();
     if (!(await hasTable(p, 'Identities'))) return res.json([]);

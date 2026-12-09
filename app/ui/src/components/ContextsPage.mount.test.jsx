@@ -10,6 +10,7 @@ import {
   within,
   waitFor,
   userEvent,
+  fireEvent,
 } from '@ui/test-utils/renderWithProviders';
 
 beforeEach(() => { sessionStorage.clear(); localStorage.clear(); });
@@ -248,6 +249,18 @@ describe('ContextsPage — the tree on the left', () => {
   });
 });
 
+describe('ContextsPage — the width of the tree pane', () => {
+  it('opens at the width the user left it at, and the divider widens it', async () => {
+    localStorage.setItem('iatlas.contexts.treePane', '720');
+    mount();
+    await screen.findByText('Backend Squad');
+    expect(screen.getByTestId('split-pane-side')).toHaveStyle({ width: '720px' });
+    fireEvent.keyDown(screen.getByRole('separator', { name: 'Resize the tree' }), { key: 'ArrowRight' });
+    expect(screen.getByTestId('split-pane-side')).toHaveStyle({ width: '768px' });
+    expect(localStorage.getItem('iatlas.contexts.treePane')).toBe('768');
+  });
+});
+
 describe('ContextsPage — links inside the detail', () => {
   it('a variant link selects that context in place and switches the kind of tree', async () => {
     const { onOpenDetail, user } = mount();
@@ -356,12 +369,72 @@ describe('ContextsPage — editing the tree', () => {
     expect(within(other).queryByRole('menuitem', { name: 'Re-import…' })).toBeNull();
     await user.keyboard('{Escape}');
     const menu = await openMenu(user, 'Klanten');
-    expect(within(menu).getAllByRole('menuitem').map(i => i.textContent)).toEqual(['Re-import…', expect.stringMatching(/^Adjust tree/)]);
+    expect(within(menu).getAllByRole('menuitem').map(i => i.textContent)).toEqual(['Re-import…', expect.stringMatching(/^Adjust tree/), 'Delete this list…']);
     await user.click(within(menu).getByRole('menuitem', { name: 'Re-import…' }));
     expect(await screen.findByText('New context tree')).toBeInTheDocument();
     const picker = await screen.findByRole('combobox', { name: 'Update an existing list' });
     await waitFor(() => expect(picker).toHaveValue('42'));
     expect(picker).toBeDisabled();
+  });
+
+  describe('deleting an uploaded list', () => {
+    const UPLOADED = {
+      ...SYNCED, id: 'root-upl', displayName: 'Klanten', scopeSystemId: 42, scopeSystemName: 'Klanten (upload)', scopeSystemType: 'Upload',
+    };
+    const CONTENTS = { trees: 2, units: 8, memberships: 30, membersAddedByHand: 0, interviews: 2, claims: 0, memberDecisions: 0, investigations: 0 };
+    // The API holding one uploaded list: `remove` answers the DELETE; once it
+    // succeeds the roots no longer list the tree.
+    function mountList(remove = () => ({ listId: 42 })) {
+      let deleted = false;
+      return mount({
+        roots: [UPLOADED, SYNCED], select: 'root-upl',
+        answer: (u, o) => {
+          if (u === '/api/contexts' && deleted) return { data: [SYNCED] };
+          if (u === '/api/contexts/root-upl') return { attributes: UPLOADED, subContexts: [] };
+          if (u === '/api/contexts/uploads/42/contents') return { listId: 42, displayName: 'Klanten (upload)', contents: CONTENTS };
+          if (u !== '/api/contexts/uploads/42' || o.method !== 'DELETE') return undefined;
+          const answer = remove();
+          deleted = typeof answer.json !== 'function';
+          return answer;
+        },
+      });
+    }
+    const deleteCalls = (authFetch) => authFetch.mock.calls.filter(([, o]) => o?.method === 'DELETE').map(([u]) => u);
+    async function chooseDelete(user) {
+      await waitFor(() => expect(menuFor('Klanten')).toBeInTheDocument());
+      const menu = await openMenu(user, 'Klanten');
+      await user.click(within(menu).getByRole('menuitem', { name: 'Delete this list…' }));
+      return screen.findByText(/^Delete "Klanten \(upload\)"\?/);
+    }
+    const press = (user, name) => user.click(screen.getByRole('button', { name }));
+
+    it('confirms with what the whole list holds, and deletes nothing when cancelled', async () => {
+      const { user, authFetch } = mountList();
+      const message = await chooseDelete(user);
+      expect(message).toHaveTextContent('Delete "Klanten (upload)"? This deletes 2 trees with 8 units and 30 memberships.');
+      expect(message).toHaveTextContent('Also deleted, because it was recorded on these units: 2 interviews.');
+      await press(user, 'Cancel');
+      expect(deleteCalls(authFetch)).toEqual([]);
+      expect(menuFor('Klanten')).toBeInTheDocument();
+    });
+
+    it('on Delete removes the list through the uploads route, drops the tree and shows another', async () => {
+      const { user, authFetch } = mountList();
+      await chooseDelete(user);
+      await press(user, 'Delete');
+      await waitFor(() => expect(menuFor('Klanten')).toBeNull());
+      expect(deleteCalls(authFetch)).toEqual(['/api/contexts/uploads/42']);
+      expect(await screen.findByText('Deleted "Klanten (upload)"')).toBeInTheDocument();
+      await shownContext('Sales OUs');
+    });
+
+    it('shows why when the API refuses, and keeps the tree', async () => {
+      const { user } = mountList(() => jsonResponse({ error: 'Deleting the list failed' }, { ok: false, status: 500 }));
+      await chooseDelete(user);
+      await press(user, 'Delete');
+      expect(await screen.findByText('Deleting the list failed')).toBeInTheDocument();
+      expect(menuFor('Klanten')).toBeInTheDocument();
+    });
   });
 
   it('a reader gets no Re-import on an uploaded list', async () => {

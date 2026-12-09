@@ -54,8 +54,9 @@ describe('responseShaperFor', () => {
 
   it('marks the references of a detail path', async () => {
     const shape = responseShaperFor(`/api/resources/${TEAM_ROLE}/assignments`, access());
-    expect(await shape([{ principalId: TEAM }, { principalId: OUT }])).toEqual([
-      { principalId: TEAM, accessible: true }, { principalId: OUT, accessible: false },
+    const P = { principalKind: 'principal' };
+    expect(await shape([{ principalId: TEAM, ...P }, { principalId: OUT, ...P }])).toEqual([
+      { principalId: TEAM, ...P, accessible: true }, { principalId: OUT, ...P, accessible: false },
     ]);
   });
 

@@ -30,6 +30,7 @@
     "src/matrix/scopeHistory.js",
     "src/lib/attributeLabels.js",
     "src/lib/entitySearch.js",
+    "src/lib/listColumns.js",
     "src/routes/attributeLabels.js",
     "src/routes/matrix/savedFilterHistory.js",
     "src/routes/permissions/childExpand.js",
@@ -90,6 +91,8 @@
     "If you add a module to this scope's `mutate` list, trace its importers and widen this",
     "include to match, rather than assuming the co-located test is the only killer.",
     "",
+    "src/lib/listColumns.test.js: lib/listColumns.js — which filter fields a list page may add as columns, and the SQL that reads them. Its three list routes' tests (users in tags.coverage, resources, identities.coverage) are included so a mutant only a route test kills does not read as a survivor.",
+    "",
     "src/lib/extKeys.test.js: lib/extKeys.js — which extendedAttributes keys may be named in SQL. Its matrix callers' tests are already above; the list filter and the report builder's are added so a mutant only they kill does not read as a survivor."
   ],
   "tests": [
@@ -115,6 +118,8 @@
     "src/routes/tags.coverage.test.js",
     "src/routes/identities/listQuery.test.js",
     "src/routes/contexts.coverage.test.js",
+    "src/lib/listColumns.test.js",
+    "src/routes/identities.coverage.test.js",
     "src/routes/permissions.coverage.test.js",
     "src/lib/childResources.guard.test.js"
   ],
