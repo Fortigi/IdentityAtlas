@@ -31,6 +31,7 @@ export default defineConfig({
       'src/hooks/useCanShareMatrix.test.jsx',
       'src/components/crawler/saveCrawlerConfig.test.js',
       'src/components/crawler/crawlerWizardHooks.test.jsx',
+      'src/components/crawler/wizardSteps.test.jsx',
       'src/utils/attributeLabels.test.js',
       'src/hooks/useAttributeLabels.test.jsx',
       'src/components/matrix/shareState.test.js',
