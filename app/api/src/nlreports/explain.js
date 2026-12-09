@@ -7,6 +7,7 @@
 import { ENTITIES, OPERATORS, fieldsOf } from './catalog.js';
 
 import { explainCompare } from './compare.js';
+import { resolveGroupBy } from './spec.js';
 
 function formatValue(field, value) {
   if (field.type === 'boolean') return value ? 'Yes' : 'No';
@@ -85,7 +86,7 @@ const asNoun = (label) => (/[A-Z]/.test(label.slice(1)) ? label : label.toLowerC
 function reportNoun(spec, extFields) {
   const noun = `${ENTITIES[spec.entity].label}s`;
   if (!spec.groupBy) return noun;
-  return `${noun} counted per ${asNoun(fieldsOf(spec.entity, extFields)[spec.groupBy].label)}`;
+  return `${noun} counted per ${asNoun(resolveGroupBy(spec.entity, spec.groupBy, extFields).label)}`;
 }
 
 

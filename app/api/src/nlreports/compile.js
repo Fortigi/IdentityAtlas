@@ -7,7 +7,7 @@
 
 import { ENTITIES, fieldsOf } from './catalog.js';
 import { likeContains, likeEndsWith, likeStartsWith } from '../db/sqlParams.js';
-import { COUNT_COLUMN, resolveColumn } from './spec.js';
+import { COUNT_COLUMN, resolveColumn, resolveGroupBy } from './spec.js';
 import { scopePredicate } from './scope.js';
 
 import {
@@ -143,9 +143,14 @@ function columnSql(entityName, colDef, alias, ctx) {
   const inner = ctx.alias();
   const { rel, from, where } = relationFrom(entityName, colDef.relation, alias, inner, ctx, { nameOnly: isNameOnly(colDef) });
   if (colDef.kind === 'oneRelationField') {
-    return `(SELECT ${fieldExpr(ENTITIES[rel.target].fields[colDef.field], inner, ctx)} FROM ${from} WHERE ${where} LIMIT 1)`;
+    return `(SELECT ${fieldExpr(fieldsOf(rel.target, ctx.extFields)[colDef.field], inner, ctx)} FROM ${from} WHERE ${where} LIMIT 1)`;
   }
   if (colDef.kind === 'manyCount') return `(SELECT count(DISTINCT ${inner}."id") FROM ${from} WHERE ${where})`;
+  if (colDef.kind === 'manyField') {
+    // Distinct values as text, so a date, number or yes/no field joins too.
+    const v = `(${fieldExpr(fieldsOf(rel.target, ctx.extFields)[colDef.field], inner, ctx)})::text`;
+    return `(SELECT string_agg(DISTINCT ${v}, ', ' ORDER BY ${v}) FROM ${from} WHERE ${where} AND ${v} <> '')`;
+  }
   return `(SELECT string_agg(DISTINCT ${inner}."displayName", ', ' ORDER BY ${inner}."displayName") FROM ${from} WHERE ${where})`;
 }
 
@@ -196,8 +201,9 @@ export function columnType(entityName, colDef, extFields) {
   if (colDef.kind === 'field') return fieldsOf(entityName, extFields)[colDef.field].type;
 
   if (colDef.kind === 'compare') return COMPARE_COLUMNS[colDef.sub].type;
+  if (colDef.kind === 'groupBy') return resolveGroupBy(entityName, colDef.field, extFields).def.type;
   if (colDef.kind === 'oneRelationField') {
-    return ENTITIES[entity.relations[colDef.relation].target].fields[colDef.field].type;
+    return fieldsOf(entity.relations[colDef.relation].target, extFields)[colDef.field].type;
   }
   if (colDef.kind === 'count') return 'number';
   return colDef.kind === 'manyCount' ? 'number' : 'text';
@@ -231,7 +237,7 @@ function rowSelect(spec, root, ctx) {
     const pairs = linkColumnSql(spec.entity, cd, root, ctx);
     if (pairs) select.push(`${pairs} AS "${cd.linksAlias}"`);
   }
-  return { select, columns, groupClause: '' };
+  return { select, columns, groupClause: '', join: '' };
 }
 
 
@@ -261,26 +267,51 @@ function rowOrder(spec, root, ctx) {
  * gives, and silently leaving it out would make the counts fail to add up.
  */
 function groupedSelect(spec, root, ctx) {
-  const field = fieldsOf(spec.entity, ctx.extFields)[spec.groupBy];
-  const expr = fieldExpr(field, root, ctx);
+  const { group, expr, join } = groupKey(spec, root, ctx);
   const alias = aliasFor(spec.groupBy, 0);
-  // count(*) is exact: every condition compiles to an EXISTS subquery, so the root
-  // table is never joined and no record can be counted twice.
   return {
     select: [`${expr} AS "${alias}"`, `count(*) AS "${COUNT_COLUMN}"`],
     columns: [
-      { key: spec.groupBy, alias, label: field.label, kind: 'field', field: spec.groupBy },
+      { key: spec.groupBy, alias, label: group.label, kind: 'groupBy', field: spec.groupBy },
       { key: COUNT_COLUMN, alias: COUNT_COLUMN, label: 'Count', kind: 'count' },
     ],
     groupClause: `\nGROUP BY ${expr}`,
+    join,
+    groupExpr: expr,
   };
+}
+
+/**
+ * The value a grouped report counts per, as an expression on the rows the query
+ * reads. A field of the record itself is read from the record: every condition
+ * compiles to an EXISTS subquery, so the root table is never joined and
+ * count(*) counts each record once.
+ *
+ * A field of a related record comes from a LEFT JOIN LATERAL that yields each
+ * DIFFERENT value once per record: a group with two owners in Finance counts
+ * once for Finance, a group with owners in Finance and IT once for each. A
+ * record with no related record holding a value gets one empty row, so "no
+ * owner with a department" is a group of its own, as for a plain field. The
+ * related records are read inside the scope, as a column of them is; their
+ * name is name-only (isNameOnly), as everywhere else.
+ */
+function groupKey(spec, root, ctx) {
+  const group = resolveGroupBy(spec.entity, spec.groupBy, ctx.extFields);
+  if (!group.relation) return { group, expr: fieldExpr(group.def, root, ctx), join: '' };
+  const inner = ctx.alias();
+  const { from, where } = relationFrom(spec.entity, group.relation, root, inner, ctx, { nameOnly: group.field === 'displayName' });
+  const value = fieldExpr(group.def, inner, ctx);
+  const lateral = ctx.alias();
+  const pick = group.cardinality === 'one'
+    ? `SELECT ${value} AS "v" FROM ${from} WHERE ${where} LIMIT 1`
+    : `SELECT DISTINCT ${value} AS "v" FROM ${from} WHERE ${where} AND ${value} IS NOT NULL`;
+  return { group, expr: `${lateral}."v"`, join: `\nLEFT JOIN LATERAL (${pick}) ${lateral} ON true` };
 }
 
 
 // Biggest group first unless asked otherwise, with the value as the tie-breaker so
 // equal counts come out in a stable order instead of whatever the plan produced.
-function groupedOrder(spec, root, ctx) {
-  const expr = fieldExpr(fieldsOf(spec.entity, ctx.extFields)[spec.groupBy], root, ctx);
+function groupedOrder(spec, expr) {
   const sort = spec.sort || { field: COUNT_COLUMN, direction: 'desc' };
   if (sort.field !== COUNT_COLUMN) return `${expr} ${direction(sort.direction)} NULLS LAST`;
   return `count(*) ${direction(sort.direction)} NULLS LAST, ${expr} ASC NULLS LAST`;
@@ -318,16 +349,16 @@ export function compileSpec(spec, extFields, { scope = null } = {}) {
   // Select before conditions before order: each step can add a parameter or a CTE,
   // and the SQL a given spec compiles to must not depend on the order they run in.
   const grouped = !!spec.groupBy;
-  const { select, columns, groupClause } = grouped ? groupedSelect(spec, root, ctx) : rowSelect(spec, root, ctx);
+  const { select, columns, groupClause, join, groupExpr } = grouped ? groupedSelect(spec, root, ctx) : rowSelect(spec, root, ctx);
 
   const preds = spec.conditions.map(c => conditionSql(spec.entity, c, root, ctx));
   const where = `${entity.where(root)}${scoped(spec.entity, root, ctx)} AND ${joinPredicates(preds, spec.match)}`;
-  const order = grouped ? groupedOrder(spec, root, ctx) : rowOrder(spec, root, ctx);
+  const order = grouped ? groupedOrder(spec, groupExpr) : rowOrder(spec, root, ctx);
 
   // One extra row tells the caller the result was truncated.
   const limit = ctx.param(spec.limit + 1);
   const withClause = ctx.ctes.length ? `WITH ${ctx.ctes.join(',\n')}\n` : '';
-  const text = `${withClause}SELECT ${select.join(',\n  ')}\nFROM "${entity.table}" ${root}\nWHERE ${where}${groupClause}\nORDER BY ${order}\nLIMIT ${limit}`;
+  const text = `${withClause}SELECT ${select.join(',\n  ')}\nFROM "${entity.table}" ${root}${join}\nWHERE ${where}${groupClause}\nORDER BY ${order}\nLIMIT ${limit}`;
   return {
     text,
     params: ctx.params,

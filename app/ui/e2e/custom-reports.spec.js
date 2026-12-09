@@ -42,8 +42,8 @@ test.describe('custom reports', () => {
     // No model server in this stack: the assistant says so, the editor still works.
     await expect(page.getByText(/report generator is not available/i)).toBeVisible();
 
-    await page.getByLabel('Name').fill(NAME);
-    await page.getByLabel('Description').fill('Built by the end-to-end suite');
+    await page.getByLabel('Name', { exact: true }).fill(NAME);
+    await page.getByLabel('Description', { exact: true }).fill('Built by the end-to-end suite');
 
     // Report on users, disabled ones only.
     await page.getByLabel('Report on').selectOption('user');
@@ -75,7 +75,7 @@ test.describe('custom reports', () => {
     // has an "Edit <name>" button for the same report.
     await page.getByRole('region', { name: NAME }).getByRole('button', { name: 'Edit', exact: true }).click();
     await expect(page.getByRole('heading', { name: /Edit report/ })).toBeVisible({ timeout: 20000 });
-    await page.getByLabel('Description').fill('Edited by the end-to-end suite');
+    await page.getByLabel('Description', { exact: true }).fill('Edited by the end-to-end suite');
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('status')).toHaveText(/Saved/, { timeout: 20000 });
 

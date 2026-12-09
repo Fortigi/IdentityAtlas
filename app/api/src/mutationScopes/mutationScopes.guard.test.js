@@ -16,10 +16,6 @@ import { scopeReach } from './imports.js';
 // Mutated files known to have no killer in their scope's run. Each needs a reason, and
 // an entry that is reached again fails below, so the list can only shrink.
 export const UNREACHED_ALLOWED = {
-  'app/ui/stryker.reports.config.json': {
-    'src/components/reports/ask/CompareCondition.jsx':
-      'Pre-existing gap found when this guard was added (#1696): only SpecEditor.jsx imports it, and no test in this scope loads SpecEditor. Its helpers file is listed and reached; the component itself needs a mount test in the list.',
-  },
   'app/ui/stryker.workbench.config.json': {
     'src/components/workbench/workbench.cells.js':
       'Pre-existing gap found when this guard was added (#1696): only the workbench components import it, and this scope lists only the logic files\' own tests. Needs a workbench.cells.test.js, or a move to the workbenchui scope.',

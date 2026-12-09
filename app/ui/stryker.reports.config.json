@@ -18,6 +18,9 @@
     "src/components/ReportsPage.jsx",
     "src/components/SchemaConfigForm.jsx",
     "src/components/SchemaConfigForm.helpers.js",
+    "src/components/ColumnField.jsx",
+    "src/components/ColumnField.helpers.js",
+    "src/components/inputs/LookupColumnField.jsx",
     "src/components/UserActivitySection.jsx",
     "src/components/inputs/EntityLookup.jsx",
     "src/components/inputs/EntityLookup.helpers.js",
@@ -69,6 +72,7 @@
     "src/utils/download.test.js",
     "src/components/reports/ask/CompareCondition.test.js",
     "src/components/reports/ask/ConfirmChoices.mount.test.jsx",
+    "src/components/reports/ask/SpecEditor.mount.test.jsx",
     "src/hooks/useCanBuildReports.test.js",
     "src/components/reports/ask/AskAssistant.mount.test.jsx",
     "src/components/reports/ask/AskAssistant.text.test.js",
@@ -82,7 +86,10 @@
     "src/components/reports/ReportViewWizard.mount.test.jsx",
     "src/components/reports/reportViewSteps.test.js",
     "src/components/reports/ReportSummary.mount.test.jsx",
-    "src/components/reports/summaryData.test.js"
+    "src/components/reports/summaryData.test.js",
+    "src/components/ColumnField.helpers.test.js",
+    "src/components/ColumnField.mount.test.jsx",
+    "src/components/inputs/LookupColumnField.mount.test.jsx"
   ],
   "thresholds": {
     "high": 90,
