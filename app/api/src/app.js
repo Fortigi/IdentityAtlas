@@ -55,6 +55,7 @@ import identitiesRouter from './routes/identities.js';
 import preferencesRouter from './routes/preferences.js';
 import systemsRouter from './routes/systems.js';
 import resourcesRouter from './routes/resources.js';
+import accessGraphRouter from './routes/accessGraph.js';
 import attributeLabelsRouter from './routes/attributeLabels.js';
 import contextsRouter from './routes/contexts.js';
 import contextPluginsRouter from './routes/contextPlugins.js';
@@ -404,6 +405,8 @@ export function createApp() {
   app.use('/api', authMiddleware, preferencesRouter);
   app.use('/api', authMiddleware, systemsRouter);
   app.use('/api', authMiddleware, resourcesRouter);
+  // The access graph — behind the experimental accessGraph flag, gated per route.
+  app.use('/api', authMiddleware, accessGraphRouter);
   app.use('/api', authMiddleware, attributeLabelsRouter);
   app.use('/api', authMiddleware, contextsRouter);
   // Reports — an analyst read surface (it exposes nothing the Contexts page

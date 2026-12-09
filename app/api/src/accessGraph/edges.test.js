@@ -1,0 +1,140 @@
+import { describe, it, expect } from 'vitest';
+import {
+  REL, REL_TYPES, nodeKey, assignmentEdge, ownerEdge, accountEdge,
+  relationshipEdge, dedupeEdges, isOwnershipResourceType, contextEdge, managerEdge,
+  contextMemberEdge, childContextEdge, contextRoleEdge,
+} from './edges.js';
+
+const G1 = 'AAAAAAAA-0000-0000-0000-000000000001';
+const G2 = 'aaaaaaaa-0000-0000-0000-000000000002';
+
+describe('nodeKey', () => {
+  it('prefixes the kind and lower-cases the id, so one id can be two nodes', () => {
+    expect(nodeKey('resource', G1)).toBe('resource:aaaaaaaa-0000-0000-0000-000000000001');
+    expect(nodeKey('principal', G1)).not.toBe(nodeKey('resource', G1));
+  });
+});
+
+describe('assignmentEdge — holder → resource', () => {
+  const row = (over) => ({ principalId: 'p1', resourceId: 'r1', assignmentType: 'Direct', governed: false, holderKind: 'principal', ...over });
+
+  it('a plain Direct assignment is direct', () => {
+    expect(assignmentEdge(row())).toEqual({ from: 'principal:p1', to: 'resource:r1', rel: 'direct' });
+  });
+  it('a governed Direct assignment is governed', () => {
+    expect(assignmentEdge(row({ governed: true })).rel).toBe(REL.governed);
+  });
+  it('a Direct row a business role delivers is governed', () => {
+    expect(assignmentEdge(row({ viaRole: true })).rel).toBe(REL.governed);
+    expect(assignmentEdge(row({ viaRole: true, assignmentType: 'Eligible' })).rel).toBe(REL.eligible);
+  });
+  it('Eligible wins over governed', () => {
+    expect(assignmentEdge(row({ assignmentType: 'Eligible', governed: true })).rel).toBe(REL.eligible);
+  });
+  it('a nested group holder starts at the resource node', () => {
+    expect(assignmentEdge(row({ holderKind: 'resource' })).from).toBe('resource:p1');
+  });
+});
+
+describe('ownerEdge / accountEdge', () => {
+  it('an owner points at what they own', () => {
+    expect(ownerEdge({ ownerId: 'u1', ownerKind: 'principal', ownedId: 'g1' }))
+      .toEqual({ from: 'principal:u1', to: 'resource:g1', rel: 'owner' });
+  });
+  it('a person points at their account', () => {
+    expect(accountEdge({ identityId: 'i1', principalId: 'u1' }))
+      .toEqual({ from: 'identity:i1', to: 'principal:u1', rel: 'account' });
+  });
+});
+
+describe('relationshipEdge — which way a stored relationship points', () => {
+  const rr = (over) => ({ parentResourceId: 'par', childResourceId: 'chi', relationshipType: 'Contains', parentType: 'BusinessRole', parentGovernance: false, childType: 'Group', ...over });
+
+  it('a business role (governance resource) hands out what it contains', () => {
+    expect(relationshipEdge(rr({ parentGovernance: true })))
+      .toEqual({ from: 'resource:par', to: 'resource:chi', rel: 'contains' });
+  });
+  it('a group containing a group is nesting: the nested group gets the parent', () => {
+    expect(relationshipEdge(rr({ parentType: 'Group' })))
+      .toEqual({ from: 'resource:chi', to: 'resource:par', rel: 'direct' });
+  });
+  it('any other Contains (a scope tree) hands access down', () => {
+    expect(relationshipEdge(rr({ parentType: 'AzureSubscription', childType: 'AzureResourceGroup' })))
+      .toEqual({ from: 'resource:par', to: 'resource:chi', rel: 'contains' });
+  });
+  it.each(['HasAppRole', 'DelegatesScope', 'HasApplicationPermission'])('%s: the child is part of its parent', (t) => {
+    expect(relationshipEdge(rr({ relationshipType: t })))
+      .toEqual({ from: 'resource:chi', to: 'resource:par', rel: 'partOf' });
+  });
+  it('GrantsAccessTo runs parent → child', () => {
+    expect(relationshipEdge(rr({ relationshipType: 'GrantsAccessTo' })))
+      .toEqual({ from: 'resource:par', to: 'resource:chi', rel: 'grants' });
+  });
+  it.each(['HasOwnership', 'HasAppOwnership', 'SomethingNew'])('%s is not drawn as a relationship', (t) => {
+    expect(relationshipEdge(rr({ relationshipType: t }))).toBeNull();
+  });
+});
+
+describe('dedupeEdges', () => {
+  it('keeps the first edge per (from, to) and drops self-loops and nulls', () => {
+    const a = { from: 'resource:x', to: 'resource:y', rel: 'governed' };
+    const b = { from: 'resource:x', to: 'resource:y', rel: 'direct' };
+    const back = { from: 'resource:y', to: 'resource:x', rel: 'direct' };
+    const loop = { from: 'resource:x', to: 'resource:x', rel: 'direct' };
+    expect(dedupeEdges([a, null, b, loop, back])).toEqual([a, back]);
+  });
+  it('an owner who is also a member keeps both lines; a second owner line still goes', () => {
+    const member = { from: 'principal:o', to: 'resource:g', rel: 'direct' };
+    const owner = { from: 'principal:o', to: 'resource:g', rel: 'owner' };
+    expect(dedupeEdges([member, owner, { ...owner }])).toEqual([member, owner]);
+  });
+});
+
+describe('vocabulary', () => {
+  it('lists every relation once', () => {
+    expect(new Set(REL_TYPES).size).toBe(REL_TYPES.length);
+    expect(REL_TYPES).toEqual(['direct', 'governed', 'eligible', 'contains', 'partOf', 'grants', 'owner', 'account', 'inContext', 'manager', 'accountable', 'responsible']);
+  });
+  it('recognises ownership records by type', () => {
+    expect(isOwnershipResourceType('GroupOwnership')).toBe(true);
+    expect(isOwnershipResourceType('Group')).toBe(false);
+    expect(isOwnershipResourceType(null)).toBe(false);
+  });
+  it('keys ids case-insensitively', () => {
+    expect(nodeKey('resource', G2)).toBe(nodeKey('resource', G2.toUpperCase()));
+  });
+});
+
+describe('where the centre belongs', () => {
+  it('a context membership runs from the centre to the context', () => {
+    expect(contextEdge('principal:p1', 'C1')).toEqual({ from: 'principal:p1', to: 'context:c1', rel: 'inContext' });
+  });
+  it('a manager is of the same kind as the centre: an account for an account, a person for a person', () => {
+    expect(managerEdge('principal:p1', 'M1')).toEqual({ from: 'principal:p1', to: 'principal:m1', rel: 'manager' });
+    expect(managerEdge('identity:i1', 'M2').to).toBe('identity:m2');
+  });
+});
+
+describe('the ring of a context', () => {
+  it('a member points at its context, by its kind', () => {
+    expect(contextMemberEdge({ contextId: 'C', memberType: 'Principal', memberId: 'U' })).toEqual({ from: 'principal:u', to: 'context:c', rel: 'inContext' });
+    expect(contextMemberEdge({ contextId: 'C', memberType: 'Resource', memberId: 'R' }).from).toBe('resource:r');
+    expect(contextMemberEdge({ contextId: 'C', memberType: 'Identity', memberId: 'I' }).from).toBe('identity:i');
+  });
+  it('a system member has no node and no edge', () => {
+    expect(contextMemberEdge({ contextId: 'C', memberType: 'System', memberId: '1' })).toBeNull();
+  });
+  it('a child context points at its parent', () => {
+    expect(childContextEdge({ id: 'K', parentContextId: 'P' })).toEqual({ from: 'context:k', to: 'context:p', rel: 'inContext' });
+  });
+  it('an account or a person answers for a context, as Accountable or Responsible', () => {
+    expect(contextRoleEdge({ contextId: 'C', principalId: 'U', identityId: null, role: 'Accountable' })).toEqual({ from: 'principal:u', to: 'context:c', rel: 'accountable' });
+    expect(contextRoleEdge({ contextId: 'C', principalId: null, identityId: 'I', role: 'Responsible' })).toEqual({ from: 'identity:i', to: 'context:c', rel: 'responsible' });
+  });
+  it('a member who also answers for it keeps both lines; the same role twice is one', () => {
+    const member = { from: 'identity:i', to: 'context:c', rel: 'inContext' };
+    const acc = { from: 'identity:i', to: 'context:c', rel: 'accountable' };
+    const resp = { from: 'identity:i', to: 'context:c', rel: 'responsible' };
+    expect(dedupeEdges([member, acc, resp, { ...resp }, { ...member }])).toEqual([member, acc, resp]);
+  });
+});

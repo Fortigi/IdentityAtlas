@@ -66,7 +66,8 @@ const IDENTITY = [
 
 const RESOURCE = [
   [`resources/${UUID}`, []],
-  [`resources/${UUID}/assignments`, [at('', 'principal', 'principalId')]],
+  // A holder is an account or, for a nested group, a resource: the row says which.
+  [`resources/${UUID}/assignments`, [{ at: '', kindKey: 'principalKind', key: 'principalId' }]],
   [`resources/${UUID}/business-roles`, [at('', 'resource', 'businessRoleId')]],
   [`resources/${UUID}/parent-resources`, [at('', 'resource', 'parentResourceId')]],
   [`resources/${UUID}/contexts`, CONTEXT_LIST],

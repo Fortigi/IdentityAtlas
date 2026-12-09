@@ -42,6 +42,7 @@ export default defineConfig({
       'src/components/inputs/PeoplePicker.mount.test.jsx',
       'src/utils/exportRotatedToExcel.test.js',
       'src/components/admin/relativePermissionsGrid.helpers.test.js',
+      'src/components/matrix/openMatrixListModel.test.js',
     ],
     exclude: ['**/node_modules/**'],
   },

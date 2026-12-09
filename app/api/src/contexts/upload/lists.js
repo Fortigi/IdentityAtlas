@@ -100,3 +100,46 @@ export async function uploadProvenance(db, systemId) {
     lastUploadBy: last.uploadedBy,
   };
 }
+
+// The contexts of one uploaded list. The system-type test is part of the
+// statement, so no caller can aim it at a crawler's contexts.
+const LIST_CONTEXTS = `
+  SELECT c.id, c."parentContextId" FROM "Contexts" c
+   WHERE c."scopeSystemId" = (SELECT s.id FROM "Systems" s WHERE s.id = $1 AND s."systemType" = $2)`;
+
+const countOn = (table) => `(SELECT count(*)::int FROM "${table}" x JOIN list ON list.id = x."contextId")`;
+
+/**
+ * What deleting the list removes: its trees and units, their memberships, and
+ * what people recorded on those units. The delete dialog shows these before
+ * anything goes, and the delete answers with them.
+ */
+export async function listContents(db, systemId) {
+  return db.queryOne(`
+    WITH list AS (${LIST_CONTEXTS})
+    SELECT (SELECT count(*)::int FROM list WHERE "parentContextId" IS NULL)     AS trees,
+           (SELECT count(*)::int FROM list WHERE "parentContextId" IS NOT NULL) AS units,
+           ${countOn('ContextMembers')}                                         AS memberships,
+           (SELECT count(*)::int FROM "ContextMembers" x JOIN list ON list.id = x."contextId"
+             WHERE x."addedBy" = 'analyst')                                     AS "membersAddedByHand",
+           ${countOn('ContextInterviews')}                                      AS interviews,
+           ${countOn('ContextClaims')}                                          AS claims,
+           ${countOn('ContextMemberOverrides')}                                 AS "memberDecisions",
+           ${countOn('WorkbenchInvestigations')}                                AS investigations`,
+  [systemId, UPLOAD_SYSTEM_TYPE]);
+}
+
+/**
+ * Delete an uploaded list: its contexts (members, roles, variant links and what
+ * was recorded on them go with each context, ON DELETE CASCADE), then its
+ * system (the upload runs go with it). One transaction. The accounts, people
+ * and resources the list pointed at are not touched.
+ * @returns {Promise<boolean>} false when `systemId` is not an uploaded list
+ */
+export async function deleteList(db, systemId) {
+  return db.tx(async (client) => {
+    await client.query(`DELETE FROM "Contexts" WHERE id IN (SELECT id FROM (${LIST_CONTEXTS}) list)`, [systemId, UPLOAD_SYSTEM_TYPE]);
+    const gone = await client.query(`DELETE FROM "Systems" WHERE id = $1 AND "systemType" = $2 RETURNING id`, [systemId, UPLOAD_SYSTEM_TYPE]);
+    return gone.rows.length > 0;
+  });
+}

@@ -20,6 +20,7 @@ import TreeRootMenu, { TreeStatus } from './contexts/ContextTreeActions';
 import NewContextWizard from './contexts/NewContextWizard';
 import TemplateTabs from './contexts/TemplateTabs';
 import { useContextTreeEdits, findNodeById } from './contexts/useContextTreeEdits';
+import { useDeleteUploadedList } from './contexts/upload/useDeleteUploadedList';
 import { templateTabs, kindOptions, effectiveTab, effectiveKind, rootsForTab, tabOf } from './contexts/templateTabs.helpers';
 import { orderBySource, isEditableTree, isUploadedList, rootKindSuffix } from './contexts/treePanel.helpers';
 import { newBuilderId } from './contexts/assistant/recipeDraft';
@@ -121,6 +122,7 @@ export default function ContextsPage({ onOpenDetail, onNavigate }) {
     refresh: async () => { await reloadForest(); reloadRoots(); setDetailVersion(v => v + 1); },
     onTreeDeleted: () => { selection.forget(); reloadRoots(); },
   });
+  const uploadedList = useDeleteUploadedList({ authFetch, onDeleted: () => { selection.forget(); reloadRoots(); } });
 
   // Inside the detail, a link to another context selects it in place; every
   // other link (a person, a run, the builder) opens its own tab as before.
@@ -131,7 +133,8 @@ export default function ContextsPage({ onOpenDetail, onNavigate }) {
 
   // The edit callbacks a tree gets when its edits persist and the user may
   // write; a reader (or an imported tree) gets none, so no +, rename, drag or ⋯.
-  // An imported tree gets a ⋯ with Adjust tree (and Re-import… for an uploaded list).
+  // An imported tree gets a ⋯ with Adjust tree (and Re-import… and Delete this
+  // list… for an uploaded list).
   // Adjust tree opens the tree's own Adjust tree tab (the API says, once the
   // menu is open, whether this tree can be adjusted and why not). It is part of
   // organisation knowledge (useOrgKnowledge): while that is off there is no
@@ -142,7 +145,8 @@ export default function ContextsPage({ onOpenDetail, onNavigate }) {
       return {
         renderRootActions: (root) => (openAdjust || isUploadedList(root)
           ? <TreeRootMenu root={root} onAdjust={openAdjust}
-            onReimport={isUploadedList(root) ? (r) => openWizard(r.scopeSystemId) : undefined} />
+            onReimport={isUploadedList(root) ? (r) => openWizard(r.scopeSystemId) : undefined}
+            onDeleteList={isUploadedList(root) ? uploadedList.deleteList : undefined} />
           : null),
       };
     }
@@ -195,7 +199,7 @@ export default function ContextsPage({ onOpenDetail, onNavigate }) {
             onKindChange={setChosenKind}
             roots={visibleRoots}
             renderTree={renderTree}
-            notice={<TreeStatus syncing={edits.syncing} syncMsg={edits.syncMsg} errors={[edits.editError, edits.deleteError]} />}
+            notice={<TreeStatus syncing={edits.syncing} syncMsg={edits.syncMsg} errors={[edits.editError, edits.deleteError, uploadedList.error]} />}
             onNewTree={canWrite ? () => openWizard() : undefined}
             onOpenContext={(id) => selection.jumpTo(id)}
             loading={rootsLoading}

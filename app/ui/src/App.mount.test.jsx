@@ -102,7 +102,8 @@ describe('App — the matrix tab with no matrix on screen', () => {
     window.location.hash = '#matrix';
     renderWithProviders(h(App), matrixAuth(null));
 
-    expect(await screen.findByRole('button', { name: /HR users/ })).toBeInTheDocument();
+    // First mount of the whole app: give it the room the backend-down test has.
+    expect(await screen.findByRole('button', { name: 'HR users' }, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Open a matrix' })).toBeInTheDocument();
     // The wizard's title for a new matrix — absent until asked for.
     expect(screen.queryByText('Create matrix')).not.toBeInTheDocument();

@@ -1,20 +1,37 @@
 // @vitest-environment jsdom
 //
-// The matrix tab with nothing on screen: "Open a matrix" (#1202).
+// The matrix tab with nothing on screen: "Open a matrix" (#1202) — the saved
+// matrices as a table that can be searched, sorted and tidied up.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import OpenMatrixList from './OpenMatrixList';
 import { SharedViewContext } from '@ui/contexts/SharedViewContext';
-import { renderWithProviders, makeAuthFetch, jsonResponse, screen, within, userEvent } from '@ui/test-utils/renderWithProviders';
+import { renderWithProviders, makeAuthFetch, jsonResponse, screen, within, waitFor, userEvent } from '@ui/test-utils/renderWithProviders';
 
 const FILTER = { rowType: 'principal', subject: { include: [], exclude: [] }, resource: { include: [], exclude: [] } };
 const NOW = new Date('2026-09-14T12:00:00Z');
 
 const rows = [
-  { id: 'sf-1', name: 'Everyone', filter: { ...FILTER, managed: 'gaps' }, isDefault: true, shared: false, recipientCount: 0, updatedAt: '2026-09-11T12:00:00Z' },
-  // Attributed and unattributed side by side: a list that hard-coded either
-  // spelling of the last-changed label fails one of the two.
-  { id: 'sf-2', name: 'HR users', filter: { ...FILTER, rowType: 'identity' }, isDefault: false, shared: true, recipientCount: 3, updatedAt: '2026-09-14T09:00:00Z', updatedBy: 'anna@example.com' },
+  { id: 'sf-1', name: 'Everyone', filter: { ...FILTER, managed: 'gaps' }, isDefault: true, shared: false, recipientCount: 0, mine: false, createdAt: '2026-05-03T08:00:00Z', updatedAt: '2026-09-11T12:00:00Z' },
+  // Attributed and unattributed side by side: a table that hard-coded either
+  // spelling of the maker or the last-changed label fails one of the two.
+  { id: 'sf-2', name: 'HR users', filter: { ...FILTER, rowType: 'identity' }, isDefault: false, shared: true, recipientCount: 3, mine: true, createdBy: 'wim@example.com', createdAt: '2026-06-20T08:00:00Z', updatedAt: '2026-09-14T09:00:00Z', updatedBy: 'anna@example.com' },
+  { id: 'sf-3', name: 'Finance', filter: FILTER, isDefault: false, shared: false, recipientCount: 0, mine: false, createdBy: 'anna@example.com', createdAt: '2026-04-01T08:00:00Z', updatedAt: '2026-04-01T08:00:00Z', updatedBy: 'anna@example.com' },
 ];
+
+const isList = (url, opts) => String(url) === '/api/matrix/saved-filters' && !opts?.method;
+
+// An authFetch whose list reflects the deletes made through it, so a reload
+// after a delete shows what the server would.
+function deletingFetch({ saved = rows, failIds = [] } = {}) {
+  let current = saved;
+  return vi.fn(async (url, opts = {}) => {
+    if (isList(url, opts)) return jsonResponse(current);
+    const id = String(url).split('/').pop();
+    if (failIds.includes(id)) return jsonResponse({ error: 'nope' }, { ok: false, status: 500 });
+    current = current.filter(row => row.id !== id);
+    return jsonResponse(null, { status: 204 });
+  });
+}
 
 function render({ saved = rows, hasData = true, sharedView = false, authFetch } = {}) {
   const onLoad = vi.fn();
@@ -28,31 +45,41 @@ function render({ saved = rows, hasData = true, sharedView = false, authFetch } 
   return { ...result, onLoad, onNew, authFetch: fetcher, user: userEvent.setup() };
 }
 
+// The matrix names in the order the table shows them.
+async function shownNames() {
+  const table = await screen.findByRole('table', { name: 'Saved matrices' });
+  return within(table).getAllByRole('row').slice(1).map(row => within(row).getAllByRole('button')[0].textContent);
+}
+const rowOf = name => screen.getByRole('button', { name }).closest('tr');
+const deletes = authFetch => authFetch.mock.calls.filter(([, opts]) => opts?.method === 'DELETE').map(([url]) => url);
+
 afterEach(() => vi.useRealTimers());
 
 describe('OpenMatrixList', () => {
-  it('lists every saved matrix with its org-default marker, sharing and last change', async () => {
+  it('shows each saved matrix with its maker, dates, org-default marker, sharing and last change', async () => {
     vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
     render();
-    const list = await screen.findByRole('list', { name: 'Saved matrices' });
-    const [everyone, hr] = within(list).getAllByRole('button');
+    expect(await shownNames()).toEqual(['Everyone', 'Finance', 'HR users']);
 
-    expect(everyone).toHaveTextContent('Everyone');
+    const everyone = rowOf('Everyone');
     expect(within(everyone).getByText('org default')).toBeInTheDocument();
     expect(within(everyone).queryByText(/Shared with/)).not.toBeInTheDocument();
-    // No updatedBy on this row (saved before the trail existed): the label
-    // names the time and stops, rather than inventing an author.
+    // Saved before saves were attributed: no maker is invented, and the
+    // last-changed label names the time and stops.
+    expect(within(everyone).getByText('Unknown')).toBeInTheDocument();
     expect(within(everyone).getByText('Changed 3d ago')).toBeInTheDocument();
+    expect(within(everyone).getByText(/3 May 2026|May 3, 2026/)).toBeInTheDocument();
 
-    expect(hr).toHaveTextContent('HR users');
+    const hr = rowOf('HR users');
     expect(within(hr).queryByText('org default')).not.toBeInTheDocument();
     expect(within(hr).getByText('Shared with 3 people')).toBeInTheDocument();
+    expect(within(hr).getByText('wim@example.com')).toBeInTheDocument();
     expect(within(hr).getByText('Changed 3h ago by anna@example.com')).toBeInTheDocument();
   });
 
   it('opens a saved matrix tagged with its id, with its governed toggle handed over separately', async () => {
     const { onLoad, user } = render();
-    await user.click(await screen.findByRole('button', { name: /Everyone/ }));
+    await user.click(await screen.findByRole('button', { name: 'Everyone' }));
     expect(onLoad).toHaveBeenCalledTimes(1);
     expect(onLoad).toHaveBeenCalledWith({ ...FILTER, savedFilterId: 'sf-1' }, 'gaps');
   });
@@ -64,10 +91,136 @@ describe('OpenMatrixList', () => {
     expect(onLoad).not.toHaveBeenCalled();
   });
 
+  it('sorts on a column header, flips on a second click, and says so', async () => {
+    const { user } = render();
+    await shownNames();
+    const header = name => screen.getByRole('columnheader', { name });
+    expect(header('Name')).toHaveAttribute('aria-sort', 'ascending');
+    expect(header('Created')).toHaveAttribute('aria-sort', 'none');
+
+    await user.click(screen.getByRole('button', { name: 'Created' }));
+    // Oldest first — an order the names do not share (Finance was made before
+    // Everyone), so this cannot pass on the default sort.
+    expect(await shownNames()).toEqual(['Finance', 'Everyone', 'HR users']);
+    expect(header('Created')).toHaveAttribute('aria-sort', 'ascending');
+    expect(header('Name')).toHaveAttribute('aria-sort', 'none');
+
+    await user.click(screen.getByRole('button', { name: 'Created' }));
+    expect(await shownNames()).toEqual(['HR users', 'Everyone', 'Finance']);
+    expect(header('Created')).toHaveAttribute('aria-sort', 'descending');
+  });
+
+  it('narrows the table by search and by "Only mine", and says when nothing is left', async () => {
+    const { user } = render();
+    await shownNames();
+    const search = screen.getByRole('searchbox', { name: 'Search saved matrices' });
+
+    await user.type(search, 'anna@');
+    expect(await shownNames()).toEqual(['Finance', 'HR users']);
+
+    await user.click(screen.getByRole('checkbox', { name: 'Only mine' }));
+    expect(await shownNames()).toEqual(['HR users']);
+
+    await user.type(search, 'zzz');
+    expect(screen.getByText('No saved matrix matches.')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('deletes one matrix after asking, and drops it from the table', async () => {
+    const authFetch = deletingFetch();
+    const { user } = render({ authFetch });
+    await shownNames();
+    await user.click(screen.getByRole('button', { name: 'Delete Finance' }));
+    expect(screen.getByText(/"Finance" is visible to everyone in the org/)).toBeInTheDocument();
+    expect(deletes(authFetch)).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Delete matrix' }));
+    await waitFor(async () => expect(await shownNames()).toEqual(['Everyone', 'HR users']));
+    expect(deletes(authFetch)).toEqual(['/api/matrix/saved-filters/sf-3']);
+    expect(screen.getByText('Deleted "Finance"')).toBeInTheDocument();
+  });
+
+  it('leaves a matrix alone when the delete is cancelled', async () => {
+    const authFetch = deletingFetch();
+    const { user } = render({ authFetch });
+    await shownNames();
+    await user.click(screen.getByRole('button', { name: 'Delete HR users' }));
+    // Shared: the question names the people who would lose their link.
+    expect(screen.getByText(/"HR users" is shared\. Shared with 3 people/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(deletes(authFetch)).toEqual([]);
+    expect(await shownNames()).toEqual(['Everyone', 'Finance', 'HR users']);
+  });
+
+  it('deletes the selected matrices in one go, counting out the shared ones first', async () => {
+    const authFetch = deletingFetch();
+    const { user } = render({ authFetch });
+    await shownNames();
+    expect(screen.queryByRole('button', { name: /Delete selected/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Select Finance' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Select HR users' }));
+    await user.click(screen.getByRole('button', { name: 'Delete selected (2)' }));
+    expect(screen.getByText(/These 2 matrices are visible.*1 of them is shared/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Delete 2 matrices' }));
+    await waitFor(async () => expect(await shownNames()).toEqual(['Everyone']));
+    expect(deletes(authFetch)).toEqual(['/api/matrix/saved-filters/sf-3', '/api/matrix/saved-filters/sf-2']);
+    expect(screen.getByText('Deleted 2 matrices')).toBeInTheDocument();
+    // The selection went with the rows: no stale "Delete selected" is left.
+    expect(screen.queryByRole('button', { name: /Delete selected/ })).not.toBeInTheDocument();
+  });
+
+  it('selects everything listed with the header checkbox, and only what the search still shows', async () => {
+    const authFetch = deletingFetch();
+    const { user } = render({ authFetch });
+    await shownNames();
+    const all = screen.getByRole('checkbox', { name: 'Select all listed matrices' });
+    await user.click(all);
+    expect(screen.getByRole('button', { name: 'Delete selected (3)' })).toBeInTheDocument();
+    expect(all).toBeChecked();
+
+    // Searched away, a ticked row no longer counts towards the delete.
+    await user.type(screen.getByRole('searchbox', { name: 'Search saved matrices' }), 'finance');
+    expect(screen.getByRole('button', { name: 'Delete selected (1)' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Select all listed matrices' }));
+    expect(screen.queryByRole('button', { name: /Delete selected/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Select Finance' })).not.toBeChecked();
+  });
+
+  it('asks the single-matrix question when one row is selected, and unticking removes it again', async () => {
+    const authFetch = deletingFetch();
+    const { user } = render({ authFetch });
+    await shownNames();
+    const finance = screen.getByRole('checkbox', { name: 'Select Finance' });
+    await user.click(finance);
+    await user.click(finance);
+    expect(screen.queryByRole('button', { name: /Delete selected/ })).not.toBeInTheDocument();
+
+    await user.click(finance);
+    await user.click(screen.getByRole('button', { name: 'Delete selected (1)' }));
+    expect(screen.getByText('Delete this saved matrix?')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Delete matrix' }));
+    await waitFor(() => expect(deletes(authFetch)).toEqual(['/api/matrix/saved-filters/sf-3']));
+  });
+
+  it('reports how many could not be deleted, and keeps those listed', async () => {
+    const authFetch = deletingFetch({ failIds: ['sf-2'] });
+    const { user } = render({ authFetch });
+    await shownNames();
+    await user.click(screen.getByRole('checkbox', { name: 'Select all listed matrices' }));
+    await user.click(screen.getByRole('button', { name: 'Delete selected (3)' }));
+    await user.click(screen.getByRole('button', { name: 'Delete 3 matrices' }));
+    expect(await screen.findByText('Could not delete 1 of 3 matrices.')).toBeInTheDocument();
+    await waitFor(async () => expect(await shownNames()).toEqual(['HR users']));
+  });
+
   it('explains what a matrix is when nobody has saved one, and still offers New matrix', async () => {
     render({ saved: [] });
     expect(await screen.findByText(/Nobody has saved a matrix yet/)).toBeInTheDocument();
-    expect(screen.queryByRole('list', { name: 'Saved matrices' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'New matrix' })).toBeInTheDocument();
   });
 
