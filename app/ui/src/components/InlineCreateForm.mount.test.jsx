@@ -1,17 +1,22 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { renderWithProviders, screen, fireEvent } from '@ui/test-utils/renderWithProviders';
-import CreateTagForm from '@ui/components/tags/CreateTagForm';
+import InlineCreateForm from '@ui/components/InlineCreateForm';
 import { TAG_COLORS } from '@ui/utils/colors';
 
 function renderForm(props = {}) {
   const handlers = { onNameChange: vi.fn(), onColorChange: vi.fn(), onCreate: vi.fn(), onCancel: vi.fn() };
-  renderWithProviders(<CreateTagForm name="VIP" color={TAG_COLORS[2]} busy={false} {...handlers} {...props} />);
+  renderWithProviders(<InlineCreateForm noun="Tag" name="VIP" color={TAG_COLORS[2]} busy={false} {...handlers} {...props} />);
   return handlers;
 }
 const create = () => screen.getByRole('button', { name: 'Create' });
 
-describe('CreateTagForm', () => {
+describe('InlineCreateForm', () => {
+  it('names the field after what it creates', () => {
+    renderForm({ noun: 'Category' });
+    expect(screen.getByRole('textbox', { name: 'Category name' })).toHaveAttribute('placeholder', 'Category name...');
+  });
+
   it('passes the typed name up', () => {
     const h = renderForm();
     fireEvent.change(screen.getByRole('textbox', { name: 'Tag name' }), { target: { value: 'Finance' } });

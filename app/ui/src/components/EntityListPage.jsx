@@ -7,7 +7,7 @@ import ExtendedSearchToggle from './ExtendedSearchToggle';
 import IncludeDeletedToggle from './IncludeDeletedToggle';
 import TagBar from './tags/TagBar';
 import TagManager from './tags/TagManager';
-import CreateTagForm from './tags/CreateTagForm';
+import InlineCreateForm from './InlineCreateForm';
 import { formatMatchedOn } from '@ui/utils/matchedOn';
 import { tagPillStyle } from '@ui/utils/colors';
 import { useIsDark } from '@ui/contexts/ThemeContext';
@@ -114,7 +114,8 @@ export default function EntityListPage({
       )}
 
       {ep.showCreateTag && (
-        <CreateTagForm
+        <InlineCreateForm
+          noun="Tag"
           name={ep.newTagName}
           color={ep.newTagColor}
           busy={ep.busy}
