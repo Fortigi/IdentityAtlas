@@ -17,7 +17,7 @@ import {
 //                           arrays reflecting the current drill path
 //   handleNodeClick(node) — toggles expansion for the clicked node
 //                           (expand on first click, collapse on second,
-//                           replace siblings when switching branches)
+//                           replace the open sibling when switching branches)
 //   expandedPath          — keys of every node currently on the open
 //                           branch, used by EntityGraph for styling
 //   activeListItems / activeListLabel — the list rendered below the
@@ -36,26 +36,16 @@ export default function useExpandableGraph({ rootEntityKind, rootEntityId, rootE
   const [path, setPath] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // Walk the current drill chain to find which parent entity we're
-  // fetching items for. At depth 0 that's the page's root entity; at
-  // deeper levels it's the most recent drilled-into item.
-  const currentParent = useCallback(() => {
-    if (path.length === 0) return { kind: rootEntityKind, id: rootEntityId, extras: rootExtras };
-    for (let i = path.length - 1; i >= 0; i--) {
-      if (path[i].kind === 'item') {
-        return { kind: path[i].parent.k, id: path[i].parent.id, extras: path[i].parent.extras };
-      }
-    }
-    return { kind: rootEntityKind, id: rootEntityId, extras: rootExtras };
-  }, [path, rootEntityKind, rootEntityId, rootExtras]);
-
   const handleNodeClick = useCallback(async (node) => {
     if (!node || node.overflow) return;
 
-    // Already on the open chain? Collapse back to just before this node.
-    const pathIdx = path.findIndex(p => p.nodeKey === node.key);
-    if (pathIdx >= 0) {
-      setPath(path.slice(0, pathIdx));
+    // The ring the clicked node sits on decides what stays open: everything
+    // above it. So a second click on an open node collapses it, and a click on
+    // one of its siblings replaces that branch instead of stacking under it.
+    const level = levelOf(node, path, rootNodes);
+    const base = path.slice(0, level);
+    if (path[level]?.nodeKey === node.key) {
+      setPath(base);
       return;
     }
 
@@ -68,8 +58,8 @@ export default function useExpandableGraph({ rootEntityKind, rootEntityId, rootE
         if (!core) return;
         const extras = extrasFromCore(node.entityKind, core);
         const categoryNodes = getRootNodes(node.entityKind, core, extras);
-        setPath(prev => [
-          ...prev,
+        setPath([
+          ...base,
           {
             nodeKey: node.key,
             kind: 'item',
@@ -83,15 +73,14 @@ export default function useExpandableGraph({ rootEntityKind, rootEntityId, rootE
       return;
     }
 
-    // Category click — fetch the list for this category under its
-    // current parent (root entity at depth 0, otherwise the most
-    // recently drilled-into item).
-    const parent = currentParent();
+    // Category click — fetch the list for this category under its parent
+    // (root entity on the root ring, otherwise the item it hangs off).
+    const parent = parentOf(base, { kind: rootEntityKind, id: rootEntityId, extras: rootExtras });
     setLoading(true);
     try {
       const items = await fetchCategoryItems(parent.kind, parent.id, node.key, authFetch, parent.extras || {});
-      setPath(prev => [
-        ...prev,
+      setPath([
+        ...base,
         {
           nodeKey: node.key,
           kind: 'category',
@@ -102,7 +91,7 @@ export default function useExpandableGraph({ rootEntityKind, rootEntityId, rootE
     } finally {
       setLoading(false);
     }
-  }, [path, authFetch, currentParent]);
+  }, [path, rootNodes, authFetch, rootEntityKind, rootEntityId, rootExtras]);
 
   // Turn the flat path into the nested tree EntityGraph wants. Each expanded
   // level is capped with capItems for the GRAPH ring only (too many orbiting
@@ -149,6 +138,30 @@ export default function useExpandableGraph({ rootEntityKind, rootEntityId, rootE
     reset,
     pathDepth: path.length,
   };
+}
+
+// Which ring a clicked node sits on: 0 for the root ring, i + 1 for the
+// children of step i. EntityGraph hands over laid-out nodes that carry their
+// `depth`, which is exact. That matters because the same key can be open at
+// two depths (a group's "Direct Members" → a nested group → its own "Direct
+// Members"). A node without a depth is looked up by key, deepest ring first.
+function levelOf(node, path, rootNodes) {
+  if (Number.isInteger(node.depth)) return Math.min(node.depth, path.length);
+  for (let i = path.length - 1; i >= 0; i--) {
+    if (path[i].children.some(c => c.key === node.key)) return i + 1;
+  }
+  return rootNodes.some(n => n.key === node.key) ? 0 : path.length;
+}
+
+// The entity whose categories are on the ring below `steps`: the most recently
+// drilled-into item, or the page's root entity when no item is open.
+function parentOf(steps, root) {
+  for (let i = steps.length - 1; i >= 0; i--) {
+    if (steps[i].kind === 'item') {
+      return { kind: steps[i].parent.k, id: steps[i].parent.id, extras: steps[i].parent.extras };
+    }
+  }
+  return root;
 }
 
 // Build a breadcrumb-style label like "Business Roles" or

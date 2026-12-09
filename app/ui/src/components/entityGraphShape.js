@@ -150,7 +150,7 @@ async function fetchUserItems(userId, categoryKey, authFetch, extras = {}) {
     // access-package detail page; everything else the resource page.
     return all.filter(m => m.membershipType === want).map(m => toItem(
       { id: m.resourceId, displayName: m.resourceDisplayName || m.groupDisplayName, ...hist(m) },
-      m.resourceType === 'BusinessRole' ? 'access-package' : 'resource',
+      resourceKind(m.resourceType),
       m.resourceType,
     ));
   }
@@ -168,7 +168,7 @@ async function fetchUserItems(userId, categoryKey, authFetch, extras = {}) {
     const rows = await get(`/api/user/${encodeURIComponent(userId)}/owned-resources`);
     return rows.map(r => toItem(
       { id: r.resourceId, displayName: r.displayName },
-      r.resourceType === 'BusinessRole' ? 'access-package' : 'resource',
+      resourceKind(r.resourceType),
       r.resourceType,
     ));
   }
@@ -226,15 +226,26 @@ function ownerItem(owner) {
     : toItem({ id: `source:${owner.displayName}`, displayName: owner.displayName }, 'leaf');
 }
 
+// A holder of the resource. Most are accounts, but a group can be a member of a
+// group: the API then says the holder is a resource (`principalKind`) and which
+// kind, so it is listed and opened as that group instead of as a nameless user.
+function memberItem(a) {
+  const row = { id: a.principalId, displayName: a.principalDisplayName, ...hist(a) };
+  return a.principalKind === 'resource'
+    ? toItem(row, resourceKind(a.principalResourceType), a.principalResourceType)
+    : toItem(row, 'user');
+}
+
 async function fetchResourceItems(resourceId, categoryKey, authFetch, extras = {}) {
   const get = (p) => authFetch(p).then(r => r.ok ? r.json() : []);
 
   if (categoryKey?.startsWith('members-')) {
     const all = await get(`/api/resources/${encodeURIComponent(resourceId)}/assignments`);
     const want = { 'members-direct': 'Direct', 'members-indirect': 'Indirect', 'members-eligible': 'Eligible' }[categoryKey];
-    return all.filter(a => a.assignmentType === want).map(a => toItem({
-      id: a.principalId, displayName: a.principalDisplayName, ...hist(a),
-    }, 'user'));
+    // Nested groups lead, so they make the capped graph ring and the nesting
+    // behind the Indirect count is visible there (sort is stable).
+    return all.filter(a => a.assignmentType === want).map(memberItem)
+      .sort((x, y) => (y.entityKind !== 'user') - (x.entityKind !== 'user'));
   }
   if (categoryKey === 'owners') {
     return (extras.owners || []).map(ownerItem);
@@ -249,7 +260,7 @@ async function fetchResourceItems(resourceId, categoryKey, authFetch, extras = {
     const rows = await get(`/api/resources/${encodeURIComponent(resourceId)}/parent-resources`);
     return rows.map(p => toItem({
       id: p.parentResourceId, displayName: p.parentDisplayName, ...hist(p),
-    }, p.parentResourceType === 'BusinessRole' ? 'access-package' : 'resource'));
+    }, resourceKind(p.parentResourceType)));
   }
   if (categoryKey === 'contexts') {
     const rows = await get(`/api/resources/${encodeURIComponent(resourceId)}/contexts`);
@@ -358,7 +369,7 @@ async function fetchIdentityItems(identityId, categoryKey, authFetch, extras = {
     // through so the list can show "via <account>". Keep keys unique per pair.
     return rows.map(r => {
       const base = toItem({ id: r.resourceId, displayName: r.resourceDisplayName, ...hist(r) },
-        r.resourceType === 'BusinessRole' ? 'access-package' : 'resource', r.resourceType);
+        resourceKind(r.resourceType), r.resourceType);
       return {
         ...base,
         key: `${base.key}:${r.principalId || ''}`,
@@ -404,6 +415,11 @@ function hist(row) {
   const out = { deleted: !!(row?.deleted || row?.deletedAt), deletedAt: row?.deletedAt || null };
   if (row?.accessible === false) out.accessible = false;
   return out;
+}
+
+// The routing kind of a resource row: a business role has its own detail page.
+function resourceKind(resourceType) {
+  return resourceType === 'BusinessRole' ? 'access-package' : 'resource';
 }
 
 function toItem(row, entityKind, resourceType = null) {

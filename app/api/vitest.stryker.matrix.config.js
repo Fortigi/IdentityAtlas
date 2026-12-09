@@ -36,6 +36,8 @@ export default defineConfig({
       'src/routes/tags.coverage.test.js',
       'src/routes/identities/listQuery.test.js',
       'src/routes/contexts.coverage.test.js',
+      'src/lib/listColumns.test.js',
+      'src/routes/identities.coverage.test.js',
       'src/routes/permissions.coverage.test.js',
       'src/lib/childResources.guard.test.js',
     ],

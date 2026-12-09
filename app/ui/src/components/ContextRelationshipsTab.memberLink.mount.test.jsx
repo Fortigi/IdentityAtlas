@@ -5,24 +5,12 @@
 // of a context of resources open.
 
 import { describe, it, expect, vi } from 'vitest';
-import { MembersPanel } from './ContextRelationshipsTab';
-import { renderWithProviders, screen, userEvent } from '@ui/test-utils/renderWithProviders';
-
-function show(targetType, members, onOpenDetail) {
-  return renderWithProviders(
-    <MembersPanel
-      contextId="c1" attrs={{ targetType, totalMemberCount: members.length, directMemberCount: members.length }}
-      canEditMembers={false} includeDescendants={false} onIncludeDescendantsChange={() => {}}
-      memberSearch="" onMemberSearchChange={() => {}} members={members} memberTotal={members.length}
-      membersLoading={false} membersError={null} memberPage={0} onMemberPageChange={() => {}} pageSize={50}
-      authFetch={vi.fn()} onMembersChanged={() => {}} onOpenDetail={onOpenDetail}
-    />,
-  );
-}
+import { screen, userEvent } from '@ui/test-utils/renderWithProviders';
+import { renderMembersPanel } from '@ui/test-utils/membersPanelFixture';
 
 async function openRow(targetType, member) {
   const open = vi.fn();
-  show(targetType, [member], open);
+  renderMembersPanel([member], { targetType, onOpenDetail: open });
   await userEvent.setup().click(screen.getByText(member.displayName));
   expect(open).toHaveBeenCalledTimes(1);
   return open.mock.calls[0];

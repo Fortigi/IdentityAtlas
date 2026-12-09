@@ -46,6 +46,8 @@ import ContextTemplateIcon from './contexts/ContextTemplateIcon';
 import { categoryMeta } from '@ui/utils/contextStyles';
 import OwnerExplorePane from './contextOwner/OwnerExplorePane';
 import OwnerTreePane from './contextOwner/OwnerTree';
+import SplitPane from './SplitPane';
+import useResizablePaneWidth from '@ui/hooks/useResizablePaneWidth';
 import { useOwnerTree, ownerPageTabs, ownerActiveTab, UNITS_TAB } from './contextOwner/useOwnerTree';
 import { PORTFOLIO_TAB, portfolioRoleGroups, firstGroupRole } from './contextOwner/ownerPortfolios';
 import RoleBadge from './contextOwner/RoleBadge';
@@ -94,7 +96,7 @@ function KindIcon({ category }) {
 
 function ContextList({ contexts, selectedId, onSelect }) {
   return (
-    <nav aria-label="What you answer for" className="w-64 shrink-0 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3 overflow-y-auto">
+    <nav aria-label="What you answer for" className="h-full border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3 overflow-y-auto">
       <h2 className="px-2 mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">What you answer for</h2>
       <ul className="space-y-1">
         {contexts.map(c => (
@@ -119,7 +121,7 @@ function ContextList({ contexts, selectedId, onSelect }) {
 // The navigation beside the page: the tree (with, on Role portfolios, the roles
 // filed under portfolios they do not hold), the roles alone while the tree cannot
 // load, or a slim list of their contexts.
-function OwnerNav({ tree, contexts, selectedId, onSelect, roleGroups, roleId, onSelectRole }) {
+function ownerNav({ tree, contexts, selectedId, onSelect, roleGroups, roleId, onSelectRole }) {
   if (tree.ready || roleGroups.length) {
     return <OwnerTreePane nodes={tree.ready ? tree.nodes : []} selectedId={selectedId} onSelect={onSelect}
       roleGroups={roleGroups} selectedRoleId={roleId} onSelectRole={onSelectRole} />;
@@ -131,7 +133,7 @@ function OwnerNav({ tree, contexts, selectedId, onSelect, roleGroups, roleId, on
 // context they picked.
 function OwnerMain({ current, backLabel, onBack, onOpenDetail, roleId, selectedId, treeBeside }) {
   return (
-    <main className="flex-1 min-w-0 overflow-y-auto p-6">
+    <main className="flex-1 min-w-0 min-h-0 overflow-y-auto p-6">
       {current && <OwnerExplorePane item={current} backLabel={backLabel} onBack={onBack} onOpenDetail={onOpenDetail} />}
       {!current && roleId && <OwnerRolePage roleId={roleId} onOpenDetail={onOpenDetail} />}
       {!current && !roleId && selectedId && (
@@ -176,6 +178,8 @@ export default function ContextOwnerPage() {
   const selectRole = useCallback((r) => { setRole(r); setSelectedIdState(null); setOpened([]); }, []);
   const roleGroups = useMemo(() => portfolioRoleGroups(businessRoles, scope), [businessRoles, scope]);
   const tree = useOwnerTree(selectedId, selectContext, { roleGroups, onSelectRole: selectRole });
+  // The navigation pane's width: dragged by the owner, remembered.
+  const navPane = useResizablePaneWidth('iatlas.owner.navPane');
   const pickRole = (r) => { tree.chooseTab(PORTFOLIO_TAB); selectRole(r); };
 
   // The pages ask to open things. Another context in scope (a variant of this
@@ -214,12 +218,11 @@ export default function ContextOwnerPage() {
               <OwnerHeader isDark={isDark} userName={account?.name || account?.username} photo={me?.photo} onSignOut={logout} />
               <OwnerReviewRequests enabled={features.compositionReview === true} roles={businessRoles} onOpenRole={pickRole}>
               {tabs.length > 0 && <div className="bg-white dark:bg-gray-800"><TemplateTabs tabs={tabs} active={active} onChange={switchTab} /></div>}
-              <div className="flex-1 min-h-0 flex">
-                <OwnerNav tree={tree} contexts={contexts} selectedId={selectedId} onSelect={selectContext}
-                  roleGroups={shownGroups} roleId={role?.id ?? null} onSelectRole={pickRole} />
+              <SplitPane pane={navPane} label="navigation" side={ownerNav({ tree, contexts, selectedId, onSelect: selectContext,
+                roleGroups: shownGroups, roleId: role?.id ?? null, onSelectRole: pickRole })}>
                 <OwnerMain current={current} backLabel={backLabel} onBack={back} onOpenDetail={openDetail}
                   roleId={role?.id ?? null} selectedId={selectedId} treeBeside={tree.ready || tree.pending} />
-              </div>
+              </SplitPane>
               </OwnerReviewRequests>
             </div>
           </ErrorBoundary>

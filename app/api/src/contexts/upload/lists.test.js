@@ -3,6 +3,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
   findList, findListByName, listLists, existingContexts, syncMembershipsOf, recordUpload, uploadProvenance,
+  listContents, deleteList,
   systemNameFor, UPLOAD_SYSTEM_TYPE,
 } from './lists.js';
 
@@ -75,5 +76,38 @@ describe('lists', () => {
     const db = dbWith();
     expect(await uploadProvenance(db, null)).toBeNull();
     expect(db.query).not.toHaveBeenCalled();
+  });
+
+  it('listContents counts for one list, and only when its system is an upload', async () => {
+    const contents = { trees: 2, units: 8, memberships: 30, membersAddedByHand: 1, interviews: 0, claims: 0, memberDecisions: 0, investigations: 0 };
+    const db = dbWith({ one: contents });
+    expect(await listContents(db, 7)).toBe(contents);
+    const [sql, params] = db.queryOne.mock.calls[0];
+    expect(params).toEqual([7, UPLOAD_SYSTEM_TYPE]);
+    expect(sql).toContain('s."systemType" = $2');
+  });
+
+  describe('deleteList', () => {
+    // A transaction whose statements answer in order; every statement is recorded.
+    const txDb = (...answers) => {
+      const query = vi.fn();
+      answers.forEach(rows => query.mockResolvedValueOnce({ rows }));
+      return { query, tx: (fn) => fn({ query }) };
+    };
+
+    it('deletes the contexts, then the system, both bound to an upload system', async () => {
+      const db = txDb([], [{ id: 7 }]);
+      expect(await deleteList(db, 7)).toBe(true);
+      const [contexts, system] = db.query.mock.calls;
+      expect(contexts[0]).toMatch(/^DELETE FROM "Contexts"/);
+      expect(contexts[0]).toContain('s."systemType" = $2');
+      expect(system[0]).toMatch(/^DELETE FROM "Systems" WHERE id = \$1 AND "systemType" = \$2/);
+      expect(contexts[1]).toEqual([7, UPLOAD_SYSTEM_TYPE]);
+      expect(system[1]).toEqual([7, UPLOAD_SYSTEM_TYPE]);
+    });
+
+    it('is false when no upload system was deleted', async () => {
+      expect(await deleteList(txDb([], []), 3)).toBe(false);
+    });
   });
 });
