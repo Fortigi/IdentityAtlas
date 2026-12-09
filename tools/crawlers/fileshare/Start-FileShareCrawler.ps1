@@ -23,9 +23,8 @@
     Path to the JSON config file written by the dispatcher.
 #>
 
-#region Parameters
-[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'ApiKey', Justification = 'Read by the shared ingest helpers from this scope')]
-[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'JobId', Justification = 'Read by the shared ingest helpers from this scope')]
+# ApiKey and JobId are read by the shared ingest helpers from this scope.
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification = 'ApiKey and JobId are read by the shared ingest helpers')]
 [CmdletBinding()]
 Param(
     [Parameter(Mandatory)] [string]$ApiBaseUrl,
@@ -33,9 +32,6 @@ Param(
     [Parameter(Mandatory)] [int]$JobId,
     [Parameter(Mandatory)] [string]$ConfigPath
 )
-#endregion Parameters
-
-#region Configuration
 $ErrorActionPreference = 'Stop'
 $ApiBaseUrl = $ApiBaseUrl.TrimEnd('/')
 
@@ -44,7 +40,6 @@ foreach ($part in 'Parse', 'Transform', 'Functions', 'Phases') { . (Join-Path $P
 
 $Settings = Resolve-FsConfig -ConfigPath $ConfigPath
 $Cfg = $Settings.cfg
-#endregion Configuration
 
 #region Main
 Write-Host "`n=== File Share Crawler ===" -ForegroundColor Cyan
