@@ -226,6 +226,52 @@ describe('EntityListPage empty state (audit H-12 / #760)', () => {
   });
 });
 
+describe('EntityListPage tags', () => {
+  const TAGS = [
+    { id: 't1', name: 'VIP', color: '#3b82f6', assignmentCount: 2, mine: true, createdBy: 'ann@example.com', usedIn: [] },
+    { id: 't2', name: 'Finance', color: '#ef4444', assignmentCount: 7, mine: false, createdBy: 'bob@example.com',
+      usedIn: [{ kind: 'matrix', id: 'm1', name: 'Finance matrix' }] },
+  ];
+  const routes = (calls = []) => makeAuthFetch((url, opts) => {
+    const s = String(url);
+    calls.push({ url: s, method: opts?.method || 'GET' });
+    if (s.includes(COLUMNS)) return [];
+    if (s.includes('/api/tags')) return opts?.method === 'DELETE' ? { ok: true } : TAGS;
+    if (s.includes(LIST)) return { data: [{ id: '1', displayName: 'Jan' }], total: 1 };
+    return undefined;
+  });
+
+  it('filters the list on a tag from the bar, and clears it on the second click', async () => {
+    const calls = [];
+    renderPage(routes(calls));
+    fireEvent.click(await screen.findByText('VIP'));
+    await waitFor(() => expect(calls.some(c => c.url.includes(encodeURIComponent('"__userTag":"VIP"')))).toBe(true));
+
+    const before = calls.length;
+    fireEvent.click(screen.getByTitle('2 users tagged — click to filter'));
+    await waitFor(() => expect(calls.length).toBeGreaterThan(before));
+    expect(calls.at(-1).url).not.toContain('__userTag');
+  });
+
+  it('opens the tag overview, and deleting a tag there names what still uses it', async () => {
+    const calls = [];
+    renderPage(routes(calls));
+    await screen.findByText('VIP');
+    expect(screen.queryByText('Finance')).toBeNull(); // someone else's: behind the toggle
+
+    fireEvent.click(screen.getByRole('button', { name: 'Manage tags' }));
+    expect(screen.getByText('bob@example.com')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete tag Finance' }));
+    expect(await screen.findByText(/"Finance" is used in 1 saved matrix: "Finance matrix"\./)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(calls.some(c => c.method === 'DELETE' && c.url.endsWith('/api/tags/t2'))).toBe(true));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByText('bob@example.com')).toBeNull();
+  });
+});
+
 describe('EntityListPage columns picker', () => {
   const TABLE = [
     { key: 'displayName', label: 'Name' },

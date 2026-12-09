@@ -17,6 +17,7 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { readFileSync } from 'fs';
 import { authMiddleware } from './middleware/auth.js';
+import { noteContextUse } from './middleware/contextUse.js';
 import { resolveMe, getPrincipalPhoto } from './auth/resolveMe.js';
 import * as dbConnection from './db/connection.js';
 
@@ -390,6 +391,10 @@ export function createApp() {
   // authenticated mount every remaining /api request passes through, so the
   // per-caller limiter runs here exactly once per request.
   app.use('/api', authMiddleware, authedApiLimiter, perfRouter);
+
+  // Which tags and contexts a request filters on, for "last used" in the tag
+  // overview. In front of the routers so no list route has to call it.
+  app.use('/api', authMiddleware, noteContextUse);
 
   // Auth middleware for all other API routes
   app.use('/api', authMiddleware, permissionsRouter);
