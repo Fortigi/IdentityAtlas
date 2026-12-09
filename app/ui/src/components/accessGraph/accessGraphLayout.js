@@ -7,7 +7,7 @@
 // group's members sit next to it. A synced pair (one account in two
 // directories) shares one slot: see ./accessGraphSyncedPairs.js.
 
-import { syncedPairs, foldPairs, unfoldPairs, syncRoles, PAIR_SPAN, PAIR_GAP_ROWS } from './accessGraphSyncedPairs';
+import { syncedPairs, foldPairs, unfoldPairs, syncRoles, orderForPairs, PAIR_SPAN, PAIR_GAP_ROWS } from './accessGraphSyncedPairs';
 
 export const NODE_W = 196;
 export const NODE_H = 44;
@@ -104,7 +104,8 @@ function rows(side, col, map, end, focus, order, span) {
 export function layoutGraph(graph) {
   const pairs = syncedPairs(graph);
   const span = new Map(pairs.map(p => [p.near, PAIR_SPAN]));
-  const placed = placeNodes(foldPairs(graph, pairs), span);
+  const folded = foldPairs(graph, pairs);
+  const placed = placeNodes(folded, span, orderForPairs(folded.nodes.map(n => n.key), pairs, graph.edges));
   unfoldPairs(pairs, placed.pos, placed.side, Math.round(PAIR_GAP_ROWS * ROW));
   const { side } = placed;
   // An edge is drawn when both ends sit on one side (or one is the focus).
@@ -126,15 +127,14 @@ export function layoutGraph(graph) {
 }
 
 // Where every node (a pair folded into one) goes, and the size of the stage.
-function placeNodes(graph, span) {
-  const { focus, nodes } = graph;
+function placeNodes(graph, span, order) {
+  const { focus } = graph;
   const { succ, pred } = indexEdges(graph.edges);
   const up = reach(focus, pred, 'from');
   const down = reach(focus, succ, 'to');
   for (const k of up) down.delete(k);       // a cycle: keep it on the left
   const aside = managersOf(graph, up);
   for (const k of aside) down.delete(k);
-  const order = nodes.map(n => n.key);
   const upCol = columns(up, succ, 'to', focus);
   const downCol = columns(down, pred, 'from', focus);
   const U = rows(up, upCol, succ, 'to', focus, order, span);

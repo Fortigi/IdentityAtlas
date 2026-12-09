@@ -54,6 +54,34 @@ export function unfoldPairs(pairs, pos, side, gapPx) {
   }
 }
 
+// The order siblings are stacked in, so a pair's lines do not cross: what the
+// source holds above what the copy holds (the source card is the top one), and
+// what both hold in between. Without this the order would follow the walk, and
+// centring on the copy would put its own lines first, under the source card.
+// Only the relative order of a pair's neighbours changes; everything else
+// keeps the order it came in.
+export function orderForPairs(order, pairs, edges) {
+  if (!pairs.length) return order;
+  const half = new Map();
+  for (const p of pairs) {
+    half.set(p.source, 0);
+    half.set(p.copy, 2);
+  }
+  const rank = new Map();
+  const mark = (h, other) => {
+    if (!half.has(h) || half.has(other)) return;
+    const r = half.get(h);
+    rank.set(other, rank.has(other) && rank.get(other) !== r ? 1 : r);
+  };
+  for (const e of edges) {
+    mark(e.from, e.to);
+    mark(e.to, e.from);
+  }
+  return order.map((k, i) => [k, rank.get(k) ?? 0, i])
+    .sort((a, b) => a[1] - b[1] || a[2] - b[2])
+    .map(([k]) => k);
+}
+
 // Which half each node is: 'source' or 'copy'.
 export function syncRoles(pairs) {
   const role = new Map();
