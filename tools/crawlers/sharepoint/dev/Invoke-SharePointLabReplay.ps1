@@ -21,6 +21,7 @@
         -TenantId <guid> -ClientId <appId> -CertificatePath ./lab.pem
 #>
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'ApiKey', Justification = 'Read by the shared ingest helpers.')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', 'JobId', Justification = 'Read by the shared ingest helpers (Update-CrawlerProgress).')]
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$ApiBaseUrl,
@@ -28,7 +29,7 @@ param(
     [Parameter(Mandatory)][string]$TenantId,
     [Parameter(Mandatory)][string]$ClientId,
     [Parameter(Mandatory)][string]$CertificatePath,
-    [string]$CertificatePassword,
+    [securestring]$CertificatePassword = [securestring]::new(),
     [string]$PlanPath = (Join-Path $PSScriptRoot 'lab-plan.json'),
     [string]$SystemName = 'SharePoint Online (lab replay)'
 )
@@ -48,7 +49,7 @@ $raw = [IO.File]::ReadAllBytes((Resolve-Path $CertificatePath))
 $cert = if ($CertificatePath -match '\.pem$') { [Text.Encoding]::UTF8.GetString($raw) } else { [Convert]::ToBase64String($raw) }
 $settings = @{ tenantId = $TenantId; tenantName = $plan.tenantName; rootUrl = "https://$($plan.tenantName).sharepoint.com"; siteUrls = @(); excludeUrls = @()
                includeSubsites = $true; includeLists = $true; includeLimitedAccess = $false; maxSubsiteDepth = 5; configName = $SystemName; systemName = $SystemName
-               clientId = $ClientId; certificate = $cert; password = $CertificatePassword }
+               clientId = $ClientId; certificate = $cert; password = [System.Net.NetworkCredential]::new('', $CertificatePassword).Password }
 $session = New-SpoSession -Settings $settings
 
 # ── Every user and group the plan names, looked up in the real directory ──

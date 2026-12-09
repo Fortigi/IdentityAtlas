@@ -18,7 +18,7 @@
     -DryRun prints every step without signing in, so the plan can be checked offline.
 
 .EXAMPLE
-    ./Invoke-SharePointLabSeed.ps1 -TenantId <guid> -ClientId <appId> -CertificatePath ./lab.pfx -CertificatePassword (Read-Host)
+    ./Invoke-SharePointLabSeed.ps1 -TenantId <guid> -ClientId <appId> -CertificatePath ./lab.pfx -CertificatePassword (Read-Host -AsSecureString)
 #>
 [CmdletBinding()]
 param(
@@ -26,7 +26,7 @@ param(
     [string]$TenantId,
     [string]$ClientId,
     [string]$CertificatePath,
-    [string]$CertificatePassword,
+    [securestring]$CertificatePassword = [securestring]::new(),
     [switch]$DryRun
 )
 
@@ -164,20 +164,46 @@ function Add-LabCustomRoles {
     }
 }
 
+# The id of a SharePoint group in this site, created when it is not there yet.
+function Get-LabSiteGroupId {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Url, [Parameter(Mandatory)]$Group)
+    $existing = if ($DryRun) { $null } else { Invoke-LabSpo -Url "$Url/_api/web/sitegroups/getbyname('$([uri]::EscapeDataString($Group.name.Replace("'", "''")))')?`$select=Id" -AllowNotFound }
+    if ($existing) { return $existing.Id }
+    return (Invoke-LabSpo -Method POST -Url "$Url/_api/web/sitegroups" -Body @{ Title = $Group.name; Description = [string]$Group.finding }).Id
+}
+
+# Add each member to a SharePoint group; a member that cannot be added is a warning, not a stop.
+function Add-LabGroupMembers {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Url, [Parameter(Mandatory)]$Group, $GroupId)
+    foreach ($m in @($Group.members) | Where-Object { $_ }) {
+        try {
+            Invoke-LabSpo -Method POST -Url "$Url/_api/web/sitegroups/getbyid($GroupId)/users" -Body @{ LoginName = (ConvertTo-LabLoginName -Spec $m) } | Out-Null
+            $script:Log.Add("    member $m")
+        }
+        catch { $script:Warnings.Add("$Url group $($Group.name): $m : $($_.Exception.Message)") }
+    }
+}
+
 function Add-LabGroups {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Url, $Groups = @())
     foreach ($g in @($Groups)) {
-        $existing = if ($DryRun) { $null } else { Invoke-LabSpo -Url "$Url/_api/web/sitegroups/getbyname('$([uri]::EscapeDataString($g.name.Replace("'", "''")))')?`$select=Id" -AllowNotFound }
-        $gid = if ($existing) { $existing.Id } else { (Invoke-LabSpo -Method POST -Url "$Url/_api/web/sitegroups" -Body @{ Title = $g.name; Description = [string]$g.finding }).Id }
+        $gid = Get-LabSiteGroupId -Url $Url -Group $g
         $script:Log.Add("  group $($g.name)")
-        foreach ($m in @($g.members) | Where-Object { $_ }) {
-            try { Invoke-LabSpo -Method POST -Url "$Url/_api/web/sitegroups/getbyid($gid)/users" -Body @{ LoginName = (ConvertTo-LabLoginName -Spec $m) } | Out-Null; $script:Log.Add("    member $m") }
-            catch { $script:Warnings.Add("$Url group $($g.name): $m : $($_.Exception.Message)") }
-        }
-
+        Add-LabGroupMembers -Url $Url -Group $g -GroupId $gid
         if ($g.role) { Add-LabPermission -WebUrl $Url -ScopeApi "$Url/_api/web" -Spec "spgroup:$($g.name)" -Role $g.role }
     }
+}
+
+# A web or list that the plan gives its own permissions: break inheritance (unless it
+# already has), then grant each planned member its level.
+function Set-LabUniquePermissions {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$WebUrl, [Parameter(Mandatory)][string]$ScopeApi, $Existing, $Permissions = @())
+    if (-not $Existing.HasUniqueRoleAssignments) { Invoke-LabSpo -Method POST -Url "$ScopeApi/breakroleinheritance(copyRoleAssignments=false,clearSubscopes=true)" | Out-Null }
+    foreach ($p in @($Permissions) | Where-Object { $_ }) { Add-LabPermission -WebUrl $WebUrl -ScopeApi $ScopeApi -Spec $p.member -Role $p.role }
 }
 
 function Add-LabAdmins {
@@ -212,11 +238,7 @@ function Add-LabLists {
         $exists = if ($DryRun) { $null } else { Invoke-LabSpo -Url "$api`?`$select=Id,HasUniqueRoleAssignments" -AllowNotFound }
         if (-not $exists) { Invoke-LabSpo -Method POST -Url "$WebUrl/_api/web/lists" -Body @{ Title = $l.title; BaseTemplate = [int]$l.template; AllowContentTypes = $true } | Out-Null }
         $script:Log.Add("  list $($l.title)")
-        if ($l.unique) {
-            if (-not $exists.HasUniqueRoleAssignments) { Invoke-LabSpo -Method POST -Url "$api/breakroleinheritance(copyRoleAssignments=false,clearSubscopes=true)" | Out-Null }
-            foreach ($p in @($l.permissions)) { Add-LabPermission -WebUrl $WebUrl -ScopeApi $api -Spec $p.member -Role $p.role }
-        }
-
+        if ($l.unique) { Set-LabUniquePermissions -WebUrl $WebUrl -ScopeApi $api -Existing $exists -Permissions $l.permissions }
         Add-LabFiles -WebUrl $WebUrl -List $l
     }
 }
@@ -231,11 +253,7 @@ function Add-LabWeb {
     }
 
     $script:Log.Add("  subsite $url")
-    if ($Web.unique) {
-        if (-not $exists.HasUniqueRoleAssignments) { Invoke-LabSpo -Method POST -Url "$url/_api/web/breakroleinheritance(copyRoleAssignments=false,clearSubscopes=true)" | Out-Null }
-        foreach ($p in @($Web.permissions)) { Add-LabPermission -WebUrl $url -ScopeApi "$url/_api/web" -Spec $p.member -Role $p.role }
-    }
-
+    if ($Web.unique) { Set-LabUniquePermissions -WebUrl $url -ScopeApi "$url/_api/web" -Existing $exists -Permissions $Web.permissions }
     Add-LabLists -WebUrl $url -Lists $Web.lists
     foreach ($s in @($Web.subsites) | Where-Object { $_ }) { Add-LabWeb -ParentUrl $url -Web $s }
 }
@@ -255,11 +273,15 @@ function Invoke-LabSite {
 #endregion Steps
 
 #region Main
+# Dot-sourced (the Pester tests): the functions only, nothing runs.
+if ($MyInvocation.InvocationName -eq '.') { return }
+
 if (-not $DryRun) {
     if (-not $TenantId -or -not $ClientId -or -not $CertificatePath) { throw 'TenantId, ClientId and CertificatePath are required (or use -DryRun)' }
     $raw = [IO.File]::ReadAllBytes((Resolve-Path $CertificatePath))
     $cert = if ($CertificatePath -match '\.pem$') { [Text.Encoding]::UTF8.GetString($raw) } else { [Convert]::ToBase64String($raw) }
-    $script:Session = New-SpoSession -Settings @{ tenantId = $TenantId; clientId = $ClientId; rootUrl = $script:Root; certificate = $cert; password = $CertificatePassword }
+    $password = [System.Net.NetworkCredential]::new('', $CertificatePassword).Password
+    $script:Session = New-SpoSession -Settings @{ tenantId = $TenantId; clientId = $ClientId; rootUrl = $script:Root; certificate = $cert; password = $password }
 }
 
 foreach ($s in @($script:Plan.sites)) { Invoke-LabSite -Site $s }

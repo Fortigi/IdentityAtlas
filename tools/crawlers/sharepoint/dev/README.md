@@ -21,7 +21,7 @@ The same plan drives three things, so they cannot drift apart:
 2. Seed it:
    ```powershell
    ./Invoke-SharePointLabSeed.ps1 -TenantId <tenant guid> -ClientId <app id> `
-       -CertificatePath <lab.pfx> -CertificatePassword <password>
+       -CertificatePath <lab.pfx> -CertificatePassword (Read-Host -AsSecureString)
    ```
    Warnings list members that could not be added (for example a user who no longer
    exists); everything else is created. Run it again if it was throttled.
