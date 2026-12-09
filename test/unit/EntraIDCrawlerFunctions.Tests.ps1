@@ -492,6 +492,35 @@ Describe 'Invoke-FGGraphDeltaPage' {
     }
 }
 
+# ─── Parallel runspace function set ─────────────────────────────────────────────
+# A -Parallel runspace inherits none of the caller's functions. The fetch's error
+# path called two helpers that were never copied in, so the first failed group
+# fetch threw "Get-FGHttpStatus is not recognized" and failed the Assignments phase.
+Describe 'Get-FGParallelFetchFunctionDefs' {
+
+    It 'covers every crawler function Invoke-FGGroupChildFetch calls' {
+        $body = (Get-Command Invoke-FGGroupChildFetch).ScriptBlock.Ast
+        $called = @($body.FindAll({ $args[0] -is [System.Management.Automation.Language.CommandAst] }, $true) |
+            ForEach-Object { $_.GetCommandName() } | Where-Object { $_ } | Sort-Object -Unique)
+        $ours = @($called | Where-Object { Get-Command -Name $_ -CommandType Function -ErrorAction SilentlyContinue })
+        # The guard must actually see the error-path helpers, or it proves nothing.
+        $ours | Should -Contain 'Get-FGHttpStatus'
+        $ours | Should -Contain 'Test-TransientHttpStatus'
+        foreach ($name in $ours) { $script:FGParallelFetchFunctions | Should -Contain $name -Because "$name runs inside the parallel runspace" }
+    }
+
+    It 'gives bodies that re-create the error-path helpers in a fresh runspace' {
+        $defs = Get-FGParallelFetchFunctionDefs
+        $defs.Keys | Should -Contain 'Invoke-FGGroupChildFetch'
+        $out = 1 | ForEach-Object -Parallel {
+            foreach ($kv in ($using:defs).GetEnumerator()) { Set-Item -Path "function:$($kv.Key)" -Value $kv.Value }
+            $err = [pscustomobject]@{ Exception = [pscustomobject]@{ Response = [pscustomobject]@{ StatusCode = 503 } } }
+            "$(Get-FGHttpStatus $err)|$(Test-TransientHttpStatus 503)|$(Test-TransientHttpStatus 404)"
+        }
+        $out | Should -Be '503|True|False'
+    }
+}
+
 # ─── Invoke-FGGroupChildFetch ───────────────────────────────────────────────────
 # The per-group fetch/retry/paginate logic, extracted out of the -Parallel block so
 # it runs (and is coverage-instrumented) in the main runspace. Invoke-RestMethod and
