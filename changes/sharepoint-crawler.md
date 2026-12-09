@@ -1,0 +1,4 @@
+- Added a SharePoint Online crawler: it reads every site collection (Teams sites included), subsites, lists and libraries with their own permissions, SharePoint groups and site collection administrators, and links each permission to the Entra ID user or group it names.
+- Access given at a site reaches its subsites and lists until one breaks inheritance, and access given to an Entra or SharePoint group reaches its members as Indirect access.
+- Grants to "Everyone" and "Everyone except external users", and accounts SharePoint still names but Entra ID no longer has, show up as such.
+- Crawler credentials can now be a certificate; it is stored in the vault like a client secret.

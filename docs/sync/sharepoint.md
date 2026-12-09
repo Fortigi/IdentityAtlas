@@ -1,0 +1,65 @@
+# SharePoint Online
+
+The SharePoint Online crawler reads who has access to what in SharePoint: every site collection
+(Teams sites included), its subsites, the lists and document libraries that have their own
+permissions, SharePoint groups and site collection administrators.
+
+Users and groups are not copied: they are Entra ID's. The crawler links each permission to the
+Entra ID user or group it names, so run the [Entra ID crawler](entra-id.md) for the same tenant
+too. A grant to an Entra group or a SharePoint group reaches each of its members as **Indirect**
+access, and a permission on a site reaches its subsites and lists until one of them breaks
+inheritance.
+
+## What you need
+
+An app registration in the tenant, with:
+
+| Permission | API | Why |
+|---|---|---|
+| `Sites.FullControl.All` (application) | SharePoint | Reading role assignments needs it. The crawler only reads. |
+| `Sites.Read.All` (application) | Microsoft Graph | Listing the site collections |
+| `User.Read.All` (application) | Microsoft Graph | Turning a user's sign-in name into their Entra ID object |
+
+Grant admin consent for all three. The app needs a **certificate**: SharePoint Online refuses
+app-only tokens obtained with a client secret. Upload the certificate's public key to the app
+registration and keep the certificate with its private key for the crawler.
+
+## Configure the crawler
+
+**Admin → Crawlers → Add Crawler → SharePoint Online.**
+
+1. **App registration**: tenant ID, the SharePoint tenant name (`contoso`, `contoso.sharepoint.com`
+   or its URL), the client ID, and the certificate with its private key. Paste PEM text holding
+   both the `CERTIFICATE` and the `PRIVATE KEY` block, or a base64-encoded PFX with its password.
+   The certificate and password are stored in the vault, never in the configuration.
+2. **Sites & Options**: leave the site list empty to read every site collection, or name the ones
+   to read. OneDrive sites are never read. Subsites, lists and the *Limited Access* level can be
+   switched off.
+3. **Schedule**: a daily run is plenty; every run is a full sync.
+
+## What you see
+
+| In SharePoint | In Identity Atlas |
+|---|---|
+| Site collection | Resource `SharePointSite` |
+| Subsite | Resource `SharePointWeb`, inside its parent site |
+| List or library | Resource `SharePointList`, inside its site |
+| A permission level at a site, subsite or list (*Full Control @ Payroll*) | Resource `SharePointRoleAssignment`, held **Direct** by whoever it was given to |
+| Site collection administrator | The level *Site Collection Administrator* at the site collection |
+| SharePoint group | Resource `SharePointGroup`; its members hold it **Direct** |
+| *Everyone*, *Everyone except external users* | One group-shaped resource each, so a grant to them reads as exactly that |
+
+A permission level is written only where a site, subsite or list has its own permissions. What a
+subsite or list inherits is worked out when you look at it, by the effective-access engine; where
+inheritance is broken, nothing from above reaches it.
+
+A user SharePoint still names but Entra ID no longer has (a deleted account) is kept as an
+orphaned account with the access it still holds.
+
+## Limits
+
+- Folders and items with their own permissions are not read yet; libraries and lists are.
+- Sharing links are not read.
+- A grant to the owners of a Microsoft 365 group is recorded against the group, flagged
+  `viaGroupOwnersClaim`.
+- *Everyone except external users* is not expanded to every account in the tenant.

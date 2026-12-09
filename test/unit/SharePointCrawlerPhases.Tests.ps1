@@ -1,0 +1,245 @@
+#Requires -Modules @{ ModuleName='Pester'; ModuleVersion='5.0.0' }
+<#
+.SYNOPSIS
+    Pester tests for the SharePoint Online crawler's read, model and write phases,
+    run against the canned lab tenant (Test-SharePointFixtures.ps1 + dev/lab-plan.json).
+#>
+
+BeforeAll {
+    $script:repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+    $script:dir = Join-Path $script:repoRoot 'tools' 'crawlers' 'sharepoint'
+    . (Join-Path $script:repoRoot 'tools' 'crawlers' 'shared' 'Get-CapabilityId.ps1')
+    foreach ($f in 'Functions', 'Transform', 'Read', 'Model', 'Phases') { . (Join-Path $script:dir "SharePointCrawler.$f.ps1") }
+    . (Join-Path $script:dir 'Test-SharePointFixtures.ps1')
+    # The shared ingest helpers, as mock targets.
+    function Update-CrawlerProgress { param($Step, $Pct) }
+    function Invoke-IngestAPI { param($Endpoint, $Body) }
+    function Invoke-CrawlerIngestBatch { param($Endpoint, $SystemId, $SyncMode, $Scope, $Records) }
+    $script:plan = Get-Content (Join-Path $script:dir 'dev' 'lab-plan.json') -Raw | ConvertFrom-Json
+    $script:tid = 'aaaaaaaa-0000-0000-0000-000000000001'
+    $script:fabien = '0f0f0f0f-0000-0000-0000-00000000000f'
+    $script:hrOwners = '22222222-2222-2222-2222-222222222222'
+    $script:cert = [System.Security.Cryptography.X509Certificates.CertificateRequest]::new('CN=t', [System.Security.Cryptography.RSA]::Create(2048), 'SHA256', [System.Security.Cryptography.RSASignaturePadding]::Pkcs1).CreateSelfSigned([DateTimeOffset]::UtcNow.AddMinutes(-1), [DateTimeOffset]::UtcNow.AddDays(1))
+
+    function script:New-TestSettings([hashtable]$Over = @{}) {
+        $s = @{ tenantId = $script:tid; rootUrl = 'https://iidemos.sharepoint.com'; siteUrls = @(); excludeUrls = @(); includeSubsites = $true; includeLists = $true; includeLimitedAccess = $false; maxSubsiteDepth = 5 }
+        foreach ($k in $Over.Keys) { $s[$k] = $Over[$k] }
+        return $s
+    }
+
+    function script:New-TestSession { return @{ tenantId = $script:tid; clientId = 'c'; rootUrl = 'https://iidemos.sharepoint.com'; certificate = $script:cert; tokens = @{}; calls = 0 } }
+
+    function script:Use-Fixture([int]$PageSize = 0, [hashtable]$Directory = @{ users = @{ 'fabien@iidemos.com' = $script:fabien }; groups = @{ 'SP-HR-Owners' = $script:hrOwners } }) {
+        $script:fx = New-SpoFixtureTenant -Plan $script:plan -Directory $Directory -TenantId $script:tid -PageSize $PageSize
+    }
+
+    function script:Get-Node($Model, [string]$Url) { @($Model.nodes | Where-Object { $_.extendedAttributes.url -eq $Url })[0] }
+    function script:Get-Edge($Model, [string]$ChildId) { @($Model.edges | Where-Object { $_.childResourceId -eq $ChildId })[0] }
+}
+
+Describe 'Read + model against the lab tenant' {
+    BeforeAll {
+        Use-Fixture -PageSize 2
+        Mock Invoke-SpoHttp { Invoke-SpoFixtureRequest -Tenant $script:fx -Method $Method -Uri $Uri -Body $Body }
+        Mock Update-CrawlerProgress { }
+        $script:model = Read-SpoTenant -Session (New-TestSession) -Settings (New-TestSettings)
+        $script:inv = Get-SpoFixtureInventory -Tenant $script:fx
+    }
+
+    It 'reads every site collection, subsite and list in the plan, and skips OneDrive' {
+        $script:model.sites | Should -Be 15
+        @($script:model.nodes | Where-Object resourceType -eq 'SharePointSite' | ForEach-Object id | Sort-Object) | Should -Be @($script:inv.siteIds | Sort-Object)
+        @($script:model.nodes | Where-Object resourceType -eq 'SharePointWeb' | ForEach-Object id | Sort-Object) | Should -Be @($script:inv.subwebIds | Sort-Object)
+        @($script:model.nodes | Where-Object resourceType -eq 'SharePointList' | ForEach-Object id | Sort-Object) | Should -Be @($script:inv.listIds | Sort-Object)
+        $script:model.spGroups.Count | Should -Be $script:inv.groups
+        $script:model.brokenInheritance | Should -Be $script:inv.brokenInheritance
+        $script:model.nodes.extendedAttributes.url | Should -Not -Contain 'https://iidemos-my.sharepoint.com/personal/someone'
+    }
+
+    It 'stops inheritance exactly where a subsite or list breaks it' {
+        $payroll = Get-Node $script:model 'https://iidemos.sharepoint.com/sites/hr/payroll'
+        (Get-Edge $script:model $payroll.id).extendedAttributes.propagates | Should -BeFalse
+        $controlling = Get-Node $script:model 'https://iidemos.sharepoint.com/sites/finance/controlling'
+        (Get-Edge $script:model $controlling.id).extendedAttributes.propagates | Should -BeTrue
+        $runbooks = Get-Node $script:model 'https://iidemos.sharepoint.com/sites/engineering/platform/runbooks'
+        $platform = Get-Node $script:model 'https://iidemos.sharepoint.com/sites/engineering/platform'
+        (Get-Edge $script:model $runbooks.id).parentResourceId | Should -Be $platform.id
+        $runbooks.extendedAttributes.depth | Should -Be 2
+    }
+
+    It 'writes permission levels only where a node declares its own' {
+        $controlling = Get-Node $script:model 'https://iidemos.sharepoint.com/sites/finance/controlling'
+        @($script:model.capabilities.Values | Where-Object { $_.extendedAttributes.targetNodeId -eq $controlling.id }).Count | Should -Be 0
+        $payroll = Get-Node $script:model 'https://iidemos.sharepoint.com/sites/hr/payroll'
+        @($script:model.capabilities.Values | Where-Object { $_.extendedAttributes.targetNodeId -eq $payroll.id } | ForEach-Object displayName | Sort-Object) | Should -Be @('Edit @ Payroll', 'Full Control @ Payroll', 'Read @ Payroll')
+    }
+
+    It 'gives every site collection a Site Collection Administrator level and marks custom levels' {
+        @($script:model.capabilities.Values | Where-Object { $_.extendedAttributes.capabilityId -eq 'Site Collection Administrator' }).Count | Should -Be 15
+        $custom = @($script:model.capabilities.Values | Where-Object { $_.extendedAttributes.isCustom } | ForEach-Object { $_.extendedAttributes.capabilityId } | Sort-Object -Unique)
+        $custom | Should -Be @('Approve', 'Contribute without Delete', 'Read and Approve')
+    }
+}
+
+Describe 'Holders: who a grant goes to' {
+    BeforeAll {
+        Use-Fixture
+        Mock Invoke-SpoHttp { Invoke-SpoFixtureRequest -Tenant $script:fx -Method $Method -Uri $Uri -Body $Body }
+        Mock Update-CrawlerProgress { }
+        $script:session = New-TestSession
+        $script:model = Read-SpoTenant -Session $script:session -Settings (New-TestSettings)
+        $script:ids = Resolve-SpoUserIds -Session $script:session -Upns (Get-SpoPendingUpns -Model $script:model)
+        $script:holders = ConvertTo-SpoHolderRecords -Model $script:model -UserIds $script:ids
+    }
+
+    It 'resolves a user Graph knows to its objectId and keeps an unknown one as an orphan' {
+        $script:ids['fabien@iidemos.com'] | Should -Be $script:fabien
+        $script:ids['aisha.allen@iidemos.com'] | Should -BeNullOrEmpty
+        $script:holders.grants.principalId | Should -Contain $script:fabien
+        $script:holders.userStubs.Keys | Should -Not -Contain $script:fabien
+        @($script:holders.userStubs.Values | Where-Object { $_.userPrincipalName -eq 'aisha.allen@iidemos.com' }).Count | Should -Be 1
+    }
+
+    It 'grants to an Entra group by its objectId and puts it in the SharePoint group' {
+        $script:holders.directoryIds[$script:hrOwners] | Should -Be 'Group'
+        $hrOwnersGroup = @($script:model.spGroups | Where-Object displayName -eq 'HR Portal Owners')[0]
+        @($script:holders.memberships | Where-Object { $_.resourceId -eq $hrOwnersGroup.id }).principalId | Should -Contain $script:hrOwners
+    }
+
+    It 'keeps an empty SharePoint group that still holds Full Control' {
+        $legacy = @($script:model.spGroups | Where-Object displayName -eq 'IT Legacy Admins')[0]
+        @($script:holders.memberships | Where-Object { $_.resourceId -eq $legacy.id }).Count | Should -Be 0
+        $adminTools = Get-Node $script:model 'https://iidemos.sharepoint.com/sites/it/admin-tools'
+        $fc = Get-CapabilityId -TargetNodeId $adminTools.id -CapabilityId 'Full Control'
+        @($script:holders.grants | Where-Object { $_.resourceId -eq $fc }).principalId | Should -Contain $legacy.id
+    }
+
+    It 'turns Everyone except external users into one claim resource that holds access' {
+        $script:holders.claims.Count | Should -Be 1
+        $claimId = @($script:holders.claims.Keys)[0]
+        @($script:holders.grants | Where-Object principalId -eq $claimId).Count | Should -BeGreaterThan 0
+        @($script:holders.memberships | Where-Object principalId -eq $claimId).Count | Should -BeGreaterThan 0
+    }
+
+    It 'writes no duplicate (resource, holder) pairs' {
+        $pairs = @($script:holders.grants + $script:holders.memberships | ForEach-Object { "$($_.resourceId)|$($_.principalId)" })
+        $pairs.Count | Should -Be @($pairs | Sort-Object -Unique).Count
+    }
+
+    It 'asks Graph in batches of at most 20' {
+        $batches = @($script:fx.requests | Where-Object { $_ -like 'POST https://graph.microsoft.com/v1.0/$batch' })
+        $upns = @(Get-SpoPendingUpns -Model $script:model).Count
+        $batches.Count | Should -Be ([Math]::Ceiling($upns / 20))
+    }
+}
+
+Describe 'Scope settings' {
+    BeforeEach {
+        Use-Fixture
+        Mock Invoke-SpoHttp { Invoke-SpoFixtureRequest -Tenant $script:fx -Method $Method -Uri $Uri -Body $Body }
+        Mock Update-CrawlerProgress { }
+    }
+
+    It 'reads only the configured sites and honours exclusions' {
+        $m = Read-SpoTenant -Session (New-TestSession) -Settings (New-TestSettings @{ siteUrls = @('https://iidemos.sharepoint.com/sites/hr', 'https://iidemos.sharepoint.com/sites/it') })
+        $m.sites | Should -Be 2
+        $m2 = Read-SpoTenant -Session (New-TestSession) -Settings (New-TestSettings @{ excludeUrls = @('https://iidemos.sharepoint.com/sites/hr') })
+        $m2.sites | Should -Be 14
+    }
+
+    It 'leaves subsites and lists out when told to' {
+        $m = Read-SpoTenant -Session (New-TestSession) -Settings (New-TestSettings @{ includeSubsites = $false; includeLists = $false })
+        $m.webs | Should -Be 0
+        $m.lists | Should -Be 0
+        $m.sites | Should -Be 15
+    }
+
+    It 'stops at the subsite depth' {
+        $m = Read-SpoTenant -Session (New-TestSession) -Settings (New-TestSettings @{ maxSubsiteDepth = 1 })
+        $m.nodes.extendedAttributes.url | Should -Not -Contain 'https://iidemos.sharepoint.com/sites/engineering/platform/runbooks'
+        $m.nodes.extendedAttributes.url | Should -Contain 'https://iidemos.sharepoint.com/sites/engineering/platform'
+    }
+}
+
+Describe 'Test-SpoSiteWanted' {
+    It 'drops OneDrive and plumbing sites, and matches include / exclude on whole path segments' {
+        Test-SpoSiteWanted -Url 'https://c-my.sharepoint.com/personal/x' | Should -BeFalse
+        Test-SpoSiteWanted -Url 'https://c.sharepoint.com/portals/hub' | Should -BeFalse
+        Test-SpoSiteWanted -Url 'https://c.sharepoint.com/sites/appcatalog' | Should -BeFalse
+        Test-SpoSiteWanted -Url 'https://c.sharepoint.com/sites/hr' -Include @('https://c.sharepoint.com/sites/hr') | Should -BeTrue
+        Test-SpoSiteWanted -Url 'https://c.sharepoint.com/sites/hrx' -Include @('https://c.sharepoint.com/sites/hr') | Should -BeFalse
+        Test-SpoSiteWanted -Url 'https://c.sharepoint.com/sites/hr/' -Exclude @('https://c.sharepoint.com/sites/hr') | Should -BeFalse
+        Test-SpoSiteWanted -Url 'https://c.sharepoint.com/' | Should -BeTrue
+    }
+}
+
+Describe 'Directory presence and stubs' {
+    BeforeAll {
+        $script:h = @{ directoryIds = @{ 'u1' = 'User'; 'g1' = 'Group'; 'g2' = 'Group' }; groupTitles = @{ 'g1' = 'DEP-HR' } }
+    }
+
+    It 'stubs only what the directory has not loaded' {
+        $present = [System.Collections.Generic.HashSet[string]]::new([string[]]@('g2'))
+        $s = Get-SpoDirectoryStubs -Holders $script:h -Present $present
+        $s.users.id | Should -Be @('u1')
+        $s.groups.id | Should -Be @('g1')
+        $s.groups[0].displayName | Should -Be 'DEP-HR'
+        $s.users[0].Keys | Sort-Object | Should -Be @('id', 'principalType')
+    }
+
+    It 'stubs everything when no directory data exists yet, naming an untitled group by its id' {
+        $s = Get-SpoDirectoryStubs -Holders $script:h -Present $null
+        $s.users.Count | Should -Be 1
+        $s.groups.Count | Should -Be 2
+        @($s.groups | Where-Object id -eq 'g2')[0].displayName | Should -Be 'g2'
+    }
+
+    It 'asks the API with this system id and reads crawlerDataAvailable' {
+        Mock Invoke-IngestAPI { @{ crawlerDataAvailable = $true; present = @('A') } }
+        $p = Get-SpoDirectoryPresence -SystemId 9 -TenantId 't' -Ids @('a', 'b')
+        $p.Contains('a') | Should -BeTrue
+        Should -Invoke Invoke-IngestAPI -Times 1 -Exactly -ParameterFilter { $Endpoint -eq 'ingest/principals-presence' -and $Body.systemId -eq 9 -and $Body.tenantId -eq 't' }
+        Mock Invoke-IngestAPI { @{ crawlerDataAvailable = $false } }
+        Get-SpoDirectoryPresence -SystemId 9 -TenantId 't' -Ids @('a') | Should -BeNullOrEmpty
+        (Get-SpoDirectoryPresence -SystemId 9 -TenantId 't' -Ids @()).Count | Should -Be 0
+    }
+}
+
+Describe 'Invoke-SpoSyncPhases writes every bucket as a scoped full sync' {
+    BeforeAll {
+        Use-Fixture
+        Mock Invoke-SpoHttp { Invoke-SpoFixtureRequest -Tenant $script:fx -Method $Method -Uri $Uri -Body $Body }
+        Mock Update-CrawlerProgress { }
+        Mock Invoke-IngestAPI { @{ crawlerDataAvailable = $true; present = @($script:hrOwners) } }
+        $script:batches = [System.Collections.Generic.List[object]]::new()
+        Mock Invoke-CrawlerIngestBatch { $script:batches.Add(@{ endpoint = $Endpoint; mode = $SyncMode; scope = $Scope; n = @($Records).Count; records = $Records }) }
+        $script:run = Invoke-SpoSyncPhases -SystemId 7 -Session (New-TestSession) -Settings (New-TestSettings)
+    }
+
+    It 'sends each resource type in its own full batch' {
+        foreach ($t in 'SharePointSite', 'SharePointWeb', 'SharePointList', 'SharePointGroup', 'SharePointRoleAssignment', 'Group') {
+            $b = @($script:batches | Where-Object { $_.endpoint -eq 'ingest/resources' -and $_.scope.resourceType -eq $t })
+            $b.Count | Should -Be 1 -Because $t
+            $b[0].mode | Should -Be 'full'
+        }
+
+        @($script:batches | Where-Object { $_.scope.resourceType -eq 'SharePointSite' })[0].n | Should -Be 15
+    }
+
+    It 'does not stub a group the directory has, but stubs the ones it lacks' {
+        $groups = @($script:batches | Where-Object { $_.endpoint -eq 'ingest/resources' -and $_.scope.resourceType -eq 'Group' })[0].records
+        $groups.id | Should -Not -Contain $script:hrOwners
+        @($groups | Where-Object { $_.extendedAttributes.wellKnownClaim }).Count | Should -Be 1
+    }
+
+    It 'sends user stubs as a delta so they never reconcile directory rows away' {
+        $u = @($script:batches | Where-Object { $_.endpoint -eq 'ingest/principals' })
+        $u.Count | Should -Be 1
+        $u[0].mode | Should -Be 'delta'
+    }
+
+    It 'sends grants and memberships separately, and the Contains edges' {
+        @($script:batches | Where-Object { $_.endpoint -eq 'ingest/resource-assignments' } | ForEach-Object { $_.scope.resourceType } | Sort-Object) | Should -Be @('SharePointGroup', 'SharePointRoleAssignment')
+        @($script:batches | Where-Object { $_.endpoint -eq 'ingest/resource-relationships' })[0].n | Should -Be ($script:run.model.edges.Count)
+    }
+}
