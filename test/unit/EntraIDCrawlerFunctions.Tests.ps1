@@ -1029,6 +1029,65 @@ Describe 'Get-FGGraphErrorDetail' {
     }
 }
 
+Describe 'Split-FGDeltaResponse' {
+    It 'splits live objects from @removed tombstones, keeping first-seen order' {
+        $resp = @{ value = @(
+            [pscustomobject]@{ id = 'u1'; displayName = 'One' }
+            [pscustomobject]@{ id = 'gone'; '@removed' = [pscustomobject]@{ reason = 'deleted' } }
+            [pscustomobject]@{ id = 'u2'; displayName = 'Two' }
+        ) }
+        $split = Split-FGDeltaResponse -Response $resp
+        @($split.items.id) | Should -Be @('u1', 'u2')
+        @($split.removedIds) | Should -Be @('gone')
+        $split.duplicates | Should -Be 0
+    }
+
+    It 'returns each repeated id once, merging properties with the later copy winning' {
+        # Graph repeats an object that changed while the pages were walked; the
+        # second copy may carry only the changed property.
+        $resp = @{ value = @(
+            [pscustomobject]@{ id = 'u1'; displayName = 'Old'; department = 'Sales' }
+            [pscustomobject]@{ id = 'u2'; displayName = 'Two' }
+            [pscustomobject]@{ id = 'u1'; displayName = 'New' }
+        ) }
+        $split = Split-FGDeltaResponse -Response $resp
+        @($split.items.id) | Should -Be @('u1', 'u2')
+        $u1 = $split.items[0]
+        $u1.displayName | Should -Be 'New'
+        $u1.department  | Should -Be 'Sales'
+        $split.duplicates | Should -Be 1
+    }
+
+    It 'lets the last occurrence decide between live and removed' {
+        $tomb = [pscustomobject]@{ reason = 'deleted' }
+        $resp = @{ value = @(
+            [pscustomobject]@{ id = 'a'; displayName = 'A' }
+            [pscustomobject]@{ id = 'a'; '@removed' = $tomb }
+            [pscustomobject]@{ id = 'b'; '@removed' = $tomb }
+            [pscustomobject]@{ id = 'b'; displayName = 'B back' }
+            [pscustomobject]@{ id = 'c'; '@removed' = $tomb }
+            [pscustomobject]@{ id = 'c'; '@removed' = $tomb }
+        ) }
+        $split = Split-FGDeltaResponse -Response $resp
+        @($split.items.id) | Should -Be @('b')
+        @($split.removedIds) | Should -Be @('a', 'c')
+        $split.duplicates | Should -Be 3
+    }
+
+    It 'does not modify the objects it was given' {
+        $first = [pscustomobject]@{ id = 'u1'; displayName = 'Old' }
+        $null = Split-FGDeltaResponse -Response @{ value = @($first, [pscustomobject]@{ id = 'u1'; displayName = 'New' }) }
+        $first.displayName | Should -Be 'Old'
+    }
+
+    It 'returns empty lists for an empty or missing value' {
+        $split = Split-FGDeltaResponse -Response @{ value = @() }
+        $split.items.Count | Should -Be 0
+        $split.removedIds.Count | Should -Be 0
+        (Split-FGDeltaResponse -Response @{}).items.Count | Should -Be 0
+    }
+}
+
 # ─── Get-EntraSystemDisplayName ─────────────────────────────────────────────────
 # One name for every ingest/systems record a run sends: the registration and the
 # attribute-label stamp must agree, or the stamp renames the System.

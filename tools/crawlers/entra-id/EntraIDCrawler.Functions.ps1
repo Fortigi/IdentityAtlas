@@ -574,14 +574,52 @@ function Format-FGDelegatedPermissionName {
 }
 
 # Split a Graph /delta response into the live records and the @removed tombstone
-# ids. Shared by the users and service-principal delta fetches, which did this
-# identical split inline. Returns @{ items; removedIds }.
+# ids. Shared by the users and service-principal delta fetches. Returns
+# @{ items; removedIds; duplicates }.
+#
+# Graph may return one object more than once in a delta round (documented: an
+# object that changes while the pages are walked shows up again on a later
+# page, sometimes with only the changed properties). Sending both copies puts
+# one id twice in a batch, which the ingest upsert rejects ("ON CONFLICT DO
+# UPDATE command cannot affect row a second time") and fails the whole phase.
+# So each id comes out once: the properties of every copy merged, later pages
+# winning, and the last occurrence deciding whether the object is live or
+# removed.
 function Split-FGDeltaResponse {
     [CmdletBinding()]
     param($Response)
-    $items   = @($Response.value | Where-Object { -not $_.'@removed' })
-    $removed = @($Response.value | Where-Object { $_.'@removed' } | ForEach-Object { $_.id })
-    return @{ items = $items; removedIds = $removed }
+    $live       = [ordered]@{}
+    $removed    = [ordered]@{}
+    $duplicates = 0
+    foreach ($obj in @($Response.value)) {
+        if ($null -eq $obj) { continue }
+        $id = [string]$obj.id
+        if ($live.Contains($id) -or $removed.Contains($id)) { $duplicates++ }
+        if ($obj.'@removed') {
+            $live.Remove($id)
+            $removed[$id] = $true
+            continue
+        }
+        $removed.Remove($id)
+        $live[$id] = if ($live.Contains($id)) { Merge-FGDeltaObject -Earlier $live[$id] -Later $obj } else { $obj }
+    }
+    if ($duplicates -gt 0) {
+        Write-Host "  (merged $duplicates repeated object(s) in the delta response)" -ForegroundColor DarkGray
+    }
+    return @{ items = @($live.Values); removedIds = @($removed.Keys); duplicates = $duplicates }
+}
+
+# One delta object built from two copies of it: every property of the earlier
+# copy, overwritten by the properties the later copy carries. Neither input is
+# modified.
+function Merge-FGDeltaObject {
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param($Earlier, $Later)
+    $merged = [ordered]@{}
+    foreach ($p in $Earlier.PSObject.Properties) { $merged[$p.Name] = $p.Value }
+    foreach ($p in $Later.PSObject.Properties) { $merged[$p.Name] = $p.Value }
+    return [pscustomobject]$merged
 }
 
 # Fold one PIM eligibility batch into $RecordsList (by reference) and return the
