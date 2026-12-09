@@ -135,6 +135,32 @@ Describe 'New-LdapCredential' {
     }
 }
 
+Describe 'Get-LdapBindFailureMessage' {
+    It 'points at the certificate name when an IP address was entered for LDAPS' {
+        $m = Get-LdapBindFailureMessage -Settings @{ host = '10.1.2.3'; port = 636; security = 'ldaps' } -Message 'The LDAP server is unavailable.'
+        $m | Should -BeLike 'Could not connect to 10.1.2.3:636 (The LDAP server is unavailable.)*'
+        $m | Should -BeLike '*certificate is trusted*'
+        $m | Should -BeLike '*10.1.2.3 is an IP address*'
+    }
+    It 'treats an IPv6 literal as an address too' {
+        Get-LdapBindFailureMessage -Settings @{ host = 'fd00::5'; port = 636; security = 'starttls' } -Message 'The LDAP server is unavailable.' |
+            Should -BeLike '*fd00::5 is an IP address*'
+    }
+    It 'leaves the name hint out for a DNS name' {
+        $m = Get-LdapBindFailureMessage -Settings @{ host = 'dc01.corp.example'; port = 636; security = 'ldaps' } -Message 'The LDAP server is unavailable.'
+        $m | Should -BeLike '*certificate is trusted*'
+        $m | Should -Not -BeLike '*IP address*'
+    }
+    It 'mentions no certificate when the connection is unencrypted' {
+        $m = Get-LdapBindFailureMessage -Settings @{ host = '10.1.2.3'; port = 389; security = 'none' } -Message 'The LDAP server is unavailable.'
+        $m | Should -Be 'Could not connect to 10.1.2.3:389 (The LDAP server is unavailable.). Check that the host is reachable on that port.'
+    }
+    It 'passes other bind errors through with the address' {
+        Get-LdapBindFailureMessage -Settings @{ host = '10.1.2.3'; port = 636; security = 'ldaps' } -Message 'The supplied credential is invalid.' |
+            Should -Be 'Could not bind to 10.1.2.3:636: The supplied credential is invalid.'
+    }
+}
+
 Describe 'TLS trust' {
     BeforeAll {
         # A throw-away CA and a server certificate it signed, plus an unrelated CA.

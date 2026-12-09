@@ -164,8 +164,31 @@ function Connect-LdapDirectory {
     elseif ($Settings.security -eq 'starttls') { $conn.SessionOptions.StartTransportLayerSecurity($null) }
     else { Write-Host "  WARNING: unencrypted LDAP — the bind password crosses the network in clear text" -ForegroundColor Yellow }
 
-    $conn.Bind()
+    try { $conn.Bind() }
+    catch {
+        $conn.Dispose()
+        if ($caFile) { Remove-Item -LiteralPath $caFile -ErrorAction SilentlyContinue }
+        $ex = $_.Exception
+        if ($ex.InnerException) { $ex = $ex.InnerException }
+        throw (Get-LdapBindFailureMessage -Settings $Settings -Message $ex.Message)
+    }
     return @{ connection = $conn; caFile = $caFile }
+}
+
+# "The LDAP server is unavailable" is what a failed TLS handshake looks like too,
+# so it says nothing a user can act on. Name the likely causes, and the most common
+# one first: a certificate checked against an IP address it does not list.
+function Get-LdapBindFailureMessage {
+    param([Parameter(Mandatory)]$Settings, [string]$Message)
+    $where = "$($Settings.host):$($Settings.port)"
+    if ($Message -notmatch 'unavailable') { return "Could not bind to ${where}: $Message" }
+    $text = "Could not connect to $where ($Message)."
+    if ($Settings.security -eq 'none') { return "$text Check that the host is reachable on that port." }
+    $text += ' Check that the host is reachable on that port and that its certificate is trusted (set the CA certificate).'
+    if ($Settings.host -match '^\d{1,3}(\.\d{1,3}){3}$|:') {
+        $text += " The certificate is checked against the host name you entered, and $($Settings.host) is an IP address: use the name the domain controller's certificate is issued to."
+    }
+    return $text
 }
 
 #endregion Connection

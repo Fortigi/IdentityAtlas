@@ -14,8 +14,12 @@
     computer, a gMSA, a primary group, nested groups (including a cycle) and an
     owned group. Run 2 drops one user and one membership and checks that the
     full-sync reconcile removes exactly those rows — the property that makes it
-    safe to schedule.
+    safe to schedule. The system is left in place, as with the other crawler
+    tests: there is no API that deletes a system, and the base DN carries a
+    per-run tag so repeated runs never share one.
 #>
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'ApiKey', Justification = 'Read by Invoke-Api.')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', 'JobId', Justification = 'Read by the shared ingest helpers (Update-CrawlerProgress).')]
 [CmdletBinding()]
 Param(
     [Parameter(Mandatory)] [string]$ApiBaseUrl,
@@ -121,6 +125,7 @@ $script:users = Get-Users
 
 # Replace ONLY the LDAP boundary.
 function Invoke-LdapSearchStream {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification = 'Stub keeps the real signature.')]
     param($Connection, [string]$BaseDn, [string]$Filter, [string[]]$Attributes, [int]$PageSize, [scriptblock]$OnPage)
     $bags = switch ($Filter) {
         $script:LdapUserFilter { $script:users }
@@ -176,12 +181,6 @@ try {
 }
 catch {
     Write-Result 'run completed' $false "($($_.Exception.Message))"
-}
-finally {
-    if ($systemId -gt 0) {
-        try { Invoke-Api -Path "/admin/systems/$systemId" -Method Delete | Out-Null; Write-Host "  Cleaned up system $systemId" -ForegroundColor DarkGray }
-        catch { Write-Host "  Cleanup of system $systemId failed: $($_.Exception.Message)" -ForegroundColor Yellow }
-    }
 }
 
 if ($script:failures.Count -gt 0) {
