@@ -2584,7 +2584,8 @@ paths:
       description: >
         Applies the mapping to the draft without writing: contexts to create, update, leave
         unchanged and those of the list not in this file; member match statistics with the first
-        50 unmatched values; row errors (an empty key, a key with two names, a parent loop) and
+        50 unmatched values; when resources are found by key, `resources` (counts by key, by
+        number and by name, units without, and the first 50 matches of each kind); row errors (an empty key, a key with two names, a parent loop) and
         warnings (a parent not in the list).
       security:
         - EntraIdBearer: []
@@ -4812,6 +4813,16 @@ components:
               kind: { type: string, enum: [Identity, Principal, Resource] }
               shape: { type: string, enum: [list, long] }
         attributeColumns: { type: array, items: { type: string } }
+        findResources:
+          type: object
+          nullable: true
+          description: >
+            Find each unit's resources by its key (a code like PRJ-25026 in a resource's name,
+            however it is spelled; the number alone when every key shares a prefix) and, with
+            byName, by name. The resources go into a linked resources tree. Null or absent = off.
+          properties:
+            enabled: { type: boolean, description: false turns it off }
+            byName: { type: boolean, default: false }
     ContextRelationshipType:
       type: string
       enum: [SameUnitAs]

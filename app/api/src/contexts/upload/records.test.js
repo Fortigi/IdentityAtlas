@@ -21,6 +21,14 @@ describe('treeKinds', () => {
     expect(treeKinds(mapping({ memberColumns: [] }))).toEqual(['Identity']);
     expect(treeKinds(mapping({ memberColumns: [], template: 'LogicalApplication' }))).toEqual(['Resource']);
   });
+
+  it('finding resources adds a resources tree last, unless the list already has one', () => {
+    const find = { byName: false };
+    expect(treeKinds(mapping({ memberColumns: [{ kind: 'Identity' }], findResources: find }))).toEqual(['Identity', 'Resource']);
+    expect(treeKinds(mapping({ memberColumns: [], findResources: find }))).toEqual(['Identity', 'Resource']);
+    expect(treeKinds(mapping({ memberColumns: [], template: 'LogicalApplication', findResources: find }))).toEqual(['Resource']);
+    expect(treeKinds(mapping({ findResources: find }))).toEqual(['Principal', 'Resource']);
+  });
 });
 
 describe('contextIdFor', () => {
@@ -86,6 +94,23 @@ describe('members, Responsibles and links', () => {
       { contextId: contextIdFor(7, 'Principal', 'K2'), memberId: 'P2', memberType: 'Principal', addedBy: 'sync' },
       { contextId: contextIdFor(7, 'Resource', 'K1'), memberId: 'R1', memberType: 'Resource', addedBy: 'sync' },
     ]);
+  });
+
+  it('resources found by key join the resources tree, after the column matches and without doubles', () => {
+    const ids = { Resource: new Map([['g', 'R1']]) };
+    const found = new Map([['K1', ['R1', 'R5']], ['K2', ['R6']], ['K9', ['R7']]]);
+    const recs = buildMemberRecords(units, mapping({ memberColumns: [{ kind: 'Resource' }], findResources: {} }), 7, ids, found);
+    expect(recs).toEqual([
+      { contextId: contextIdFor(7, 'Resource', 'K1'), memberId: 'R1', memberType: 'Resource', addedBy: 'sync' },
+      { contextId: contextIdFor(7, 'Resource', 'K1'), memberId: 'R5', memberType: 'Resource', addedBy: 'sync' },
+      { contextId: contextIdFor(7, 'Resource', 'K2'), memberId: 'R6', memberType: 'Resource', addedBy: 'sync' },
+    ]);
+  });
+
+  it('found resources never land in a people or accounts tree', () => {
+    const found = new Map([['K1', ['R5']]]);
+    const recs = buildMemberRecords(units, mapping({ memberColumns: [{ kind: 'Principal' }] }), 7, {}, found);
+    expect(recs).toEqual([]);
   });
 
   it('a kind without matches writes no memberships', () => {
