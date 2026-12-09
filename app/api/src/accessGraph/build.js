@@ -147,7 +147,9 @@ async function addBelongs(state, loaders) {
 }
 
 function nodeFromRow(kind, row) {
-  return { key: `${kind}:${String(row.id).toLowerCase()}`, kind, id: row.id, label: row.label || row.id, type: row.type || null, system: row.system || null };
+  const node = { key: `${kind}:${String(row.id).toLowerCase()}`, kind, id: row.id, label: row.label || row.id, type: row.type || null, system: row.system || null };
+  if (row.photo) node.photo = row.photo;
+  return node;
 }
 
 // Names for every node the walk reached, and for each cluster's sample.

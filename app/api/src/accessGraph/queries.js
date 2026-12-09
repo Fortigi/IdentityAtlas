@@ -12,6 +12,7 @@ import * as db from '../db/connection.js';
 import { OWNERSHIP_RELATIONSHIP_TYPES } from './edges.js';
 import { CONTEXT_TARGET_TYPES } from '../ingest/validation.js';
 import { HOLDINGS_MAX } from './holdings.js';
+import { toPhotoDataUri } from '../auth/resolveMe.js';
 
 // A holder of an assignment is an account, or a resource when no account has
 // the id or the assignment names a group (the rule of GET
@@ -197,7 +198,23 @@ export async function loadHoldingRows(principalId) {
   return r.rows;
 }
 
-// Name, type and system of every node the walk reached.
+// A row's stored photo bytes as the data URI a node carries (no photo → none).
+function withPhoto({ photo: _bytes, photoContentType: _type, ...row }) {
+  const photo = toPhotoDataUri({ photo: _bytes, photoContentType: _type });
+  return photo ? { ...row, photo } : row;
+}
+
+// A person's photo: that of their primary account, else of any account of theirs that has one.
+const IDENTITY_PHOTO = `
+  LEFT JOIN LATERAL (
+    SELECT p.photo, p."photoContentType"
+      FROM "IdentityMembers" im JOIN "Principals" p ON p.id = im."principalId"
+     WHERE im."identityId" = i.id AND p.photo IS NOT NULL AND p."deletedAt" IS NULL
+     ORDER BY (p.id = i."primaryPrincipalId") DESC, p.id
+     LIMIT 1) ph ON true`;
+
+// Name, type and system of every node the walk reached, and the profile photo
+// of accounts and persons that have one (48×48, so cheap to carry inline).
 export async function loadNodes({ resource = [], principal = [], identity = [], context = [] }) {
   const [res, pri, idn, ctx] = await Promise.all([
     resource.length ? db.query(`
@@ -205,19 +222,20 @@ export async function loadNodes({ resource = [], principal = [], identity = [], 
         FROM "Resources" r LEFT JOIN "Systems" s ON s.id = r."systemId"
        WHERE r.id = ANY($1::uuid[])`, [resource]) : { rows: [] },
     principal.length ? db.query(`
-      SELECT p.id, p."displayName" AS label, p."principalType" AS type, s."displayName" AS system
+      SELECT p.id, p."displayName" AS label, p."principalType" AS type, s."displayName" AS system,
+             p.photo, p."photoContentType"
         FROM "Principals" p LEFT JOIN "Systems" s ON s.id = p."systemId"
        WHERE p.id = ANY($1::uuid[])`, [principal]) : { rows: [] },
     identity.length ? db.query(`
-      SELECT i.id, i."displayName" AS label
-        FROM "Identities" i
+      SELECT i.id, i."displayName" AS label, ph.photo, ph."photoContentType"
+        FROM "Identities" i${IDENTITY_PHOTO}
        WHERE i.id = ANY($1::uuid[])`, [identity]) : { rows: [] },
     context.length ? db.query(`
       SELECT c.id, c."displayName" AS label, c."contextType" AS type
         FROM "Contexts" c
        WHERE c.id = ANY($1::uuid[])`, [context]) : { rows: [] },
   ]);
-  return { resource: res.rows, principal: pri.rows, identity: idn.rows, context: ctx.rows };
+  return { resource: res.rows, principal: pri.rows.map(withPhoto), identity: idn.rows.map(withPhoto), context: ctx.rows };
 }
 
 export const sqlLoaders = { loadAssignments, loadOwners, loadOwnedResource, loadRelationships, loadAccounts, loadBelongs, loadContextRing, loadNodes };

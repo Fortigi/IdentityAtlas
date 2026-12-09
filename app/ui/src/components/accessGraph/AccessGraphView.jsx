@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useFetch } from '@ui/hooks/useFetch';
 import { useIsDark } from '@ui/contexts/ThemeContext';
 import AccessGraphCanvas from './AccessGraphCanvas';
+import GraphZoomPane from './GraphZoomPane';
 import AccessGraphPanel from './AccessGraphPanel';
 import AccessGraphToolbar from './AccessGraphToolbar';
 import ClusterList from './ClusterList';
@@ -79,8 +80,10 @@ export default function AccessGraphView({ entityKind, entityId, entityName, auth
       <div className="flex flex-wrap gap-4 items-start">
         <GraphBox error={error} loading={loading}>
           {view && (
-            <AccessGraphCanvas graph={view.graph} layout={view.layout} selected={selected} active={hover || selected}
-              isDark={isDark} onSelect={(k) => setSelected(s => (s === k ? null : k))} onHover={setHover} />
+            <GraphZoomPane width={view.layout.width} height={view.layout.height}>
+              <AccessGraphCanvas graph={view.graph} layout={view.layout} selected={selected} active={hover || selected}
+                isDark={isDark} onSelect={(k) => setSelected(s => (s === k ? null : k))} onHover={setHover} />
+            </GraphZoomPane>
           )}
         </GraphBox>
         {view && (

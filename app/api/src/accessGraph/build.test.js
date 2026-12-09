@@ -66,8 +66,8 @@ function tenant(over = {}) {
     })[`${kind}:${id}`] ?? { contexts: [], manager: null },
     loadNodes: async ({ resource, principal, identity, context = [] }) => ({
       resource: resource.filter(id => id !== (over.missing || '')).map(id => ({ id, label: labels[id] || id, type: 'Group', system: 'Entra ID' })),
-      principal: principal.map(id => ({ id, label: `User ${id}`, type: 'User', system: 'Entra ID' })),
-      identity: identity.map(id => ({ id, label: labels[id] || id })),
+      principal: principal.map(id => ({ id, label: `User ${id}`, type: 'User', system: 'Entra ID', ...(id === 'u1' ? { photo: 'data:image/jpeg;base64,AAA' } : {}) })),
+      identity: identity.map(id => ({ id, label: labels[id] || id, ...(id === 'i1' ? { photo: 'data:image/jpeg;base64,III' } : {}) })),
       context: (over.noContextRows ? [] : context).map(id => ({ id, label: `Context ${id}`, type: 'Department' })),
     }),
   };
@@ -86,6 +86,17 @@ describe('buildAccessGraph — one ring', () => {
     expect(edge(g, 'principal:o1', 'resource:f').rel).toBe('owner');
     expect(edge(g, 'resource:br', 'resource:f').rel).toBe('contains');
     expect(edge(g, 'resource:f', 'resource:p').rel).toBe('direct');
+  });
+
+  it('carries the profile photo of an account or person that has one, and none on the rest', async () => {
+    const { loaders } = tenant();
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 1 }, loaders);
+    const node = (k) => g.nodes.find(n => n.key === k);
+    expect(node('principal:u1').photo).toBe('data:image/jpeg;base64,AAA');
+    expect(node('principal:o1')).not.toHaveProperty('photo');
+    expect(node('resource:f')).not.toHaveProperty('photo');
+    const persons = await buildAccessGraph({ focus: 'principal:u1', depth: 1, persons: true }, loaders);
+    expect(persons.nodes.find(n => n.key === 'identity:i1').photo).toBe('data:image/jpeg;base64,III');
   });
 
   it('keeps one edge for a nesting stored both as an assignment and as Contains', async () => {
