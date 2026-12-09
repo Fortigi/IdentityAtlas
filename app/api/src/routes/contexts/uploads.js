@@ -5,8 +5,10 @@
 //   POST /api/contexts/uploads/analyze  multipart `file` (+ `listId`) → columns + best-guess mapping
 //   POST /api/contexts/uploads/preview  { uploadDraftId, mapping, listId? } → what apply would do
 //   POST /api/contexts/uploads/apply    { uploadDraftId, mapping, listId?, removeMissing? } → result
+//   GET  /api/contexts/uploads/:listId/contents  what deleting the list would remove
+//   DELETE /api/contexts/uploads/:listId         delete the list: its trees and its system
 //
-// All four need data.write.contexts (the same gate as every context write).
+// All six need data.write.contexts (the same gate as every context write).
 // Mounted BEFORE the read router: "/contexts/uploads" would otherwise be taken
 // for "/contexts/:id" and refused as a malformed id.
 
@@ -17,7 +19,7 @@ import { useSql, writeContexts } from './shared.js';
 import { userOf } from '../../lib/userOf.js';
 import { ListParseError } from '../../contexts/upload/parse.js';
 import { analyzeUpload, previewUpload, applyUpload, UploadError } from '../../contexts/upload/service.js';
-import { listLists } from '../../contexts/upload/lists.js';
+import { listLists, findList, listContents, deleteList } from '../../contexts/upload/lists.js';
 import { runIngest } from '../ingest/handlers.js';
 import { insertRoleRows, insertOwnerRows, insertRelationshipRows } from '../ingest/contextLinks.js';
 import { refreshMemberCounts } from '../../contexts/memberCounts.js';
@@ -96,6 +98,37 @@ router.post('/contexts/uploads/apply', writeContexts, requireSql, async (req, re
     res.status(201).json(await applyUpload(req.body || {}, userOf(req), deps()));
   } catch (err) {
     sendFailure(res, err, 'Importing the list');
+  }
+});
+
+// The list a route names, or a 404 answer (and null).
+async function listOr404(req, res) {
+  const list = await findList(db, req.params.listId);
+  if (!list) res.status(404).json({ error: 'There is no uploaded list with this id.' });
+  return list;
+}
+
+router.get('/contexts/uploads/:listId/contents', writeContexts, requireSql, async (req, res) => {
+  try {
+    const list = await listOr404(req, res);
+    if (list) res.json({ listId: list.id, displayName: list.displayName, contents: await listContents(db, list.id) });
+  } catch (err) {
+    sendFailure(res, err, 'Reading the list');
+  }
+});
+
+// An uploaded list is the one imported tree that can be deleted here: its
+// source is a file someone uploaded, so nothing brings it back on its own.
+router.delete('/contexts/uploads/:listId', writeContexts, requireSql, async (req, res) => {
+  try {
+    const list = await listOr404(req, res);
+    if (!list) return;
+    const contents = await listContents(db, list.id);
+    await deleteList(db, list.id);
+    console.log(`Uploaded list ${list.id} deleted by ${userOf(req)}`);
+    res.json({ listId: list.id, displayName: list.displayName, deleted: contents });
+  } catch (err) {
+    sendFailure(res, err, 'Deleting the list');
   }
 });
 

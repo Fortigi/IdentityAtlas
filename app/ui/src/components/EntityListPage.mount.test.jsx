@@ -14,7 +14,7 @@ const LIST = '/api/users';
 const COLUMNS = '/api/users/columns';
 
 // useEntityPage persists filters/sort to sessionStorage — isolate each test.
-beforeEach(() => sessionStorage.clear());
+beforeEach(() => { sessionStorage.clear(); localStorage.clear(); });
 
 function renderPage(authFetch) {
   return renderWithProviders(
@@ -27,7 +27,6 @@ function renderPage(authFetch) {
       tableColumns={[{ key: 'displayName', label: 'Name' }]}
       fieldLabels={{}}
       renderEntityCell={(item) => <td>{item.displayName}</td>}
-      renderDataCells={() => <td />}
       searchPlaceholder="Search"
       onOpenDetail={() => {}}
     />,
@@ -224,5 +223,88 @@ describe('EntityListPage empty state (audit H-12 / #760)', () => {
     // Clearing filters returns to the unfiltered onboarding state.
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(await screen.findByText('No users yet')).toBeInTheDocument();
+  });
+});
+
+describe('EntityListPage columns picker', () => {
+  const TABLE = [
+    { key: 'displayName', label: 'Name' },
+    { key: 'department', label: 'Department', renderCell: (i) => <td>{i.department}</td> },
+  ];
+
+  function renderWithColumns(authFetch) {
+    return renderWithProviders(
+      <EntityListPage
+        title="Users"
+        entityType="user"
+        listEndpoint={LIST}
+        columnsEndpoint={COLUMNS}
+        tagFilterKey="__userTag"
+        tableColumns={TABLE}
+        fieldLabels={{}}
+        renderEntityCell={(item) => <td>{item.displayName}</td>}
+        searchPlaceholder="Search"
+        onOpenDetail={() => {}}
+      />,
+      { auth: { authFetch } }
+    );
+  }
+
+  const listUrls = [];
+  const af = () => makeAuthFetch((url) => {
+    const s = String(url);
+    if (s.includes(COLUMNS)) return [{ column: 'city', values: ['Utrecht'] }, { column: '__userTag', values: ['VIP'] }];
+    if (s.includes('/api/tags')) return [];
+    if (s.includes(LIST)) {
+      listUrls.push(s);
+      const cols = new URLSearchParams(s.split('?')[1]).get('columns');
+      return { data: [{ id: '1', displayName: 'Jan', department: 'IT', ...(cols ? { columns: { city: 'Utrecht' } } : {}) }], total: 1 };
+    }
+    return undefined;
+  });
+
+  beforeEach(() => { listUrls.length = 0; });
+
+  it('adds a filter field as a column, fetched from the API, and hides a default one', async () => {
+    renderWithColumns(af());
+    expect(await screen.findByText('IT')).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'City' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /columns/i }));
+    // The tag field is not offered — the Tags column is always there.
+    expect(screen.queryByRole('checkbox', { name: /User Tag/ })).toBeNull();
+    fireEvent.click(await screen.findByRole('checkbox', { name: /City/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Department/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+
+    expect(await screen.findByText('Utrecht')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'City' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /Department/ })).toBeNull();
+    expect(screen.queryByText('IT')).toBeNull();
+    expect(decodeURIComponent(listUrls.at(-1))).toContain('columns=["city"]');
+    expect(JSON.parse(localStorage.getItem('iatlas.list.user.columns'))).toEqual(['city']);
+  });
+
+  it('an added column does not sort; a default one does', async () => {
+    localStorage.setItem('iatlas.list.user.columns', JSON.stringify(['department', 'city']));
+    renderWithColumns(af());
+    // The stored choice is sent on the first fetch, before the fields load.
+    await waitFor(() => expect(listUrls.length).toBeGreaterThan(0));
+    expect(decodeURIComponent(listUrls[0])).toContain('columns=["city"]');
+    fireEvent.click(await screen.findByRole('columnheader', { name: 'City' }));
+    expect(listUrls.some(u => u.includes('sort=city'))).toBe(false);
+    fireEvent.click(screen.getByRole('columnheader', { name: /Department/ }));
+    await waitFor(() => expect(listUrls.some(u => u.includes('sort=department'))).toBe(true));
+  });
+
+  it('Reset to default brings the page columns back and stops asking for extras', async () => {
+    localStorage.setItem('iatlas.list.user.columns', JSON.stringify(['city']));
+    renderWithColumns(af());
+    expect(await screen.findByRole('columnheader', { name: 'City' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /columns/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to default' }));
+    expect(await screen.findByText('IT')).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'City' })).toBeNull();
+    expect(listUrls.at(-1)).not.toContain('columns=');
   });
 });

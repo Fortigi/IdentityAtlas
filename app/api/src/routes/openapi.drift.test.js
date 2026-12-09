@@ -45,6 +45,7 @@ const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete'];
 // is the one place the "should this be in the public API spec?" question is
 // answered by an explicit decision rather than by omission.
 const UNDOCUMENTED_FILES = new Set([
+  'accessGraph.js',
   'accountLinking.js',
   'admin.js',
   'authRoles.js',

@@ -1,5 +1,60 @@
 ## Changes in this PR
 
+- Fixed the build failing on every pull request since the resizable tree pane landed: its two new files now have a mutation-testing decision on record
+
+## Changes in this PR
+
+- Added the data behind the new access graph (experimental, off by default; switch on with `FEATURE_ACCESS_GRAPH=true`): for any resource, account or person it returns the objects around it and how each is linked (direct, governed, eligible, contained in a business role, part of an application, owner, account of a person), walked up to four steps out in both directions. Large groups of accounts come back as one cluster with a few names.
+- Asked for an ownership record (such as a Group Ownership), the access graph centres on the group or application it is about, so its owners, its members and what it gives all show.
+- In the access graph, an owner who is also a member of the same group is now shown with both lines, Owner and Direct, instead of only the membership.
+- Added a full, named list behind each stacked card of the access graph (all accounts holding a group by one relation, or all resources an account holds), for the list and CSV export under the graph.
+- In the access graph, a group membership that a business role (access package) hands out is drawn once, on the role's path, instead of a second time as a direct membership; anyone who holds the group directly outside the role still shows as Direct.
+- The access graph now also shows where the centre belongs: the contexts it is a member of, and the manager of an account or person.
+- The access graph can now be centred on a context: it returns the context's members, its sub-contexts and who is Accountable or Responsible for it, and the context it sits in. A context with many members comes back with its accounts and its resources each as one stacked card.
+- Added a list of everything an account holds for the access graph: every group, app role, business role and ownership, each with how the account has it (directly, through a business role, through a nested group, eligible, or as owner) and through which role or group.
+
+## Changes in this PR
+
+- Fixed the relationship graph on a group's page showing a nested group as a user named by its id: a group that is a member of the group is now listed by its name with the type "Group", opens the group's page, and can be expanded in the graph to see its own members. Nested groups come first among the members.
+- Fixed the relationship graph keeping the previous list when you click another category: clicking "Direct Members" after "Indirect Members" now switches the graph, the heading and the list together, instead of showing the direct members under the "Indirect Members" heading.
+- Fixed expanding "Direct Members" of a nested group inside the graph collapsing the whole graph instead of opening that group's members.
+
+## Changes in this PR
+
+- Added "Delete this list…" to an uploaded list's tree menu on the Contexts page: it removes every tree the upload made, after a confirmation that says how many units and memberships go and names any work recorded on them (interviews, members added by hand, and so on). The people, accounts and resources themselves stay. You can now try an upload and undo it.
+
+## Changes in this PR
+
+- The "Open a matrix" list is now a table: it shows who made each saved matrix and when, and who last changed it
+- Saved matrices can be searched by name or person, sorted on any column, and narrowed to the ones you made yourself
+- Saved matrices can be deleted from the list, one at a time or several at once
+
+## Changes in this PR
+
+- Fixed Entra ID delta syncs failing on the users step with "ON CONFLICT DO UPDATE command cannot affect row a second time" when Microsoft Graph returned the same user (or service principal) more than once in one delta round
+
+## Changes in this PR
+
+- Fixed the Entra ID crawler occasionally failing the group membership and ownership sync with "The term 'Get-FGHttpStatus' is not recognized" when a Graph call returned an error during the parallel fetch
+- The tree on the Contexts page can now be made wider or narrower by dragging the divider beside it (or with the arrow keys), and the width you choose is remembered.
+- The same applies to the navigation on the page a context owner signs in to.
+
+## Changes in this PR
+
+- Added a "Columns" button to the Users, Resources and Identities lists: pick which columns to show, hide the default ones you don't need, and add any field you can filter on (including extended attributes, the source system, and relationship counts such as owners or members) as a column. Your choice is remembered per list.
+
+## Changes in this PR
+
+- Added an internal network mode for Azure deployments (`networkMode=internal`): the web app has no public endpoint and can only be reached from your own network, through a private endpoint. For new deployments.
+- Added the `vnetAddressPrefix` parameter, so the network the Azure template creates can get an address range that does not overlap yours.
+- The Azure deployment reference explains the internal mode: what it closes, what you connect on your own network afterwards, and what it leaves open.
+
+## Changes in this PR
+
+- The members list of a role portfolio (an access package catalog) now reads like the Business Roles list: each business role shows its type (Manual / Rule based), its review status, how many users hold it and how many resources it contains. The resource type, Active status and Business roles columns, which said nothing useful about a business role, are gone from that list.
+
+## Changes in this PR
+
 - Matrix: when a role or permission is granted to a group, every member of that group (also through nested groups) now shows an **I** on it, for every source. Azure RM roles assigned to a group, which showed no members before, are the main case; it also applies to CSV and SQL connector grants.
 - An Azure role a group holds on a subscription now also reaches its members on the resource groups and resources beneath it when "include inherited access" is on.
 - Access through a governed group counts as governed.
