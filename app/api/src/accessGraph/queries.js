@@ -213,7 +213,7 @@ export async function loadNodes({ resource = [], principal = [], identity = [], 
         FROM "Identities" i
        WHERE i.id = ANY($1::uuid[])`, [identity]) : { rows: [] },
     context.length ? db.query(`
-      SELECT c.id, c."displayName" AS label, c."contextType" AS type
+      SELECT c.id, c."displayName" AS label, c."contextType" AS type, c."contextCategory" AS category
         FROM "Contexts" c
        WHERE c.id = ANY($1::uuid[])`, [context]) : { rows: [] },
   ]);

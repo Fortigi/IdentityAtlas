@@ -126,6 +126,53 @@ describe('previewUpload', () => {
   });
 });
 
+const PROJECTS = 'Code;Naam;Gebruikers\nPRJ-1001;Alpha;ann@x.nl\nPRJ-1002;Beta;bob@x.nl\n';
+const projectResources = [
+  { id: 'R-a', externalId: 'a', displayName: 'prj_1001 site', resourceType: 'Group', systemName: 'Entra ID' },
+  { id: 'R-b', externalId: 'b', displayName: '1002-share', resourceType: 'Folder', systemName: 'Shares' },
+  { id: 'R-c', externalId: 'c', displayName: 'PRJ-10010 other', resourceType: 'Group', systemName: 'Entra ID' },
+];
+
+describe('finding resources by key', () => {
+  async function prepared() {
+    const s = fakeStore();
+    s.resources = projectResources;
+    const a = await analyzed(s, PROJECTS, 'projects.csv');
+    const mapping = { ...a.guess, keyColumn: 'Code', memberColumns: [{ column: 'Gebruikers', kind: 'Principal' }], findResources: { byName: false } };
+    return { s, a, mapping };
+  }
+
+  it('the preview adds a resources tree and says what was found, by key and by number', async () => {
+    const { s, a, mapping } = await prepared();
+    const p = await previewUpload({ uploadDraftId: a.uploadDraftId, mapping }, { db: s.db });
+    expect(p.trees).toEqual([{ name: 'Projects', kind: 'Principal' }, { name: 'Projects · Resources', kind: 'Resource' }]);
+    expect(p.resources).toMatchObject({ resources: 2, byKey: 1, byNumber: 1, byName: 0, unitsWith: 2, unitsWithout: 0 });
+    expect(p.resources.samples.map(x => [x.key, x.resource, x.how])).toEqual([['PRJ-1001', 'prj_1001 site', 'key'], ['PRJ-1002', '1002-share', 'number']]);
+  });
+
+  it('apply writes the found resources as members of the resources tree and returns the counts without samples', async () => {
+    const { s, a, mapping } = await prepared();
+    const r = await applyUpload({ uploadDraftId: a.uploadDraftId, mapping }, 'a', s);
+    const resourceMembers = s.members.filter(m => m.memberType === 'Resource')
+      .map(m => `${s.contexts.find(c => c.id === m.contextId).externalId}:${m.memberId}`).sort();
+    expect(resourceMembers).toEqual(['PRJ-1001:R-a', 'PRJ-1002:R-b']);
+    expect(r.resources).toEqual({ resources: 2, byKey: 1, byNumber: 1, byName: 0, ambiguous: 0, unitsWith: 2, unitsWithout: 0 });
+    // The people tree and the resources tree are linked pair by pair (root + two).
+    expect(s.insertRelationshipRows.mock.calls[0][0]).toHaveLength(3);
+  });
+
+  it('off: no resources tree, no resource lookup, and null in preview and result', async () => {
+    const { s, a, mapping } = await prepared();
+    const off = { ...mapping, findResources: null };
+    const p = await previewUpload({ uploadDraftId: a.uploadDraftId, mapping: off }, { db: s.db });
+    expect(p.trees).toHaveLength(1);
+    expect(p.resources).toBeNull();
+    expect(s.db.query.mock.calls.some(([sql]) => sql.includes('unnest($1::text[]) v(f)'))).toBe(false);
+    const r = await applyUpload({ uploadDraftId: a.uploadDraftId, mapping: off }, 'a', s);
+    expect(r.resources).toBeNull();
+  });
+});
+
 describe('applyUpload — first upload', () => {
   it('registers the list, writes both trees, members, links and the run, and drops the draft', async () => {
     const s = fakeStore();

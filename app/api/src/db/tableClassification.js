@@ -42,7 +42,7 @@ export const GROUPS = Object.freeze({
   identities: 'Identities and the accounts linked to them',
   governance: 'Governance data from your sources: catalogs, business roles, policies, requests and review decisions',
   contexts: 'Synced and generated contexts (org charts, departments, clusters and other plugin trees) with their members',
-  computed: 'Computed results: risk scores, dashboard trend snapshots, and the run history of plugins, risk scoring and account linking',
+  computed: 'Computed results: risk scores, dashboard trend snapshots, saved-matrix checks, and the run history of plugins, risk scoring and account linking',
   jobs: 'Crawler job history, the sync log and saved delta tokens, so the next crawl is a full one',
   historyRemoved: 'The change history of everything removed',
 
@@ -105,6 +105,7 @@ export const TABLE_CLASSIFICATION = Object.freeze([
   t('ContextAlgorithmRuns', 'derived', 'computed', 'Run history of the context plugins.'),
   t('ScoringRuns', 'derived', 'computed', 'Run history of risk scoring.'),
   t('AccountLinkingRuns', 'derived', 'computed', 'Run history of account linking.'),
+  t('SavedMatrixHealth', 'derived', 'computed', 'Whether each saved matrix still works; rechecked after the next crawl.'),
   t('DashboardSnapshots', 'derived', 'computed', 'Daily dashboard counts of the data being removed; the trend would otherwise show it.'),
 
   // ── Kept: settings ──────────────────────────────────────────────────────────
@@ -165,6 +166,7 @@ export const TABLE_CLASSIFICATION = Object.freeze([
   t('McpToolCalls', 'audit', 'audit', 'MCP tool calls.'),
   t('MatrixShareAccesses', 'audit', 'audit', 'Who opened a matrix share.'),
   t('ContextActivity', 'audit', 'audit', 'When a context or tag was last used and last changed, and by whom. Kept with a kept context; FK CASCADE to Contexts, so the stamp of a removed context goes with it — see ALSO_REMOVED.'),
+  t('SavedMatrixOpens', 'audit', 'audit', 'Who opened a saved matrix.'),
   t('UpdateLog', 'audit', 'audit', 'Update checks and applied updates.'),
   t('ComponentVersions', 'audit', 'audit', 'Last-seen version of each component.'),
   t('BotConversations', 'audit', 'audit', 'Teams bot conversation log.'),

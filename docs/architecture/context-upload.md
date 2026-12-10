@@ -163,13 +163,16 @@ crawler's contexts.
 | `parentColumn` | parent key → hierarchy under the root |
 | `memberColumns[]` | `{ column, kind: Identity\|Principal\|Resource, shape: list\|long }` — at most two kinds |
 | `attributeColumns[]` | → `extendedAttributes`, key = the header as written |
+| `findResources` | `null` (off) or `{ byName }`: find each unit's resources by its key — see *Finding resources by key* |
 
 One kind of member per context (the context rule). A second member column of
 another kind makes a second tree, *"Klanten · Resources"*, with the same keys,
 each pair linked `SameUnitAs`.
 
 **Shapes.** `list`: one cell holds several values split on `;`, `,` or a line
-break. `long`: several rows share a key, one member per row; the other columns
+break — except a cell that is one name written `Surname, Given` (one comma,
+at most four words before it, one word after it: `Dijkstra, Ruben`,
+`van der Berg, Jan`, `Jansen, J.`), which stays one value. `long`: several rows share a key, one member per row; the other columns
 are read from the first row of the key.
 
 **SharePoint cells** (`contexts/upload/cellValues.js`). A person or lookup
@@ -209,6 +212,39 @@ externalId, employeeId, e-mail, then the normalised name). The ingest does
 whole directory, which for a crawl of thousands of owners against hundreds of
 thousands of accounts is not a cheap set-based step; its name step is an index
 lookup per still-unresolved owner plus an equality test.
+
+## Finding resources by key
+
+A project administration names each project by a code (`PRJ-25026`), and the
+groups, sites and shares made for a project carry that code in their name —
+spelled the way whoever made them spelled it. With `findResources` on, the
+upload adds a resources tree (*"Projects · Resources"*) next to the people tree,
+each pair linked `SameUnitAs` like any second tree, and puts in each unit the
+resources found for its key (`contexts/upload/resourceKeys.js`):
+
+| Step | Rule | Example for `PRJ-25026` |
+|---|---|---|
+| **by key** | The key's runs of letters and digits, glued together, equal one run of the resource's name or external id, or up to three neighbouring runs glued together. Case and accents ignored. A key shorter than four characters is never searched for. | matches `PRJ-25026 IGA`, `prj_25026_iga`, `SG-PRJ25026-Members`, `PRJ 25026`; not `PRJ-250260`, `PRJ-25O26` (letter O), `XPRJ25026` |
+| **by number** | Only when every key of the list is one shared letter prefix plus four digits or more: a run that *is* the number. | `25026-IGA` |
+| **by name** (opt-in, `byName`) | For resources that carried no key: every significant word of the resource name (not *PRJ, team, members, owners, site, …*, not a year) occurs in the unit name, a word of five letters or more allowed one small spelling difference (Jaro-Winkler ≥ 0.92). A single word only when it is the unit's whole name. A name that fits two units goes to neither (ambiguous). | `PRJ-Kafka-Platform` → *Kafka event streaming platform* |
+
+A resource that holds two keys belongs to both units (a shared group is real).
+Ownership resources (`GroupOwnership`, …, `lib/ownershipTypes.js`) and deleted
+ones are never matched: an ownership resource is named after what it owns.
+
+Candidates are fetched by index, never by scanning every resource: per key its
+longest run (preferring one with a digit — the `25026` of `PRJ-25026`) as a
+trigram `ILIKE` on the displayName index of migration 013, and per unit name a
+`<%` / `%` trigram lookup; at most 200 candidates per value. The rules above
+then decide in JS.
+
+The preview counts what was found by key, by number and by name, the units that
+found nothing and the ambiguous names, and lists the first 50 of each — the
+matches by name open, as a judgement the analyst checks before importing.
+
+Finding resources makes a resources tree, which counts as one of the list's two
+kinds of member: it fits next to one other kind, or fills a resources column's
+own tree.
 
 ## The best guess (and the AI)
 
