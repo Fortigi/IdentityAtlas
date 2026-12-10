@@ -1,3 +1,0 @@
-- Added an Active Directory (LDAP) crawler: it reads users, computers, managed service accounts and groups from an on-premises Active Directory over LDAPS, including nested group membership, group owners (*managed by*) and managers
-- The Active Directory crawler keeps each account's SID and source anchor, so an account synced to Entra ID can be matched to its Entra counterpart
-- With account linking switched on, accounts read from Active Directory join the person they belong to (matched on employee ID and email), next to that person's Entra ID account
