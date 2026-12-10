@@ -294,7 +294,7 @@ function Add-LabWeb {
 
 function Invoke-LabSite {
     [CmdletBinding()]
-    param([Parameter(Mandatory)]$Site)
+    param([Parameter(Mandatory)]$Site, [switch]$IncludeSubsites)
     Write-Host "`n$($Site.title) ($($Site.url))" -ForegroundColor Cyan
     $url = New-LabSiteCollection -Site $Site
     Add-LabCustomRoles -Url $url -Roles $Site.customRoles
@@ -318,7 +318,7 @@ if (-not $DryRun) {
     $script:Session = New-SpoSession -Settings @{ tenantId = $TenantId; clientId = $ClientId; rootUrl = $script:Root; certificate = $cert; password = $password }
 }
 
-foreach ($s in @($script:Plan.sites)) { Invoke-LabSite -Site $s }
+foreach ($s in @($script:Plan.sites)) { Invoke-LabSite -Site $s -IncludeSubsites:$IncludeSubsites }
 Write-Host "`n$($script:Log.Count) step(s)." -ForegroundColor Green
 if ($DryRun) { $script:Log | ForEach-Object { Write-Host "  $_" -ForegroundColor Gray } }
 if ($script:Warnings.Count -gt 0) {

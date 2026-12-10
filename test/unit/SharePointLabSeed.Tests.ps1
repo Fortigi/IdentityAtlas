@@ -43,8 +43,7 @@ Describe 'Dry run of a site' {
     BeforeAll {
         Reset-Lab
         $DryRun = $true
-        $IncludeSubsites = $true
-        Invoke-LabSite -Site $script:site 6>$null
+        Invoke-LabSite -Site $script:site -IncludeSubsites 6>$null
         $script:dry = @($script:Log)
     }
 
@@ -278,7 +277,6 @@ Describe 'Dry run of a site without -IncludeSubsites (the default)' {
     It 'builds the site collection but leaves its subsites out, without a warning' {
         Reset-Lab
         $DryRun = $true
-        $IncludeSubsites = $false
         Invoke-LabSite -Site $script:site 6>$null
         @($script:Log) | Should -Contain '  list Docs'
         @($script:Log | Where-Object { $_ -like '*webinfos/add*' -or $_ -like '  subsite *' }).Count | Should -Be 0
