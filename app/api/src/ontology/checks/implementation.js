@@ -123,6 +123,16 @@ function checkOwnership(model, registry) {
 
 const fitsAny = (model, cls, candidates) => candidates.some(c => isSubClassOf(model, cls, c));
 
+// Stored in one edge table, every declared end must be one that table connects.
+// Stored in several (SyncedFrom: accounts and resources), each table must find
+// its own ends among the declared ones.
+function endpointsFit(model, rel, sources, targets) {
+  if (rel.storedInAll.length > 1) {
+    return sources.some(c => fitsAny(model, c, rel.domains)) && targets.some(c => fitsAny(model, c, rel.rangeClasses));
+  }
+  return rel.domains.every(d => fitsAny(model, d, sources)) && rel.rangeClasses.every(r => fitsAny(model, r, targets));
+}
+
 // A relationship type stored in an edge table must connect what that table connects.
 function checkRelationshipEndpoints(model) {
   const out = [];
@@ -130,9 +140,7 @@ function checkRelationshipEndpoints(model) {
     const sources = edge.sourceProperties.flatMap(p => model.properties.get(p)?.rangeClasses ?? []);
     const targets = edge.targetProperties.flatMap(p => model.properties.get(p)?.rangeClasses ?? []);
     for (const rel of relationshipTypesOf(model, edge.local)) {
-      const badFrom = rel.domains.filter(d => !fitsAny(model, d, sources));
-      const badTo = rel.rangeClasses.filter(r => !fitsAny(model, r, targets));
-      if (badFrom.length || badTo.length) {
+      if (!endpointsFit(model, rel, sources, targets)) {
         out.push(err('relationship-endpoint-mismatch', `ia:${rel.local}`, `${edge.table} links ${sources.join('|')} → ${targets.join('|')}, but "${rel.typeValue}" is declared ${rel.domains.join('|')} → ${rel.rangeClasses.join('|')}`));
       }
     }

@@ -330,6 +330,24 @@ describe('GET /api/access-graph — other focuses', () => {
     }
   });
 
+  it('a group provisioned from another group: the holding names its source, and the graph pairs the two', async () => {
+    await resource('snGroup', 'Requester', 'Group');
+    await resource('entraGroup', 'Requester', 'Group');
+    await relate('entraGroup', 'snGroup', 'SyncedFrom');
+    await assign('mia', 'snGroup');
+    try {
+      const mia = (await agent.get(`/api/access-graph/principal/${id.mia}/holdings`)).body;
+      const copy = mia.holdings.find(h => h.id === id.snGroup);
+      expect(copy.syncedFrom).toEqual({ id: id.entraGroup, label: 'Requester', system: 'contract-access-graph' });
+      expect('syncedFrom' in mia.holdings.find(h => h.label === 'Outer')).toBe(false);
+      const g = (await agent.get(`/api/access-graph/principal/${id.mia}?depth=2&direction=down`)).body;
+      expect(g.edges.find(e => e.rel === 'synced' && e.from === k('resource', 'snGroup'))).toMatchObject({ to: k('resource', 'entraGroup'), source: k('resource', 'entraGroup') });
+    } finally {
+      await pool.query(`DELETE FROM "ResourceAssignments" WHERE "principalId" = $1 AND "resourceId" = $2`, [id.mia, id.snGroup]);
+      await pool.query(`DELETE FROM "ResourceRelationships" WHERE "relationshipType" = 'SyncedFrom' AND "systemId" = $1`, [systemId]);
+    }
+  });
+
   it('an account holdings: a membership a business role delivers, through that role', async () => {
     await assign('bea', 'outer');
     await pool.query(`REFRESH MATERIALIZED VIEW "vw_UserPermissionAssignmentViaBusinessRole"`);

@@ -28,9 +28,9 @@ describe('relation styles', () => {
     const byKey = new Map([['principal:ad', { system: 'Active Directory' }], ['principal:x', {}]]);
     expect(edgeText({ rel: 'synced', source: 'principal:ad' }, byKey)).toBe('Synced from Active Directory');
     // Without a system name, or without a source, it falls back to the relation.
-    expect(edgeText({ rel: 'synced', source: 'principal:x' }, byKey)).toBe('Same account (synced)');
+    expect(edgeText({ rel: 'synced', source: 'principal:x' }, byKey)).toBe('Synced copy');
     expect(edgeText({ rel: 'same', source: 'context:ppl' }, byKey)).toBe('Same unit');
-    expect(edgeText({ rel: 'synced' }, byKey)).toBe('Same account (synced)');
+    expect(edgeText({ rel: 'synced' }, byKey)).toBe('Synced copy');
     expect(edgeText({ rel: 'account', source: 'principal:ad' }, byKey)).toBe('Has account');
     expect(SYNC_ROLE_TEXT).toEqual({ source: 'Source', copy: 'Synced copy' });
   });
@@ -214,8 +214,8 @@ describe('a context at the centre', () => {
 
 describe('a synced pair', () => {
   it('reads as the same account, in a style of its own', () => {
-    expect(relText('synced')).toBe('Same account (synced)');
-    expect(howLine([[{ rel: 'synced' }]], 'down')).toBe('Same account (synced) — one step');
+    expect(relText('synced')).toBe('Synced copy');
+    expect(howLine([[{ rel: 'synced' }]], 'down')).toBe('Synced copy — one step');
     expect(REL_STYLES.synced.belongs).toBeUndefined();
     const others = Object.entries(REL_STYLES).filter(([k]) => k !== 'synced').map(([, s]) => `${s.light}|${s.dash}`);
     expect(others).not.toContain(`${REL_STYLES.synced.light}|${REL_STYLES.synced.dash}`);
