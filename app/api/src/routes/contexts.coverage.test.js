@@ -246,6 +246,8 @@ describe('GET /contexts/:id', () => {
     expect(res.body.attributes).toMatchObject({ id: ID, contextCategory: 'OrganizationalUnit' });
     expect(res.body.members).toEqual([{ id: 'm1', displayName: 'Member', overridden: null }]);
     expect(res.body.attributes.overriddenMemberCount).toBe(0);
+    // An organizational unit without a work type is formal structure (contexts/unitKinds.js).
+    expect(res.body.attributes.unitFamily).toBe('formal');
     expect(res.body.subContexts).toEqual([{ id: ID2, displayName: 'Sub' }]);
     expect(res.body.roles).toEqual([{ id: ID3, role: 'Accountable', principalId: 'p1', identityId: null, displayName: 'Boss', addedBy: 'algorithm' }]);
     expect(query.mock.calls[2][0]).toContain('FROM "ContextRoles" r');
