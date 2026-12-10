@@ -290,6 +290,15 @@ describe('MatrixFilterWizard (mounted)', () => {
     expect(applied(onApply).subject.exclude).toEqual([{ kind: 'context', contextId: 'ctx-picked', includeChildren: false }]);
   });
 
+  it('keeps only the members with a role in the context, when one is chosen', async () => {
+    const { user, onApply } = renderWizard();
+    await user.click(screen.getAllByText('+ Context')[0]);
+    await user.click(screen.getByRole('button', { name: 'Pick in: Pick a context for include' }));
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'As role' }), 'Project manager');
+    await showMatrix(user);
+    expect(applied(onApply).subject.include).toEqual([{ kind: 'context', contextId: 'ctx-picked', includeChildren: true, roleNames: ['Project manager'] }]);
+  });
+
   it('removes a condition', async () => {
     const { user } = renderWizard({ initialFilter: { rowType: 'principal', subject: { include: [{ kind: 'attribute', field: 'department', values: ['HR'] }], exclude: [] } } });
     await user.click(screen.getByRole('button', { name: 'Remove' }));

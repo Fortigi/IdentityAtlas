@@ -22,29 +22,19 @@
 #>
 
 #region Parameters
-[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'ApiKey', Justification = 'Read by the shared ingest helpers from this scope')]
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'JobId', Justification = 'Read by the shared ingest helpers from this scope')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'ApiKey', Justification = 'Read by the shared ingest helpers from this scope')]
 [CmdletBinding()]
-Param(
-    [Parameter(Mandatory)] [string]$ApiBaseUrl,
-    [Parameter(Mandatory)] [string]$ApiKey,
-    [Parameter(Mandatory)] [int]$JobId,
-    [Parameter(Mandatory)] [string]$ConfigPath
-)
+Param([Parameter(Mandatory)] [string]$ApiBaseUrl, [Parameter(Mandatory)] [string]$ApiKey,
+      [Parameter(Mandatory)] [int]$JobId, [Parameter(Mandatory)] [string]$ConfigPath)
 #endregion Parameters
 
 #region Configuration
-$ErrorActionPreference = 'Stop'
 $ApiBaseUrl = $ApiBaseUrl.TrimEnd('/')
+$ErrorActionPreference = 'Stop'
 
-. (Join-Path $PSScriptRoot '..' 'shared' 'Invoke-CrawlerIngest.ps1')
-. (Join-Path $PSScriptRoot '..' 'shared' 'Get-CrawlerSystemName.ps1')
-. (Join-Path $PSScriptRoot '..' 'shared' 'Get-CapabilityId.ps1')
-. (Join-Path $PSScriptRoot 'SharePointCrawler.Functions.ps1')
-. (Join-Path $PSScriptRoot 'SharePointCrawler.Transform.ps1')
-. (Join-Path $PSScriptRoot 'SharePointCrawler.Read.ps1')
-. (Join-Path $PSScriptRoot 'SharePointCrawler.Model.ps1')
-. (Join-Path $PSScriptRoot 'SharePointCrawler.Phases.ps1')
+foreach ($helper in 'Invoke-CrawlerIngest', 'Get-CrawlerSystemName', 'Get-CapabilityId') { . (Join-Path $PSScriptRoot '..' 'shared' "$helper.ps1") }
+foreach ($part in 'Functions', 'Transform', 'Read', 'Model', 'Phases') { . (Join-Path $PSScriptRoot "SharePointCrawler.$part.ps1") }
 
 $Settings = Resolve-SpoConfig -ConfigPath $ConfigPath
 #endregion Configuration

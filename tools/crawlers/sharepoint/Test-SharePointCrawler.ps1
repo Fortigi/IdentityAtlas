@@ -14,45 +14,25 @@
     checks the full-sync reconcile removes exactly those rows. Each run uses its own
     tenant id, so repeated runs never share a system.
 #>
-[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'ApiKey', Justification = 'Read by Invoke-Api and the shared ingest helpers.')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'ApiKey', Justification = 'Read by Invoke-TestApi and the shared ingest helpers.')]
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', 'JobId', Justification = 'Read by the shared ingest helpers (Update-CrawlerProgress).')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', 'WriteResult', Justification = 'Read by Write-Result in the shared Test-Helpers.ps1.')]
 [CmdletBinding()]
-Param(
-    [Parameter(Mandatory)] [string]$ApiBaseUrl,
-    [Parameter(Mandatory)] [string]$ApiKey
-)
+Param([Parameter(Mandatory)] [string]$ApiBaseUrl, [Parameter(Mandatory)] [string]$ApiKey)
 
-$ErrorActionPreference = 'Stop'
+$JobId = 0                       # standalone: no crawler job to report progress to
 $ApiBaseUrl = $ApiBaseUrl.TrimEnd('/')
-$JobId = 0
+$ErrorActionPreference = 'Stop'
+$WriteResult = $null             # Write-Result (shared Test-Helpers.ps1) counts failures itself
+$script:standaloneFailures = 0
 
-. (Join-Path $PSScriptRoot '..' 'shared' 'Invoke-CrawlerIngest.ps1')
-. (Join-Path $PSScriptRoot '..' 'shared' 'Get-CrawlerSystemName.ps1')
-. (Join-Path $PSScriptRoot '..' 'shared' 'Get-CapabilityId.ps1')
+foreach ($helper in 'Invoke-CrawlerIngest', 'Get-CrawlerSystemName', 'Get-CapabilityId', 'Test-Helpers') { . (Join-Path $PSScriptRoot '..' 'shared' "$helper.ps1") }
 foreach ($f in 'Functions', 'Transform', 'Read', 'Model', 'Phases') { . (Join-Path $PSScriptRoot "SharePointCrawler.$f.ps1") }
 . (Join-Path $PSScriptRoot 'Test-SharePointFixtures.ps1')
 
-$script:failures = [System.Collections.Generic.List[string]]::new()
-
-function Write-Result {
-    param([string]$Name, [bool]$Pass, [string]$Detail = '')
-    if ($Pass) { Write-Host "  PASS  $Name" -ForegroundColor Green }
-    else {
-        Write-Host "  FAIL  $Name $Detail" -ForegroundColor Red
-        $script:failures.Add("$Name $Detail")
-    }
-}
-
-function Invoke-Api {
-    param([string]$Path, [string]$Method = 'Get', $Body)
-    $p = @{ Uri = "$ApiBaseUrl$Path"; Method = $Method; Headers = @{ Authorization = "Bearer $ApiKey" }; ContentType = 'application/json' }
-    if ($null -ne $Body) { $p.Body = ($Body | ConvertTo-Json -Depth 10) }
-    return Invoke-RestMethod @p
-}
-
 function Test-Count {
     param([string]$Name, [string]$Entity, [int]$SystemId, [hashtable]$Scope, [int]$Expected)
-    $n = [int](Invoke-Api -Path '/ingest/count' -Method Post -Body @{ entity = $Entity; systemId = $SystemId; scope = $Scope; before = '1970-01-01T00:00:00.000Z' }).count
+    $n = [int](Invoke-TestApi -Path '/ingest/count' -Method Post -Body @{ entity = $Entity; systemId = $SystemId; scope = $Scope; before = '1970-01-01T00:00:00.000Z' }).count
     Write-Result $Name ($n -eq $Expected) "(expected $Expected, got $n)"
 }
 
@@ -106,8 +86,8 @@ Test-Count 'run 2: permission levels reconciled' 'resources' $systemId @{ resour
 Test-Count 'run 2: grants reconciled' 'resource-assignments' $systemId @{ resourceType = 'SharePointRoleAssignment' } $run2.holders.grants.Count
 Write-Result 'run 2 wrote fewer permission levels' ($run2.model.capabilities.Count -lt $run1.model.capabilities.Count)
 
-if ($script:failures.Count -gt 0) {
-    Write-Host "`nTest-SharePointCrawler: $($script:failures.Count) failure(s)" -ForegroundColor Red
+if ($script:standaloneFailures -gt 0) {
+    Write-Host "`nTest-SharePointCrawler: $($script:standaloneFailures) failure(s)" -ForegroundColor Red
     exit 1
 }
 

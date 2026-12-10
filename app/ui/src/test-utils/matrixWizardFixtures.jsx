@@ -82,6 +82,8 @@ function discoveryRoute(u, preview) {
   if (u.includes('/api/contexts?sourceAlgorithm=manager-hierarchy')) {
     return { data: [{ id: 'ctx-1', displayName: 'Org Chart', totalMemberCount: 99 }] };
   }
+  // The role names an uploaded list gave the members (the "as role" picker).
+  if (u.startsWith('/api/contexts/') && u.includes('/role-names')) return { data: [{ name: 'Project manager', members: 3 }] };
   if (u.startsWith('/api/contexts/')) {
     const id = u.split('/').pop();
     return { attributes: { id, displayName: `Context ${id}`, variant: 'generated', targetType: 'Identity' } };

@@ -14,7 +14,7 @@ import {
   NO_SYSTEM_COLUMN_TABLES, SERVER_MANAGED_COLUMNS, writableCoreColumns, restrictedSystemIds,
   ownedRowPredicate, recordSystemDenial, unscopedFullSyncDenial, foreignExistingRowSql,
   foreignParentSql, foreignRowDenial, systemBoundaryDenial,
-  preservedOwnerColumns, linkDirectorySystems,
+  preservedOwnerColumns, linkDirectorySystems, DIRECTORY_SYSTEM_TYPES,
 } from './systemBoundary.js';
 
 beforeEach(() => {
@@ -262,16 +262,20 @@ describe('preservedOwnerColumns', () => {
 describe('linkDirectorySystems', () => {
   beforeEach(() => { query.mockReset(); });
 
-  it('links only non-directory systems that share a tenant with exactly one EntraID system', async () => {
+  it('links only non-directory systems that share a tenant with exactly one directory system', async () => {
     query.mockResolvedValue({ rowCount: 2 });
     expect(await linkDirectorySystems()).toBe(2);
-    const sql = query.mock.calls[0][0];
+    const [sql, params] = query.mock.calls[0];
     // Each clause carries a decision, and dropping any one of them links the
-    // wrong pair: without the type guard an EntraID system becomes its own
+    // wrong pair: without the type guard a directory becomes its own
     // dependent; without the IS NULL guard a hand-set link is overwritten;
     // without the count guard an ambiguous tenant is linked arbitrarily.
-    expect(sql).toContain(`s."systemType" = 'EntraID'`);
-    expect(sql).toContain(`d."systemType" <> 'EntraID'`);
+    expect(sql).toContain(`s."systemType" = ANY($1::text[])`);
+    expect(sql).toContain(`NOT (d."systemType" = ANY($1::text[]))`);
+    expect(sql).toContain(`e."systemType" = ANY($1::text[])`);
+    // Both directories, and only them: a file server must link to the AD it reads.
+    expect(params).toEqual([['EntraID', 'ActiveDirectory']]);
+    expect(DIRECTORY_SYSTEM_TYPES).toEqual(['EntraID', 'ActiveDirectory']);
     expect(sql).toContain('d."tenantId" = s."tenantId"');
     expect(sql).toContain('d."directorySystemId" IS NULL');
     expect(sql).toMatch(/count\(\*\)[\s\S]*= 1/);

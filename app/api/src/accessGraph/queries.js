@@ -12,6 +12,7 @@ import * as db from '../db/connection.js';
 import { OWNERSHIP_RELATIONSHIP_TYPES } from './edges.js';
 import { CONTEXT_TARGET_TYPES } from '../ingest/validation.js';
 import { HOLDINGS_MAX } from './holdings.js';
+import { toPhotoDataUri } from '../auth/resolveMe.js';
 
 // A holder of an assignment is an account, or a resource when no account has
 // the id or the assignment names a group (the rule of GET
@@ -107,8 +108,8 @@ export async function loadAccounts(ids, side) {
   return r.rows;
 }
 
-// Where one node belongs: the contexts it is a member of (by name), and the
-// manager of an account or a person.
+// Where one node belongs: the contexts it is a member of (by name), the
+// manager of an account or a person, and who reports to it.
 const MANAGER_SQL = {
   principal: `SELECT m.id FROM "Principals" p
                 JOIN "Principals" m ON m.id = p."managerId" AND m."deletedAt" IS NULL
@@ -118,11 +119,23 @@ const MANAGER_SQL = {
               WHERE i.id = $1`,
 };
 // A context belongs to its parent context; anything else to the contexts it is a member of.
+// Who reports to an account or a person: the other end of managerId. Capped
+// well above anything real, so a source that files everyone under one manager
+// cannot pull a whole tenant into one graph.
+export const REPORTS_MAX = 20000;
+const REPORTS_SQL = {
+  principal: `SELECT p.id FROM "Principals" p
+               WHERE p."managerId" = $1 AND p."deletedAt" IS NULL
+               ORDER BY p."displayName" LIMIT ${REPORTS_MAX + 1}`,
+  identity: `SELECT i.id FROM "Identities" i
+              WHERE i."managerIdentityId" = $1
+              ORDER BY i."displayName" LIMIT ${REPORTS_MAX + 1}`,
+};
 const PARENT_CONTEXT_SQL = `SELECT c."parentContextId" AS id FROM "Contexts" c
                              WHERE c.id = $1 AND c."parentContextId" IS NOT NULL`;
 export async function loadBelongs(kind, id) {
   const memberType = CONTEXT_TARGET_TYPES.find(t => t.toLowerCase() === kind);
-  const [contexts, manager] = await Promise.all([
+  const [contexts, manager, reports] = await Promise.all([
     kind === 'context' ? db.query(PARENT_CONTEXT_SQL, [id]) : db.query(`
       SELECT cm."contextId" AS id
         FROM "ContextMembers" cm
@@ -130,8 +143,9 @@ export async function loadBelongs(kind, id) {
        WHERE cm."memberType" = $1 AND cm."memberId" = $2
        ORDER BY c."displayName"`, [memberType, id]),
     MANAGER_SQL[kind] ? db.query(MANAGER_SQL[kind], [id]) : { rows: [] },
+    REPORTS_SQL[kind] ? db.query(REPORTS_SQL[kind], [id]) : { rows: [] },
   ]);
-  return { contexts: contexts.rows.map(r => r.id), manager: manager.rows[0]?.id ?? null };
+  return { contexts: contexts.rows.map(r => r.id), manager: manager.rows[0]?.id ?? null, reports: reports.rows.map(r => r.id) };
 }
 
 // The left ring of contexts: their live members, their child contexts, and who
@@ -197,7 +211,23 @@ export async function loadHoldingRows(principalId) {
   return r.rows;
 }
 
-// Name, type and system of every node the walk reached.
+// A row's stored photo bytes as the data URI a node carries (no photo → none).
+function withPhoto({ photo: _bytes, photoContentType: _type, ...row }) {
+  const photo = toPhotoDataUri({ photo: _bytes, photoContentType: _type });
+  return photo ? { ...row, photo } : row;
+}
+
+// A person's photo: that of their primary account, else of any account of theirs that has one.
+const IDENTITY_PHOTO = `
+  LEFT JOIN LATERAL (
+    SELECT p.photo, p."photoContentType"
+      FROM "IdentityMembers" im JOIN "Principals" p ON p.id = im."principalId"
+     WHERE im."identityId" = i.id AND p.photo IS NOT NULL AND p."deletedAt" IS NULL
+     ORDER BY (p.id = i."primaryPrincipalId") DESC, p.id
+     LIMIT 1) ph ON true`;
+
+// Name, type and system of every node the walk reached, and the profile photo
+// of accounts and persons that have one (48×48, so cheap to carry inline).
 export async function loadNodes({ resource = [], principal = [], identity = [], context = [] }) {
   const [res, pri, idn, ctx] = await Promise.all([
     resource.length ? db.query(`
@@ -205,19 +235,20 @@ export async function loadNodes({ resource = [], principal = [], identity = [], 
         FROM "Resources" r LEFT JOIN "Systems" s ON s.id = r."systemId"
        WHERE r.id = ANY($1::uuid[])`, [resource]) : { rows: [] },
     principal.length ? db.query(`
-      SELECT p.id, p."displayName" AS label, p."principalType" AS type, s."displayName" AS system
+      SELECT p.id, p."displayName" AS label, p."principalType" AS type, s."displayName" AS system,
+             p.photo, p."photoContentType"
         FROM "Principals" p LEFT JOIN "Systems" s ON s.id = p."systemId"
        WHERE p.id = ANY($1::uuid[])`, [principal]) : { rows: [] },
     identity.length ? db.query(`
-      SELECT i.id, i."displayName" AS label
-        FROM "Identities" i
+      SELECT i.id, i."displayName" AS label, ph.photo, ph."photoContentType"
+        FROM "Identities" i${IDENTITY_PHOTO}
        WHERE i.id = ANY($1::uuid[])`, [identity]) : { rows: [] },
     context.length ? db.query(`
-      SELECT c.id, c."displayName" AS label, c."contextType" AS type
+      SELECT c.id, c."displayName" AS label, c."contextType" AS type, c."contextCategory" AS category
         FROM "Contexts" c
        WHERE c.id = ANY($1::uuid[])`, [context]) : { rows: [] },
   ]);
-  return { resource: res.rows, principal: pri.rows, identity: idn.rows, context: ctx.rows };
+  return { resource: res.rows, principal: pri.rows.map(withPhoto), identity: idn.rows.map(withPhoto), context: ctx.rows };
 }
 
 export const sqlLoaders = { loadAssignments, loadOwners, loadOwnedResource, loadRelationships, loadAccounts, loadBelongs, loadContextRing, loadNodes };

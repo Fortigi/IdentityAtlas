@@ -426,7 +426,7 @@ export async function loadMembers(contextId, targetType, { limit = 100, offset =
 
   const dataSql = `
     SELECT ${distinct} m.id, m."displayName", ${MEMBER_COLUMNS[targetType]},
-           cm."addedBy", cm."addedAt", ${OVERRIDE_COLUMNS}
+           cm."addedBy", cm."addedAt", cm."roleNames", ${OVERRIDE_COLUMNS}
       ${from} ${includeOverridden ? '' : 'AND o.id IS NULL'}
      ORDER BY ${orderPrefix}m."displayName"
      LIMIT ${parseInt(limit, 10)} OFFSET ${parseInt(offset, 10)}

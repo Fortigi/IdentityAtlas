@@ -41,6 +41,19 @@ function Add-EntraDeltaManagerId {
     }
 }
 
+# An account synced from on-premises carries the keys of the account it is a copy
+# of: the source anchor (onPremisesImmutableId) and the on-prem SID. They are exact,
+# so Identity Atlas can tie this Entra account to that directory's own account
+# (the synced-accounts post-crawl job) instead of guessing on names.
+function Add-EntraOnPremisesAnchors {
+    param([Parameter(Mandatory)] $User, [Parameter(Mandatory)] [hashtable]$Ext)
+    if (-not $User.onPremisesSyncEnabled) { return }
+    $Ext['onPremisesSyncEnabled'] = $true
+    foreach ($name in 'onPremisesImmutableId', 'onPremisesSecurityIdentifier', 'onPremisesSamAccountName', 'onPremisesDomainName') {
+        if ($User.$name) { $Ext[$name] = $User.$name }
+    }
+}
+
 # Maps one Graph user object → an ingest/principals record hashtable.
 # Verbatim from the inline `$records = @($users | ForEach-Object { ... })` block.
 function ConvertTo-EntraPrincipalRecord {
@@ -77,6 +90,7 @@ function ConvertTo-EntraPrincipalRecord {
     $ext = @{}
     if ($User.userType)          { $ext['userType']          = $User.userType }
     if ($User.externalUserState) { $ext['externalUserState'] = $User.externalUserState }
+    Add-EntraOnPremisesAnchors -User $User -Ext $ext
     if ($CustomUserAttributes.Count -gt 0) {
         foreach ($attr in $CustomUserAttributes) {
             $val = Get-UserAttrValue -User $User -AttrName $attr

@@ -7,7 +7,8 @@
 
 import { formatDateOnly, formatRelativeTime } from '@ui/utils/formatters';
 import { sharedWithLabel } from './shareState';
-import { lastChangedLine } from './matrixHistoryText';
+import { lastChangedLine, lastOpenedLine, openCountLine } from './matrixHistoryText';
+import { healthBadgeClass, healthDetail, healthLabel, hasProblem } from './matrixHealthText';
 import { SORT_COLUMNS, ariaSortOf } from './openMatrixListModel';
 
 const TH = 'px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400';
@@ -51,6 +52,23 @@ function NameCell({ row, onOpen }) {
   );
 }
 
+// Whether the matrix still works. The badge is the answer; for a matrix with a
+// problem the reason is spelled out under it, because that is what the analyst
+// came for. For the rest it waits in the tooltip.
+function StatusCell({ row }) {
+  const detail = healthDetail(row, formatRelativeTime(row.health?.checkedAt));
+  return (
+    <td className={`${TD} max-w-[34ch]`}>
+      <span title={detail} className={`inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium ${healthBadgeClass(row)}`}>
+        {healthLabel(row)}
+      </span>
+      {hasProblem(row) && (
+        <span className="mt-0.5 block text-[11px] text-gray-600 dark:text-gray-400">{detail}</span>
+      )}
+    </td>
+  );
+}
+
 function MatrixRow({ row, selected, onToggle, onOpen, onDelete }) {
   return (
     <tr className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
@@ -64,6 +82,7 @@ function MatrixRow({ row, selected, onToggle, onOpen, onDelete }) {
         />
       </td>
       <NameCell row={row} onOpen={onOpen} />
+      <StatusCell row={row} />
       {/* A matrix saved before saves were attributed has no maker on record:
           say so rather than leave a hole that reads like a rendering fault. */}
       <td className={TD}>{row.createdBy || 'Unknown'}</td>
@@ -71,6 +90,8 @@ function MatrixRow({ row, selected, onToggle, onOpen, onDelete }) {
       {/* Who last moved this matrix, not just when: a matrix that stopped
           producing rows is somebody's change, and that somebody is who to ask. */}
       <td className={TD}>{lastChangedLine(row, formatRelativeTime(row.updatedAt))}</td>
+      {/* Whether anybody still looks at it: the question a clean-up starts from. */}
+      <td className={TD} title={openCountLine(row) || undefined}>{lastOpenedLine(row, formatRelativeTime(row.lastOpenedAt))}</td>
       <td className={`${TD} w-px whitespace-nowrap text-right`}>
         <button
           type="button"

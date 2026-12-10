@@ -594,6 +594,54 @@ describe('POST /ingest/principals-presence', () => {
   });
 });
 
+// ── POST /ingest/directory-sids ──────────────────────────────────────────────
+//
+// The real lookup module runs against the mocked db: the route's job is the
+// checks before it and passing the caller's systemId + key restriction on.
+
+describe('POST /ingest/directory-sids', () => {
+  const SID = 'S-1-5-21-1-2-3-1105';
+
+  it('403 without ingest permission, before any lookup', async () => {
+    crawlerAuth.crawlerHasPermission.mockReturnValue(false);
+    const res = await request(app).post('/ingest/directory-sids').send({ systemId: 7, sids: [SID] });
+    expect(res.status).toBe(403);
+    expect(mockQueryOne).not.toHaveBeenCalled();
+  });
+
+  it('400 without a systemId', async () => {
+    const res = await request(app).post('/ingest/directory-sids').send({ sids: [SID] });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/systemId is required/);
+  });
+
+  it('403 when the key may not write the calling system', async () => {
+    crawlerAuth.crawlerHasSystemAccess.mockReturnValue(false);
+    const res = await request(app).post('/ingest/directory-sids').send({ systemId: 7, sids: [SID] });
+    expect(res.status).toBe(403);
+    expect(crawlerAuth.crawlerHasSystemAccess).toHaveBeenCalledWith(expect.anything(), 7);
+  });
+
+  it('200 with the matches of the linked directory', async () => {
+    mockQueryOne.mockResolvedValue({ directorySystemId: 3 });
+    mockQuery.mockResolvedValue({ rows: [{ sid: SID, id: 'g-1', kind: 'resource', type: 'Group', displayName: 'FS-Finance-RW' }] });
+    const res = await request(app).post('/ingest/directory-sids').send({ systemId: 7, sids: [SID.toLowerCase()] });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      directoryLinked: true, directorySystemId: 3,
+      matches: { [SID]: { id: 'g-1', kind: 'resource', type: 'Group', displayName: 'FS-Finance-RW' } },
+    });
+    expect(mockQuery.mock.calls.at(-1)[1]).toEqual([[SID], 3]);
+  });
+
+  it('500 without leaking the error when the lookup throws', async () => {
+    mockQueryOne.mockRejectedValue(new Error('db down: secret detail'));
+    const res = await request(app).post('/ingest/directory-sids').send({ systemId: 7, sids: [SID] });
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ error: 'Lookup failed' });
+  });
+});
+
 // ── POST /ingest/reconcile ───────────────────────────────────────────────────
 
 describe('POST /ingest/reconcile', () => {

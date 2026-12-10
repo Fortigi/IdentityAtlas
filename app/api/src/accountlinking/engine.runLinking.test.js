@@ -44,10 +44,15 @@ function makeDb({ rejected = null, existing = null, orphans = [ORPHAN], members 
   return { query, queryOne };
 }
 
-async function loadEngine(db) {
+// attachSyncedAccounts is one set-based statement with its own contract test
+// (contract-tests/syncedAccounts.contract.test.js); here it is a stub reporting
+// `attached` extra links, so these tests keep counting only runLinking's own writes.
+async function loadEngine(db, { attached = 0 } = {}) {
   vi.resetModules();
   vi.doMock('../db/connection.js', () => db);
   vi.doMock('../contexts/plugins/runner.js', () => ({ enqueueRun: vi.fn(async () => {}) }));
+  db.attachSyncedAccounts = vi.fn(async () => ({ attached, identities: attached ? 1 : 0 }));
+  vi.doMock('../syncedAccounts/derive.js', () => ({ attachSyncedAccounts: db.attachSyncedAccounts }));
   return import('./engine.js');
 }
 
@@ -71,6 +76,19 @@ function insertedLinks(db) {
 function reachedCompleted(db) {
   return db.query.mock.calls.some(c => Array.isArray(c[1]) && c[1].includes('completed'));
 }
+
+describe('runLinking — synced accounts', () => {
+  it('lets the other half of a synced pair follow a new link, and counts it as created', async () => {
+    const db = makeDb({ rejected: null, existing: null });
+    const { runLinking } = await loadEngine(db, { attached: 2 });
+
+    await runLinking(RUN_ID);
+
+    expect(db.attachSyncedAccounts).toHaveBeenCalledTimes(1);
+    expect(db.attachSyncedAccounts).toHaveBeenCalledWith(db);
+    expect(completionFields(db).linksCreated).toBe(3); // 1 scored link + 2 synced halves
+  });
+});
 
 describe('runLinking — analyst-decision preservation', () => {
   it('(a) does NOT re-link an orphan that was rejected anywhere', async () => {

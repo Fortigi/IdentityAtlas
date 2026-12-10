@@ -84,6 +84,7 @@
     "src/components/crawler/useCredentialFields.js",
     "src/components/crawler/useNetworkAccess.js",
     "src/components/crawler/useCrawlerDiscovery.js",
+    "src/components/crawler/wizardSteps.jsx",
     "src/utils/attributeLabels.js",
     "src/components/shared/sharedSnapshot.js",
     "src/hooks/useHashPage.js",
@@ -99,7 +100,9 @@
     "src/components/inputs/PeoplePicker.helpers.js",
     "src/utils/exportRotatedToExcel.js",
     "src/components/admin/relativePermissionsGrid.helpers.js",
-    "src/components/matrix/openMatrixListModel.js"
+    "src/components/matrix/openMatrixListModel.js",
+    "src/hooks/useRecordMatrixOpened.js",
+    "src/components/matrix/matrixHealthText.js"
   ],
   "tests_comment": [
     "Deliberately standalone rather than spreading vite.config.js, for two reasons",
@@ -138,6 +141,7 @@
     "src/hooks/useCanShareMatrix.test.jsx",
     "src/components/crawler/saveCrawlerConfig.test.js",
     "src/components/crawler/crawlerWizardHooks.test.jsx",
+    "src/components/crawler/wizardSteps.test.jsx",
     "src/utils/attributeLabels.test.js",
     "src/hooks/useAttributeLabels.test.jsx",
     "src/components/matrix/shareState.test.js",
@@ -149,7 +153,9 @@
     "src/components/inputs/PeoplePicker.mount.test.jsx",
     "src/utils/exportRotatedToExcel.test.js",
     "src/components/admin/relativePermissionsGrid.helpers.test.js",
-    "src/components/matrix/openMatrixListModel.test.js"
+    "src/components/matrix/openMatrixListModel.test.js",
+    "src/hooks/useRecordMatrixOpened.test.jsx",
+    "src/components/matrix/matrixHealthText.test.js"
   ],
   "thresholds": {
     "high": 90,

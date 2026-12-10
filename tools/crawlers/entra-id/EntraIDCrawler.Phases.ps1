@@ -1313,7 +1313,7 @@ function Get-EntraUserSelect {
         'id','displayName','mail','userPrincipalName','accountEnabled',
         'givenName','surname','department','jobTitle','companyName','employeeId',
         'createdDateTime','userType','signInActivity','externalUserState',
-        'onPremisesDistinguishedName'
+        'onPremisesDistinguishedName','onPremisesSyncEnabled','onPremisesImmutableId','onPremisesSecurityIdentifier','onPremisesSamAccountName','onPremisesDomainName'
     )
 
     $extraSelectAttrs = @()

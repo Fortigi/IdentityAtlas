@@ -14,6 +14,9 @@
 //     multiValued: share (0..1) of the non-empty values that hold more than one
 //                  item (cellValues.js splitValues) — a members cell
 //     samples:     up to 5 distinct values, in file order
+//     values:      every distinct value with its row count, most used first, when
+//                  there are at most MAX_LISTED_VALUES of them (else null) — what
+//                  the wizard offers to group when the column arranges the tree
 //   }
 //
 // Ported from the Org Info prototype (orgtruth/import/profileColumns.js); the
@@ -23,6 +26,16 @@ import { splitValues, isLookupCell } from './cellValues.js';
 
 export const SAMPLE_COUNT = 5;
 export const SHAPE_SHARE = 0.8;
+export const MAX_LISTED_VALUES = 50;
+
+// [{ value, count }], most used first then by value; null past MAX_LISTED_VALUES.
+function valueCounts(values) {
+  const counts = new Map();
+  for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
+  if (counts.size > MAX_LISTED_VALUES) return null;
+  return [...counts].map(([value, count]) => ({ value, count }))
+    .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
+}
 
 const EMAIL = /^[^\s@;,]+@[^\s@;,]+\.[^\s@;,]+$/;
 
@@ -79,6 +92,7 @@ export function profileColumns(columns, rows) {
       shape: detectShape(values),
       multiValued: nonEmpty === 0 ? 0 : round3(multi / nonEmpty),
       samples: [...distinctSet].slice(0, SAMPLE_COUNT),
+      values: valueCounts(values),
     };
   });
 }

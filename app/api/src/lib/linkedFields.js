@@ -30,24 +30,39 @@ export const LINKED_ACCOUNT_FIELDS = [
 
 const SAFE_ALIAS_RE = /^[a-z][a-z0-9]*$/;
 
+// What sits at the other end of a relationship: an ACCOUNT (a Principals row —
+// a group's owners, a person's accounts) or a PERSON (an Identities row — a
+// person's manager or direct reports). A person has the account fields the
+// Identities table also carries, plus its own extendedAttributes.
+const PERSON_FIELD_NAMES = new Set(['displayName', 'email', 'department', 'jobTitle', 'companyName', 'employeeId']);
+const TARGETS = {
+  account: { table: 'Principals', labels: 'principal', core: LINKED_ACCOUNT_FIELDS },
+  person: { table: 'Identities', labels: 'identity', core: LINKED_ACCOUNT_FIELDS.filter((f) => PERSON_FIELD_NAMES.has(f.field)) },
+};
+const targetOf = (target) => (Object.hasOwn(TARGETS, target) ? TARGETS[target] : null);
+
 /**
  * The list entry for a field name, or null when it is not a linked field. An
  * `ext.<key>` name is one when extKeys accepts the key; its label is the key.
+ * `target` is 'account' (default) or 'person'; an unknown target has no fields.
  */
-export function linkedFieldOf(name) {
-  const core = LINKED_ACCOUNT_FIELDS.find((f) => f.field === name);
+export function linkedFieldOf(name, target = 'account') {
+  const t = targetOf(target);
+  if (!t) return null;
+  const core = t.core.find((f) => f.field === name);
   if (core) return core;
   const key = extKeyOf(name);
   return key === null ? null : { field: name, label: stripExtensionPrefix(key), extKey: key };
 }
 
 /**
- * The text value of one linked field on the Principals row `<alias>`, or null
- * when the field or alias is refused. A boolean reads as Yes / No, so every
- * linked value is text and several of them can be joined in one cell.
+ * The text value of one linked field on the row `<alias>` (a Principals row, or
+ * an Identities row for target 'person'), or null when the field or alias is
+ * refused. A boolean reads as Yes / No, so every linked value is text and
+ * several of them can be joined in one cell.
  */
-export function linkedValueSql(name, alias) {
-  const f = linkedFieldOf(name);
+export function linkedValueSql(name, alias, target = 'account') {
+  const f = linkedFieldOf(name, target);
   if (!f || !SAFE_ALIAS_RE.test(alias)) return null;
   if (f.extKey) return `(${extValueSql(f.extKey, alias)})`;
   if (f.field === 'accountEnabled') {
@@ -92,28 +107,38 @@ export async function fetchLinkedAccounts(conn, ids) {
   return new Map(rows.map(r => [r.id, r]));
 }
 
-// The accounts' own attributes, discovered from the data. Discovery reads the
-// whole Principals table, and the answer only changes when a crawler runs, so
-// it is kept for a few minutes.
+// The accounts' (or persons') own attributes, discovered from the data.
+// Discovery reads the whole table, and the answer only changes when a crawler
+// runs, so it is kept for a few minutes, per target.
 const EXT_CACHE_MS = 5 * 60 * 1000;
-let extCache = null;
-export function clearLinkedFieldCache() { extCache = null; }
+const extCache = new Map();
+export function clearLinkedFieldCache() { extCache.clear(); }
 
 /**
  * Every field a linked account can show: the core list, then each scalar
  * `extendedAttributes` key the accounts carry, labelled the way the Users list
  * labels it. `[{ field, label }]`. A failed discovery still yields the core list.
  */
-export async function linkedAccountFieldList() {
-  if (!extCache || Date.now() - extCache.at > EXT_CACHE_MS) {
-    try {
-      const [keys, labels] = await Promise.all([discoverExtendedAttrKeys('Principals'), getAttributeLabels('principal')]);
-      const ext = keys.map(k => ({ field: `ext.${k}`, label: labels[k] || `${stripExtensionPrefix(k)} (ext)` }));
-      extCache = { at: Date.now(), ext };
-    } catch (err) {
-      console.error('linked-field attribute discovery failed:', err.message);
-      return LINKED_ACCOUNT_FIELDS;
-    }
+export function linkedAccountFieldList() {
+  return linkedFieldList('account');
+}
+
+/**
+ * The same for either target: 'account' (Principals) or 'person' (Identities,
+ * labelled the way the Identities list labels its attributes).
+ */
+export async function linkedFieldList(target = 'account') {
+  const t = targetOf(target);
+  if (!t) return [];
+  const hit = extCache.get(target);
+  if (hit && Date.now() - hit.at <= EXT_CACHE_MS) return [...t.core, ...hit.ext];
+  try {
+    const [keys, labels] = await Promise.all([discoverExtendedAttrKeys(t.table), getAttributeLabels(t.labels)]);
+    const ext = keys.map(k => ({ field: `ext.${k}`, label: labels[k] || `${stripExtensionPrefix(k)} (ext)` }));
+    extCache.set(target, { at: Date.now(), ext });
+    return [...t.core, ...ext];
+  } catch (err) {
+    console.error('linked-field attribute discovery failed:', err.message);
+    return t.core;
   }
-  return [...LINKED_ACCOUNT_FIELDS, ...extCache.ext];
 }

@@ -6,7 +6,7 @@ import { discoverExtendedAttrKeys } from '../db/columnCache.js';
 import { getAttributeLabels } from './attributeLabels.js';
 import {
   LINKED_ACCOUNT_FIELDS, linkedFieldOf, linkedValueSql, linkedCellValue, fetchLinkedAccounts,
-  linkedAccountValue, linkedAccountFieldList, clearLinkedFieldCache,
+  linkedAccountValue, linkedAccountFieldList, linkedFieldList, clearLinkedFieldCache,
 } from './linkedFields.js';
 
 const P1 = '11111111-1111-1111-1111-111111111111';
@@ -110,5 +110,31 @@ describe('linkedAccountFieldList', () => {
     expect(await linkedAccountFieldList()).toEqual(LINKED_ACCOUNT_FIELDS);
     expect(await linkedAccountFieldList()).toEqual(LINKED_ACCOUNT_FIELDS);
     expect(discoverExtendedAttrKeys).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('linked person fields (an Identities row)', () => {
+  beforeEach(() => { clearLinkedFieldCache(); vi.mocked(discoverExtendedAttrKeys).mockReset(); });
+
+  it('names only the fields a person row has, and refuses an unknown target', () => {
+    expect(linkedFieldOf('department', 'person')).toEqual({ field: 'department', label: 'Department' });
+    expect(linkedFieldOf('accountEnabled', 'person')).toBeNull();
+    expect(linkedFieldOf('principalType', 'person')).toBeNull();
+    expect(linkedFieldOf('ext.hrGrade', 'person')).toEqual({ field: 'ext.hrGrade', label: 'hrGrade', extKey: 'hrGrade' });
+    expect(linkedFieldOf('department', 'constructor')).toBeNull();
+    expect(linkedValueSql('email', 'mi', 'person')).toBe('mi."email"');
+    expect(linkedValueSql('accountEnabled', 'mi', 'person')).toBeNull();
+  });
+
+  it('discovers the persons\' own attributes, labelled as identity attributes, cached apart from the accounts\'', async () => {
+    vi.mocked(discoverExtendedAttrKeys).mockImplementation(async (t) => (t === 'Identities' ? ['hrGrade'] : ['costCenter']));
+    vi.mocked(getAttributeLabels).mockImplementation(async (target) => (target === 'identity' ? { hrGrade: 'HR grade' } : {}));
+    const person = await linkedFieldList('person');
+    expect(person.map(f => f.field)).toEqual(['displayName', 'email', 'department', 'jobTitle', 'companyName', 'employeeId', 'ext.hrGrade']);
+    expect(person.at(-1).label).toBe('HR grade');
+    expect((await linkedFieldList('account')).at(-1)).toEqual({ field: 'ext.costCenter', label: 'costCenter (ext)' });
+    await linkedFieldList('person');
+    expect(discoverExtendedAttrKeys).toHaveBeenCalledTimes(2);
+    expect(await linkedFieldList('nope')).toEqual([]);
   });
 });

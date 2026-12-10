@@ -12,6 +12,7 @@ import { useState } from 'react';
 import ContextPicker from '@ui/components/contexts/ContextPicker';
 import { variantMeta, targetTypeMeta } from '@ui/utils/contextStyles';
 import AttributePicker from './AttributePicker';
+import ContextRolePicker from './ContextRolePicker';
 import { axisHeadings } from './MatrixFilterWizard.helpers';
 import { ChoiceGroup, CheckboxToggle, Disclosure } from './wizardControls';
 
@@ -238,6 +239,8 @@ function ContextConditionRow({ cond, contextMeta, onRemove, onUpdate }) {
           />
           <span>incl. descendants</span>
         </label>
+        <ContextRolePicker contextId={cond.contextId} includeChildren={cond.includeChildren} value={cond.roleNames}
+          onChange={(roleNames) => onUpdate({ roleNames })} />
       </span>
       <RemoveButton onClick={onRemove} />
     </div>

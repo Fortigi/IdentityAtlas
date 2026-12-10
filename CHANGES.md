@@ -1,5 +1,109 @@
 ## Changes in this PR
 
+- An account that Entra Connect or Cloud Sync copies from Active Directory into Entra ID is now recognised as one account kept in two directories, matched on its source anchor (or, failing that, its security identifier) — not by name or email
+- The person page draws such a pair together, marked in blue, with "Same account, synced from/to …" on each half, and counts them as one account; separate accounts of the same person (such as a cloud-only admin account) stay their own rows
+- When one half of a synced pair belongs to a person, the other half now joins that person automatically, with full confidence
+- The account graph on a user's page shows where a synced account was copied from and to
+- The Entra ID crawler now reads the on-premises anchors of synced users (immutable ID, security identifier, sAMAccountName, domain)
+
+## Changes in this PR
+
+- Added a lab script for the IIDemos demo domain that builds about 30 file shares with department groups, share and NTFS permissions, files, and planted mistakes (open shares, broken inheritance, direct user grants, a deny, a leaver, an account that no longer exists) for the File Shares crawler to find
+- The file-share lab now builds a realistic bulk tree under every department share (archives by year and quarter, team folders, and client folders for client-facing departments), about 1,850 folders and 3,400 files in all, with a few client folders locked to one account manager and team members given access directly
+
+## Changes in this PR
+
+- The Identities list can now show and filter on a person's own attributes (for example employee type, office location or the HR flag), not only the handful of fixed fields.
+- The Identities list can show a person's accounts as columns: their names, account types, email and any other account field.
+- The Identities list can show a person's manager (name, email, department, job title and the manager's attributes) and their direct reports (how many, and their names or other fields), and filter on having a manager or direct reports.
+- Uploading a list can now arrange its units by columns of the file, for example first Active / Finished (from the Status column, finished projects in their own branch) and then the owning department. The wizard guesses this for a project list, and you can choose the columns and rename values into groups.
+- Choose which columns of an uploaded list show at the top of each unit's page, such as status, start date and owning department. The wizard suggests them.
+- Dates from an Excel list are kept as the day, so they no longer show a time such as 01:00.
+
+## Changes in this PR
+
+- Added zoom to the access graph on the Relationships tab: zoom out and in, fit the whole graph in view with one click, Ctrl + scroll (⌘ + scroll on a Mac) to zoom around the cursor, and drag the background to move around. The graph now scrolls inside its own box instead of stretching the page.
+- The access graph shows the profile photo on accounts and persons that have one, instead of the generic icon.
+
+## Changes in this PR
+
+- Added a File Shares (SMB) crawler: it reads the shares, folders, share permissions and NTFS permissions of a Windows file server without installing anything on it, and links every permission to the Active Directory accounts and groups already loaded
+- File-share access shows directly and through groups (including nested groups), follows folder inheritance, stops where a folder disables inheritance, and lists deny permissions, broad permissions such as Everyone, and permissions held by accounts that no longer exist
+
+## Changes in this PR
+
+- An uploaded list now keeps the role each person has in a unit: the column they came from ("Project manager", "Architect", "Test lead") is stored with the membership and shown next to them in the unit's People list. Each member column has a "Role here" field in the upload wizard, filled in from the column header.
+- In the upload wizard you can mark a column of people as **Accountable** or **Responsible** for its unit, for example the project sponsor as Accountable and the project manager as Responsible. People are matched as persons, so someone with both an Entra and an on-premises account is no longer "ambiguous".
+- When a list has several role columns of names, the wizard now proposes them as people columns with their role names, and picks the sponsor as Accountable and the manager as Responsible for you to confirm.
+- In the matrix, a context condition can now be narrowed to one role: choose **as** *Project manager* on a project list to see only the project managers, of one project or of all projects below it.
+
+## Changes in this PR
+
+- The access graph of an account or a person shows its direct reports: on the left, under its manager, each with a "Reports to" line into it. More than ten fold into one "N direct reports" card, whose full list (with CSV export) opens under the graph.
+
+## Changes in this PR
+
+- Systems that read an on-premises Active Directory (such as file servers) are now linked to that directory, so their access lists point at the accounts and groups the Active Directory crawler already loaded instead of creating copies.
+- Added an Active Directory (LDAP) crawler: it reads users, computers, managed service accounts and groups from an on-premises Active Directory over LDAPS, including nested group membership, group owners (*managed by*) and managers
+- The Active Directory crawler keeps each account's SID and source anchor, so an account synced to Entra ID can be matched to its Entra counterpart
+- With account linking switched on, accounts read from Active Directory join the person they belong to (matched on employee ID and email), next to that person's Entra ID account
+
+## Changes in this PR
+
+- SharePoint groups count as groups: access given to a SharePoint group now reaches each of its members (and the members of Entra ID groups inside it) as Indirect access, in the matrix and in effective access.
+- The core model describes SharePoint site collections, subsites, lists and libraries, SharePoint groups and SharePoint permission levels.
+
+## Changes in this PR
+
+- The access graph calls a catalog a "Role portfolio", as the rest of the app does, instead of the source's word "Access Package Catalog".
+- The "Open a matrix" table now shows whether each saved matrix still works: Works, Broken, Empty or Not checked
+- A matrix reads as Broken when a context it filters, groups or sorts on has been deleted, or an attribute it reads no longer exists, and the table says which
+- A matrix reads as Empty when it matches no users or no resources
+- Saved matrices are checked after every crawl and when one is saved; "Check now" checks them all on request
+- Saved matrices with a problem can be listed with one tick, and sorting on Status puts them on top
+
+## Changes in this PR
+
+- Fixed the Active Directory OU Tree rule only working on Entra ID: with the DN field left empty, it now reads the distinguished name of Active Directory / LDAP accounts and of Entra ID accounts synced from on-premises alike. You can still name another attribute, by its plain name or as `extendedAttributes.<key>`.
+- A person's page now shows their profile photo in the header, taken from one of their accounts (the primary account first), as the access graph already did.
+- Uploading a list (Contexts → New → Upload a list) can now find each unit's resources by its key: groups, sites and shares whose name carries a project code such as "PRJ-25026" — also spelled "prj_25026", "PRJ25026" or only "25026" — go into a linked resources tree next to the people tree.
+- Optionally the upload also finds resources by name for resources without a code (e.g. "PRJ-Kafka-Platform" for the project "Kafka event streaming platform"); every match by name is listed in the preview to check before importing, and a name that fits two units is not used.
+- Fixed uploading a list whose member cells hold names written "Surname, Given" (for example "Dijkstra, Ruben"): such a cell is now one person instead of being split at the comma into two values that matched nobody.
+
+## Changes in this PR
+
+- Added an Active Directory (LDAP) crawler: it reads users, computers, managed service accounts and groups from an on-premises Active Directory over LDAPS, including nested group membership, group owners (*managed by*) and managers
+- The Active Directory crawler keeps each account's SID and source anchor, so an account synced to Entra ID can be matched to its Entra counterpart
+- With account linking switched on, accounts read from Active Directory join the person they belong to (matched on employee ID and email), next to that person's Entra ID account
+
+## Changes in this PR
+
+- Added a new access graph to the Relationships tab of resources, accounts, persons and business roles (experimental: switch it on under Admin → Experimental → Access graph). It shows who ends up with something on the left and what it gives on the right, with every line labelled by how they are linked (direct, governed, eligible, contained in a business role, part of an application, owner). Nested groups, business roles and owners each appear once, in place, instead of in separate "Member Of" and "Business Roles" bubbles.
+- In the access graph, hovering an object lights up its route to the centre, and clicking it lists every route, e.g. through which nested group someone holds it. You can centre the graph on that object, open its page, show only who has it or only what it gives, choose how many steps out, add the person behind each account, and switch kinds of relationship on and off from the legend.
+- Large groups of accounts appear as one stacked card with a count; clicking it shows a few of them in the graph. A short list of notes points out what is worth a look, such as someone who holds access more than one way or service principals that hold it.
+- Opening the access graph on an ownership record (such as a Group Ownership) now shows the group or application it is about, with its owners, its members and what it gives, and a note saying so.
+- In the access graph, two lines between the same pair (such as an owner who is also a member) are drawn side by side, each with its own label, and both routes are listed.
+- The access graph's options (Show, Depth, Persons behind accounts) now use the same small toggle buttons as the Diff and Timeline tabs.
+- Clicking a stacked card in the access graph lists all of its accounts or resources under the graph, sortable, with an export to CSV — as the old relationship graph could.
+- The access graph shows the contexts the centre is a member of and the manager of an account or person, on the right under "where it belongs"; a context opens its own page.
+- The access graph's side panel now uses the same button and text sizes as the rest of the app.
+- A context's page now has an Access graph section (when the access graph is switched on) with the context at the centre: its members, its sub-contexts and its Accountable and Responsible people on the left, the context it sits in on the right. Any context in the graph can be made the centre.
+- A context at the centre of the access graph is now laid out like an org chart: the context it sits in on the left, its Accountable and Responsible people above, its sub-units below and its members on the right. It opens one step out; centring on anything else goes back to two steps. The manager of an account or person now sits to the left of it, just above, instead of among what it gives.
+- Under the access graph of an account there is now a list of everything it holds: every group, app role, business role and ownership, with how it is held (directly, through a business role, through a nested group, eligible, or as owner) and through which role or group. Filter it by what and how, search it, and export the whole filter to CSV, for example every group the account is in however it got there. The side panel sums it up, and each line opens the list on it; clicking the account's stacked card opens the list on what the card stands for.
+
+## Changes in this PR
+
+- Added a wizard to turn a tag into an organisation unit or an application (**Manage tags → Convert**): choose what it becomes, place it at the top level or under an existing unit or application, and confirm. The tag keeps everything it tagged, and saved matrices and report views that filter on it keep working
+- Converting is one way and needs the *Build contexts* permission; an application can only be made from a tag on resources
+
+## Changes in this PR
+
+- The "Open a matrix" table now shows when each saved matrix was last opened and by whom, with how often and by how many people on hover. Opening a shared link counts too
+- Saved matrices nobody has opened in 90 days can be listed with one tick, to find the ones that can go
+- Opens are recorded from this version on: a matrix that has not been opened since shows "No open recorded"
+
+## Changes in this PR
+
 - Added a tag overview (**Manage tags**) on the Users, Resources and Identities lists: who made each tag and when, how many rows carry it, when it was last changed and last used, and which saved matrices and report views still filter on it. Search, sort and quick filters (Mine, By others, Empty, Never used) help find tags to clean up
 - The tag row above a list now shows only your own tags; tags made by colleagues are behind **Tags by others**, so a long shared list no longer buries the page
 - Deleting a tag that a saved matrix or report view still uses now names them in the confirmation

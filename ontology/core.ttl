@@ -200,7 +200,7 @@ ia:ResourceRelationship a owl:Class ; rdfs:subClassOf ia:Edge ;
 
 ia:PrincipalRelationship a owl:Class ; rdfs:subClassOf ia:Edge ;
     rdfs:label "Principal relationship" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "A responsibility link between two accounts: relatedPrincipalId is the Owner / Sponsor OF principalId." ;
+    rdfs:comment "A link between two accounts: relatedPrincipalId is the Owner / Sponsor OF principalId, or the account principalId is a synced copy OF (SyncedFrom)." ;
     ia:table "PrincipalRelationships" ; ia:ingestEntity "principal-relationships" ;
     ia:typeColumn "relationshipType" ;
     ia:sourceProperty ia:principalId ; ia:targetProperty ia:relatedPrincipalId .
@@ -274,7 +274,7 @@ ia:Agent a owl:Class ; rdfs:subClassOf ia:Principal ; ia:template true ;
 
 ia:User a owl:Class ; rdfs:subClassOf ia:Person ; ia:typeValue "User" ;
     ia:accountabilityDefault ia:Accountability_Personal ;
-    ia:emittedBy "azure-rm", "csv", "demo", "entra-id", "midpoint", "mssql", "omada", "scim", "sharepoint" ;
+    ia:emittedBy "azure-rm", "csv", "demo", "entra-id", "fileshare", "ldap", "midpoint", "mssql", "omada", "scim", "sharepoint" ;
     rdfs:label "User" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "An interactive human user account." .
 ia:ServicePrincipal a owl:Class ; rdfs:subClassOf ia:Software ; ia:typeValue "ServicePrincipal" ;
@@ -284,17 +284,18 @@ ia:ServicePrincipal a owl:Class ; rdfs:subClassOf ia:Software ; ia:typeValue "Se
     rdfs:comment "The service principal of an application registration." .
 ia:ManagedIdentity a owl:Class ; rdfs:subClassOf ia:Software ; ia:typeValue "ManagedIdentity" ;
     ia:accountabilityDefault ia:Accountability_Autonomous ;
-    ia:emittedBy "demo", "entra-id" ;
+    ia:emittedBy "demo", "entra-id", "ldap" ;
     rdfs:label "Managed identity" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "A system- or user-assigned identity attached to a cloud resource." .
+    rdfs:comment "A system- or user-assigned identity attached to a cloud resource, or an Active Directory (group) managed service account, whose password the platform manages." .
 ia:WorkloadIdentity a owl:Class ; rdfs:subClassOf ia:Software ; ia:typeValue "WorkloadIdentity" ;
     ia:accountabilityDefault ia:Accountability_Autonomous ;
     rdfs:label "Workload identity" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "A federated-credential identity used by a workload (a pipeline, a Kubernetes service account). Accepted from CSV, SQL, SCIM and midPoint sources; the Entra crawler deliberately does not classify accounts this way." .
 ia:MachineAccount a owl:Class ; rdfs:subClassOf ia:Software ; ia:typeValue "MachineAccount" ;
     ia:accountabilityDefault ia:Accountability_Autonomous ;
+    ia:emittedBy "ldap" ;
     rdfs:label "Machine account" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "A computer/server's own directory account (e.g. an Active Directory computer account), a security principal in its own right. Accepted from CSV, SQL, SCIM and midPoint sources; no built-in crawler classifies accounts this way." .
+    rdfs:comment "A computer/server's own directory account (e.g. an Active Directory computer account), a security principal in its own right. Written by the LDAP crawler for computer accounts, and accepted from CSV, SQL, SCIM and midPoint sources." .
 # --8<-- [start:ai-agent]
 ia:AIAgent a owl:Class ; rdfs:subClassOf ia:Agent ; ia:typeValue "AIAgent" ;
     ia:emittedBy "demo", "entra-id" ;
@@ -338,9 +339,9 @@ ia:Other a owl:Class ; rdfs:subClassOf ia:Resource ; ia:template true ;
 
 ia:Group a owl:Class ; rdfs:subClassOf ia:Resource ; ia:typeValue "Group" ;
     ia:template true ; ia:expandsAccess true ;
-    ia:emittedBy "demo", "entra-id", "scim", "sharepoint" ;
+    ia:emittedBy "demo", "entra-id", "fileshare", "ldap", "scim", "sharepoint" ;
     rdfs:label "Group" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "A security or Microsoft 365 group. The effective-access engine expands membership through it." .
+    rdfs:comment "A security, distribution or Microsoft 365 group (Entra ID, Active Directory, SCIM). The effective-access engine expands membership through it." .
 ia:EntraDirectoryRole a owl:Class ; rdfs:subClassOf ia:TechnicalRole ; ia:typeValue "EntraDirectoryRole" ;
     ia:emittedBy "demo", "entra-id" ;
     rdfs:label "Entra directory role" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
@@ -375,9 +376,9 @@ ia:ControlPermission a owl:Class ; rdfs:subClassOf ia:Permission ; ia:expandsAcc
     rdfs:label "Control permission" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "A right over another object: owning it, administering it. The object is named by a relationship from it to this resource (hasOwnership, hasAppOwnership), so owner and member of a group refer to the same group. Holding a control permission never makes the holder a member of what it controls. Each type is one resource per controlled object, named after it, held through a Direct assignment. The list is app/api/src/lib/ownershipTypes.js." .
 ia:GroupOwnership a owl:Class ; rdfs:subClassOf ia:ControlPermission ; ia:typeValue "GroupOwnership" ;
-    ia:emittedBy "demo", "entra-id" ;
+    ia:emittedBy "demo", "entra-id", "ldap" ;
     rdfs:label "Group ownership" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "The owners of an Entra group." .
+    rdfs:comment "The owners of a group: Entra group owners, or the managedBy of an Active Directory group." .
 ia:ServicePrincipalOwnership a owl:Class ; rdfs:subClassOf ia:ControlPermission ; ia:typeValue "ServicePrincipalOwnership" ;
     ia:emittedBy "demo", "entra-id" ;
     rdfs:label "Service principal ownership" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
@@ -416,6 +417,26 @@ ia:AzureRoleAssignment a owl:Class ; rdfs:subClassOf ia:TechnicalRole ; ia:typeV
     ia:emittedBy "azure-rm", "demo" ;
     rdfs:label "Azure role at a scope" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "One Azure RBAC role at one scope (role definition + scope); holders have it Direct, or Indirect through a group or an inherited scope." .
+ia:FileServer a owl:Class ; rdfs:subClassOf ia:Scope ; ia:typeValue "FileServer" ;
+    ia:emittedBy "fileshare" ;
+    rdfs:label "File server" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A Windows (or Samba) file server; Contains its shares." .
+ia:FileShare a owl:Class ; rdfs:subClassOf ia:Scope ; ia:typeValue "FileShare" ;
+    ia:emittedBy "fileshare" ;
+    rdfs:label "File share" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "One SMB share, which is also the root folder of its tree; Contains its folders. Carries share permissions and the root's NTFS permissions." .
+ia:Folder a owl:Class ; rdfs:subClassOf ia:Scope ; ia:typeValue "Folder" ;
+    ia:emittedBy "fileshare" ;
+    rdfs:label "Folder" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A folder below a share. The Contains edge into a folder whose inheritance is disabled carries propagates = false." .
+ia:SharePermission a owl:Class ; rdfs:subClassOf ia:Permission ; ia:typeValue "SharePermission" ;
+    ia:emittedBy "fileshare" ;
+    rdfs:label "Share permission" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "One share-level permission (Full, Change, Read, or a deny of one) on one share. Effective file access is the narrower of this and the NTFS permission." .
+ia:NtfsPermission a owl:Class ; rdfs:subClassOf ia:Permission ; ia:typeValue "NtfsPermission" ;
+    ia:emittedBy "fileshare" ;
+    rdfs:label "NTFS permission" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "One NTFS permission level (Full Control, Modify, Read & Execute …, or a deny of one) declared on one share root or folder; folders below inherit it unless their inheritance is disabled." .
 ia:SharePointSite a owl:Class ; rdfs:subClassOf ia:Scope ; ia:typeValue "SharePointSite" ;
     ia:emittedBy "sharepoint" ;
     rdfs:label "SharePoint site collection" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
@@ -972,6 +993,10 @@ ia:sponsor a owl:ObjectProperty ; ia:typeValue "Sponsor" ; ia:storedIn ia:Princi
     rdfs:domain ia:Principal ; rdfs:range ia:Principal ;
     rdfs:label "sponsor" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The object is a sponsor of the subject (typically of a guest account)." .
+ia:syncedFrom a owl:ObjectProperty ; ia:typeValue "SyncedFrom" ; ia:storedIn ia:PrincipalRelationship ;
+    rdfs:domain ia:Principal ; rdfs:range ia:Principal ;
+    rdfs:label "synced from" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The subject is a synced copy of the object: one account kept in two directories (an Entra ID account synced from Active Directory). Both stay separate principals, because each can hold permissions the other cannot see; the pair belongs to one identity. Derived after every crawl from exact anchors (onPremisesImmutableId = sourceAnchor, onPremisesSecurityIdentifier = objectSid), never from names. Distinct from two accounts of one person (a regular and an admin account), which share only the identity." .
 
 # ─── Columns ──────────────────────────────────────────────────────────────────
 # One property per column name, named exactly like the column. rdfs:domain lists
@@ -1089,6 +1114,11 @@ ia:role a owl:DatatypeProperty ; ia:sqlType "text" ;
     ia:valueScheme ia:ContextRoleType ;
     rdfs:label "role" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Accountable or Responsible." .
+ia:roleNames a owl:DatatypeProperty ; ia:sqlType "jsonb" ;
+    rdfs:domain ia:ContextMember ;
+    rdfs:range rdf:JSON ;
+    rdfs:label "roleNames" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "What the member does in the context, in its source's own words: a JSON array of strings such as [\"Project manager\", \"Team member\"]. Open-ended and not a responsibility: who answers for the context is ia:ContextRole. NULL when the source names no role." .
 ia:relatedContextId a owl:ObjectProperty ; ia:sqlType "uuid" ;
     rdfs:domain ia:ContextRelationship ;
     rdfs:range ia:Context ;
@@ -1153,7 +1183,7 @@ ia:directorySystemId a owl:ObjectProperty ; ia:sqlType "integer" ;
     rdfs:domain ia:System ;
     rdfs:range ia:System ;
     rdfs:label "directorySystemId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "The directory system whose principals this system references but does not own (Azure RM -> Entra ID)." .
+    rdfs:comment "The directory system whose principals this system references but does not own (Azure RM -> Entra ID; a file server -> Active Directory)." .
 ia:displayName a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( ia:System ia:Principal ia:Resource ia:Identity ia:Context ia:IdentityMember ) ] ;
     rdfs:range xsd:string ;

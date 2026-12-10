@@ -1,5 +1,7 @@
-import { countsLine, membersLine } from './uploadMapping.helpers';
+import { countsLine, membersLine, holdersLine } from './uploadMapping.helpers';
 import { memberKindLabel } from '@ui/utils/contextStyles';
+import UploadPreviewResources from './UploadPreviewResources';
+import { groupsLine } from './arrangeBy.helpers';
 
 // Step "Preview": what the import would do — units new / changed / unchanged /
 // not in this file, how the members matched (with the first values that did
@@ -17,6 +19,9 @@ export default function UploadPreviewStep({ preview, updating, removeMissing, on
         <div className="mt-1 text-gray-700 dark:text-gray-300" data-testid="upload-counts">{countsLine(preview.contexts)}</div>
         <div className="mt-1 text-gray-700 dark:text-gray-300" data-testid="upload-members">Members: {membersLine(preview.members)}</div>
         {preview.owners && <div className="mt-1 text-gray-700 dark:text-gray-300" data-testid="upload-owners">Owners: {membersLine(preview.owners)}</div>}
+        {groupsLine(preview.groups) && <div className="mt-1 text-gray-700 dark:text-gray-300" data-testid="upload-groups">Arranged in {groupsLine(preview.groups)}</div>}
+        {holdersLine(preview.holders) && <div className="mt-1 text-gray-700 dark:text-gray-300" data-testid="upload-holders">Who answers: {holdersLine(preview.holders)}</div>}
+        {preview.resources && <div className="mt-1 space-y-1"><UploadPreviewResources stats={preview.resources} /></div>}
         {preview.trees.length > 1 && <p className="mt-1 text-gray-600 dark:text-gray-400">Each unit is linked to its twin in the other tree.</p>}
       </div>
       <Messages title="These rows stop the import" items={preview.errors} tone="error" />
