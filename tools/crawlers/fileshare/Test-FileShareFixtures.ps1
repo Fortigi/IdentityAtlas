@@ -118,7 +118,8 @@ function Get-FsFixtureToolOutput {
         $out = Get-FsFixtureCacls -Share $share -Path $Arguments[1]
         if ($out) { return @{ lines = $out; exitCode = 0 } } else { return $fail }
     }
-    $path = [regex]::Match($Arguments[-1], '^cd "(.+)"; ls$').Groups[1].Value
+    $d = [array]::IndexOf($Arguments, '-D')
+    $path = if ($d -ge 0) { $Arguments[$d + 1] } else { '' }
     $out = Get-FsFixtureListing -Share $share -Path $path
     if ($out) { return @{ lines = $out; exitCode = 0 } } else { return $fail }
 }

@@ -58,6 +58,7 @@ are skipped. An unlinked directory stops the run before anything is written.
 - **Share permissions need admin.** `NetShareGetInfo` level 502 is refused to non-admins; on a DC,
   Server Operators. The run warns per share and still reads NTFS.
 - **The credential goes in an auth file** (`-A`, mode 0600, deleted in `finally`), never on argv.
+- **Never put a folder or share name into a `-c` command string.** smbclient and rpcclient split `-c` on `;` whatever the quoting, so a folder named `x;lcd ..;put …` on a crawled share runs commands as the crawler. The folder goes in as `-D <path>` (its own argv entry); a share name with `;`, `"` or a line break is not given to rpcclient at all (`Test-FsSafeCommandArgument`).
 - **`smbclient ls` names hold spaces** — the line is parsed from the right (date, size, attributes).
 - **A partial walk must not be written**: `maxFolders` hit → throw before any batch.
 - **`maxDepth = 0` is a real value** (share roots only) — don't test it for truthiness.
