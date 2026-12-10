@@ -140,6 +140,10 @@ describe('where the centre belongs', () => {
     const ctx = { kind: 'context', type: 'Department' };
     expect(typeLabel(ctx)).toBe('Department');
     expect(typeLabel({ kind: 'context' })).toBe('Context');
+    // A catalog is named as the app names it, not as the source does.
+    expect(typeLabel({ kind: 'context', type: 'AccessPackageCatalog', category: 'Catalog' })).toBe('Role portfolio');
+    expect(nodeLook({ kind: 'context', type: 'AccessPackageCatalog', category: 'Catalog' }).type).toBe('Role portfolio');
+    expect(typeLabel({ kind: 'context', type: 'Department', category: 'OrganizationalUnit' })).toBe('Department');
     expect(nodeLook(ctx).icon).not.toBe(nodeLook({ kind: 'resource' }).icon);
     expect(detailTarget(ctx)).toBe('context');
     expect(['resource', 'principal', 'identity', 'context'].every(kind => canCentre({ kind }))).toBe(true);
