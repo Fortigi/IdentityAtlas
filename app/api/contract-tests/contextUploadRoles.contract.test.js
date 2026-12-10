@@ -113,7 +113,7 @@ describe('role columns against PostgreSQL', () => {
     expect(byId[P.dee]).toEqual(['Project sponsor']);
   });
 
-  it('lists the subtree's role names with their members, most used first', async () => {
+  it("lists the subtree's role names with their members, most used first", async () => {
     const root = contextIdFor(listId, 'Identity', ROOT_KEY);
     expect((await pool.query(roleNamesSql(true), [root])).rows).toEqual([
       { name: 'Team member', members: 3 },
