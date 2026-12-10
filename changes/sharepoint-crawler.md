@@ -5,3 +5,4 @@
 - A SharePoint sign-in that fails now says why (for example a tenant without a SharePoint subscription, or a certificate the app does not know) instead of "400 Bad Request"
 - The SharePoint crawler recognises SharePoint's Limited Access plumbing on sites in any language, not only English
 - The SharePoint crawler no longer stops on a site without a title (it is named after its URL)
+- The SharePoint crawler keeps lists apart when several site collections, made from the same template, share a list's internal id

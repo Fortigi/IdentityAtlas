@@ -50,7 +50,7 @@ Describe 'Read + model against the lab tenant' {
         $script:model.sites | Should -Be 15
         @($script:model.nodes | Where-Object resourceType -eq 'SharePointSite' | ForEach-Object id | Sort-Object) | Should -Be @($script:inv.siteIds | Sort-Object)
         @($script:model.nodes | Where-Object resourceType -eq 'SharePointWeb' | ForEach-Object id | Sort-Object) | Should -Be @($script:inv.subwebIds | Sort-Object)
-        @($script:model.nodes | Where-Object resourceType -eq 'SharePointList' | ForEach-Object id | Sort-Object) | Should -Be @($script:inv.listIds | Sort-Object)
+        @($script:model.nodes | Where-Object resourceType -eq 'SharePointList' | ForEach-Object { $_.extendedAttributes.listId } | Sort-Object) | Should -Be @($script:inv.listIds | ForEach-Object { ([string]$_).ToLowerInvariant() } | Sort-Object)
         $script:model.spGroups.Count | Should -Be $script:inv.groups
         $script:model.brokenInheritance | Should -Be $script:inv.brokenInheritance
         $script:model.nodes.extendedAttributes.url | Should -Not -Contain 'https://iidemos-my.sharepoint.com/personal/someone'
@@ -271,5 +271,22 @@ Describe 'Invoke-SpoSyncPhases writes every bucket as a scoped full sync' {
     It 'sends grants and memberships separately, and the Contains edges' {
         @($script:batches | Where-Object { $_.endpoint -eq 'ingest/resource-assignments' } | ForEach-Object { $_.scope.resourceType } | Sort-Object) | Should -Be @('SharePointGroup', 'SharePointRoleAssignment')
         @($script:batches | Where-Object { $_.endpoint -eq 'ingest/resource-relationships' })[0].n | Should -Be ($script:run.model.edges.Count)
+    }
+}
+
+Describe 'Add-SpoListNodes across site collections' {
+    It 'gives the same list GUID in two site collections two nodes (sites from one template share library GUIDs)' {
+        $m = New-SpoModel -TenantId 't'
+        $list = [pscustomobject]@{ Id = '729B27BF-84E8-453C-BDE1-FA5DB3F9BC1E'; Title = 'Site Pages'; BaseTemplate = 119; ItemCount = 1; HasUniqueRoleAssignments = $false; RootFolder = @{ ServerRelativeUrl = '/sites/a/SitePages' } }
+        foreach ($site in 'site-a', 'site-b') {
+            $entry = @{ web = [pscustomobject]@{ Title = $site; Url = "https://t/$site" }; lists = @(@{ list = $list; roleAssignments = @() }) }
+            Add-SpoListNodes -Model $m -WebEntry $entry -WebNodeId $site -SiteId $site
+        }
+        $ids = @($m.nodes | ForEach-Object id)
+        $ids.Count | Should -Be 2
+        $ids[0] | Should -Not -Be $ids[1]
+        $ids | Should -Not -Contain '729b27bf-84e8-453c-bde1-fa5db3f9bc1e'
+        @($m.nodes | ForEach-Object { $_.extendedAttributes.listId } | Select-Object -Unique) | Should -Be @('729b27bf-84e8-453c-bde1-fa5db3f9bc1e')
+        @($m.edges | ForEach-Object childResourceId) | Should -Be $ids
     }
 }

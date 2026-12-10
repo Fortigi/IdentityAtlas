@@ -62,8 +62,11 @@ function Add-SpoListNodes {
         $l = $le.list
         $unique = [bool]$l.HasUniqueRoleAssignments
         $url = if ($l.RootFolder.ServerRelativeUrl) { [string]$l.RootFolder.ServerRelativeUrl } else { '' }
-        $node = New-SpoNodeRecord -Id ([string]$l.Id) -ResourceType 'SharePointList' -DisplayName "$($l.Title) ($($WebEntry.web.Title))" -Url $url -HasUniqueRoleAssignments $unique `
-            -Extra @{ siteId = $SiteId; baseTemplate = [int]$l.BaseTemplate; itemCount = [int]$l.ItemCount; listTitle = [string]$l.Title }
+        # A list id is unique only within its site collection: sites made from one template
+        # share the GUIDs of their standard libraries (Documents, Site Pages, ...).
+        $listId = ([string]$l.Id).ToLowerInvariant()
+        $node = New-SpoNodeRecord -Id (New-SpoSyntheticId -Scope $SiteId -Key "list/$listId") -ResourceType 'SharePointList' -DisplayName "$($l.Title) ($(Get-SpoWebName -Web $WebEntry.web))" -Url $url -HasUniqueRoleAssignments $unique `
+            -Extra @{ siteId = $SiteId; listId = $listId; baseTemplate = [int]$l.BaseTemplate; itemCount = [int]$l.ItemCount; listTitle = [string]$l.Title }
         $Model.nodes.Add($node)
         $Model.edges.Add((New-SpoContainsEdge -ParentId $WebNodeId -ChildId $node.id -ChildHasUniqueRoleAssignments $unique))
         $Model.lists++
