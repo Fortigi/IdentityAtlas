@@ -4,8 +4,6 @@ import WizardShell from '@ui/components/WizardShell';
 import CredentialFields from './CredentialFields';
 import { ScheduleList, WizardNav } from './wizardFields';
 
-const SAVE_CLS = 'px-4 py-2 bg-green-600 text-white rounded text-sm hover:bg-green-700 disabled:opacity-50';
-
 /** The step-number list WizardShell takes, from the step labels in order. */
 function wizardSteps(labels) {
   return labels.map((label, i) => ({ n: i + 1, label }));
@@ -34,7 +32,7 @@ export function ScheduleSaveStep({ intro, schedules, onChange, onBack, onSave, s
     <div className="space-y-4">
       <p className="text-sm text-gray-500 dark:text-gray-400">{intro}</p>
       <ScheduleList schedules={schedules} onChange={onChange} />
-      <WizardNav onBack={onBack} onNext={onSave} nextDisabled={saving} nextLabel={label} nextCls={SAVE_CLS} />
+      <WizardNav onBack={onBack} onNext={onSave} nextDisabled={saving} nextLabel={label} />
     </div>
   );
 }

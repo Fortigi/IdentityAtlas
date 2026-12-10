@@ -258,7 +258,7 @@ function SelectionBar({ ep, label, renderSelectionActions }) {
       <button
         onClick={ep.assignTag}
         disabled={!ep.actionTag || ep.busy}
-        className="px-3 py-1 rounded text-sm font-medium text-white bg-green-600 hover:bg-green-700 disabled:opacity-50"
+        className="px-3 py-1 rounded text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 disabled:opacity-50"
       >
         Assign Tag
       </button>

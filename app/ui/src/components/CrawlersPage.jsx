@@ -6,6 +6,7 @@ import { JobPhasesModal } from './JobPhasesModal';
 import { JOB_PROGRESS_TERMINAL, deriveJobProgressDisplay } from './CrawlersPage.helpers.js';
 import { crawlerMetaFor } from '@ui/utils/crawlerMetaRegistry';
 import { formatSchedule } from '@ui/utils/schedules';
+import { WIZARD_NEXT_CLS } from '@ui/components/crawler/wizardFields';
 import SelectType, { ExperimentalBadge } from './CrawlersPage.SelectType.jsx';
 
 // Crawler wizard components and their display metadata are auto-discovered by naming convention:
@@ -155,7 +156,7 @@ function JobProgressCompletedCard({ view, onNavigateToMatrix, onDismiss }) {
         </div>
         <div className="flex gap-2">
           {onNavigateToMatrix && (
-            <button onClick={onNavigateToMatrix} className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700">Open Matrix</button>
+            <button onClick={onNavigateToMatrix} className={WIZARD_NEXT_CLS}>Open Matrix</button>
           )}
           {onDismiss && <button onClick={onDismiss} className="text-green-600 hover:text-green-800 text-sm dark:text-green-400 dark:hover:text-green-200">Dismiss</button>}
         </div>
@@ -335,7 +336,7 @@ function GettingStarted({ onAddCrawler }) {
     <div className="mb-8 p-6 bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl text-center dark:from-emerald-900/20 dark:to-teal-900/20 dark:border-emerald-700">
       <h2 className="text-xl font-bold text-emerald-900 mb-2 dark:text-emerald-300">Welcome to Identity Atlas</h2>
       <p className="text-emerald-700 mb-4 dark:text-emerald-400">No identity data loaded yet. Add a crawler to get started.</p>
-      <button onClick={onAddCrawler} className="px-6 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-medium">
+      <button onClick={onAddCrawler} className="px-6 py-3 bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 text-white rounded-lg font-medium">
         Add Crawler
       </button>
     </div>

@@ -89,6 +89,7 @@ CI runs these on every PR (the `Lint: ESLint` + `PR Hygiene` checks in [the PR p
 | `local/no-low-contrast-text` | error | bare light-mode `text-{color}-300/400` |
 | `local/no-native-dialogs` | error | `confirm()` / `alert()` / `prompt()` |
 | `local/no-legacy-jargon` | error | "SOLL", "IST", "Org Unit", "Start-FGSync" in UI strings |
+| `local/no-off-palette-action` | error | an action button in indigo / green / emerald / teal / violet (a solid `bg-{colour}-500…900` under `text-white`) instead of the blue primary. `tools/crawlers/` is outside the UI's ESLint base path, so `src/__tests__/design-system-eslint-rules.test.js` runs the same check over the crawler wizards |
 | **PR Hygiene** | error | a UI/source change with no test, or no `changes/` changelog fragment |
 
 **Warnings fail CI too.** Both `npm run lint` scripts (UI and API) run with `--max-warnings 0`, so a rule set to `warn` blocks a PR exactly like an `error` does — there is no "yellow but green" state. A warning gets fixed, or — where a human has checked that the rule is wrong for that line — suppressed with `// eslint-disable-next-line <rule> -- <why it is safe>`. A suppression that stops matching anything is itself reported, so it can't outlive the code it was written for.

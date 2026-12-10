@@ -116,7 +116,7 @@ export function FilterStrip({ shown, total, summary, onClear, onClearAll, onSele
       <span className="ml-auto flex gap-2">
         <button type="button" onClick={onSelectShown} disabled={shown === 0} className={`${BTN} disabled:opacity-50`}>Select what they hold</button>
         {onUseAsRule && <button type="button" onClick={onUseAsRule} title="The role's members follow these filters (and the sub-units choice), now and as people join or leave" className={BTN}>Use these filters as the role's rule</button>}
-        <button type="button" onClick={onAddShown} disabled={shown === 0} className="rounded bg-emerald-600 px-2 py-0.5 text-white hover:bg-emerald-700 disabled:opacity-50 dark:bg-emerald-500">Add the {shown} shown as members</button>
+        <button type="button" onClick={onAddShown} disabled={shown === 0} className="rounded bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 px-2 py-0.5 text-white disabled:opacity-50">Add the {shown} shown as members</button>
       </span>
     </div>
   );
@@ -140,7 +140,7 @@ export function SelectionBar({ selection, dispatch, cellIndex, groups = [] }) {
         {selection.size} cell{selection.size === 1 ? '' : 's'} · {people.size} {people.size === 1 ? 'person' : 'people'} · {resources.size} column{resources.size === 1 ? '' : 's'}
         {repeated > 0 && <span className="font-normal"> · each counted once ({repeated} shown in more than one group)</span>}
       </span>
-      <button type="button" onClick={() => dispatch({ type: 'addSelection', cellIndex })} className="rounded bg-emerald-600 px-2 py-0.5 text-xs text-white hover:bg-emerald-700 dark:bg-emerald-500">Add to candidate</button>
+      <button type="button" onClick={() => dispatch({ type: 'addSelection', cellIndex })} className="rounded bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 px-2 py-0.5 text-xs text-white">Add to candidate</button>
       <button type="button" onClick={() => dispatch({ type: 'addMembers', people: [...people] })} className={btn}>Members only</button>
       {Object.entries(MARKS).map(([k, m]) => (
         <button key={k} type="button" title={m.hint} onClick={() => dispatch({ type: 'mark', mark: k })} className={btn}>Mark: {m.label}</button>
