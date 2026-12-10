@@ -1,5 +1,14 @@
 ## Changes in this PR
 
+- The access graph calls a catalog a "Role portfolio", as the rest of the app does, instead of the source's word "Access Package Catalog".
+- The "Open a matrix" table now shows whether each saved matrix still works: Works, Broken, Empty or Not checked
+- A matrix reads as Broken when a context it filters, groups or sorts on has been deleted, or an attribute it reads no longer exists, and the table says which
+- A matrix reads as Empty when it matches no users or no resources
+- Saved matrices are checked after every crawl and when one is saved; "Check now" checks them all on request
+- Saved matrices with a problem can be listed with one tick, and sorting on Status puts them on top
+
+## Changes in this PR
+
 - Fixed the Active Directory OU Tree rule only working on Entra ID: with the DN field left empty, it now reads the distinguished name of Active Directory / LDAP accounts and of Entra ID accounts synced from on-premises alike. You can still name another attribute, by its plain name or as `extendedAttributes.<key>`.
 - A person's page now shows their profile photo in the header, taken from one of their accounts (the primary account first), as the access graph already did.
 - Uploading a list (Contexts → New → Upload a list) can now find each unit's resources by its key: groups, sites and shares whose name carries a project code such as "PRJ-25026" — also spelled "prj_25026", "PRJ25026" or only "25026" — go into a linked resources tree next to the people tree.

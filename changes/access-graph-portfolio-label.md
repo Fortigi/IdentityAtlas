@@ -1,1 +1,0 @@
-- The access graph calls a catalog a "Role portfolio", as the rest of the app does, instead of the source's word "Access Package Catalog".
