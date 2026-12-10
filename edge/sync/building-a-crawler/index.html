@@ -6996,6 +6996,13 @@ crawler gets it without doing anything. What the link changes:</p>
    in "to be safe" silently overwrites the directory's — <code>accountEnabled = $true</code> on an Azure RM
    stub used to re-enable every disabled user with an Azure role, once per run.</li>
 </ol>
+<p><strong>Active Directory is a directory too.</strong> A system whose <code>tenantId</code> equals the lower-cased base DN an
+Active Directory (LDAP) crawler registered under (<code>dc=corp,dc=local</code>) is linked to that AD system the
+same way — <code>DIRECTORY_SYSTEM_TYPES</code> in <code>app/api/src/ingest/systemBoundary.js</code> lists both directory
+types. Windows ACLs name their trustees by SID, not by objectGUID, so such a crawler resolves them with
+<code>POST /ingest/directory-sids</code> (<code>{ systemId, sids: [...] }</code> → <code>{ directoryLinked, matches: { &lt;SID&gt;:
+{ id, kind: 'principal'|'resource', type, displayName } } }</code>) and references the ids it gets back. The
+file-share crawler is the worked example.</p>
 <hr />
 <h2 id="the-ingest-api">The Ingest API<a class="headerlink" href="#the-ingest-api" title="Permanent link">&para;</a></h2>
 <p><code>/ingest/principals</code> above is one of many ingest endpoints — the full, authoritative reference is the live OpenAPI spec the running app already serves:</p>
