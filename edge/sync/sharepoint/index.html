@@ -2337,6 +2337,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#choosing-sites" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choosing sites
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-you-see" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6255,6 +6266,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#choosing-sites" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choosing sites
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-you-see" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6398,7 +6420,7 @@ inheritance.</p>
 <tr>
 <td><code>Sites.Read.All</code> (application)</td>
 <td>Microsoft Graph</td>
-<td>Listing the site collections</td>
+<td>Listing the site collections when the SharePoint admin site does not (see below)</td>
 </tr>
 <tr>
 <td><code>User.Read.All</code> (application)</td>
@@ -6417,11 +6439,53 @@ registration and keep the certificate with its private key for the crawler.</p>
    or its URL), the client ID, and the certificate with its private key. Paste PEM text holding
    both the <code>CERTIFICATE</code> and the <code>PRIVATE KEY</code> block, or a base64-encoded PFX with its password.
    The certificate and password are stored in the vault, never in the configuration.</li>
-<li><strong>Sites &amp; Options</strong>: leave the site list empty to read every site collection, or name the ones
-   to read. OneDrive sites are never read. Subsites, lists and the <em>Limited Access</em> level can be
+<li><strong>Sites &amp; Options</strong>: the wizard signs in with the certificate and lists the site collections
+   with their subsites. Mark sites <strong>Include</strong> or <strong>Exclude</strong> (see <em>Choosing sites</em> below); with
+   nothing included, every site collection is read. When the list cannot be loaded (no network to
+   SharePoint, a missing permission) the reason is shown and you can type the URLs instead, one per
+   line. OneDrive sites are never read. Subsites, lists and the <em>Limited Access</em> level can be
    switched off.</li>
 <li><strong>Schedule</strong>: a daily run is plenty; every run is a full sync.</li>
 </ol>
+<h2 id="choosing-sites">Choosing sites<a class="headerlink" href="#choosing-sites" title="Permanent link">&para;</a></h2>
+<p>Include and exclude work on site collections and on subsites alike, and a site always covers the
+subsites below it.</p>
+<table>
+<thead>
+<tr>
+<th>You mark</th>
+<th>The crawler reads</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nothing</td>
+<td>Every site collection, with all its subsites</td>
+</tr>
+<tr>
+<td><em>Include</em> a site collection</td>
+<td>That collection with all its subsites</td>
+</tr>
+<tr>
+<td><em>Exclude</em> a subsite</td>
+<td>Everything else; that subsite and the subsites below it are left out</td>
+</tr>
+<tr>
+<td><em>Include</em> only a subsite</td>
+<td>That subsite with the subsites below it. Of its site collection it reads only the sites on the way to it: their own permissions (which the subsite inherits), the SharePoint groups and the site collection administrators. Not their lists, not the other subsites</td>
+</tr>
+</tbody>
+</table>
+<p>An exclude wins over an include. The marks are saved as the configuration's <code>siteUrls</code>
+(include) and <code>excludeUrls</code> (exclude); the same URLs can be typed by hand.</p>
+<p>The site collections are listed by the SharePoint admin site, which sees a new site at once. If
+it refuses the app, the crawler and the wizard ask Microsoft Graph instead and say so; Graph's list
+can miss sites created in the last hours.</p>
+<p>Listing subsites in the wizard stops after five levels and after about 25 seconds; a subsite it
+did not show can still be typed by hand.</p>
+<p>The wizard lists sites with the same app and certificate as the crawler. A PFX must be protected
+with AES or 3DES (what Windows, .NET and OpenSSL write today); for an old RC2-protected PFX, paste
+the certificate as PEM instead.</p>
 <h2 id="what-you-see">What you see<a class="headerlink" href="#what-you-see" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
