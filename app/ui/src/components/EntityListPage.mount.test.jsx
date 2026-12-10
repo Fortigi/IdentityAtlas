@@ -59,6 +59,44 @@ describe('EntityListPage extended search', () => {
   });
 });
 
+describe('EntityListPage selection', () => {
+  it('selects a row by its checkbox or by clicking the row, and Clear selection empties it', async () => {
+    const af = makeAuthFetch((url) => {
+      const s = String(url);
+      if (s.includes(COLUMNS) || s.includes('/api/tags')) return [];
+      if (s.includes(LIST)) return { data: [{ id: '1', displayName: 'Jan' }, { id: '2', displayName: 'Piet' }], total: 2 };
+      return undefined;
+    });
+    renderPage(af);
+    const jan = await screen.findByRole('checkbox', { name: 'Select Jan' });
+    const piet = screen.getByRole('checkbox', { name: 'Select Piet' });
+    fireEvent.click(jan);
+    expect(jan).toBeChecked();
+    expect(piet).not.toBeChecked();
+    // A click anywhere on the row toggles it too.
+    fireEvent.click(screen.getByText('Piet'));
+    expect(piet).toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+    expect(jan).not.toBeChecked();
+    expect(piet).not.toBeChecked();
+  });
+
+  it('opens the new-tag form from the tag bar and closes it on Cancel', async () => {
+    const af = makeAuthFetch((url) => {
+      const s = String(url);
+      if (s.includes(COLUMNS) || s.includes('/api/tags')) return [];
+      if (s.includes(LIST)) return { data: [{ id: '1', displayName: 'Jan' }], total: 1 };
+      return undefined;
+    });
+    renderPage(af);
+    await screen.findByText('Jan');
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '+ New Tag' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+  });
+});
+
 describe('EntityListPage pagination', () => {
   it('clicking Next does not crash when the endpoint omits total on later pages', async () => {
     // Mirrors the real list endpoints: total is returned only on page 1 (offset 0);

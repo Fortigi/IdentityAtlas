@@ -171,6 +171,22 @@ describe('AccessPackagesPage (mounted)', () => {
     expect(authFetch).toHaveBeenCalledWith(expect.stringContaining('sortDir=asc'));
   });
 
+  it('sorts on Category, left-aligned, and flips on a second press', async () => {
+    const authFetch = routes();
+    renderWithProviders(h(AccessPackagesPage), { auth: { authFetch } });
+    const user = userEvent.setup();
+
+    await screen.findByText('Payroll Access');
+    const header = () => screen.getByRole('columnheader', { name: 'Category' });
+    expect(header()).toHaveClass('text-left');
+    await user.click(within(header()).getByRole('button', { name: 'Category' }));
+    await waitFor(() => expect(authFetch).toHaveBeenCalledWith(expect.stringContaining('sortCol=category')));
+    expect(header()).toHaveAttribute('aria-sort', 'ascending');
+    await user.click(within(header()).getByRole('button', { name: 'Category' }));
+    await waitFor(() => expect(header()).toHaveAttribute('aria-sort', 'descending'));
+    expect(authFetch).toHaveBeenCalledWith(expect.stringContaining('sortDir=desc'));
+  });
+
   it.each([['Users', 'userCount'], ['Resources', 'resourceCount']])('sorts on %s, right-aligned as a number', async (label, key) => {
     const authFetch = routes();
     renderWithProviders(h(AccessPackagesPage), { auth: { authFetch } });
