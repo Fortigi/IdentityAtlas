@@ -7407,6 +7407,11 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
     class Service
     class ServicePrincipal
     class ServicePrincipalOwnership
+    class SharePointGroup
+    class SharePointList
+    class SharePointRoleAssignment
+    class SharePointSite
+    class SharePointWeb
     class SharedMailbox
     class Software
     class System
@@ -7477,6 +7482,11 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
     Application &lt;|-- Service
     Software &lt;|-- ServicePrincipal
     ControlPermission &lt;|-- ServicePrincipalOwnership
+    Group &lt;|-- SharePointGroup
+    Scope &lt;|-- SharePointList
+    TechnicalRole &lt;|-- SharePointRoleAssignment
+    Scope &lt;|-- SharePointSite
+    Scope &lt;|-- SharePointWeb
     Person &lt;|-- SharedMailbox
     Principal &lt;|-- Software
     Segment &lt;|-- SystemMembershipContext
@@ -8556,6 +8566,41 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td>Permission</td>
 <td>crawlers <code>demo</code>, <code>entra-id</code></td>
 <td>The owners of an enterprise application's service principal.</td>
+</tr>
+<tr>
+<td><code>SharePointGroup</code></td>
+<td><code>ia:SharePointGroup</code></td>
+<td>Group</td>
+<td>no built-in source</td>
+<td>A group that lives in one SharePoint site collection (Owners, Members, Visitors or a custom one). Its members are Entra ID users and groups; the effective-access engine expands membership through it.</td>
+</tr>
+<tr>
+<td><code>SharePointList</code></td>
+<td><code>ia:SharePointList</code></td>
+<td>Scope</td>
+<td>no built-in source</td>
+<td>A list or document library. When it breaks inheritance, the Contains edge to it carries propagates false.</td>
+</tr>
+<tr>
+<td><code>SharePointRoleAssignment</code></td>
+<td><code>ia:SharePointRoleAssignment</code></td>
+<td>Technical role</td>
+<td>no built-in source</td>
+<td>One permission level (Full Control, Edit, Read, a custom level, or Site Collection Administrator) at one site, subsite or list; holders have it Direct, or Indirect through a group or an inherited parent.</td>
+</tr>
+<tr>
+<td><code>SharePointSite</code></td>
+<td><code>ia:SharePointSite</code></td>
+<td>Scope</td>
+<td>no built-in source</td>
+<td>A SharePoint site collection (its root web); Contains its subsites and its lists with their own permissions.</td>
+</tr>
+<tr>
+<td><code>SharePointWeb</code></td>
+<td><code>ia:SharePointWeb</code></td>
+<td>Scope</td>
+<td>no built-in source</td>
+<td>A subsite (web) below a site collection. When it breaks inheritance, the Contains edge to it carries propagates false.</td>
 </tr>
 </tbody>
 </table>

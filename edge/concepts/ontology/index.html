@@ -6647,6 +6647,8 @@ stay two rows of the same group in the matrix, each held <code>Direct</code>, <c
     subgraph g_Group["Group"]
       direction LR
       t_Group["Group&lt;br/&gt;&lt;small&gt;demo, entra-id, ldap, scim&lt;/small&gt;"]:::Resource
+      t_SharePointGroup["SharePointGroup"]:::Resource
+      t_Group ~~~ t_SharePointGroup
     end
     subgraph g_Permission["Permission"]
       direction LR
@@ -6668,7 +6670,11 @@ stay two rows of the same group in the matrix, each held <code>Direct</code>, <c
       t_AzureResourceGroup["AzureResourceGroup&lt;br/&gt;&lt;small&gt;azure-rm, demo&lt;/small&gt;"]:::Resource
       t_AzureScope["AzureScope&lt;br/&gt;&lt;small&gt;azure-rm, demo&lt;/small&gt;"]:::Resource
       t_AzureSubscription["AzureSubscription&lt;br/&gt;&lt;small&gt;azure-rm&lt;/small&gt;"]:::Resource
+      t_SharePointList["SharePointList"]:::Resource
+      t_SharePointSite["SharePointSite"]:::Resource
+      t_SharePointWeb["SharePointWeb"]:::Resource
       t_AzureManagementGroup ~~~ t_AzureResource ~~~ t_AzureResourceGroup ~~~ t_AzureScope
+      t_AzureSubscription ~~~ t_SharePointList ~~~ t_SharePointSite ~~~ t_SharePointWeb
     end
     subgraph g_TechnicalRole["Technical role"]
       direction LR
@@ -6677,7 +6683,9 @@ stay two rows of the same group in the matrix, each held <code>Direct</code>, <c
       t_CRMRole["CRMRole&lt;br/&gt;&lt;small&gt;demo&lt;/small&gt;"]:::Resource
       t_EntraDirectoryRole["EntraDirectoryRole&lt;br/&gt;&lt;small&gt;demo, entra-id&lt;/small&gt;"]:::Resource
       t_SAPRole["SAPRole&lt;br/&gt;&lt;small&gt;demo&lt;/small&gt;"]:::Resource
+      t_SharePointRoleAssignment["SharePointRoleAssignment"]:::Resource
       t_AppRole ~~~ t_AzureRoleAssignment ~~~ t_CRMRole ~~~ t_EntraDirectoryRole
+      t_SAPRole ~~~ t_SharePointRoleAssignment
     end
     root --&gt; g_Application
     root --&gt; g_BusinessRole
