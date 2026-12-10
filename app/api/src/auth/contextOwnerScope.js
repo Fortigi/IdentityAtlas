@@ -39,12 +39,21 @@ export const SHELL_PATHS = new Set([
 
 const UUID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
 
+export const ROLE_NAMES_PATH = new RegExp(`^/api/contexts/${UUID}/role-names$`);
+
+// Per context path, the parameter that widens the read to every context BELOW
+// the one in the path (role-names' includeChildren counts the whole subtree).
+// Like the unit report's includeSubUnits: a variant in scope does not bring its
+// own sub-units with it, so with that parameter present (any value) the caller
+// also checks that every descendant is in scope.
+export const CONTEXT_SUB_UNIT_PARAMS = new Map([[ROLE_NAMES_PATH, 'includeChildren']]);
+
 // The reads behind one context's page. The captured id must be in scope.
 export const CONTEXT_PATHS = [
   new RegExp(`^/api/contexts/${UUID}$`),
   new RegExp(`^/api/contexts/${UUID}/members$`),
   // The role names its members have there, with counts (routes/contexts/roleNames.js).
-  new RegExp(`^/api/contexts/${UUID}/role-names$`),
+  ROLE_NAMES_PATH,
   new RegExp(`^/api/contexts/${UUID}/roles$`),
   new RegExp(`^/api/contexts/${UUID}/relationships$`),
   // What interviews established about it: the route answers a context owner
@@ -173,6 +182,15 @@ export const MATRIX_VERDICT = Object.freeze({ allow: false, matrix: true });
 // entity: { kind, id } } when it depends on that object being openable, or
 // MATRIX_VERDICT for the team matrix, or { allow: false, ownedRole } when it
 // depends on the owner answering for that business role.
+// One context's read: the id must be in scope, and a read widened to its
+// sub-units hands them to the caller's descendant check (`resolve` + `descendants`).
+function contextPathVerdict(shape, id, query, contextIds) {
+  if (!contextIds.has(id)) return DENY;
+  const subUnitParam = CONTEXT_SUB_UNIT_PARAMS.get(shape);
+  if (subUnitParam && query?.[subUnitParam] !== undefined) return { allow: false, resolve: [id], descendants: true };
+  return ALLOW;
+}
+
 export function contextOwnerVerdict({ method, path, query }, contextIds) {
   if (method === 'POST' && path === MATRIX_DATA_PATH) return MATRIX_VERDICT;
   const owned = ownedRoleVerdict(method, path);
@@ -181,7 +199,7 @@ export function contextOwnerVerdict({ method, path, query }, contextIds) {
   if (SHELL_PATHS.has(path) || SCOPED_PATHS.has(path)) return ALLOW;
   for (const shape of CONTEXT_PATHS) {
     const m = shape.exec(path);
-    if (m) return contextIds.has(m[1]) ? ALLOW : DENY;
+    if (m) return contextPathVerdict(shape, m[1], query, contextIds);
   }
   const member = memberReferencesVerdict(path, contextIds);
   if (member) return member;
