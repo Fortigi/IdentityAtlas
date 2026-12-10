@@ -1,5 +1,10 @@
 ## Changes in this PR
 
+- Added a lab script for the IIDemos demo domain that builds about 30 file shares with department groups, share and NTFS permissions, files, and planted mistakes (open shares, broken inheritance, direct user grants, a deny, a leaver, an account that no longer exists) for the File Shares crawler to find
+- The file-share lab now builds a realistic bulk tree under every department share (archives by year and quarter, team folders, and client folders for client-facing departments), about 1,850 folders and 3,400 files in all, with a few client folders locked to one account manager and team members given access directly
+
+## Changes in this PR
+
 - The Identities list can now show and filter on a person's own attributes (for example employee type, office location or the HR flag), not only the handful of fixed fields.
 - The Identities list can show a person's accounts as columns: their names, account types, email and any other account field.
 - The Identities list can show a person's manager (name, email, department, job title and the manager's attributes) and their direct reports (how many, and their names or other fields), and filter on having a manager or direct reports.
