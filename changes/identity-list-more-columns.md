@@ -1,0 +1,3 @@
+- The Identities list can now show and filter on a person's own attributes (for example employee type, office location or the HR flag), not only the handful of fixed fields.
+- The Identities list can show a person's accounts as columns: their names, account types, email and any other account field.
+- The Identities list can show a person's manager (name, email, department, job title and the manager's attributes) and their direct reports (how many, and their names or other fields), and filter on having a manager or direct reports.

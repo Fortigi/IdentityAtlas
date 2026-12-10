@@ -78,9 +78,24 @@ describe('buildIdentityListWhere', () => {
     const { where } = buildIdentityListWhere(
       { attrFilters: { department: 'HR', notAColumn: 'x', city: '' } }, binder(),
     );
-    expect(where).toContain('"department" = $1');
+    expect(where).toContain('i."department"::text = $1');
     expect(where).not.toContain('notAColumn');
     expect(where).not.toContain('"city"');
+  });
+
+  it('filters on a person attribute (ext.<key>) and binds its value', () => {
+    const bound = [];
+    const bind = (v) => { bound.push(v); return `$${bound.length}`; };
+    const { where } = buildIdentityListWhere({ attrFilters: { 'ext.extensionAttribute4': 'ManagedByHR' } }, bind);
+    expect(where).toBe(`WHERE 1=1 AND i."extendedAttributes"->>'extensionAttribute4' = $1`);
+    expect(bound).toEqual(['ManagedByHR']);
+  });
+
+  it('filters on a reference field (manager, direct reports) and fails closed on an unknown one', () => {
+    const { where } = buildIdentityListWhere({ attrFilters: { 'rel.manager': 'None (0)' } }, binder());
+    expect(where).toMatch(/^WHERE 1=1 AND \(\(CASE WHEN i\."managerIdentityId" IS NOT NULL .* THEN 1 ELSE 0 END\)\) = 0$/s);
+    const bad = buildIdentityListWhere({ attrFilters: { 'rel.owners': 'Any (1 or more)' } }, binder());
+    expect(bad.where).toMatch(/ AND 1=0$/);
   });
 
   it('emits the tag JOIN when a tag filter is set', () => {

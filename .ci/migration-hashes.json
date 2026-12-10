@@ -123,6 +123,7 @@
     "124_context_activity.sql": "c2cce32ffcde140abf4c044da8ed5f9c3e634bdcaa1c8207aa2fdab0bad5a006",
     "125_saved_matrix_opens.sql": "587afd4946e83dc407885f50ca93bf80dc05b4fbeb2c91606c3ddfab6ac9bfb2",
     "126_saved_matrix_health.sql": "25ea7ad10891dd3ea3b7b65b66c7f59770d28293b5196629ad69f5ba95f3d919",
+    "128_identities_manager_index.sql": "6786f2a12abb2a4c68a48a6d38369730a642a0232caef751e30b14518f3ee52c",
     "129_context_member_role_names.sql": "20abca005d560e54ca323c94d51d7ec04e766a74890183da96e18572a699670d"
   }
 }
