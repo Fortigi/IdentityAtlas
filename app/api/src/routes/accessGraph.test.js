@@ -175,17 +175,20 @@ describe('GET /api/access-graph/principal/:id/holdings', () => {
   });
 
   it('lists what the account holds, shaped, for the account asked for', async () => {
-    db.query.mockResolvedValue({ rows: [
+    db.query.mockResolvedValueOnce({ rows: [
       { id: 'g1', label: 'Sales', type: 'Group', system: 'Entra ID', assignmentType: 'Direct', roles: ['Role A'] },
       { id: 'a1', label: 'Reader', type: 'AppRole', system: 'Entra ID', assignmentType: 'Indirect', through: ['Sales'] },
+    ] }).mockResolvedValueOnce({ rows: [
+      { parent: 'g1', child: 'x1', parentLabel: 'Sales' },
+      { parent: 'x1', child: 'a1', parentLabel: 'itil' },
     ] });
     const res = await request(app).get(url);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ truncated: false, holdings: [
       { id: 'g1', label: 'Sales', type: 'Group', system: 'Entra ID', how: 'role', through: ['Role A'] },
-      { id: 'a1', label: 'Reader', type: 'AppRole', system: 'Entra ID', how: 'nested', through: ['Sales'] },
+      { id: 'a1', label: 'Reader', type: 'AppRole', system: 'Entra ID', how: 'nested', through: ['Sales', 'Sales → itil'] },
     ] });
-    expect(db.query.mock.calls[0][1]).toEqual([ID]);
+    expect(db.query.mock.calls.map(c => c[1])).toEqual([[ID], [ID]]);
   });
 
   it('400 for a bad id, before anything is read', async () => {
