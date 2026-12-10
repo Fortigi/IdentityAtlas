@@ -87,7 +87,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
         with:
           node-version: '24'
 
@@ -143,7 +143,7 @@ jobs:
 
       - name: Security review
         timeout-minutes: 300
-        uses: anthropics/claude-code-action@b316733c35db57a22f891345e735bf74e2ed4ac8 # v1
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1
         env:
           # Subagents run in the foreground, so the review cannot end its turn while
           # its streams are still working. The first manual run (2026-11-26) stopped
@@ -224,7 +224,7 @@ jobs:
         run: bash .github/scripts/security_review_seal.sh open "$RUNNER_TEMP/sealed" "$RUNNER_TEMP/findings.json"
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
         with:
           node-version: '24'
 
