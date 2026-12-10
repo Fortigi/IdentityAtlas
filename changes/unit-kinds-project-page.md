@@ -2,3 +2,4 @@
 - A project's or programme's page now opens on "Project access": the people of the project with their role in it, the project's resources, who holds which and how, and per resource how many people outside the project hold it too. The People list is open under it instead of folded away.
 - Departments, teams and other units keep the team overview with business roles.
 - When you re-import a list and change what the units are, the preview counts those units as changed instead of unchanged.
+- Projects and programmes from an uploaded list are organisation units everywhere: they take their Accountable and Responsible, and open on the unit page.

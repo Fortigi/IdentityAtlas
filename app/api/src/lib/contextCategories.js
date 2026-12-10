@@ -10,6 +10,7 @@
 // this list exists.
 
 import { CONTEXT_CATEGORIES } from '../ingest/validation.js';
+import { WORK_UNIT_TYPES } from '../contexts/unitKinds.js';
 
 export const CONTEXT_TYPE_CATEGORY = Object.freeze({
   ManagerHierarchy: 'OrganizationalUnit',
@@ -19,6 +20,8 @@ export const CONTEXT_TYPE_CATEGORY = Object.freeze({
   Team: 'OrganizationalUnit',
   AdministrativeUnit: 'OrganizationalUnit',
   CostCenter: 'OrganizationalUnit',
+  // Projects and programmes (contexts/unitKinds.js), written by the list upload.
+  ...Object.fromEntries(WORK_UNIT_TYPES.map(t => [t, 'OrganizationalUnit'])),
   LogicalApplication: 'LogicalApplication',
   ContextRecipe: 'LogicalApplication',
   Tag: 'Tag',
