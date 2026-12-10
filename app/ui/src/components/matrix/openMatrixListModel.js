@@ -28,12 +28,6 @@ export function nextSort(sort, key) {
   return { key, dir: sort.dir === 'asc' ? 'desc' : 'asc' };
 }
 
-// The value `aria-sort` takes for a column header.
-export function ariaSortOf(sort, key) {
-  if (sort.key !== key) return 'none';
-  return sort.dir === 'asc' ? 'ascending' : 'descending';
-}
-
 function isBlank(value) {
   return value == null || value === '';
 }

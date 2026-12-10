@@ -61,6 +61,28 @@ export function PrimaryButton({ onClick, disabled, children }) {
   );
 }
 
+// The button that starts a delete (or another destructive action): red text on
+// a red outline, the same in every list. It only asks — the caller confirms
+// with the in-app dialog (`dialog.confirm({ danger: true })`) before acting.
+// `size`: 'sm' (default) for a button in a table row, 'md' beside toolbar
+// buttons. `ariaLabel` names the row it acts on when the text alone is "Delete".
+const DANGER_SIZE = { sm: 'px-2 py-0.5', md: 'px-3 py-1' };
+
+export function DangerButton({ onClick, disabled, children, ariaLabel, title, size = 'sm' }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={ariaLabel}
+      title={title}
+      className={`${DANGER_SIZE[size] || DANGER_SIZE.sm} text-xs font-medium rounded border border-red-200 dark:border-red-700 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/30 disabled:opacity-50`}
+    >
+      {children}
+    </button>
+  );
+}
+
 export function SecondaryButton({ onClick, disabled, children }) {
   return (
     <button

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  DEFAULT_SORT, UNUSED_AFTER_DAYS, ariaSortOf, bulkDeleteMessage, isUnused, nextSort, sortMatrices, visibleMatrices,
+  DEFAULT_SORT, UNUSED_AFTER_DAYS, bulkDeleteMessage, isUnused, nextSort, sortMatrices, visibleMatrices,
 } from './openMatrixListModel';
 
 // Names, makers and dates deliberately disagree on order, so sorting on one
@@ -12,18 +12,12 @@ const rows = [
 ];
 const ids = list => list.map(row => row.id);
 
-describe('nextSort / ariaSortOf', () => {
+describe('nextSort', () => {
   it('starts another column ascending and flips the current one', () => {
     expect(nextSort({ key: 'name', dir: 'asc' }, 'createdAt')).toEqual({ key: 'createdAt', dir: 'asc' });
     expect(nextSort({ key: 'name', dir: 'desc' }, 'createdAt')).toEqual({ key: 'createdAt', dir: 'asc' });
     expect(nextSort({ key: 'name', dir: 'asc' }, 'name')).toEqual({ key: 'name', dir: 'desc' });
     expect(nextSort({ key: 'name', dir: 'desc' }, 'name')).toEqual({ key: 'name', dir: 'asc' });
-  });
-
-  it('names the sorted column and its direction for assistive tech', () => {
-    expect(ariaSortOf({ key: 'name', dir: 'asc' }, 'name')).toBe('ascending');
-    expect(ariaSortOf({ key: 'name', dir: 'desc' }, 'name')).toBe('descending');
-    expect(ariaSortOf({ key: 'name', dir: 'desc' }, 'createdAt')).toBe('none');
   });
 });
 

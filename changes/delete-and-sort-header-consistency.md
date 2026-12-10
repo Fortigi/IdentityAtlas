@@ -1,0 +1,3 @@
+- Delete buttons now look the same everywhere: the word "Delete" in red on a red outline in Open a matrix (per row and "Delete selected") and in Manage tags, and each one still asks for confirmation in the app before anything is deleted
+- Sortable column headers now look and behave the same in every table (Open a matrix, Manage tags, the Users / Resources / Identities lists, Business Roles, and the list under an entity's relationship graph): a blue arrow on the sorted column, a muted arrow on the others
+- Sortable column headers on the Users / Resources / Identities lists, Business Roles and the relationship-graph list can now be sorted from the keyboard and tell screen readers which column is sorted and in which direction
