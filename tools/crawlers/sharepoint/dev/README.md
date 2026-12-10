@@ -25,6 +25,12 @@ The same plan drives three things, so they cannot drift apart:
    ```
    Warnings list members that could not be added (for example a user who no longer
    exists); everything else is created. Run it again if it was throttled.
+
+   Subsites are left out by default: a tenant created since 2024 has subsite creation
+   turned off, and Microsoft steers away from them. To build the plan's subsites too,
+   enable subsite creation (SharePoint admin center → classic settings page → Subsite
+   creation) and add `-IncludeSubsites`. The replay and the CI integration test still
+   cover subsites.
 3. In Identity Atlas, Admin → Crawlers → Add Crawler → SharePoint Online, with the same
    app id and certificate. Run it after an Entra ID crawl of the same tenant.
 4. If a lab replay system exists, delete it.

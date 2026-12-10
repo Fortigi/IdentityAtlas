@@ -43,6 +43,7 @@ Describe 'Dry run of a site' {
     BeforeAll {
         Reset-Lab
         $DryRun = $true
+        $IncludeSubsites = $true
         Invoke-LabSite -Site $script:site 6>$null
         $script:dry = @($script:Log)
     }
@@ -270,5 +271,17 @@ Describe 'Add-LabWeb on a tenant with subsite creation off' {
     It 'still fails on any other error' {
         Mock Invoke-LabSpo { if ($Method -eq 'POST') { throw 'Access denied' } }
         { Add-LabWeb -ParentUrl 'https://lab/sites/a' -Web ([pscustomobject]@{ url = 'sub'; title = 'Sub' }) } | Should -Throw '*Access denied*'
+    }
+}
+
+Describe 'Dry run of a site without -IncludeSubsites (the default)' {
+    It 'builds the site collection but leaves its subsites out, without a warning' {
+        Reset-Lab
+        $DryRun = $true
+        $IncludeSubsites = $false
+        Invoke-LabSite -Site $script:site 6>$null
+        @($script:Log) | Should -Contain '  list Docs'
+        @($script:Log | Where-Object { $_ -like '*webinfos/add*' -or $_ -like '  subsite *' }).Count | Should -Be 0
+        $script:Warnings.Count | Should -Be 0
     }
 }
