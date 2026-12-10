@@ -18,7 +18,7 @@ export function AccessGraphNotices({ focus, home, atHome, owned, truncated, onBa
       )}
       {truncated && (
         <div className="px-3 py-2 rounded-lg text-sm bg-amber-50 text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
-          This graph is too large to draw whole; the first 300 objects are shown. Use fewer steps, or one direction.
+          This graph is too large to draw whole; the first 300 objects are shown. Use fewer steps.
         </div>
       )}
     </>
