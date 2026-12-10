@@ -212,7 +212,7 @@ describe('TeamOverview', () => {
     expect(screen.getByText('Nobody is in this team right now.')).toBeInTheDocument();
     unmount();
     renderWithProviders(<TeamOverview overview={{ ...OVERVIEW, people: [ANN], totalPeople: 1 }} />);
-    expect(screen.getByRole('heading', { name: /Your team/ })).toHaveTextContent('1 person');
+    expect(screen.getByRole('heading', { name: /^Team/ })).toHaveTextContent('1 person');
   });
 });
 
@@ -223,7 +223,7 @@ describe('UnitTeamPeople', () => {
 
   it('shows the overview with the people list folded until asked for', async () => {
     mount(makeAuthFetch({ '/api/contexts/ctx-1/team-overview': OVERVIEW }));
-    expect(await screen.findByRole('region', { name: 'Your team' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Team' })).toBeInTheDocument();
     expect(screen.queryByText('the people list')).toBeNull();
     await userEvent.setup().click(screen.getByRole('button', { name: /People details/ }));
     expect(screen.getByText('the people list')).toBeInTheDocument();
@@ -237,6 +237,6 @@ describe('UnitTeamPeople', () => {
   it('falls back to the people list when the overview cannot be loaded', async () => {
     mount(makeAuthFetch(() => jsonResponse({ error: 'no' }, { ok: false, status: 500 })));
     expect(await screen.findByText('the people list')).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Your team' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Team' })).toBeNull();
   });
 });
