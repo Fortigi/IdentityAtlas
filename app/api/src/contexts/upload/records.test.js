@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   treeKinds, contextIdFor, rootName, buildContextRecords, memberValues, buildMemberRecords,
-  buildResponsibleRows, buildLinkRows, keptRecord,
+  buildResponsibleRows, buildLinkRows, keptRecord, buildHolderRows, holderCounts,
 } from './records.js';
 import { deterministicGuid } from '../../ingest/normalization.js';
 import { ROOT_KEY } from './plan.js';
@@ -89,10 +89,10 @@ describe('members, Responsibles and links', () => {
     const recs = buildMemberRecords(units, mapping(), 7, ids);
     const k1 = contextIdFor(7, 'Principal', 'K1');
     expect(recs).toEqual([
-      { contextId: k1, memberId: 'P1', memberType: 'Principal', addedBy: 'sync' },
-      { contextId: k1, memberId: 'P2', memberType: 'Principal', addedBy: 'sync' },
-      { contextId: contextIdFor(7, 'Principal', 'K2'), memberId: 'P2', memberType: 'Principal', addedBy: 'sync' },
-      { contextId: contextIdFor(7, 'Resource', 'K1'), memberId: 'R1', memberType: 'Resource', addedBy: 'sync' },
+      { contextId: k1, memberId: 'P1', memberType: 'Principal', addedBy: 'sync', roleNames: null },
+      { contextId: k1, memberId: 'P2', memberType: 'Principal', addedBy: 'sync', roleNames: null },
+      { contextId: contextIdFor(7, 'Principal', 'K2'), memberId: 'P2', memberType: 'Principal', addedBy: 'sync', roleNames: null },
+      { contextId: contextIdFor(7, 'Resource', 'K1'), memberId: 'R1', memberType: 'Resource', addedBy: 'sync', roleNames: null },
     ]);
   });
 
@@ -101,9 +101,9 @@ describe('members, Responsibles and links', () => {
     const found = new Map([['K1', ['R1', 'R5']], ['K2', ['R6']], ['K9', ['R7']]]);
     const recs = buildMemberRecords(units, mapping({ memberColumns: [{ kind: 'Resource' }], findResources: {} }), 7, ids, found);
     expect(recs).toEqual([
-      { contextId: contextIdFor(7, 'Resource', 'K1'), memberId: 'R1', memberType: 'Resource', addedBy: 'sync' },
-      { contextId: contextIdFor(7, 'Resource', 'K1'), memberId: 'R5', memberType: 'Resource', addedBy: 'sync' },
-      { contextId: contextIdFor(7, 'Resource', 'K2'), memberId: 'R6', memberType: 'Resource', addedBy: 'sync' },
+      { contextId: contextIdFor(7, 'Resource', 'K1'), memberId: 'R1', memberType: 'Resource', addedBy: 'sync', roleNames: null },
+      { contextId: contextIdFor(7, 'Resource', 'K1'), memberId: 'R5', memberType: 'Resource', addedBy: 'sync', roleNames: null },
+      { contextId: contextIdFor(7, 'Resource', 'K2'), memberId: 'R6', memberType: 'Resource', addedBy: 'sync', roleNames: null },
     ]);
   });
 
@@ -140,5 +140,37 @@ describe('keptRecord', () => {
     expect(keptRecord(row, 7)).toEqual({ ...row, variant: 'synced', scopeSystemId: 7 });
     expect(keptRecord({ ...row, parentContextId: undefined, ownerUserId: undefined, extendedAttributes: undefined }, 7))
       .toMatchObject({ parentContextId: null, ownerUserId: null, extendedAttributes: null });
+  });
+});
+
+describe('role names and holders', () => {
+  const people = mapping({ memberColumns: [{ kind: 'Identity' }, { kind: 'Principal' }] });
+  const u1 = unit('K1', {
+    members: { Identity: ['Ann', 'Ann B.', 'Bob'], Principal: ['ann@x'] },
+    roleNames: { Identity: { Ann: ['Sponsor'], 'Ann B.': ['Team member', 'Sponsor'] } },
+    holders: { Accountable: [{ kind: 'Identity', value: 'Ann' }], Responsible: [{ kind: 'Principal', value: 'ann@x' }, { kind: 'Identity', value: 'Nobody' }] },
+  });
+  const ids = { Identity: new Map([['Ann', 'I1'], ['Ann B.', 'I1'], ['Bob', 'I2']]), Principal: new Map([['ann@x', 'P1']]) };
+
+  it('two values that are one person merge their role names, each once; a member without is null', () => {
+    const recs = buildMemberRecords([u1], people, 7, ids);
+    expect(recs.filter(r => r.memberType === 'Identity').map(r => [r.memberId, r.roleNames])).toEqual([['I1', ['Sponsor', 'Team member']], ['I2', null]]);
+  });
+
+  it('holder rows: a person as identityId, an account as principalId, on every tree; unmatched values skipped', () => {
+    const acc = buildHolderRows([u1], people, 7, ids, 'Accountable');
+    expect(acc).toEqual(['Identity', 'Principal'].map(k => ({ contextId: contextIdFor(7, k, 'K1'), role: 'Accountable', holderCol: 'identityId', holderId: 'I1' })));
+    const resp = buildHolderRows([u1], people, 7, ids, 'Responsible');
+    expect(resp.map(r => [r.holderCol, r.holderId])).toEqual([['principalId', 'P1'], ['principalId', 'P1']]);
+  });
+
+  it('units planned before role names (no holders) give no rows and count nothing', () => {
+    expect(buildHolderRows([unit('K2')], people, 7, ids, 'Accountable')).toEqual([]);
+    expect(holderCounts([unit('K2')], ids)).toEqual({ accountable: 0, responsible: 0 });
+  });
+
+  it('counts units with a matched Accountable and every matched Responsible, once per unit', () => {
+    const u2 = unit('K2', { holders: { Accountable: [{ kind: 'Identity', value: 'Nobody' }], Responsible: [{ kind: 'Identity', value: 'Bob' }] } });
+    expect(holderCounts([u1, u2], ids)).toEqual({ accountable: 1, responsible: 2 });
   });
 });

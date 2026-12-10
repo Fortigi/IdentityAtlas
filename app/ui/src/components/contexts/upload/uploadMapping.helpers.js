@@ -18,6 +18,13 @@ export const SHAPE_OPTIONS = [
   { value: 'long', label: 'One per row' },
 ];
 
+// Whether a column of people or accounts answers for the unit (ContextRoles).
+export const RESPONSIBILITY_OPTIONS = [
+  { value: '', label: 'No' },
+  { value: 'Accountable', label: 'Accountable' },
+  { value: 'Responsible', label: 'Responsible' },
+];
+
 // The single-column roles, in the order the form shows them.
 export const ROLE_FIELDS = [
   { field: 'nameColumn', label: 'Name', help: 'Becomes the name of each unit.', required: true },
@@ -63,8 +70,23 @@ export function addMemberColumn(mapping, columns) {
   };
 }
 
+/** Whether a member column of this kind can answer for the unit: people and accounts can, resources not. */
+export const canAnswerFor = (kind) => kind === 'Identity' || kind === 'Principal';
+
+// One member column changed. A column of resources answers for nothing; a unit
+// has one Accountable, so marking a column Accountable unmarks any other.
+function changedMember(m, patch) {
+  const next = { ...m, ...patch };
+  if (!canAnswerFor(next.kind)) next.responsibility = null;
+  return next;
+}
+
 export function updateMember(mapping, index, patch) {
-  const memberColumns = mapping.memberColumns.map((m, i) => (i === index ? { ...m, ...patch } : m));
+  const accountable = patch.responsibility === 'Accountable';
+  const memberColumns = mapping.memberColumns.map((m, i) => {
+    if (i === index) return changedMember(m, patch);
+    return accountable && m.responsibility === 'Accountable' ? { ...m, responsibility: null } : m;
+  });
   const attributeColumns = patch.column ? mapping.attributeColumns.filter(c => c !== patch.column) : mapping.attributeColumns;
   return { ...mapping, memberColumns, attributeColumns };
 }
@@ -97,6 +119,8 @@ export function mappingProblems(mapping) {
   } else if (treeKindsOf(mapping).length > MAX_KINDS) {
     problems.push('Finding resources makes a resources tree: keep at most one other kind of member.');
   }
+  const accountable = mapping.memberColumns.find(m => m.responsibility === 'Accountable');
+  if (accountable && mapping.ownerColumn) problems.push(`The Accountable comes from the Owner column or from "${accountable.column}", not both.`);
   return problems;
 }
 
@@ -136,6 +160,15 @@ export function membersLine(stats) {
   const parts = [`${stats.matched} matched${howMatched(stats)}`];
   if (stats.unmatched) parts.push(`${stats.unmatched} not found`);
   if (stats.ambiguous) parts.push(`${stats.ambiguous} ambiguous`);
+  return parts.join(' · ');
+}
+
+/** Who answers for the units, from the member columns marked so: "Accountable for 20 units · 34 Responsible". Empty for none. */
+export function holdersLine(holders) {
+  if (!holders || (!holders.accountable && !holders.responsible)) return '';
+  const parts = [];
+  if (holders.accountable) parts.push(`Accountable for ${holders.accountable} unit${holders.accountable === 1 ? '' : 's'}`);
+  if (holders.responsible) parts.push(`${holders.responsible} Responsible`);
   return parts.join(' · ');
 }
 

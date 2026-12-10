@@ -1,0 +1,22 @@
+-- Identity Atlas — the role a member has in a context, as its source names it
+--
+-- An uploaded project list says who is the project manager, the architect, the
+-- test lead. Until now that was lost: the person became a member of the project,
+-- and the column they came from was forgotten. "roleNames" keeps it, so a list
+-- can show "Project manager" next to the person, and a matrix can ask for every
+-- project manager of the running projects.
+--
+-- A JSON array of strings, because one person can hold several roles in one
+-- unit (project manager and team member). NULL when the source names none — the
+-- case for every member written before this migration and by every crawler.
+--
+-- This is not "ContextRoles": that table says who ANSWERS for a context
+-- (Accountable / Responsible), a closed list. A role name is the source's own
+-- word for what the member does there, open-ended and not a responsibility. A
+-- sponsor can be both: the Accountable, and a member whose role name is
+-- "Project sponsor".
+--
+-- Nullable without a default: adding it rewrites nothing, however many members
+-- there are. No index: it is read together with "contextId", which is indexed.
+
+ALTER TABLE "ContextMembers" ADD COLUMN IF NOT EXISTS "roleNames" JSONB;

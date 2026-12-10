@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   usedColumns, withRole, toggleAttribute, addMemberColumn, updateMember, removeMember, mappingProblems,
   treesOf, aiSuggested, countsLine, membersLine, stepFooter, UPLOAD_STEPS, KIND_OPTIONS,
-  withFindResources, resourcesLine,
+  withFindResources, resourcesLine, holdersLine, canAnswerFor, RESPONSIBILITY_OPTIONS,
 } from './uploadMapping.helpers';
 
 const COLUMNS = ['Naam', 'Code', 'Eigenaar', 'Leden', 'Sector', 'Regio'];
@@ -46,7 +46,7 @@ describe('editing the mapping', () => {
 
   it('updates one member row, and a column moved into it leaves the attributes', () => {
     const next = updateMember(base, 0, { column: 'Sector', kind: 'Resource' });
-    expect(next.memberColumns).toEqual([{ column: 'Sector', kind: 'Resource', shape: 'list' }]);
+    expect(next.memberColumns).toEqual([{ column: 'Sector', kind: 'Resource', shape: 'list', responsibility: null }]);
     expect(next.attributeColumns).toEqual(['Eigenaar']);
     expect(updateMember(base, 0, { shape: 'long' }).attributeColumns).toEqual(['Eigenaar', 'Sector']);
   });
@@ -149,5 +149,47 @@ describe('stepFooter', () => {
     expect(stepFooter(UPLOAD_STEPS.preview, state)).toEqual({ label: 'Import', blocked: true, showBack: true });
     expect(stepFooter(UPLOAD_STEPS.preview, { ...state, preview: { errors: ['bad'] } }).blocked).toBe(true);
     expect(stepFooter(UPLOAD_STEPS.preview, { ...state, preview: { errors: [] }, updating: true })).toEqual({ label: 'Update the list', blocked: false, showBack: true });
+  });
+});
+
+describe('role names and who answers for the unit', () => {
+  const roster = {
+    ...base,
+    memberColumns: [
+      { column: 'Eigenaar', kind: 'Identity', shape: 'list', role: 'Sponsor', responsibility: 'Accountable' },
+      { column: 'Leden', kind: 'Identity', shape: 'list', role: 'Team', responsibility: null },
+    ],
+    attributeColumns: ['Sector'],
+  };
+
+  it('people and accounts can answer for a unit; resources cannot', () => {
+    expect(['Identity', 'Principal', 'Resource'].map(canAnswerFor)).toEqual([true, true, false]);
+    expect(RESPONSIBILITY_OPTIONS.map(o => o.value)).toEqual(['', 'Accountable', 'Responsible']);
+  });
+
+  it('marking a column Accountable unmarks the other; Responsible leaves it', () => {
+    const moved = updateMember(roster, 1, { responsibility: 'Accountable' });
+    expect(moved.memberColumns.map(m => m.responsibility)).toEqual([null, 'Accountable']);
+    const both = updateMember(roster, 1, { responsibility: 'Responsible' });
+    expect(both.memberColumns.map(m => m.responsibility)).toEqual(['Accountable', 'Responsible']);
+  });
+
+  it('a column turned into resources stops answering for the unit, and keeps its role name', () => {
+    expect(updateMember(roster, 0, { kind: 'Resource' }).memberColumns[0]).toMatchObject({ kind: 'Resource', role: 'Sponsor', responsibility: null });
+    expect(updateMember(roster, 0, { role: 'Opdrachtgever' }).memberColumns[0]).toMatchObject({ role: 'Opdrachtgever', responsibility: 'Accountable' });
+  });
+
+  it('an Accountable column beside the Owner column is a problem; either alone is not', () => {
+    expect(mappingProblems({ ...roster, ownerColumn: 'Sector' })).toEqual(['The Accountable comes from the Owner column or from "Eigenaar", not both.']);
+    expect(mappingProblems(roster)).toEqual([]);
+    expect(mappingProblems({ ...base, ownerColumn: 'Sector' })).toEqual([]);
+  });
+
+  it('the preview line: Accountable units and Responsibles, each only when there are some', () => {
+    expect(holdersLine({ accountable: 20, responsible: 34 })).toBe('Accountable for 20 units · 34 Responsible');
+    expect(holdersLine({ accountable: 1, responsible: 0 })).toBe('Accountable for 1 unit');
+    expect(holdersLine({ accountable: 0, responsible: 2 })).toBe('2 Responsible');
+    expect(holdersLine({ accountable: 0, responsible: 0 })).toBe('');
+    expect(holdersLine(null)).toBe('');
   });
 });

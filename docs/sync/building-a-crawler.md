@@ -221,6 +221,14 @@ Two rules for a crawler in this position:
    in "to be safe" silently overwrites the directory's — `accountEnabled = $true` on an Azure RM
    stub used to re-enable every disabled user with an Azure role, once per run.
 
+
+**Active Directory is a directory too.** A system whose `tenantId` equals the lower-cased base DN an
+Active Directory (LDAP) crawler registered under (`dc=corp,dc=local`) is linked to that AD system the
+same way — `DIRECTORY_SYSTEM_TYPES` in `app/api/src/ingest/systemBoundary.js` lists both directory
+types. Windows ACLs name their trustees by SID, not by objectGUID, so such a crawler resolves them with
+`POST /ingest/directory-sids` (`{ systemId, sids: [...] }` → `{ directoryLinked, matches: { <SID>:
+{ id, kind: 'principal'|'resource', type, displayName } } }`) and references the ids it gets back. The
+file-share crawler is the worked example.
 ---
 
 ## The Ingest API

@@ -16,7 +16,7 @@ import { planUnits, ROOT_KEY } from './plan.js';
 import { matchAll } from './members.js';
 import { findResources } from './resourceKeys.js';
 import {
-  buildContextRecords, buildMemberRecords, buildResponsibleRows, buildOwnerRows, buildLinkRows, memberValues, treeKinds, contextIdFor, keptRecord,
+  buildContextRecords, buildMemberRecords, buildResponsibleRows, buildOwnerRows, buildHolderRows, holderCounts, buildLinkRows, memberValues, treeKinds, contextIdFor, keptRecord,
 } from './records.js';
 import { diffContexts } from './diff.js';
 import { saveDraft, loadDraft, deleteDraft, sweepDrafts } from './drafts.js';
@@ -117,6 +117,7 @@ function previewOf({ rows, plan, matches, responsibles, owners, resources }, rec
     responsibles: responsibles?.stats ?? null,
     owners: owners?.stats ?? null,
     resources: resources?.stats ?? null,
+    holders: holderCounts(plan.units, matches.ids),
     errors: plan.errors,
     warnings: plan.warnings,
     sample: plan.units.slice(0, MAX_SAMPLE_UNITS).map(u => ({ key: u.key, name: u.name, parentKey: u.parentKey, owner: u.owner })),
@@ -237,8 +238,11 @@ export async function applyUpload(body, uploadedBy, deps) {
   const memberRecords = buildMemberRecords(units, prep.mapping, systemId, prep.matches.ids, prep.resources?.found);
   await writeMembers(systemId, memberRecords, keptIds, deps);
   const responsibleRows = prep.responsibles ? buildResponsibleRows(units, prep.mapping, systemId, prep.responsibles.ids.Principal) : [];
-  const roles = await deps.insertRoleRows(responsibleRows, systemId);
+  const holderRows = (role) => buildHolderRows(units, prep.mapping, systemId, prep.matches.ids, role);
+  const roles = await deps.insertRoleRows([...responsibleRows, ...holderRows('Responsible')], systemId);
   const owners = await writeOwners(prep, systemId, deps);
+  const accountable = holderRows('Accountable');
+  if (accountable.length) await deps.insertOwnerRows(accountable, systemId);
   const links = await deps.insertRelationshipRows(buildLinkRows(units, prep.mapping, systemId), systemId);
   await deps.refreshMemberCounts(deps.db, [...records.map(r => r.id), ...keptIds]);
 
@@ -260,6 +264,7 @@ export async function applyUpload(body, uploadedBy, deps) {
     accountable: written.accountable ?? null,
     owners,
     resources: prep.resources ? resourceSummary(prep.resources.stats) : null,
+    holders: holderCounts(units, prep.matches.ids),
     responsibles: roles,
     links,
     warnings: prep.plan.warnings,

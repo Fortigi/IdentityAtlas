@@ -83,6 +83,11 @@ classDiagram
     class Service
     class ServicePrincipal
     class ServicePrincipalOwnership
+    class SharePointGroup
+    class SharePointList
+    class SharePointRoleAssignment
+    class SharePointSite
+    class SharePointWeb
     class SharedMailbox
     class Software
     class System
@@ -153,6 +158,11 @@ classDiagram
     Application <|-- Service
     Software <|-- ServicePrincipal
     ControlPermission <|-- ServicePrincipalOwnership
+    Group <|-- SharePointGroup
+    Scope <|-- SharePointList
+    TechnicalRole <|-- SharePointRoleAssignment
+    Scope <|-- SharePointSite
+    Scope <|-- SharePointWeb
     Person <|-- SharedMailbox
     Principal <|-- Software
     Segment <|-- SystemMembershipContext
@@ -372,6 +382,11 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `SAPRole` | `ia:SAPRole` | Technical role | crawler `demo` | An SAP role. Only the demo dataset emits it; a real SAP source would arrive through CSV or SQL with a value of its own choosing. |
 | `Service` | `ia:Service` | Application | crawler `midpoint` | A service (an application or system) as midPoint models it. |
 | `ServicePrincipalOwnership` | `ia:ServicePrincipalOwnership` | Permission | crawlers `demo`, `entra-id` | The owners of an enterprise application's service principal. |
+| `SharePointGroup` | `ia:SharePointGroup` | Group | no built-in source | A group that lives in one SharePoint site collection (Owners, Members, Visitors or a custom one). Its members are Entra ID users and groups; the effective-access engine expands membership through it. |
+| `SharePointList` | `ia:SharePointList` | Scope | no built-in source | A list or document library. When it breaks inheritance, the Contains edge to it carries propagates false. |
+| `SharePointRoleAssignment` | `ia:SharePointRoleAssignment` | Technical role | no built-in source | One permission level (Full Control, Edit, Read, a custom level, or Site Collection Administrator) at one site, subsite or list; holders have it Direct, or Indirect through a group or an inherited parent. |
+| `SharePointSite` | `ia:SharePointSite` | Scope | no built-in source | A SharePoint site collection (its root web); Contains its subsites and its lists with their own permissions. |
+| `SharePointWeb` | `ia:SharePointWeb` | Scope | no built-in source | A subsite (web) below a site collection. When it breaks inheritance, the Contains edge to it carries propagates false. |
 
 Other values arrive from the source data or configuration of: `csv`, `custom-connector`, `midpoint`, `mssql`, `omada`.
 
@@ -409,7 +424,7 @@ Identifier: `id` (integer) — the instance IRI, not a property.
 |---|---|---|---|---|
 | `assignmentTypes` | `ia:assignmentTypes` | jsonb |  | **Unused.** Meant to list the assignment types a system emits. Nothing reads or writes it. |
 | `description` | `ia:description` | text |  | Free-text description. |
-| `directorySystemId` | `ia:directorySystemId` | integer | → Systems | The directory system whose principals this system references but does not own (Azure RM -> Entra ID). |
+| `directorySystemId` | `ia:directorySystemId` | integer | → Systems | The directory system whose principals this system references but does not own (Azure RM -> Entra ID; a file server -> Active Directory). |
 | `displayName` | `ia:displayName` | text |  | Human-readable name. On IdentityMembers a copy of the account name. |
 | `enabled` | `ia:enabled` | boolean |  | Whether the system or resource is enabled. |
 | `extendedAttributes` | `ia:extendedAttributes` | jsonb |  | Source-specific attributes that have no column of their own. |
@@ -436,6 +451,7 @@ Edge: `contextId` → `memberId`.
 | `contextId` | `ia:contextId` | uuid | → Contexts | The context. Ingest alias: `contextExternalId`. |
 | `memberId` | `ia:memberId` | uuid | → Identities / Resources / Principals / Systems | The member; memberType names its table. Ingest alias: `memberExternalId`. |
 | `memberType` | `ia:memberType` | text | `Identity`, `Resource`, `Principal`, `System` | Which kind of node memberId is. |
+| `roleNames` | `ia:roleNames` | jsonb |  | What the member does in the context, in its source's own words: a JSON array of strings such as ["Project manager", "Team member"]. Open-ended and not a responsibility: who answers for the context is ia:ContextRole. NULL when the source names no role. |
 
 ### ContextRelationships
 

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { GROUP_RESOURCE_TYPES } from '../lib/groupResourceTypes.js';
 import * as db from '../db/connection.js';
 
 vi.mock('../db/connection.js');
@@ -60,7 +61,7 @@ describe('membershipEdges', () => {
     expect(sql).toMatch(/"assignmentType" <> 'Indirect'/);
     expect(sql).toMatch(/ra\."deletedAt" IS NULL/);
     expect(sql).toMatch(/r\."deletedAt" IS NULL/);
-    expect(db.query.mock.calls[0][1][1]).toEqual(['Group']);
+    expect(db.query.mock.calls[0][1][1]).toEqual(GROUP_RESOURCE_TYPES);
   });
 
   it('records the edge each group was first reached by and survives the cycle', async () => {

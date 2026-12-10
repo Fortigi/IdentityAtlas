@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { checkMapping, MAX_MEMBER_COLUMNS } from './mapping.js';
+import { MAX_ROLE_NAME } from '../../ingest/validation.js';
 
 const COLUMNS = ['Naam', 'Code', 'Eigenaar', 'Leden', 'Groepen', 'Sector'];
 const base = {
@@ -14,7 +15,7 @@ describe('checkMapping', () => {
     expect(mapping).toEqual({
       template: 'OrganizationalUnit', listName: 'Klanten', nameColumn: 'Naam', keyColumn: 'Naam',
       ownerColumn: null, responsibleColumn: null, parentColumn: null,
-      memberColumns: [{ column: 'Leden', kind: 'Principal', shape: 'long' }], attributeColumns: ['Sector'],
+      memberColumns: [{ column: 'Leden', kind: 'Principal', shape: 'long', role: null, responsibility: null }], attributeColumns: ['Sector'],
       findResources: null,
     });
   });
@@ -82,5 +83,43 @@ describe('checkMapping', () => {
   it('a non-object mapping is all errors, not a crash', () => {
     expect(checkMapping(null, COLUMNS).errors.length).toBeGreaterThanOrEqual(3);
     expect(checkMapping([], COLUMNS).mapping.template).toBeNull();
+  });
+});
+
+describe('checkMapping — role names and who answers for the unit', () => {
+  const withMembers = (memberColumns, over = {}) => checkMapping({ ...base, memberColumns, ...over }, COLUMNS);
+
+  it('keeps a trimmed role name, cut to the ingest maximum; blank or absent is null', () => {
+    const { mapping } = withMembers([
+      { column: 'Leden', kind: 'Identity', role: '  Team member ' },
+      { column: 'Code', kind: 'Identity', role: 'x'.repeat(MAX_ROLE_NAME + 1) },
+      { column: 'Eigenaar', kind: 'Identity', role: '   ' },
+      { column: 'Sector', kind: 'Identity' },
+    ]);
+    expect(mapping.memberColumns.map(m => m.role)).toEqual(['Team member', 'x'.repeat(MAX_ROLE_NAME), null, null]);
+  });
+
+  it('takes Accountable and Responsible for people and accounts; anything else is null', () => {
+    const { mapping, errors } = withMembers([
+      { column: 'Eigenaar', kind: 'Identity', responsibility: 'Accountable' },
+      { column: 'Leden', kind: 'Principal', responsibility: 'Responsible' },
+      { column: 'Code', kind: 'Identity', responsibility: 'Owner' },
+    ]);
+    expect(errors).toEqual([]);
+    expect(mapping.memberColumns.map(m => m.responsibility)).toEqual(['Accountable', 'Responsible', null]);
+  });
+
+  it('refuses a column of resources that answers for the unit', () => {
+    const { mapping, errors } = withMembers([{ column: 'Groepen', kind: 'Resource', responsibility: 'Responsible' }]);
+    expect(errors).toEqual(['The column "Groepen" holds resources, so it cannot be Responsible: only people or accounts answer for a unit.']);
+    expect(mapping.memberColumns[0].responsibility).toBeNull();
+  });
+
+  it('refuses two Accountable columns, and an Accountable column beside the Owner column', () => {
+    const two = [{ column: 'Eigenaar', kind: 'Identity', responsibility: 'Accountable' }, { column: 'Leden', kind: 'Identity', responsibility: 'Accountable' }];
+    expect(withMembers(two).errors).toEqual(['Only one column can give the Accountable, and "Eigenaar" and "Leden" both do.']);
+    const one = [{ column: 'Leden', kind: 'Identity', responsibility: 'Accountable' }];
+    expect(withMembers(one, { ownerColumn: 'Eigenaar' }).errors).toEqual(['The Accountable comes from the Owner column or from "Leden", not both.']);
+    expect(withMembers(one).errors).toEqual([]);
   });
 });

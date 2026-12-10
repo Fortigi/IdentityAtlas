@@ -6,4 +6,4 @@
 //
 // Lives here rather than in effectiveAccess/engine.js so a route can read it without importing
 // the engine (route tests mock the engine module whole); the engine re-exports it.
-export const GROUP_RESOURCE_TYPES = ['Group'];
+export const GROUP_RESOURCE_TYPES = ['Group', 'SharePointGroup'];
