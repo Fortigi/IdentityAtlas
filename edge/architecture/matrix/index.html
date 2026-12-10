@@ -7610,6 +7610,24 @@ matrix (<code>wizardOpening</code> in <code>App.helpers.js</code>, <code>initial
 <p>With no matrix on screen the tab shows <strong>Open a matrix</strong> (<code>OpenMatrixList</code>):
 every saved matrix, one click to open, plus New matrix. The org default still
 auto-applies; the wizard is no longer thrown open on arrival.</p>
+<p>The list is a table (<code>SavedMatrixTable</code>, with the searching and sorting in
+<code>openMatrixListModel.js</code>) and doubles as the place saved matrices are tidied
+up. Three things ride along on <code>GET /api/matrix/saved-filters</code> for it:</p>
+<ul>
+<li><code>mine</code>: whether the caller made the matrix, decided against the same actor
+  string a save is attributed to.</li>
+<li><code>lastOpenedAt</code> / <code>lastOpenedBy</code> / <code>openCount</code> / <code>openerCount</code>: read from
+  <code>SavedMatrixOpens</code> (migration 125) and <code>MatrixShareAccesses</code> together
+  (<code>savedFilterUsage.js</code>). <code>useRecordMatrixOpened</code> in <code>App.jsx</code> stamps an open
+  whenever the applied filter's <code>savedFilterId</code> changes, which covers every way
+  a saved matrix reaches the screen.</li>
+<li><code>health</code>: the outcome of the last check (<code>savedFilterHealth.js</code>, stored in
+  <code>SavedMatrixHealth</code>, migration 126). The check runs the filter through the
+  same <code>buildSubqueries</code> the grid uses, so "broken" is exactly the warnings the
+  matrix itself reports, plus a missing roll-up or sort context. It runs as the
+  last post-crawl job, after a save, and on <code>POST /api/matrix/saved-filters/check</code>.
+  A check is only current while the matrix's <code>updatedAt</code> is the one it looked at.</li>
+</ul>
 <p>It was two stacked bars, with the scope-statistics panel under them, which put
 three bars and ~240px between the tab bar and the first row of data — the
 feedback that reopened #1202 called the result "quite a mess".</p>
