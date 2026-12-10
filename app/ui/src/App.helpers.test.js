@@ -8,6 +8,7 @@ import {
   parseSharedRoute,
   detailTabIconBg,
   wizardOpening,
+  shouldAutoOpenDefault,
 } from './App.helpers';
 
 describe('isDetailPage', () => {
@@ -158,5 +159,17 @@ describe('wizardOpening', () => {
     const clickEvent = { type: 'click', target: {}, step: undefined, detail: 1 };
     expect(wizardOpening(clickEvent)).toEqual({ step: null, fresh: false });
     expect(wizardOpening({ step: 3 })).toEqual({ step: null, fresh: false });
+  });
+});
+
+describe('shouldAutoOpenDefault', () => {
+  it('opens a default the check did not call too large', () => {
+    expect(shouldAutoOpenDefault({ id: 'd' })).toBe(true);
+    expect(shouldAutoOpenDefault({ id: 'd', health: { tooLargeToOpen: false } })).toBe(true);
+  });
+
+  it('does not open one that is too large, or when there is none', () => {
+    expect(shouldAutoOpenDefault({ id: 'd', health: { tooLargeToOpen: true } })).toBe(false);
+    expect(shouldAutoOpenDefault(null)).toBe(false);
   });
 });

@@ -232,11 +232,15 @@ router.get('/matrix/saved-filters/:id/history', async (req, res) => {
 router.get('/matrix/default-filter', async (req, res) => {
   if (!useSql) return res.json(null);
   try {
+    // Health rides along so the Matrix tab can decline to open a default that
+    // has grown too large to render (`health.tooLargeToOpen`, #1859).
     const row = await db.queryOne(
-      `SELECT id, "name", "description", "filter", "isDefault", "createdBy", "createdAt", "updatedBy", "updatedAt"
-         FROM "SavedMatrixFilters" WHERE "isDefault" = true LIMIT 1`
+      `SELECT f.id, f."name", f."description", f."filter", f."isDefault",
+              f."createdBy", f."createdAt", f."updatedBy", f."updatedAt",${HEALTH_COLUMNS}
+         FROM "SavedMatrixFilters" f${HEALTH_JOIN}
+        WHERE f."isDefault" = true LIMIT 1`
     );
-    res.json(row || null);
+    res.json(row ? withHealth(row) : null);
   } catch (err) {
     console.error('GET matrix/default-filter failed:', err.message);
     res.status(500).json({ error: 'Failed to fetch default filter' });
