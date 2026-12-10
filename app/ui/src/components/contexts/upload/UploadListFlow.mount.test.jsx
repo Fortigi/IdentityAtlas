@@ -101,6 +101,33 @@ describe('Upload a list', () => {
     expect(bodyOf(authFetch, 'uploads/apply')).toMatchObject({ uploadDraftId: 'draft-1', removeMissing: false });
   });
 
+  it('asks what the units are, starting from the guess, and sends the choice', async () => {
+    const unitKinds = [{ contextType: 'Department', label: 'Departments' }, { contextType: 'Project', label: 'Projects' }, { contextType: 'OrgUnit', label: 'Other units' }];
+    const authFetch = api({ 'uploads/analyze': { ...ANALYSIS, unitKinds, guess: { ...GUESS, unitKind: 'Project' } } });
+    const { user } = mount({}, authFetch);
+    await user.click(await screen.findByRole('button', { name: /^Upload a list/ }));
+    await user.click(screen.getByText('Next ▸'));
+    await user.upload(await screen.findByLabelText('List file'), csvFile());
+    await user.click(screen.getByRole('button', { name: 'Read the file ▸' }));
+
+    const kind = await screen.findByRole('combobox', { name: 'The units are' });
+    expect(kind).toHaveValue('Project');
+    expect(within(kind).getAllByRole('option').map(o => o.textContent)).toEqual(['Departments', 'Projects', 'Other units']);
+    await user.selectOptions(kind, 'Department');
+    await user.click(screen.getByRole('button', { name: 'Preview ▸' }));
+    await waitFor(() => expect(bodyOf(authFetch, 'uploads/preview').mapping.unitKind).toBe('Department'));
+  });
+
+  it('without the unit kinds from the server the question is not asked', async () => {
+    const { user } = mount();
+    await user.click(await screen.findByRole('button', { name: /^Upload a list/ }));
+    await user.click(screen.getByText('Next ▸'));
+    await user.upload(await screen.findByLabelText('List file'), csvFile());
+    await user.click(screen.getByRole('button', { name: 'Read the file ▸' }));
+    await screen.findByRole('combobox', { name: 'Name' });
+    expect(screen.queryByRole('combobox', { name: 'The units are' })).toBeNull();
+  });
+
   it('finding resources by key: the option goes into the mapping sent, and the preview lists what was found', async () => {
     const stats = {
       resources: 3, byKey: 1, byNumber: 1, byName: 1, ambiguous: 1, unitsWith: 2, unitsWithout: 1,
