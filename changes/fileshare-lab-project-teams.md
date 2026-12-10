@@ -1,0 +1,1 @@
+- The file-share lab gives most of each project's team Modify rights on its project folder, through the project's AD group, so project teams and their folders match in the demo.
