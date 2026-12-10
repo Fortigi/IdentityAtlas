@@ -27,6 +27,9 @@ param(
     [string]$ClientId,
     [string]$CertificatePath,
     [securestring]$CertificatePassword = [securestring]::new(),
+    # Also build the plan's subsites. Off by default: a tenant created since 2024 has subsite
+    # creation turned off, and the lab does without them.
+    [switch]$IncludeSubsites,
     [switch]$DryRun
 )
 
@@ -299,7 +302,7 @@ function Invoke-LabSite {
     foreach ($p in @($Site.permissions) | Where-Object { $_ }) { Add-LabPermission -WebUrl $url -ScopeApi "$url/_api/web" -Spec $p.member -Role $p.role }
     Add-LabAdmins -Url $url -Admins $Site.admins
     Add-LabLists -WebUrl $url -Lists $Site.lists
-    foreach ($s in @($Site.subsites) | Where-Object { $_ }) { Add-LabWeb -ParentUrl $url -Web $s }
+    if ($IncludeSubsites) { foreach ($s in @($Site.subsites) | Where-Object { $_ }) { Add-LabWeb -ParentUrl $url -Web $s } }
 }
 #endregion Steps
 
