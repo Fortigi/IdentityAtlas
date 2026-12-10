@@ -17,10 +17,14 @@ const CONTEXT_TYPE = { OrganizationalUnit: 'OrgUnit', LogicalApplication: 'Logic
 const DEFAULT_KIND = { OrganizationalUnit: 'Identity', LogicalApplication: 'Resource' };
 export const KIND_LABEL = { Identity: 'People', Principal: 'Accounts', Resource: 'Resources' };
 
-/** The trees of a list, primary first: its member kinds in mapping order, or the template's default. */
+/**
+ * The trees of a list, primary first: its member kinds in mapping order, or the
+ * template's default; plus a resources tree when resources are found by key.
+ */
 export function treeKinds(mapping) {
   const kinds = [...new Set(mapping.memberColumns.map(m => m.kind))];
-  return kinds.length ? kinds : [DEFAULT_KIND[mapping.template]];
+  const base = kinds.length ? kinds : [DEFAULT_KIND[mapping.template]];
+  return mapping.findResources && !base.includes('Resource') ? [...base, 'Resource'] : base;
 }
 
 /** The id of the context for `key` in the list's tree of `kind`. */
@@ -97,17 +101,26 @@ export function memberValues(units) {
   return Object.fromEntries(Object.entries(out).map(([k, s]) => [k, [...s]]));
 }
 
-/** context-members records for every matched value, deduplicated. */
-export function buildMemberRecords(units, mapping, systemId, ids) {
+// The member ids of one unit in the tree of `kind`: its matched values, and for
+// the resources tree the resources found by key (resourceKeys.js).
+function unitMemberIds(u, kind, matched, found) {
+  const ids = (u.members[kind] ?? []).map(v => matched.get(v)).filter(Boolean);
+  return kind === 'Resource' && found ? [...ids, ...(found.get(u.key) ?? [])] : ids;
+}
+
+/**
+ * context-members records for every matched value, deduplicated.
+ * @param {Map<string,string[]>|null} [found]  unit key → resource ids found by key
+ */
+export function buildMemberRecords(units, mapping, systemId, ids, found = null) {
   const seen = new Set();
   const records = [];
   for (const kind of treeKinds(mapping)) {
     const matched = ids[kind] ?? new Map();
     for (const u of units) {
       const contextId = contextIdFor(systemId, kind, u.key);
-      for (const value of u.members[kind] ?? []) {
-        const memberId = matched.get(value);
-        if (!memberId || seen.has(`${contextId}|${memberId}`)) continue;
+      for (const memberId of unitMemberIds(u, kind, matched, found)) {
+        if (seen.has(`${contextId}|${memberId}`)) continue;
         seen.add(`${contextId}|${memberId}`);
         records.push({ contextId, memberId, memberType: kind, addedBy: 'sync' });
       }

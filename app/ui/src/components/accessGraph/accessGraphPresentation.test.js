@@ -57,6 +57,10 @@ describe('node looks', () => {
   it('a cluster names what it holds, and how many are left once opened', () => {
     expect(clusterLabel({ memberKind: 'principal', count: 111 })).toBe('111 accounts');
     expect(clusterLabel({ memberKind: 'resource', count: 3, opened: true })).toBe('3 more resources');
+    // Who reports to the centre is named for what they are to it.
+    expect(clusterLabel({ memberKind: 'principal', count: 12, side: 'up', rel: 'manager' })).toBe('12 direct reports');
+    expect(clusterLabel({ memberKind: 'principal', count: 4, side: 'up', rel: 'manager', opened: true })).toBe('4 more direct reports');
+    expect(clusterLabel({ memberKind: 'principal', count: 12, side: 'down', rel: 'manager' })).toBe('12 accounts');
   });
 
   it('each node opens the detail page of its kind', () => {
@@ -128,6 +132,7 @@ describe('the list behind a stacked card', () => {
   it('is titled by its side and relation', () => {
     expect(clusterListTitle({ side: 'up', rel: 'owner' }, 'Finance')).toBe('Who has Finance — Owner');
     expect(clusterListTitle({ side: 'down', rel: 'direct' }, 'Ines')).toBe('What Ines gives — Direct');
+    expect(clusterListTitle({ side: 'up', rel: 'manager' }, 'Carla Cash')).toBe('Who reports to Carla Cash');
   });
   it('each row opens the detail page of its kind', () => {
     expect(clusterListItems([{ key: 'resource:r', kind: 'resource', id: 'r', label: 'Sales', type: 'BusinessRole' }]))
@@ -140,6 +145,10 @@ describe('where the centre belongs', () => {
     const ctx = { kind: 'context', type: 'Department' };
     expect(typeLabel(ctx)).toBe('Department');
     expect(typeLabel({ kind: 'context' })).toBe('Context');
+    // A catalog is named as the app names it, not as the source does.
+    expect(typeLabel({ kind: 'context', type: 'AccessPackageCatalog', category: 'Catalog' })).toBe('Role portfolio');
+    expect(nodeLook({ kind: 'context', type: 'AccessPackageCatalog', category: 'Catalog' }).type).toBe('Role portfolio');
+    expect(typeLabel({ kind: 'context', type: 'Department', category: 'OrganizationalUnit' })).toBe('Department');
     expect(nodeLook(ctx).icon).not.toBe(nodeLook({ kind: 'resource' }).icon);
     expect(detailTarget(ctx)).toBe('context');
     expect(['resource', 'principal', 'identity', 'context'].every(kind => canCentre({ kind }))).toBe(true);
@@ -165,6 +174,12 @@ describe('a context at the centre', () => {
     expect(sideCaptions('resource:f', [{ from: 'resource:f', to: 'context:c', rel: 'inContext' }]).down).toBe('WHAT IT GIVES · WHERE IT BELONGS');
     expect(sideCaptions('resource:f', [{ from: 'resource:x', to: 'context:c', rel: 'inContext' }]).down).toBe('WHAT IT GIVES');
     expect(sideCaptions('resource:f', []).up).toBe('WHO ENDS UP WITH IT');
+    // An account's direct reports, alone or next to the person behind it.
+    const reports = { from: 'principal:r', to: 'principal:c', rel: 'manager' };
+    expect(sideCaptions('principal:c', [reports]).up).toBe('DIRECT REPORTS');
+    expect(sideCaptions('principal:c', [reports, { from: 'identity:i', to: 'principal:c', rel: 'account' }]).up).toBe('WHO ENDS UP WITH IT · DIRECT REPORTS');
+    // Its own manager is a line out of it, not a report.
+    expect(sideCaptions('principal:c', [{ from: 'principal:c', to: 'principal:m', rel: 'manager' }]).up).toBe('WHO ENDS UP WITH IT');
   });
   it('Accountable and Responsible are drawn apart from membership, and readable', () => {
     expect(relText('accountable')).toBe('Accountable');

@@ -45,6 +45,18 @@ function checkMembers(input, known, errors) {
   return out;
 }
 
+// "Find each unit's resources by its key": null (off) or { byName }. It makes a
+// resources tree, which counts as one of the two kinds of member.
+function checkFindResources(input, members, errors) {
+  if (!input || typeof input !== 'object' || input.enabled === false) return null;
+  const kinds = new Set(members.map(m => m.kind));
+  kinds.add('Resource');
+  if (kinds.size > MAX_MEMBER_KINDS) {
+    errors.push('Finding resources makes a resources tree; with two other kinds of member that would be three trees.');
+  }
+  return { byName: input.byName === true };
+}
+
 function checkAttributes(input, known, errors) {
   const out = [];
   for (const c of Array.isArray(input) ? input : []) {
@@ -67,10 +79,12 @@ export function checkMapping(input, columns) {
   if (!nameColumn && !text(m.nameColumn)) errors.push('Choose the column that holds the name.');
   const keyColumn = columnOrNull(m.keyColumn, 'key', known, errors) ?? nameColumn;
   const roles = Object.fromEntries(OPTIONAL_ROLES.map(([field, label]) => [field, columnOrNull(m[field], label, known, errors)]));
+  const memberColumns = checkMembers(m.memberColumns, known, errors);
   const mapping = {
     template, listName, nameColumn, keyColumn, ...roles,
-    memberColumns: checkMembers(m.memberColumns, known, errors),
+    memberColumns,
     attributeColumns: checkAttributes(m.attributeColumns, known, errors),
+    findResources: checkFindResources(m.findResources, memberColumns, errors),
   };
   return { mapping, errors };
 }

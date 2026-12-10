@@ -7,6 +7,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import { mountRouter } from '../../test-utils/routeTestKit.js';
+import { GROUP_RESOURCE_TYPES } from '../lib/groupResourceTypes.js';
+import { sqlInList } from '../lib/ownershipTypes.js';
+
+// The group types are declared once (lib/groupResourceTypes.js); assert against that list.
+const NOT_A_GROUP = `pr."resourceType" NOT IN ${sqlInList(GROUP_RESOURCE_TYPES)}`;
 
 process.env.USE_SQL = 'true';
 
@@ -322,7 +327,7 @@ describe('GET /api/groups-with-nested', () => {
     const sql = stageQuery.mock.calls[0][0];
     expect(sql).toMatch(/UNION\s+SELECT DISTINCT rr\."parentResourceId"::text AS "groupId"/);
     expect(sql).toContain(`rr."relationshipType" IN ('HasAppRole'`);
-    expect(sql).toContain(`pr."resourceType" NOT IN ('Group')`);
+    expect(sql).toContain(NOT_A_GROUP);
   });
 
   it('returns empty groupIds on query failure', async () => {
@@ -427,7 +432,7 @@ describe('POST /api/group/:groupId/nested-groups', () => {
     expect(stageQuery).toHaveBeenCalledTimes(2);
     const [[partsSql, partsParams], [membersSql, membersParams]] = stageQuery.mock.calls;
     expect(partsSql).toContain(`rr."relationshipType" IN ('HasAppRole','DelegatesScope','HasApplicationPermission','HasOwnership','HasAppOwnership')`);
-    expect(partsSql).toContain(`pr."resourceType" NOT IN ('Group')`);
+    expect(partsSql).toContain(NOT_A_GROUP);
     expect(partsSql).toContain('pr."deletedAt" IS NULL');
     expect(partsSql).toContain('cr."deletedAt" IS NULL');
     expect(partsParams).toEqual(['app1']);
