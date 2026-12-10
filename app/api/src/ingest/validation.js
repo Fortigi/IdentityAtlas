@@ -37,6 +37,9 @@ export const ASSIGNMENT_TYPES = ['Direct', 'Indirect', 'Eligible'];
 // ENTITY_SCOPE_MAP: a grant whose origin changes is the same row, updated.
 export const ASSIGNMENT_ORIGINS = ['Automatic', 'Requested', 'Discovered'];
 export const RELATIONSHIP_TYPES = ['Contains', 'GrantsAccessTo', 'DelegatesScope', 'HasAppRole', 'HasOwnership', 'HasAppOwnership', 'HasApplicationPermission'];
+// A context member's role names (context-members roleNames): at most this many, each this long.
+export const MAX_ROLE_NAMES = 20;
+export const MAX_ROLE_NAME = 200;
 // Principal→principal links (see migrations/057_principal_relationships.sql).
 // A closed allow-list like assignmentType: ownership of an AI agent and
 // sponsorship of a guest are the two responsibility links between two Principals.
@@ -315,6 +318,8 @@ export const SCHEMAS = {
       memberId: { type: 'uuid' },
       memberExternalId: { type: 'string', maxLength: 500 },
       addedBy: { type: 'string', enum: CONTEXT_MEMBER_ADDED_BY },
+      // The member's role(s) here, in the source's words: ["Project manager"].
+      roleNames: { type: 'json', stringList: { maxItems: MAX_ROLE_NAMES, maxLength: MAX_ROLE_NAME } },
     },
   },
   'governance/policies': {

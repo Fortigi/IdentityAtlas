@@ -161,7 +161,7 @@ crawler's contexts.
 | `ownerColumn` | → `ownerUserId` (e-mail, employee id or external id; the reconcile resolves) |
 | `responsibleColumn` | → Responsible roles, add-only |
 | `parentColumn` | parent key → hierarchy under the root |
-| `memberColumns[]` | `{ column, kind: Identity\|Principal\|Resource, shape: list\|long }` — at most two kinds |
+| `memberColumns[]` | `{ column, kind: Identity\|Principal\|Resource, shape: list\|long, role, responsibility }` — at most two kinds; `role` and `responsibility` see *Roles* |
 | `attributeColumns[]` | → `extendedAttributes`, key = the header as written |
 | `findResources` | `null` (off) or `{ byName }`: find each unit's resources by its key — see *Finding resources by key* |
 
@@ -245,6 +245,41 @@ matches by name open, as a judgement the analyst checks before importing.
 Finding resources makes a resources tree, which counts as one of the list's two
 kinds of member: it fits next to one other kind, or fills a resources column's
 own tree.
+
+## Roles: what members do, and who answers for the unit
+
+A project list names people per role: *Project sponsor*, *Project manager*,
+*Architect*, *Team members*. Each such column is a member column of people
+with two more fields:
+
+- **`role`**: the column's role name (defaults to its header). Every member
+  it matches carries it on their membership, `ContextMembers.roleNames`
+  (migration 125, a JSON array): a person in two columns of one unit has both,
+  *["Project sponsor", "Team member"]*. The People overview shows them. They
+  are open-ended, in the source's words: not a responsibility, and they grant
+  nothing.
+- **`responsibility`**: `Accountable` or `Responsible`. The column's
+  matched members also answer for the unit (`ContextRoles`). A column of
+  people is written as the person (`identityId`), a column of accounts as the
+  account. One column at most is Accountable, and not beside the Owner column;
+  a unit with several Accountables in that column takes the first, with a
+  warning. Accountable rows are the owner reconcile's own
+  (`addedBy 'sourceOwner'`): the contexts ingest drops them on every import
+  and the upload writes them again, so a changed column moves the Accountable.
+  Responsible rows are add-only, like the Responsible column's.
+
+Matching a role through **people** rather than accounts matters since the AD
+sync: every person has an Entra and an AD account, so a name matches two
+accounts and is ambiguous; it matches one person.
+
+**The guess.** In an organisation-unit list, two or more columns of names
+(not addresses) whose headers name a role (*sponsor, owner, manager, lead,
+architect, analyst, officer, advisor, …*, Dutch too) are a roster: each
+becomes a people column named after its header, and team columns of names join
+them. The first that says *sponsor / owner / opdrachtgever* is Accountable, the
+first after it that says *manager / lead / responsible* Responsible. One such
+column alone is still the Owner column. The AI refinement keeps the guessed
+role and responsibility of a column it keeps.
 
 ## The best guess (and the AI)
 

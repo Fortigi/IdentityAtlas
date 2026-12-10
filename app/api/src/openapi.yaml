@@ -2585,7 +2585,9 @@ paths:
         Applies the mapping to the draft without writing: contexts to create, update, leave
         unchanged and those of the list not in this file; member match statistics with the first
         50 unmatched values; when resources are found by key, `resources` (counts by key, by
-        number and by name, units without, and the first 50 matches of each kind); row errors (an empty key, a key with two names, a parent loop) and
+        number and by name, units without, and the first 50 matches of each kind); `holders`
+        (how many units get an Accountable, and how many Responsibles, from member columns marked
+        so); row errors (an empty key, a key with two names, a parent loop) and
         warnings (a parent not in the list).
       security:
         - EntraIdBearer: []
@@ -2657,6 +2659,12 @@ paths:
                       removed: { type: integer }
                       notInFile: { type: integer }
                   members: { type: object }
+                  holders:
+                    type: object
+                    description: From the member columns marked Accountable or Responsible.
+                    properties:
+                      accountable: { type: integer, description: Units that got an Accountable }
+                      responsible: { type: integer, description: Responsibles written }
         '400':
           description: The mapping is incomplete or rows cannot be imported (details lists them)
         '403':
@@ -4812,6 +4820,21 @@ components:
               column: { type: string }
               kind: { type: string, enum: [Identity, Principal, Resource] }
               shape: { type: string, enum: [list, long] }
+              role:
+                type: string
+                nullable: true
+                maxLength: 200
+                description: >
+                  The role the column's members have in their unit ("Project manager"), kept on each
+                  membership as roleNames. Empty or null for none.
+              responsibility:
+                type: string
+                nullable: true
+                enum: [Accountable, Responsible, null]
+                description: >
+                  The column's people or accounts answer for their unit. At most one column is
+                  Accountable (and then not the Owner column too); a unit with several takes the
+                  first. Not for a column of resources.
         attributeColumns: { type: array, items: { type: string } }
         findResources:
           type: object
@@ -4898,6 +4921,11 @@ components:
               displayName: { type: string }
         addedBy: { type: string, enum: [sync, algorithm, analyst] }
         addedAt: { type: string, format: date-time }
+        roleNames:
+          type: array
+          nullable: true
+          items: { type: string }
+          description: What the member does here, in the source's words ("Project manager"); null when it names none.
         overridden: { $ref: '#/components/schemas/ContextMemberOverrideDecision' }
         holderCount:
           type: integer
@@ -4939,6 +4967,7 @@ components:
         accountDeleted: { type: boolean }
         roles: { type: array, items: { $ref: '#/components/schemas/ContextRoleType' }, description: The roles they hold here }
         role: { $ref: '#/components/schemas/ContextMemberRoleFact' }
+        roleNames: { type: array, items: { type: string }, description: What the member list says they do here; empty when it names nothing }
         rejoined: { $ref: '#/components/schemas/ContextMemberRejoinFact' }
         left: { $ref: '#/components/schemas/ContextMemberClaimFact' }
         decision: { $ref: '#/components/schemas/ContextMemberOverrideDecision' }

@@ -13,7 +13,8 @@
 //   { template: 'OrganizationalUnit' | 'LogicalApplication',
 //     listName, nameColumn, keyColumn,
 //     ownerColumn, responsibleColumn, parentColumn,          (null when none)
-//     memberColumns: [{ column, kind: 'Identity'|'Principal'|'Resource', shape: 'list'|'long' }],
+//     memberColumns: [{ column, kind: 'Identity'|'Principal'|'Resource', shape: 'list'|'long',
+//                       role?, responsibility?: 'Accountable'|'Responsible'|null }],
 //     attributeColumns: [column, …] }
 
 export const TEMPLATES = ['OrganizationalUnit', 'LogicalApplication'];
@@ -58,6 +59,16 @@ const MEMBER_WORDS = {
   Resource: new Set(['resources', 'applicaties', 'applications', 'apps', 'groepen', 'groups', 'rollen', 'roles',
     'rechten', 'permissions', 'entitlements', 'toegang', 'autorisaties']),
 };
+// Headers that name what a person does in the unit: "Project sponsor",
+// "Architect", "Test lead". In an organisation-unit list, a column of names under
+// such a header is a column of people with that role (pickRoleColumns).
+const ACCOUNTABLE_ROLE_WORDS = new Set(['sponsor', 'opdrachtgever', 'owner', 'eigenaar', 'accountable', 'businessowner',
+  'applicatieeigenaar', 'proceseigenaar']);
+const RESPONSIBLE_ROLE_WORDS = new Set([...RESPONSIBLE_WORDS, 'manager', 'lead', 'leader', 'leider', 'projectleider',
+  'projectmanager', 'coordinator', 'coördinator', 'teamleider', 'teamlead']);
+const ROLE_WORDS = new Set([...ACCOUNTABLE_ROLE_WORDS, ...RESPONSIBLE_ROLE_WORDS, 'architect', 'analyst', 'analist',
+  'officer', 'advisor', 'adviser', 'adviseur', 'controller', 'assistant', 'assistent', 'engineer', 'developer',
+  'ontwikkelaar', 'tester', 'consultant', 'specialist', 'designer', 'secretaris', 'voorzitter', 'chair']);
 const APP_WORDS = new Set(['app', 'apps', 'applicatie', 'applicaties', 'application', 'applications', 'software', 'systemen', 'systems']);
 const FILE_NOISE = new Set(['export', 'list', 'lijst', 'overview', 'overzicht', 'extract', 'dump', 'final', 'copy', 'kopie', 'versie', 'version', 'upload']);
 
@@ -125,6 +136,28 @@ function pickMembers(cols, taken, { template, keyRepeats }) {
   return found.filter(m => kinds.includes(m.kind));
 }
 
+// Role columns of an organisation-unit list: columns of names (not addresses or
+// account ids — those stay the Owner / Responsible column) whose header names a
+// role, and team columns of names. Each becomes a column of people, its header
+// the role name. The first role column that says sponsor / owner is the
+// Accountable; the first after it that says manager / lead (or responsible) is
+// Responsible. The analyst confirms all of it.
+// Only for a roster — two role columns or more. One column of names under
+// "Eigenaar" is the unit's owner (the Owner column), as it always was.
+const MIN_ROLE_COLUMNS = 2;
+function pickRoleColumns(cols, taken) {
+  const free = cols.filter(c => !taken.has(c.name) && c.shape === 'text' && c.nonEmpty > 0);
+  const roles = free.filter(c => says(c.name, ROLE_WORDS));
+  if (roles.length < MIN_ROLE_COLUMNS) return [];
+  const accountable = roles.find(c => says(c.name, ACCOUNTABLE_ROLE_WORDS));
+  const responsible = roles.find(c => c !== accountable && says(c.name, RESPONSIBLE_ROLE_WORDS));
+  const team = free.filter(c => !roles.includes(c) && memberKindOf(c));
+  return [...roles, ...team].map(c => ({
+    column: c.name, kind: 'Identity', shape: 'list', role: c.name,
+    responsibility: (c === accountable && 'Accountable') || (c === responsible && 'Responsible') || null,
+  }));
+}
+
 /**
  * @param {object} args
  * @param {string} [args.fileName]
@@ -139,12 +172,20 @@ export function guessMapping({ fileName = '', profile, rowCount }) {
   const name = pickName(cols);
   const key = pickKey(cols, name, rowCount);
   const taken = new Set([name.name, key.name]);
+  const template = templateOf(fileName, name);
+  const roleColumns = template === 'OrganizationalUnit' ? pickRoleColumns(cols, taken) : [];
+  for (const m of roleColumns) taken.add(m.column);
   const claim = (c) => { if (c) taken.add(c.name); return c?.name ?? null; };
-  const ownerColumn = claim(pickRole(cols, OWNER_WORDS, taken));
+  const hasAccountable = roleColumns.some(m => m.responsibility === 'Accountable');
+  const ownerColumn = hasAccountable ? null : claim(pickRole(cols, OWNER_WORDS, taken));
   const responsibleColumn = claim(pickRole(cols, RESPONSIBLE_WORDS, taken));
   const parentColumn = claim(pickRole(cols, PARENT_WORDS, taken));
-  const template = templateOf(fileName, name);
-  const memberColumns = pickMembers(cols, taken, { template, keyRepeats: key.uniqueness < 1 });
+  // People count as one kind of member: at most one other kind beside them.
+  const others = pickMembers(cols, taken, { template, keyRepeats: key.uniqueness < 1 });
+  const otherKind = others.find(m => m.kind !== 'Identity')?.kind;
+  const memberColumns = roleColumns.length
+    ? [...roleColumns, ...others.filter(m => m.kind === 'Identity' || m.kind === otherKind)]
+    : others;
   for (const m of memberColumns) taken.add(m.column);
   return {
     template,

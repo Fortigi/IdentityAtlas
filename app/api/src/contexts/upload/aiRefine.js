@@ -77,6 +77,17 @@ async function askModel(fileName, profile) {
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+// A member column of the reply, with what the model is not asked about taken from
+// the guess's column of that name: its shape, and its role name and whether it
+// answers for the unit — the latter only while the model keeps its kind.
+function withGuessed(m, guess) {
+  const g = guess.memberColumns.find(x => x.column === m?.column);
+  const out = { ...m, shape: g?.shape ?? 'list' };
+  if (g?.role) out.role = g.role;
+  if (g?.responsibility && g.kind === m?.kind) out.responsibility = g.responsibility;
+  return out;
+}
+
 /**
  * Merge a model reply over the guess, one field at a time: a field is taken only
  * when, put into the guess on its own, the mapping still checks clean.
@@ -94,7 +105,7 @@ export function mergeReply(guess, reply, columns) {
   };
   for (const field of SINGLE_FIELDS) if (reply && field in reply) take(field, reply[field]);
   if (Array.isArray(reply?.memberColumns)) {
-    take('memberColumns', reply.memberColumns.map(m => ({ ...m, shape: guess.memberColumns.find(g => g.column === m?.column)?.shape ?? 'list' })));
+    take('memberColumns', reply.memberColumns.map(m => withGuessed(m, guess)));
   }
   const used = new Set([merged.nameColumn, merged.keyColumn, merged.ownerColumn, merged.responsibleColumn, merged.parentColumn,
     ...merged.memberColumns.map(m => m.column)]);

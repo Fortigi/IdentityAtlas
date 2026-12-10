@@ -114,6 +114,13 @@ describe('buildPerson', () => {
     expect(p.claims).toEqual([claimFact(role)]);
   });
 
+  it('carries the role names the member list gives, and none for a member without or a claim-only person', () => {
+    const listed = buildPerson({ key: 'k', member: { principalId: ANN, displayName: 'Ann', listed: true, roleNames: ['Project manager', 'Team member'] } });
+    expect(listed.roleNames).toEqual(['Project manager', 'Team member']);
+    expect(buildPerson({ key: 'k', member: { principalId: ANN, displayName: 'Ann', listed: true, roleNames: null } }).roleNames).toEqual([]);
+    expect(buildPerson({ key: 'k2', group: { displayName: 'Dana', identityId: PERSON, claims: [left()] } }).roleNames).toEqual([]);
+  });
+
   it('listed and marked former: left (decided), the decision, still listed, former', () => {
     const p = buildPerson({ key: 'k', member: { principalId: BOB, displayName: 'Bob Sample', listed: true, ...overrideCols }, group: { claims: [left()] }, roles });
     expect(p).toMatchObject({ status: 'leftDecided', former: true, stillListed: true, roles: ['Accountable'],

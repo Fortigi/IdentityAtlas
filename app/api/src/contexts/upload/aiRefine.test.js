@@ -35,8 +35,19 @@ describe('mergeReply', () => {
   it('a member reply keeps the shape the heuristic saw for a column it already had', () => {
     const reply = { memberColumns: [{ column: 'Leden', kind: 'Identity' }] };
     const { mapping, aiFields } = mergeReply(guess, reply, COLUMNS);
-    expect(mapping.memberColumns).toEqual([{ column: 'Leden', kind: 'Identity', shape: 'long' }]);
+    expect(mapping.memberColumns).toEqual([{ column: 'Leden', kind: 'Identity', shape: 'long', role: null, responsibility: null }]);
     expect(aiFields).toEqual(['memberColumns']);
+  });
+
+  it('a member reply keeps the role name and responsibility the guess gave a column, the latter only for the same kind', () => {
+    const roster = { ...guess, memberColumns: [{ column: 'Leden', kind: 'Identity', shape: 'list', role: 'Team', responsibility: 'Responsible' }] };
+    const same = mergeReply(roster, { memberColumns: [{ column: 'Leden', kind: 'Identity' }, { column: 'Code', kind: 'Identity' }] }, COLUMNS);
+    expect(same.mapping.memberColumns).toEqual([
+      { column: 'Leden', kind: 'Identity', shape: 'list', role: 'Team', responsibility: 'Responsible' },
+      { column: 'Code', kind: 'Identity', shape: 'list', role: null, responsibility: null },
+    ]);
+    const other = mergeReply(roster, { memberColumns: [{ column: 'Leden', kind: 'Principal' }] }, COLUMNS);
+    expect(other.mapping.memberColumns).toEqual([{ column: 'Leden', kind: 'Principal', shape: 'list', role: 'Team', responsibility: null }]);
   });
 
   it('three member kinds are refused whole', () => {
