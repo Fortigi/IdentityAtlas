@@ -85,3 +85,7 @@ as a former employee as long as *Former employees* is selected. Nothing from oth
 systems is touched.
 
 The crawler only reads. It never changes anything in Odoo.
+
+## Reporting lines next to the department tree
+
+Departments and reporting lines do not always match: a head of department can report to someone outside the parent department. To see both, add a **Reporting lines (persons)** tree (plugin `person-manager-hierarchy`) with the Odoo system as its `scopeSystemId`. It makes one unit per manager, with the people who report to them as members and the manager as Accountable. Add the people filter `employmentStatus` *notEquals* `Former` to leave former employees out.

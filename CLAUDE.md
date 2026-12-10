@@ -198,7 +198,7 @@ See [`docs/architecture/matrix.md`](docs/architecture/matrix.md) for the badge-d
 
 Contexts are a unified data surface. Single `Contexts` table with three variants (synced / generated / manual) and four target types (Identity / Resource / Principal / System). Membership lives in `ContextMembers`.
 
-Legacy tables — `OrgUnits`, `GraphResourceClusters`, `GraphResourceClusterMembers`, `Identities.contextId`, `GraphTags`, `GraphTagAssignments` — are gone. Tags are now `contextType='Tag'` manual Contexts (with backward-compat `GraphTags` / `GraphTagAssignments` views). Clustering, org-chart (manager-hierarchy) derivation, departments, AD OUs and the other derived trees are context-algorithm plugins (13, in `app/api/src/contexts/plugins/registry.js`) that register at startup and emit generated Contexts. Contexts carry no manager, `department` or `memberCount` columns — a manager-hierarchy node records its manager only as its `externalId`.
+Legacy tables — `OrgUnits`, `GraphResourceClusters`, `GraphResourceClusterMembers`, `Identities.contextId`, `GraphTags`, `GraphTagAssignments` — are gone. Tags are now `contextType='Tag'` manual Contexts (with backward-compat `GraphTags` / `GraphTagAssignments` views). Clustering, org-chart (manager-hierarchy) derivation, departments, AD OUs and the other derived trees are context-algorithm plugins (14, in `app/api/src/contexts/plugins/registry.js`) that register at startup and emit generated Contexts. Contexts carry no manager, `department` or `memberCount` columns — a manager-hierarchy node records its manager only as its `externalId`.
 
 See `docs/architecture/context-redesign.md` for the design.
 
