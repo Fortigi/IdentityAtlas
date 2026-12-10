@@ -1,0 +1,329 @@
+<#
+.SYNOPSIS
+    Pure record-shapers for the ServiceNow crawler.
+
+.DESCRIPTION
+    One Table API row in, one Identity Atlas ingest record out. Rows are read with
+    sysparm_exclude_reference_link=true, so a reference field is the referenced
+    sys_id as a plain string and a boolean is the string 'true' / 'false'.
+
+    Every function takes its input as explicit parameters, does no I/O and returns
+    the record (or $null for "skip"), so the file unit-tests against in-memory rows
+    — see test/unit/ServiceNowCrawlerTransform.Tests.ps1.
+
+    Records use the deterministic-id contract: the ServiceNow sys_id is sent as
+    externalId and the ingest derives the UUID from it (idGeneration='deterministic'),
+    so cross-entity references (principalExternalId / resourceExternalId /
+    parentExternalId / childExternalId) land on the same rows on every run.
+#>
+
+#region Value helpers
+
+# ServiceNow booleans arrive as 'true' / 'false' strings (or real booleans from a mock).
+function ConvertFrom-ServiceNowBool {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param($Value)
+    if ($Value -is [bool]) { return $Value }
+    return ([string]$Value).Trim().ToLowerInvariant() -eq 'true'
+}
+
+# '' → $null; anything else → trimmed string.
+function Get-ServiceNowString {
+    [CmdletBinding()]
+    param($Value)
+    if ($null -eq $Value) { return $null }
+    $s = ([string]$Value).Trim()
+    if ($s.Length -eq 0) { return $null }
+    return $s
+}
+
+# ServiceNow stores date-times in UTC as 'yyyy-MM-dd HH:mm:ss' (the Table API returns
+# the stored value unless sysparm_display_value is set). → ISO 8601 with Z, or $null.
+function ConvertFrom-ServiceNowDateTime {
+    [CmdletBinding()]
+    param($Value)
+    $s = Get-ServiceNowString $Value
+    if (-not $s) { return $null }
+    $parsed = [DateTime]::MinValue
+    $styles = [Globalization.DateTimeStyles]::AssumeUniversal -bor [Globalization.DateTimeStyles]::AdjustToUniversal
+    if ([DateTime]::TryParseExact($s, 'yyyy-MM-dd HH:mm:ss', [Globalization.CultureInfo]::InvariantCulture, $styles, [ref]$parsed)) {
+        return $parsed.ToString('yyyy-MM-ddTHH:mm:ssZ')
+    }
+    return $null
+}
+
+# Drop $null / '' values so the ingest's delta COALESCE never overwrites a stored
+# value with "unknown".
+function Remove-ServiceNowEmpty {
+    [CmdletBinding()]
+    param([hashtable]$Table)
+    $out = @{}
+    foreach ($k in $Table.Keys) {
+        $v = $Table[$k]
+        if ($null -eq $v) { continue }
+        if ($v -is [string] -and $v.Length -eq 0) { continue }
+        $out[$k] = $v
+    }
+    return $out
+}
+
+# A ServiceNow reference value that really is a sys_id (32 hex characters). Some
+# reference columns carry placeholders instead (granted_by = not-applicable).
+function Get-ServiceNowSysId {
+    [CmdletBinding()]
+    param($Value)
+    $s = Get-ServiceNowString $Value
+    if ($s -and $s -match '^[0-9a-fA-F]{32}$') { return $s.ToLowerInvariant() }
+    return $null
+}
+
+# A value of the configured Entra anchor field that is a usable object id (a GUID).
+function Get-ServiceNowEntraObjectId {
+    [CmdletBinding()]
+    param($Row, [string]$AnchorField)
+    if (-not $AnchorField -or $null -eq $Row) { return $null }
+    $v = Get-ServiceNowString $Row.$AnchorField
+    if (-not $v) { return $null }
+    $g = [Guid]::Empty
+    if ([Guid]::TryParse($v, [ref]$g)) { return $g.ToString() }
+    return $null
+}
+
+#endregion Value helpers
+
+#region Accounts, groups, roles
+
+# sys_user → Principals record. Every ServiceNow account is a principalType 'User':
+# ServiceNow has no separate class for integration accounts, so those are marked in
+# extendedAttributes (webServiceAccessOnly / internalIntegrationUser) rather than typed.
+function ConvertTo-ServiceNowPrincipalRecord {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Row, [string]$AnchorField)
+    $id = Get-ServiceNowString $Row.sys_id
+    if (-not $id) { return $null }
+    $userName = Get-ServiceNowString $Row.user_name
+    $display = Get-ServiceNowString $Row.name
+    if (-not $display) { $display = $userName }
+    if (-not $display) { $display = $id }
+    $active = ConvertFrom-ServiceNowBool $Row.active
+    $locked = ConvertFrom-ServiceNowBool $Row.locked_out
+    $entraId = Get-ServiceNowEntraObjectId -Row $Row -AnchorField $AnchorField
+    $ext = Remove-ServiceNowEmpty @{
+        userName                = $userName
+        active                  = $active
+        lockedOut               = $locked
+        webServiceAccessOnly    = ConvertFrom-ServiceNowBool $Row.web_service_access_only
+        internalIntegrationUser = ConvertFrom-ServiceNowBool $Row.internal_integration_user
+        lastLoginTime           = ConvertFrom-ServiceNowDateTime $Row.last_login_time
+        source                  = Get-ServiceNowString $Row.source
+        singleSignOn            = [bool](Get-ServiceNowString $Row.sso_source)
+        entraObjectId           = $entraId
+        accountOrigin           = if ($entraId) { 'Entra ID' } else { 'Local' }
+    }
+    return Remove-ServiceNowEmpty @{
+        externalId         = $id
+        displayName        = $display
+        principalType      = 'User'
+        accountEnabled     = ($active -and -not $locked)
+        email              = Get-ServiceNowString $Row.email
+        givenName          = Get-ServiceNowString $Row.first_name
+        surname            = Get-ServiceNowString $Row.last_name
+        department         = Get-ServiceNowString $Row.'department.name'
+        jobTitle           = Get-ServiceNowString $Row.title
+        employeeId         = Get-ServiceNowString $Row.employee_number
+        managerExternalId  = Get-ServiceNowString $Row.manager
+        createdDateTime    = ConvertFrom-ServiceNowDateTime $Row.sys_created_on
+        extendedAttributes = $ext
+    }
+}
+
+# sys_user_group → Resources record (resourceType Group).
+function ConvertTo-ServiceNowGroupRecord {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Row)
+    $id = Get-ServiceNowString $Row.sys_id
+    if (-not $id) { return $null }
+    $name = Get-ServiceNowString $Row.name
+    return Remove-ServiceNowEmpty @{
+        externalId         = $id
+        displayName        = if ($name) { $name } else { $id }
+        description        = Get-ServiceNowString $Row.description
+        resourceType       = 'Group'
+        enabled            = ConvertFrom-ServiceNowBool $Row.active
+        mail               = Get-ServiceNowString $Row.email
+        createdDateTime    = ConvertFrom-ServiceNowDateTime $Row.sys_created_on
+        extendedAttributes = Remove-ServiceNowEmpty @{
+            hasManager = [bool](Get-ServiceNowString $Row.manager)
+            parentGroupSysId = Get-ServiceNowString $Row.parent
+        }
+    }
+}
+
+# sys_user_role → Resources record (resourceType ServiceNowRole).
+function ConvertTo-ServiceNowRoleRecord {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Row)
+    $id = Get-ServiceNowString $Row.sys_id
+    $name = Get-ServiceNowString $Row.name
+    if (-not $id -or -not $name) { return $null }
+    return Remove-ServiceNowEmpty @{
+        externalId         = $id
+        displayName        = $name
+        description        = Get-ServiceNowString $Row.description
+        resourceType       = 'ServiceNowRole'
+        createdDateTime    = ConvertFrom-ServiceNowDateTime $Row.sys_created_on
+        extendedAttributes = Remove-ServiceNowEmpty @{
+            roleName          = $name
+            elevatedPrivilege = ConvertFrom-ServiceNowBool $Row.elevated_privilege
+            assignableBy      = Get-ServiceNowString $Row.assignable_by
+            scope             = Get-ServiceNowString $Row.'sys_scope.scope'
+        }
+    }
+}
+
+#endregion Accounts, groups, roles
+
+#region Links
+
+# sys_user_grmember rows → Direct assignments on the group. A row whose user or group
+# was not read in this run is skipped (it would point at a row this batch does not own).
+function ConvertTo-ServiceNowMemberships {
+    [CmdletBinding()]
+    param($Rows = @(), [hashtable]$UserIds = @{}, [hashtable]$GroupIds = @{})
+    $out = [System.Collections.Generic.List[object]]::new()
+    $seen = @{}
+    $skipped = 0
+    foreach ($r in @($Rows)) {
+        $u = Get-ServiceNowString $r.user
+        $g = Get-ServiceNowString $r.group
+        if (-not $u -or -not $g -or -not $UserIds.ContainsKey($u) -or -not $GroupIds.ContainsKey($g)) { $skipped++; continue }
+        $key = "$g|$u"
+        if ($seen.ContainsKey($key)) { continue }
+        $seen[$key] = $true
+        [void]$out.Add(@{ resourceExternalId = $g; principalExternalId = $u; assignmentType = 'Direct'; resourceType = 'Group'; principalType = 'User' })
+    }
+    return @{ assignments = @($out); skipped = $skipped }
+}
+
+# sys_user_has_role rows → role assignments. ServiceNow writes one row per way a user
+# holds a role: inherited=false is a role granted to the user (Direct); inherited=true
+# came through a group (granted_by) or a containing role (included_in_role) and is
+# Indirect. Several Indirect rows for one (user, role) collapse into one record that
+# lists every group it came through. Only rows in state 'active' (or no state) count.
+function ConvertTo-ServiceNowRoleAssignments {
+    [CmdletBinding()]
+    param($Rows = @(), [hashtable]$UserIds = @{}, [hashtable]$RoleIds = @{})
+    $byKey = [ordered]@{}
+    $skipped = 0
+    foreach ($r in @($Rows)) {
+        $state = Get-ServiceNowString $r.state
+        if ($state -and $state -ne 'active') { continue }
+        $u = Get-ServiceNowString $r.user
+        $role = Get-ServiceNowString $r.role
+        if (-not $u -or -not $role -or -not $UserIds.ContainsKey($u) -or -not $RoleIds.ContainsKey($role)) { $skipped++; continue }
+        $type = if (ConvertFrom-ServiceNowBool $r.inherited) { 'Indirect' } else { 'Direct' }
+        $key = "$role|$u|$type"
+        if (-not $byKey.Contains($key)) {
+            $byKey[$key] = @{ resourceExternalId = $role; principalExternalId = $u; assignmentType = $type
+                              resourceType = 'ServiceNowRole'; principalType = 'User'; groups = [System.Collections.Generic.List[string]]::new(); roles = [System.Collections.Generic.List[string]]::new() }
+        }
+        $g = Get-ServiceNowSysId $r.granted_by
+        if ($g -and -not $byKey[$key].groups.Contains($g)) { $byKey[$key].groups.Add($g) }
+        $via = Get-ServiceNowSysId $r.included_in_role
+        if ($via -and -not $byKey[$key].roles.Contains($via)) { $byKey[$key].roles.Add($via) }
+    }
+    $out = foreach ($a in $byKey.Values) {
+        # Built key by key: an if-expression would unroll a one-element list into a string.
+        $ext = @{}
+        if ($a.groups.Count) { $ext.grantedByGroupSysIds = $a.groups.ToArray() }
+        if ($a.roles.Count) { $ext.includedInRoleSysIds = $a.roles.ToArray() }
+        $rec = @{ resourceExternalId = $a.resourceExternalId; principalExternalId = $a.principalExternalId; assignmentType = $a.assignmentType
+                  resourceType = $a.resourceType; principalType = $a.principalType }
+        if ($ext.Count) { $rec.extendedAttributes = $ext }
+        $rec
+    }
+    return @{ assignments = @($out); skipped = $skipped }
+}
+
+# The resource-to-resource links:
+#   sys_group_has_role       group ─GrantsAccessTo→ role   (members get the role)
+#   sys_user_role_contains   role  ─GrantsAccessTo→ role   (holding one gives the other)
+#   sys_user_group.parent    parent group ─Contains→ child group (child inherits the parent's roles)
+function ConvertTo-ServiceNowRelationships {
+    [CmdletBinding()]
+    param($GroupRoleRows = @(), $RoleContainsRows = @(), $GroupRows = @(), [hashtable]$GroupIds = @{}, [hashtable]$RoleIds = @{})
+    $grants = [System.Collections.Generic.List[object]]::new()
+    $contains = [System.Collections.Generic.List[object]]::new()
+    $seen = @{}
+    $add = {
+        param($list, $parent, $child, $type)
+        $k = "$type|$parent|$child"
+        if ($seen.ContainsKey($k)) { return }
+        $seen[$k] = $true
+        [void]$list.Add(@{ parentExternalId = $parent; childExternalId = $child; relationshipType = $type })
+    }
+    foreach ($r in @($GroupRoleRows)) {
+        $g = Get-ServiceNowString $r.group; $role = Get-ServiceNowString $r.role
+        if ($g -and $role -and $GroupIds.ContainsKey($g) -and $RoleIds.ContainsKey($role)) { & $add $grants $g $role 'GrantsAccessTo' }
+    }
+    foreach ($r in @($RoleContainsRows)) {
+        $p = Get-ServiceNowString $r.role; $c = Get-ServiceNowString $r.contains
+        if ($p -and $c -and $p -ne $c -and $RoleIds.ContainsKey($p) -and $RoleIds.ContainsKey($c)) { & $add $grants $p $c 'GrantsAccessTo' }
+    }
+    foreach ($r in @($GroupRows)) {
+        $child = Get-ServiceNowString $r.sys_id; $parent = Get-ServiceNowString $r.parent
+        if ($child -and $parent -and $GroupIds.ContainsKey($parent) -and $GroupIds.ContainsKey($child)) { & $add $contains $parent $child 'Contains' }
+    }
+    return @{ grants = @($grants); contains = @($contains) }
+}
+
+# A group's manager can change its membership in ServiceNow, so the manager is its
+# owner: one GroupOwnership resource per managed group, linked to the group with
+# HasOwnership, and a Direct assignment for the manager — the same shape the Entra ID
+# and LDAP crawlers write.
+function ConvertTo-ServiceNowGroupOwnership {
+    [CmdletBinding()]
+    param($GroupRows = @(), [hashtable]$UserIds = @{})
+    $resources = [System.Collections.Generic.List[object]]::new()
+    $relationships = [System.Collections.Generic.List[object]]::new()
+    $assignments = [System.Collections.Generic.List[object]]::new()
+    $skipped = 0
+    foreach ($r in @($GroupRows)) {
+        $g = Get-ServiceNowString $r.sys_id
+        $mgr = Get-ServiceNowString $r.manager
+        if (-not $g -or -not $mgr) { continue }
+        if (-not $UserIds.ContainsKey($mgr)) { $skipped++; continue }
+        $ownId = "ownership:$g"
+        $name = Get-ServiceNowString $r.name
+        [void]$resources.Add(@{ externalId = $ownId; displayName = if ($name) { $name } else { $g }; resourceType = 'GroupOwnership'
+                                extendedAttributes = @{ ownedGroupSysId = $g } })
+        [void]$relationships.Add(@{ parentExternalId = $g; childExternalId = $ownId; relationshipType = 'HasOwnership' })
+        [void]$assignments.Add(@{ resourceExternalId = $ownId; principalExternalId = $mgr; assignmentType = 'Direct'; resourceType = 'GroupOwnership'; principalType = 'User' })
+    }
+    return @{ resources = @($resources); relationships = @($relationships); assignments = @($assignments); skipped = $skipped }
+}
+
+# The accounts that say which Entra ID account they were provisioned from (the anchor
+# field holds its object id) → SyncedFrom links: this ServiceNow account is a copy of
+# that Entra account. Only object ids in -PresentIds are linked: a link to an account
+# Identity Atlas has not loaded would fail the batch on the foreign key, and those are
+# returned as -missing so the run can report them.
+function ConvertTo-ServiceNowSyncedFrom {
+    [CmdletBinding()]
+    param($Principals = @(), [string]$AnchorField, $PresentIds = @())
+    $present = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($p in @($PresentIds)) { if ($p) { [void]$present.Add([string]$p) } }
+    $links = [System.Collections.Generic.List[object]]::new()
+    $missing = [System.Collections.Generic.List[string]]::new()
+    foreach ($p in @($Principals)) {
+        $oid = $p.extendedAttributes.entraObjectId
+        if (-not $oid) { continue }
+        if (-not $present.Contains($oid)) { [void]$missing.Add($oid); continue }
+        [void]$links.Add(@{ principalExternalId = $p.externalId; relatedPrincipalId = $oid.ToLowerInvariant(); relationshipType = 'SyncedFrom'
+                            extendedAttributes = @{ matchedOn = $AnchorField } })
+    }
+    return @{ links = @($links); missing = @($missing) }
+}
+
+#endregion Links

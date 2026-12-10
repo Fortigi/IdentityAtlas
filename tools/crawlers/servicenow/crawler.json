@@ -1,0 +1,64 @@
+{
+  "type": "servicenow",
+  "emits": {
+    "principalTypes": ["User"],
+    "resourceTypes": ["Group", "ServiceNowRole", "GroupOwnership"],
+    "contextTypes": [],
+    "open": []
+  },
+  "displayName": "ServiceNow",
+  "entryPoint": "Start-ServiceNowCrawler.ps1",
+  "dependsOn": [],
+  "urlFields": ["baseUrl"],
+  "configSchema": {
+    "type": "object",
+    "required": ["baseUrl", "authMethod"],
+    "properties": {
+      "baseUrl": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Instance URL, e.g. https://<instance>.service-now.com."
+      },
+      "authMethod": {
+        "enum": ["BasicAuth", "OAuth2CC"],
+        "default": "BasicAuth",
+        "description": "BasicAuth = a read account with a password. Since the Brazil release ServiceNow only accepts it for accounts with the role snc_basic_auth_api_access or web-service-only accounts. OAuth2CC = an OAuth application (client credentials) registered on the instance."
+      },
+      "username": { "type": "string", "description": "Read account for BasicAuth. Read access to the user, group and role tables is enough." },
+      "password": { "type": "string", "description": "Password of the read account. Vaulted; never stored in the config." },
+      "clientId": { "type": "string", "description": "Client id of the OAuth application (OAuth2CC)." },
+      "clientSecret": { "type": "string", "description": "Client secret of the OAuth application. Vaulted; never stored in the config." },
+      "entraAnchorField": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_]*$",
+        "default": "u_entra_object_id",
+        "description": "User field that holds the Entra ID object id the account was provisioned from. Accounts with a value are linked to their Entra account as a synced copy. Leave empty to link nothing."
+      },
+      "entraTenantId": {
+        "type": "string",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})?$",
+        "description": "Entra tenant id whose accounts the anchor field points at. Needed for the link."
+      },
+      "systemName": { "type": "string", "description": "Override for the Identity Atlas system name. Defaults to the crawler's own name." },
+      "pageSize": { "type": "integer", "minimum": 100, "maximum": 10000, "default": 1000, "description": "Records per Table API page." },
+      "allowPrivateNetwork": { "type": "boolean", "default": false, "description": "Allow an instance URL on a private network address." },
+      "allowInsecureHttp": { "type": "boolean", "default": false, "description": "Allow plain http (labs only)." },
+      "selectedObjects": {
+        "type": "object",
+        "properties": {
+          "users": { "type": "boolean", "default": true, "description": "User accounts." },
+          "groups": { "type": "boolean", "default": true, "description": "Groups (assignment groups and others)." },
+          "roles": { "type": "boolean", "default": true, "description": "Roles, and which roles contain other roles." },
+          "groupMembers": { "type": "boolean", "default": true, "description": "Group memberships." },
+          "roleAssignments": { "type": "boolean", "default": true, "description": "Who holds which role: granted directly, or through a group or another role." },
+          "groupOwners": { "type": "boolean", "default": true, "description": "Group managers, as group owners." },
+          "entraLinks": { "type": "boolean", "default": true, "description": "Link provisioned accounts to their Entra ID account." }
+        }
+      }
+    },
+    "allOf": [
+      { "if": { "properties": { "authMethod": { "const": "BasicAuth" } } }, "then": { "required": ["username", "password"] } },
+      { "if": { "properties": { "authMethod": { "const": "OAuth2CC" } } }, "then": { "required": ["clientId", "clientSecret"] } }
+    ]
+  }
+}

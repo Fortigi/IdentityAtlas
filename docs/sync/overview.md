@@ -17,6 +17,7 @@ You add a crawler in **Admin → Crawlers → Add Crawler**.
 | midPoint | **midPoint (Evolveum)** | [midPoint](midpoint.md) |
 | An application or IGA platform whose data sits in a Microsoft SQL Server database you may query | **SQL Database** | [SQL Server](mssql.md) |
 | An on-premises Active Directory | **Active Directory (LDAP)** | [Active Directory (LDAP)](ldap.md) |
+| ServiceNow | **ServiceNow** | [ServiceNow](servicenow.md) |
 | Windows file shares (share + NTFS permissions) | **File Shares (SMB)** | [File Shares (SMB)](fileshare.md) |
 | Anything that offers a SCIM 2.0 endpoint | **SCIM 2.0** | [SCIM 2.0](scim.md) |
 | Anything that can export files, or that you can only reach by hand | **CSV Import** | [CSV Import](csv-import.md) |
@@ -45,6 +46,7 @@ Rules of thumb when more than one fits:
 | **midPoint (Evolveum)** | Users, and accounts on connected resources | Roles and services | Yes, including role nesting | Business roles, certification reviews | Organisations |
 | **SQL Database** | What your queries return | What your queries return | What your queries return | Business roles and what they contain | From a catalogue in the source |
 | **Active Directory (LDAP)** | Users, computers, managed service accounts | Groups, group ownerships | Direct and Indirect (nesting) | No | No |
+| **ServiceNow** | Users, linked to their Entra ID account when provisioned from it | Groups, roles, group ownerships | Direct and Indirect (through groups and roles) | No | No |
 | **SCIM 2.0** | Users | Groups | Group memberships | No | No |
 | **CSV Import** | Users, identities | Any resource type | Yes | Business roles, certifications | Yes |
 | **Custom Connector** | Whatever you push | Whatever you push | Whatever you push | Whatever you push | Whatever you push |
@@ -61,14 +63,14 @@ Two crawlers lean on another one:
 
 | Crawler | Direction | Refreshes |
 |---|---|---|
-| Microsoft Entra ID, Azure Resource Manager, Omada IGA, midPoint, SQL Database, Active Directory (LDAP), SCIM 2.0 | **Pull**: Identity Atlas connects to the source | On a schedule you set, or when you start a run |
+| Microsoft Entra ID, Azure Resource Manager, Omada IGA, midPoint, SQL Database, Active Directory (LDAP), ServiceNow, SCIM 2.0 | **Pull**: Identity Atlas connects to the source | On a schedule you set, or when you start a run |
 | CSV Import | **Pull from files** you upload | When you upload a new export and run it |
 | Custom Connector | **Push**: your process calls the ingest API | When your process sends data |
 | Demo Dataset | Loaded once | When you load it again |
 
 A pull crawler needs a network path from the Identity Atlas worker to the source
 and a credential that can read it. Credentials are stored encrypted. The Omada,
-midPoint, SCIM and OData crawlers refuse private network addresses and plain
+midPoint, SCIM, ServiceNow and OData crawlers refuse private network addresses and plain
 `http` unless you allow them in the crawler's settings, which you do for a
 server on your own network.
 
