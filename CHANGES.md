@@ -1,5 +1,11 @@
 ## Changes in this PR
 
+- Added a SharePoint demo lab: a script that builds 15 site collections with subsites, libraries, SharePoint groups, custom permission levels and a set of deliberate permission mistakes in a demo tenant, and a replay that loads the same lab into Identity Atlas before the tenant has a SharePoint licence
+- The SharePoint lab seeder works on a tenant whose sites are not in English (built-in permission levels are found by kind, not by name)
+- The SharePoint lab seeder leaves subsites out unless asked (-IncludeSubsites), because new tenants no longer allow them
+
+## Changes in this PR
+
 - Added a SharePoint Online crawler: it reads every site collection (Teams sites included), subsites, lists and libraries with their own permissions, SharePoint groups and site collection administrators, and links each permission to the Entra ID user or group it names.
 - Access given at a site reaches its subsites and lists until one breaks inheritance, and access given to an Entra or SharePoint group reaches its members as Indirect access.
 - Grants to "Everyone" and "Everyone except external users", and accounts SharePoint still names but Entra ID no longer has, show up as such.
