@@ -1,0 +1,1 @@
+- Fixed a unit owner being able to see the role names (and how many members hold each) of sub-units outside their scope, when asking for a unit's role names including its sub-units.
