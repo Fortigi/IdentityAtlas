@@ -20,11 +20,13 @@ const START = {
   memberColumns: [], attributeColumns: [], levels: [], factColumns: [],
 };
 
-let latest;
+// Every mapping the step hands back, the last one being the current state.
+const changes = [];
+const latestMapping = () => changes.at(-1);
 function Harness({ analysis = ANALYSIS, initial = START }) {
   const [mapping, setMapping] = useState(initial);
-  latest = mapping;
-  return h(UploadArrangeBy, { analysis, mapping, onChange: setMapping });
+  const onChange = (next) => { changes.push(next); setMapping(next); };
+  return h(UploadArrangeBy, { analysis, mapping, onChange });
 }
 
 describe('UploadArrangeBy', () => {
@@ -39,16 +41,16 @@ describe('UploadArrangeBy', () => {
     expect(closed).toHaveValue('');
     expect(closed).toHaveAttribute('placeholder', 'Closed');
     await user.type(closed, 'Active');
-    expect(latest.levels[0].groups).toEqual({ Closed: 'Active' });
+    expect(latestMapping().levels[0].groups).toEqual({ Closed: 'Active' });
     expect(screen.getByTestId('level-groups')).toHaveTextContent('Active 5');
 
     await user.click(screen.getByRole('button', { name: '+ Add a level' }));
     expect(screen.queryByRole('button', { name: '+ Add a level' })).toBeNull();
     await user.selectOptions(screen.getByLabelText('Level 2'), 'Dept');
-    expect(latest.levels.map(l => l.column)).toEqual(['Status', 'Dept']);
+    expect(latestMapping().levels.map(l => l.column)).toEqual(['Status', 'Dept']);
 
     await user.click(screen.getByRole('button', { name: 'Remove level Status' }));
-    expect(latest.levels).toEqual([{ column: 'Dept', groups: null }]);
+    expect(latestMapping().levels).toEqual([{ column: 'Dept', groups: null }]);
   });
 
   it('ticks a detail to show on each unit, up to the limit', async () => {
@@ -58,7 +60,7 @@ describe('UploadArrangeBy', () => {
     expect(facts.getByText('At the top of each unit\'s page — status, dates, department. At most 1.')).toBeInTheDocument();
     await user.click(facts.getByLabelText('Show Status on each unit'));
     await user.click(facts.getByLabelText('Show Dept on each unit'));
-    expect(latest).toMatchObject({ factColumns: ['Status'], attributeColumns: ['Status'] });
+    expect(latestMapping()).toMatchObject({ factColumns: ['Status'], attributeColumns: ['Status'] });
   });
 
   it('offers no details when every column is taken', () => {
