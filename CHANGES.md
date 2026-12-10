@@ -1,5 +1,14 @@
 ## Changes in this PR
 
+- The Identities list can now show and filter on a person's own attributes (for example employee type, office location or the HR flag), not only the handful of fixed fields.
+- The Identities list can show a person's accounts as columns: their names, account types, email and any other account field.
+- The Identities list can show a person's manager (name, email, department, job title and the manager's attributes) and their direct reports (how many, and their names or other fields), and filter on having a manager or direct reports.
+- Uploading a list can now arrange its units by columns of the file, for example first Active / Finished (from the Status column, finished projects in their own branch) and then the owning department. The wizard guesses this for a project list, and you can choose the columns and rename values into groups.
+- Choose which columns of an uploaded list show at the top of each unit's page, such as status, start date and owning department. The wizard suggests them.
+- Dates from an Excel list are kept as the day, so they no longer show a time such as 01:00.
+
+## Changes in this PR
+
 - Added zoom to the access graph on the Relationships tab: zoom out and in, fit the whole graph in view with one click, Ctrl + scroll (⌘ + scroll on a Mac) to zoom around the cursor, and drag the background to move around. The graph now scrolls inside its own box instead of stretching the page.
 - The access graph shows the profile photo on accounts and persons that have one, instead of the generic icon.
 

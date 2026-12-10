@@ -1,3 +1,0 @@
-- Uploading a list can now arrange its units by columns of the file, for example first Active / Finished (from the Status column, finished projects in their own branch) and then the owning department. The wizard guesses this for a project list, and you can choose the columns and rename values into groups.
-- Choose which columns of an uploaded list show at the top of each unit's page, such as status, start date and owning department. The wizard suggests them.
-- Dates from an Excel list are kept as the day, so they no longer show a time such as 01:00.
