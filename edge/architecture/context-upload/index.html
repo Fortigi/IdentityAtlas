@@ -3907,6 +3907,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#arranging-the-units" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arranging the units
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#finding-resources-by-key" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6377,6 +6388,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#arranging-the-units" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arranging the units
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#finding-resources-by-key" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6761,6 +6783,14 @@ crawler's contexts.</p>
 <td><code>findResources</code></td>
 <td><code>null</code> (off) or <code>{ byName }</code>: find each unit's resources by its key — see <em>Finding resources by key</em></td>
 </tr>
+<tr>
+<td><code>levels[]</code></td>
+<td><code>{ column, groups }</code>, at most 3, outermost first: arrange the units by these columns — see <em>Arranging the units</em></td>
+</tr>
+<tr>
+<td><code>factColumns[]</code></td>
+<td>at most 6 columns shown at the top of each unit's page; each is kept as an attribute too</td>
+</tr>
 </tbody>
 </table>
 <p>One kind of member per context (the context rule). A second member column of
@@ -6806,6 +6836,40 @@ externalId, employeeId, e-mail, then the normalised name). The ingest does
 whole directory, which for a crawl of thousands of owners against hundreds of
 thousands of accounts is not a cheap set-based step; its name step is an index
 lookup per still-unresolved owner plus an equality test.</p>
+<h2 id="arranging-the-units">Arranging the units<a class="headerlink" href="#arranging-the-units" title="Permanent link">&para;</a></h2>
+<p>A list often says more than who is in each unit: whether a project is still
+going (<em>Status</em>), when it started, which department owns it. "Arrange the units
+by" turns such columns into the tree (<code>contexts/upload/levels.js</code>):</p>
+<ul>
+<li>Each level puts a unit under a <strong>group</strong> named after its value in that
+  column. <code>groups</code> renames values: <code>{ "Closed": "Finished", "Cancelled":
+  "Finished" }</code> puts both in one group. An empty cell goes to <em>No <column></em>.</li>
+<li>The groups are contexts of the list like the units, in every tree of the
+  list, keyed by their path: <code>__level__:Finished › Platform</code>. A re-import
+  finds them again; a unit that changes group keeps its own id and only moves.
+  A key in the file cannot start with <code>__level__:</code>.</li>
+<li>Only units at the top of the list's own hierarchy are arranged; a unit with a
+  parent in the list stays under it. A level cannot be the parent column.</li>
+<li>A group no unit is in any more is not kept, whatever "remove units not in the
+  file" says: it is derived from the file, there is nothing of its own to keep.
+  It is not counted as <em>not in this file</em> either.</li>
+<li>Groups have no members, owner or resources; finding resources by key skips
+  them. The preview counts the units without them and lists the groups apart.</li>
+</ul>
+<p><strong>The guess</strong> (<code>arrangeGuess.js</code>), for a list of organisational units without
+a parent column: the first <em>status</em> column (status, state, phase, fase…) with at
+most 12 values, folded into <em>Active</em> and <em>Finished</em> when a value says the unit
+is done (closed, cancelled, afgerond, gesloten, retired…; every other value is
+<em>Active</em>); then a <em>department</em> column (department, afdeling, division…) with at
+most 30 values. The details shown on each unit: the status, the date columns and
+the department. The analysis returns each column's values with their row counts
+(at most 50 distinct, else none) for the wizard's group editor, and the limits
+the mapping check holds (<code>limits: { levels, facts }</code>).</p>
+<p><strong>Details on each unit.</strong> <code>GET /api/contexts/:id</code> of a unit of an uploaded list
+returns <code>uploadFacts</code>, the <code>factColumns</code> of the list's latest upload; the page
+shows those attributes under its title. A date cell with no time is stored as
+the day (<code>2026-01-05</code>), so it no longer reads as midnight UTC in another time
+zone.</p>
 <h2 id="finding-resources-by-key">Finding resources by key<a class="headerlink" href="#finding-resources-by-key" title="Permanent link">&para;</a></h2>
 <p>A project administration names each project by a code (<code>PRJ-25026</code>), and the
 groups, sites and shares made for a project carry that code in their name —
