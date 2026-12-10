@@ -2584,7 +2584,10 @@ paths:
       description: >
         Applies the mapping to the draft without writing: contexts to create, update, leave
         unchanged and those of the list not in this file; member match statistics with the first
-        50 unmatched values; row errors (an empty key, a key with two names, a parent loop) and
+        50 unmatched values; when resources are found by key, `resources` (counts by key, by
+        number and by name, units without, and the first 50 matches of each kind); `holders`
+        (how many units get an Accountable, and how many Responsibles, from member columns marked
+        so); row errors (an empty key, a key with two names, a parent loop) and
         warnings (a parent not in the list).
       security:
         - EntraIdBearer: []
@@ -2656,6 +2659,12 @@ paths:
                       removed: { type: integer }
                       notInFile: { type: integer }
                   members: { type: object }
+                  holders:
+                    type: object
+                    description: From the member columns marked Accountable or Responsible.
+                    properties:
+                      accountable: { type: integer, description: Units that got an Accountable }
+                      responsible: { type: integer, description: Responsibles written }
         '400':
           description: The mapping is incomplete or rows cannot be imported (details lists them)
         '403':
@@ -3528,6 +3537,45 @@ paths:
           description: The caller may not write contexts
         '404':
           description: No such context
+  /contexts/{id}/role-names:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Contexts]
+      summary: The role names a context's members have there
+      operationId: getContextRoleNames
+      description: >
+        Every role name the members of the context carry (ContextMembers.roleNames, from an
+        uploaded list's role columns), with how many members have it, most used first (at most
+        200). With includeChildren the whole subtree is counted, a member once per name. Backs the
+        matrix's "as role" choice on a context condition, whose `roleNames` keeps only the members
+        with one of those roles.
+      security:
+        - EntraIdBearer: []
+      parameters:
+        - name: includeChildren
+          in: query
+          schema: { type: string, enum: ['true', 'false'], default: 'false' }
+      responses:
+        '200':
+          description: The role names
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name: { type: string }
+                        members: { type: integer }
+        '400':
+          description: The id is not a uuid
   /contexts/{id}/team-overview:
     parameters:
       - name: id
@@ -4811,7 +4859,32 @@ components:
               column: { type: string }
               kind: { type: string, enum: [Identity, Principal, Resource] }
               shape: { type: string, enum: [list, long] }
+              role:
+                type: string
+                nullable: true
+                maxLength: 200
+                description: >
+                  The role the column's members have in their unit ("Project manager"), kept on each
+                  membership as roleNames. Empty or null for none.
+              responsibility:
+                type: string
+                nullable: true
+                enum: [Accountable, Responsible, null]
+                description: >
+                  The column's people or accounts answer for their unit. At most one column is
+                  Accountable (and then not the Owner column too); a unit with several takes the
+                  first. Not for a column of resources.
         attributeColumns: { type: array, items: { type: string } }
+        findResources:
+          type: object
+          nullable: true
+          description: >
+            Find each unit's resources by its key (a code like PRJ-25026 in a resource's name,
+            however it is spelled; the number alone when every key shares a prefix) and, with
+            byName, by name. The resources go into a linked resources tree. Null or absent = off.
+          properties:
+            enabled: { type: boolean, description: false turns it off }
+            byName: { type: boolean, default: false }
     ContextRelationshipType:
       type: string
       enum: [SameUnitAs]
@@ -4887,6 +4960,11 @@ components:
               displayName: { type: string }
         addedBy: { type: string, enum: [sync, algorithm, analyst] }
         addedAt: { type: string, format: date-time }
+        roleNames:
+          type: array
+          nullable: true
+          items: { type: string }
+          description: What the member does here, in the source's words ("Project manager"); null when it names none.
         overridden: { $ref: '#/components/schemas/ContextMemberOverrideDecision' }
         holderCount:
           type: integer
@@ -4928,6 +5006,7 @@ components:
         accountDeleted: { type: boolean }
         roles: { type: array, items: { $ref: '#/components/schemas/ContextRoleType' }, description: The roles they hold here }
         role: { $ref: '#/components/schemas/ContextMemberRoleFact' }
+        roleNames: { type: array, items: { type: string }, description: What the member list says they do here; empty when it names nothing }
         rejoined: { $ref: '#/components/schemas/ContextMemberRejoinFact' }
         left: { $ref: '#/components/schemas/ContextMemberClaimFact' }
         decision: { $ref: '#/components/schemas/ContextMemberOverrideDecision' }

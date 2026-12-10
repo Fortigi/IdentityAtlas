@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  DEFAULT_SORT, ariaSortOf, bulkDeleteMessage, nextSort, sortMatrices, visibleMatrices,
+  DEFAULT_SORT, UNUSED_AFTER_DAYS, ariaSortOf, bulkDeleteMessage, isUnused, nextSort, sortMatrices, visibleMatrices,
 } from './openMatrixListModel';
 
 // Names, makers and dates deliberately disagree on order, so sorting on one
@@ -86,6 +86,69 @@ describe('visibleMatrices', () => {
 
   it('applies the chosen sort to what is left', () => {
     expect(ids(visibleMatrices(rows, { search: 'a', sort: { key: 'createdAt', dir: 'asc' } }))).toEqual(['c', 'a', 'b']);
+  });
+});
+
+describe('isUnused / "Not opened in 90 days"', () => {
+  const NOW = new Date('2026-12-08T12:00:00Z').getTime();
+  const DAY = 24 * 60 * 60 * 1000;
+  const openedDaysAgo = days => ({ lastOpenedAt: new Date(NOW - days * DAY).toISOString() });
+
+  it('draws the line at exactly the limit: on it is still in use, a moment past is not', () => {
+    expect(UNUSED_AFTER_DAYS).toBe(90);
+    expect(isUnused(openedDaysAgo(90), NOW)).toBe(false);
+    expect(isUnused({ lastOpenedAt: new Date(NOW - 90 * DAY - 1).toISOString() }, NOW)).toBe(true);
+    expect(isUnused(openedDaysAgo(1), NOW)).toBe(false);
+    expect(isUnused(openedDaysAgo(400), NOW)).toBe(true);
+  });
+
+  it('counts a matrix with no open on record as unused', () => {
+    expect(isUnused({ lastOpenedAt: null }, NOW)).toBe(true);
+    expect(isUnused({}, NOW)).toBe(true);
+  });
+
+  it('measures against the present when no moment is given', () => {
+    expect(isUnused({ lastOpenedAt: new Date().toISOString() })).toBe(false);
+    expect(isUnused({ lastOpenedAt: '2001-01-01T00:00:00Z' })).toBe(true);
+  });
+
+  it('narrows the list to the unused ones, together with the other filters', () => {
+    const list = [
+      { id: 'fresh', name: 'Fresh', mine: true, ...openedDaysAgo(2) },
+      { id: 'old', name: 'Old', mine: true, ...openedDaysAgo(200) },
+      { id: 'none', name: 'None', mine: false },
+    ];
+    expect(ids(visibleMatrices(list, { onlyUnused: true, now: NOW }))).toEqual(['none', 'old']);
+    expect(ids(visibleMatrices(list, { onlyUnused: true, onlyMine: true, now: NOW }))).toEqual(['old']);
+    expect(ids(visibleMatrices(list, { now: NOW }))).toEqual(['fresh', 'none', 'old']);
+  });
+
+  it('sorts on the last open, unopened last, and searches the last opener', () => {
+    const list = [
+      { id: 'none', name: 'A' },
+      { id: 'old', name: 'B', ...openedDaysAgo(200), lastOpenedBy: 'guest@example.com' },
+      { id: 'fresh', name: 'C', ...openedDaysAgo(2) },
+    ];
+    expect(ids(sortMatrices(list, { key: 'lastOpenedAt', dir: 'asc' }))).toEqual(['old', 'fresh', 'none']);
+    expect(ids(sortMatrices(list, { key: 'lastOpenedAt', dir: 'desc' }))).toEqual(['fresh', 'old', 'none']);
+    expect(ids(visibleMatrices(list, { search: 'guest@' }))).toEqual(['old']);
+  });
+});
+
+describe('status: sorting and "Only with problems"', () => {
+  const withStatus = (id, status) => ({ id, name: id, health: status && { status } });
+  // Listed in an order that is neither alphabetical nor by severity.
+  const list = [withStatus('works', 'ok'), withStatus('broken', 'broken'), withStatus('never', undefined), withStatus('empty', 'empty')];
+
+  it('sorts the Status column worst first, and best first when flipped', () => {
+    expect(ids(sortMatrices(list, { key: 'health', dir: 'asc' }))).toEqual(['broken', 'empty', 'never', 'works']);
+    expect(ids(sortMatrices(list, { key: 'health', dir: 'desc' }))).toEqual(['works', 'never', 'empty', 'broken']);
+  });
+
+  it('keeps only broken and empty matrices with "Only with problems"', () => {
+    expect(ids(visibleMatrices(list, { onlyProblems: true }))).toEqual(['broken', 'empty']);
+    expect(ids(visibleMatrices(list, { onlyProblems: true, search: 'emp' }))).toEqual(['empty']);
+    expect(ids(visibleMatrices(list))).toEqual(['broken', 'empty', 'never', 'works']);
   });
 });
 

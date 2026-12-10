@@ -26,9 +26,11 @@
     "src/contexts/upload/plan.js",
     "src/contexts/upload/profile.js",
     "src/contexts/upload/records.js",
+    "src/contexts/upload/resourceKeys.js",
     "src/contexts/upload/service.js",
     "src/routes/contexts/uploads.js",
-    "src/lib/nameMatch.js"
+    "src/lib/nameMatch.js",
+    "src/routes/contexts/roleNames.js"
   ],
   "tests_comment": [
     "Explicit file list rather than a directory glob, same reason as the sibling stryker vitest",
@@ -38,7 +40,8 @@
   "tests": [
     "src/contexts/upload/*.test.js",
     "src/routes/contexts/uploads.test.js",
-    "src/lib/nameMatch.test.js"
+    "src/lib/nameMatch.test.js",
+    "src/routes/contexts/roleNames.test.js"
   ],
   "thresholds": {
     "high": 90,

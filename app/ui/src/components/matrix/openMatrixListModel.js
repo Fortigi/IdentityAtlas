@@ -5,13 +5,18 @@
 // ones nobody needs any more can be found and removed. That makes the ORDER the
 // point: oldest first, or everything one person made together.
 
-// The sortable columns: how each reads its value off a row, and whether that
-// value is text (compared case-insensitively) or a timestamp.
+import { hasProblem, healthRank } from './matrixHealthText';
+
+// The sortable columns, in the order the table shows them: how each reads its
+// value off a row, and whether that value is text (compared case-insensitively)
+// or something that orders as a number — a timestamp, or a rank.
 export const SORT_COLUMNS = {
   name:      { label: 'Name',         value: row => row.name,      text: true },
+  health:    { label: 'Status',       value: healthRank,           text: false },
   createdBy: { label: 'Created by',   value: row => row.createdBy, text: true },
   createdAt: { label: 'Created',      value: row => row.createdAt, text: false },
   updatedAt: { label: 'Last changed', value: row => row.updatedAt, text: false },
+  lastOpenedAt: { label: 'Last opened', value: row => row.lastOpenedAt, text: false },
 };
 
 export const DEFAULT_SORT = { key: 'name', dir: 'asc' };
@@ -33,9 +38,14 @@ function isBlank(value) {
   return value == null || value === '';
 }
 
+// A rank orders as itself; anything else is a moment in time.
+function orderOf(value) {
+  return typeof value === 'number' ? value : new Date(value).getTime();
+}
+
 function compareValues(a, b, text) {
   if (text) return String(a).localeCompare(String(b), undefined, { sensitivity: 'base' });
-  return new Date(a).getTime() - new Date(b).getTime();
+  return orderOf(a) - orderOf(b);
 }
 
 // A row with no value in the sorted column goes last in BOTH directions: an
@@ -53,17 +63,35 @@ export function sortMatrices(rows, sort = DEFAULT_SORT) {
 }
 
 // Does the row match what was typed? The search covers the name and the people
-// on it, so typing a colleague's address lists everything they made or changed.
+// on it, so typing a colleague's address lists everything they made, changed or were
+// the last to open.
 function matchesSearch(row, needle) {
   if (!needle) return true;
-  return [row.name, row.description, row.createdBy, row.updatedBy]
+  return [row.name, row.description, row.createdBy, row.updatedBy, row.lastOpenedBy]
     .some(value => typeof value === 'string' && value.toLowerCase().includes(needle));
 }
 
-// The rows on screen: narrowed by the search box and "Only mine", then sorted.
-export function visibleMatrices(rows, { search = '', onlyMine = false, sort = DEFAULT_SORT } = {}) {
+// How long a matrix may go unopened before "Not opened lately" lists it.
+export const UNUSED_AFTER_DAYS = 90;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Has nobody opened this matrix in the last UNUSED_AFTER_DAYS days? One with no
+// open on record counts: opens are only recorded from the release that added
+// them, and an old matrix nobody has touched since is exactly what the filter
+// is for.
+export function isUnused(row, now = Date.now()) {
+  if (!row.lastOpenedAt) return true;
+  return now - new Date(row.lastOpenedAt).getTime() > UNUSED_AFTER_DAYS * DAY_MS;
+}
+
+// The rows on screen: narrowed by the search box, "Only mine", "Not opened
+// lately" and "Only with problems", then sorted.
+export function visibleMatrices(rows, { search = '', onlyMine = false, onlyUnused = false, onlyProblems = false, sort = DEFAULT_SORT, now } = {}) {
   const needle = search.trim().toLowerCase();
-  const shown = rows.filter(row => (!onlyMine || row.mine === true) && matchesSearch(row, needle));
+  const shown = rows.filter(row => (!onlyMine || row.mine === true)
+    && (!onlyUnused || isUnused(row, now))
+    && (!onlyProblems || hasProblem(row))
+    && matchesSearch(row, needle));
   return sortMatrices(shown, sort);
 }
 

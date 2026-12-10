@@ -107,8 +107,8 @@ export async function loadAccounts(ids, side) {
   return r.rows;
 }
 
-// Where one node belongs: the contexts it is a member of (by name), and the
-// manager of an account or a person.
+// Where one node belongs: the contexts it is a member of (by name), the
+// manager of an account or a person, and who reports to it.
 const MANAGER_SQL = {
   principal: `SELECT m.id FROM "Principals" p
                 JOIN "Principals" m ON m.id = p."managerId" AND m."deletedAt" IS NULL
@@ -118,11 +118,23 @@ const MANAGER_SQL = {
               WHERE i.id = $1`,
 };
 // A context belongs to its parent context; anything else to the contexts it is a member of.
+// Who reports to an account or a person: the other end of managerId. Capped
+// well above anything real, so a source that files everyone under one manager
+// cannot pull a whole tenant into one graph.
+export const REPORTS_MAX = 20000;
+const REPORTS_SQL = {
+  principal: `SELECT p.id FROM "Principals" p
+               WHERE p."managerId" = $1 AND p."deletedAt" IS NULL
+               ORDER BY p."displayName" LIMIT ${REPORTS_MAX + 1}`,
+  identity: `SELECT i.id FROM "Identities" i
+              WHERE i."managerIdentityId" = $1
+              ORDER BY i."displayName" LIMIT ${REPORTS_MAX + 1}`,
+};
 const PARENT_CONTEXT_SQL = `SELECT c."parentContextId" AS id FROM "Contexts" c
                              WHERE c.id = $1 AND c."parentContextId" IS NOT NULL`;
 export async function loadBelongs(kind, id) {
   const memberType = CONTEXT_TARGET_TYPES.find(t => t.toLowerCase() === kind);
-  const [contexts, manager] = await Promise.all([
+  const [contexts, manager, reports] = await Promise.all([
     kind === 'context' ? db.query(PARENT_CONTEXT_SQL, [id]) : db.query(`
       SELECT cm."contextId" AS id
         FROM "ContextMembers" cm
@@ -130,8 +142,9 @@ export async function loadBelongs(kind, id) {
        WHERE cm."memberType" = $1 AND cm."memberId" = $2
        ORDER BY c."displayName"`, [memberType, id]),
     MANAGER_SQL[kind] ? db.query(MANAGER_SQL[kind], [id]) : { rows: [] },
+    REPORTS_SQL[kind] ? db.query(REPORTS_SQL[kind], [id]) : { rows: [] },
   ]);
-  return { contexts: contexts.rows.map(r => r.id), manager: manager.rows[0]?.id ?? null };
+  return { contexts: contexts.rows.map(r => r.id), manager: manager.rows[0]?.id ?? null, reports: reports.rows.map(r => r.id) };
 }
 
 // The left ring of contexts: their live members, their child contexts, and who
@@ -213,7 +226,7 @@ export async function loadNodes({ resource = [], principal = [], identity = [], 
         FROM "Identities" i
        WHERE i.id = ANY($1::uuid[])`, [identity]) : { rows: [] },
     context.length ? db.query(`
-      SELECT c.id, c."displayName" AS label, c."contextType" AS type
+      SELECT c.id, c."displayName" AS label, c."contextType" AS type, c."contextCategory" AS category
         FROM "Contexts" c
        WHERE c.id = ANY($1::uuid[])`, [context]) : { rows: [] },
   ]);

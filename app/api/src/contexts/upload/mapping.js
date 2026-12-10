@@ -10,11 +10,15 @@
 // names, owners and members.
 
 import { MEMBER_KINDS, TEMPLATES } from './guess.js';
+import { MAX_ROLE_NAME } from '../../ingest/validation.js';
 
 export const MAX_LIST_NAME = 200;
 export const MAX_MEMBER_COLUMNS = 20;
 export const MAX_MEMBER_KINDS = 2;
 const SHAPES = ['list', 'long'];
+// What a member column can say about who answers for the unit (ContextRoles).
+export const RESPONSIBILITIES = ['Accountable', 'Responsible'];
+const HOLDER_KINDS = new Set(['Identity', 'Principal']);
 const OPTIONAL_ROLES = [['ownerColumn', 'owner'], ['responsibleColumn', 'responsible'], ['parentColumn', 'parent']];
 
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
@@ -37,12 +41,44 @@ function checkMembers(input, known, errors) {
     if (!MEMBER_KINDS.includes(m?.kind)) { errors.push(`Choose what the column "${column}" holds: people, accounts or resources.`); continue; }
     if (seen.has(column)) continue;
     seen.add(column);
-    out.push({ column, kind: m.kind, shape: SHAPES.includes(m?.shape) ? m.shape : 'list' });
+    out.push({
+      column, kind: m.kind, shape: SHAPES.includes(m?.shape) ? m.shape : 'list',
+      role: text(m?.role).slice(0, MAX_ROLE_NAME) || null,
+      responsibility: responsibilityOf(m, column, errors),
+    });
   }
   if (new Set(out.map(m => m.kind)).size > MAX_MEMBER_KINDS) {
     errors.push('A list can hold at most two kinds of member (one tree per kind).');
   }
   return out;
+}
+
+// Accountable / Responsible for a column of people or accounts; null for none.
+function responsibilityOf(m, column, errors) {
+  if (!RESPONSIBILITIES.includes(m?.responsibility)) return null;
+  if (HOLDER_KINDS.has(m.kind)) return m.responsibility;
+  errors.push(`The column "${column}" holds resources, so it cannot be ${m.responsibility}: only people or accounts answer for a unit.`);
+  return null;
+}
+
+// A unit has one Accountable: it comes from one column, the Owner column or a
+// member column marked Accountable.
+function checkAccountable(members, ownerColumn, errors) {
+  const accountable = members.filter(m => m.responsibility === 'Accountable');
+  if (accountable.length > 1) errors.push(`Only one column can give the Accountable, and ${accountable.map(m => `"${m.column}"`).join(' and ')} both do.`);
+  if (accountable.length && ownerColumn) errors.push(`The Accountable comes from the Owner column or from "${accountable[0].column}", not both.`);
+}
+
+// "Find each unit's resources by its key": null (off) or { byName }. It makes a
+// resources tree, which counts as one of the two kinds of member.
+function checkFindResources(input, members, errors) {
+  if (!input || typeof input !== 'object' || input.enabled === false) return null;
+  const kinds = new Set(members.map(m => m.kind));
+  kinds.add('Resource');
+  if (kinds.size > MAX_MEMBER_KINDS) {
+    errors.push('Finding resources makes a resources tree; with two other kinds of member that would be three trees.');
+  }
+  return { byName: input.byName === true };
 }
 
 function checkAttributes(input, known, errors) {
@@ -67,10 +103,13 @@ export function checkMapping(input, columns) {
   if (!nameColumn && !text(m.nameColumn)) errors.push('Choose the column that holds the name.');
   const keyColumn = columnOrNull(m.keyColumn, 'key', known, errors) ?? nameColumn;
   const roles = Object.fromEntries(OPTIONAL_ROLES.map(([field, label]) => [field, columnOrNull(m[field], label, known, errors)]));
+  const memberColumns = checkMembers(m.memberColumns, known, errors);
+  checkAccountable(memberColumns, roles.ownerColumn, errors);
   const mapping = {
     template, listName, nameColumn, keyColumn, ...roles,
-    memberColumns: checkMembers(m.memberColumns, known, errors),
+    memberColumns,
     attributeColumns: checkAttributes(m.attributeColumns, known, errors),
+    findResources: checkFindResources(m.findResources, memberColumns, errors),
   };
   return { mapping, errors };
 }

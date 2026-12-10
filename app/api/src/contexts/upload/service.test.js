@@ -126,6 +126,53 @@ describe('previewUpload', () => {
   });
 });
 
+const PROJECTS = 'Code;Naam;Gebruikers\nPRJ-1001;Alpha;ann@x.nl\nPRJ-1002;Beta;bob@x.nl\n';
+const projectResources = [
+  { id: 'R-a', externalId: 'a', displayName: 'prj_1001 site', resourceType: 'Group', systemName: 'Entra ID' },
+  { id: 'R-b', externalId: 'b', displayName: '1002-share', resourceType: 'Folder', systemName: 'Shares' },
+  { id: 'R-c', externalId: 'c', displayName: 'PRJ-10010 other', resourceType: 'Group', systemName: 'Entra ID' },
+];
+
+describe('finding resources by key', () => {
+  async function prepared() {
+    const s = fakeStore();
+    s.resources = projectResources;
+    const a = await analyzed(s, PROJECTS, 'projects.csv');
+    const mapping = { ...a.guess, keyColumn: 'Code', memberColumns: [{ column: 'Gebruikers', kind: 'Principal' }], findResources: { byName: false } };
+    return { s, a, mapping };
+  }
+
+  it('the preview adds a resources tree and says what was found, by key and by number', async () => {
+    const { s, a, mapping } = await prepared();
+    const p = await previewUpload({ uploadDraftId: a.uploadDraftId, mapping }, { db: s.db });
+    expect(p.trees).toEqual([{ name: 'Projects', kind: 'Principal' }, { name: 'Projects · Resources', kind: 'Resource' }]);
+    expect(p.resources).toMatchObject({ resources: 2, byKey: 1, byNumber: 1, byName: 0, unitsWith: 2, unitsWithout: 0 });
+    expect(p.resources.samples.map(x => [x.key, x.resource, x.how])).toEqual([['PRJ-1001', 'prj_1001 site', 'key'], ['PRJ-1002', '1002-share', 'number']]);
+  });
+
+  it('apply writes the found resources as members of the resources tree and returns the counts without samples', async () => {
+    const { s, a, mapping } = await prepared();
+    const r = await applyUpload({ uploadDraftId: a.uploadDraftId, mapping }, 'a', s);
+    const resourceMembers = s.members.filter(m => m.memberType === 'Resource')
+      .map(m => `${s.contexts.find(c => c.id === m.contextId).externalId}:${m.memberId}`).sort();
+    expect(resourceMembers).toEqual(['PRJ-1001:R-a', 'PRJ-1002:R-b']);
+    expect(r.resources).toEqual({ resources: 2, byKey: 1, byNumber: 1, byName: 0, ambiguous: 0, unitsWith: 2, unitsWithout: 0 });
+    // The people tree and the resources tree are linked pair by pair (root + two).
+    expect(s.insertRelationshipRows.mock.calls[0][0]).toHaveLength(3);
+  });
+
+  it('off: no resources tree, no resource lookup, and null in preview and result', async () => {
+    const { s, a, mapping } = await prepared();
+    const off = { ...mapping, findResources: null };
+    const p = await previewUpload({ uploadDraftId: a.uploadDraftId, mapping: off }, { db: s.db });
+    expect(p.trees).toHaveLength(1);
+    expect(p.resources).toBeNull();
+    expect(s.db.query.mock.calls.some(([sql]) => sql.includes('unnest($1::text[]) v(f)'))).toBe(false);
+    const r = await applyUpload({ uploadDraftId: a.uploadDraftId, mapping: off }, 'a', s);
+    expect(r.resources).toBeNull();
+  });
+});
+
 describe('applyUpload — first upload', () => {
   it('registers the list, writes both trees, members, links and the run, and drops the draft', async () => {
     const s = fakeStore();
@@ -322,5 +369,59 @@ describe('a SharePoint export: lookup members and owners named by display name',
     expect(r.owners).toBeNull();
     expect(s.insertOwnerRows).not.toHaveBeenCalled();
     expect(s.insertRoleRows.mock.calls.flatMap(c => c[0]).filter(row => row.role === 'Accountable')).toEqual([]);
+  });
+});
+
+describe('member columns that name a role and who answers for the unit', () => {
+  const PROJECTS = 'Code;Naam;Sponsor;Manager;Team\n'
+    + 'P1;Alpha;ann@x.nl;bob@x.nl;ann@x.nl, bob@x.nl\n'
+    + 'P2;Beta;nobody@x.nl;;bob@x.nl\n';
+  const mapping = {
+    template: 'OrganizationalUnit', listName: 'Projects', nameColumn: 'Naam', keyColumn: 'Code',
+    memberColumns: [
+      { column: 'Sponsor', kind: 'Principal', role: 'Project sponsor', responsibility: 'Accountable' },
+      { column: 'Manager', kind: 'Principal', role: 'Project manager', responsibility: 'Responsible' },
+      { column: 'Team', kind: 'Principal', role: 'Team member' },
+    ],
+    attributeColumns: [],
+  };
+  const draft = async (s) => (await analyzeUpload({ buffer: Buffer.from(PROJECTS), fileName: 'projects.csv', uploadedBy: 'a' },
+    { db: s.db, refine: async ({ guess }) => ({ mapping: guess, aiUsed: false, aiFields: [] }) })).uploadDraftId;
+
+  it('each membership carries the role names of every column its person is in', async () => {
+    const s = fakeStore();
+    await applyUpload({ uploadDraftId: await draft(s), mapping }, 'a', s);
+    const keyOf = (id) => s.contexts.find(c => c.id === id).externalId;
+    const got = Object.fromEntries(s.members.map(m => [`${keyOf(m.contextId)}:${m.memberId}`, m.roleNames]));
+    expect(got).toEqual({
+      'P1:P-ann': ['Project sponsor', 'Team member'],
+      'P1:P-bob': ['Project manager', 'Team member'],
+      'P2:P-bob': ['Team member'],
+    });
+  });
+
+  it('the Accountable column goes in as owner rows, the Responsible column as role rows, matched values only', async () => {
+    const s = fakeStore();
+    const r = await applyUpload({ uploadDraftId: await draft(s), mapping }, 'a', s);
+    const p1 = contextIdFor(11, 'Principal', 'P1');
+    expect(s.insertOwnerRows.mock.calls.flatMap(c => c[0])).toEqual([{ contextId: p1, role: 'Accountable', holderCol: 'principalId', holderId: 'P-ann' }]);
+    expect(s.insertRoleRows.mock.calls.flatMap(c => c[0])).toEqual([{ contextId: p1, role: 'Responsible', holderCol: 'principalId', holderId: 'P-bob' }]);
+    expect(r.holders).toEqual({ accountable: 1, responsible: 1 });
+  });
+
+  it('the preview counts them before anything is written', async () => {
+    const s = fakeStore();
+    const p = await previewUpload({ uploadDraftId: await draft(s), mapping }, { db: s.db });
+    expect(p.holders).toEqual({ accountable: 1, responsible: 1 });
+    expect(s.insertOwnerRows).not.toHaveBeenCalled();
+  });
+
+  it('without a column marked Accountable no owner rows are written', async () => {
+    const s = fakeStore();
+    const plain = { ...mapping, memberColumns: mapping.memberColumns.map(m => ({ ...m, responsibility: null })) };
+    const r = await applyUpload({ uploadDraftId: await draft(s), mapping: plain }, 'a', s);
+    expect(s.insertOwnerRows).not.toHaveBeenCalled();
+    expect(s.insertRoleRows.mock.calls.flatMap(c => c[0])).toEqual([]);
+    expect(r.holders).toEqual({ accountable: 0, responsible: 0 });
   });
 });

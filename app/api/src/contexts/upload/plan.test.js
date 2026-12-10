@@ -15,7 +15,7 @@ describe('planUnits — list shape', () => {
     expect(errors).toEqual([]);
     expect(units).toEqual([{
       key: 'K1', name: 'Acme', owner: 'o@x.nl', responsibles: ['r1@x.nl', 'r2@x.nl'], parentKey: null,
-      attributes: {}, members: { Principal: ['a@x.nl', 'b@x.nl'] }, firstRow: 1,
+      attributes: {}, members: { Principal: ['a@x.nl', 'b@x.nl'] }, roleNames: {}, holders: { Accountable: [], Responsible: [] }, firstRow: 1,
     }]);
   });
 
@@ -79,5 +79,39 @@ describe('cycleKeys', () => {
   it('names only the keys on the loop, not those hanging below it', () => {
     const units = [{ key: 'A', parentKey: 'B' }, { key: 'B', parentKey: 'A' }, { key: 'C', parentKey: 'A' }, { key: 'D', parentKey: null }];
     expect(cycleKeys(units).sort()).toEqual(['A', 'B']);
+  });
+});
+
+describe('planUnits — role names and holders', () => {
+  const roles = mapping({
+    ownerColumn: null, responsibleColumn: null,
+    memberColumns: [
+      { column: 'Sponsor', kind: 'Identity', shape: 'list', role: 'Project sponsor', responsibility: 'Accountable' },
+      { column: 'PM', kind: 'Identity', shape: 'list', role: 'Project manager', responsibility: 'Responsible' },
+      { column: 'Team', kind: 'Identity', shape: 'list', role: 'Team member' },
+      { column: 'Apps', kind: 'Resource', shape: 'list' },
+    ],
+  });
+
+  it('names every value with the role of each column it is in, once', () => {
+    const rows = [{ Code: 'K1', Naam: 'Alpha', Sponsor: 'Ann', PM: 'Bob', Team: 'Ann; Bob; Bob; Cy', Apps: 'G1' }];
+    const [u] = planUnits(rows, roles).units;
+    expect(u.roleNames).toEqual({ Identity: { Ann: ['Project sponsor', 'Team member'], Bob: ['Project manager', 'Team member'], Cy: ['Team member'] } });
+    expect(u.holders).toEqual({ Accountable: [{ kind: 'Identity', value: 'Ann' }], Responsible: [{ kind: 'Identity', value: 'Bob' }] });
+  });
+
+  it('long shape: each row adds its value, and a holder is listed once', () => {
+    const long = mapping({ ownerColumn: null, responsibleColumn: null, memberColumns: [{ column: 'PM', kind: 'Principal', shape: 'long', role: 'Lead', responsibility: 'Responsible' }] });
+    const rows = [{ Code: 'K1', Naam: 'A', PM: 'a@x.nl' }, { Code: 'K1', Naam: 'A', PM: 'b@x.nl' }, { Code: 'K1', Naam: 'A', PM: 'a@x.nl' }, { Code: 'K1', Naam: 'A', PM: '' }];
+    const [u] = planUnits(rows, long).units;
+    expect(u.holders.Responsible).toEqual([{ kind: 'Principal', value: 'a@x.nl' }, { kind: 'Principal', value: 'b@x.nl' }]);
+    expect(u.roleNames.Principal).toEqual({ 'a@x.nl': ['Lead'], 'b@x.nl': ['Lead'] });
+  });
+
+  it('a unit with several Accountables keeps the first, and says so', () => {
+    const rows = [{ Code: 'K1', Naam: 'Alpha', Sponsor: 'Ann; Dee', PM: '', Team: '', Apps: '' }, { Code: 'K2', Naam: 'Beta', Sponsor: 'Eve', PM: '', Team: '', Apps: '' }];
+    const { units, warnings } = planUnits(rows, roles);
+    expect(units.map(u => u.holders.Accountable)).toEqual([[{ kind: 'Identity', value: 'Ann' }], [{ kind: 'Identity', value: 'Eve' }]]);
+    expect(warnings).toEqual(['Row 1: "Alpha" names 2 people as Accountable; a unit has one, so "Ann" is used.']);
   });
 });

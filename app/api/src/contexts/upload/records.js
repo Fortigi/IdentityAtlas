@@ -17,10 +17,14 @@ const CONTEXT_TYPE = { OrganizationalUnit: 'OrgUnit', LogicalApplication: 'Logic
 const DEFAULT_KIND = { OrganizationalUnit: 'Identity', LogicalApplication: 'Resource' };
 export const KIND_LABEL = { Identity: 'People', Principal: 'Accounts', Resource: 'Resources' };
 
-/** The trees of a list, primary first: its member kinds in mapping order, or the template's default. */
+/**
+ * The trees of a list, primary first: its member kinds in mapping order, or the
+ * template's default; plus a resources tree when resources are found by key.
+ */
 export function treeKinds(mapping) {
   const kinds = [...new Set(mapping.memberColumns.map(m => m.kind))];
-  return kinds.length ? kinds : [DEFAULT_KIND[mapping.template]];
+  const base = kinds.length ? kinds : [DEFAULT_KIND[mapping.template]];
+  return mapping.findResources && !base.includes('Resource') ? [...base, 'Resource'] : base;
 }
 
 /** The id of the context for `key` in the list's tree of `kind`. */
@@ -97,23 +101,61 @@ export function memberValues(units) {
   return Object.fromEntries(Object.entries(out).map(([k, s]) => [k, [...s]]));
 }
 
-/** context-members records for every matched value, deduplicated. */
-export function buildMemberRecords(units, mapping, systemId, ids) {
-  const seen = new Set();
-  const records = [];
+// The members of one unit in the tree of `kind`, as [id, roleNames] pairs: its
+// matched values with the role names their columns give, and for the resources
+// tree the resources found by key (resourceKeys.js), which have none.
+function unitMembers(u, kind, matched, found) {
+  const named = u.roleNames?.[kind] ?? {};
+  const out = (u.members[kind] ?? []).map(v => [matched.get(v), named[v] ?? []]).filter(([id]) => id);
+  if (kind === 'Resource' && found) out.push(...(found.get(u.key) ?? []).map(id => [id, []]));
+  return out;
+}
+
+// Add role names to a record, each once; an empty list is null (no role named).
+function withRoleNames(record, names) {
+  const all = [...(record.roleNames ?? [])];
+  for (const n of names) if (!all.includes(n)) all.push(n);
+  record.roleNames = all.length ? all : null;
+}
+
+/**
+ * context-members records for every matched value, deduplicated.
+ * @param {Map<string,string[]>|null} [found]  unit key → resource ids found by key
+ */
+export function buildMemberRecords(units, mapping, systemId, ids, found = null) {
+  const byKey = new Map();
   for (const kind of treeKinds(mapping)) {
     const matched = ids[kind] ?? new Map();
     for (const u of units) {
       const contextId = contextIdFor(systemId, kind, u.key);
-      for (const value of u.members[kind] ?? []) {
-        const memberId = matched.get(value);
-        if (!memberId || seen.has(`${contextId}|${memberId}`)) continue;
-        seen.add(`${contextId}|${memberId}`);
-        records.push({ contextId, memberId, memberType: kind, addedBy: 'sync' });
+      for (const [memberId, names] of unitMembers(u, kind, matched, found)) {
+        const key = `${contextId}|${memberId}`;
+        if (!byKey.has(key)) byKey.set(key, { contextId, memberId, memberType: kind, addedBy: 'sync', roleNames: null });
+        withRoleNames(byKey.get(key), names);
       }
     }
   }
-  return records;
+  return [...byKey.values()];
+}
+
+const HOLDER_COL = { Identity: 'identityId', Principal: 'principalId' };
+
+/**
+ * Role rows (contextLinks.js shape) for the member columns marked `role`
+ * (Accountable or Responsible), on every tree of the list: per unit, its holders
+ * that matched — a person as identityId, an account as principalId.
+ */
+export function buildHolderRows(units, mapping, systemId, ids, role) {
+  const rows = [];
+  for (const kind of treeKinds(mapping)) {
+    for (const u of units) {
+      for (const h of u.holders?.[role] ?? []) {
+        const holderId = ids[h.kind]?.get(h.value);
+        if (holderId) rows.push({ contextId: contextIdFor(systemId, kind, u.key), role, holderCol: HOLDER_COL[h.kind], holderId });
+      }
+    }
+  }
+  return rows;
 }
 
 // Role rows (contextLinks.js shape) for every tree: per unit, the values
@@ -129,6 +171,22 @@ function roleRows(units, mapping, systemId, accountIds, role, valuesOf) {
     }
   }
   return rows;
+}
+
+/**
+ * What the member columns marked Accountable or Responsible give, for the
+ * preview and the result: how many units get an Accountable, and how many
+ * Responsibles in all (matched values only; per unit, not per tree).
+ */
+export function holderCounts(units, ids) {
+  const matched = (h) => !!ids[h.kind]?.get(h.value);
+  let accountable = 0;
+  let responsible = 0;
+  for (const u of units) {
+    if ((u.holders?.Accountable ?? []).some(matched)) accountable++;
+    responsible += (u.holders?.Responsible ?? []).filter(matched).length;
+  }
+  return { accountable, responsible };
 }
 
 /** Responsible role rows for every tree, from matched accounts. */

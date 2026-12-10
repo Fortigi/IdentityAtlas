@@ -205,7 +205,7 @@ The registry ships **thirteen** plugins (`app/api/src/contexts/plugins/registry.
 |---|---|---|---|
 | `manager-hierarchy` | Principal | `Principals.managerId` chain | Node displayName is `"<Department> (<Manager name>)"` when available. Replaces the old OrgChart logic in the Entra crawler + the `/api/org-chart` derived tree. |
 | `department-from-principal` | Principal | `Principals.department` | One node per department value, scoped by system. Replaces the former `refresh-contexts` derived OrgUnit tree. |
-| `ad-ou-from-dn` | Principal | LDAP DN (default: `extendedAttributes.onPremisesDistinguishedName`) | OU components (outer-to-inner) form the tree; DC components ignored. Source field configurable via the `dnField` parameter. |
+| `ad-ou-from-dn` | Principal | LDAP DN (by default `extendedAttributes.distinguishedName` — Active Directory / LDAP — else `extendedAttributes.onPremisesDistinguishedName` — Entra ID) | OU components (outer-to-inner) form the tree; DC components ignored. Source field configurable via the `dnField` parameter. |
 | `principal-type-tree` | Principal | `principalType` (or another column / `extendedAttributes` key) | One bucket per distinct principal type. |
 | `system-membership-principals` | Principal | `Principals.systemId` | One context per connected system, named after the system's `displayName` and keyed on its id (so a rename updates in place). Scopes the matrix to the accounts loaded from one source system. |
 | `orphaned-accounts` | Principal | Principals with no `IdentityMembers` row | Buckets unlinked accounts by detected account type. Refreshed automatically at the end of every Account Linking run — see [Account Linking](account-linking.md). |
@@ -297,7 +297,7 @@ The filter is also exposed on the **detail pages** (e.g. on a Resource Cluster c
 ### 6.4 "AD OU structure as a context tree"
 
 1. Admin enables the `ad-ou-from-dn` plugin (optionally pointing its `dnField` parameter at the attribute that holds the DN).
-2. Plugin reads each account's DN (default `extendedAttributes.onPremisesDistinguishedName`), parses it into OU components, builds the tree (`contextType='OrganisationalUnit'`), links the principals.
+2. Plugin reads each account's DN (by default `distinguishedName` from an Active Directory / LDAP account, else `onPremisesDistinguishedName` from an Entra ID account), parses it into OU components, builds the tree (`contextType='OrganisationalUnit'`), links the principals.
 3. Result: a Principal-targeted tree appears next to the HR tree. Both are visible in the Contexts tab.
 
 ## 7. Tags

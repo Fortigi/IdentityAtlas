@@ -1,11 +1,13 @@
 import { Field } from '@ui/components/contexts/ModalPrimitives';
 import { TEMPLATE_OPTIONS, ROLE_FIELDS, withRole, toggleAttribute, usedColumns, treesOf, aiSuggested } from './uploadMapping.helpers';
 import UploadMemberColumns from './UploadMemberColumns';
+import UploadFindResources from './UploadFindResources';
 import AiMark from './AiMark';
 
 // Step "Mapping": the best guess, every part of it changeable — what the list
 // holds, its name, which column is the name / key / owner / responsible /
-// parent, the member columns, and which columns are kept as attributes.
+// parent, the member columns, whether to find each unit's resources by its key,
+// and which columns are kept as attributes.
 
 const INPUT = 'w-full border rounded px-2 py-1 text-sm bg-white dark:bg-gray-800 dark:text-gray-200 dark:border-gray-600';
 
@@ -38,6 +40,7 @@ export default function UploadMappingStep({ analysis, mapping, onChange, listLoc
         ))}
       </div>
       <UploadMemberColumns mapping={mapping} columns={columns} aiFields={ai} onChange={onChange} />
+      <UploadFindResources mapping={mapping} onChange={onChange} />
       <AttributeColumns analysis={analysis} mapping={mapping} onChange={onChange} />
       <p className="text-[11px] text-gray-600 dark:text-gray-400">Trees: {treesOf(mapping).join(' and ')}.</p>
     </div>
