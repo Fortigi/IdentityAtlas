@@ -417,6 +417,21 @@ ia:AzureRoleAssignment a owl:Class ; rdfs:subClassOf ia:TechnicalRole ; ia:typeV
     ia:emittedBy "azure-rm", "demo" ;
     rdfs:label "Azure role at a scope" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "One Azure RBAC role at one scope (role definition + scope); holders have it Direct, or Indirect through a group or an inherited scope." .
+ia:SharePointSite a owl:Class ; rdfs:subClassOf ia:Scope ; ia:typeValue "SharePointSite" ;
+    rdfs:label "SharePoint site collection" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A SharePoint site collection (its root web); Contains its subsites and its lists with their own permissions." .
+ia:SharePointWeb a owl:Class ; rdfs:subClassOf ia:Scope ; ia:typeValue "SharePointWeb" ;
+    rdfs:label "SharePoint subsite" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A subsite (web) below a site collection. When it breaks inheritance, the Contains edge to it carries propagates false." .
+ia:SharePointList a owl:Class ; rdfs:subClassOf ia:Scope ; ia:typeValue "SharePointList" ;
+    rdfs:label "SharePoint list or library" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A list or document library. When it breaks inheritance, the Contains edge to it carries propagates false." .
+ia:SharePointRoleAssignment a owl:Class ; rdfs:subClassOf ia:TechnicalRole ; ia:typeValue "SharePointRoleAssignment" ;
+    rdfs:label "SharePoint permission level at a site, subsite or list" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "One permission level (Full Control, Edit, Read, a custom level, or Site Collection Administrator) at one site, subsite or list; holders have it Direct, or Indirect through a group or an inherited parent." .
+ia:SharePointGroup a owl:Class ; rdfs:subClassOf ia:Group ; ia:typeValue "SharePointGroup" ;
+    rdfs:label "SharePoint group" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A group that lives in one SharePoint site collection (Owners, Members, Visitors or a custom one). Its members are Entra ID users and groups; the effective-access engine expands membership through it." .
 ia:Service a owl:Class ; rdfs:subClassOf ia:Application ; ia:typeValue "Service" ;
     ia:emittedBy "midpoint" ;
     rdfs:label "Service" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;

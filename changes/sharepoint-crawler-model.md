@@ -1,0 +1,2 @@
+- SharePoint groups count as groups: access given to a SharePoint group now reaches each of its members (and the members of Entra ID groups inside it) as Indirect access, in the matrix and in effective access.
+- The core model describes SharePoint site collections, subsites, lists and libraries, SharePoint groups and SharePoint permission levels.
