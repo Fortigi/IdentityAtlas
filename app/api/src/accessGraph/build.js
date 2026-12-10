@@ -195,7 +195,7 @@ async function resolveNodes(state, loaders) {
   for (const c of state.clusters) {
     nodes.push({
       key: c.key, kind: 'cluster', side: c.side, anchor: c.anchor, rel: c.rel, memberKind: c.memberKind, count: c.count,
-      sample: c.sample.filter(k => byKey.has(k)).map(k => ({ key: k, id: idOf(k), label: byKey.get(k).label, type: byKey.get(k).type })),
+      sample: c.sample.filter(k => byKey.has(k)).map(k => ({ key: k, kind: c.memberKind, id: idOf(k), label: byKey.get(k).label, type: byKey.get(k).type })),
     });
   }
   return nodes;

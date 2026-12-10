@@ -78,8 +78,7 @@ function AttributesTab({ data, attributeEntries, renderAttributesBefore, renderA
 }
 
 // Relationships tab body — the access graph when it is switched on for this
-// reader (the accessGraph flag; not yet for a share recipient or a context
-// owner), else the radial graph plus the expanded-items list / empty state.
+// reader (the accessGraph flag; not yet for a share recipient), else the radial graph plus the expanded-items list / empty state.
 function RelationshipsTab({ data, graph, graphCenterLabel, getDisplayName, renderRelationshipsExtra, onOpenDetail, accessGraph }) {
   if (accessGraph) {
     return (
@@ -204,7 +203,8 @@ export default function EntityDetailPage({
   const sharedView = useIsSharedView();
   const ownerScope = useContextOwnerScope();
   const narrowTabs = sharedView && !ownerScope;
-  const accessGraphOn = useFeatureFlags().accessGraph === true && !sharedView && !ownerScope && Boolean(API_KIND[entityKind]);
+  // A context owner gets it too (the API marks what they may open); a share link's recipient not yet.
+  const accessGraphOn = useFeatureFlags().accessGraph === true && !narrowTabs && Boolean(API_KIND[entityKind]);
 
   useEffect(() => {
     if (!refreshKey && cachedData?.core) return;

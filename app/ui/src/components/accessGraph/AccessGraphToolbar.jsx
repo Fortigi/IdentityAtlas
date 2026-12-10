@@ -20,11 +20,11 @@ function Pills({ label, options, value, onChange }) {
 }
 
 // Direction, steps, persons, and the legend — which doubles as the relation filter.
-export default function AccessGraphToolbar({ direction, depth, persons, rels, hidden, isDark, onDirection, onDepth, onPersons, onToggleRel }) {
+export default function AccessGraphToolbar({ direction, depth, maxDepth = Infinity, persons, rels, hidden, isDark, onDirection, onDepth, onPersons, onToggleRel }) {
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
       <Pills label="Show" options={DIRECTIONS} value={direction} onChange={onDirection} />
-      <Pills label="Depth" options={DEPTHS} value={depth} onChange={onDepth} />
+      <Pills label="Depth" options={DEPTHS.filter(([v]) => v <= maxDepth)} value={depth} onChange={onDepth} />
       <button type="button" aria-pressed={persons} onClick={() => onPersons(!persons)} className={pillClass(persons)}>
         Persons behind accounts
       </button>
