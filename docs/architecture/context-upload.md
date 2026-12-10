@@ -259,15 +259,15 @@ zone.
 ## What the units are
 
 "The units are" sets the `contextType` of the units (`mapping.unitKind`):
-departments, teams, projects, programmes or other units (`OrgUnit`). The list
-root and the groups of "Arrange the units by" stay `OrgUnit`. The choices come
+departments, teams, projects, programmes or other units, the generic unit type. The list
+root and the groups of "Arrange the units by" stay generic units. The choices come
 from the API (`unitKinds` in the analysis, declared once in
 `app/api/src/contexts/unitKinds.js`); a mapping saved before this question has
 none, and gets the guess.
 
 The ontology splits the organisational units in two families (`ontology/core.ttl`):
 **formal units** (Department, Team, CostCenter, OU, ManagerHierarchy,
-AdministrativeUnit, OrgUnit), the standing organisation, and **work units**
+AdministrativeUnit and the generic unit), the standing organisation, and **work units**
 (Project, Program), work with a start and an end. `npm run ontology:check`
 fails when `WORK_UNIT_TYPES` in `unitKinds.js` and the ontology's `ia:WorkUnit`
 subclasses disagree. `GET /api/contexts/:id` returns the family as `unitFamily`
