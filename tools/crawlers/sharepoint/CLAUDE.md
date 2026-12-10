@@ -14,7 +14,7 @@ UPN → objectId. User docs: [`docs/sync/sharepoint.md`](../../../docs/sync/shar
 | `SharePointCrawler.Read.ps1` | Which sites (scope: `Get-SpoSitePlans` / `Get-SpoWebScope`); one site's webs, lists, role assignments, groups and admins; UPN → objectId in Graph `$batch`es of 20 |
 | `SharePointCrawler.Model.ps1` | Pure: site reads → records; member references resolved to holders after all sites are read |
 | `SharePointCrawler.Phases.ps1` | Orchestration: read all, resolve, presence, stubs, write |
-| `discover.js` | Wizard live discovery: certificate sign-in, Graph `getAllSites`, `/_api/web/webs` per web (5 levels, ~25 s, 6 collections at once). Tests: `discover.test.js` (API vitest) |
+| `discover.js` | Wizard live discovery: certificate sign-in, the admin site's site list (Graph `getAllSites` as fallback), `/_api/web/webs` per web (5 levels, ~25 s, 6 collections at once). Tests: `discover.test.js` (API vitest) |
 | `certificate.js` | PEM / base64 PFX → key + SHA-1 thumbprint, and the RS256 client assertion (Node has no PKCS#12 reader: a small one for PBES2 and PKCS#12-3DES; RC2 refused). `testCertificates.js` builds throwaway keys, certificates and PFX files at test time |
 | `SiteScopeTree.jsx` | The wizard's include / exclude tree; logic in `wizardLogic.js` |
 | `Test-SharePointFixtures.ps1` | A canned tenant built from `dev/lab-plan.json` that answers the crawler's exact requests |
@@ -45,7 +45,12 @@ Both lists hold site collection **or subsite** URLs, and a URL covers what is be
 
 - configured URLs are mapped to their collection with `<url>/_api/site` (one call each, no Graph),
   so several included subsites of one collection are read in a single pass; with no list (or a
-  wildcard) Graph's `getAllSites` is the candidate list and an include is given to the longest
+  wildcard) every site collection is a candidate. They come from the **admin site**
+  (`POST <tenant>-admin.sharepoint.com/_api/SPO.Tenant/GetSitePropertiesFromSharePointByFilters`,
+  paged by `NextStartIndexFromSharePoint`, redirect sites and the app catalog skipped), because
+  Graph's `getAllSites` is search-backed and missed 10 of 16 sites an hour after they were made.
+  Graph is the fallback when the admin site refuses the app or lists nothing (an empty list must
+  never become a full sync of "no sites"), and discover.js does the same and an include is given to the longest
   collection URL it sits under (the root site's URL is a prefix of every other one);
 - `include = @()` reads the whole collection; otherwise `Get-SpoWebScope` decides per web:
   `full` (included or below: node, permissions, lists, subsites), `path` (above an included

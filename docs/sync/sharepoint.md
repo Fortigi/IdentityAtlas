@@ -17,7 +17,7 @@ An app registration in the tenant, with:
 | Permission | API | Why |
 |---|---|---|
 | `Sites.FullControl.All` (application) | SharePoint | Reading role assignments needs it. The crawler only reads. |
-| `Sites.Read.All` (application) | Microsoft Graph | Listing the site collections |
+| `Sites.Read.All` (application) | Microsoft Graph | Listing the site collections when the SharePoint admin site does not (see below) |
 | `User.Read.All` (application) | Microsoft Graph | Turning a user's sign-in name into their Entra ID object |
 
 Grant admin consent for all three. The app needs a **certificate**: SharePoint Online refuses
@@ -54,6 +54,10 @@ subsites below it.
 
 An exclude wins over an include. The marks are saved as the configuration's `siteUrls`
 (include) and `excludeUrls` (exclude); the same URLs can be typed by hand.
+
+The site collections are listed by the SharePoint admin site, which sees a new site at once. If
+it refuses the app, the crawler and the wizard ask Microsoft Graph instead and say so; Graph's list
+can miss sites created in the last hours.
 
 Listing subsites in the wizard stops after five levels and after about 25 seconds; a subsite it
 did not show can still be typed by hand.

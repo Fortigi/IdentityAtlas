@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import handler, { discoverSites, signInMessage, PLUMBING, SIGN_IN_HINTS, MAX_DEPTH } from './discover.js';
+import handler, { discoverSites, signInMessage, PLUMBING, SIGN_IN_HINTS, SKIPPED_TEMPLATES, MAX_DEPTH } from './discover.js';
 import { loadCertificate, clientAssertion, pkcs12Kdf, readTlv, decodeOid } from './certificate.js';
 import { makeCertificate, makePfx } from './testCertificates.js';
 import { makeReqRes } from '../shared/discoverTestKit.js';
@@ -18,6 +18,19 @@ import { makeReqRes } from '../shared/discoverTestKit.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const TID = '11111111-2222-3333-4444-555555555555';
 const SP = 'https://contoso.sharepoint.com';
+const ADMIN = 'https://contoso-admin.sharepoint.com';
+const ADMIN_LIST = `${ADMIN}/_api/SPO.Tenant/GetSitePropertiesFromSharePointByFilters`;
+// What the admin site lists, two per page as NextStartIndexFromSharePoint pages it.
+const ADMIN_ROWS = [
+  { Url: `${SP}/sites/hr`, Title: 'HR', Template: 'GROUP#0' }, { Url: `${SP}/sites/old-name`, Template: 'RedirectSite#0' },
+  { Url: `${SP}/sites/apps`, Template: 'APPCATALOG#0' }, { Url: 'https://other.sharepoint.com/sites/x', Template: 'STS#3' },
+  { Url: `${SP}/sites/it/`, Title: 'IT', Template: 'STS#3' },
+];
+function adminPage(opts) {
+  const start = JSON.parse(String(opts.body)).speFilter.StartIndex;
+  const i = start ? Number(start) : 0;
+  return json({ value: ADMIN_ROWS.slice(i, i + 2), NextStartIndexFromSharePoint: i + 2 < ADMIN_ROWS.length ? String(i + 2) : null });
+}
 
 let cert;
 beforeAll(() => { cert = makeCertificate(); });
@@ -26,8 +39,8 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 const json = (payload, status = 200) => ({ ok: status < 400, status, json: async () => payload, text: async () => JSON.stringify(payload) });
 const webs = (...urls) => json({ value: urls.map((u) => ({ Title: u.split('/').pop().toUpperCase(), Url: u })) });
 
-// A tenant: Graph lists the collections, SharePoint answers /webs per web.
-// `over` replaces answers by exact URL (or 'token' / 'graph').
+// A tenant: the admin site (or Graph) lists the collections, SharePoint answers /webs per web.
+// `over` replaces answers by exact URL (or 'token' / 'graph' / 'admin').
 function stubTenant(over = {}) {
   const tree = {
     [`${SP}/sites/hr`]: [`${SP}/sites/hr/payroll`, `${SP}/sites/hr/recruitment`],
@@ -40,11 +53,13 @@ function stubTenant(over = {}) {
     if (u.startsWith('https://login.microsoftonline.com/')) {
       if (over.token) return over.token(opts);
       const scope = new URLSearchParams(String(opts.body)).get('scope');
-      return json({ access_token: scope.startsWith(SP) ? 'sp-token' : 'graph-token' });
+      const name = { [SP]: 'sp', [ADMIN]: 'admin' }[scope.replace('/.default', '')] || 'graph';
+      return json({ access_token: `${name}-token` });
     }
+    if (u === ADMIN_LIST) return over.admin ? over.admin(opts) : adminPage(opts);
     if (u.startsWith('https://graph.microsoft.com/')) {
       if (over.graph) return over.graph;
-      if (u.includes('page2')) return json({ value: [{ webUrl: `${SP}/sites/it/`, displayName: 'IT' }, { webUrl: `${SP}/sites/hr`, displayName: 'HR' }] });
+      if (new URL(u).pathname === '/v1.0/sites/page2') return json({ value: [{ webUrl: `${SP}/sites/it/`, displayName: 'IT' }, { webUrl: `${SP}/sites/hr`, displayName: 'HR' }] });
       return json({ value: [
         { webUrl: `${SP}/sites/hr`, displayName: 'HR' }, { webUrl: 'https://contoso-my.sharepoint.com/personal/a' },
         { webUrl: `${SP}/sites/appcatalog` }, { webUrl: 'https://other.sharepoint.com/sites/x' }, { webUrl: null },
@@ -74,6 +89,10 @@ describe('sharepoint discover.js — the site tree', () => {
     const f = stubTenant();
     const res = await run(inline());
     expect(res.statusCode).toBe(200);
+    expect(res.body.source).toBe('admin');
+    expect(res.body).not.toHaveProperty('note');
+    expect(requested(f).some((u) => u.startsWith('https://graph.microsoft.com/'))).toBe(false);
+    expect(requested(f).filter((u) => u === ADMIN_LIST)).toHaveLength(3);
     expect(res.body.sites.map((s) => [s.url, s.depth, s.parent, s.collection])).toEqual([
       [`${SP}/sites/hr`, 0, null, `${SP}/sites/hr`],
       [`${SP}/sites/hr/payroll`, 1, `${SP}/sites/hr`, `${SP}/sites/hr`],
@@ -86,24 +105,56 @@ describe('sharepoint discover.js — the site tree', () => {
     expect(res.body.sites[0].title).toBe('HR');
     expect(res.body.sites[1].title).toBe('PAYROLL');
     expect(res.body).toMatchObject({ truncated: false, maxDepth: MAX_DEPTH });
-    expect(requested(f).some((u) => u.includes('evil.example.com'))).toBe(false);
+    expect(requested(f).some((u) => new URL(u).host === 'evil.example.com')).toBe(false);
+    expect(requested(f).some((u) => u.includes('old-name') || u.includes('/sites/apps/'))).toBe(false);
+  });
+
+  it('asks the admin site for each next page by the start index it handed out', async () => {
+    const f = stubTenant();
+    await run(inline());
+    const starts = f.mock.calls.filter(([u]) => u === ADMIN_LIST).map(([, o]) => JSON.parse(o.body).speFilter);
+    expect(starts.map((s) => s.StartIndex)).toEqual([null, '2', '4']);
+    expect(starts[0]).toMatchObject({ IncludePersonalSite: 0, IncludeDetail: false });
+  });
+
+  it('falls back to Graph, saying why, when the admin site refuses the app — without OneDrive, system sites or other hosts', async () => {
+    const f = stubTenant({ admin: () => json({}, 403) });
+    const res = await run(inline());
+    expect(res.body.source).toBe('graph');
+    expect(res.body.note).toBe('The SharePoint admin site did not list the sites (HTTP 403); Microsoft Graph listed them instead, and can miss sites created in the last hours.');
+    expect(res.body.sites.filter((s) => s.depth === 0).map((s) => [s.url, s.title])).toEqual([[`${SP}/sites/hr`, 'HR'], [`${SP}/sites/it`, 'IT']]);
+    expect(requested(f)).toContain('https://graph.microsoft.com/v1.0/sites/page2');
     expect(requested(f).some((u) => u.includes('appcatalog/_api'))).toBe(false);
+  });
+
+  it('falls back to Graph when the admin site lists nothing, or will not sign the app in', async () => {
+    stubTenant({ admin: () => json({ value: [] }) });
+    expect((await run(inline())).body.note).toMatch(/\(it listed no sites\)/);
+    stubTenant({ token: (opts) => (String(opts.body).includes('-admin') ? json({ error_description: 'AADSTS1: no' }, 400) : json({ access_token: 't' })) });
+    const res = await run(inline());
+    expect(res.body.source).toBe('graph');
+    expect(res.body.note).toMatch(/Sign-in for https:\/\/contoso-admin\.sharepoint\.com failed: AADSTS1: no/);
   });
 
   it('signs in with a certificate assertion, and sends each token only to its own API', async () => {
     const f = stubTenant();
     await run(inline());
     const tokenCalls = f.mock.calls.filter(([u]) => String(u).startsWith('https://login.microsoftonline.com/'));
-    expect(tokenCalls.map(([u]) => u)).toEqual([`https://login.microsoftonline.com/${TID}/oauth2/v2.0/token`, `https://login.microsoftonline.com/${TID}/oauth2/v2.0/token`]);
+    expect(new Set(tokenCalls.map(([u]) => u))).toEqual(new Set([`https://login.microsoftonline.com/${TID}/oauth2/v2.0/token`]));
     const form = new URLSearchParams(String(tokenCalls[0][1].body));
     expect(form.get('scope')).toBe(`${SP}/.default`);
     expect(form.get('client_secret')).toBeNull();
     expect(form.get('client_assertion_type')).toBe('urn:ietf:params:oauth:client-assertion-type:jwt-bearer');
-    expect(new URLSearchParams(String(tokenCalls[1][1].body)).get('scope')).toBe('https://graph.microsoft.com/.default');
+    expect(new URLSearchParams(String(tokenCalls[1][1].body)).get('scope')).toBe(`${ADMIN}/.default`);
     for (const [u, o] of f.mock.calls) {
       const auth = o?.headers?.Authorization;
-      if (String(u).startsWith('https://graph.microsoft.com/')) expect(auth).toBe('Bearer graph-token');
-      if (String(u).startsWith(SP)) expect(auth).toBe('Bearer sp-token');
+      if (String(u).startsWith(ADMIN)) expect(auth).toBe('Bearer admin-token');
+      if (String(u).startsWith(`${SP}/`)) expect(auth).toBe('Bearer sp-token');
+    }
+    stubTenant({ admin: () => json({}, 403) });
+    await run(inline());
+    for (const [u, o] of fetch.mock.calls) {
+      if (String(u).startsWith('https://graph.microsoft.com/')) expect(o.headers.Authorization).toBe('Bearer graph-token');
     }
   });
 
@@ -168,7 +219,7 @@ describe('sharepoint discover.js — failures', () => {
   });
 
   it('names Sites.Read.All when Graph will not list the sites', async () => {
-    stubTenant({ graph: json({}, 403) });
+    stubTenant({ graph: json({}, 403), admin: () => json({}, 401) });
     const res = await run(inline());
     expect(res.statusCode).toBe(502);
     expect(res.body.error).toBe('Could not list the site collections (HTTP 403): the app needs the Microsoft Graph application permission Sites.Read.All, admin-consented.');
@@ -210,7 +261,8 @@ describe('sharepoint discover.js — a saved config', () => {
 });
 
 describe('certificate.js', () => {
-  const sha1 = (b) => crypto.createHash('sha1').update(b).digest();
+  // The certificate's own SHA-1 fingerprint, as Windows shows it (what x5t carries).
+  const sha1 = (der) => Buffer.from(new crypto.X509Certificate(der).fingerprint.replace(/:/g, ''), 'hex');
 
   it('reads PEM, picking the certificate that belongs to the key out of a chain', () => {
     const other = makeCertificate('ca');
@@ -236,6 +288,10 @@ describe('certificate.js', () => {
     expect(() => loadCertificate(makePfx({ key: cert.key, certs: [cert.certDer], scheme: 'rc2' }), 'pw')).toThrow(/old encryption \(RC2\)/);
     expect(() => loadCertificate(makePfx({ key: cert.key, certs: [], scheme: 'none' }))).toThrow('the PFX holds no certificate');
     expect(() => loadCertificate('')).toThrow('no certificate');
+    expect(() => loadCertificate(`-----BEGIN CERTIFICATE-----
+AAEC
+-----END CERTIFICATE-----
+${cert.keyPem}`)).toThrow('the certificate could not be read');
   });
 
   it('reads the PKCS#12 key derivation the way Windows and .NET do (vectors checked against a .NET-made PFX)', () => {
@@ -269,6 +325,10 @@ describe('guard: discover.js keeps step with the PowerShell crawler', () => {
   it('leaves out the same plumbing sites as Test-SpoSiteWanted', () => {
     const ps = read('SharePointCrawler.Read.ps1');
     for (const p of PLUMBING) expect(ps, `SharePointCrawler.Read.ps1 lacks '${p}'`).toContain(`'${p}'`);
+  });
+  it('skips the same site templates as Get-SpoAdminSiteUrls', () => {
+    const ps = read('SharePointCrawler.Read.ps1');
+    expect(ps).toContain(`$script:SpoSkippedTemplates = @(${SKIPPED_TEMPLATES.map((t) => `'${t}'`).join(', ')})`);
   });
   it('gives the same sign-in hints as Get-SpoSignInError', () => {
     const ps = read('SharePointCrawler.Functions.ps1');

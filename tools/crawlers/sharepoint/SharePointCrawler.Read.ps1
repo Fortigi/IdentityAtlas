@@ -102,15 +102,62 @@ function Get-SpoAllSiteUrls {
     return ,$urls
 }
 
+# The tenant admin site: https://contoso.sharepoint.com → https://contoso-admin.sharepoint.com.
+function Get-SpoAdminUrl {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)][string]$RootUrl)
+    return $RootUrl -replace '^https://([^./]+)\.sharepoint\.com', 'https://$1-admin.sharepoint.com'
+}
+
+# Redirect sites (left behind by a site rename) and the app catalog hold no access of their own.
+$script:SpoSkippedTemplates = @('RedirectSite#0', 'APPCATALOG#0')
+
+# Every site collection the SharePoint admin API lists, following NextStartIndexFromSharePoint.
+# Unlike Graph's search-backed getAllSites it sees a new site at once. Needs the admin site
+# to accept the app (Sites.FullControl.All does); throws when it does not.
+function Get-SpoAdminSiteUrls {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][hashtable]$Session)
+    $admin = Get-SpoAdminUrl -RootUrl $Session.rootUrl
+    $headers = @{ Authorization = "Bearer $(Get-SpoAccessToken -Session $Session -Resource $admin)"; Accept = 'application/json;odata=nometadata' }
+    $urls = [System.Collections.Generic.List[string]]::new()
+    $start = $null
+    do {
+        $Session.calls++
+        $body = @{ speFilter = @{ IncludePersonalSite = 0; IncludeDetail = $false; StartIndex = $start; Filter = $null } }
+        $r = Invoke-SpoHttp -Method POST -Uri "$admin/_api/SPO.Tenant/GetSitePropertiesFromSharePointByFilters" -Headers $headers -Body $body
+        foreach ($s in @($r.value | Where-Object { $_.Url -and [string]$_.Template -notin $script:SpoSkippedTemplates })) { $urls.Add(([string]$s.Url).TrimEnd('/')) }
+        $previous = $start
+        $start = [string]$r.NextStartIndexFromSharePoint
+    } while ($start -and $start -ne $previous -and @($r.value).Count -gt 0)
+    return ,$urls
+}
+
+# Every site collection: from the admin API, or from Graph when the admin site refuses the
+# app or lists nothing (an empty list must never reach a full sync as "no sites").
+function Get-SpoSiteCollectionUrls {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][hashtable]$Session)
+    $why = 'it listed no sites'
+    try {
+        $urls = Get-SpoAdminSiteUrls -Session $Session
+        if ($urls.Count -gt 0) { return ,$urls }
+    }
+    catch { $why = $_.Exception.Message }
+    Write-Host "  The SharePoint admin site did not list the sites ($why); asking Microsoft Graph, which can miss sites created in the last hours" -ForegroundColor Yellow
+    return Get-SpoAllSiteUrls -Session $Session
+}
+
 # The site collections to read and how much of each. Configured URLs (site collections
 # or subsites) are looked up in SharePoint; with no list, or one holding a wildcard,
-# every site collection Graph knows is a candidate and the plain entries filter them.
+# every site collection is a candidate and the plain entries filter them.
 function Get-SpoSitePlans {
     [CmdletBinding()]
     param([Parameter(Mandatory)][hashtable]$Session, [Parameter(Mandatory)][hashtable]$Settings)
     $include = @($Settings.siteUrls | Where-Object { $_ -notmatch '\*' })
     $explicit = $include.Count -gt 0 -and $include.Count -eq @($Settings.siteUrls).Count
-    $collections = if ($explicit) { Resolve-SpoCollectionUrls -Session $Session -Urls $include } else { Get-SpoAllSiteUrls -Session $Session }
+    $collections = if ($explicit) { Resolve-SpoCollectionUrls -Session $Session -Urls $include } else { Get-SpoSiteCollectionUrls -Session $Session }
     return New-SpoSitePlans -Collections $collections -Include $include -Exclude $Settings.excludeUrls
 }
 

@@ -8,8 +8,9 @@
 //   getConfigCredentials — the vaulted certificate / password of a saved config
 //
 // Requests only go to login.microsoftonline.com, graph.microsoft.com and the
-// tenant's own <name>.sharepoint.com (the name is validated): a URL SharePoint
-// hands back on another host is not followed, so no token leaves the tenant.
+// tenant's own <name>.sharepoint.com and <name>-admin.sharepoint.com (the name is
+// validated): a URL SharePoint hands back on another host is not followed, so no
+// token leaves the tenant.
 import { timedFetch } from '../shared/discoverAuth.js';
 import { loadCertificate, clientAssertion } from './certificate.js';
 import { normalizeTenantName } from './wizardLogic.js';
@@ -20,10 +21,12 @@ export const MAX_COLLECTIONS = 5000; // site collections listed at most
 const DEADLINE_MS = 25_000;          // stop walking subsites after this, and say so
 const CONCURRENCY = 6;               // site collections walked at once
 
-// The same plumbing filter as Test-SpoSiteWanted in SharePointCrawler.Read.ps1
-// (discover.test.js fails when the two disagree): OneDrive and system sites.
-export const PLUMBING = ['-my\\.sharepoint\\.com', '/(portals|contentstorage)(/|$)', '/sites/appcatalog$'];
+// The system-site part of Test-SpoSiteWanted in SharePointCrawler.Read.ps1 (discover.test.js
+// fails when the two disagree), matched on the URL's path. OneDrive (<tenant>-my.sharepoint.com)
+// is another host, so onHost already leaves it out.
+export const PLUMBING = ['/(portals|contentstorage)(/|$)', '/sites/appcatalog$'];
 const plumbing = PLUMBING.map((p) => new RegExp(p, 'i'));
+const isPlumbing = (url) => plumbing.some((re) => re.test(new URL(url).pathname));
 
 // The hints Get-SpoSignInError (SharePointCrawler.Functions.ps1) gives for the two
 // sign-in failures an admin can fix; discover.test.js keeps them in step.
@@ -78,22 +81,67 @@ async function getAll(url, headers, next, allowed) {
   return rows;
 }
 
-/** Every site collection Graph lists on the tenant's host, OneDrive and system sites left out, sorted by URL. */
-export async function listCollections(graphToken, host) {
-  let rows;
-  try {
-    rows = await getAll(`${GRAPH}/v1.0/sites/getAllSites?$select=id,webUrl,displayName&$top=999`,
-      { Authorization: `Bearer ${graphToken}` }, (b) => b['@odata.nextLink'], (u) => u.startsWith(`${GRAPH}/`));
-  } catch (err) {
-    throw httpError(`Could not list the site collections (${err.message}): the app needs the Microsoft Graph application permission Sites.Read.All, admin-consented.`, 502);
-  }
+// Site collections on the tenant's host, OneDrive and system sites left out, unique, sorted by URL.
+function cleanCollections(rows, host) {
   const seen = new Set();
   return rows
-    .map((s) => ({ url: trimUrl(s.webUrl), title: s.displayName || '' }))
-    .filter((s) => s.url && onHost(s.url, host) && !plumbing.some((re) => re.test(s.url)))
+    .map((s) => ({ url: trimUrl(s.url), title: s.title || '' }))
+    .filter((s) => s.url && onHost(s.url, host) && !isPlumbing(s.url))
     .filter((s) => !seen.has(s.url.toLowerCase()) && seen.add(s.url.toLowerCase()))
     .sort((a, b) => a.url.localeCompare(b.url))
     .slice(0, MAX_COLLECTIONS);
+}
+
+// Redirect sites (left by a rename) and the app catalog: the same list as
+// $script:SpoSkippedTemplates in SharePointCrawler.Read.ps1 (discover.test.js checks).
+export const SKIPPED_TEMPLATES = ['RedirectSite#0', 'APPCATALOG#0'];
+export const adminHost = (host) => host.replace(/\.sharepoint\.com$/, '-admin.sharepoint.com');
+
+// Every site collection the SharePoint admin API lists, following NextStartIndexFromSharePoint
+// (as Get-SpoAdminSiteUrls does). It sees a new site at once; Graph's getAllSites is search-backed and lags.
+async function listAdminSites(token, host) {
+  const url = `https://${adminHost(host)}/_api/SPO.Tenant/GetSitePropertiesFromSharePointByFilters`;
+  const headers = { Authorization: `Bearer ${token}`, Accept: 'application/json;odata=nometadata', 'Content-Type': 'application/json' };
+  const rows = [];
+  let start = null;
+  for (let page = 0; page < 1000; page++) {
+    const res = await timedFetch(url, { method: 'POST', headers, body: JSON.stringify({ speFilter: { IncludePersonalSite: 0, IncludeDetail: false, StartIndex: start, Filter: null } }) });
+    if (!res.ok) throw httpError(`HTTP ${res.status}`, res.status);
+    const body = await res.json();
+    const value = body.value || [];
+    rows.push(...value.filter((s) => !SKIPPED_TEMPLATES.includes(s.Template)).map((s) => ({ url: s.Url, title: s.Title })));
+    const previous = start;
+    start = body.NextStartIndexFromSharePoint || null;
+    if (!start || start === previous || !value.length) break;
+  }
+  return rows;
+}
+
+async function listGraphSites(token) {
+  try {
+    const rows = await getAll(`${GRAPH}/v1.0/sites/getAllSites?$select=id,webUrl,displayName&$top=999`,
+      { Authorization: `Bearer ${token}` }, (b) => b['@odata.nextLink'], (u) => u.startsWith(`${GRAPH}/`));
+    return rows.map((s) => ({ url: s.webUrl, title: s.displayName }));
+  } catch (err) {
+    throw httpError(`Could not list the site collections (${err.message}): the app needs the Microsoft Graph application permission Sites.Read.All, admin-consented.`, 502);
+  }
+}
+
+/**
+ * Every site collection: from the SharePoint admin API, or from Graph when the admin site
+ * refuses the app or lists nothing. RETURNS { collections, source ('admin' | 'graph'), note? }.
+ */
+export async function listCollections(creds, host) {
+  let why;
+  try {
+    const collections = cleanCollections(await listAdminSites(await getToken(creds, `https://${adminHost(host)}`), host), host);
+    if (collections.length) return { collections, source: 'admin' };
+    why = 'it listed no sites';
+  } catch (err) {
+    why = err.message;
+  }
+  const collections = cleanCollections(await listGraphSites(await getToken(creds, GRAPH)), host);
+  return { collections, source: 'graph', note: `The SharePoint admin site did not list the sites (${why}); Microsoft Graph listed them instead, and can miss sites created in the last hours.` };
 }
 
 // The subsites below one web, depth-first, appended to `out`.
@@ -130,13 +178,13 @@ async function eachLimited(items, limit, fn) {
 /**
  * Sign in, list the site collections and walk their subsites.
  * RETURNS { sites: [{ url, title, depth, parent, collection, error? }] (depth-first, each
- * collection followed by its subsites), truncated, maxDepth }.
+ * collection followed by its subsites), truncated, maxDepth, source, note? }.
  */
 export async function discoverSites({ tenantId, clientId, cert, host, maxDepth = MAX_DEPTH, now = Date.now }) {
   const creds = { tenantId, clientId, cert };
   // SharePoint first: a tenant without a SharePoint licence fails here, with the reason.
   const token = await getToken(creds, `https://${host}`);
-  const collections = await listCollections(await getToken(creds, GRAPH), host);
+  const { collections, source, note } = await listCollections(creds, host);
   const ctx = { token, host, maxDepth, deadline: now() + DEADLINE_MS, truncated: false };
   const trees = new Array(collections.length);
   await eachLimited(collections, CONCURRENCY, async (c, i) => {
@@ -144,7 +192,7 @@ export async function discoverSites({ tenantId, clientId, cert, host, maxDepth =
     trees[i] = [root];
     await addSubsites(ctx, root, trees[i]);
   });
-  return { sites: trees.flat(), truncated: ctx.truncated, maxDepth };
+  return { sites: trees.flat(), truncated: ctx.truncated, maxDepth, source, ...(note ? { note } : {}) };
 }
 
 // The wizard's config, or a saved config with its vaulted certificate and password.

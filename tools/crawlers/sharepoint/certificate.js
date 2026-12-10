@@ -168,6 +168,12 @@ export function readPfx(der, password = '') {
 }
 
 // ─── Certificate + key ──────────────────────────────────────────────────────
+// The certificate's SHA-1 thumbprint (what Windows and Entra ID show, and what x5t carries):
+// an identifier the protocol fixes, not a signature or a password hash.
+function thumbprintOf(der) {
+  try { return Buffer.from(new crypto.X509Certificate(der).fingerprint.replace(/:/g, ''), 'hex'); } catch { throw new Error('the certificate could not be read'); }
+}
+
 const spki = (key) => crypto.createPublicKey(key).export({ type: 'spki', format: 'der' });
 
 // The certificate that belongs to the key (a PEM or PFX may carry its chain too).
@@ -204,7 +210,7 @@ export function loadCertificate(text, password = '') {
     key = crypto.createPrivateKey({ key: pfx.keys[0], format: 'der', type: 'pkcs8' });
     ({ certs } = pfx);
   }
-  return { key, thumbprint: crypto.createHash('sha1').update(pickCertificate(certs, key)).digest() };
+  return { key, thumbprint: thumbprintOf(pickCertificate(certs, key)) };
 }
 
 const b64url = (b) => Buffer.from(b).toString('base64url');

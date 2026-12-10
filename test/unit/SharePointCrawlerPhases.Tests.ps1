@@ -56,6 +56,13 @@ Describe 'Read + model against the lab tenant' {
         $script:model.nodes.extendedAttributes.url | Should -Not -Contain 'https://iidemos-my.sharepoint.com/personal/someone'
     }
 
+    It 'lists the site collections from the admin site across its pages, without redirect sites, and never asks Graph' {
+        $posts = @($script:fx.requests | Where-Object { $_ -like 'POST https://iidemos-admin.sharepoint.com/_api/SPO.Tenant/GetSitePropertiesFromSharePointByFilters' })
+        $posts.Count | Should -Be 8
+        @($script:fx.requests | Where-Object { $_ -like '*getAllSites*' }).Count | Should -Be 0
+        $script:fx.requests | Should -Not -Contain 'GET https://iidemos.sharepoint.com/sites/old-name/_api/site?$select=Id,Url'
+    }
+
     It 'stops inheritance exactly where a subsite or list breaks it' {
         $payroll = Get-Node $script:model 'https://iidemos.sharepoint.com/sites/hr/payroll'
         (Get-Edge $script:model $payroll.id).extendedAttributes.propagates | Should -BeFalse
@@ -185,8 +192,45 @@ Describe 'Scope settings' {
     }
 }
 
+Describe 'Get-SpoSiteCollectionUrls' {
+    BeforeEach {
+        Use-Fixture
+        Mock Invoke-SpoHttp { Invoke-SpoFixtureRequest -Tenant $script:fx -Method $Method -Uri $Uri -Body $Body }
+        Mock Write-Host { }
+    }
+
+    It 'asks the admin site for the start index it was given on the previous page' {
+        $script:fx.pageSize = 4
+        $urls = Get-SpoSiteCollectionUrls -Session (New-TestSession)
+        $urls.Count | Should -Be 15
+        Should -Invoke Invoke-SpoHttp -Times 1 -Exactly -ParameterFilter { $Method -eq 'POST' -and $null -eq $Body.speFilter.StartIndex -and $Body.speFilter.IncludePersonalSite -eq 0 }
+        Should -Invoke Invoke-SpoHttp -Times 1 -Exactly -ParameterFilter { $Method -eq 'POST' -and $Body.speFilter.StartIndex -eq '12' }
+        Should -Invoke Invoke-SpoHttp -Times 0 -Exactly -ParameterFilter { $Uri -like '*getAllSites*' }
+    }
+
+    It 'falls back to Graph, saying why, when the admin site refuses the app' {
+        $script:fx.adminRefuses = $true
+        $urls = Get-SpoSiteCollectionUrls -Session (New-TestSession)
+        @($urls | Where-Object { $_ -notlike '*-my.sharepoint.com*' }).Count | Should -Be 15
+        Should -Invoke Write-Host -Times 1 -Exactly -ParameterFilter { $Object -like '*403 (Forbidden)*' }
+    }
+
+    It 'falls back to Graph when the admin site lists nothing, so no run reads an empty tenant' {
+        Mock Get-SpoAdminSiteUrls { return ,[System.Collections.Generic.List[string]]::new() }
+        $urls = Get-SpoSiteCollectionUrls -Session (New-TestSession)
+        $urls.Count | Should -BeGreaterThan 0
+        Should -Invoke Write-Host -Times 1 -Exactly -ParameterFilter { $Object -like '*it listed no sites*' }
+    }
+
+    It 'derives the admin site from the tenant root' {
+        Get-SpoAdminUrl -RootUrl 'https://contoso.sharepoint.com' | Should -Be 'https://contoso-admin.sharepoint.com'
+    }
+}
+
 Describe 'Get-SpoSitePlans' {
     BeforeEach {
+        Mock Get-SpoAdminSiteUrls { throw 'admin site refuses the app' }
+        Mock Write-Host { }
         Mock Invoke-SpoGraph {
             switch -Wildcard ($Path) {
                 '/sites/getAllSites*' { [pscustomobject]@{ value = @(@{ webUrl = 'https://c.sharepoint.com/sites/b/' }, @{ webUrl = $null }, @{ webUrl = 'https://c-my.sharepoint.com/personal/x' }); '@odata.nextLink' = 'https://graph.microsoft.com/v1.0/sites/page2' } }

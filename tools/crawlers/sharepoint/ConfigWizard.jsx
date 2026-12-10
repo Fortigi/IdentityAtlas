@@ -117,6 +117,7 @@ function SitesStep({ form, set, discovery, onBack, onNext }) {
       </div>
       {discoLoading && <p className="text-xs text-gray-500 dark:text-gray-400 italic">Signing in and listing site collections and subsites…</p>}
       {discoError && <p className="text-xs text-amber-600 dark:text-amber-400">Live discovery unavailable ({discoError}). You can still enter site URLs by hand below.</p>}
+      {disco?.note && <p className="text-xs text-amber-600 dark:text-amber-400">{disco.note}</p>}
       {showTree
         ? <SiteScopeTree sites={sites} truncated={disco.truncated} scope={scopeFromForm(form)} onChange={setScope} />
         : <ManualScope form={form} set={set} />}
