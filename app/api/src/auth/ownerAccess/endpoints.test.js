@@ -97,6 +97,11 @@ describe('refsFor — where a response names other objects', () => {
       { at: 'changes', kindKey: 'personKind', key: 'personId' },
     ]);
     expect(refsFor(`/api/contexts/${ID}/team-overview/${ID}/ungoverned`)).toEqual([{ at: 'items', kind: 'resource', key: 'id' }]);
+    expect(refsFor(`/api/contexts/${ID}/unit-access`)).toEqual([
+      { at: 'people', kindKey: 'kind', key: 'id' },
+      { at: 'resources', kind: 'resource', key: 'id' },
+      { at: 'resourceContexts', kind: 'context', key: 'id' },
+    ]);
     expect(refsFor(`/api/contexts/${ID}/roles`).map(r => r.at)).toEqual(['', '']);
     expect(refsFor(`/api/contexts/${ID}/timeline`)[0].at).toBe('events');
   });

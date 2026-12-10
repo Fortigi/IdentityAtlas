@@ -31,6 +31,8 @@ export default defineConfig({
       'src/components/matrix/contextRolePicker.helpers.test.js',
       'src/components/matrix/ContextRolePicker.mount.test.jsx',
       'src/components/contexts/ModalPrimitives.mount.test.jsx',
+      'src/components/contextOwner/projectAccess.helpers.test.js',
+      'src/components/contextOwner/ProjectAccess.mount.test.jsx',
     ],
     exclude: ['**/node_modules/**'],
   },
