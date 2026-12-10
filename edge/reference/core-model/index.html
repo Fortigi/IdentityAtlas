@@ -2242,6 +2242,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../sync/sharepoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SharePoint Online
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../sync/omada/" class="md-nav__link">
         
   
@@ -8249,7 +8277,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>User</code></td>
 <td><code>ia:User</code></td>
 <td>Person</td>
-<td>crawlers <code>azure-rm</code>, <code>csv</code>, <code>demo</code>, <code>entra-id</code>, <code>fileshare</code>, <code>ldap</code>, <code>midpoint</code>, <code>mssql</code>, <code>omada</code>, <code>scim</code></td>
+<td>crawlers <code>azure-rm</code>, <code>csv</code>, <code>demo</code>, <code>entra-id</code>, <code>fileshare</code>, <code>ldap</code>, <code>midpoint</code>, <code>mssql</code>, <code>omada</code>, <code>scim</code>, <code>sharepoint</code></td>
 <td>An interactive human user account.</td>
 </tr>
 <tr>
@@ -8582,7 +8610,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>Group</code></td>
 <td><code>ia:Group</code></td>
 <td>Group</td>
-<td>crawlers <code>demo</code>, <code>entra-id</code>, <code>fileshare</code>, <code>ldap</code>, <code>scim</code></td>
+<td>crawlers <code>demo</code>, <code>entra-id</code>, <code>fileshare</code>, <code>ldap</code>, <code>scim</code>, <code>sharepoint</code></td>
 <td>A security, distribution or Microsoft 365 group (Entra ID, Active Directory, SCIM). The effective-access engine expands membership through it.</td>
 </tr>
 <tr>
@@ -8645,35 +8673,35 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>SharePointGroup</code></td>
 <td><code>ia:SharePointGroup</code></td>
 <td>Group</td>
-<td>no built-in source</td>
+<td>crawler <code>sharepoint</code></td>
 <td>A group that lives in one SharePoint site collection (Owners, Members, Visitors or a custom one). Its members are Entra ID users and groups; the effective-access engine expands membership through it.</td>
 </tr>
 <tr>
 <td><code>SharePointList</code></td>
 <td><code>ia:SharePointList</code></td>
 <td>Scope</td>
-<td>no built-in source</td>
+<td>crawler <code>sharepoint</code></td>
 <td>A list or document library. When it breaks inheritance, the Contains edge to it carries propagates false.</td>
 </tr>
 <tr>
 <td><code>SharePointRoleAssignment</code></td>
 <td><code>ia:SharePointRoleAssignment</code></td>
 <td>Technical role</td>
-<td>no built-in source</td>
+<td>crawler <code>sharepoint</code></td>
 <td>One permission level (Full Control, Edit, Read, a custom level, or Site Collection Administrator) at one site, subsite or list; holders have it Direct, or Indirect through a group or an inherited parent.</td>
 </tr>
 <tr>
 <td><code>SharePointSite</code></td>
 <td><code>ia:SharePointSite</code></td>
 <td>Scope</td>
-<td>no built-in source</td>
+<td>crawler <code>sharepoint</code></td>
 <td>A SharePoint site collection (its root web); Contains its subsites and its lists with their own permissions.</td>
 </tr>
 <tr>
 <td><code>SharePointWeb</code></td>
 <td><code>ia:SharePointWeb</code></td>
 <td>Scope</td>
-<td>no built-in source</td>
+<td>crawler <code>sharepoint</code></td>
 <td>A subsite (web) below a site collection. When it breaks inheritance, the Contains edge to it carries propagates false.</td>
 </tr>
 </tbody>

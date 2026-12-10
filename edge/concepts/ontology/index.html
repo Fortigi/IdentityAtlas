@@ -2435,6 +2435,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../sync/sharepoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SharePoint Online
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../sync/omada/" class="md-nav__link">
         
   
@@ -6633,7 +6661,7 @@ until the source, an Owner or Sponsor link, or a person settles it.</p>
       direction LR
       t_ExternalUser["ExternalUser&lt;br/&gt;&lt;small&gt;demo, omada&lt;/small&gt;"]:::Principal
       t_SharedMailbox["SharedMailbox&lt;br/&gt;&lt;small&gt;demo&lt;/small&gt;"]:::Principal
-      t_User["User&lt;br/&gt;&lt;small&gt;azure-rm, csv, demo, entra-id, fileshare, ldap, midpoint, mssql, omada, scim&lt;/small&gt;"]:::Principal
+      t_User["User&lt;br/&gt;&lt;small&gt;azure-rm, csv, demo, entra-id, fileshare, ldap, midpoint, mssql, omada, scim, sharepoint&lt;/small&gt;"]:::Principal
       t_ExternalUser ~~~ t_SharedMailbox ~~~ t_User
     end
     subgraph g_Software["Software"]
@@ -6674,8 +6702,8 @@ stay two rows of the same group in the matrix, each held <code>Direct</code>, <c
     end
     subgraph g_Group["Group"]
       direction LR
-      t_Group["Group&lt;br/&gt;&lt;small&gt;demo, entra-id, fileshare, ldap, scim&lt;/small&gt;"]:::Resource
-      t_SharePointGroup["SharePointGroup"]:::Resource
+      t_Group["Group&lt;br/&gt;&lt;small&gt;demo, entra-id, fileshare, ldap, scim, sharepoint&lt;/small&gt;"]:::Resource
+      t_SharePointGroup["SharePointGroup&lt;br/&gt;&lt;small&gt;sharepoint&lt;/small&gt;"]:::Resource
       t_Group ~~~ t_SharePointGroup
     end
     subgraph g_Permission["Permission"]
@@ -6704,9 +6732,9 @@ stay two rows of the same group in the matrix, each held <code>Direct</code>, <c
       t_FileServer["FileServer&lt;br/&gt;&lt;small&gt;fileshare&lt;/small&gt;"]:::Resource
       t_FileShare["FileShare&lt;br/&gt;&lt;small&gt;fileshare&lt;/small&gt;"]:::Resource
       t_Folder["Folder&lt;br/&gt;&lt;small&gt;fileshare&lt;/small&gt;"]:::Resource
-      t_SharePointList["SharePointList"]:::Resource
-      t_SharePointSite["SharePointSite"]:::Resource
-      t_SharePointWeb["SharePointWeb"]:::Resource
+      t_SharePointList["SharePointList&lt;br/&gt;&lt;small&gt;sharepoint&lt;/small&gt;"]:::Resource
+      t_SharePointSite["SharePointSite&lt;br/&gt;&lt;small&gt;sharepoint&lt;/small&gt;"]:::Resource
+      t_SharePointWeb["SharePointWeb&lt;br/&gt;&lt;small&gt;sharepoint&lt;/small&gt;"]:::Resource
       t_AzureManagementGroup ~~~ t_AzureResource ~~~ t_AzureResourceGroup ~~~ t_AzureScope
       t_AzureSubscription ~~~ t_FileServer ~~~ t_FileShare ~~~ t_Folder
       t_SharePointList ~~~ t_SharePointSite ~~~ t_SharePointWeb
@@ -6718,7 +6746,7 @@ stay two rows of the same group in the matrix, each held <code>Direct</code>, <c
       t_CRMRole["CRMRole&lt;br/&gt;&lt;small&gt;demo&lt;/small&gt;"]:::Resource
       t_EntraDirectoryRole["EntraDirectoryRole&lt;br/&gt;&lt;small&gt;demo, entra-id&lt;/small&gt;"]:::Resource
       t_SAPRole["SAPRole&lt;br/&gt;&lt;small&gt;demo&lt;/small&gt;"]:::Resource
-      t_SharePointRoleAssignment["SharePointRoleAssignment"]:::Resource
+      t_SharePointRoleAssignment["SharePointRoleAssignment&lt;br/&gt;&lt;small&gt;sharepoint&lt;/small&gt;"]:::Resource
       t_AppRole ~~~ t_AzureRoleAssignment ~~~ t_CRMRole ~~~ t_EntraDirectoryRole
       t_SAPRole ~~~ t_SharePointRoleAssignment
     end
