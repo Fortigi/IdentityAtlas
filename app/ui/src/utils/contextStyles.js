@@ -83,6 +83,31 @@ export function memberKindNoun(targetType, count = 2) {
   return count === 1 ? one : many;
 }
 
+// How each kind of member is drawn wherever a unit shows its kinds — the tree's
+// counts, "This unit as" — with the icon and colour the access graph gives a
+// person, an account and a resource (accessGraphPresentation.js nodeLook), so a
+// kind looks the same in the tree, on the page and in the graph. Icon paths are
+// 24×24 outlines stroked with currentColor.
+export const MEMBER_KIND_LOOK = {
+  Identity: {
+    icon: 'M3 6h18v12H3zM8.5 12.5a2 2 0 100-4 2 2 0 000 4zM5.5 16a3 3 0 016 0M14 10h4M14 13h4',
+    chip: 'bg-blue-900 text-white dark:bg-blue-200 dark:text-blue-900',
+    text: 'text-blue-900 dark:text-blue-200',
+  },
+  Principal: {
+    icon: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 20a8 8 0 0116 0',
+    chip: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+    text: 'text-blue-700 dark:text-blue-300',
+  },
+  Resource: {
+    icon: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5',
+    chip: 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200',
+    text: 'text-gray-700 dark:text-gray-300',
+  },
+};
+
+export const memberKindLook = (targetType) => MEMBER_KIND_LOOK[targetType] || MEMBER_KIND_LOOK.Resource;
+
 // ─── Context type in words ──────────────────────────────────────────────
 // The stored contextType is a code (ManagerHierarchy, ADMINISTRATIVEUNIT…).
 // Known codes get a written label; anything else is split into Title Case

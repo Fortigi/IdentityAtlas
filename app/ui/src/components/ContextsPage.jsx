@@ -21,16 +21,16 @@ import NewContextWizard from './contexts/NewContextWizard';
 import TemplateTabs from './contexts/TemplateTabs';
 import { useContextTreeEdits, findNodeById } from './contexts/useContextTreeEdits';
 import { useDeleteUploadedList } from './contexts/upload/useDeleteUploadedList';
-import { templateTabs, kindOptions, effectiveTab, effectiveKind, rootsForTab, tabOf } from './contexts/templateTabs.helpers';
+import { templateTabs, effectiveTab, rootsForTab, tabOf } from './contexts/templateTabs.helpers';
 import { orderBySource, isEditableTree, isUploadedList, rootKindSuffix } from './contexts/treePanel.helpers';
 import { newBuilderId } from './contexts/assistant/recipeDraft';
-import { viewKeyOf, selectedIdFor, forgetView, rootContaining, isMemberMovableTree } from './contexts/contextSelection.helpers';
+import { selectedIdFor, forgetView, rootContaining, isMemberMovableTree } from './contexts/contextSelection.helpers';
 
-// The selection, remembered per tab (and Organisation kind) for the session.
-// `jumpTo` selects a context that may live in another tab or kind — a variant
-// link, a search hit, a new tree: it shows at once, and once its detail has
-// loaded the page switches to the tab and kind it belongs to.
-function useContextSelection({ viewKey, visibleRoots, forestNodes, setChosenTab, setChosenKind }) {
+// The selection, remembered per tab for the session. `jumpTo` selects a
+// context that may live in another tab or in a tree the pane folds into its
+// pair — a variant link, a search hit, a new tree: it shows at once, and once
+// its detail has loaded the page switches to the tab it belongs to.
+function useContextSelection({ viewKey, visibleRoots, forestNodes, setChosenTab }) {
   const [remembered, setRemembered] = usePersistedState('iatlas.contexts.selected', {});
   const [jumpId, setJumpId] = useState(null);
   const jumpRef = useRef(null);
@@ -57,10 +57,9 @@ function useContextSelection({ viewKey, visibleRoots, forestNodes, setChosenTab,
     jumpRef.current = null;
     const tab = tabOf(attrs);
     setChosenTab(tab);
-    if (tab === 'OrganizationalUnit') setChosenKind(attrs.targetType);
-    setRemembered(s => ({ ...s, [viewKeyOf(tab, attrs.targetType)]: id }));
+    setRemembered(s => ({ ...s, [tab]: id }));
     setJumpId(null);
-  }, [setRemembered, setChosenTab, setChosenKind]);
+  }, [setRemembered, setChosenTab]);
 
   return { selectedId, select, jumpTo, forget, onDetailLoaded };
 }
@@ -85,20 +84,16 @@ export default function ContextsPage({ onOpenDetail, onNavigate }) {
   // The uploaded list a Re-import… opened the wizard on; null for a new tree.
   const [reimportListId, setReimportListId] = useState(null);
   function openWizard(listId = null) { setReimportListId(listId); setNewModalOpen(true); }
-  // Sub-tab per template; in Organisation, which kind of member the trees hold
-  // (People · Accounts · Resources — only the kinds that have trees). Null =
-  // not chosen yet, so the first tab with trees and the first kind offered.
+  // Sub-tab per template. Null = not chosen yet, so the first tab with trees.
+  // Organisation lists one tree per unit, whatever kinds of member it holds.
   const [chosenTab, setChosenTab] = useState(null);
-  const [chosenKind, setChosenKind] = useState(null);
   const tabs = useMemo(() => templateTabs(roots), [roots]);
-  const kinds = useMemo(() => kindOptions(roots), [roots]);
   const activeTab = effectiveTab(tabs, chosenTab);
-  const activeKind = effectiveKind(kinds, chosenKind);
   // In the order the panel lists them, so the first root is the first one shown.
-  const visibleRoots = useMemo(() => orderBySource(rootsForTab(roots, activeTab, activeKind)), [roots, activeTab, activeKind]);
+  const visibleRoots = useMemo(() => orderBySource(rootsForTab(roots, activeTab)), [roots, activeTab]);
   const forest = useContextForest(visibleRoots);
   const selection = useContextSelection({
-    viewKey: viewKeyOf(activeTab, activeKind), visibleRoots, forestNodes: forest.nodes, setChosenTab, setChosenKind,
+    viewKey: activeTab, visibleRoots, forestNodes: forest.nodes, setChosenTab,
   });
   const { selectedId } = selection;
   // The tree pane's width: dragged by the user, remembered.
@@ -194,9 +189,6 @@ export default function ContextsPage({ onOpenDetail, onNavigate }) {
           <ContextTreeSelector
             title={tabs.find(t => t.key === activeTab)?.label}
             tab={activeTab}
-            kinds={activeTab === 'OrganizationalUnit' ? kinds : null}
-            kind={activeKind}
-            onKindChange={setChosenKind}
             roots={visibleRoots}
             renderTree={renderTree}
             notice={<TreeStatus syncing={edits.syncing} syncMsg={edits.syncMsg} errors={[edits.editError, edits.deleteError, uploadedList.error]} />}

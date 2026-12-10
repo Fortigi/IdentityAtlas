@@ -103,13 +103,23 @@ export function rowCount(node) {
   return { value: shown, title };
 }
 
-// The Organisation kinds as words for the empty state: "units of people".
-const UNIT_OF = { Identity: 'people', Principal: 'accounts', Resource: 'resources' };
-const ORIGIN_OF = {
-  Identity: 'an HR import or from the manager-hierarchy rule',
-  Principal: 'an import, or from a rule over account attributes such as department',
-  Resource: 'an import, or from a rule over resource attributes',
-};
+// A row that holds the same unit as other kinds of member too (its sameUnitAs
+// contexts: a project's people and its resources), counted per kind, this
+// context's kind first: [{ kind, value, title }]. Null for a row held as one
+// kind only — that row shows its one count.
+export function kindCounts(node) {
+  const others = (node?.sameUnitAs || []).filter(o => o.targetType && o.targetType !== node.targetType);
+  if (others.length === 0) return null;
+  const own = rowCount(node);
+  const parts = [{ kind: node.targetType, value: own?.value ?? 0, title: own?.title ?? countWords(0, node.targetType) }];
+  for (const o of others) {
+    const value = Math.max(o.totalMemberCount || 0, 0);
+    const same = parts.find(p => p.kind === o.targetType);
+    if (same) { same.value += value; same.title = countWords(same.value, same.kind); } else parts.push({ kind: o.targetType, value, title: countWords(value, o.targetType) });
+  }
+  return parts;
+}
+
 const TAB_EMPTY = {
   LogicalApplication: 'No applications yet. Applications come from an import of an application catalogue, or you create one by hand.',
   Catalog: 'No role portfolios yet. Role portfolios come from a governance source, such as the access package catalogs of Entra ID, or you create one by hand.',
@@ -117,12 +127,9 @@ const TAB_EMPTY = {
   Segment: 'No segments yet. Segments come from a rule over the data, such as location or account type, or you create one by hand.',
 };
 
-// What the panel says when the tab (and kind) has no trees at all.
-export function emptyTreesCopy(tab, kind) {
-  if (tab === 'OrganizationalUnit') {
-    if (!UNIT_OF[kind]) return 'No units yet. Units come from an HR import or from a rule over the data. Set up an import under Admin › Crawlers, or create a unit by hand.';
-    return `No units of ${UNIT_OF[kind]} yet. Units of ${UNIT_OF[kind]} come from ${ORIGIN_OF[kind]}. Set up an import under Admin › Crawlers, or create a unit by hand.`;
-  }
+// What the panel says when the tab has no trees at all.
+export function emptyTreesCopy(tab) {
+  if (tab === 'OrganizationalUnit') return 'No units yet. Units come from an HR import, an uploaded list or a rule over the data. Set up an import under Admin › Crawlers, upload a list, or create a unit by hand.';
   return TAB_EMPTY[tab] || 'Nothing here yet.';
 }
 

@@ -53,34 +53,30 @@ const selector = () => screen.getByTestId('context-tree-pane');
 const shown = () => within(screen.getByTestId('context-detail-pane')).getByRole('heading', { level: 2 }).textContent;
 
 describe('ContextsPage — a sub-tab per template', () => {
-  it('shows the five templates and Other without counts, opening on Organisation · People', async () => {
+  it('shows the five templates and Other without counts, opening on Organisation', async () => {
     mount();
     expect(await screen.findByText('Finance people / child')).toBeInTheDocument();
     // The first tab list is the template tabs (the shown context has its own below).
     expect(within(screen.getAllByRole('tablist')[0]).getAllByRole('tab').map(t => t.textContent)).toEqual(['Organisation', 'Applications', 'Role portfolios', 'Tags', 'Segments', 'Other']);
     expect(tab('Organisation')).toHaveAttribute('aria-selected', 'true');
-    // Only the people trees are listed; accounts and resources trees wait behind the switch.
-    // The people tree's root is a node of the tree (and names the tree-actions bar).
+    // Every organisation tree is listed, whatever it holds; the first is open.
     expect(within(selector()).getByRole('button', { name: /^Finance people(?! \/)/ })).toHaveAttribute('aria-current', 'true');
-    expect(within(selector()).queryByText('Finance accounts')).toBeNull();
+    expect(within(selector()).getByText('Finance accounts')).toBeInTheDocument();
+    expect(within(selector()).getByText('Finance shares')).toBeInTheDocument();
     expect(within(selector()).queryByText('SAP')).toBeNull();
   });
 
-  it('switches the organisation tree kind between People, Accounts and Resources', async () => {
-    const { authFetch, user } = mount();
-    await screen.findByText('Finance people / child');
-    // The switch sits in the tree panel's header, not beside the template tabs.
-    const kinds = within(selector()).getByRole('group', { name: 'Show' });
-    expect(within(kinds).getAllByRole('button').map(b => b.textContent)).toEqual(['People', 'Accounts', 'Resources']);
-    expect(within(kinds).getByRole('button', { name: 'People' })).toHaveAttribute('aria-pressed', 'true');
-
-    await user.click(within(kinds).getByRole('button', { name: 'Accounts' }));
-    expect(await screen.findByText('Finance accounts / child')).toBeInTheDocument();
-    expect(within(selector()).queryByText('Finance people')).toBeNull();
-    expect(authFetch).toHaveBeenCalledWith('/api/contexts/tree?root=ou-acc');
-
-    await user.click(within(kinds).getByRole('button', { name: 'Resources' }));
-    expect(await screen.findByText('Finance shares / child')).toBeInTheDocument();
+  it('folds the accounts and resources trees of one unit into its people tree', async () => {
+    const linked = (r, ...others) => ({ ...r, sameUnitAs: others.map(o => ({ id: o.id, targetType: o.targetType, totalMemberCount: 3 })) });
+    const [ppl, acc, res] = ROOTS;
+    mount([linked(res, ppl, acc), linked(acc, ppl, res), linked(ppl, acc, res), ...ROOTS.slice(3)]);
+    expect(await screen.findByText('Finance people / child')).toBeInTheDocument();
+    expect(within(selector()).queryByRole('group', { name: 'Show' })).toBeNull();
+    expect(within(selector()).queryByText('Finance accounts')).toBeNull();
+    expect(within(selector()).queryByText('Finance shares')).toBeNull();
+    // The people tree's row counts all three kinds.
+    expect([...within(selector()).getAllByTestId('kind-counts')[0].querySelectorAll('svg')].map(s => s.dataset.kind))
+      .toEqual(['Identity', 'Principal', 'Resource']);
   });
 
   it('lists application roots on Applications, and the tag and segment trees as before', async () => {
@@ -111,19 +107,11 @@ describe('ContextsPage — a sub-tab per template', () => {
     expect(tab('Organisation').textContent).toBe('Organisation');
   });
 
-  it('opens on the first kind that has trees, offering no empty kind to land on', async () => {
-    mount(ROOTS.filter(r => r.id === 'ou-acc' || r.id === 'ou-res'));
+  it('without people, opens on the accounts tree of a unit and folds its resources tree into it', async () => {
+    const [, acc, res] = ROOTS;
+    mount([{ ...acc, sameUnitAs: [{ id: 'ou-res', targetType: 'Resource' }] }, { ...res, sameUnitAs: [{ id: 'ou-acc', targetType: 'Principal' }] }]);
     expect(await screen.findByText('Finance accounts / child')).toBeInTheDocument();
-    const kinds = within(selector()).getByRole('group', { name: 'Show' });
-    expect(within(kinds).getAllByRole('button').map(b => b.textContent)).toEqual(['Accounts', 'Resources']);
-    expect(within(kinds).getByRole('button', { name: 'Accounts' })).toHaveAttribute('aria-pressed', 'true');
-  });
-
-  it('with a single kind, names it rather than offering a switch', async () => {
-    mount(ROOTS.filter(r => r.id === 'ou-acc'));
-    expect(await screen.findByText('Finance accounts / child')).toBeInTheDocument();
-    expect(within(selector()).queryByRole('group', { name: 'Show' })).toBeNull();
-    expect(within(selector()).getByText('Show:').parentElement).toHaveTextContent('Show:Accounts');
+    expect(within(selector()).queryByText('Finance shares')).toBeNull();
   });
 
   it('names the kind of each Tags root, so three roots called "Tags" can be told apart', async () => {

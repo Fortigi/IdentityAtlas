@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tabOf, templateTabs, kindOptions, effectiveTab, effectiveKind, rootsForTab } from './templateTabs.helpers';
+import { tabOf, templateTabs, effectiveTab, rootsForTab, oneTreePerUnit } from './templateTabs.helpers';
 
 const r = (id, contextCategory, targetType = 'Identity') => ({ id, contextCategory, targetType });
 const ROOTS = [
@@ -49,19 +49,7 @@ describe('templateTabs', () => {
   });
 });
 
-describe('kindOptions', () => {
-  it('offers only the kinds that have organisation trees, ignoring other templates of the same kind', () => {
-    // The tag tree holds resources, but no organisation tree does: no Resources.
-    expect(kindOptions(ROOTS)).toEqual([
-      { key: 'Identity', label: 'People', count: 2 },
-      { key: 'Principal', label: 'Accounts', count: 1 },
-    ]);
-    expect(kindOptions([r('a', 'OrganizationalUnit', 'Resource')]).map(o => o.key)).toEqual(['Resource']);
-    expect(kindOptions(undefined)).toEqual([]);
-  });
-});
-
-describe('effectiveTab / effectiveKind', () => {
+describe('effectiveTab', () => {
   const tabs = templateTabs([r('t', 'Tag'), r('s', 'Segment')]);
 
   it('keeps a chosen tab that exists, even an empty one', () => {
@@ -76,30 +64,54 @@ describe('effectiveTab / effectiveKind', () => {
   it('falls back to Organisation when every tab is empty', () => {
     expect(effectiveTab(templateTabs([]), null)).toBe('OrganizationalUnit');
   });
-
-  it('keeps a chosen kind while it is offered, else the first offered kind, else none', () => {
-    const opts = kindOptions([r('a', 'OrganizationalUnit', 'Resource'), r('b', 'OrganizationalUnit', 'Principal')]);
-    expect(effectiveKind(opts, 'Resource')).toBe('Resource');
-    // People has no trees: never the landing kind, even when it was chosen before.
-    expect(effectiveKind(opts, 'Identity')).toBe('Principal');
-    expect(effectiveKind(opts, null)).toBe('Principal');
-    expect(effectiveKind(kindOptions([]), null)).toBeNull();
-  });
 });
 
 describe('rootsForTab', () => {
-  it('filters Organisation by kind', () => {
-    expect(rootsForTab(ROOTS, 'OrganizationalUnit', 'Identity').map(x => x.id)).toEqual(['ou-ppl-1', 'ou-ppl-2']);
-    expect(rootsForTab(ROOTS, 'OrganizationalUnit', 'Principal').map(x => x.id)).toEqual(['ou-acc']);
+  it('lists every kind of organisation tree in Organisation', () => {
+    expect(rootsForTab(ROOTS, 'OrganizationalUnit').map(x => x.id)).toEqual(['ou-ppl-1', 'ou-ppl-2', 'ou-acc']);
   });
 
-  it('ignores the kind on every other tab', () => {
-    expect(rootsForTab(ROOTS, 'Tag', 'Identity').map(x => x.id)).toEqual(['tag-1']);
-    expect(rootsForTab(ROOTS, 'LogicalApplication', 'Principal').map(x => x.id)).toEqual(['app-1']);
+  it('lists the roots of every other tab as they are', () => {
+    expect(rootsForTab(ROOTS, 'Tag').map(x => x.id)).toEqual(['tag-1']);
+    expect(rootsForTab(ROOTS, 'LogicalApplication').map(x => x.id)).toEqual(['app-1']);
   });
 
-  it('copes with no roots, and lists nothing in Organisation without a kind', () => {
-    expect(rootsForTab(ROOTS, 'OrganizationalUnit', null)).toEqual([]);
-    expect(rootsForTab(undefined, 'Tag', 'Identity')).toEqual([]);
+  it('copes with no roots', () => {
+    expect(rootsForTab(undefined, 'Tag')).toEqual([]);
+    expect(rootsForTab(undefined, 'OrganizationalUnit')).toEqual([]);
+  });
+
+  it('folds a tree into its pair in Organisation only', () => {
+    const tag = { ...r('tag-a', 'Tag', 'Resource'), sameUnitAs: [{ id: 'tag-b' }] };
+    const tagPair = { ...r('tag-b', 'Tag', 'Identity'), sameUnitAs: [{ id: 'tag-a' }] };
+    expect(rootsForTab([tag, tagPair], 'Tag').map(x => x.id)).toEqual(['tag-a', 'tag-b']);
+  });
+});
+
+describe('oneTreePerUnit', () => {
+  const link = (root, ...others) => ({ ...root, sameUnitAs: others.map(o => ({ id: o.id, targetType: o.targetType })) });
+  const people = r('p', 'OrganizationalUnit', 'Identity');
+  const accounts = r('a', 'OrganizationalUnit', 'Principal');
+  const resources = r('x', 'OrganizationalUnit', 'Resource');
+
+  it('keeps the people tree of a unit and folds its accounts and resources trees into it', () => {
+    const roots = [link(resources, people, accounts), link(accounts, people, resources), link(people, accounts, resources)];
+    expect(oneTreePerUnit(roots).map(x => x.id)).toEqual(['p']);
+  });
+
+  it('keeps accounts over resources when there are no people', () => {
+    expect(oneTreePerUnit([link(resources, accounts), link(accounts, resources)]).map(x => x.id)).toEqual(['a']);
+  });
+
+  it('keeps the lower id between two trees of one kind', () => {
+    const b = r('b', 'OrganizationalUnit', 'Identity');
+    expect(oneTreePerUnit([link(b, people), link(people, b)]).map(x => x.id)).toEqual(['b']);
+  });
+
+  it('keeps a tree whose pair is not listed, or that has none, and an unknown kind after the known ones', () => {
+    const odd = r('o', 'OrganizationalUnit', 'System');
+    expect(oneTreePerUnit([link(resources, { id: 'gone', targetType: 'Identity' }), accounts, link(odd, accounts)]).map(x => x.id))
+      .toEqual(['x', 'a']);
+    expect(oneTreePerUnit(undefined)).toEqual([]);
   });
 });

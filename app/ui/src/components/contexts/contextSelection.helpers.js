@@ -1,10 +1,5 @@
 // Pure helpers for the Contexts page's selection: which context is shown on
-// the right, remembered per template tab (and, in Organisation, per kind).
-
-// The key a selection is remembered under: the tab, plus the kind in Organisation.
-export function viewKeyOf(tab, kind) {
-  return tab === 'OrganizationalUnit' ? `${tab}:${kind}` : tab;
-}
+// the right, remembered per template tab.
 
 // The selected context of a view: the remembered one, else the first root.
 export function selectedIdFor(remembered, viewKey, roots) {

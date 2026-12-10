@@ -4928,6 +4928,18 @@ components:
       description: One context as the list and the detail return it.
       properties:
         id: { type: string, format: uuid }
+        sameUnitAs:
+          type: array
+          description: >
+            On the roots list (not a search) and a subtree read with ?root: the contexts linked
+            SameUnitAs to this one, the same unit held as another kind of member.
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              targetType: { type: string }
+              displayName: { type: string }
+              totalMemberCount: { type: integer, nullable: true }
         variant: { type: string, enum: [synced, generated, manual] }
         targetType: { type: string, enum: [Identity, Resource, Principal, System] }
         contextType: { type: string }
