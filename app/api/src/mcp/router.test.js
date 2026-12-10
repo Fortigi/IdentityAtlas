@@ -253,6 +253,19 @@ describe('tools follow the caller\'s permissions', () => {
     expect(init.body.result.instructions).toContain('read-only');
   });
 
+  it('answers initialize with a string version when the build carries none', async () => {
+    // A build without MODULE_VERSION resolves its version to null; a null
+    // serverInfo.version makes MCP clients reject the whole connection.
+    const versionless = express();
+    versionless.use(express.json());
+    versionless.use(createMcpRouter({ version: null }));
+    verifyEntraAccessToken.mockResolvedValue(claims(['Admin']));
+    const init = await request(versionless).post('/mcp').set('Accept', ACCEPT).set('Authorization', 'Bearer tok')
+      .send({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } } })
+      .expect(200);
+    expect(init.body.result.serverInfo.version).toBe('0.0.0');
+  });
+
   it('hides the query tools from a role that may read but not ask', async () => {
     expect(await toolNames('Reader')).toEqual(['get_photos', 'list_reports', 'run_report', 'search', 'whoami']);
     expect(await toolNames('Asker')).toEqual(['describe_data_model', 'get_photos', 'list_reports', 'run_query', 'run_report', 'search', 'whoami']);
