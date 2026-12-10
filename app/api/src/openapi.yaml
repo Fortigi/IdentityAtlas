@@ -3694,7 +3694,7 @@ paths:
                     type: object
                     description: resourceId → how many people outside the unit hold it
                     additionalProperties: { type: integer }
-                  unheld: { type: integer, description: Resources of the unit nobody holds, left out of resources }
+                  unheld: { type: integer, description: 'Resources of the unit nobody holds, left out of resources' }
                   truncated: { type: boolean }
         '400':
           description: The id is not a uuid
