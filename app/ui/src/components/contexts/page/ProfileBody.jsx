@@ -36,13 +36,13 @@ function scrollTo(id) {
 // A unit of people opens on the team overview, for every reader, with the People
 // list folded under it. A project or programme (unitFamily 'work', set by the
 // API) opens on what its people hold of its own resources instead, with the list
-// open under it; without a resource half it falls back to the team overview.
+// folded under it too; without a resource half it falls back to the team overview.
 function UnitPeople({ contextId, work, onOpenDetail, opened, setOpened, children }) {
   const onOpenChange = (v) => setOpened(o => ({ ...o, people: v }));
   const team = <UnitTeamPeople contextId={contextId} onOpenDetail={onOpenDetail} open={!!opened} onOpenChange={onOpenChange}>{children}</UnitTeamPeople>;
   if (!work) return team;
   return (
-    <ProjectAccess contextId={contextId} onOpenDetail={onOpenDetail} fallback={team} open={opened ?? true} onOpenChange={onOpenChange}>
+    <ProjectAccess contextId={contextId} onOpenDetail={onOpenDetail} fallback={team} open={!!opened} onOpenChange={onOpenChange}>
       {children}
     </ProjectAccess>
   );

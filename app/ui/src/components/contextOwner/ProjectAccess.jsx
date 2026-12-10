@@ -2,7 +2,7 @@
 // the project's people down with their role in it, the project's own resources
 // (its resource half, linked by "Same unit") across, a tick where someone holds
 // one, and per resource how many people outside the project hold it too. The
-// full People list sits under it, open, so the roles and details are in sight.
+// full People list (role, status, source, access per person) sits folded under it.
 // A project without a resource half, or whose overview cannot be loaded, gets
 // `fallback` instead (the team overview), so nobody is left without the team.
 // Data: GET /api/contexts/:id/unit-access (app/api/src/contexts/unitAccess.js).

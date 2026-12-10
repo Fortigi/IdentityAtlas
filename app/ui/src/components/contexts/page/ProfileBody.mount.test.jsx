@@ -132,17 +132,20 @@ describe('a project (a work unit)', () => {
     truncated: false,
   };
 
-  it('opens on what its people hold of its resources, with People open under it, and asks no team overview', async () => {
+  it('opens on what its people hold of its resources, with People folded under it, and asks no team overview', async () => {
     const { urls } = mount({ attrs: PROJECT, contradictions: [], routes: { '/api/contexts/c-proj/unit-access': ACCESS } });
     expect(await screen.findByRole('region', { name: 'Project access' })).toHaveTextContent('Dana Said');
-    expect(screen.getByRole('button', { name: /People details/ })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('region', { name: 'People' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /People details/ })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: 'People' })).toBeNull();
     expect(urls.some(u => u.includes('/team-overview'))).toBe(false);
   });
 
-  it('folds People when asked', async () => {
+  it('opens People when asked, and folds it again', async () => {
     const { user } = mount({ attrs: PROJECT, contradictions: [], routes: { '/api/contexts/c-proj/unit-access': ACCESS } });
     await user.click(await screen.findByRole('button', { name: /People details/ }));
+    expect(screen.getByRole('button', { name: /People details/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('region', { name: 'People' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /People details/ }));
     expect(screen.getByRole('button', { name: /People details/ })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('region', { name: 'People' })).toBeNull();
   });
