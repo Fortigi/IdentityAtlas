@@ -2,8 +2,12 @@ import { useState } from 'react';
 import ScheduleEditor from '@ui/components/ScheduleEditor';
 import WizardShell from '@ui/components/WizardShell';
 import useCrawlerSave from '@ui/components/crawler/useCrawlerSave';
+import useCrawlerDiscovery from '@ui/components/crawler/useCrawlerDiscovery';
 import { SECRET_PLACEHOLDER } from '@ui/utils/crawlerCredentials';
-import { canSubmitSharePointCredentials, certificateKind, buildSharePointConfig } from './wizardLogic.js';
+import {
+  canSubmitSharePointCredentials, certificateKind, buildSharePointConfig, discoveryConfig, scopeFromForm, scopeToForm,
+} from './wizardLogic.js';
+import SiteScopeTree from './SiteScopeTree.jsx';
 
 const labelCls = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1';
 const inputCls = 'w-full border border-gray-200 rounded px-3 py-2 text-sm bg-white dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200';
@@ -79,15 +83,44 @@ function AppStep({ form, set, isEdit, onNext }) {
   );
 }
 
-function SitesStep({ form, set, onBack, onNext }) {
+function ManualScope({ form, set }) {
   return (
-    <div className="space-y-4">
-      <Field label="Only these site collections" hint="One URL per line. Empty = every site collection, Teams sites included. OneDrive is never read.">
+    <>
+      <Field label="Only these sites" hint="One URL per line: a site collection or a subsite; a URL also covers the subsites below it. Empty = every site collection, Teams sites included. OneDrive is never read.">
         <textarea rows={3} value={form.siteUrls} onChange={(e) => set('siteUrls', e.target.value)} className={`${inputCls} font-mono text-xs`} placeholder="https://contoso.sharepoint.com/sites/finance" />
       </Field>
-      <Field label="Leave out" hint="One URL per line.">
+      <Field label="Leave out" hint="One URL per line: a site collection or a subsite, with the subsites below it.">
         <textarea rows={2} value={form.excludeUrls} onChange={(e) => set('excludeUrls', e.target.value)} className={`${inputCls} font-mono text-xs`} />
       </Field>
+    </>
+  );
+}
+
+function SitesStep({ form, set, discovery, onBack, onNext }) {
+  const [manual, setManual] = useState(false);
+  const { disco, discoLoading, discoError, fetchDiscovery } = discovery;
+  const sites = disco?.sites || [];
+  const setScope = (scope) => { const f = scopeToForm(scope); set('siteUrls', f.siteUrls); set('excludeUrls', f.excludeUrls); };
+  const showTree = sites.length > 0 && !manual;
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <span className={labelCls + ' mb-0'}>Which sites should this crawler read?</span>
+        <div className="flex gap-3 text-xs">
+          {sites.length > 0 && (
+            <button type="button" onClick={() => setManual(!manual)} className="text-blue-600 dark:text-blue-400 hover:underline">{manual ? 'Pick from the list' : 'Edit URLs by hand'}</button>
+          )}
+          <button type="button" onClick={() => fetchDiscovery({ force: true })} disabled={discoLoading} className="text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50">
+            {discoLoading ? 'Loading…' : '↻ Refresh'}
+          </button>
+        </div>
+      </div>
+      {discoLoading && <p className="text-xs text-gray-500 dark:text-gray-400 italic">Signing in and listing site collections and subsites…</p>}
+      {discoError && <p className="text-xs text-amber-600 dark:text-amber-400">Live discovery unavailable ({discoError}). You can still enter site URLs by hand below.</p>}
+      {disco?.note && <p className="text-xs text-amber-600 dark:text-amber-400">{disco.note}</p>}
+      {showTree
+        ? <SiteScopeTree sites={sites} truncated={disco.truncated} scope={scopeFromForm(form)} onChange={setScope} />
+        : <ManualScope form={form} set={set} />}
       <div className="space-y-2 border-t border-gray-200 dark:border-gray-700 pt-4">
         <Toggle checked={form.includeSubsites} onChange={(v) => set('includeSubsites', v)} title="Subsites" detail="read the subsites below each site collection" />
         <Toggle checked={form.includeLists} onChange={(v) => set('includeLists', v)} title="Lists and libraries" detail="and the permissions of those that break inheritance" />
@@ -133,13 +166,19 @@ export default function SharePointConfigWizard({ onComplete, onCancel, initialCo
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const { save, saving, error } = useCrawlerSave({ authFetch, crawlerType: 'sharepoint', configId: initialConfig?.id, onComplete });
   const handleSave = () => save(form.displayName, buildSharePointConfig(form));
+  // On edit without a newly typed certificate the server signs in with the stored one.
+  const discovery = useCrawlerDiscovery({
+    authFetch, crawlerType: 'sharepoint', configId: isEdit && !form.certificate.trim() ? initialConfig?.id : null,
+    buildConfig: () => discoveryConfig(form), emptyResult: { sites: [] }, errorHint: 'could not reach SharePoint',
+  });
+  const goTo = (n) => { setStep(n); if (n === 2) discovery.fetchDiscovery(); };
 
   const steps = [{ n: 1, label: 'App registration' }, { n: 2, label: 'Sites & Options' }, { n: 3, label: 'Schedule' }];
   return (
     <WizardShell title={`${isEdit ? 'Edit' : 'Add'} SharePoint Online Crawler`} onCancel={onCancel} steps={steps}
-      currentStep={step} onStepClick={setStep} allowAllSteps={isEdit} error={error}>
-      {step === 1 && <AppStep form={form} set={set} isEdit={isEdit} onNext={() => setStep(2)} />}
-      {step === 2 && <SitesStep form={form} set={set} onBack={() => setStep(1)} onNext={() => setStep(3)} />}
+      currentStep={step} onStepClick={goTo} allowAllSteps={isEdit} error={error}>
+      {step === 1 && <AppStep form={form} set={set} isEdit={isEdit} onNext={() => goTo(2)} />}
+      {step === 2 && <SitesStep form={form} set={set} discovery={discovery} onBack={() => setStep(1)} onNext={() => setStep(3)} />}
       {step === 3 && <ScheduleStep form={form} set={set} onBack={() => setStep(2)} onSave={handleSave} saving={saving} isEdit={isEdit} />}
     </WizardShell>
   );

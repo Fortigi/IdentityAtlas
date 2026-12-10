@@ -1,0 +1,3 @@
+- Added a SharePoint demo lab: a script that builds 15 site collections with subsites, libraries, SharePoint groups, custom permission levels and a set of deliberate permission mistakes in a demo tenant, and a replay that loads the same lab into Identity Atlas before the tenant has a SharePoint licence
+- The SharePoint lab seeder works on a tenant whose sites are not in English (built-in permission levels are found by kind, not by name)
+- The SharePoint lab seeder leaves subsites out unless asked (-IncludeSubsites), because new tenants no longer allow them

@@ -198,12 +198,27 @@ function Invoke-SpoFixtureRest {
     throw "fixture: no answer for $rest"
 }
 
+# The tenant admin site list (SPO.Tenant/GetSitePropertiesFromSharePointByFilters), paged by
+# NextStartIndexFromSharePoint. A redirect site is in it, as on a real tenant where a site was
+# renamed. $Tenant.adminRefuses = $true makes it fail, as for an app the admin site refuses.
+function Invoke-SpoFixtureAdminSites {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][hashtable]$Tenant, $Body)
+    if ($Tenant.adminRefuses) { throw 'Response status code does not indicate success: 403 (Forbidden).' }
+    $rows = @($Tenant.sites | ForEach-Object { [pscustomobject]@{ Url = $_.obj.Url; Template = 'STS#3' } }) + @([pscustomobject]@{ Url = "$($Tenant.rootUrl)/sites/old-name"; Template = 'RedirectSite#0' })
+    $size = if ($Tenant.pageSize -gt 0) { $Tenant.pageSize } else { $rows.Count }
+    $skip = [int]$Body.speFilter.StartIndex
+    $next = if ($skip + $size -lt $rows.Count) { [string]($skip + $size) } else { $null }
+    return [pscustomobject]@{ value = @($rows | Select-Object -Skip $skip -First $size); NextStartIndexFromSharePoint = $next }
+}
+
 # Drop-in body for Invoke-SpoHttp.
 function Invoke-SpoFixtureRequest {
     [CmdletBinding()]
     param([Parameter(Mandatory)][hashtable]$Tenant, [string]$Method = 'GET', [Parameter(Mandatory)][string]$Uri, $Body)
     $Tenant.requests.Add("$Method $Uri")
     if ($Uri -like 'https://login.microsoftonline.com/*') { return [pscustomobject]@{ access_token = 'fixture-token'; expires_in = 3600 } }
+    if ($Uri -like '*-admin.sharepoint.com/_api/SPO.Tenant/GetSitePropertiesFromSharePointByFilters') { return Invoke-SpoFixtureAdminSites -Tenant $Tenant -Body $Body }
     if ($Uri -like 'https://graph.microsoft.com/v1.0*') { return Invoke-SpoFixtureGraph -Tenant $Tenant -Path ($Uri -replace '^https://graph\.microsoft\.com/v1\.0', '') -Body $Body }
     return Invoke-SpoFixtureRest -Tenant $Tenant -Uri $Uri
 }
