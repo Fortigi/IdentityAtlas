@@ -57,4 +57,9 @@ describe('HeaderVariants', () => {
     await waitFor(() => expect(authFetch).toHaveBeenCalledWith('/api/contexts/c-ppl/relationships'));
     expect(screen.queryByTestId('unit-variants')).toBeNull();
   });
+  it('a tag or segment page reads no links and shows nothing', () => {
+    const { authFetch } = mount({ attrs: { ...PEOPLE, contextCategory: 'Tag' } });
+    expect(authFetch).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('unit-variants')).toBeNull();
+  });
 });
