@@ -1,7 +1,8 @@
 # Syncing from ServiceNow
 
 Identity Atlas can read a **ServiceNow instance**: user accounts, groups and
-roles, and who holds which role. Accounts that Entra ID provisioned into
+roles, who holds which role, and the business applications in the CMDB.
+Accounts that Entra ID provisioned into
 ServiceNow are linked to their Entra account. It needs one read account.
 Nothing is written to the instance.
 
@@ -22,6 +23,10 @@ Nothing is written to the instance.
 | Parent group | **ResourceRelationships** parent → child group (`Contains`) |
 | Group manager | A `GroupOwnership` resource for that group, with the manager as a `Direct` member |
 | Account provisioned from Entra ID | A `SyncedFrom` link to its Entra account |
+| Business application (`cmdb_ci_business_app`) | An **application** (a context of the Logical application template) |
+| Its business owner (`owned_by`) | The application's **Accountable** |
+| Its IT application owner, application manager and support manager | **Responsible** on the application |
+| Its tags (`label_entry`) | The application's `tags` attribute |
 
 ### Users
 
@@ -30,6 +35,27 @@ integration accounts. Those are marked in the account's extra attributes
 instead: `webServiceAccessOnly` for a web-service-only account, and
 `internalIntegrationUser` for an internal integration user. Filter on these to
 find the non-human accounts.
+
+### Business applications
+
+Each business application in the CMDB becomes an application in Identity
+Atlas, under **Contexts → Applications**. Its business owner is the
+Accountable, and its IT application owner, application manager and support
+manager are Responsible (once each; not the business owner again). The
+CMDB's own facts are kept as attributes: number, business criticality,
+emergency tier, data classification, install and operational status,
+application type, install type, platform, audience, department, business
+unit, vendor, support group, change control, URL, number of users, go-live
+date, yearly cost, contract end, version currency, review (attestation)
+status, date and reviewer, and the first 4,000 characters of the notes. Tags
+such as *Mission critical* or *NIS2* are kept as the list `tags`.
+
+Which groups and roles make up an application is not in the CMDB, so the
+applications start without members.
+
+When the account cannot read the business applications (the instance has no
+Application Portfolio Management tables, or the account lacks read access),
+the run says so and leaves the applications of an earlier run as they are.
 
 ### Role assignments
 
@@ -100,7 +126,7 @@ link nothing.
 | `pageSize` | No (default 1000) | Records per Table API page, 100 to 10000 |
 | `allowPrivateNetwork` | No (default `false`) | Allow an instance on a private network address |
 | `allowInsecureHttp` | No (default `false`) | Allow plain `http`. For a lab only |
-| `selectedObjects` | No | `{ users, groups, roles, groupMembers, roleAssignments, groupOwners, entraLinks }`, all `true` by default |
+| `selectedObjects` | No | `{ users, groups, roles, groupMembers, roleAssignments, groupOwners, entraLinks, businessApps }`, all `true` by default |
 
 The password and client secret are stored in the secrets vault, never in the
 crawler's settings.
