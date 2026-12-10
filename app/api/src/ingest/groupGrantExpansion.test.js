@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { GROUP_RESOURCE_TYPES } from '../lib/groupResourceTypes.js';
 
 vi.mock('../db/connection.js');
 import { query } from '../db/connection.js';
@@ -48,8 +49,8 @@ describe('expandGroupHeldGrants', () => {
     expect(idx.every(i => i >= 0)).toBe(true);
     expect([...idx].sort((a, b) => a - b)).toEqual(idx);
     // Group types come from the one declaration the engine uses.
-    expect(query.mock.calls.find(([s]) => s === HOLDERS_SQL)[1]).toEqual([['Group']]);
-    expect(query.mock.calls.find(([s]) => s === MEMBERS_SQL)[1]).toEqual([['Group']]);
+    expect(query.mock.calls.find(([s]) => s === HOLDERS_SQL)[1]).toEqual([GROUP_RESOURCE_TYPES]);
+    expect(query.mock.calls.find(([s]) => s === MEMBERS_SQL)[1]).toEqual([GROUP_RESOURCE_TYPES]);
   });
 
   it('changes nothing above the cap and says how many rows it would have been', async () => {

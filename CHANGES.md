@@ -1,5 +1,21 @@
 ## Changes in this PR
 
+- The access graph of an account or a person shows its direct reports: on the left, under its manager, each with a "Reports to" line into it. More than ten fold into one "N direct reports" card, whose full list (with CSV export) opens under the graph.
+
+## Changes in this PR
+
+- Systems that read an on-premises Active Directory (such as file servers) are now linked to that directory, so their access lists point at the accounts and groups the Active Directory crawler already loaded instead of creating copies.
+- Added an Active Directory (LDAP) crawler: it reads users, computers, managed service accounts and groups from an on-premises Active Directory over LDAPS, including nested group membership, group owners (*managed by*) and managers
+- The Active Directory crawler keeps each account's SID and source anchor, so an account synced to Entra ID can be matched to its Entra counterpart
+- With account linking switched on, accounts read from Active Directory join the person they belong to (matched on employee ID and email), next to that person's Entra ID account
+
+## Changes in this PR
+
+- SharePoint groups count as groups: access given to a SharePoint group now reaches each of its members (and the members of Entra ID groups inside it) as Indirect access, in the matrix and in effective access.
+- The core model describes SharePoint site collections, subsites, lists and libraries, SharePoint groups and SharePoint permission levels.
+
+## Changes in this PR
+
 - The access graph calls a catalog a "Role portfolio", as the rest of the app does, instead of the source's word "Access Package Catalog".
 - The "Open a matrix" table now shows whether each saved matrix still works: Works, Broken, Empty or Not checked
 - A matrix reads as Broken when a context it filters, groups or sorts on has been deleted, or an attribute it reads no longer exists, and the table says which

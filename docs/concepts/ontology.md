@@ -163,6 +163,8 @@ flowchart LR
     subgraph g_Group["Group"]
       direction LR
       t_Group["Group<br/><small>demo, entra-id, ldap, scim</small>"]:::Resource
+      t_SharePointGroup["SharePointGroup"]:::Resource
+      t_Group ~~~ t_SharePointGroup
     end
     subgraph g_Permission["Permission"]
       direction LR
@@ -184,7 +186,11 @@ flowchart LR
       t_AzureResourceGroup["AzureResourceGroup<br/><small>azure-rm, demo</small>"]:::Resource
       t_AzureScope["AzureScope<br/><small>azure-rm, demo</small>"]:::Resource
       t_AzureSubscription["AzureSubscription<br/><small>azure-rm</small>"]:::Resource
+      t_SharePointList["SharePointList"]:::Resource
+      t_SharePointSite["SharePointSite"]:::Resource
+      t_SharePointWeb["SharePointWeb"]:::Resource
       t_AzureManagementGroup ~~~ t_AzureResource ~~~ t_AzureResourceGroup ~~~ t_AzureScope
+      t_AzureSubscription ~~~ t_SharePointList ~~~ t_SharePointSite ~~~ t_SharePointWeb
     end
     subgraph g_TechnicalRole["Technical role"]
       direction LR
@@ -193,7 +199,9 @@ flowchart LR
       t_CRMRole["CRMRole<br/><small>demo</small>"]:::Resource
       t_EntraDirectoryRole["EntraDirectoryRole<br/><small>demo, entra-id</small>"]:::Resource
       t_SAPRole["SAPRole<br/><small>demo</small>"]:::Resource
+      t_SharePointRoleAssignment["SharePointRoleAssignment"]:::Resource
       t_AppRole ~~~ t_AzureRoleAssignment ~~~ t_CRMRole ~~~ t_EntraDirectoryRole
+      t_SAPRole ~~~ t_SharePointRoleAssignment
     end
     root --> g_Application
     root --> g_BusinessRole

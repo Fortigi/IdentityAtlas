@@ -135,6 +135,27 @@ describe('Upload a list', () => {
     expect(within(screen.getByTestId('upload-resources-without')).getByText('PRJ-4 — Delta')).toBeInTheDocument();
   });
 
+  it('role names and who answers: typed and chosen per column, sent in the mapping, counted in the preview', async () => {
+    const authFetch = api({ 'uploads/preview': { ...PREVIEW, holders: { accountable: 2, responsible: 0 } } });
+    const { user } = mount({}, authFetch);
+    await user.click(await screen.findByRole('button', { name: /^Upload a list/ }));
+    await user.click(screen.getByText('Next ▸'));
+    await user.upload(await screen.findByLabelText('List file'), csvFile());
+    await user.click(screen.getByRole('button', { name: 'Read the file ▸' }));
+    // Resources answer for nothing: their choice is off.
+    expect(await screen.findByRole('combobox', { name: 'Does Applicaties answer for the unit' })).toBeDisabled();
+    await user.type(screen.getByRole('textbox', { name: 'Role of Gebruikers' }), 'Team member');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Does Gebruikers answer for the unit' }), 'Accountable');
+    // The guess's Owner column gives the Accountable too: the preview waits until one is cleared.
+    expect(screen.getByText('The Accountable comes from the Owner column or from "Gebruikers", not both.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Preview ▸' })).toBeDisabled();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Owner' }), '');
+    await user.click(screen.getByRole('button', { name: 'Preview ▸' }));
+
+    expect(bodyOf(authFetch, 'uploads/preview').mapping.memberColumns[0]).toMatchObject({ column: 'Gebruikers', role: 'Team member', responsibility: 'Accountable' });
+    expect(await screen.findByTestId('upload-holders')).toHaveTextContent('Who answers: Accountable for 2 units');
+  });
+
   it('a preview with row errors cannot be imported, and an API refusal shows its reasons', async () => {
     const authFetch = api({
       'uploads/preview': { ...PREVIEW, errors: ['Row 2: the key "K1" is also on row 1 with another name ("A" and "B").'] },
