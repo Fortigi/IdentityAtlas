@@ -9,6 +9,7 @@
 // It never blocks or fails the request: the stamp is written in the background
 // (contexts/activity.js) and whatever it cannot read it ignores.
 
+import { isAuthEnabled } from '../config/authConfig.js';
 import { userOf } from '../lib/userOf.js';
 import { recordContextUse, recordTagUseByName } from '../contexts/activity.js';
 import { collectContextIds, UUID_RE } from '../matrix/filterSql.js';
@@ -50,8 +51,17 @@ export function contextsUsedBy(req) {
   return { ids, names };
 }
 
+// With sign-in on, only a caller authMiddleware actually verified counts: a
+// signed-in user or a read API key. A crawler key (fgc_) on /api/ingest or
+// /api/crawlers is passed through authMiddleware unchecked (crawlerAuthMiddleware
+// checks it further down), so without this an unauthenticated request could
+// stamp "last used" on any tag.
+export function isVerifiedCaller(req) {
+  return !isAuthEnabled() || Boolean(req.user) || Boolean(req.readToken);
+}
+
 export function noteContextUse(req, _res, next) {
-  if (process.env.USE_SQL === 'true') {
+  if (process.env.USE_SQL === 'true' && isVerifiedCaller(req)) {
     const { ids, names } = contextsUsedBy(req);
     const user = userOf(req);
     if (ids.length > 0) recordContextUse(ids, user);

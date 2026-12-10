@@ -6,8 +6,10 @@ vi.mock('../contexts/activity.js', () => ({
   recordContextUse: vi.fn(async () => 1),
   recordTagUseByName: vi.fn(async () => 1),
 }));
+const auth = vi.hoisted(() => ({ enabled: false }));
+vi.mock('../config/authConfig.js', () => ({ isAuthEnabled: () => auth.enabled }));
 import { recordContextUse, recordTagUseByName } from '../contexts/activity.js';
-import { contextsUsedBy, noteContextUse, TAG_FILTER_KEYS } from './contextUse.js';
+import { contextsUsedBy, isVerifiedCaller, noteContextUse, TAG_FILTER_KEYS } from './contextUse.js';
 
 const TAG = '11111111-1111-1111-1111-111111111111';
 const CTX = '22222222-2222-2222-2222-222222222222';
@@ -61,7 +63,25 @@ describe('contextsUsedBy', () => {
 describe('noteContextUse', () => {
   const saved = process.env.USE_SQL;
   beforeEach(() => { recordContextUse.mockClear(); recordTagUseByName.mockClear(); process.env.USE_SQL = 'true'; });
-  afterEach(() => { if (saved === undefined) delete process.env.USE_SQL; else process.env.USE_SQL = saved; });
+  afterEach(() => { auth.enabled = false; if (saved === undefined) delete process.env.USE_SQL; else process.env.USE_SQL = saved; });
+
+  it('with sign-in on, records nothing for a caller authMiddleware did not verify (an unchecked fgc_ pass-through)', () => {
+    auth.enabled = true;
+    const next = vi.fn();
+    noteContextUse({ originalUrl: '/api/ingest/x', query: { tagId: TAG, filters: filters({ __userTag: 'Finance' }) } }, {}, next);
+    expect(recordContextUse).not.toHaveBeenCalled();
+    expect(recordTagUseByName).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith();
+  });
+
+  it('with sign-in on, records use for a signed-in user and for a read API key', () => {
+    auth.enabled = true;
+    noteContextUse({ user: { email: 'ann@example.com' }, query: { tagId: TAG } }, {}, vi.fn());
+    expect(recordContextUse).toHaveBeenLastCalledWith([TAG], 'ann@example.com');
+    noteContextUse({ readToken: { id: 7, name: 'pq' }, query: { tagId: CTX } }, {}, vi.fn());
+    expect(recordContextUse).toHaveBeenLastCalledWith([CTX], 'unknown');
+    expect(recordContextUse).toHaveBeenCalledTimes(2);
+  });
 
   it('records ids and names for the signed-in user and lets the request through', () => {
     const next = vi.fn();
@@ -85,5 +105,16 @@ describe('noteContextUse', () => {
     noteContextUse({ query: { tagId: TAG } }, {}, next);
     expect(recordContextUse).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('isVerifiedCaller', () => {
+  afterEach(() => { auth.enabled = false; });
+  it('is true for anyone with sign-in off, and only for a user or read key with it on', () => {
+    expect(isVerifiedCaller({})).toBe(true);
+    auth.enabled = true;
+    expect(isVerifiedCaller({})).toBe(false);
+    expect(isVerifiedCaller({ user: { upn: 'a' } })).toBe(true);
+    expect(isVerifiedCaller({ readToken: { id: 1 } })).toBe(true);
   });
 });
