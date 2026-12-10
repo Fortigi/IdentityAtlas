@@ -31,7 +31,9 @@ function Read-ServiceNowData {
     Write-Host "`nReading the instance:" -ForegroundColor Cyan
     Update-CrawlerProgress -Step 'Reading users, groups and roles' -Pct 10
     if ($sync.users) { $data.users = & $read 'sys_user' $userFields 'users' }
-    if ($sync.groups) { $data.groups = & $read 'sys_user_group' $script:ServiceNowGroupFields 'groups' }
+    $groupFields = @($script:ServiceNowGroupFields)
+    if ($Settings.anchorField) { $groupFields += $Settings.anchorField }
+    if ($sync.groups) { $data.groups = & $read 'sys_user_group' $groupFields 'groups' }
     if ($sync.roles) {
         $data.roles = & $read 'sys_user_role' $script:ServiceNowRoleFields 'roles'
         $data.roleContains = & $read 'sys_user_role_contains' @('sys_id', 'role', 'contains') 'role-in-role links'
@@ -66,7 +68,7 @@ function Build-ServiceNowModel {
     [CmdletBinding()]
     param([Parameter(Mandatory)]$Data, [string]$AnchorField)
     $principals = @($Data.users | ForEach-Object { ConvertTo-ServiceNowPrincipalRecord -Row $_ -AnchorField $AnchorField } | Where-Object { $_ })
-    $groups = @($Data.groups | ForEach-Object { ConvertTo-ServiceNowGroupRecord -Row $_ } | Where-Object { $_ })
+    $groups = @($Data.groups | ForEach-Object { ConvertTo-ServiceNowGroupRecord -Row $_ -AnchorField $AnchorField } | Where-Object { $_ })
     $roles = @(@($Data.roles | ForEach-Object { ConvertTo-ServiceNowRoleRecord -Row $_ } | Where-Object { $_ }) + @($Data.hiddenRoles | Where-Object { $_ }))
     $userIds = @{}; foreach ($p in $principals) { $userIds[$p.externalId] = $true }
     $groupIds = @{}; foreach ($g in $groups) { $groupIds[$g.externalId] = $true }
@@ -118,29 +120,45 @@ function Send-ServiceNowModel {
 }
 
 # The Entra link: SyncedFrom from each provisioned ServiceNow account to its Entra ID
-# account. Skipped (and said so) when no anchor field or tenant is configured, or when
-# Identity Atlas holds no Entra data for the tenant yet — linking nothing then would
-# otherwise wipe the links of an earlier run.
+# account, and from each provisioned group to its Entra group. Skipped (and said so) when
+# no anchor field or tenant is configured, or when Identity Atlas holds no Entra data for
+# the tenant yet: linking nothing then would otherwise wipe the links of an earlier run.
+# Groups only when they were read this run (Settings.sync.groups).
 function Send-ServiceNowEntraLinks {
     [CmdletBinding()]
     param([Parameter(Mandatory)][int]$SystemId, [Parameter(Mandatory)]$Model, [Parameter(Mandatory)]$Settings)
-    Write-Host "`nLinks to Entra ID accounts:" -ForegroundColor Cyan
+    Write-Host "`nLinks to Entra ID:" -ForegroundColor Cyan
     if (-not $Settings.anchorField -or -not $Settings.entraTenantId) {
-        Write-Host '  Skipped: set the anchor field and the Entra tenant id to link accounts' -ForegroundColor Yellow
+        Write-Host '  Skipped: set the anchor field and the Entra tenant id to link accounts and groups' -ForegroundColor Yellow
         return
     }
-    $ids = @($Model.principals | ForEach-Object { $_.extendedAttributes.entraObjectId } | Where-Object { $_ } | Sort-Object -Unique)
+    if (-not $Settings.sync -or $Settings.sync.users) {
+        Send-ServiceNowAnchorLinks -SystemId $SystemId -Records $Model.principals -Settings $Settings -Kind 'account' `
+            -Endpoint 'ingest/principal-relationships' -Convert { param($r, $present, $field) ConvertTo-ServiceNowSyncedFrom -Principals $r -AnchorField $field -PresentIds $present }
+    }
+    if ($Settings.sync.groups) {
+        Send-ServiceNowAnchorLinks -SystemId $SystemId -Records $Model.groups -Settings $Settings -Kind 'group' `
+            -Endpoint 'ingest/resource-relationships' -Convert { param($r, $present, $field) ConvertTo-ServiceNowGroupSyncedFrom -Groups $r -AnchorField $field -PresentIds $present }
+    }
+}
+
+# One kind of SyncedFrom link: ask which anchored object ids Identity Atlas has, then
+# send the links for those (a full sync of the SyncedFrom scope).
+function Send-ServiceNowAnchorLinks {
+    [CmdletBinding()]
+    param([int]$SystemId, $Records = @(), $Settings, [string]$Kind, [string]$Endpoint, [scriptblock]$Convert)
+    $ids = @($Records | ForEach-Object { $_.extendedAttributes.entraObjectId } | Where-Object { $_ } | Sort-Object -Unique)
     $present = Get-ServiceNowEntraPresence -TenantId $Settings.entraTenantId -ObjectIds $ids
     if ($null -eq $present) {
-        Write-Host "  Skipped: Identity Atlas has no Entra ID data for tenant $($Settings.entraTenantId) yet" -ForegroundColor Yellow
+        Write-Host "  Skipped for $($Kind)s: Identity Atlas has no Entra ID data for tenant $($Settings.entraTenantId) yet" -ForegroundColor Yellow
         return
     }
-    $links = ConvertTo-ServiceNowSyncedFrom -Principals $Model.principals -AnchorField $Settings.anchorField -PresentIds $present
-    Send-ServiceNowBatch -Endpoint 'ingest/principal-relationships' -SystemId $SystemId -Scope @{ relationshipType = 'SyncedFrom' } -Records $links.links
-    $local = @($Model.principals | Where-Object { -not $_.extendedAttributes.entraObjectId }).Count
-    Write-Host "  $($links.links.Count) linked, $local local-only account(s)" -ForegroundColor Green
+    $links = & $Convert $Records $present $Settings.anchorField
+    Send-ServiceNowBatch -Endpoint $Endpoint -SystemId $SystemId -Scope @{ relationshipType = 'SyncedFrom' } -Records $links.links
+    $local = @($Records | Where-Object { -not $_.extendedAttributes.entraObjectId }).Count
+    Write-Host "  $($links.links.Count) $($Kind)(s) linked, $local local-only" -ForegroundColor Green
     if ($links.missing.Count -gt 0) {
-        Write-Host "  $($links.missing.Count) account(s) name an Entra object id Identity Atlas has not loaded - not linked" -ForegroundColor Yellow
+        Write-Host "  $($links.missing.Count) $($Kind)(s) name an Entra object id Identity Atlas has not loaded - not linked" -ForegroundColor Yellow
     }
 }
 
@@ -151,7 +169,7 @@ function Invoke-ServiceNowSyncPhases {
     $data = Read-ServiceNowData -Session $Session -Settings $Settings
     $model = Build-ServiceNowModel -Data $data -AnchorField $Settings.anchorField
     Send-ServiceNowModel -SystemId $SystemId -Model $model -Sync $Settings.sync
-    if ($Settings.sync.entraLinks -and $Settings.sync.users) { Send-ServiceNowEntraLinks -SystemId $SystemId -Model $model -Settings $Settings }
+    if ($Settings.sync.entraLinks -and ($Settings.sync.users -or $Settings.sync.groups)) { Send-ServiceNowEntraLinks -SystemId $SystemId -Model $model -Settings $Settings }
     if ($Settings.sync.businessApps) {
         $cmdb = Read-ServiceNowCmdb -Session $Session -Settings $Settings
         $userIds = @{}; foreach ($p in @($model.principals)) { $userIds[$p.externalId] = $true }

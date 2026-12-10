@@ -106,6 +106,13 @@ Describe 'Group and role records' {
         $rec.enabled | Should -BeFalse
         $rec.extendedAttributes.parentGroupSysId | Should -Be $G1
         $rec.extendedAttributes.hasManager | Should -BeFalse
+        $rec.extendedAttributes.ContainsKey('entraObjectId') | Should -BeFalse
+    }
+
+    It 'keeps the Entra group object id a provisioned group carries in the anchor field' {
+        $row = [pscustomobject]@{ sys_id = $G1; name = 'APP-ServiceNow-Requester'; active = 'true'; u_entra_object_id = 'E911CC1A-96D3-4955-BF67-8B557ABCC6EF' }
+        (ConvertTo-ServiceNowGroupRecord -Row $row -AnchorField 'u_entra_object_id').extendedAttributes.entraObjectId | Should -Be 'e911cc1a-96d3-4955-bf67-8b557abcc6ef'
+        (ConvertTo-ServiceNowGroupRecord -Row $row).extendedAttributes.ContainsKey('entraObjectId') | Should -BeFalse
     }
 
     It 'maps a role and skips one without a name' {
@@ -226,6 +233,29 @@ Describe 'ConvertTo-ServiceNowSyncedFrom' {
         $r.links[0].relationshipType | Should -Be 'SyncedFrom'
         $r.links[0].extendedAttributes.matchedOn | Should -Be 'u_entra_object_id'
         $r.missing | Should -Be @('11111111-2222-3333-4444-555555555555')
+    }
+}
+
+Describe 'ConvertTo-ServiceNowGroupSyncedFrom' {
+    It 'links only groups whose Entra group Identity Atlas has: the ServiceNow group is the child, the Entra group the parent' {
+        $groups = @(
+            @{ externalId = $G1; extendedAttributes = @{ entraObjectId = 'e911cc1a-96d3-4955-bf67-8b557abcc6ef' } },
+            @{ externalId = $G2; extendedAttributes = @{ entraObjectId = '22222222-2222-3333-4444-555555555555' } },
+            @{ externalId = 'local'; extendedAttributes = @{ hasManager = $true } }
+        )
+        $r = ConvertTo-ServiceNowGroupSyncedFrom -Groups $groups -AnchorField 'u_entra_object_id' -PresentIds @('E911CC1A-96D3-4955-BF67-8B557ABCC6EF')
+        @($r.links).Count | Should -Be 1
+        $r.links[0].childExternalId | Should -Be $G1
+        $r.links[0].parentResourceId | Should -Be 'e911cc1a-96d3-4955-bf67-8b557abcc6ef'
+        $r.links[0].relationshipType | Should -Be 'SyncedFrom'
+        $r.links[0].extendedAttributes.matchedOn | Should -Be 'u_entra_object_id'
+        $r.missing | Should -Be @('22222222-2222-3333-4444-555555555555')
+    }
+
+    It 'links nothing when no group names an Entra group' {
+        $r = ConvertTo-ServiceNowGroupSyncedFrom -Groups @(@{ externalId = $G1; extendedAttributes = @{} }) -AnchorField 'u_x' -PresentIds @('x')
+        @($r.links).Count | Should -Be 0
+        @($r.missing).Count | Should -Be 0
     }
 }
 
