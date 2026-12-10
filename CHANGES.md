@@ -1,5 +1,12 @@
 ## Changes in this PR
 
+- An uploaded list now keeps the role each person has in a unit: the column they came from ("Project manager", "Architect", "Test lead") is stored with the membership and shown next to them in the unit's People list. Each member column has a "Role here" field in the upload wizard, filled in from the column header.
+- In the upload wizard you can mark a column of people as **Accountable** or **Responsible** for its unit, for example the project sponsor as Accountable and the project manager as Responsible. People are matched as persons, so someone with both an Entra and an on-premises account is no longer "ambiguous".
+- When a list has several role columns of names, the wizard now proposes them as people columns with their role names, and picks the sponsor as Accountable and the manager as Responsible for you to confirm.
+- In the matrix, a context condition can now be narrowed to one role: choose **as** *Project manager* on a project list to see only the project managers, of one project or of all projects below it.
+
+## Changes in this PR
+
 - The access graph of an account or a person shows its direct reports: on the left, under its manager, each with a "Reports to" line into it. More than ten fold into one "N direct reports" card, whose full list (with CSV export) opens under the graph.
 
 ## Changes in this PR
