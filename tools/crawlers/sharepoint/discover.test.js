@@ -148,13 +148,13 @@ describe('sharepoint discover.js — the site tree', () => {
     expect(new URLSearchParams(String(tokenCalls[1][1].body)).get('scope')).toBe(`${ADMIN}/.default`);
     for (const [u, o] of f.mock.calls) {
       const auth = o?.headers?.Authorization;
-      if (String(u).startsWith(ADMIN)) expect(auth).toBe('Bearer admin-token');
-      if (String(u).startsWith(`${SP}/`)) expect(auth).toBe('Bearer sp-token');
+      if (new URL(String(u)).origin === ADMIN) expect(auth).toBe('Bearer admin-token');
+      if (new URL(String(u)).origin === SP) expect(auth).toBe('Bearer sp-token');
     }
     stubTenant({ admin: () => json({}, 403) });
     await run(inline());
     for (const [u, o] of fetch.mock.calls) {
-      if (String(u).startsWith('https://graph.microsoft.com/')) expect(o.headers.Authorization).toBe('Bearer graph-token');
+      if (new URL(String(u)).origin === 'https://graph.microsoft.com') expect(o.headers.Authorization).toBe('Bearer graph-token');
     }
   });
 
