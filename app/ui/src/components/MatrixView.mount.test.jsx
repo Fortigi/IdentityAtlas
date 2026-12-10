@@ -677,3 +677,31 @@ describe('MatrixView (mounted)', () => {
     expect(rowLabels()).toEqual(before);
   });
 });
+
+// Only an Indirect badge that does something on Enter is a keyboard stop. A
+// matrix of accounts can show every badge's group routes; a matrix of
+// identities has none, so only its scope-inherited cells explain anything.
+describe('MatrixView — which Indirect badges can be explained', () => {
+  const indirect = (memberId, extra = {}) => ({
+    memberId, memberDisplayName: memberId, memberType: 'Identity', resourceId: 'res-1',
+    resourceDisplayName: 'Finance App', membershipType: 'Indirect', ...extra,
+  });
+
+  it('explains every cell of a matrix of accounts', async () => {
+    renderView({ data: makeData() });
+    await expectRowVisible('Finance App');
+    expect(body.props.onExplainInherited).toBeTypeOf('function');
+    expect(body.props.canExplainInherited('res-1|u2')).toBe(true);
+    expect(body.props.canExplainInherited('res-2|u3')).toBe(true);
+  });
+
+  it('explains only the scope-inherited cells of a matrix of identities', async () => {
+    renderView({
+      data: [indirect('id1'), indirect('id2', { inheritedNodeId: 'n1', inheritedCapabilityId: 'c1' })],
+      filter: { ...baseFilter, rowType: 'identity' },
+    });
+    await expectRowVisible('Finance App');
+    expect(body.props.canExplainInherited('res-1|id1')).toBe(false);
+    expect(body.props.canExplainInherited('res-1|id2')).toBe(true);
+  });
+});

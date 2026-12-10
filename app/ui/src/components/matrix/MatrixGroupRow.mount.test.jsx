@@ -492,3 +492,33 @@ describe('MatrixGroupRow access-package cells', () => {
     expect(screen.queryByTitle(/^Package Two/)).toBeNull();
   });
 });
+
+describe('MatrixGroupRow — which Indirect badges are keyboard stops', () => {
+  const group = { id: 'G1', displayName: 'Finance Group', groupType: 'Group', memberCount: 2 };
+  const memberships = new Map([['G1|u1', new Set(['Indirect'])], ['G1|u2', new Set(['Indirect'])]]);
+  const explainButtons = () => screen.queryAllByRole('button', { name: 'Show how this person has this access' });
+
+  it('makes only the cells that can be explained a button', async () => {
+    const onExplainInherited = vi.fn();
+    renderRow(group, { memberships, onExplainInherited, canExplainInherited: (key) => key === 'G1|u2' });
+    const buttons = explainButtons();
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]).toHaveAttribute('data-explain-key', 'G1|u2');
+    // The other badge is a plain swatch: no role, no tab stop.
+    const plain = screen.getAllByText('I').find(el => el.getAttribute('data-explain-key') === 'G1|u1');
+    expect(plain).not.toHaveAttribute('tabindex');
+    await userEvent.setup().click(buttons[0]);
+    expect(onExplainInherited).toHaveBeenCalledWith('G1|u2', buttons[0]);
+  });
+
+  it('keeps no tab stop at all when no cell can be explained', () => {
+    renderRow(group, { memberships, onExplainInherited: vi.fn(), canExplainInherited: () => false });
+    expect(explainButtons()).toHaveLength(0);
+    expect(screen.getAllByText('I')).toHaveLength(2);
+  });
+
+  it('explains every cell when nothing narrows it', () => {
+    renderRow(group, { memberships, onExplainInherited: vi.fn() });
+    expect(explainButtons()).toHaveLength(2);
+  });
+});

@@ -21,6 +21,19 @@ export function routeTargetOf(cellKey) {
   return { resourceId, principalId: cellKey.slice(bar + 1) };
 }
 
+/**
+ * The explain handler one matrix cell gets: the handler itself when activating
+ * its Indirect badge does something, else nothing — so the badge is a plain
+ * swatch instead of a keyboard stop that does nothing (a matrix of identities
+ * has no group routes to show, only scope-inherited cells there explain).
+ * Without a `canExplain` every cell gets the handler.
+ */
+export function explainerForCell(cellKey, onExplainInherited, canExplain) {
+  if (!onExplainInherited) return undefined;
+  if (canExplain && !canExplain(cellKey)) return undefined;
+  return onExplainInherited;
+}
+
 /** The path the card fetches for a cell's target. */
 export function routesUrl({ resourceId, principalId }) {
   return `/api/resources/${encodeURIComponent(resourceId)}/access-routes?principalId=${encodeURIComponent(principalId)}`;

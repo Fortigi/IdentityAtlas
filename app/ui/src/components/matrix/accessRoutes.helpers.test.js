@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { routeTargetOf, routesUrl, routesHeading, routeTags, cardPosition } from './accessRoutes.helpers';
+import { routeTargetOf, routesUrl, routesHeading, routeTags, cardPosition, explainerForCell } from './accessRoutes.helpers';
 
 describe('routeTargetOf', () => {
   it('splits a plain cell key into resource and principal', () => {
@@ -58,5 +58,29 @@ describe('cardPosition', () => {
 
   it('never leaves the top-left edge', () => {
     expect(cardPosition({ left: -40, right: 10, top: 20, bottom: 36 }, size, { width: 200, height: 150 })).toEqual({ left: 6, top: 6 });
+  });
+});
+
+describe('explainerForCell', () => {
+  const handler = () => {};
+
+  it('gives every cell the handler when nothing says which cells can be explained', () => {
+    expect(explainerForCell('g1|u1', handler, undefined)).toBe(handler);
+  });
+
+  it('gives the handler only to a cell that can be explained', () => {
+    const canExplain = (key) => key === 'g1|u1';
+    expect(explainerForCell('g1|u1', handler, canExplain)).toBe(handler);
+    expect(explainerForCell('g1|u2', handler, canExplain)).toBeUndefined();
+  });
+
+  it('asks about the cell it is rendering', () => {
+    const seen = [];
+    explainerForCell('g7|u3', handler, (key) => { seen.push(key); return true; });
+    expect(seen).toEqual(['g7|u3']);
+  });
+
+  it('has nothing to give without a handler', () => {
+    expect(explainerForCell('g1|u1', undefined, () => true)).toBeUndefined();
   });
 });
