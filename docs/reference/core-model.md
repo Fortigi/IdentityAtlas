@@ -435,6 +435,7 @@ Edge: `contextId` → `memberId`.
 | `contextId` | `ia:contextId` | uuid | → Contexts | The context. Ingest alias: `contextExternalId`. |
 | `memberId` | `ia:memberId` | uuid | → Identities / Resources / Principals / Systems | The member; memberType names its table. Ingest alias: `memberExternalId`. |
 | `memberType` | `ia:memberType` | text | `Identity`, `Resource`, `Principal`, `System` | Which kind of node memberId is. |
+| `roleNames` | `ia:roleNames` | jsonb |  | What the member does in the context, in its source's own words: a JSON array of strings such as ["Project manager", "Team member"]. Open-ended and not a responsibility: who answers for the context is ia:ContextRole. NULL when the source names no role. |
 
 ### ContextRelationships
 
