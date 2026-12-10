@@ -1,5 +1,9 @@
 ## Changes in this PR
 
+- The access graph draws an account that is kept in two directories (an Active Directory account and its Entra ID copy) as one "Same account (synced)" line, and walks on to what the other half holds, so a user's AD groups and Entra groups show in one picture
+
+## Changes in this PR
+
 - Fixed the portable (desktop) build, which failed since the unzipper security update because it tried to bundle an optional Amazon S3 library
 
 ## Changes in this PR
