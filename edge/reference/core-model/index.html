@@ -8896,6 +8896,13 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>Identity</code>, <code>Resource</code>, <code>Principal</code>, <code>System</code></td>
 <td>Which kind of node memberId is.</td>
 </tr>
+<tr>
+<td><code>roleNames</code></td>
+<td><code>ia:roleNames</code></td>
+<td>jsonb</td>
+<td></td>
+<td>What the member does in the context, in its source's own words: a JSON array of strings such as ["Project manager", "Team member"]. Open-ended and not a responsibility: who answers for the context is ia:ContextRole. NULL when the source names no role.</td>
+</tr>
 </tbody>
 </table>
 <h3 id="contextrelationships">ContextRelationships<a class="headerlink" href="#contextrelationships" title="Permanent link">&para;</a></h3>

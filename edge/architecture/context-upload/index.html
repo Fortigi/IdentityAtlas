@@ -3890,6 +3890,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#roles-what-members-do-and-who-answers-for-the-unit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Roles: what members do, and who answers for the unit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-best-guess-and-the-ai" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6349,6 +6360,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#roles-what-members-do-and-who-answers-for-the-unit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Roles: what members do, and who answers for the unit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-best-guess-and-the-ai" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6701,7 +6723,7 @@ crawler's contexts.</p>
 </tr>
 <tr>
 <td><code>memberColumns[]</code></td>
-<td><code>{ column, kind: Identity\|Principal\|Resource, shape: list\|long }</code> — at most two kinds</td>
+<td><code>{ column, kind: Identity\|Principal\|Resource, shape: list\|long, role, responsibility }</code> — at most two kinds; <code>role</code> and <code>responsibility</code> see <em>Roles</em></td>
 </tr>
 <tr>
 <td><code>attributeColumns[]</code></td>
@@ -6803,6 +6825,40 @@ matches by name open, as a judgement the analyst checks before importing.</p>
 <p>Finding resources makes a resources tree, which counts as one of the list's two
 kinds of member: it fits next to one other kind, or fills a resources column's
 own tree.</p>
+<h2 id="roles-what-members-do-and-who-answers-for-the-unit">Roles: what members do, and who answers for the unit<a class="headerlink" href="#roles-what-members-do-and-who-answers-for-the-unit" title="Permanent link">&para;</a></h2>
+<p>A project list names people per role: <em>Project sponsor</em>, <em>Project manager</em>,
+<em>Architect</em>, <em>Team members</em>. Each such column is a member column of people
+with two more fields:</p>
+<ul>
+<li><strong><code>role</code></strong>: the column's role name (defaults to its header). Every member
+  it matches carries it on their membership, <code>ContextMembers.roleNames</code>
+  (migration 129, a JSON array): a person in two columns of one unit has both,
+  <em>["Project sponsor", "Team member"]</em>. The People overview shows them, and a
+  matrix context condition can keep only one role (<code>roleNames</code> on the
+  condition; the choices come from <code>GET /contexts/:id/role-names</code>). They
+  are open-ended, in the source's words: not a responsibility, and they grant
+  nothing.</li>
+<li><strong><code>responsibility</code></strong>: <code>Accountable</code> or <code>Responsible</code>. The column's
+  matched members also answer for the unit (<code>ContextRoles</code>). A column of
+  people is written as the person (<code>identityId</code>), a column of accounts as the
+  account. One column at most is Accountable, and not beside the Owner column;
+  a unit with several Accountables in that column takes the first, with a
+  warning. Accountable rows are the owner reconcile's own
+  (<code>addedBy 'sourceOwner'</code>): the contexts ingest drops them on every import
+  and the upload writes them again, so a changed column moves the Accountable.
+  Responsible rows are add-only, like the Responsible column's.</li>
+</ul>
+<p>Matching a role through <strong>people</strong> rather than accounts matters since the AD
+sync: every person has an Entra and an AD account, so a name matches two
+accounts and is ambiguous; it matches one person.</p>
+<p><strong>The guess.</strong> In an organisation-unit list, two or more columns of names
+(not addresses) whose headers name a role (<em>sponsor, owner, manager, lead,
+architect, analyst, officer, advisor, …</em>, Dutch too) are a roster: each
+becomes a people column named after its header, and team columns of names join
+them. The first that says <em>sponsor / owner / opdrachtgever</em> is Accountable, the
+first after it that says <em>manager / lead / responsible</em> Responsible. One such
+column alone is still the Owner column. The AI refinement keeps the guessed
+role and responsibility of a column it keeps.</p>
 <h2 id="the-best-guess-and-the-ai">The best guess (and the AI)<a class="headerlink" href="#the-best-guess-and-the-ai" title="Permanent link">&para;</a></h2>
 <p>Deterministic heuristics always produce a complete guess
 (<code>contexts/upload/guess.js</code>), ported from the Org Info prototype's column
