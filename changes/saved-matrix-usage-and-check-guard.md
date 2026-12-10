@@ -1,0 +1,2 @@
+- The saved-matrix list no longer names a share-link recipient as the last person to open a matrix; their opens still count toward how often it was used, but who they are stays visible only to people allowed to manage shares.
+- Pressing "Check now" on the saved-matrix list while a check is already running now waits for that check instead of starting another one.
