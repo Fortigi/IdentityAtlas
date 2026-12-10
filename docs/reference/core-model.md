@@ -51,6 +51,9 @@ classDiagram
     class EntraGroupCategoryContext
     class ExpertiseContext
     class ExternalUser
+    class FileServer
+    class FileShare
+    class Folder
     class Group
     class GroupOwnership
     class Identity
@@ -59,6 +62,7 @@ classDiagram
     class MachineAccount
     class ManagedIdentity
     class ManagerHierarchyContext
+    class NtfsPermission
     class OrgUnitContext
     class OrganisationalUnitContext
     class OrganizationalUnit
@@ -83,6 +87,7 @@ classDiagram
     class Service
     class ServicePrincipal
     class ServicePrincipalOwnership
+    class SharePermission
     class SharePointGroup
     class SharePointList
     class SharePointRoleAssignment
@@ -129,6 +134,9 @@ classDiagram
     Segment <|-- EntraGroupCategoryContext
     TagContext <|-- ExpertiseContext
     Person <|-- ExternalUser
+    Scope <|-- FileServer
+    Scope <|-- FileShare
+    Scope <|-- Folder
     Resource <|-- Group
     ControlPermission <|-- GroupOwnership
     Segment <|-- LocationContext
@@ -136,6 +144,7 @@ classDiagram
     Software <|-- MachineAccount
     Software <|-- ManagedIdentity
     OrganizationalUnit <|-- ManagerHierarchyContext
+    Permission <|-- NtfsPermission
     OrganizationalUnit <|-- OrgUnitContext
     OrganizationalUnit <|-- OrganisationalUnitContext
     Context <|-- OrganizationalUnit
@@ -158,6 +167,7 @@ classDiagram
     Application <|-- Service
     Software <|-- ServicePrincipal
     ControlPermission <|-- ServicePrincipalOwnership
+    Permission <|-- SharePermission
     Group <|-- SharePointGroup
     Scope <|-- SharePointList
     TechnicalRole <|-- SharePointRoleAssignment
@@ -316,7 +326,7 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `ManagedIdentity` | `ia:ManagedIdentity` | Software | crawlers `demo`, `entra-id`, `ldap` | A system- or user-assigned identity attached to a cloud resource, or an Active Directory (group) managed service account, whose password the platform manages. |
 | `ServicePrincipal` | `ia:ServicePrincipal` | Software | crawlers `demo`, `entra-id`, `omada` | The service principal of an application registration. |
 | `SharedMailbox` | `ia:SharedMailbox` | Person | crawler `demo` | A shared, room or equipment mailbox account. Accepted from CSV, SQL, SCIM and midPoint sources; of the built-in sources only the demo dataset writes it. |
-| `User` | `ia:User` | Person | crawlers `azure-rm`, `csv`, `demo`, `entra-id`, `ldap`, `midpoint`, `mssql`, `omada`, `scim`, `sharepoint` | An interactive human user account. |
+| `User` | `ia:User` | Person | crawlers `azure-rm`, `csv`, `demo`, `entra-id`, `fileshare`, `ldap`, `midpoint`, `mssql`, `omada`, `scim`, `sharepoint` | An interactive human user account. |
 | `WorkloadIdentity` | `ia:WorkloadIdentity` | Software | no built-in source | A federated-credential identity used by a workload (a pipeline, a Kubernetes service account). Accepted from CSV, SQL, SCIM and midPoint sources; the Entra crawler deliberately does not classify accounts this way. |
 
 Mapped onto this list from the source data or configuration by: `csv`, `custom-connector`, `midpoint`, `mssql`, `omada`, `scim`.
@@ -374,13 +384,18 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `DelegatedPermission` | `ia:DelegatedPermission` | Permission | crawlers `demo`, `entra-id` | One OAuth2 delegated scope granted to a client application on an API (one resource per client, API and scope). |
 | `Entitlement` | `ia:Entitlement` | Permission | crawlers `midpoint`, `mssql` | A permission in a target application, as an IGA system records it (a midPoint entitlement shadow, an IdentityIQ entitlement). |
 | `EntraDirectoryRole` | `ia:EntraDirectoryRole` | Technical role | crawlers `demo`, `entra-id` | One Entra directory role (id = roleDefinitionId); extendedAttributes holds its allowedResourceActions. |
-| `Group` | `ia:Group` | Group | crawlers `demo`, `entra-id`, `ldap`, `scim`, `sharepoint` | A security, distribution or Microsoft 365 group (Entra ID, Active Directory, SCIM). The effective-access engine expands membership through it. |
+| `FileServer` | `ia:FileServer` | Scope | crawler `fileshare` | A Windows (or Samba) file server; Contains its shares. |
+| `FileShare` | `ia:FileShare` | Scope | crawler `fileshare` | One SMB share, which is also the root folder of its tree; Contains its folders. Carries share permissions and the root's NTFS permissions. |
+| `Folder` | `ia:Folder` | Scope | crawler `fileshare` | A folder below a share. The Contains edge into a folder whose inheritance is disabled carries propagates = false. |
+| `Group` | `ia:Group` | Group | crawlers `demo`, `entra-id`, `fileshare`, `ldap`, `scim`, `sharepoint` | A security, distribution or Microsoft 365 group (Entra ID, Active Directory, SCIM). The effective-access engine expands membership through it. |
 | `GroupOwnership` | `ia:GroupOwnership` | Permission | crawlers `demo`, `entra-id`, `ldap` | The owners of a group: Entra group owners, or the managedBy of an Active Directory group. |
+| `NtfsPermission` | `ia:NtfsPermission` | Permission | crawler `fileshare` | One NTFS permission level (Full Control, Modify, Read & Execute …, or a deny of one) declared on one share root or folder; folders below inherit it unless their inheritance is disabled. |
 | `Resource` | `ia:UntypedResource` | Permission | crawler `omada` | A resource the source does not classify further. Omada's default for permissions; the source's own type is in extendedAttributes.resourceType. |
 | `ResourceOwnership` | `ia:ResourceOwnership` | Permission | crawler `mssql` | The owners of a resource loaded by the SQL connector; the owned resource's own type is in extendedAttributes.ownedResourceType. |
 | `SAPRole` | `ia:SAPRole` | Technical role | crawler `demo` | An SAP role. Only the demo dataset emits it; a real SAP source would arrive through CSV or SQL with a value of its own choosing. |
 | `Service` | `ia:Service` | Application | crawler `midpoint` | A service (an application or system) as midPoint models it. |
 | `ServicePrincipalOwnership` | `ia:ServicePrincipalOwnership` | Permission | crawlers `demo`, `entra-id` | The owners of an enterprise application's service principal. |
+| `SharePermission` | `ia:SharePermission` | Permission | crawler `fileshare` | One share-level permission (Full, Change, Read, or a deny of one) on one share. Effective file access is the narrower of this and the NTFS permission. |
 | `SharePointGroup` | `ia:SharePointGroup` | Group | crawler `sharepoint` | A group that lives in one SharePoint site collection (Owners, Members, Visitors or a custom one). Its members are Entra ID users and groups; the effective-access engine expands membership through it. |
 | `SharePointList` | `ia:SharePointList` | Scope | crawler `sharepoint` | A list or document library. When it breaks inheritance, the Contains edge to it carries propagates false. |
 | `SharePointRoleAssignment` | `ia:SharePointRoleAssignment` | Technical role | crawler `sharepoint` | One permission level (Full Control, Edit, Read, a custom level, or Site Collection Administrator) at one site, subsite or list; holders have it Direct, or Indirect through a group or an inherited parent. |
@@ -423,7 +438,7 @@ Identifier: `id` (integer) — the instance IRI, not a property.
 |---|---|---|---|---|
 | `assignmentTypes` | `ia:assignmentTypes` | jsonb |  | **Unused.** Meant to list the assignment types a system emits. Nothing reads or writes it. |
 | `description` | `ia:description` | text |  | Free-text description. |
-| `directorySystemId` | `ia:directorySystemId` | integer | → Systems | The directory system whose principals this system references but does not own (Azure RM -> Entra ID). |
+| `directorySystemId` | `ia:directorySystemId` | integer | → Systems | The directory system whose principals this system references but does not own (Azure RM -> Entra ID; a file server -> Active Directory). |
 | `displayName` | `ia:displayName` | text |  | Human-readable name. On IdentityMembers a copy of the account name. |
 | `enabled` | `ia:enabled` | boolean |  | Whether the system or resource is enabled. |
 | `extendedAttributes` | `ia:extendedAttributes` | jsonb |  | Source-specific attributes that have no column of their own. |
@@ -450,6 +465,7 @@ Edge: `contextId` → `memberId`.
 | `contextId` | `ia:contextId` | uuid | → Contexts | The context. Ingest alias: `contextExternalId`. |
 | `memberId` | `ia:memberId` | uuid | → Identities / Resources / Principals / Systems | The member; memberType names its table. Ingest alias: `memberExternalId`. |
 | `memberType` | `ia:memberType` | text | `Identity`, `Resource`, `Principal`, `System` | Which kind of node memberId is. |
+| `roleNames` | `ia:roleNames` | jsonb |  | What the member does in the context, in its source's own words: a JSON array of strings such as ["Project manager", "Team member"]. Open-ended and not a responsibility: who answers for the context is ia:ContextRole. NULL when the source names no role. |
 
 ### ContextRelationships
 

@@ -23,6 +23,7 @@ import {
 import { validateEnvelope, validateRecords, ENTITY_TABLE_MAP, ENTITY_KEY_MAP, ENTITY_SCOPE_MAP } from '../../ingest/validation.js';
 import { crawlerHasSystemAccess, crawlerHasPermission } from '../../middleware/crawlerAuth.js';
 import { normalizePresenceQuery, lookupCrawlerPresence } from '../../ingest/crawlerPresence.js';
+import { normalizeSidQuery, lookupDirectorySids, MAX_SIDS_PER_REQUEST } from '../../ingest/directorySidLookup.js';
 import { parseReconcileRequest, reconcileStale, countTouched, ReconcileRequestError } from '../../ingest/reconcileStale.js';
 import { oneLineForLog } from '../../lib/oneLineForLog.js';
 import { validateDeletedKeys } from '../../ingest/deleteByKeys.js';
@@ -276,6 +277,27 @@ router.post('/ingest/principals-presence', async (req, res) => {
     res.json(await lookupCrawlerPresence(db, tenantId, ids, restrictedSystemIds(req.crawler), systemId));
   } catch (err) {
     console.error('principals-presence lookup failed:', err.message);
+    res.status(500).json({ error: 'Lookup failed' });
+  }
+});
+
+// POST /api/ingest/directory-sids — turn Windows SIDs into the accounts and groups
+// the caller's linked Active Directory already holds (ingest/directorySidLookup.js).
+// A file-server crawler sends every trustee SID of its ACLs and references the ids
+// it gets back, instead of writing its own copies of the accounts.
+router.post('/ingest/directory-sids', async (req, res) => {
+  if (!useSql) return res.status(503).json({ error: 'SQL not configured' });
+  if (!crawlerHasPermission(req, 'ingest')) {
+    return res.status(403).json({ error: 'Insufficient permissions' });
+  }
+  const { systemId, sids, tooMany } = normalizeSidQuery(req.body);
+  if (systemId === null) return res.status(400).json({ error: 'systemId is required' });
+  if (tooMany) return res.status(400).json({ error: `At most ${MAX_SIDS_PER_REQUEST} SIDs per request` });
+  if (!crawlerHasSystemAccess(req, systemId)) return res.status(403).json({ error: 'No access to this system' });
+  try {
+    res.json(await lookupDirectorySids(db, systemId, sids, restrictedSystemIds(req.crawler)));
+  } catch (err) {
+    console.error('directory-sids lookup failed:', err.message);
     res.status(500).json({ error: 'Lookup failed' });
   }
 });

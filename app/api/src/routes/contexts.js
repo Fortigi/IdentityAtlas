@@ -37,6 +37,7 @@ import workbenchRouter from './contexts/workbench.js';
 import workbenchInvestigationsRouter from './contexts/workbenchInvestigations.js';
 import referencesRouter from './contexts/references.js';
 import teamOverviewRouter from './contexts/teamOverview.js';
+import roleNamesRouter from './contexts/roleNames.js';
 
 const router = Router();
 // Before the read router: /contexts/uploads must not be taken for /contexts/:id.
@@ -54,5 +55,6 @@ router.use(relationshipsRouter);
 router.use(treesRouter);
 router.use(referencesRouter);
 router.use(teamOverviewRouter);
+router.use(roleNamesRouter);
 
 export default router;

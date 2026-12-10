@@ -25,6 +25,8 @@ export default defineConfig({
       'src/components/contexts/upload/UploadListFlow.mount.test.jsx',
       'src/components/contexts/upload/deleteList.helpers.test.js',
       'src/components/ContextsPage.mount.test.jsx',
+      'src/components/matrix/contextRolePicker.helpers.test.js',
+      'src/components/matrix/ContextRolePicker.mount.test.jsx',
     ],
     exclude: ['**/node_modules/**'],
   },

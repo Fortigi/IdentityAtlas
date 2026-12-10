@@ -1,0 +1,78 @@
+{
+  "type": "fileshare",
+  "emits": {
+    "principalTypes": ["User"],
+    "resourceTypes": ["FileServer", "FileShare", "Folder", "SharePermission", "NtfsPermission", "Group"],
+    "contextTypes": [],
+    "open": []
+  },
+  "displayName": "File Shares (SMB)",
+  "entryPoint": "Start-FileShareCrawler.ps1",
+  "dependsOn": [],
+  "configSchema": {
+    "type": "object",
+    "required": ["host", "username", "password"],
+    "properties": {
+      "host": {
+        "type": "string",
+        "minLength": 1,
+        "description": "File server host name (e.g. fs01.corp.local). Its domain part also names the Active Directory the permissions are resolved against."
+      },
+      "username": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Account that reads the permissions, as DOMAIN\name or name@domain. Reading share permissions needs local administrator on the server (Server Operators on a domain controller); NTFS permissions need 'Read permissions' and 'List folder' on every folder."
+      },
+      "password": {
+        "type": "string",
+        "description": "Password of that account. Vaulted; never stored in the config."
+      },
+      "domain": {
+        "type": "string",
+        "description": "NetBIOS domain of the account, when the user name does not carry it."
+      },
+      "directoryBaseDn": {
+        "type": "string",
+        "description": "Base DN of the Active Directory crawler that holds the accounts (e.g. DC=corp,DC=local). Leave empty to derive it from the host name."
+      },
+      "includeShares": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "Read only these shares. Empty = every disk share."
+      },
+      "excludeShares": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "Shares to skip. Default: NETLOGON, SYSVOL, print$."
+      },
+      "includeHiddenShares": {
+        "type": "boolean",
+        "default": false,
+        "description": "Also read shares whose name ends in $ (the administrative shares C$, ADMIN$ … and any hidden share)."
+      },
+      "maxDepth": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 32,
+        "default": 4,
+        "description": "How many folder levels below each share to read. 0 = the share root only."
+      },
+      "maxFolders": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000000,
+        "default": 5000,
+        "description": "Safety cap on folders per run. A server with more fails the run rather than writing a partial picture."
+      },
+      "excludeTrusteeSids": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "SIDs whose permissions are left out — typically the crawler's own read account."
+      },
+      "systemName": {
+        "type": "string",
+        "description": "Override for the Identity Atlas system name. Defaults to the crawler's own name."
+      }
+    }
+  }
+}

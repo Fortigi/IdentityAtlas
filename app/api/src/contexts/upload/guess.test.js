@@ -153,3 +153,41 @@ describe('memberKindOf / templateOf', () => {
     expect(templateOf('klanten.xlsx', { name: 'Naam' })).toBe('OrganizationalUnit');
   });
 });
+
+describe('guessMapping — a project roster: people under role headers', () => {
+  const columns = ['Project code', 'Project name', 'Status', 'Project sponsor', 'Project manager', 'Architect', 'Change manager', 'Team members', 'Owning department', 'Contact e-mail'];
+  const rows = [
+    { 'Project code': 'PRJ-1', 'Project name': 'Alpha', Status: 'Active', 'Project sponsor': 'Ann Example', 'Project manager': 'Bo Sample',
+      Architect: 'Cy Test', 'Change manager': 'Dee Test', 'Team members': 'Ann Example; Eve Test', 'Owning department': 'Platform', 'Contact e-mail': 'a@x.nl' },
+    { 'Project code': 'PRJ-2', 'Project name': 'Beta', Status: 'Closed', 'Project sponsor': 'Bo Sample', 'Project manager': 'Cy Test',
+      Architect: '', 'Change manager': '', 'Team members': 'Eve Test', 'Owning department': 'Sales', 'Contact e-mail': 'b@x.nl' },
+  ];
+  const g = guessFor('projects.xlsx', columns, rows);
+
+  it('every role column is a column of people named after its header; the team column joins them', () => {
+    expect(g.memberColumns.map(m => [m.column, m.kind, m.role])).toEqual([
+      ['Project sponsor', 'Identity', 'Project sponsor'], ['Project manager', 'Identity', 'Project manager'],
+      ['Architect', 'Identity', 'Architect'], ['Change manager', 'Identity', 'Change manager'], ['Team members', 'Identity', 'Team members'],
+    ]);
+  });
+
+  it('the sponsor is Accountable and the first manager Responsible; the rest answer for nothing', () => {
+    expect(g.memberColumns.map(m => m.responsibility)).toEqual(['Accountable', 'Responsible', null, null, null]);
+    expect(g.ownerColumn).toBeNull();
+  });
+
+  it('the department and status stay attributes', () => {
+    expect(g.attributeColumns).toEqual(expect.arrayContaining(['Status', 'Owning department']));
+  });
+
+  it('an application register keeps its role columns as before: no people columns are guessed', () => {
+    const apps = guessFor('applications.xlsx', columns, rows);
+    expect(apps.memberColumns.some(m => m.role)).toBe(false);
+  });
+
+  it('a single role column of names is no roster: it stays the Owner', () => {
+    const one = guessFor('units.xlsx', ['Code', 'Naam', 'Eigenaar'], [{ Code: 'K1', Naam: 'A', Eigenaar: 'Ann Example' }, { Code: 'K2', Naam: 'B', Eigenaar: 'Bo Sample' }]);
+    expect(one.ownerColumn).toBe('Eigenaar');
+    expect(one.memberColumns).toEqual([]);
+  });
+});

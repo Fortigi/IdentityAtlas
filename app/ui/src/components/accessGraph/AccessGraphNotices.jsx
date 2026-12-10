@@ -31,7 +31,7 @@ export function GraphBox({ error, loading, children }) {
   if (error) body = <p className="p-6 text-sm text-red-700 dark:text-red-300">The access graph could not be loaded: {error.message}</p>;
   else if (loading) body = <p className="p-6 text-sm text-gray-600 dark:text-gray-400">Loading the access graph…</p>;
   return (
-    <div className="flex-[999_1_560px] min-w-0 overflow-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] dark:bg-[radial-gradient(#374151_1px,transparent_1px)] bg-[size:20px_20px]">
+    <div className="flex-[999_1_560px] min-w-0 overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] dark:bg-[radial-gradient(#374151_1px,transparent_1px)] bg-[size:20px_20px]">
       {body}
     </div>
   );

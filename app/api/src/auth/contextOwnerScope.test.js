@@ -40,6 +40,7 @@ describe('contextOwnerVerdict — one context', () => {
   const shapes = [
     (id) => `/api/contexts/${id}`,
     (id) => `/api/contexts/${id}/members`,
+    (id) => `/api/contexts/${id}/role-names`,
     (id) => `/api/contexts/${id}/roles`,
     (id) => `/api/contexts/${id}/relationships`,
     (id) => `/api/contexts/${id}/claims`,
