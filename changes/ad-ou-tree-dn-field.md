@@ -1,1 +1,0 @@
-- Fixed the Active Directory OU Tree rule only working on Entra ID: with the DN field left empty, it now reads the distinguished name of Active Directory / LDAP accounts and of Entra ID accounts synced from on-premises alike. You can still name another attribute, by its plain name or as `extendedAttributes.<key>`.

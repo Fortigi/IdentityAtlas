@@ -5,6 +5,7 @@
 // app/api/src/accessGraph/relStyles.guard.test.js fails when the two disagree.
 
 import { friendlyLabel } from '@ui/utils/formatters';
+import { CATEGORY_META } from '@ui/utils/contextStyles';
 
 export const REL_STYLES = {
   direct:   { label: 'Direct',     light: '#475569', dark: '#94a3b8', dash: 'none' },
@@ -87,7 +88,10 @@ function resourceLook(type = '') {
 export function typeLabel(node) {
   if (node.kind === 'identity') return 'Person';
   if (node.kind === 'cluster') return CLUSTER_NOUNS[node.memberKind]?.title ?? 'Resources';
-  if (node.kind === 'context') return friendlyLabel(node.type || 'Context');
+  // A catalog is a Role portfolio in the app, whatever the source calls it
+  // (AccessPackageCatalog). Other contexts keep their type: "Department" or
+  // "Manager Hierarchy" says more than their template.
+  if (node.kind === 'context') return node.category === 'Catalog' ? CATEGORY_META.Catalog.label : friendlyLabel(node.type || 'Context');
   if (node.kind === 'principal' && (!node.type || node.type === 'User')) return 'Account';
   return friendlyLabel(node.type || 'Resource');
 }
