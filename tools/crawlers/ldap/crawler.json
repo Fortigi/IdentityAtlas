@@ -1,0 +1,85 @@
+{
+  "type": "ldap",
+  "emits": {
+    "principalTypes": ["User", "MachineAccount", "ManagedIdentity"],
+    "resourceTypes": ["Group", "GroupOwnership"],
+    "contextTypes": [],
+    "open": []
+  },
+  "displayName": "Active Directory (LDAP)",
+  "entryPoint": "Start-LdapCrawler.ps1",
+  "dependsOn": [],
+  "configSchema": {
+    "type": "object",
+    "required": ["host", "baseDn", "username", "password"],
+    "properties": {
+      "host": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Domain controller host name or address (e.g. dc01.corp.local). Use the name on the DC's certificate for LDAPS."
+      },
+      "port": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 65535,
+        "description": "TCP port. Leave empty for the default: 636 for LDAPS, 389 for StartTLS and unencrypted."
+      },
+      "security": {
+        "enum": ["ldaps", "starttls", "none"],
+        "default": "ldaps",
+        "description": "Connection security. ldaps = TLS from the first byte (port 636); starttls = upgrade a port-389 connection to TLS; none = unencrypted, which sends the password in clear text and is only for labs."
+      },
+      "baseDn": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Where the search starts, e.g. DC=corp,DC=local. Everything below it is read."
+      },
+      "username": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Bind account as a UPN (reader@corp.local), DOMAIN\\name or a distinguished name. Read access is enough."
+      },
+      "password": {
+        "type": "string",
+        "description": "Password of the bind account. Vaulted; never stored in the config."
+      },
+      "caCertificate": {
+        "type": "string",
+        "description": "PEM-encoded certificate of the CA that signed the domain controller's certificate, for a private (enterprise) CA the worker does not already trust."
+      },
+      "skipCertificateValidation": {
+        "type": "boolean",
+        "default": false,
+        "description": "Accept any server certificate. Keeps the connection encrypted but no longer proves it reaches the real domain controller. Labs only."
+      },
+      "systemName": {
+        "type": "string",
+        "description": "Override for the Identity Atlas system name. Defaults to the crawler's own name."
+      },
+      "pageSize": {
+        "type": "integer",
+        "minimum": 50,
+        "maximum": 5000,
+        "default": 500,
+        "description": "Objects per LDAP page. Active Directory caps a page at 1000 by default (MaxPageSize)."
+      },
+      "timeoutSeconds": {
+        "type": "integer",
+        "minimum": 5,
+        "maximum": 3600,
+        "default": 120,
+        "description": "Seconds to wait for each LDAP request."
+      },
+      "selectedObjects": {
+        "type": "object",
+        "properties": {
+          "users": { "type": "boolean", "default": true, "description": "User accounts (person objects)." },
+          "computers": { "type": "boolean", "default": true, "description": "Computer accounts and (group) managed service accounts." },
+          "groups": { "type": "boolean", "default": true, "description": "Security and distribution groups." },
+          "groupMembers": { "type": "boolean", "default": true, "description": "Group memberships, including nesting and primary groups." },
+          "groupOwners": { "type": "boolean", "default": true, "description": "Group owners (the managedBy attribute)." }
+        }
+      }
+    }
+  }
+}
