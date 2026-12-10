@@ -165,7 +165,10 @@ describe('AccessGraphView', () => {
     expect(await screen.findByText('Who has Team-ServiceDesk — Direct')).toBeInTheDocument();
     expect(authFetch.mock.calls.some(([u]) => String(u) === '/api/access-graph/resource/sd/cluster?side=up&rel=direct&kind=principal')).toBe(true);
     const table = screen.getByRole('table');
-    const names = within(table).getAllByRole('button').map(b => b.textContent);
+    // The header row holds the sort buttons; the names are the body rows' links.
+    const [head, body] = within(table).getAllByRole('rowgroup');
+    expect(within(head).getByRole('columnheader', { name: 'Name' })).toHaveAttribute('aria-sort', 'ascending');
+    const names = within(body).getAllByRole('button').map(b => b.textContent);
     expect(names).toEqual(['Aiko Tanaka', 'Bo Berg']);
     expect(within(table).getByText('Service Principal')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Export CSV' })).toBeInTheDocument();

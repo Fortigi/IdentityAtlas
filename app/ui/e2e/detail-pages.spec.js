@@ -27,7 +27,8 @@ test.describe('Entity Detail Pages', () => {
     await page.waitForTimeout(500);
 
     // Click first clickable user name in the table
-    const userLinks = page.locator('table a, table [role="link"], table button').filter({
+    // Body rows only: the column headers are sort buttons too.
+    const userLinks = page.locator('table tbody a, table tbody [role="link"], table tbody button').filter({
       hasText: /[A-Z]/
     });
 
