@@ -2556,7 +2556,22 @@ paths:
                         shape: { type: string }
                         filled: { type: integer }
                         distinct: { type: integer }
+                        values:
+                          type: array
+                          nullable: true
+                          description: Every distinct value with its row count, most used first; null past 50 distinct values.
+                          items:
+                            type: object
+                            properties:
+                              value: { type: string }
+                              count: { type: integer }
                   guess: { $ref: '#/components/schemas/ContextUploadMapping' }
+                  limits:
+                    type: object
+                    description: The most levels and details the mapping may name.
+                    properties:
+                      levels: { type: integer }
+                      facts: { type: integer }
                   aiUsed: { type: boolean }
                   aiFields: { type: array, items: { type: string } }
                   existingList:
@@ -4885,6 +4900,26 @@ components:
           properties:
             enabled: { type: boolean, description: false turns it off }
             byName: { type: boolean, default: false }
+        levels:
+          type: array
+          maxItems: 3
+          description: >
+            Arrange the units by these columns, outermost first: each level puts a unit under a group
+            named after its value in the column, or the group the value is renamed to. Not the parent column.
+          items:
+            type: object
+            properties:
+              column: { type: string }
+              groups:
+                type: object
+                nullable: true
+                additionalProperties: { type: string }
+                description: 'Value → group name, e.g. { "Closed": "Finished" }.'
+        factColumns:
+          type: array
+          maxItems: 6
+          items: { type: string }
+          description: The columns shown at the top of each unit's page; kept as attributes too.
     ContextRelationshipType:
       type: string
       enum: [SameUnitAs]

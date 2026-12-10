@@ -22,6 +22,8 @@ export default defineConfig({
   test: {
     include: [
       'src/components/contexts/upload/uploadMapping.helpers.test.js',
+      'src/components/contexts/upload/arrangeBy.helpers.test.js',
+      'src/components/contexts/upload/UploadArrangeBy.mount.test.jsx',
       'src/components/contexts/upload/UploadListFlow.mount.test.jsx',
       'src/components/contexts/upload/deleteList.helpers.test.js',
       'src/components/ContextsPage.mount.test.jsx',

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import ExcelJS from 'exceljs';
-import { parseList, parseCsv, sniffDelimiter, headerNames, findHeaderIndex, cellToString, detectFormat, ListParseError, MAX_ROWS } from './parse.js';
+import { parseList, parseCsv, sniffDelimiter, headerNames, findHeaderIndex, cellToString, detectFormat, dateToString, ListParseError, MAX_ROWS } from './parse.js';
 
 const csv = (text) => Buffer.from(text, 'utf8');
 
@@ -86,11 +86,16 @@ describe('parseList — csv', () => {
 });
 
 describe('parseList — xlsx', () => {
-  it('reads the first worksheet only, numbers and dates as strings', async () => {
+  it('reads the first worksheet only, numbers and dates as strings (a date without a time as the day only)', async () => {
     const buf = await xlsx([['Naam', 'Sinds', 'Nummer'], ['Acme', new Date('2026-01-02T00:00:00Z'), 42]]);
     const { columns, rows } = await parseList(buf, { fileName: 'klanten.xlsx' });
     expect(columns).toEqual(['Naam', 'Sinds', 'Nummer']);
-    expect(rows).toEqual([{ Naam: 'Acme', Sinds: '2026-01-02T00:00:00.000Z', Nummer: '42' }]);
+    expect(rows).toEqual([{ Naam: 'Acme', Sinds: '2026-01-02', Nummer: '42' }]);
+  });
+
+  it('keeps the time of a date that has one', () => {
+    expect(dateToString(new Date('2026-01-02T08:30:00Z'))).toBe('2026-01-02T08:30:00.000Z');
+    expect(dateToString(new Date('2026-01-02T00:00:00Z'))).toBe('2026-01-02');
   });
 
   it('refuses an old .xls and a file named .xlsx that is not a workbook', async () => {

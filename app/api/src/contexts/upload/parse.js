@@ -75,10 +75,18 @@ async function readXlsx(buffer) {
   return matrix;
 }
 
+// A date cell: a date without a time of day is the date alone ("2026-12-06"),
+// else the full ISO instant. ExcelJS gives a date-only cell as midnight UTC; as
+// an instant it read "6 Dec 2026, 01:00" in a browser an hour east of UTC.
+export function dateToString(date) {
+  const iso = date.toISOString();
+  return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso;
+}
+
 // One ExcelJS cell value → string.
 export function cellToString(value) {
   if (value === null || value === undefined) return '';
-  if (value instanceof Date) return value.toISOString();
+  if (value instanceof Date) return dateToString(value);
   if (typeof value !== 'object') return String(value);
   if ('result' in value || 'formula' in value || 'sharedFormula' in value) return cellToString(value.result);
   if (Array.isArray(value.richText)) return value.richText.map(t => t.text ?? '').join('');

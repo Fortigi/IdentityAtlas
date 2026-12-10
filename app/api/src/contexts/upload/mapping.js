@@ -11,6 +11,7 @@
 
 import { MEMBER_KINDS, TEMPLATES } from './guess.js';
 import { MAX_ROLE_NAME } from '../../ingest/validation.js';
+import { MAX_LEVELS } from './levels.js';
 
 export const MAX_LIST_NAME = 200;
 export const MAX_MEMBER_COLUMNS = 20;
@@ -81,6 +82,47 @@ function checkFindResources(input, members, errors) {
   return { byName: input.byName === true };
 }
 
+export const MAX_FACTS = 6;
+export const MAX_GROUP_RENAMES = 200;
+const MAX_GROUP_NAME = 200;
+
+// value → group renames of one level: strings only, trimmed, capped.
+function checkGroups(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  const out = {};
+  for (const [value, group] of Object.entries(input).slice(0, MAX_GROUP_RENAMES)) {
+    const name = text(group).slice(0, MAX_GROUP_NAME);
+    if (text(value) && name) out[text(value)] = name;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+// "Arrange the units by": up to MAX_LEVELS columns, each once, outermost first.
+function checkLevels(input, known, parentColumn, errors) {
+  const list = Array.isArray(input) ? input : [];
+  if (list.length > MAX_LEVELS) errors.push(`Arrange the units by at most ${MAX_LEVELS} columns.`);
+  const out = [];
+  for (const l of list.slice(0, MAX_LEVELS)) {
+    const column = text(l?.column);
+    if (!known.has(column)) { errors.push(`The column "${column}" to arrange the units by is not in the file.`); continue; }
+    if (column === parentColumn) { errors.push(`"${column}" is the parent column; it already arranges the units.`); continue; }
+    if (!out.some(x => x.column === column)) out.push({ column, groups: checkGroups(l?.groups) });
+  }
+  return out;
+}
+
+// The details shown on each unit's page: file columns, each once, at most MAX_FACTS.
+function checkFacts(input, known, errors) {
+  const out = [];
+  for (const c of Array.isArray(input) ? input : []) {
+    const column = text(c);
+    if (!known.has(column)) errors.push(`The column "${column}" to show on each unit is not in the file.`);
+    else if (!out.includes(column)) out.push(column);
+  }
+  if (out.length > MAX_FACTS) errors.push(`Show at most ${MAX_FACTS} details on each unit.`);
+  return out.slice(0, MAX_FACTS);
+}
+
 function checkAttributes(input, known, errors) {
   const out = [];
   for (const c of Array.isArray(input) ? input : []) {
@@ -110,6 +152,10 @@ export function checkMapping(input, columns) {
     memberColumns,
     attributeColumns: checkAttributes(m.attributeColumns, known, errors),
     findResources: checkFindResources(m.findResources, memberColumns, errors),
+    levels: checkLevels(m.levels, known, roles.parentColumn, errors),
+    factColumns: checkFacts(m.factColumns, known, errors),
   };
+  // A detail shown on the unit is read from its attributes: keep it as one.
+  for (const c of mapping.factColumns) if (!mapping.attributeColumns.includes(c)) mapping.attributeColumns.push(c);
   return { mapping, errors };
 }

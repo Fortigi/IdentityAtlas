@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { planUnits, cycleKeys, MAX_MESSAGES, ROOT_KEY } from './plan.js';
+import { LEVEL_PREFIX } from './levels.js';
 
 const mapping = (over = {}) => ({
   template: 'OrganizationalUnit', listName: 'Klanten', nameColumn: 'Naam', keyColumn: 'Code',
@@ -15,7 +16,7 @@ describe('planUnits — list shape', () => {
     expect(errors).toEqual([]);
     expect(units).toEqual([{
       key: 'K1', name: 'Acme', owner: 'o@x.nl', responsibles: ['r1@x.nl', 'r2@x.nl'], parentKey: null,
-      attributes: {}, members: { Principal: ['a@x.nl', 'b@x.nl'] }, roleNames: {}, holders: { Accountable: [], Responsible: [] }, firstRow: 1,
+      attributes: {}, members: { Principal: ['a@x.nl', 'b@x.nl'] }, roleNames: {}, holders: { Accountable: [], Responsible: [] }, firstRow: 1, levelPath: null,
     }]);
   });
 
@@ -113,5 +114,35 @@ describe('planUnits — role names and holders', () => {
     const { units, warnings } = planUnits(rows, roles);
     expect(units.map(u => u.holders.Accountable)).toEqual([[{ kind: 'Identity', value: 'Ann' }], [{ kind: 'Identity', value: 'Eve' }]]);
     expect(warnings).toEqual(['Row 1: "Alpha" names 2 people as Accountable; a unit has one, so "Ann" is used.']);
+  });
+});
+
+describe('planUnits — arranged by columns', () => {
+  const levels = [{ column: 'Status', groups: { Closed: 'Finished', Open: 'Active' } }, { column: 'Dept', groups: null }];
+  const rows = [
+    { Code: 'P1', Naam: 'One', Status: 'Open', Dept: 'IT' },
+    { Code: 'P2', Naam: 'Two', Status: 'Closed', Dept: 'IT' },
+    { Code: 'P3', Naam: 'Three', Status: '', Dept: 'HR' },
+  ];
+
+  it('puts the groups above the units and each unit under its innermost group', () => {
+    const { units, errors } = planUnits(rows, mapping({ ownerColumn: null, responsibleColumn: null, memberColumns: [], levels }));
+    expect(errors).toEqual([]);
+    expect(units.map(u => [u.key, u.parentKey, !!u.level])).toEqual([
+      [`${LEVEL_PREFIX}Active`, null, true],
+      [`${LEVEL_PREFIX}Active › IT`, `${LEVEL_PREFIX}Active`, true],
+      [`${LEVEL_PREFIX}Finished`, null, true],
+      [`${LEVEL_PREFIX}Finished › IT`, `${LEVEL_PREFIX}Finished`, true],
+      [`${LEVEL_PREFIX}No Status`, null, true],
+      [`${LEVEL_PREFIX}No Status › HR`, `${LEVEL_PREFIX}No Status`, true],
+      ['P1', `${LEVEL_PREFIX}Active › IT`, false],
+      ['P2', `${LEVEL_PREFIX}Finished › IT`, false],
+      ['P3', `${LEVEL_PREFIX}No Status › HR`, false],
+    ]);
+  });
+
+  it('refuses a key that looks like a group key', () => {
+    const { errors } = planUnits([{ Code: `${LEVEL_PREFIX}x`, Naam: 'X' }], mapping({ levels }));
+    expect(errors).toEqual([`Row 1: a key cannot start with "${LEVEL_PREFIX}"; that is how the groups are named.`]);
   });
 });

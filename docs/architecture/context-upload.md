@@ -164,6 +164,8 @@ crawler's contexts.
 | `memberColumns[]` | `{ column, kind: Identity\|Principal\|Resource, shape: list\|long, role, responsibility }` — at most two kinds; `role` and `responsibility` see *Roles* |
 | `attributeColumns[]` | → `extendedAttributes`, key = the header as written |
 | `findResources` | `null` (off) or `{ byName }`: find each unit's resources by its key — see *Finding resources by key* |
+| `levels[]` | `{ column, groups }`, at most 3, outermost first: arrange the units by these columns — see *Arranging the units* |
+| `factColumns[]` | at most 6 columns shown at the top of each unit's page; each is kept as an attribute too |
 
 One kind of member per context (the context rule). A second member column of
 another kind makes a second tree, *"Klanten · Resources"*, with the same keys,
@@ -212,6 +214,43 @@ externalId, employeeId, e-mail, then the normalised name). The ingest does
 whole directory, which for a crawl of thousands of owners against hundreds of
 thousands of accounts is not a cheap set-based step; its name step is an index
 lookup per still-unresolved owner plus an equality test.
+
+## Arranging the units
+
+A list often says more than who is in each unit: whether a project is still
+going (*Status*), when it started, which department owns it. "Arrange the units
+by" turns such columns into the tree (`contexts/upload/levels.js`):
+
+- Each level puts a unit under a **group** named after its value in that
+  column. `groups` renames values: `{ "Closed": "Finished", "Cancelled":
+  "Finished" }` puts both in one group. An empty cell goes to *No <column>*.
+- The groups are contexts of the list like the units, in every tree of the
+  list, keyed by their path: `__level__:Finished › Platform`. A re-import
+  finds them again; a unit that changes group keeps its own id and only moves.
+  A key in the file cannot start with `__level__:`.
+- Only units at the top of the list's own hierarchy are arranged; a unit with a
+  parent in the list stays under it. A level cannot be the parent column.
+- A group no unit is in any more is not kept, whatever "remove units not in the
+  file" says: it is derived from the file, there is nothing of its own to keep.
+  It is not counted as *not in this file* either.
+- Groups have no members, owner or resources; finding resources by key skips
+  them. The preview counts the units without them and lists the groups apart.
+
+**The guess** (`arrangeGuess.js`), for a list of organisational units without
+a parent column: the first *status* column (status, state, phase, fase…) with at
+most 12 values, folded into *Active* and *Finished* when a value says the unit
+is done (closed, cancelled, afgerond, gesloten, retired…; every other value is
+*Active*); then a *department* column (department, afdeling, division…) with at
+most 30 values. The details shown on each unit: the status, the date columns and
+the department. The analysis returns each column's values with their row counts
+(at most 50 distinct, else none) for the wizard's group editor, and the limits
+the mapping check holds (`limits: { levels, facts }`).
+
+**Details on each unit.** `GET /api/contexts/:id` of a unit of an uploaded list
+returns `uploadFacts`, the `factColumns` of the list's latest upload; the page
+shows those attributes under its title. A date cell with no time is stored as
+the day (`2026-01-05`), so it no longer reads as midnight UTC in another time
+zone.
 
 ## Finding resources by key
 

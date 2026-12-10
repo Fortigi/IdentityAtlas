@@ -15,10 +15,12 @@
   },
   "mutate": [
     "src/contexts/upload/aiRefine.js",
+    "src/contexts/upload/arrangeGuess.js",
     "src/contexts/upload/cellValues.js",
     "src/contexts/upload/diff.js",
     "src/contexts/upload/drafts.js",
     "src/contexts/upload/guess.js",
+    "src/contexts/upload/levels.js",
     "src/contexts/upload/lists.js",
     "src/contexts/upload/mapping.js",
     "src/contexts/upload/members.js",
