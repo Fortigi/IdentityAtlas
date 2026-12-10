@@ -3,7 +3,8 @@
 // the contexts ingest with the units under them; a re-import moves a unit to its
 // new group with the same id and the ingest drops the group no unit is in; and
 // uploadProvenance reads the details to show from the JSONB mapping of the
-// latest upload.
+// latest upload; a grouping lists the units under it, through the groupings
+// below it.
 //
 // Isolation on the shared contract DB: a list with a random name; everything is
 // deleted in afterAll.
@@ -11,6 +12,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { randomUUID } from 'crypto';
 import pg from 'pg';
+import { GROUPED_UNITS_SQL, shapeGroupedUnits } from '../src/routes/contexts/groupedUnits.js';
 import { db, analyzeUpload, applyUpload, contextIdFor, uploadProvenance, deps, useUploadRoot } from './contextUploadSetup.js';
 
 useUploadRoot('ctx-upload-levels-contract-');
@@ -79,5 +81,17 @@ describe('arranging the units against PostgreSQL', () => {
     expect(rows.some(x => x.key.startsWith('__level__:Active'))).toBe(false);
     const id = (await pool.query(`SELECT id FROM "Contexts" WHERE "scopeSystemId" = $1 AND "externalId" = 'P1'`, [listId])).rows[0].id;
     expect(id).toBe(before);
+  });
+
+  it('marks each grouping with its column, and a grouping lists the units under it', async () => {
+    const rows = await tree();
+    expect(rows.find(x => x.key === '__level__:Finished').ext).toEqual({ groupedBy: 'Status' });
+    expect(rows.find(x => x.key === '__level__:Finished › HR').ext).toEqual({ groupedBy: 'Department' });
+    expect(rows.find(x => x.key === 'P1').ext.groupedBy).toBeUndefined();
+    const finished = contextIdFor(listId, 'Identity', '__level__:Finished');
+    const out = shapeGroupedUnits((await pool.query(GROUPED_UNITS_SQL, [finished])).rows);
+    expect(out.data.map(u => u.displayName)).toEqual(['Payroll', 'Portal']);
+    expect(out.data[0]).toMatchObject({ members: 0, accountable: [], responsible: [], roles: [] });
+    expect(out.truncated).toBe(false);
   });
 });

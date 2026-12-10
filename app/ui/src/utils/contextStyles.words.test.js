@@ -60,6 +60,10 @@ describe('the source of a context in words', () => {
 
   it('builds the subtitle sentence per source', () => {
     expect(contextSubtitle(HR)).toBe('Department · imported from Fortigi Demo HR');
+    // A grouping of an uploaded list says what it groups by, not its type.
+    expect(contextSubtitle({ ...HR, extendedAttributes: { groupedBy: ' Owning department ' } })).toBe('Group by Owning department · imported from Fortigi Demo HR');
+    expect(contextSubtitle({ ...HR, extendedAttributes: { groupedBy: '  ' } })).toBe('Department · imported from Fortigi Demo HR');
+    expect(contextSubtitle({ ...HR, extendedAttributes: { groupedBy: 3 } })).toBe('Department · imported from Fortigi Demo HR');
     expect(contextSubtitle(DEPT_NAMED)).toBe('Department · derived by the Department from Principal rule');
     // Without a display name the rule is described by what it reads.
     expect(contextSubtitle(DEPT)).toBe('Department · derived from the department field on each account');
