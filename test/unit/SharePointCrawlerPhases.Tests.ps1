@@ -147,6 +147,30 @@ Describe 'Scope settings' {
         $m2.sites | Should -Be 14
     }
 
+    It 'skips an excluded subsite with everything below it, and keeps its siblings' {
+        $m = Read-SpoTenant -Session (New-TestSession) -Settings (New-TestSettings @{ siteUrls = @('https://iidemos.sharepoint.com/sites/engineering'); excludeUrls = @('https://iidemos.sharepoint.com/sites/engineering/platform') })
+        $urls = @($m.nodes | Where-Object resourceType -ne 'SharePointList' | ForEach-Object { $_.extendedAttributes.url })
+        $urls | Should -Be @('https://iidemos.sharepoint.com/sites/engineering', 'https://iidemos.sharepoint.com/sites/engineering/architecture')
+        $m.nodes.displayName | Should -Not -Contain 'Runbooks'
+    }
+
+    It 'reads an included subsite and what is below it, plus only the webs on the way to it' {
+        $m = Read-SpoTenant -Session (New-TestSession) -Settings (New-TestSettings @{ siteUrls = @('https://iidemos.sharepoint.com/sites/engineering/platform', 'https://iidemos.sharepoint.com/sites/hr/payroll') })
+        $m.sites | Should -Be 2
+        $webs = @($m.nodes | Where-Object resourceType -eq 'SharePointWeb' | ForEach-Object { $_.extendedAttributes.url } | Sort-Object)
+        $webs | Should -Be @('https://iidemos.sharepoint.com/sites/engineering/platform', 'https://iidemos.sharepoint.com/sites/engineering/platform/runbooks', 'https://iidemos.sharepoint.com/sites/hr/payroll')
+        # Lists only at and below an included subsite; the collection root is read for its permissions only.
+        $listIds = @($m.nodes | Where-Object resourceType -eq 'SharePointList' | ForEach-Object id)
+        $listParents = @($m.edges | Where-Object { $_.childResourceId -in $listIds } | ForEach-Object parentResourceId | Sort-Object -Unique)
+        $engineering = Get-Node $m 'https://iidemos.sharepoint.com/sites/engineering'
+        $runbooks = Get-Node $m 'https://iidemos.sharepoint.com/sites/engineering/platform/runbooks'
+        $payroll = Get-Node $m 'https://iidemos.sharepoint.com/sites/hr/payroll'
+        @($listParents | Sort-Object) | Should -Be @(@($runbooks.id, $payroll.id) | Sort-Object)
+        @($m.capabilities.Values | Where-Object { $_.extendedAttributes.targetNodeId -eq $engineering.id }).Count | Should -BeGreaterThan 0
+        @($script:fx.requests | Where-Object { $_ -like 'GET https://iidemos.sharepoint.com/sites/hr/_api/web/lists*' }).Count | Should -Be 0
+        @($script:fx.requests | Where-Object { $_ -like 'GET https://iidemos.sharepoint.com/sites/hr/recruitment/*' }).Count | Should -Be 0
+    }
+
     It 'leaves subsites and lists out when told to' {
         $m = Read-SpoTenant -Session (New-TestSession) -Settings (New-TestSettings @{ includeSubsites = $false; includeLists = $false })
         $m.webs | Should -Be 0
@@ -161,7 +185,7 @@ Describe 'Scope settings' {
     }
 }
 
-Describe 'Get-SpoSiteUrls' {
+Describe 'Get-SpoSitePlans' {
     BeforeEach {
         Mock Invoke-SpoGraph {
             switch -Wildcard ($Path) {
@@ -170,24 +194,87 @@ Describe 'Get-SpoSiteUrls' {
                 default { throw "unexpected Graph path $Path" }
             }
         }
+        # SharePoint names the site collection a URL belongs to.
+        Mock Invoke-SpoRest { [pscustomobject]@{ Id = 'x'; Url = ($Url -replace '^(https://c\.sharepoint\.com/sites/[^/]+).*$', '$1') + '/' } }
     }
 
     It 'reads every site Graph knows across pages, trimmed, unique and without OneDrive' {
-        $urls = Get-SpoSiteUrls -Session @{} -Settings (New-TestSettings)
-        $urls | Should -Be @('https://c.sharepoint.com/sites/a', 'https://c.sharepoint.com/sites/b')
+        $plans = Get-SpoSitePlans -Session @{} -Settings (New-TestSettings)
+        @($plans | ForEach-Object url) | Should -Be @('https://c.sharepoint.com/sites/a', 'https://c.sharepoint.com/sites/b')
+        @($plans | Where-Object { @($_.include).Count -gt 0 }).Count | Should -Be 0
         Should -Invoke Invoke-SpoGraph -Times 1 -Exactly -ParameterFilter { $Path -eq '/sites/page2' }
     }
 
-    It 'reads only the configured list, without asking Graph' {
-        $urls = Get-SpoSiteUrls -Session @{} -Settings (New-TestSettings @{ siteUrls = @('https://c.sharepoint.com/sites/z', 'https://c.sharepoint.com/sites/y') })
-        $urls | Should -Be @('https://c.sharepoint.com/sites/y', 'https://c.sharepoint.com/sites/z')
+    It 'reads only the configured list, asking SharePoint (not Graph) which collection each URL is in' {
+        $plans = Get-SpoSitePlans -Session @{} -Settings (New-TestSettings @{ siteUrls = @('https://c.sharepoint.com/sites/z', 'https://c.sharepoint.com/sites/y/sub', 'https://c.sharepoint.com/sites/y/sub2/deep') })
+        @($plans | ForEach-Object url) | Should -Be @('https://c.sharepoint.com/sites/y', 'https://c.sharepoint.com/sites/z')
+        $plans[0].include | Should -Be @('https://c.sharepoint.com/sites/y/sub', 'https://c.sharepoint.com/sites/y/sub2/deep')
+        @($plans[1].include).Count | Should -Be 0
         Should -Invoke Invoke-SpoGraph -Times 0 -Exactly
+        Should -Invoke Invoke-SpoRest -Times 1 -Exactly -ParameterFilter { $Url -eq 'https://c.sharepoint.com/sites/y/sub/_api/site?$select=Id,Url' }
     }
 
     It 'asks Graph when the list holds a wildcard, and keeps the plain entries as the include filter' {
-        $urls = Get-SpoSiteUrls -Session @{} -Settings (New-TestSettings @{ siteUrls = @('https://c.sharepoint.com/sites/*', 'https://c.sharepoint.com/sites/a') })
-        $urls | Should -Be @('https://c.sharepoint.com/sites/a')
+        $plans = Get-SpoSitePlans -Session @{} -Settings (New-TestSettings @{ siteUrls = @('https://c.sharepoint.com/sites/*', 'https://c.sharepoint.com/sites/a') })
+        @($plans | ForEach-Object url) | Should -Be @('https://c.sharepoint.com/sites/a')
         Should -Invoke Invoke-SpoGraph -Times 2 -Exactly
+        Should -Invoke Invoke-SpoRest -Times 0 -Exactly
+    }
+}
+
+Describe 'New-SpoSitePlans' {
+    BeforeAll {
+        $script:cols = @('https://c.sharepoint.com', 'https://c.sharepoint.com/sites/hr', 'https://c.sharepoint.com/sites/it/', 'https://c-my.sharepoint.com/personal/x')
+    }
+
+    It 'reads every wanted collection whole when nothing is included' {
+        $p = New-SpoSitePlans -Collections $script:cols -Exclude @('https://c.sharepoint.com/sites/it')
+        @($p | ForEach-Object url) | Should -Be @('https://c.sharepoint.com', 'https://c.sharepoint.com/sites/hr')
+    }
+
+    It 'gives an included subsite to its own collection, not the root collection above every URL' {
+        $p = New-SpoSitePlans -Collections $script:cols -Include @('https://c.sharepoint.com/sites/hr/payroll')
+        $p.Count | Should -Be 1
+        $p[0].url | Should -Be 'https://c.sharepoint.com/sites/hr'
+        $p[0].include | Should -Be @('https://c.sharepoint.com/sites/hr/payroll')
+    }
+
+    It 'reads a collection whole when it is included itself, even with a subsite of it listed too' {
+        $p = New-SpoSitePlans -Collections $script:cols -Include @('https://c.sharepoint.com/sites/hr', 'https://c.sharepoint.com/sites/hr/payroll', 'https://c.sharepoint.com/subsite')
+        @($p | ForEach-Object url) | Should -Be @('https://c.sharepoint.com', 'https://c.sharepoint.com/sites/hr')
+        $p[0].include | Should -Be @('https://c.sharepoint.com/subsite')
+        @($p[1].include).Count | Should -Be 0
+    }
+
+    It 'lets an exclude of a collection win over an include of its subsite' {
+        $p = New-SpoSitePlans -Collections $script:cols -Include @('https://c.sharepoint.com/sites/hr/payroll') -Exclude @('https://c.sharepoint.com/sites/hr')
+        $p.Count | Should -Be 0
+    }
+}
+
+Describe 'Get-SpoWebScope' {
+    It 'reads in full what is included or below it, and everything when nothing is' {
+        Get-SpoWebScope -Url 'https://c.sharepoint.com/sites/hr/payroll' | Should -Be 'full'
+        Get-SpoWebScope -Url 'https://c.sharepoint.com/sites/hr/payroll/x' -Include @('https://c.sharepoint.com/sites/hr/payroll') | Should -Be 'full'
+    }
+
+    It 'passes through the webs above an included subsite' {
+        Get-SpoWebScope -Url 'https://c.sharepoint.com/sites/hr/' -Include @('https://c.sharepoint.com/sites/hr/payroll') | Should -Be 'path'
+    }
+
+    It 'skips siblings, look-alike names and anything excluded (an exclude wins)' {
+        Get-SpoWebScope -Url 'https://c.sharepoint.com/sites/hr/recruitment' -Include @('https://c.sharepoint.com/sites/hr/payroll') | Should -Be 'skip'
+        Get-SpoWebScope -Url 'https://c.sharepoint.com/sites/hr/pay' -Include @('https://c.sharepoint.com/sites/hr/payroll') | Should -Be 'skip'
+        Get-SpoWebScope -Url 'https://c.sharepoint.com/sites/hr/payroll/x' -Include @('https://c.sharepoint.com/sites/hr') -Exclude @('https://c.sharepoint.com/sites/hr/payroll') | Should -Be 'skip'
+    }
+}
+
+Describe 'Test-SpoDescend' {
+    It 'always walks on from a path web, and from a full web only within the subsite settings' {
+        Test-SpoDescend -Settings (New-TestSettings @{ includeSubsites = $false }) -Mode 'path' -Depth 9 | Should -BeTrue
+        Test-SpoDescend -Settings (New-TestSettings @{ includeSubsites = $false }) -Mode 'full' -Depth 0 | Should -BeFalse
+        Test-SpoDescend -Settings (New-TestSettings @{ maxSubsiteDepth = 2 }) -Mode 'full' -Depth 1 | Should -BeTrue
+        Test-SpoDescend -Settings (New-TestSettings @{ maxSubsiteDepth = 2 }) -Mode 'full' -Depth 2 | Should -BeFalse
     }
 }
 

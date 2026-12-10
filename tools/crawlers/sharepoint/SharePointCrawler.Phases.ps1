@@ -16,16 +16,17 @@ function Read-SpoTenant {
     [CmdletBinding()]
     param([Parameter(Mandatory)][hashtable]$Session, [Parameter(Mandatory)][hashtable]$Settings)
     Update-CrawlerProgress -Step 'Finding site collections' -Pct 5
-    $urls = Get-SpoSiteUrls -Session $Session -Settings $Settings
-    Write-Host "  $($urls.Count) site collection(s) to read" -ForegroundColor Green
+    $plans = Get-SpoSitePlans -Session $Session -Settings $Settings
+    Write-Host "  $($plans.Count) site collection(s) to read" -ForegroundColor Green
     $model = New-SpoModel -TenantId $Settings.tenantId
     $i = 0
-    foreach ($u in $urls) {
+    foreach ($p in $plans) {
         $i++
-        Update-CrawlerProgress -Step "Reading site $i of $($urls.Count)" -Pct (5 + [int](55 * $i / [Math]::Max(1, $urls.Count)))
-        $read = Read-SpoSite -Session $Session -Settings $Settings -SiteUrl $u
+        Update-CrawlerProgress -Step "Reading site $i of $($plans.Count)" -Pct (5 + [int](55 * $i / [Math]::Max(1, $plans.Count)))
+        $read = Read-SpoSite -Session $Session -Settings $Settings -SiteUrl $p.url -Include $p.include
         Add-SpoSiteToModel -Model $model -Read $read -IncludeLimitedAccess $Settings.includeLimitedAccess
-        Write-Host "  $u — $($read.webs.Count) web(s)" -ForegroundColor Gray
+        $only = if (@($p.include).Count) { " (only $($p.include -join ', '))" } else { '' }
+        Write-Host "  $($p.url)$only — $($read.webs.Count) web(s)" -ForegroundColor Gray
     }
 
     return $model
