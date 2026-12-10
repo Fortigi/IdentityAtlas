@@ -14,24 +14,11 @@
 
 import { test, expect } from '@playwright/test';
 import { BASE } from './ingestSeed.js';
-import { seedOrgFixture, clearOrgFixture } from './orgFixtureSeed.js';
+import { withOrgFixture } from './orgFixtureSeed.js';
 
 test.describe.configure({ mode: 'serial' });
 
-let seeded = /** @type {any} */ (null);
-
-test.beforeAll(async () => {
-  test.setTimeout(180000);
-  seeded = await seedOrgFixture('1791e2e0', 'E2E-ListColumns');
-});
-
-test.afterAll(async () => {
-  if (seeded) await clearOrgFixture(seeded.session, seeded.fixture);
-});
-
-test.beforeEach(() => {
-  test.skip(!!seeded?.unavailable, String(seeded?.unavailable));
-});
+const seeded = withOrgFixture(test, '1791e2e0', 'E2E-ListColumns');
 
 // Search the open list for one row and return it.
 async function findRow(page, searchLabel, name) {
@@ -98,7 +85,13 @@ test.describe('Choose the columns of a list (#1791, #1796, #1816)', () => {
     await page.getByRole('button', { name: 'Reset to default' }).click();
     await page.getByRole('button', { name: 'Done', exact: true }).click();
     await expect(page.locator('thead th').filter({ hasText: 'Manager › Name' })).toHaveCount(0);
-    expect(await page.evaluate(() => localStorage.getItem('iatlas.list.user.columns'))).toBeNull();
+    // No choice is kept any more: the stored preference is JSON null ("the
+    // page's defaults"), not a column list — so a reload stays on the defaults.
+    const afterReset = await page.evaluate(() => localStorage.getItem('iatlas.list.user.columns'));
+    expect(JSON.parse(afterReset ?? 'null')).toBeNull();
+    await page.reload();
+    await findRow(page, search, reports[0].displayName);
+    await expect(page.locator('thead th').filter({ hasText: 'Manager › Name' })).toHaveCount(0);
   });
 
   test("Identities: a person's direct reports show as a count and by name", async ({ page }) => {

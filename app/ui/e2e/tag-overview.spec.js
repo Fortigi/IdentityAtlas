@@ -122,7 +122,8 @@ test.describe('Manage tags: who made it, when it was used, where it is used (#17
     expect(used, 'the first test created this tag').toBeTruthy();
 
     await openManageTags(page, 'resources', STAMP);
-    await page.getByRole('button', { name: `Delete tag ${used.name}`, exact: true }).click();
+    // The overview's own Delete, not the tag bar's × behind the dialog (same name, same action).
+    await overviewRow(page, used.name).getByRole('button', { name: `Delete tag ${used.name}`, exact: true }).click();
     await expect(page.getByText(`"${used.name}" is used in 1 saved matrix: "${STAMP} matrix"`)).toBeVisible();
     await page.getByRole('button', { name: 'Delete', exact: true }).last().click();
 

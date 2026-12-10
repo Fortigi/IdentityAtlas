@@ -71,7 +71,9 @@ async function openList(page) {
   return page.getByRole('table', { name: 'Saved matrices' });
 }
 
-const rowOf = (table, name) => table.getByRole('row').filter({ has: table.getByRole('button', { name, exact: true }) });
+// The inner locator of `has` is resolved inside each row, so it must not start
+// from the table again (a row holds no table): start it from the page.
+const rowOf = (table, name) => table.getByRole('row').filter({ has: table.page().getByRole('button', { name, exact: true }) });
 
 test.beforeAll(async () => {
   const rows = await savedMatrices();

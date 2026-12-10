@@ -17,24 +17,11 @@
 
 import { test, expect } from '@playwright/test';
 import { BASE, API } from './ingestSeed.js';
-import { seedOrgFixture, clearOrgFixture, PHOTO_DATA_URI } from './orgFixtureSeed.js';
+import { withOrgFixture, PHOTO_DATA_URI } from './orgFixtureSeed.js';
 
 test.describe.configure({ mode: 'serial' });
 
-let seeded = /** @type {any} */ (null);
-
-test.beforeAll(async () => {
-  test.setTimeout(180000);
-  seeded = await seedOrgFixture('1815e2e0', 'E2E-AccessGraph');
-});
-
-test.afterAll(async () => {
-  if (seeded) await clearOrgFixture(seeded.session, seeded.fixture);
-});
-
-test.beforeEach(() => {
-  test.skip(!!seeded?.unavailable, String(seeded?.unavailable));
-});
+const seeded = withOrgFixture(test, '1815e2e0', 'E2E-AccessGraph');
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

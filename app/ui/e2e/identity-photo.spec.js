@@ -12,24 +12,11 @@
 
 import { test, expect } from '@playwright/test';
 import { BASE, API } from './ingestSeed.js';
-import { seedOrgFixture, clearOrgFixture, PHOTO_DATA_URI } from './orgFixtureSeed.js';
+import { withOrgFixture, PHOTO_DATA_URI } from './orgFixtureSeed.js';
 
 test.describe.configure({ mode: 'serial' });
 
-let seeded = /** @type {any} */ (null);
-
-test.beforeAll(async () => {
-  test.setTimeout(180000);
-  seeded = await seedOrgFixture('1818e2e0', 'E2E-PersonPhoto');
-});
-
-test.afterAll(async () => {
-  if (seeded) await clearOrgFixture(seeded.session, seeded.fixture);
-});
-
-test.beforeEach(() => {
-  test.skip(!!seeded?.unavailable, String(seeded?.unavailable));
-});
+const seeded = withOrgFixture(test, '1818e2e0', 'E2E-PersonPhoto');
 
 // The header row of an identity page: the badge or photo, then the name block.
 async function identityHeader(page, identity) {

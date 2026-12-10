@@ -15,7 +15,7 @@
 
 import { test, expect } from '@playwright/test';
 import { BASE, API } from './ingestSeed.js';
-import { seedOrgFixture, clearOrgFixture } from './orgFixtureSeed.js';
+import { withOrgFixture } from './orgFixtureSeed.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -25,13 +25,8 @@ const ROLE = 'Reviewer';
 const UNITS = [`E2E Upload Alpha ${STAMP}`, `E2E Upload Beta ${STAMP}`];
 const NOBODY = `nobody.${STAMP}@e2e.invalid`;
 
-let seeded = /** @type {any} */ (null);
+const seeded = withOrgFixture(test, '1829e2e0', 'E2E-Upload');
 let listId = null;
-
-test.beforeAll(async () => {
-  test.setTimeout(180000);
-  seeded = await seedOrgFixture('1829e2e0', 'E2E-Upload');
-});
 
 test.afterAll(async () => {
   // A failed run can leave the list behind; deleting it takes its trees and system.
@@ -39,11 +34,6 @@ test.afterAll(async () => {
   for (const l of lists.filter(x => x.displayName.startsWith(LIST_NAME))) {
     await fetch(`${API}/contexts/uploads/${l.id}`, { method: 'DELETE' }).catch(() => {});
   }
-  if (seeded) await clearOrgFixture(seeded.session, seeded.fixture);
-});
-
-test.beforeEach(() => {
-  test.skip(!!seeded?.unavailable, String(seeded?.unavailable));
 });
 
 async function uploadedLists() {

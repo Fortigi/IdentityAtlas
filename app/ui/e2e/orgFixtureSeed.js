@@ -104,3 +104,27 @@ export async function clearOrgFixture(session, fixture) {
     systemNote: `Disabled leftover of the ${fixture.label} e2e.`,
   });
 }
+
+/**
+ * Seed a spec file's fixture once, skip its tests when the deployment would not
+ * take it, and clear it after — the set-up every org-fixture spec shares.
+ * Returns the state its tests read: `seedOrgFixture`'s answer, filled in by the
+ * time the first test runs.
+ * @param {import('@playwright/test').TestType<any, any>} test
+ * @param {string} prefix 8 hex digits, unique per spec
+ * @param {string} label  a word unique per spec, put in every name
+ */
+export function withOrgFixture(test, prefix, label) {
+  const state = /** @type {any} */ ({ fixture: null, session: null, unavailable: null });
+  test.beforeAll(async () => {
+    test.setTimeout(180000);
+    Object.assign(state, await seedOrgFixture(prefix, label));
+  });
+  test.afterAll(async () => {
+    if (state.fixture) await clearOrgFixture(state.session, state.fixture);
+  });
+  test.beforeEach(() => {
+    test.skip(!!state.unavailable, String(state.unavailable));
+  });
+  return state;
+}
