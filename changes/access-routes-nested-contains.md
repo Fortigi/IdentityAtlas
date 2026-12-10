@@ -1,0 +1,1 @@
+- Fixed "No route found" on indirect access through nested groups stored by the Active Directory (LDAP) crawler: the route now shows the group it comes through, for example Administrators via Domain Admins

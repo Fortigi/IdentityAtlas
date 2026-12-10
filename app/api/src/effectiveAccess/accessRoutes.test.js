@@ -4,7 +4,7 @@ import * as db from '../db/connection.js';
 
 vi.mock('../db/connection.js');
 
-const { membershipEdges, chainTo, buildRoutes, accessRoutes } = await import('./accessRoutes.js');
+const { membershipEdges, chainTo, buildRoutes, accessRoutes, mergeGrants, MEMBERSHIP_EDGES_SQL, CONTAINED_GROUP_GRANTS_SQL } = await import('./accessRoutes.js');
 
 // Declared membership edges only: member -> [{ group, type, governed }].
 // u1 is directly in gTeam and in gAdmins; gTeam is nested in gApp; gApp in gAll;
@@ -17,7 +17,16 @@ const members = {
   gApp: [{ g: 'gAll', t: 'Eligible', gov: false }],
   gAll: [{ g: 'gTeam', t: 'Direct', gov: false }],
   gAdmins: [],
+  // AD-shaped nesting (LDAP crawler): u2 is a direct member of gDA and gEA, and
+  // both groups are CONTAINED in gAdm — no assignment on gAdm says so. The
+  // membership query returns the Contains hops too (its SQL is asserted apart).
+  u2: [{ g: 'gDA', t: 'Direct', gov: false }, { g: 'gEA', t: 'Direct', gov: false }],
+  gDA: [{ g: 'gAdm', t: 'Direct', gov: false }],
+  gEA: [{ g: 'gAdm', t: 'Direct', gov: false }],
+  gAdm: [],
 };
+// 'Contains' between groups: parent group -> the groups it contains.
+const contains = { gAdm: ['gDA', 'gEA'], gEntra: ['gTeam'] };
 // Non-Indirect grants on resources: resourceId -> [{ holder, assignmentType, governed }]
 const grants = {
   role: [
@@ -27,9 +36,11 @@ const grants = {
     { holder: 'gStranger', assignmentType: 'Direct', governed: false }, // not reachable from u1
   ],
   eligibleRole: [{ holder: 'gAll', assignmentType: 'Direct', governed: false }],
+  // Entra writes nesting both ways: gTeam is contained in gEntra AND a member of it.
+  gEntra: [{ holder: 'gTeam', assignmentType: 'Direct', governed: false }],
   none: [],
 };
-const names = { gTeam: 'Team', gApp: 'APP-RoleMiners', gAll: 'All staff', gAdmins: 'Admins' };
+const names = { gTeam: 'Team', gApp: 'APP-RoleMiners', gAll: 'All staff', gAdmins: 'Admins', gDA: 'Domain Admins', gEA: 'Enterprise Admins' };
 
 function wireDb() {
   db.query.mockImplementation((sql, params) => {
@@ -37,6 +48,10 @@ function wireDb() {
       const rows = [];
       for (const pid of params[0]) for (const m of members[pid] || []) rows.push({ gid: m.g, pid, assignmentType: m.t, governed: m.gov });
       return Promise.resolve({ rows });
+    }
+    if (sql === CONTAINED_GROUP_GRANTS_SQL) {
+      const [rid, groupIds] = params;
+      return Promise.resolve({ rows: (contains[rid] || []).filter((c) => groupIds.includes(c)).map((holder) => ({ holder, assignmentType: 'Direct', governed: false })) });
     }
     if (sql.includes('AS holder')) {
       const [rid, holders] = params;
@@ -74,6 +89,16 @@ describe('membershipEdges', () => {
     expect(edges.get('gAdmins').governed).toBe(true);
   });
 
+  it('also climbs Contains between groups, and only between groups', () => {
+    expect(MEMBERSHIP_EDGES_SQL).toMatch(/"ResourceRelationships" rr/);
+    expect(MEMBERSHIP_EDGES_SQL).toMatch(/rr\."childResourceId" = ANY\(\$1\)/);
+    expect(MEMBERSHIP_EDGES_SQL).toMatch(/rr\."relationshipType" = 'Contains'/);
+    // Both ends must be groups: a business role containing a group is not climbed.
+    expect(MEMBERSHIP_EDGES_SQL).toMatch(/r\."resourceType" = ANY\(\$2\) AND c\."resourceType" = ANY\(\$2\)/);
+    expect(CONTAINED_GROUP_GRANTS_SQL).toMatch(/rr\."parentResourceId" = \$1/);
+    expect(CONTAINED_GROUP_GRANTS_SQL).toMatch(/r\."resourceType" = ANY\(\$3\) AND c\."resourceType" = ANY\(\$3\)/);
+  });
+
   it('stops and says so when the group set passes the cap', async () => {
     const { edges, truncated } = await membershipEdges('u1', { maxHolders: 2 });
     expect(truncated).toBe(true);
@@ -104,6 +129,15 @@ describe('chainTo', () => {
       ['b', { from: 'a', assignmentType: 'Direct', governed: false }],
     ]);
     expect(chainTo('a', loop, 'u1')).toBeNull();
+  });
+});
+
+describe('mergeGrants', () => {
+  it('adds a contained group only when no assignment already names that holder the same way', () => {
+    const assigned = [{ holder: 'g1', assignmentType: 'Direct', governed: true }];
+    const contained = [{ holder: 'g1', assignmentType: 'Direct', governed: false }, { holder: 'g2', assignmentType: 'Direct', governed: false }];
+    expect(mergeGrants(assigned, contained)).toEqual([assigned[0], contained[1]]);
+    expect(mergeGrants([], contained)).toEqual(contained);
   });
 });
 
@@ -158,6 +192,24 @@ describe('accessRoutes', () => {
     expect(routes).toHaveLength(1);
     expect(routes[0].groups.map((g) => g.id)).toEqual(['gTeam', 'gApp', 'gAll']);
     expect(routes[0].eligible).toBe(true);
+  });
+
+  it('explains access to a group through the groups it contains, one route each, by name', async () => {
+    const out = await accessRoutes('gAdm', 'u2');
+    expect(out.routes.map((r) => r.groups.map((g) => g.displayName))).toEqual([['Domain Admins'], ['Enterprise Admins']]);
+    expect(out.routes.every((r) => r.kind === 'group' && r.grant.assignmentType === 'Direct' && !r.governed)).toBe(true);
+    const call = db.query.mock.calls.find(([sql]) => sql === CONTAINED_GROUP_GRANTS_SQL);
+    expect(call[1]).toEqual(['gAdm', ['gDA', 'gEA', 'gAdm'], GROUP_RESOURCE_TYPES]);
+  });
+
+  it('shows a nesting written both ways (Entra) as one route, not two', async () => {
+    const { routes } = await accessRoutes('gEntra', 'u1');
+    expect(routes.map((r) => r.groups.map((g) => g.id))).toEqual([['gTeam']]);
+  });
+
+  it('does not look for contained groups when the principal is in no group', async () => {
+    await accessRoutes('gAdm', 'loner');
+    expect(db.query.mock.calls.some(([sql]) => sql === CONTAINED_GROUP_GRANTS_SQL)).toBe(false);
   });
 
   it('skips the name lookup when nothing grants the resource', async () => {

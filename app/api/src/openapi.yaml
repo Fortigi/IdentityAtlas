@@ -721,7 +721,9 @@ paths:
         Every route by which the principal holds the resource: assigned to the principal itself,
         or through a chain of groups, from the group the principal is a member of up to the group
         that holds the resource. Only declared memberships are followed (not derived Indirect
-        rows). A route is governed when its grant or any membership on it is governed. A context
+        rows); a group nested in another as a Contains relationship between the two groups (how the
+        AD/LDAP crawler stores nesting) counts as a membership, and when the resource is itself a
+        group, each group it contains that the principal reaches is a route. A route is governed when its grant or any membership on it is governed. A context
         owner may call it for any resource they can open; groups they may not open are marked
         `accessible: false`.
       security:
