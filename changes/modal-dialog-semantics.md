@@ -1,0 +1,2 @@
+- Screen readers now announce confirmations, Manage tags, the convert-tag wizard, the upload-a-list wizard and the other pop-up windows as dialogs, read out by their title
+- In these pop-up windows keyboard focus moves into the window when it opens, Tab stays inside it, Escape closes it (an open drop-down list inside is closed first), and focus returns to the button that opened it
