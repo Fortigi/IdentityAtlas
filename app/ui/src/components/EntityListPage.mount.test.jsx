@@ -7,6 +7,7 @@ import {
   screen,
   waitFor,
   fireEvent,
+  within,
 } from '@ui/test-utils/renderWithProviders';
 import EntityListPage from '@ui/components/EntityListPage';
 
@@ -368,10 +369,17 @@ describe('EntityListPage columns picker', () => {
     // The stored choice is sent on the first fetch, before the fields load.
     await waitFor(() => expect(listUrls.length).toBeGreaterThan(0));
     expect(decodeURIComponent(listUrls[0])).toContain('columns=["city"]');
-    fireEvent.click(await screen.findByRole('columnheader', { name: 'City' }));
+    // An added column is plain text: no button to press, no aria-sort.
+    const city = await screen.findByRole('columnheader', { name: 'City' });
+    expect(city).not.toHaveAttribute('aria-sort');
+    expect(within(city).queryByRole('button')).toBeNull();
+    fireEvent.click(city);
     expect(listUrls.some(u => u.includes('sort=city'))).toBe(false);
-    fireEvent.click(screen.getByRole('columnheader', { name: /Department/ }));
+    const department = screen.getByRole('columnheader', { name: /Department/ });
+    expect(department).toHaveAttribute('aria-sort', 'none');
+    fireEvent.click(within(department).getByRole('button', { name: /Department/ }));
     await waitFor(() => expect(listUrls.some(u => u.includes('sort=department'))).toBe(true));
+    expect(screen.getByRole('columnheader', { name: /Department/ })).toHaveAttribute('aria-sort', 'ascending');
   });
 
   it('Reset to default brings the page columns back and stops asking for extras', async () => {

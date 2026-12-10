@@ -179,8 +179,10 @@ describe('AccessPackagesPage (mounted)', () => {
     await screen.findByText('Payroll Access');
     const header = screen.getByRole('columnheader', { name: new RegExp(label) });
     expect(header).toHaveClass('text-right');
-    await user.click(header);
+    expect(header).toHaveAttribute('aria-sort', 'none');
+    await user.click(within(header).getByRole('button', { name: new RegExp(label) }));
     await waitFor(() => expect(authFetch).toHaveBeenCalledWith(expect.stringContaining(`sortCol=${key}`)));
+    expect(screen.getByRole('columnheader', { name: new RegExp(label) })).toHaveAttribute('aria-sort', 'ascending');
   });
 
   it('filters by category when a category chip is clicked', async () => {

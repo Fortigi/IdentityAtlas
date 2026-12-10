@@ -59,6 +59,8 @@ The same hue therefore often needs *two* tokens — don't reuse a chart-line col
 - **No native dialogs.** Never use `window.confirm` / `alert` / `prompt` — they're unstyled, not dark-mode aware, and untestable. Use an in-app confirm/toast. Enforced by `local/no-native-dialogs`.
 - **Feedback:** prefer inline messages / a toast over blocking dialogs. Loading/empty/error states should be explicit and, for empty states, offer a next step (`EmptyState` with a CTA).
 - **Buttons:** one primary style (blue). Don't hand-roll new colour/size combos.
+- **Delete buttons:** `DangerButton` from `contexts/ModalPrimitives.jsx` — the word "Delete" (not an icon) in red on a red outline, `ariaLabel` naming what it deletes; `size="md"` beside toolbar buttons. It always opens the in-app `dialog.confirm({ danger: true })` before anything is deleted. (A tag pill's × and a red item in a ⋯ menu are the two established exceptions.)
+- **Sortable table headers:** `SortableHeader.jsx` — a `<button>` inside the `<th>` (Tab + Enter/Space), `aria-sort` on the `<th>`, blue ▲/▼ on the sorted column and a muted ▲ on the others. Never put `onClick` on the `<th>` itself.
 
 ## 5. Terminology (glossary)
 

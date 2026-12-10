@@ -1,4 +1,5 @@
 import AccessPackageRow from './AccessPackageRow';
+import SortableHeader from '@ui/components/SortableHeader';
 
 const SORT_COLUMNS = [
   { key: 'displayName',      label: 'Name' },
@@ -8,25 +9,7 @@ const SORT_COLUMNS = [
   { key: 'resourceCount',    label: 'Resources', numeric: true },
 ];
 
-// A clickable, sort-indicating column header.
-function SortableHeader({ label, colKey, numeric, sortCol, sortDir, onToggleSort }) {
-  const active = sortCol === colKey;
-  return (
-    <th
-      onClick={() => onToggleSort(colKey)}
-      className={`${numeric ? 'text-right' : 'text-left'} px-3 py-2 font-medium text-gray-700 dark:text-gray-300 cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-700`}
-    >
-      <span className="inline-flex items-center gap-1">
-        {label}
-        {active ? (
-          <span className="text-blue-600 text-[10px]">{sortDir === 'asc' ? '▲' : '▼'}</span>
-        ) : (
-          <span className="text-gray-500 dark:text-gray-500 text-[10px]">{'▴'}</span>
-        )}
-      </span>
-    </th>
-  );
-}
+const TH = 'px-3 py-2 font-medium text-gray-700 dark:text-gray-300';
 
 // The Business Roles table (header + rows), wrapped in a horizontal scroller.
 export default function AccessPackagesTable({
@@ -51,19 +34,19 @@ export default function AccessPackagesTable({
               <SortableHeader
                 key={col.key}
                 label={col.label}
-                colKey={col.key}
-                numeric={col.numeric}
-                sortCol={sortCol}
-                sortDir={sortDir}
-                onToggleSort={onToggleSort}
+                active={sortCol === col.key}
+                dir={sortDir}
+                onSort={() => onToggleSort(col.key)}
+                align={col.numeric ? 'right' : 'left'}
+                className={TH}
               />
             ))}
             <SortableHeader
               label="Category"
-              colKey="category"
-              sortCol={sortCol}
-              sortDir={sortDir}
-              onToggleSort={onToggleSort}
+              active={sortCol === 'category'}
+              dir={sortDir}
+              onSort={() => onToggleSort('category')}
+              className={TH}
             />
           </tr>
         </thead>
