@@ -91,11 +91,24 @@ function ConvertTo-LabLoginName {
     }
 }
 
+# The plan names built-in permission levels in English; a site in another language calls
+# them something else ("Bewerken", "Lezen"), so those are found by kind instead of by name.
+$script:LabBuiltInRoleKinds = @{ 'Limited Access' = 1; 'Read' = 2; 'Contribute' = 3; 'Design' = 4; 'Full Control' = 5; 'Edit' = 6 }
+
+# The REST path of a permission level: by kind for a built-in one, by name for a custom one.
+function Get-LabRoleDefPath {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)][string]$Role)
+    if ($script:LabBuiltInRoleKinds.ContainsKey($Role)) { return "roledefinitions/getbytype($($script:LabBuiltInRoleKinds[$Role]))" }
+    return "roledefinitions/getbyname('$([uri]::EscapeDataString($Role.Replace("'", "''")))')"
+}
+
 function Get-LabRoleDefId {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$WebUrl, [Parameter(Mandatory)][string]$Role)
     if ($DryRun) { return 0 }
-    return (Invoke-LabSpo -Url "$WebUrl/_api/web/roledefinitions/getbyname('$([uri]::EscapeDataString($Role))')?`$select=Id").Id
+    return (Invoke-LabSpo -Url "$WebUrl/_api/web/$(Get-LabRoleDefPath -Role $Role)?`$select=Id").Id
 }
 
 # The principal id of a member in this web: a SharePoint group by name, anything else via ensureuser.
@@ -155,7 +168,7 @@ function Add-LabCustomRoles {
     param([Parameter(Mandatory)][string]$Url, $Roles = @())
     foreach ($r in @($Roles) | Where-Object { $_ }) {
         if (-not $DryRun -and (Invoke-LabSpo -Url "$Url/_api/web/roledefinitions/getbyname('$([uri]::EscapeDataString($r.name))')?`$select=Id" -AllowNotFound)) { continue }
-        $base = if ($DryRun) { @{ BasePermissions = @{ High = '0'; Low = '0' } } } else { Invoke-LabSpo -Url "$Url/_api/web/roledefinitions/getbyname('$($r.base)')" }
+        $base = if ($DryRun) { @{ BasePermissions = @{ High = '0'; Low = '0' } } } else { Invoke-LabSpo -Url "$Url/_api/web/$(Get-LabRoleDefPath -Role $r.base)" }
         $low = [int64]$base.BasePermissions.Low
         if ($r.removeDelete) { $low = $low -band (-bnot $script:PermDeleteListItems) }
         if ($r.addApprove) { $low = $low -bor $script:PermApproveItems }

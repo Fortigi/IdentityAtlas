@@ -107,7 +107,7 @@ Describe 'Add-LabCustomRoles' {
         $DryRun = $false
         Mock Invoke-LabSpo {
             if ($Method -eq 'POST') { return }
-            if ($Url -like "*getbyname('Contribute')") { return [pscustomobject]@{ BasePermissions = @{ High = '432'; Low = '47' } } }
+            if ($Url -like "*getbytype(3)") { return [pscustomobject]@{ BasePermissions = @{ High = '432'; Low = '47' } } }
             if ($Url -like '*Already%20there*') { return [pscustomobject]@{ Id = 1073741830 } }
             return $null
         }
@@ -207,5 +207,19 @@ Describe 'Invoke-LabSpo' {
         Invoke-LabSpo -Url 'https://lab/read' | Should -BeNullOrEmpty
         Invoke-LabSpo -Method POST -Url 'https://lab/write' | Should -BeNullOrEmpty
         @($script:Log) | Should -Be @('POST https://lab/write')
+    }
+}
+
+Describe 'Get-LabRoleDefPath' {
+    It 'finds a built-in level by kind, so a site in another language still resolves it' {
+        Get-LabRoleDefPath -Role 'Full Control' | Should -Be 'roledefinitions/getbytype(5)'
+        Get-LabRoleDefPath -Role 'Edit' | Should -Be 'roledefinitions/getbytype(6)'
+        Get-LabRoleDefPath -Role 'Contribute' | Should -Be 'roledefinitions/getbytype(3)'
+        Get-LabRoleDefPath -Role 'Read' | Should -Be 'roledefinitions/getbytype(2)'
+    }
+
+    It 'finds a custom level by its (escaped) name' {
+        Get-LabRoleDefPath -Role "Contribute no delete" | Should -Be "roledefinitions/getbyname('Contribute%20no%20delete')"
+        Get-LabRoleDefPath -Role "Owner's read" | Should -Be "roledefinitions/getbyname('Owner%27%27s%20read')"
     }
 }
