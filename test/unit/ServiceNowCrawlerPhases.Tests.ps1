@@ -292,6 +292,27 @@ Describe 'Send-ServiceNowEntraLinks' {
             $Endpoint -eq 'ingest/principal-relationships' -and $Scope.relationshipType -eq 'SyncedFrom' -and @($Records).Count -eq 1 -and @($Records)[0].principalExternalId -eq 'u2'
         }
     }
+
+    It 'with groups read, links provisioned groups too, in their own SyncedFrom batch' {
+        $withGroups = @{ principals = $model.principals; groups = @(
+                @{ externalId = 'g1'; extendedAttributes = @{ entraObjectId = 'bbbbbbbb-0000-0000-0000-000000000001' } },
+                @{ externalId = 'g2'; extendedAttributes = @{} }
+            ) }
+        Mock Get-ServiceNowEntraPresence { , @('aaaaaaaa-0000-0000-0000-000000000002', 'bbbbbbbb-0000-0000-0000-000000000001') }
+        Send-ServiceNowEntraLinks -SystemId 7 -Model $withGroups -Settings @{ anchorField = 'u_x'; entraTenantId = 't'; sync = @{ users = $true; groups = $true } }
+        Should -Invoke Get-ServiceNowEntraPresence -Times 1 -Exactly -ParameterFilter { @($ObjectIds).Count -eq 1 -and @($ObjectIds)[0] -eq 'bbbbbbbb-0000-0000-0000-000000000001' }
+        Should -Invoke Send-ServiceNowBatch -Times 1 -Exactly -ParameterFilter {
+            $Endpoint -eq 'ingest/resource-relationships' -and $Scope.relationshipType -eq 'SyncedFrom' -and @($Records).Count -eq 1 -and @($Records)[0].childExternalId -eq 'g1' -and @($Records)[0].parentResourceId -eq 'bbbbbbbb-0000-0000-0000-000000000001'
+        }
+        Should -Invoke Send-ServiceNowBatch -Times 1 -Exactly -ParameterFilter { $Endpoint -eq 'ingest/principal-relationships' }
+    }
+
+    It 'groups only: no account links, so the accounts scope is not wiped' {
+        Mock Get-ServiceNowEntraPresence { , @() }
+        Send-ServiceNowEntraLinks -SystemId 7 -Model @{ principals = @(); groups = @() } -Settings @{ anchorField = 'u_x'; entraTenantId = 't'; sync = @{ users = $false; groups = $true } }
+        Should -Invoke Send-ServiceNowBatch -Times 0 -Exactly -ParameterFilter { $Endpoint -eq 'ingest/principal-relationships' }
+        Should -Invoke Send-ServiceNowBatch -Times 1 -Exactly -ParameterFilter { $Endpoint -eq 'ingest/resource-relationships' }
+    }
 }
 
 Describe 'Hidden roles' {
