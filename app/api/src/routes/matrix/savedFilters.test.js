@@ -68,6 +68,18 @@ describe('matrix saved-filters', () => {
     }
   });
 
+  it('GET /matrix/saved-filters names the last opener only when it was an analyst, never a share recipient', async () => {
+    query.mockResolvedValue({ rows: [] });
+    await request(app).get('/api/matrix/saved-filters');
+    const sql = query.mock.calls[0][0];
+    expect(sql).toContain(`SELECT 'open' AS "src", o."userKey"`);
+    expect(sql).toContain(`SELECT 'share' AS "src", a."userKey"`);
+    expect(sql).toContain(`(ARRAY_AGG(CASE WHEN u."src" = 'open' THEN u."userKey" END ORDER BY u."at" DESC))[1] AS "lastOpenedBy"`);
+    // Recipients still count as use: the counts read every source.
+    expect(sql).toContain('SUM(u."n") AS "openCount"');
+    expect(sql).toContain('COUNT(DISTINCT u."userKey") AS "openerCount"');
+  });
+
   it('GET /matrix/saved-filters reads each matrix\u2019s last check, current only while the matrix is unchanged', async () => {
     query.mockResolvedValue({ rows: [{
       id: VALID, name: 'Sales',
@@ -101,6 +113,31 @@ describe('matrix saved-filters', () => {
       const res = await request(app).post('/api/matrix/saved-filters/check');
       expect(res.status).toBe(500);
       expect(res.body).toEqual({ error: 'Failed to check the saved matrices' });
+    });
+
+    it('lets requests that arrive during a check share that run, and starts a new one after it', async () => {
+      let finish;
+      checkSavedMatrices.mockImplementationOnce(() => new Promise((r) => { finish = r; }));
+      const first = request(app).post('/api/matrix/saved-filters/check').then(r => r);
+      const second = request(app).post('/api/matrix/saved-filters/check').then(r => r);
+      await vi.waitFor(() => expect(checkSavedMatrices).toHaveBeenCalledTimes(1));
+      await new Promise((r) => setTimeout(r, 20));
+      expect(checkSavedMatrices).toHaveBeenCalledTimes(1);
+      finish({ checked: 3, broken: 1, empty: 0 });
+      const [a, b] = await Promise.all([first, second]);
+      expect(a.body).toEqual({ checked: 3, broken: 1, empty: 0 });
+      expect(b.body).toEqual({ checked: 3, broken: 1, empty: 0 });
+      checkSavedMatrices.mockResolvedValueOnce({ checked: 4, broken: 0, empty: 0 });
+      const third = await request(app).post('/api/matrix/saved-filters/check');
+      expect(third.body).toEqual({ checked: 4, broken: 0, empty: 0 });
+      expect(checkSavedMatrices).toHaveBeenCalledTimes(2);
+    });
+
+    it('starts a new check after a failed one', async () => {
+      checkSavedMatrices.mockRejectedValueOnce(new Error('boom'));
+      expect((await request(app).post('/api/matrix/saved-filters/check')).status).toBe(500);
+      checkSavedMatrices.mockResolvedValueOnce({ checked: 1, broken: 0, empty: 0 });
+      expect((await request(app).post('/api/matrix/saved-filters/check')).body).toEqual({ checked: 1, broken: 0, empty: 0 });
     });
 
     it('is not mistaken for a matrix id by the other saved-filter routes', async () => {
