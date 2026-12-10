@@ -249,3 +249,26 @@ Describe 'Add-LabWeb' {
         Should -Invoke Set-LabUniquePermissions -Times 0 -Exactly
     }
 }
+
+Describe 'Add-LabWeb on a tenant with subsite creation off' {
+    BeforeEach {
+        Reset-Lab
+        $DryRun = $false
+        Mock Set-LabUniquePermissions {}
+        Mock Add-LabLists {}
+    }
+
+    It 'warns and skips the subsite (and what is below it) instead of failing the whole seed' {
+        Mock Invoke-LabSpo { if ($Method -eq 'POST') { throw 'New subsites are not available for your organization. Create a new site instead.' } }
+        Add-LabWeb -ParentUrl 'https://lab/sites/a' -Web ([pscustomobject]@{ url = 'sub'; title = 'Sub'; unique = $true })
+        $script:Warnings.Count | Should -Be 1
+        $script:Warnings[0] | Should -BeLike 'subsite https://lab/sites/a/sub skipped*'
+        Should -Invoke Add-LabLists -Times 0 -Exactly
+        $script:Log.Count | Should -Be 0
+    }
+
+    It 'still fails on any other error' {
+        Mock Invoke-LabSpo { if ($Method -eq 'POST') { throw 'Access denied' } }
+        { Add-LabWeb -ParentUrl 'https://lab/sites/a' -Web ([pscustomobject]@{ url = 'sub'; title = 'Sub' }) } | Should -Throw '*Access denied*'
+    }
+}

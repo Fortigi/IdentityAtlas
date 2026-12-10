@@ -272,7 +272,15 @@ function Add-LabWeb {
     $url = "$ParentUrl/$($Web.url)"
     $exists = if ($DryRun) { $null } else { Invoke-LabSpo -Url "$url/_api/web?`$select=Id,HasUniqueRoleAssignments" -AllowNotFound }
     if (-not $exists) {
-        Invoke-LabSpo -Method POST -Url "$ParentUrl/_api/web/webinfos/add" -Body @{ parameters = @{ Url = $Web.url; Title = $Web.title; WebTemplate = 'STS#3'; UseUniquePermissions = [bool]$Web.unique; Language = 1033 } } | Out-Null
+        try {
+            Invoke-LabSpo -Method POST -Url "$ParentUrl/_api/web/webinfos/add" -Body @{ parameters = @{ Url = $Web.url; Title = $Web.title; WebTemplate = 'STS#3'; UseUniquePermissions = [bool]$Web.unique; Language = 1033 } } | Out-Null
+        } catch {
+            # A tenant created since 2024 has subsite creation off; only an admin can turn it on
+            # (SharePoint admin center → classic settings → Subsite creation). Skip, rerun later.
+            if ("$_" -notmatch 'subsites are not available') { throw }
+            $script:Warnings.Add("subsite $url skipped: subsite creation is off for this tenant (SharePoint admin center, classic settings page, Subsite creation: enable for all sites; then run the seeder again)")
+            return
+        }
     }
 
     $script:Log.Add("  subsite $url")
