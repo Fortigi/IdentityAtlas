@@ -1,5 +1,13 @@
 ## Changes in this PR
 
+- An account that Entra Connect or Cloud Sync copies from Active Directory into Entra ID is now recognised as one account kept in two directories, matched on its source anchor (or, failing that, its security identifier) — not by name or email
+- The person page draws such a pair together, marked in blue, with "Same account, synced from/to …" on each half, and counts them as one account; separate accounts of the same person (such as a cloud-only admin account) stay their own rows
+- When one half of a synced pair belongs to a person, the other half now joins that person automatically, with full confidence
+- The account graph on a user's page shows where a synced account was copied from and to
+- The Entra ID crawler now reads the on-premises anchors of synced users (immutable ID, security identifier, sAMAccountName, domain)
+
+## Changes in this PR
+
 - Added a lab script for the IIDemos demo domain that builds about 30 file shares with department groups, share and NTFS permissions, files, and planted mistakes (open shares, broken inheritance, direct user grants, a deny, a leaver, an account that no longer exists) for the File Shares crawler to find
 - The file-share lab now builds a realistic bulk tree under every department share (archives by year and quarter, team folders, and client folders for client-facing departments), about 1,850 folders and 3,400 files in all, with a few client folders locked to one account manager and team members given access directly
 
