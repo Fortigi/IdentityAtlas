@@ -11,9 +11,12 @@ UPN → objectId. User docs: [`docs/sync/sharepoint.md`](../../../docs/sync/shar
 | `Start-SharePointCrawler.ps1` | Thin entry point: config, sign in, register the system, run the phases |
 | `SharePointCrawler.Functions.ps1` | Config, certificate import, RFC 7523 client assertion, token cache, `Invoke-SpoHttp` (the only I/O boundary, retries 429/503), paging, system registration |
 | `SharePointCrawler.Transform.ps1` | Pure shapers: member claim → reference, node / edge / capability / grant / group records |
-| `SharePointCrawler.Read.ps1` | Which sites; one site's webs, lists, role assignments, groups and admins; UPN → objectId in Graph `$batch`es of 20 |
+| `SharePointCrawler.Read.ps1` | Which sites (scope: `Get-SpoSitePlans` / `Get-SpoWebScope`); one site's webs, lists, role assignments, groups and admins; UPN → objectId in Graph `$batch`es of 20 |
 | `SharePointCrawler.Model.ps1` | Pure: site reads → records; member references resolved to holders after all sites are read |
 | `SharePointCrawler.Phases.ps1` | Orchestration: read all, resolve, presence, stubs, write |
+| `discover.js` | Wizard live discovery: certificate sign-in, Graph `getAllSites`, `/_api/web/webs` per web (5 levels, ~25 s, 6 collections at once). Tests: `discover.test.js` (API vitest) |
+| `certificate.js` | PEM / base64 PFX → key + SHA-1 thumbprint, and the RS256 client assertion (Node has no PKCS#12 reader: a small one for PBES2 and PKCS#12-3DES; RC2 refused). `testCertificates.js` builds throwaway keys, certificates and PFX files at test time |
+| `SiteScopeTree.jsx` | The wizard's include / exclude tree; logic in `wizardLogic.js` |
 | `Test-SharePointFixtures.ps1` | A canned tenant built from `dev/lab-plan.json` that answers the crawler's exact requests |
 | `Test-SharePointCrawler.ps1` | Integration test: replays the lab into a live API twice and checks reconcile |
 | `dev/` | The lab plan and the seeder that builds it in a real tenant |
@@ -34,6 +37,24 @@ JS: `wizardLogic.test.js`, `ConfigWizard.test.jsx` (UI vitest), `configValidatio
 - The system registers with `tenantId` = the Entra tenant, so `linkDirectorySystems` makes it a
   dependent of the Entra ID system. Users and groups are referenced by objectId; only those the
   directory has not loaded are stubbed (users as a delta batch, groups as `Group` resources).
+
+## Scope (siteUrls / excludeUrls)
+
+Both lists hold site collection **or subsite** URLs, and a URL covers what is below it.
+`Get-SpoSitePlans` turns them into one plan per site collection, `@{ url; include }`:
+
+- configured URLs are mapped to their collection with `<url>/_api/site` (one call each, no Graph),
+  so several included subsites of one collection are read in a single pass; with no list (or a
+  wildcard) Graph's `getAllSites` is the candidate list and an include is given to the longest
+  collection URL it sits under (the root site's URL is a prefix of every other one);
+- `include = @()` reads the whole collection; otherwise `Get-SpoWebScope` decides per web:
+  `full` (included or below: node, permissions, lists, subsites), `path` (above an included
+  subsite: node and own permissions only, because the subsite inherits from it; always walks on,
+  whatever `includeSubsites` / `maxSubsiteDepth` say) or `skip`;
+- an exclude wins over an include, at every level; the collection's groups and admins are always read.
+
+The wizard's tree (`siteScopeState` in `wizardLogic.js`) shows the same three states; keep them in step.
+`discover.test.js` fails when discover.js's plumbing filter or sign-in hints drift from the PowerShell ones.
 
 ## Things that will bite you
 

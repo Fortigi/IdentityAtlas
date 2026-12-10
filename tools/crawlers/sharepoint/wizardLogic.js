@@ -53,10 +53,82 @@ export function buildSharePointConfig(form) {
   return config;
 }
 
-/** "All site collections" / "3 site collections" for the card. */
+// ─── Scope: which sites the crawler reads ────────────────────────────────────
+// The wizard's include / exclude marks are the config's siteUrls / excludeUrls, and
+// mean what the crawler does with them (Get-SpoWebScope in SharePointCrawler.Read.ps1):
+//   nothing included    → every site collection;
+//   a URL               → covers that site and every subsite below it;
+//   an included subsite → only that subsite (and below) of its collection is read, plus
+//                         the sites on the way to it for the permissions it inherits;
+//   an exclude wins over an include, and covers the subsites below it too.
+
+const norm = (u) => String(u || '').trim().replace(/\/+$/, '').toLowerCase();
+
+/** Is `url` the pattern itself or below it (whole path segments)? */
+export function urlUnder(url, pattern) {
+  const u = norm(url);
+  const p = norm(pattern);
+  return !!p && (u === p || u.startsWith(`${p}/`));
+}
+
+/**
+ * What the crawler does with one site: 'read' (it, its lists and its subsites), 'path'
+ * (only its own permissions, on the way to an included subsite below it) or 'skip'.
+ */
+export function siteScopeState(url, include = [], exclude = []) {
+  if (exclude.some((x) => urlUnder(url, x))) return 'skip';
+  if (!include.length || include.some((i) => urlUnder(url, i))) return 'read';
+  const u = norm(url);
+  return include.some((i) => norm(i).startsWith(`${u}/`)) ? 'path' : 'skip';
+}
+
+/** The mark set on this very site: 'include', 'exclude' or null. */
+export function siteMark(url, include = [], exclude = []) {
+  const u = norm(url);
+  if (include.some((i) => norm(i) === u)) return 'include';
+  if (exclude.some((x) => norm(x) === u)) return 'exclude';
+  return null;
+}
+
+/** Set (or, when it is already set, clear) one mark; a site is never in both lists. */
+export function toggleSiteMark({ include = [], exclude = [] }, url, mark) {
+  const u = norm(url);
+  const without = (list) => list.filter((x) => norm(x) !== u);
+  const was = siteMark(url, include, exclude);
+  const next = { include: without(include), exclude: without(exclude) };
+  if (was !== mark) next[mark].push(url);
+  return next;
+}
+
+/** The scope as the form keeps it (one URL per line) ⇄ lists. */
+export const scopeFromForm = (form) => ({ include: parseUrlList(form.siteUrls), exclude: parseUrlList(form.excludeUrls) });
+export const scopeToForm = ({ include, exclude }) => ({ siteUrls: include.join('\n'), excludeUrls: exclude.join('\n') });
+
+/** Discovered sites whose title or URL holds the text (all when it is empty). */
+export function filterSites(sites = [], text = '') {
+  const q = String(text || '').trim().toLowerCase();
+  if (!q) return sites;
+  return sites.filter((s) => s.url.toLowerCase().includes(q) || String(s.title || '').toLowerCase().includes(q));
+}
+
+/** Configured URLs the discovered tree does not show (typed by hand, or gone). */
+export function unlistedUrls(sites = [], { include = [], exclude = [] }) {
+  const known = new Set(sites.map((s) => norm(s.url)));
+  return [...include, ...exclude].filter((u) => !known.has(norm(u)));
+}
+
+/** The inline config discovery signs in with (the typed certificate, or none on edit). */
+export function discoveryConfig(form) {
+  return {
+    tenantId: form.tenantId.trim(), tenantName: normalizeTenantName(form.tenantName), clientId: form.clientId.trim(),
+    certificate: String(form.certificate || '').trim(), password: form.password || '',
+  };
+}
+
+/** "All site collections" / "3 sites and the subsites below them" for the card. */
 export function siteScopeLabel(cfg) {
   const n = cfg?.siteUrls?.length || 0;
   const excl = cfg?.excludeUrls?.length ? ` (${cfg.excludeUrls.length} left out)` : '';
   if (n === 0) return `All site collections${excl}`;
-  return `${n} site collection${n === 1 ? '' : 's'}${excl}`;
+  return `${n} site${n === 1 ? '' : 's'} and the subsites below ${n === 1 ? 'it' : 'them'}${excl}`;
 }

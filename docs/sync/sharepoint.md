@@ -32,10 +32,35 @@ registration and keep the certificate with its private key for the crawler.
    or its URL), the client ID, and the certificate with its private key. Paste PEM text holding
    both the `CERTIFICATE` and the `PRIVATE KEY` block, or a base64-encoded PFX with its password.
    The certificate and password are stored in the vault, never in the configuration.
-2. **Sites & Options**: leave the site list empty to read every site collection, or name the ones
-   to read. OneDrive sites are never read. Subsites, lists and the *Limited Access* level can be
+2. **Sites & Options**: the wizard signs in with the certificate and lists the site collections
+   with their subsites. Mark sites **Include** or **Exclude** (see *Choosing sites* below); with
+   nothing included, every site collection is read. When the list cannot be loaded (no network to
+   SharePoint, a missing permission) the reason is shown and you can type the URLs instead, one per
+   line. OneDrive sites are never read. Subsites, lists and the *Limited Access* level can be
    switched off.
 3. **Schedule**: a daily run is plenty; every run is a full sync.
+
+## Choosing sites
+
+Include and exclude work on site collections and on subsites alike, and a site always covers the
+subsites below it.
+
+| You mark | The crawler reads |
+|---|---|
+| Nothing | Every site collection, with all its subsites |
+| *Include* a site collection | That collection with all its subsites |
+| *Exclude* a subsite | Everything else; that subsite and the subsites below it are left out |
+| *Include* only a subsite | That subsite with the subsites below it. Of its site collection it reads only the sites on the way to it: their own permissions (which the subsite inherits), the SharePoint groups and the site collection administrators. Not their lists, not the other subsites |
+
+An exclude wins over an include. The marks are saved as the configuration's `siteUrls`
+(include) and `excludeUrls` (exclude); the same URLs can be typed by hand.
+
+Listing subsites in the wizard stops after five levels and after about 25 seconds; a subsite it
+did not show can still be typed by hand.
+
+The wizard lists sites with the same app and certificate as the crawler. A PFX must be protected
+with AES or 3DES (what Windows, .NET and OpenSSL write today); for an old RC2-protected PFX, paste
+the certificate as PEM instead.
 
 ## What you see
 
