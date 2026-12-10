@@ -161,15 +161,20 @@ crawler's contexts.
 | `ownerColumn` | → `ownerUserId` (e-mail, employee id or external id; the reconcile resolves) |
 | `responsibleColumn` | → Responsible roles, add-only |
 | `parentColumn` | parent key → hierarchy under the root |
-| `memberColumns[]` | `{ column, kind: Identity\|Principal\|Resource, shape: list\|long }` — at most two kinds |
+| `memberColumns[]` | `{ column, kind: Identity\|Principal\|Resource, shape: list\|long, role, responsibility }` — at most two kinds; `role` and `responsibility` see *Roles* |
 | `attributeColumns[]` | → `extendedAttributes`, key = the header as written |
+| `findResources` | `null` (off) or `{ byName }`: find each unit's resources by its key — see *Finding resources by key* |
+| `levels[]` | `{ column, groups }`, at most 3, outermost first: arrange the units by these columns — see *Arranging the units* |
+| `factColumns[]` | at most 6 columns shown at the top of each unit's page; each is kept as an attribute too |
 
 One kind of member per context (the context rule). A second member column of
 another kind makes a second tree, *"Klanten · Resources"*, with the same keys,
 each pair linked `SameUnitAs`.
 
 **Shapes.** `list`: one cell holds several values split on `;`, `,` or a line
-break. `long`: several rows share a key, one member per row; the other columns
+break — except a cell that is one name written `Surname, Given` (one comma,
+at most four words before it, one word after it: `Dijkstra, Ruben`,
+`van der Berg, Jan`, `Jansen, J.`), which stays one value. `long`: several rows share a key, one member per row; the other columns
 are read from the first row of the key.
 
 **SharePoint cells** (`contexts/upload/cellValues.js`). A person or lookup
@@ -209,6 +214,113 @@ externalId, employeeId, e-mail, then the normalised name). The ingest does
 whole directory, which for a crawl of thousands of owners against hundreds of
 thousands of accounts is not a cheap set-based step; its name step is an index
 lookup per still-unresolved owner plus an equality test.
+
+## Arranging the units
+
+A list often says more than who is in each unit: whether a project is still
+going (*Status*), when it started, which department owns it. "Arrange the units
+by" turns such columns into the tree (`contexts/upload/levels.js`):
+
+- Each level puts a unit under a **group** named after its value in that
+  column. `groups` renames values: `{ "Closed": "Finished", "Cancelled":
+  "Finished" }` puts both in one group. An empty cell goes to *No <column>*.
+- The groups are contexts of the list like the units, in every tree of the
+  list, keyed by their path: `__level__:Finished › Platform`. A re-import
+  finds them again; a unit that changes group keeps its own id and only moves.
+  A key in the file cannot start with `__level__:`.
+- Only units at the top of the list's own hierarchy are arranged; a unit with a
+  parent in the list stays under it. A level cannot be the parent column.
+- A group no unit is in any more is not kept, whatever "remove units not in the
+  file" says: it is derived from the file, there is nothing of its own to keep.
+  It is not counted as *not in this file* either.
+- Groups have no members, owner or resources; finding resources by key skips
+  them. The preview counts the units without them and lists the groups apart.
+
+**The guess** (`arrangeGuess.js`), for a list of organisational units without
+a parent column: the first *status* column (status, state, phase, fase…) with at
+most 12 values, folded into *Active* and *Finished* when a value says the unit
+is done (closed, cancelled, afgerond, gesloten, retired…; every other value is
+*Active*); then a *department* column (department, afdeling, division…) with at
+most 30 values. The details shown on each unit: the status, the date columns and
+the department. The analysis returns each column's values with their row counts
+(at most 50 distinct, else none) for the wizard's group editor, and the limits
+the mapping check holds (`limits: { levels, facts }`).
+
+**Details on each unit.** `GET /api/contexts/:id` of a unit of an uploaded list
+returns `uploadFacts`, the `factColumns` of the list's latest upload; the page
+shows those attributes under its title. A date cell with no time is stored as
+the day (`2026-01-05`), so it no longer reads as midnight UTC in another time
+zone.
+
+## Finding resources by key
+
+A project administration names each project by a code (`PRJ-25026`), and the
+groups, sites and shares made for a project carry that code in their name —
+spelled the way whoever made them spelled it. With `findResources` on, the
+upload adds a resources tree (*"Projects · Resources"*) next to the people tree,
+each pair linked `SameUnitAs` like any second tree, and puts in each unit the
+resources found for its key (`contexts/upload/resourceKeys.js`):
+
+| Step | Rule | Example for `PRJ-25026` |
+|---|---|---|
+| **by key** | The key's runs of letters and digits, glued together, equal one run of the resource's name or external id, or up to three neighbouring runs glued together. Case and accents ignored. A key shorter than four characters is never searched for. | matches `PRJ-25026 IGA`, `prj_25026_iga`, `SG-PRJ25026-Members`, `PRJ 25026`; not `PRJ-250260`, `PRJ-25O26` (letter O), `XPRJ25026` |
+| **by number** | Only when every key of the list is one shared letter prefix plus four digits or more: a run that *is* the number. | `25026-IGA` |
+| **by name** (opt-in, `byName`) | For resources that carried no key: every significant word of the resource name (not *PRJ, team, members, owners, site, …*, not a year) occurs in the unit name, a word of five letters or more allowed one small spelling difference (Jaro-Winkler ≥ 0.92). A single word only when it is the unit's whole name. A name that fits two units goes to neither (ambiguous). | `PRJ-Kafka-Platform` → *Kafka event streaming platform* |
+
+A resource that holds two keys belongs to both units (a shared group is real).
+Ownership resources (`GroupOwnership`, …, `lib/ownershipTypes.js`) and deleted
+ones are never matched: an ownership resource is named after what it owns.
+
+Candidates are fetched by index, never by scanning every resource: per key its
+longest run (preferring one with a digit — the `25026` of `PRJ-25026`) as a
+trigram `ILIKE` on the displayName index of migration 013, and per unit name a
+`<%` / `%` trigram lookup; at most 200 candidates per value. The rules above
+then decide in JS.
+
+The preview counts what was found by key, by number and by name, the units that
+found nothing and the ambiguous names, and lists the first 50 of each — the
+matches by name open, as a judgement the analyst checks before importing.
+
+Finding resources makes a resources tree, which counts as one of the list's two
+kinds of member: it fits next to one other kind, or fills a resources column's
+own tree.
+
+## Roles: what members do, and who answers for the unit
+
+A project list names people per role: *Project sponsor*, *Project manager*,
+*Architect*, *Team members*. Each such column is a member column of people
+with two more fields:
+
+- **`role`**: the column's role name (defaults to its header). Every member
+  it matches carries it on their membership, `ContextMembers.roleNames`
+  (migration 129, a JSON array): a person in two columns of one unit has both,
+  *["Project sponsor", "Team member"]*. The People overview shows them, and a
+  matrix context condition can keep only one role (`roleNames` on the
+  condition; the choices come from `GET /contexts/:id/role-names`). They
+  are open-ended, in the source's words: not a responsibility, and they grant
+  nothing.
+- **`responsibility`**: `Accountable` or `Responsible`. The column's
+  matched members also answer for the unit (`ContextRoles`). A column of
+  people is written as the person (`identityId`), a column of accounts as the
+  account. One column at most is Accountable, and not beside the Owner column;
+  a unit with several Accountables in that column takes the first, with a
+  warning. Accountable rows are the owner reconcile's own
+  (`addedBy 'sourceOwner'`): the contexts ingest drops them on every import
+  and the upload writes them again, so a changed column moves the Accountable.
+  Responsible rows are add-only, like the Responsible column's.
+
+Matching a role through **people** rather than accounts matters since the AD
+sync: every person has an Entra and an AD account, so a name matches two
+accounts and is ambiguous; it matches one person.
+
+**The guess.** In an organisation-unit list, two or more columns of names
+(not addresses) whose headers name a role (*sponsor, owner, manager, lead,
+architect, analyst, officer, advisor, …*, Dutch too) are a roster: each
+becomes a people column named after its header, and team columns of names join
+them. The first that says *sponsor / owner / opdrachtgever* is Accountable, the
+first after it that says *manager / lead / responsible* Responsible. One such
+column alone is still the Owner column. The AI refinement keeps the guessed
+role and responsibility of a column it keeps.
 
 ## The best guess (and the AI)
 

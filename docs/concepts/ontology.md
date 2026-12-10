@@ -49,7 +49,7 @@ flowchart LR
     Context -->|"ContextRoles"| Principal
     Context -->|"ContextRoles"| Identity
     Identity -->|"IdentityMembers"| Principal
-    Principal -->|"PrincipalRelationships<br/><small>Owner, Sponsor</small>"| Principal
+    Principal -->|"PrincipalRelationships<br/><small>Owner, Sponsor, SyncedFrom</small>"| Principal
     Principal -->|"ResourceAssignments"| Resource
     Identity -->|"ResourceAssignments"| Resource
     Resource -->|"ResourceRelationships<br/><small>Contains, DelegatesScope, GrantsAccessTo, HasAppOwnership, HasAppRole, HasApplicationPermission, HasOwnership</small>"| Resource
@@ -116,13 +116,13 @@ flowchart LR
       direction LR
       t_ExternalUser["ExternalUser<br/><small>demo, omada</small>"]:::Principal
       t_SharedMailbox["SharedMailbox<br/><small>demo</small>"]:::Principal
-      t_User["User<br/><small>azure-rm, csv, demo, entra-id, midpoint, mssql, omada, scim, sharepoint</small>"]:::Principal
+      t_User["User<br/><small>azure-rm, csv, demo, entra-id, fileshare, ldap, midpoint, mssql, omada, scim, sharepoint</small>"]:::Principal
       t_ExternalUser ~~~ t_SharedMailbox ~~~ t_User
     end
     subgraph g_Software["Software"]
       direction LR
-      t_MachineAccount["MachineAccount"]:::Principal
-      t_ManagedIdentity["ManagedIdentity<br/><small>demo, entra-id</small>"]:::Principal
+      t_MachineAccount["MachineAccount<br/><small>ldap</small>"]:::Principal
+      t_ManagedIdentity["ManagedIdentity<br/><small>demo, entra-id, ldap</small>"]:::Principal
       t_ServicePrincipal["ServicePrincipal<br/><small>demo, entra-id, omada</small>"]:::Principal
       t_WorkloadIdentity["WorkloadIdentity"]:::Principal
       t_MachineAccount ~~~ t_ManagedIdentity ~~~ t_ServicePrincipal ~~~ t_WorkloadIdentity
@@ -162,7 +162,7 @@ flowchart LR
     end
     subgraph g_Group["Group"]
       direction LR
-      t_Group["Group<br/><small>demo, entra-id, scim, sharepoint</small>"]:::Resource
+      t_Group["Group<br/><small>demo, entra-id, fileshare, ldap, scim, sharepoint</small>"]:::Resource
       t_SharePointGroup["SharePointGroup<br/><small>sharepoint</small>"]:::Resource
       t_Group ~~~ t_SharePointGroup
     end
@@ -172,12 +172,15 @@ flowchart LR
       t_ApplicationPermission["ApplicationPermission<br/><small>entra-id</small>"]:::Resource
       t_DelegatedPermission["DelegatedPermission<br/><small>demo, entra-id</small>"]:::Resource
       t_Entitlement["Entitlement<br/><small>midpoint, mssql</small>"]:::Resource
-      t_GroupOwnership["GroupOwnership<br/><small>demo, entra-id</small>"]:::Resource
+      t_GroupOwnership["GroupOwnership<br/><small>demo, entra-id, ldap</small>"]:::Resource
+      t_NtfsPermission["NtfsPermission<br/><small>fileshare</small>"]:::Resource
       t_Resource["Resource<br/><small>omada</small>"]:::Resource
       t_ResourceOwnership["ResourceOwnership<br/><small>mssql</small>"]:::Resource
       t_ServicePrincipalOwnership["ServicePrincipalOwnership<br/><small>demo, entra-id</small>"]:::Resource
+      t_SharePermission["SharePermission<br/><small>fileshare</small>"]:::Resource
       t_ApplicationOwnership ~~~ t_ApplicationPermission ~~~ t_DelegatedPermission ~~~ t_Entitlement
-      t_GroupOwnership ~~~ t_Resource ~~~ t_ResourceOwnership ~~~ t_ServicePrincipalOwnership
+      t_GroupOwnership ~~~ t_NtfsPermission ~~~ t_Resource ~~~ t_ResourceOwnership
+      t_ServicePrincipalOwnership ~~~ t_SharePermission
     end
     subgraph g_Scope["Scope"]
       direction LR
@@ -186,11 +189,15 @@ flowchart LR
       t_AzureResourceGroup["AzureResourceGroup<br/><small>azure-rm, demo</small>"]:::Resource
       t_AzureScope["AzureScope<br/><small>azure-rm, demo</small>"]:::Resource
       t_AzureSubscription["AzureSubscription<br/><small>azure-rm</small>"]:::Resource
+      t_FileServer["FileServer<br/><small>fileshare</small>"]:::Resource
+      t_FileShare["FileShare<br/><small>fileshare</small>"]:::Resource
+      t_Folder["Folder<br/><small>fileshare</small>"]:::Resource
       t_SharePointList["SharePointList<br/><small>sharepoint</small>"]:::Resource
       t_SharePointSite["SharePointSite<br/><small>sharepoint</small>"]:::Resource
       t_SharePointWeb["SharePointWeb<br/><small>sharepoint</small>"]:::Resource
       t_AzureManagementGroup ~~~ t_AzureResource ~~~ t_AzureResourceGroup ~~~ t_AzureScope
-      t_AzureSubscription ~~~ t_SharePointList ~~~ t_SharePointSite ~~~ t_SharePointWeb
+      t_AzureSubscription ~~~ t_FileServer ~~~ t_FileShare ~~~ t_Folder
+      t_SharePointList ~~~ t_SharePointSite ~~~ t_SharePointWeb
     end
     subgraph g_TechnicalRole["Technical role"]
       direction LR

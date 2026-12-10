@@ -192,6 +192,21 @@ Describe 'Invoke-IngestAPI — error handling and payload serialisation' {
 # 5xx range, and — on the Graph delta path — on whether a transport failure with
 # no HTTP status was retryable at all. Test-TransientHttpStatus is now the single
 # definition; these cases are the contract every caller inherits.
+Describe 'Invoke-CrawlerViewRefresh' {
+    It 'reports 95% and refreshes the views once, returning $true' {
+        Mock Update-CrawlerProgress {}
+        Mock Invoke-IngestAPI { @{} }
+        Invoke-CrawlerViewRefresh | Should -BeTrue
+        Should -Invoke Update-CrawlerProgress -Exactly 1 -ParameterFilter { $Step -eq 'Refreshing views' -and $Pct -eq 95 }
+        Should -Invoke Invoke-IngestAPI -Exactly 1 -ParameterFilter { $Endpoint -eq 'ingest/refresh-views' }
+    }
+    It 'swallows a failed refresh and returns $false' {
+        Mock Update-CrawlerProgress {}
+        Mock Invoke-IngestAPI { throw 'boom' }
+        Invoke-CrawlerViewRefresh | Should -BeFalse
+    }
+}
+
 Describe 'Test-TransientHttpStatus' {
 
     It 'retries a transport failure that produced no status at all' {

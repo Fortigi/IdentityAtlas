@@ -8,6 +8,10 @@ import { timedQuery } from '../../perf/sqlTimer.js';
 import { isMissingSchema } from '../../db/schemaErrors.js';
 import { db } from './shared.js';
 import { buildSearchWhere } from '../../lib/entitySearch.js';
+import { buildFilterWhere } from '../tags/shared.js';
+import { extractRelFilters, buildRelationshipWhere, discoverReferenceFields } from '../../lib/referenceFilters.js';
+import { discoverExtendedAttrValues } from '../../db/columnCache.js';
+import { withAttributeLabels } from '../../lib/attributeLabels.js';
 
 // Whitelisted columns the useEntityPage filter bar can filter on (equality).
 const IDENTITY_FILTER_COLS = new Set([
@@ -42,15 +46,12 @@ function hrFilterClauses(hrAnchored, orphanStatus, bind) {
   return where;
 }
 
-// Equality clauses for the useEntityPage attribute filters (whitelisted columns).
+// The useEntityPage attribute filters: equality on a whitelisted column or an
+// ext.<key> attribute (the same builder the Users and Resources lists use),
+// then the rel.* reference fields (accounts, manager, direct reports).
 function attrFilterClauses(attrFilters, bind) {
-  let where = '';
-  for (const [field, value] of Object.entries(attrFilters)) {
-    if (!IDENTITY_FILTER_COLS.has(field)) continue;
-    if (value == null || value === '') continue;
-    where += ` AND "${field}" = ${bind(value)}`;
-  }
-  return where;
+  return buildFilterWhere(attrFilters, IDENTITY_FILTER_COLS, 'i', bind)
+    + buildRelationshipWhere(extractRelFilters(attrFilters), 'identities', 'i');
 }
 
 // Build the WHERE clause + optional tag JOIN for the identity list, binding
@@ -140,14 +141,39 @@ async function fetchIdentityTagNames() {
   } catch (e) { if (!isMissingSchema(e)) throw e; return null; /* GraphTags may not exist yet */ }
 }
 
-// /identity-columns: distinct filter-column values + the virtual __identityTag.
+// The persons' own attributes (extendedAttributes) as ext.<key> filter fields,
+// with their values. A failed discovery leaves them out, not the whole list.
+async function fetchExtColumnValues() {
+  try {
+    return (await discoverExtendedAttrValues('Identities')).values;
+  } catch (e) {
+    console.error('identity attribute discovery failed:', e.message);
+    return {};
+  }
+}
+
+// The reference fields (Accounts, Manager, Direct reports) that have data.
+async function fetchIdentityReferenceFields() {
+  try {
+    return await discoverReferenceFields('identities');
+  } catch (e) {
+    console.error('identity reference-field discovery failed:', e.message);
+    return [];
+  }
+}
+
+// /identity-columns: distinct filter-column values, the persons' attributes,
+// the virtual __identityTag, then the reference fields — labelled the way
+// every other identity attribute is. schemaOnly skips the value scans.
 export async function fetchIdentityColumns(p, schemaOnly, filterCols) {
   const grouped = schemaOnly
     ? Object.fromEntries(filterCols.map(c => [c, []]))
-    : await fetchColumnValues(filterCols);
+    : { ...await fetchColumnValues(filterCols), ...await fetchExtColumnValues() };
 
   const tagNames = await fetchIdentityTagNames();
   if (tagNames !== null) grouped['__identityTag'] = schemaOnly ? [] : tagNames;
 
-  return Object.entries(grouped).map(([column, values]) => ({ column, values }));
+  const columns = Object.entries(grouped).map(([column, values]) => ({ column, values }));
+  if (!schemaOnly) columns.push(...await fetchIdentityReferenceFields());
+  return withAttributeLabels(columns, 'identity');
 }

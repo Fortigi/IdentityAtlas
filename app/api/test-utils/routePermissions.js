@@ -53,6 +53,11 @@ export const ROUTE_PERMISSIONS = Object.freeze({
   'PUT /matrix/saved-filters/:id': ANY,
   'DELETE /matrix/saved-filters/:id': ANY,
   'GET /matrix/saved-filters/:id/history': ANY,
+  // Stamps "last opened": anyone who may open a saved matrix may be seen to.
+  'POST /matrix/saved-filters/:id/opened': ANY,
+  // Re-checks whether the saved matrices still work; reads, and writes only the
+  // derived check results.
+  'POST /matrix/saved-filters/check': ANY,
   'GET /matrix/default-filter': ANY,
   'POST /matrix/shares': ['data.share'],
   'PUT /matrix/shares/:id/recipients': ['data.share'],
@@ -84,6 +89,10 @@ export const ROUTE_PERMISSIONS = Object.freeze({
   'POST /tags/:id/assign': ['data.write.tags'],
   'POST /tags/:id/unassign': ['data.write.tags'],
   'POST /tags/:id/assign-by-filter': ['data.write.tags'],
+  'GET /tags/:id/conversion': ANY,
+  // NOTE: turning a tag into a unit or an application makes a context, so it needs the
+  // right to build contexts, not the right to manage tags.
+  'POST /tags/:id/convert': ['data.write.contexts', 'admin.context-plugins'],
   'GET /user-columns-page': ANY,
   'GET /group-columns': ANY,
   'GET /resource-columns-page': ANY,
@@ -227,6 +236,7 @@ export const ROUTE_PERMISSIONS = Object.freeze({
   'GET /contexts/tree': ANY,
   'GET /contexts/:id': ANY,
   'GET /contexts/:id/members': ANY,
+  'GET /contexts/:id/role-names': ANY,
   'GET /contexts/:id/people': ANY,
   'GET /contexts/:id/team-overview': ANY,
   'GET /contexts/:id/team-overview/:memberId/ungoverned': ANY,
@@ -414,6 +424,7 @@ export const ROUTE_PERMISSIONS = Object.freeze({
   'POST /crawlers/jobs/:id/complete': CRAWLER_KEY,
   'POST /crawlers/jobs/:id/fail': CRAWLER_KEY,
   'POST /ingest/systems': CRAWLER_KEY,
+  'POST /ingest/directory-sids': CRAWLER_KEY,
   'POST /ingest/principals': CRAWLER_KEY,
   'POST /ingest/resources': CRAWLER_KEY,
   'POST /ingest/resource-assignments': CRAWLER_KEY,

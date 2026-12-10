@@ -12,6 +12,9 @@
 // A filter field the table already shows (same key, or the column's
 // `filterKey` — e.g. the Last sign-in column is filtered as `__lastSignIn`)
 // and the tag field (the Tags column is always there) are not offered twice.
+// For a linked group that only drops its count: the Identities page's Accounts
+// column IS the count of `rel.accounts`, but the accounts' names, types and
+// other fields are still offered.
 
 /**
  * The full ordered list of columns the user can pick from.
@@ -31,13 +34,13 @@ export function buildColumnCatalog(tableColumns, filterFields, tagFilterKey) {
   const builtIn = tableColumns.slice(1).map(c => ({ ...c, builtIn: true }));
   const extra = [];
   for (const f of filterFields || []) {
-    if (covered.has(f.key)) continue;
     if (!f.fields?.length) {
+      if (covered.has(f.key)) continue;
       extra.push({ key: f.key, label: f.label, builtIn: false });
       continue;
     }
     const group = { group: f.label, groupKey: f.key, builtIn: false };
-    extra.push({ ...group, key: f.key, label: `${f.label} (count)`, itemLabel: 'Count' });
+    if (!covered.has(f.key)) extra.push({ ...group, key: f.key, label: `${f.label} (count)`, itemLabel: 'Count' });
     for (const lf of f.fields) {
       extra.push({ ...group, key: lf.key, label: `${f.label} › ${lf.label}`, itemLabel: lf.label });
     }

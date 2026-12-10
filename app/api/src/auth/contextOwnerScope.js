@@ -43,6 +43,8 @@ const UUID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
 export const CONTEXT_PATHS = [
   new RegExp(`^/api/contexts/${UUID}$`),
   new RegExp(`^/api/contexts/${UUID}/members$`),
+  // The role names its members have there, with counts (routes/contexts/roleNames.js).
+  new RegExp(`^/api/contexts/${UUID}/role-names$`),
   new RegExp(`^/api/contexts/${UUID}/roles$`),
   new RegExp(`^/api/contexts/${UUID}/relationships$`),
   // What interviews established about it: the route answers a context owner

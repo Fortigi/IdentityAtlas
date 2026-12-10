@@ -67,8 +67,14 @@ describe('lists', () => {
     const last = { which: 'last', fileName: 'k2.csv', uploadedBy: 'b', uploadedAt: '2026-10-20' };
     expect(await uploadProvenance(dbWith({ rows: [first, last] }), 3)).toEqual({
       uploadedFrom: 'k.csv', uploadedAt: '2026-10-01', uploadedBy: 'a',
-      lastUploadFile: 'k2.csv', lastUploadAt: '2026-10-20', lastUploadBy: 'b',
+      lastUploadFile: 'k2.csv', lastUploadAt: '2026-10-20', lastUploadBy: 'b', uploadFacts: [],
     });
+  });
+
+  it('uploadProvenance names the details the latest upload shows on each unit', async () => {
+    const first = { which: 'first', fileName: 'k.csv', uploadedBy: 'a', uploadedAt: '2026-10-01', factColumns: null };
+    const last = { which: 'last', fileName: 'k2.csv', uploadedBy: 'b', uploadedAt: '2026-10-20', factColumns: ['Status', 7, 'Start date'] };
+    expect((await uploadProvenance(dbWith({ rows: [first, last] }), 3)).uploadFacts).toEqual(['Status', 'Start date']);
   });
 
   it('uploadProvenance is null for a system without uploads, and does not query without a system', async () => {

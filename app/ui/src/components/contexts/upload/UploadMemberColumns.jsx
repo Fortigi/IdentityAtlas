@@ -1,11 +1,14 @@
-import { KIND_OPTIONS, SHAPE_OPTIONS, addMemberColumn, updateMember, removeMember, aiSuggested } from './uploadMapping.helpers';
+import { KIND_OPTIONS, SHAPE_OPTIONS, RESPONSIBILITY_OPTIONS, canAnswerFor, addMemberColumn, updateMember, removeMember, aiSuggested } from './uploadMapping.helpers';
 import AiMark from './AiMark';
 
 // The member columns of a list: which column, what it holds (people, accounts,
-// resources) and how (several per cell, or one per row with the key repeated).
+// resources) and how (several per cell, or one per row with the key repeated),
+// the role its members have there ("Project manager", kept on each membership),
+// and whether they answer for the unit: Accountable (one column) or Responsible.
 // Each kind of member becomes its own tree; at most two.
 
 const SELECT = 'border rounded px-1.5 py-0.5 text-xs bg-white dark:bg-gray-800 dark:text-gray-200 dark:border-gray-600';
+const INPUT = `${SELECT} w-32`;
 
 export default function UploadMemberColumns({ mapping, columns, aiFields, onChange }) {
   const rows = mapping.memberColumns;
@@ -19,7 +22,8 @@ export default function UploadMemberColumns({ mapping, columns, aiFields, onChan
         <table className="mt-1 w-full text-xs">
           <thead>
             <tr className="text-left text-gray-600 dark:text-gray-400">
-              <th className="font-normal">Column</th><th className="font-normal">Holds</th><th className="font-normal">Shape</th><th />
+              <th className="font-normal">Column</th><th className="font-normal">Holds</th><th className="font-normal">Shape</th>
+              <th className="font-normal">Role here</th><th className="font-normal">Answers for it</th><th />
             </tr>
           </thead>
           <tbody>
@@ -38,6 +42,16 @@ export default function UploadMemberColumns({ mapping, columns, aiFields, onChan
                 <td className="py-0.5 pr-1">
                   <select aria-label={`Shape of ${m.column}`} value={m.shape} className={SELECT} onChange={e => onChange(updateMember(mapping, i, { shape: e.target.value }))}>
                     {SHAPE_OPTIONS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+                  </select>
+                </td>
+                <td className="py-0.5 pr-1">
+                  <input aria-label={`Role of ${m.column}`} value={m.role ?? ''} placeholder="(none)" className={INPUT}
+                    onChange={e => onChange(updateMember(mapping, i, { role: e.target.value }))} />
+                </td>
+                <td className="py-0.5 pr-1">
+                  <select aria-label={`Does ${m.column} answer for the unit`} value={m.responsibility ?? ''} disabled={!canAnswerFor(m.kind)}
+                    className={`${SELECT} disabled:opacity-50`} onChange={e => onChange(updateMember(mapping, i, { responsibility: e.target.value || null }))}>
+                    {RESPONSIBILITY_OPTIONS.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
                   </select>
                 </td>
                 <td className="py-0.5 text-right">

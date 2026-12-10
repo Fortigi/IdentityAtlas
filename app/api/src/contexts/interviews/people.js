@@ -156,6 +156,8 @@ export function buildPerson({ key, member = null, group = null, roles = [], open
     key, status, former: FORMER.has(status), ...who,
     roles: rolesOf(roles, new Set([who.principalId, who.identityId].filter(Boolean))),
     role: personRole(claims),
+    // What the member list (its source) says they do here: ["Project manager"].
+    roleNames: Array.isArray(member?.roleNames) ? member.roleNames : [],
     rejoined: status === 'cameBack' ? rejoinOf(claims) : null,
     left: leftOf(claims),
     decision, stillListed: listed && !!decision,
