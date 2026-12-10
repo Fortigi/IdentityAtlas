@@ -1,0 +1,5 @@
+- The "Open a matrix" table now shows whether each saved matrix still works: Works, Broken, Empty or Not checked
+- A matrix reads as Broken when a context it filters, groups or sorts on has been deleted, or an attribute it reads no longer exists, and the table says which
+- A matrix reads as Empty when it matches no users or no resources
+- Saved matrices are checked after every crawl and when one is saved; "Check now" checks them all on request
+- Saved matrices with a problem can be listed with one tick, and sorting on Status puts them on top
