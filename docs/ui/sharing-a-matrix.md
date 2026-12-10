@@ -30,7 +30,7 @@ Directly above every matrix sits one row. On its left it answers three questions
 | **Unsaved changes** | Shown only when you opened a saved matrix and then changed it. Click it to go straight to the wizard's last step to save the changes. |
 | **Shared with n people** | Shown only when the saved matrix is shared. Opens the recipients panel. |
 
-With no matrix on screen, the Matrix tab shows **Open a matrix**: every saved matrix with when it last changed, and **New matrix**.
+With no matrix on screen, the Matrix tab shows **Open a matrix**: every saved matrix with who made it, when it last changed and was last opened and whether it still works, and **New matrix**. See [Tidy up saved matrices](build-a-matrix.md#tidy-up-saved-matrices).
 
 Opening a matrix and the wizard's **Apply** change what is on screen. Saving stores a matrix for the org. They are separate, deliberately — neither one quietly does the other.
 

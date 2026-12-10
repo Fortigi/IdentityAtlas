@@ -147,7 +147,10 @@ async function addBelongs(state, loaders) {
 }
 
 function nodeFromRow(kind, row) {
-  return { key: `${kind}:${String(row.id).toLowerCase()}`, kind, id: row.id, label: row.label || row.id, type: row.type || null, system: row.system || null };
+  const node = { key: `${kind}:${String(row.id).toLowerCase()}`, kind, id: row.id, label: row.label || row.id, type: row.type || null, system: row.system || null };
+  // A context's template (Catalog, OrganizationalUnit, …): the app names some by it.
+  if (row.category) node.category = row.category;
+  return node;
 }
 
 // Names for every node the walk reached, and for each cluster's sample.

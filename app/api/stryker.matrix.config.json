@@ -37,7 +37,8 @@
     "src/routes/matrix/savedFilterHistory.js",
     "src/routes/permissions/childExpand.js",
     "src/lib/childResources.js",
-    "src/lib/groupResourceTypes.js"
+    "src/lib/groupResourceTypes.js",
+    "src/routes/matrix/savedFilterHealth.js"
   ],
   "tests_comment": [
     "Narrow include, for the same reason as the other vitest.stryker.* configs: Stryker",
