@@ -55,6 +55,7 @@ export default function SortableMatrixBody({
   managedFilter,
   onOpenDetail,
   onExplainInherited,
+  canExplainInherited,
   // Nested group expansion props
   groupsWithNested,
   expandedGroups,
@@ -116,6 +117,7 @@ export default function SortableMatrixBody({
     managedFilter,
     onOpenDetail,
     onExplainInherited,
+    canExplainInherited,
     groupsWithNested,
     expandedGroups,
     onToggleExpand,

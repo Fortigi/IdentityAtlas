@@ -101,5 +101,5 @@ export default function useAccessRoutes(authFetch, { rowType = 'principal', skip
     if (cardRef.current && !cardRef.current.pinned) close();
   }, [close]);
 
-  return { card, close, pin, onMouseOver, onMouseOut, onScroll, onCardEnter, onCardLeave };
+  return { enabled, card, close, pin, onMouseOver, onMouseOut, onScroll, onCardEnter, onCardLeave };
 }
