@@ -1,5 +1,11 @@
 ## Changes in this PR
 
+- Added an Active Directory (LDAP) crawler: it reads users, computers, managed service accounts and groups from an on-premises Active Directory over LDAPS, including nested group membership, group owners (*managed by*) and managers
+- The Active Directory crawler keeps each account's SID and source anchor, so an account synced to Entra ID can be matched to its Entra counterpart
+- With account linking switched on, accounts read from Active Directory join the person they belong to (matched on employee ID and email), next to that person's Entra ID account
+
+## Changes in this PR
+
 - Added a new access graph to the Relationships tab of resources, accounts, persons and business roles (experimental: switch it on under Admin → Experimental → Access graph). It shows who ends up with something on the left and what it gives on the right, with every line labelled by how they are linked (direct, governed, eligible, contained in a business role, part of an application, owner). Nested groups, business roles and owners each appear once, in place, instead of in separate "Member Of" and "Business Roles" bubbles.
 - In the access graph, hovering an object lights up its route to the centre, and clicking it lists every route, e.g. through which nested group someone holds it. You can centre the graph on that object, open its page, show only who has it or only what it gives, choose how many steps out, add the person behind each account, and switch kinds of relationship on and off from the legend.
 - Large groups of accounts appear as one stacked card with a count; clicking it shows a few of them in the graph. A short list of notes points out what is worth a look, such as someone who holds access more than one way or service principals that hold it.
