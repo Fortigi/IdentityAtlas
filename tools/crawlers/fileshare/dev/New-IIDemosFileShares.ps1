@@ -159,9 +159,9 @@ function Initialize-LabGroups {
   Add-Members 'SHR-Audit-Read' @(Dep 'FIN')
   Add-Members 'SHR-Software-Read' @(Get-ADGroup 'Domain Computers')
   Add-Members 'SHR-Archive-Read' @(Dep 'MGT')
-  Add-Members 'FS-PRJ-25026-RW' @('E0312', 'E0578', 'E0445', 'E0606', 'E0405' | ForEach-Object { Emp $_ })
-  Add-Members 'FS-PRJ25028-Team' @('E0745', 'E0420', 'E0061', 'E0574' | ForEach-Object { Emp $_ })
-  Add-Members 'FS-Kafka-Platform-RW' @('E0595', 'E0138', 'E0403', 'E0416' | ForEach-Object { Emp $_ })
+  # Most of each project's team (FileShareLab.Functions.ps1 Get-LabProjectShareMembership).
+  $projectMembers = Get-LabProjectShareMembership
+  foreach ($g in $projectMembers.Keys) { Add-Members $g @($projectMembers[$g] | ForEach-Object { Emp $_ }) }
 }
 
 # The crawler's read account (Server Operators: share permissions are only readable by an
