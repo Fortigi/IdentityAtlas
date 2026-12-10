@@ -127,7 +127,7 @@ describe('the saved-matrix list usage columns', () => {
     expect(usage.openerCount).toBe(2);
   });
 
-  it('counts a share recipient opening the link as use of the matrix', async () => {
+  it('counts a share recipient opening the link as use of the matrix, without naming them', async () => {
     const id = await savedMatrix('shared');
     const other = await savedMatrix('other');
     await pool.query(RECORD_OPEN_SQL, [id, 'anna@example.com']);
@@ -145,7 +145,9 @@ describe('the saved-matrix list usage columns', () => {
       [shareId],
     );
     const usage = await usageOf(id);
-    expect(usage.lastOpenedBy).toBe('guest@example.com');
+    // Who opened a share link is data.share information; this list needs only a
+    // read role, so the recipient's open counts but is not named.
+    expect(usage.lastOpenedBy).toBeNull();
     expect(usage.lastOpenedAt.toISOString()).toBe('2026-06-01T10:00:00.000Z');
     expect(usage.openCount).toBe(5);
     expect(usage.openerCount).toBe(2);
