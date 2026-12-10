@@ -168,6 +168,7 @@ nav:
           - Nightly Review: operations/nightly-review.md
       - Security:
           - Security Testing Programme: security/index.md
+          - Security Review (December 2026): security/review-2026-12.md
           - Security Assessment (June 2026): security/assessment.md
           - Security Assessment (Sept 2026): security/assessment-2026-09.md
           - Maintenance Audit (June 2026): security/maintenance-audit-2026-06.md

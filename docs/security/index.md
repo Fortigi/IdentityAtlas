@@ -103,6 +103,7 @@ The [monthly automated review](#monthly-automated-review) adds a row here each m
 <!-- security-review-rows -->
 | Month | Type | Version reviewed | Findings | Result | Public summary |
 |---|---|---|---|---|---|
+| December 2026 | Monthly automated review | 6.158.20261129.1426, `b40fc292f` | 2 High, 7 Medium, 9 Low, 3 Informational | 9 Medium or higher, tracked privately | [Review, December 2026](review-2026-12.md) |
 
 ---
 
