@@ -146,6 +146,7 @@ nav:
           - Overview: sync/overview.md
           - Entra ID: sync/entra-id.md
           - Azure Resource Manager: sync/azure-rm.md
+          - SharePoint Online: sync/sharepoint.md
           - Omada IGA: sync/omada.md
           - Omada Data Model Reference: architecture/omada-crawler-datamodel.md
           - midPoint: sync/midpoint.md

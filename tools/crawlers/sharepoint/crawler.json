@@ -1,0 +1,31 @@
+{
+  "type": "sharepoint",
+  "emits": {
+    "principalTypes": ["User"],
+    "resourceTypes": ["SharePointSite", "SharePointWeb", "SharePointList", "SharePointRoleAssignment", "SharePointGroup", "Group"],
+    "contextTypes": [],
+    "open": []
+  },
+  "displayName": "SharePoint Online",
+  "entryPoint": "Start-SharePointCrawler.ps1",
+  "dependsOn": [],
+  "configSchema": {
+    "type": "object",
+    "required": ["tenantId", "tenantName", "clientId", "certificate"],
+    "properties": {
+      "tenantId": { "type": "string", "minLength": 1, "description": "Entra ID tenant (directory) ID. The SharePoint system is linked to the Entra ID system of this tenant." },
+      "tenantName": { "type": "string", "minLength": 1, "description": "SharePoint tenant name: contoso, contoso.sharepoint.com or https://contoso.sharepoint.com." },
+      "clientId": { "type": "string", "minLength": 1, "description": "Application (client) ID of the app registration. Needs the SharePoint application permission Sites.FullControl.All (reading role assignments needs it) and the Graph application permissions Sites.Read.All and User.Read.All, admin-consented." },
+      "certificate": { "type": "string", "description": "The app's certificate with its private key: PEM text (CERTIFICATE + PRIVATE KEY) or a base64-encoded PFX. SharePoint Online refuses app-only tokens obtained with a client secret. Vaulted; never stored in the config." },
+      "password": { "type": "string", "description": "Password of the PFX or of an encrypted PEM private key. Vaulted." },
+      "siteUrls": { "type": "array", "items": { "type": "string" }, "description": "Only these site collections (full URLs; a URL also covers the sites below it). Empty = every site collection Graph lists." },
+      "excludeUrls": { "type": "array", "items": { "type": "string" }, "description": "Site collections to leave out (full URLs; a URL also covers the sites below it)." },
+      "includeSubsites": { "type": "boolean", "default": true, "description": "Read subsites below each site collection." },
+      "includeLists": { "type": "boolean", "default": true, "description": "Read lists and document libraries, and the permissions of those that break inheritance." },
+      "includeLimitedAccess": { "type": "boolean", "default": false, "description": "Also write the Limited Access permission level, which SharePoint stamps on a parent when something below it is shared. Off: it is left out as plumbing." },
+      "maxSubsiteDepth": { "type": "integer", "minimum": 1, "maximum": 20, "default": 5, "description": "How many subsite levels to descend." },
+      "systemName": { "type": "string", "description": "Override for the Identity Atlas system name. Defaults to the crawler's own name." }
+    }
+  },
+  "postSyncHooks": []
+}

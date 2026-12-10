@@ -49,7 +49,7 @@ describe('mergeConfigForUpdate', () => {
     const { mergedConfig, newSecrets, keptFields } = mergeConfigForUpdate({ a: 1 }, { a: 2, clientSecret: 'realsecret' });
     expect(mergedConfig).toEqual({ a: 2 });
     expect(newSecrets).toEqual({ clientSecret: 'realsecret' });
-    expect(keptFields).toEqual(['password', 'apiToken', 'cookieString']);
+    expect(keptFields).toEqual(['password', 'apiToken', 'cookieString', 'certificate']);
   });
   it('does not treat the mask as a new clientSecret', () => {
     const r = mergeConfigForUpdate({}, { clientSecret: SECRET_MASK });
@@ -63,7 +63,12 @@ describe('mergeConfigForUpdate', () => {
       { baseUrl: 'https://x' }, { password: 'pw', apiToken: SECRET_MASK, cookieString: '' });
     expect(mergedConfig).toEqual({ baseUrl: 'https://x' });
     expect(newSecrets).toEqual({ password: 'pw' });
-    expect(keptFields).toEqual(['clientSecret', 'apiToken', 'cookieString']);
+    expect(keptFields).toEqual(['clientSecret', 'apiToken', 'cookieString', 'certificate']);
+  });
+  it('pulls a certificate (SharePoint) out of the merged config into newSecrets', () => {
+    const { mergedConfig, newSecrets } = mergeConfigForUpdate({ tenantName: 'contoso' }, { certificate: '-----BEGIN CERTIFICATE-----' });
+    expect(mergedConfig).toEqual({ tenantName: 'contoso' });
+    expect(newSecrets).toEqual({ certificate: '-----BEGIN CERTIFICATE-----' });
   });
   it('moves a legacy plaintext field from the stored config into newSecrets when it is kept', () => {
     const r = mergeConfigForUpdate({ password: 'legacy', apiToken: 'oldtok' }, { password: SECRET_MASK, apiToken: 'newtok' });
@@ -76,7 +81,7 @@ describe('mergeConfigForUpdate', () => {
     expect(mergeConfigForUpdate(JSON.stringify({ x: 1 }), { y: 2 }).mergedConfig).toEqual({ x: 1, y: 2 });
   });
   it('keeps the stored config when no patch config is sent', () => {
-    expect(mergeConfigForUpdate({ x: 1 }, undefined)).toEqual({ mergedConfig: { x: 1 }, newSecrets: {}, keptFields: ['clientSecret', 'password', 'apiToken', 'cookieString'] });
+    expect(mergeConfigForUpdate({ x: 1 }, undefined)).toEqual({ mergedConfig: { x: 1 }, newSecrets: {}, keptFields: ['clientSecret', 'password', 'apiToken', 'cookieString', 'certificate'] });
   });
 });
 

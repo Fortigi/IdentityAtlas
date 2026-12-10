@@ -160,6 +160,11 @@
     "tools/crawlers/entra-id/EntraIDCrawler.GovernanceRequests.ps1",
     "tools/crawlers/entra-id/EntraIDCrawler.GovernanceOrigin.ps1",
     "tools/crawlers/entra-id/EntraIDCrawler.Catalogs.ps1",
+    "tools/crawlers/sharepoint/SharePointCrawler.Transform.ps1",
+    "tools/crawlers/sharepoint/SharePointCrawler.Model.ps1",
+    "tools/crawlers/sharepoint/SharePointCrawler.Read.ps1",
+    "tools/crawlers/sharepoint/SharePointCrawler.Phases.ps1",
+    "tools/crawlers/sharepoint/SharePointCrawler.Functions.ps1",
     "tools/crawlers/ldap/LdapCrawler.Transform.ps1",
     "tools/crawlers/ldap/LdapCrawler.Functions.ps1",
     "tools/crawlers/ldap/LdapCrawler.Phases.ps1",
@@ -634,6 +639,21 @@
     ],
     "tools/crawlers/mssql/SqlCrawler.Delta.ps1": [
       "test/unit/SqlCrawlerDelta.Tests.ps1"
+    ],
+    "tools/crawlers/sharepoint/SharePointCrawler.Transform.ps1": [
+      "test/unit/SharePointCrawlerTransform.Tests.ps1"
+    ],
+    "tools/crawlers/sharepoint/SharePointCrawler.Model.ps1": [
+      "test/unit/SharePointCrawlerPhases.Tests.ps1"
+    ],
+    "tools/crawlers/sharepoint/SharePointCrawler.Read.ps1": [
+      "test/unit/SharePointCrawlerPhases.Tests.ps1"
+    ],
+    "tools/crawlers/sharepoint/SharePointCrawler.Phases.ps1": [
+      "test/unit/SharePointCrawlerPhases.Tests.ps1"
+    ],
+    "tools/crawlers/sharepoint/SharePointCrawler.Functions.ps1": [
+      "test/unit/SharePointCrawlerFunctions.Tests.ps1"
     ],
     "tools/crawlers/ldap/LdapCrawler.Transform.ps1": [
       "test/unit/LdapCrawlerTransform.Tests.ps1"
