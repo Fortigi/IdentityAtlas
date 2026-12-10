@@ -523,6 +523,8 @@
     "app/api/src/securityReview/publicPage.js": 99,
     "app/api/src/securityReview/reportFile.js": 99,
     "app/api/src/startupState.js": 99,
+    "app/api/src/syncedAccounts/derive.js": 99,
+    "app/api/src/syncedAccounts/run.js": 99,
     "app/api/src/updates/channel.js": 99,
     "app/api/src/updates/checkForUpdates.js": 99,
     "app/api/src/updates/componentVersions.js": 99,
