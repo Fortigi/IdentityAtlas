@@ -658,6 +658,7 @@
     "app/ui/src/components/accessGraph/accessGraphHoldings.js": 99,
     "app/ui/src/components/accessGraph/accessGraphLayout.js": 99,
     "app/ui/src/components/accessGraph/accessGraphPresentation.js": 99,
+    "app/ui/src/components/accessGraph/accessGraphSyncedPairs.js": 99,
     "app/ui/src/components/accessGraph/accessGraphViewModel.js": 99,
     "app/ui/src/components/accessGraph/graphZoom.js": 99,
     "app/ui/src/components/accessGraph/useAccountHoldings.js": 99,
