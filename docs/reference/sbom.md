@@ -70,7 +70,7 @@ This document lists all major software components, dependencies, and infrastruct
 |---------|---------|---------|---------|
 | react | ^19.3.1 | UI framework | MIT |
 | react-dom | ^19.3.1 | React DOM renderer | MIT |
-| vite | ^8.4.0 | Build tool and dev server | MIT |
+| vite | ^8.4.1 | Build tool and dev server | MIT |
 
 ### Styling
 
@@ -83,7 +83,7 @@ This document lists all major software components, dependencies, and infrastruct
 
 | Package | Version | Purpose | License |
 |---------|---------|---------|---------|
-| @azure/msal-browser | ^5.30.0 | Microsoft Authentication Library | MIT |
+| @azure/msal-browser | ^5.31.0 | Microsoft Authentication Library | MIT |
 
 ### UI Interactions
 
@@ -93,7 +93,7 @@ This document lists all major software components, dependencies, and infrastruct
 | @dnd-kit/modifiers | ^9.0.0 | DnD position modifiers | MIT |
 | @dnd-kit/sortable | ^10.0.0 | Sortable list implementation | MIT |
 | @dnd-kit/utilities | ^3.2.2 | DnD utility functions | MIT |
-| @tanstack/react-virtual | ^3.14.31 | Virtual scrolling for large tables | MIT |
+| @tanstack/react-virtual | ^3.14.32 | Virtual scrolling for large tables | MIT |
 
 ### Data Export
 
@@ -105,12 +105,12 @@ This document lists all major software components, dependencies, and infrastruct
 
 | Package | Version | Purpose | License |
 |---------|---------|---------|---------|
-| @vitejs/plugin-react | ^6.3.0 | Vite React plugin | MIT |
+| @vitejs/plugin-react | ^6.3.1 | Vite React plugin | MIT |
 | eslint | ^10.16.0 | JavaScript linter | MIT |
 | eslint-plugin-react-hooks | ^7.1.1 | React hooks linting rules | MIT |
 | eslint-plugin-react-refresh | ^0.5.8 | React refresh linting | MIT |
-| globals | ^17.14.0 | Global variable definitions | MIT |
-| @playwright/test | ^1.65.1 | End-to-end testing framework | Apache 2.0 |
+| globals | ^17.15.0 | Global variable definitions | MIT |
+| @playwright/test | ^1.65.2 | End-to-end testing framework | Apache 2.0 |
 | @axe-core/playwright | ^4.14.1 | Accessibility testing | MPL 2.0 |
 | @eslint/js | ^10.0.1 | ESLint JavaScript rules | MIT |
 | @types/react | ^19.3.3 | TypeScript type definitions for React | MIT |
@@ -181,7 +181,7 @@ Identity Atlas distributes pre-built Docker images via GitHub Container Registry
 | Image | Base | Size (approx) | Purpose |
 |-------|------|---------------|---------|
 | `ghcr.io/fortigi/identity-atlas:latest` | node:24-slim | ~500 MB | Web server (API + frontend) |
-| `ghcr.io/fortigi/identity-atlas-worker:latest` | ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db | ~350 MB | PowerShell crawler worker |
+| `ghcr.io/fortigi/identity-atlas-worker:latest` | ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd | ~350 MB | PowerShell crawler worker |
 
 ---
 
