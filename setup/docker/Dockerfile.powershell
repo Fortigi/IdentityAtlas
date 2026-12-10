@@ -43,11 +43,13 @@ ENV LANG=en_US.UTF-8 \
 # `apt-get upgrade` pulls every Ubuntu security update published since the base
 # digest was cut, so a rebuild picks up OS fixes even between Dependabot bumps.
 # curl is only needed for the download and is removed again.
+# libldap2 is OpenLDAP's client library: .NET's System.DirectoryServices.Protocols
+# runs on it on Linux, and the LDAP (Active Directory) crawler needs it.
 RUN set -eux; \
     export DEBIAN_FRONTEND=noninteractive; \
     apt-get update; \
     apt-get upgrade -y; \
-    apt-get install -y --no-install-recommends ca-certificates curl locales tzdata; \
+    apt-get install -y --no-install-recommends ca-certificates curl libldap2 locales tzdata; \
     sed -i 's/^# *en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen; \
     locale-gen; \
     curl -fsSL -o /tmp/powershell.deb \

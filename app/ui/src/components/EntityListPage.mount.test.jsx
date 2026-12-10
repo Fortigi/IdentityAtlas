@@ -272,6 +272,37 @@ describe('EntityListPage tags', () => {
   });
 });
 
+describe('EntityListPage — converting a tag', () => {
+  it('converts from the overview, drops the filter on that tag, and reloads the tags', async () => {
+    let tags = [{ id: 't1', name: 'VIP', color: '#3b82f6', assignmentCount: 2, mine: true, usedIn: [] }];
+    const calls = [];
+    const af = makeAuthFetch((url, opts) => {
+      const s = String(url);
+      calls.push(s);
+      if (s.includes(COLUMNS)) return [];
+      if (s.endsWith('/conversion')) return { id: 't1', name: 'VIP', targetType: 'Principal', memberCount: 2, hasChildren: false, usedIn: [],
+        options: [{ to: 'OrganizationalUnit', allowed: true, memberKinds: ['Principal'] }] };
+      if (s.endsWith('/convert') && opts?.method === 'POST') { tags = []; return { id: 't1', displayName: 'VIP', contextCategory: 'OrganizationalUnit' }; }
+      if (s.includes('/api/tags')) return tags;
+      if (s.includes(LIST)) return { data: [{ id: '1', displayName: 'Jan' }], total: 1 };
+      return undefined;
+    });
+    renderPage(af);
+    fireEvent.click(await screen.findByTitle('2 users tagged — click to filter')); // filter on the tag
+    fireEvent.click(screen.getByRole('button', { name: 'Manage tags' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Convert tag VIP' }));
+    fireEvent.click(await screen.findByRole('radio', { name: /^Organisation unit/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Convert' }));
+
+    expect(await screen.findByText('"VIP" is no longer a tag. You find it under Contexts → Organisation')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTitle('2 users tagged — click to filter')).toBeNull());
+    expect(screen.queryByText('Convert tag "VIP"')).toBeNull(); // wizard closed
+    await waitFor(() => expect(calls.at(-1)).not.toContain('__userTag'));
+  });
+});
+
 describe('EntityListPage columns picker', () => {
   const TABLE = [
     { key: 'displayName', label: 'Name' },
