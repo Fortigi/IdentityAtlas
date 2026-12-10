@@ -3879,6 +3879,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#finding-resources-by-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finding resources by key
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-best-guess-and-the-ai" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6327,6 +6338,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#finding-resources-by-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finding resources by key
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-best-guess-and-the-ai" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6685,13 +6707,19 @@ crawler's contexts.</p>
 <td><code>attributeColumns[]</code></td>
 <td>→ <code>extendedAttributes</code>, key = the header as written</td>
 </tr>
+<tr>
+<td><code>findResources</code></td>
+<td><code>null</code> (off) or <code>{ byName }</code>: find each unit's resources by its key — see <em>Finding resources by key</em></td>
+</tr>
 </tbody>
 </table>
 <p>One kind of member per context (the context rule). A second member column of
 another kind makes a second tree, <em>"Klanten · Resources"</em>, with the same keys,
 each pair linked <code>SameUnitAs</code>.</p>
 <p><strong>Shapes.</strong> <code>list</code>: one cell holds several values split on <code>;</code>, <code>,</code> or a line
-break. <code>long</code>: several rows share a key, one member per row; the other columns
+break — except a cell that is one name written <code>Surname, Given</code> (one comma,
+at most four words before it, one word after it: <code>Dijkstra, Ruben</code>,
+<code>van der Berg, Jan</code>, <code>Jansen, J.</code>), which stays one value. <code>long</code>: several rows share a key, one member per row; the other columns
 are read from the first row of the key.</p>
 <p><strong>SharePoint cells</strong> (<code>contexts/upload/cellValues.js</code>). A person or lookup
 column exported from SharePoint reads <code>Alice Example;#27;#Bob Sample;#16</code>:
@@ -6728,6 +6756,53 @@ externalId, employeeId, e-mail, then the normalised name). The ingest does
 whole directory, which for a crawl of thousands of owners against hundreds of
 thousands of accounts is not a cheap set-based step; its name step is an index
 lookup per still-unresolved owner plus an equality test.</p>
+<h2 id="finding-resources-by-key">Finding resources by key<a class="headerlink" href="#finding-resources-by-key" title="Permanent link">&para;</a></h2>
+<p>A project administration names each project by a code (<code>PRJ-25026</code>), and the
+groups, sites and shares made for a project carry that code in their name —
+spelled the way whoever made them spelled it. With <code>findResources</code> on, the
+upload adds a resources tree (<em>"Projects · Resources"</em>) next to the people tree,
+each pair linked <code>SameUnitAs</code> like any second tree, and puts in each unit the
+resources found for its key (<code>contexts/upload/resourceKeys.js</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Rule</th>
+<th>Example for <code>PRJ-25026</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>by key</strong></td>
+<td>The key's runs of letters and digits, glued together, equal one run of the resource's name or external id, or up to three neighbouring runs glued together. Case and accents ignored. A key shorter than four characters is never searched for.</td>
+<td>matches <code>PRJ-25026 IGA</code>, <code>prj_25026_iga</code>, <code>SG-PRJ25026-Members</code>, <code>PRJ 25026</code>; not <code>PRJ-250260</code>, <code>PRJ-25O26</code> (letter O), <code>XPRJ25026</code></td>
+</tr>
+<tr>
+<td><strong>by number</strong></td>
+<td>Only when every key of the list is one shared letter prefix plus four digits or more: a run that <em>is</em> the number.</td>
+<td><code>25026-IGA</code></td>
+</tr>
+<tr>
+<td><strong>by name</strong> (opt-in, <code>byName</code>)</td>
+<td>For resources that carried no key: every significant word of the resource name (not <em>PRJ, team, members, owners, site, …</em>, not a year) occurs in the unit name, a word of five letters or more allowed one small spelling difference (Jaro-Winkler ≥ 0.92). A single word only when it is the unit's whole name. A name that fits two units goes to neither (ambiguous).</td>
+<td><code>PRJ-Kafka-Platform</code> → <em>Kafka event streaming platform</em></td>
+</tr>
+</tbody>
+</table>
+<p>A resource that holds two keys belongs to both units (a shared group is real).
+Ownership resources (<code>GroupOwnership</code>, …, <code>lib/ownershipTypes.js</code>) and deleted
+ones are never matched: an ownership resource is named after what it owns.</p>
+<p>Candidates are fetched by index, never by scanning every resource: per key its
+longest run (preferring one with a digit — the <code>25026</code> of <code>PRJ-25026</code>) as a
+trigram <code>ILIKE</code> on the displayName index of migration 013, and per unit name a
+<code>&lt;%</code> / <code>%</code> trigram lookup; at most 200 candidates per value. The rules above
+then decide in JS.</p>
+<p>The preview counts what was found by key, by number and by name, the units that
+found nothing and the ambiguous names, and lists the first 50 of each — the
+matches by name open, as a judgement the analyst checks before importing.</p>
+<p>Finding resources makes a resources tree, which counts as one of the list's two
+kinds of member: it fits next to one other kind, or fills a resources column's
+own tree.</p>
 <h2 id="the-best-guess-and-the-ai">The best guess (and the AI)<a class="headerlink" href="#the-best-guess-and-the-ai" title="Permanent link">&para;</a></h2>
 <p>Deterministic heuristics always produce a complete guess
 (<code>contexts/upload/guess.js</code>), ported from the Org Info prototype's column

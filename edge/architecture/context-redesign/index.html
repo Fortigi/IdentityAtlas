@@ -7040,7 +7040,7 @@
 <tr>
 <td><code>ad-ou-from-dn</code></td>
 <td>Principal</td>
-<td>LDAP DN (default: <code>extendedAttributes.onPremisesDistinguishedName</code>)</td>
+<td>LDAP DN (by default <code>extendedAttributes.distinguishedName</code> — Active Directory / LDAP — else <code>extendedAttributes.onPremisesDistinguishedName</code> — Entra ID)</td>
 <td>OU components (outer-to-inner) form the tree; DC components ignored. Source field configurable via the <code>dnField</code> parameter.</td>
 </tr>
 <tr>
@@ -7221,7 +7221,7 @@ endpoint is gated to <code>ManagerHierarchy</code> trees and requires the
 <h3 id="64-ad-ou-structure-as-a-context-tree">6.4 "AD OU structure as a context tree"<a class="headerlink" href="#64-ad-ou-structure-as-a-context-tree" title="Permanent link">&para;</a></h3>
 <ol>
 <li>Admin enables the <code>ad-ou-from-dn</code> plugin (optionally pointing its <code>dnField</code> parameter at the attribute that holds the DN).</li>
-<li>Plugin reads each account's DN (default <code>extendedAttributes.onPremisesDistinguishedName</code>), parses it into OU components, builds the tree (<code>contextType='OrganisationalUnit'</code>), links the principals.</li>
+<li>Plugin reads each account's DN (by default <code>distinguishedName</code> from an Active Directory / LDAP account, else <code>onPremisesDistinguishedName</code> from an Entra ID account), parses it into OU components, builds the tree (<code>contextType='OrganisationalUnit'</code>), links the principals.</li>
 <li>Result: a Principal-targeted tree appears next to the HR tree. Both are visible in the Contexts tab.</li>
 </ol>
 <h2 id="7-tags">7. Tags<a class="headerlink" href="#7-tags" title="Permanent link">&para;</a></h2>
