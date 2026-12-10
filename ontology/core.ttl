@@ -200,7 +200,7 @@ ia:ResourceRelationship a owl:Class ; rdfs:subClassOf ia:Edge ;
 
 ia:PrincipalRelationship a owl:Class ; rdfs:subClassOf ia:Edge ;
     rdfs:label "Principal relationship" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "A responsibility link between two accounts: relatedPrincipalId is the Owner / Sponsor OF principalId." ;
+    rdfs:comment "A link between two accounts: relatedPrincipalId is the Owner / Sponsor OF principalId, or the account principalId is a synced copy OF (SyncedFrom)." ;
     ia:table "PrincipalRelationships" ; ia:ingestEntity "principal-relationships" ;
     ia:typeColumn "relationshipType" ;
     ia:sourceProperty ia:principalId ; ia:targetProperty ia:relatedPrincipalId .
@@ -988,6 +988,10 @@ ia:sponsor a owl:ObjectProperty ; ia:typeValue "Sponsor" ; ia:storedIn ia:Princi
     rdfs:domain ia:Principal ; rdfs:range ia:Principal ;
     rdfs:label "sponsor" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The object is a sponsor of the subject (typically of a guest account)." .
+ia:syncedFrom a owl:ObjectProperty ; ia:typeValue "SyncedFrom" ; ia:storedIn ia:PrincipalRelationship ;
+    rdfs:domain ia:Principal ; rdfs:range ia:Principal ;
+    rdfs:label "synced from" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The subject is a synced copy of the object: one account kept in two directories (an Entra ID account synced from Active Directory). Both stay separate principals, because each can hold permissions the other cannot see; the pair belongs to one identity. Derived after every crawl from exact anchors (onPremisesImmutableId = sourceAnchor, onPremisesSecurityIdentifier = objectSid), never from names. Distinct from two accounts of one person (a regular and an admin account), which share only the identity." .
 
 # ─── Columns ──────────────────────────────────────────────────────────────────
 # One property per column name, named exactly like the column. rdfs:domain lists

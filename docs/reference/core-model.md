@@ -194,6 +194,7 @@ classDiagram
     Principal --> Principal : Owner
     Context --> Context : SameUnitAs
     Principal --> Principal : Sponsor
+    Principal --> Principal : SyncedFrom
 ```
 <!-- END GENERATED: ontology core-classes -->
 
@@ -534,7 +535,7 @@ Edge: `identityId` → `principalId`.
 
 ### PrincipalRelationships
 
-`ia:PrincipalRelationship` · Edge table · A responsibility link between two accounts: relatedPrincipalId is the Owner / Sponsor OF principalId.
+`ia:PrincipalRelationship` · Edge table · A link between two accounts: relatedPrincipalId is the Owner / Sponsor OF principalId, or the account principalId is a synced copy OF (SyncedFrom).
 
 Written by the ingest API as `principal-relationships`.
 
@@ -546,6 +547,7 @@ Edge: `principalId` → `relatedPrincipalId`.
 |---|---|---|---|
 | `Owner` | `ia:owner` | ia:Principal → ia:Principal | The object is an owner of the subject (typically of an AI agent or service principal). |
 | `Sponsor` | `ia:sponsor` | ia:Principal → ia:Principal | The object is a sponsor of the subject (typically of a guest account). |
+| `SyncedFrom` | `ia:syncedFrom` | ia:Principal → ia:Principal | The subject is a synced copy of the object: one account kept in two directories (an Entra ID account synced from Active Directory). Both stay separate principals, because each can hold permissions the other cannot see; the pair belongs to one identity. Derived after every crawl from exact anchors (onPremisesImmutableId = sourceAnchor, onPremisesSecurityIdentifier = objectSid), never from names. Distinct from two accounts of one person (a regular and an admin account), which share only the identity. |
 
 | Column | Property | SQL type | Values / references | Description |
 |---|---|---|---|---|
@@ -555,7 +557,7 @@ Edge: `principalId` → `relatedPrincipalId`.
 | `modifiedDateTime` | `ia:modifiedDateTime` | timestamp with time zone |  | When the object was last modified in the source (PrincipalRelationships: when the row was last modified). |
 | `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about. Ingest alias: `principalExternalId`, `userExternalId`. |
 | `relatedPrincipalId` | `ia:relatedPrincipalId` | uuid | → Principals | The owner / sponsor. Ingest alias: `relatedPrincipalExternalId`. |
-| `relationshipType` | `ia:relationshipType` | text | `Owner`, `Sponsor` | The relationship type: one of the ia:typeValue of the properties stored in this edge table. |
+| `relationshipType` | `ia:relationshipType` | text | `Owner`, `Sponsor`, `SyncedFrom` | The relationship type: one of the ia:typeValue of the properties stored in this edge table. |
 | `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
 | `updatedAt` | `ia:updatedAt` | timestamp with time zone |  | When the row was last written by the ingest (full-sync reconcile cutoff). |
 

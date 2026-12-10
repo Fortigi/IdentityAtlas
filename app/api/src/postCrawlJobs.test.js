@@ -3,11 +3,13 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+vi.mock('./syncedAccounts/run.js', () => ({ runSyncedAccounts: vi.fn() }));
 vi.mock('./accountlinking/engine.js', () => ({ startAccountLinkingRun: vi.fn() }));
 vi.mock('./contexts/plugins/runner.js', () => ({ refreshGeneratedContexts: vi.fn() }));
 vi.mock('./riskscoring/engine.js', () => ({ startRiskScoringRun: vi.fn() }));
 vi.mock('./routes/matrix/savedFilterHealth.js', () => ({ checkSavedMatrices: vi.fn() }));
 
+const { runSyncedAccounts } = await import('./syncedAccounts/run.js');
 const { startAccountLinkingRun } = await import('./accountlinking/engine.js');
 const { refreshGeneratedContexts } = await import('./contexts/plugins/runner.js');
 const { startRiskScoringRun } = await import('./riskscoring/engine.js');
@@ -15,6 +17,7 @@ const { checkSavedMatrices } = await import('./routes/matrix/savedFilterHealth.j
 const { runPostCrawlJobs } = await import('./postCrawlJobs.js');
 
 const jobs = {
+  'synced-accounts': runSyncedAccounts,
   'account-linking': startAccountLinkingRun,
   'context-plugins': refreshGeneratedContexts,
   'risk-scoring': startRiskScoringRun,
@@ -31,9 +34,9 @@ beforeEach(() => {
 });
 
 describe('runPostCrawlJobs', () => {
-  it('runs the jobs in order, the saved-matrix check after the contexts it depends on', async () => {
+  it('runs the jobs in order, synced accounts before linking, the saved-matrix check after the contexts it depends on', async () => {
     await runPostCrawlJobs('crawl-complete');
-    expect(order).toEqual(['account-linking', 'context-plugins', 'risk-scoring', 'saved-matrix-health']);
+    expect(order).toEqual(['synced-accounts', 'account-linking', 'context-plugins', 'risk-scoring', 'saved-matrix-health']);
   });
 
   it('waits for each job before starting the next', async () => {
@@ -48,11 +51,13 @@ describe('runPostCrawlJobs', () => {
     expect(startRiskScoringRun).not.toHaveBeenCalled();
     releaseContexts();
     await run;
-    expect(order).toEqual(['account-linking', 'context-plugins', 'risk-scoring', 'saved-matrix-health']);
+    expect(order).toEqual(['synced-accounts', 'account-linking', 'context-plugins', 'risk-scoring', 'saved-matrix-health']);
   });
 
   it('hands the trigger to the jobs that record who started them, and asks them to finish first', async () => {
     await runPostCrawlJobs('job-42');
+    // Synced accounts first: a synced copy joins its person before any linking rule runs.
+    expect(runSyncedAccounts).toHaveBeenCalledWith('job-42');
     expect(startAccountLinkingRun).toHaveBeenCalledWith('job-42', { onlyIfConfigured: true, awaitCompletion: true });
     expect(refreshGeneratedContexts).toHaveBeenCalledWith('job-42', { awaitCompletion: true });
     expect(startRiskScoringRun).toHaveBeenCalledWith('job-42', { onlyIfConfigured: true, awaitCompletion: true });
@@ -64,9 +69,18 @@ describe('runPostCrawlJobs', () => {
     const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
     refreshGeneratedContexts.mockRejectedValue(new Error('plugin crashed'));
     await expect(runPostCrawlJobs()).resolves.toBeUndefined();
-    expect(order).toEqual(['account-linking', 'risk-scoring', 'saved-matrix-health']);
+    expect(order).toEqual(['synced-accounts', 'account-linking', 'risk-scoring', 'saved-matrix-health']);
     expect(errorLog).toHaveBeenCalledWith('[post-crawl] job context-plugins failed:', 'plugin crashed');
     expect(startAccountLinkingRun).toHaveBeenCalledWith('crawl-complete', expect.anything());
+    errorLog.mockRestore();
+  });
+
+  it('carries on when tying synced accounts fails, so linking still runs', async () => {
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+    runSyncedAccounts.mockRejectedValue(new Error('boom'));
+    await runPostCrawlJobs();
+    expect(order).toEqual(['account-linking', 'context-plugins', 'risk-scoring', 'saved-matrix-health']);
+    expect(errorLog).toHaveBeenCalledWith('[post-crawl] job synced-accounts failed:', 'boom');
     errorLog.mockRestore();
   });
 });

@@ -49,7 +49,7 @@ flowchart LR
     Context -->|"ContextRoles"| Principal
     Context -->|"ContextRoles"| Identity
     Identity -->|"IdentityMembers"| Principal
-    Principal -->|"PrincipalRelationships<br/><small>Owner, Sponsor</small>"| Principal
+    Principal -->|"PrincipalRelationships<br/><small>Owner, Sponsor, SyncedFrom</small>"| Principal
     Principal -->|"ResourceAssignments"| Resource
     Identity -->|"ResourceAssignments"| Resource
     Resource -->|"ResourceRelationships<br/><small>Contains, DelegatesScope, GrantsAccessTo, HasAppOwnership, HasAppRole, HasApplicationPermission, HasOwnership</small>"| Resource

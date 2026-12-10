@@ -1,0 +1,5 @@
+- An account that Entra Connect or Cloud Sync copies from Active Directory into Entra ID is now recognised as one account kept in two directories, matched on its source anchor (or, failing that, its security identifier) — not by name or email
+- The person page draws such a pair together, marked in blue, with "Same account, synced from/to …" on each half, and counts them as one account; separate accounts of the same person (such as a cloud-only admin account) stay their own rows
+- When one half of a synced pair belongs to a person, the other half now joins that person automatically, with full confidence
+- The account graph on a user's page shows where a synced account was copied from and to
+- The Entra ID crawler now reads the on-premises anchors of synced users (immutable ID, security identifier, sAMAccountName, domain)

@@ -387,6 +387,10 @@ describe('validateRecords — principal-relationships', () => {
     expect(validateRecords([{ ...validPR, relationshipType: 'Sponsor' }], 'principal-relationships').valid).toBe(true);
   });
 
+  it('accepts a SyncedFrom record: a source may state that one account is a synced copy of another', () => {
+    expect(validateRecords([{ ...validPR, relationshipType: 'SyncedFrom' }], 'principal-relationships').valid).toBe(true);
+  });
+
   it('rejects an unknown relationshipType', () => {
     expect(validateRecords([{ ...validPR, relationshipType: 'Manager' }], 'principal-relationships').valid).toBe(false);
   });
