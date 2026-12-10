@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
+import { fireEvent } from '@testing-library/react';
 import { createElement as h } from 'react';
 import AccessGraphView from './AccessGraphView';
 import { accessGraphUrl } from './accessGraphPresentation';
@@ -15,7 +16,7 @@ const GRAPH = {
   summary: { Direct: 3, Indirect: 120, Eligible: 1 },
   nodes: [
     node(F, 'CA-Exclude', { type: 'Group', system: 'Entra ID' }),
-    node('principal:ines', 'Ines Varga', { type: 'User' }),
+    node('principal:ines', 'Ines Varga', { type: 'User', photo: 'data:image/jpeg;base64,SW5lcw==' }),
     node('resource:sd', 'Team-ServiceDesk', { type: 'Group' }),
     node('resource:all', 'CA-All', { type: 'Group' }),
     { key: 'cluster:up:resource:sd:direct', kind: 'cluster', side: 'up', anchor: 'resource:sd', rel: 'direct', memberKind: 'principal', count: 111,
@@ -57,6 +58,24 @@ describe('AccessGraphView', () => {
     expect(screen.getByText('WHAT IT GIVES')).toBeInTheDocument();
     expect(screen.getByText('120')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ines Varga gets it 2 ways.' })).toBeInTheDocument();
+  });
+
+  it('shows the profile photo on an account that has one, and the kind icon where there is none or it breaks', async () => {
+    mount();
+    const ines = await nodeButton('Ines Varga');
+    const img = ines.querySelector('img');
+    expect(img).toHaveAttribute('src', 'data:image/jpeg;base64,SW5lcw==');
+    expect((await nodeButton('Team-ServiceDesk')).querySelector('img')).toBeNull();
+    fireEvent.error(img);
+    expect(ines.querySelector('img')).toBeNull();
+    expect(ines.querySelector('svg')).not.toBeNull();
+  });
+
+  it('draws the graph in a zoomable box', async () => {
+    mount();
+    await nodeButton('Ines Varga');
+    await userEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
+    expect(screen.getByRole('button', { name: 'Zoom to 100%, now 80%' })).toBeInTheDocument();
   });
 
   it('clicking a node shows how it reaches the focus, every path', async () => {
