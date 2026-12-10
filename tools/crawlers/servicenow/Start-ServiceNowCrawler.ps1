@@ -32,7 +32,7 @@ Param(
 )
 $ErrorActionPreference = 'Stop'
 
-foreach ($file in "../shared/Invoke-CrawlerIngest", "../shared/Get-CrawlerSystemName", "ServiceNowCrawler.Functions", "ServiceNowCrawler.Transform", "ServiceNowCrawler.Phases") {
+foreach ($file in "../shared/Invoke-CrawlerIngest", "../shared/Get-CrawlerSystemName", "../shared/Get-IngestDeterministicId", "ServiceNowCrawler.Functions", "ServiceNowCrawler.Transform", "ServiceNowCrawler.Phases", "ServiceNowCrawler.Cmdb") {
     . (Join-Path $PSScriptRoot "$file.ps1")
 }
 $ApiBaseUrl = $ApiBaseUrl.TrimEnd('/')

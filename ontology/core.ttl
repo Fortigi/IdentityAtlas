@@ -927,7 +927,7 @@ ia:CostCenterContext a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ; ia:ty
     rdfs:comment "A cost center synced from Omada, grouping persons: an org dimension a manager recognises, so an organizational unit." .
 ia:LogicalApplicationContext a owl:Class ; rdfs:subClassOf ia:Context ; ia:typeValue "LogicalApplication" ;
     ia:template true ;
-    ia:emittedBy "demo", "mssql" ;
+    ia:emittedBy "demo", "mssql", "servicenow" ;
     ia:allowedTargetType ia:EntityKind_Resource ;
     rdfs:label "Logical application" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "An application as the business knows it, grouping the technical resources (entitlements, roles, groups) that belong to it. The SQL connector's IdentityIQ preset loads these from the application list." .

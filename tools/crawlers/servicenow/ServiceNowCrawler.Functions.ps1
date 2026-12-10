@@ -11,7 +11,7 @@
 . (Join-Path $PSScriptRoot '..' 'shared' 'Assert-FGPublicUrl.ps1')
 
 $script:ServiceNowDefaultAnchorField = 'u_entra_object_id'
-$script:ServiceNowObjectKeys = @('users', 'groups', 'roles', 'groupMembers', 'roleAssignments', 'groupOwners', 'entraLinks')
+$script:ServiceNowObjectKeys = @('users', 'groups', 'roles', 'groupMembers', 'roleAssignments', 'groupOwners', 'entraLinks', 'businessApps')
 
 #region Config
 
@@ -150,20 +150,22 @@ function Invoke-ServiceNowRequest {
 # records are added; reference fields come back as plain sys_ids.
 function Get-ServiceNowTablePath {
     [CmdletBinding()]
-    param([Parameter(Mandatory)][string]$Table, [Parameter(Mandatory)][string[]]$Fields, [string]$Query = '', [int]$Limit = 1000, [int]$Offset = 0)
+    param([Parameter(Mandatory)][string]$Table, [Parameter(Mandatory)][string[]]$Fields, [string]$Query = '', [int]$Limit = 1000, [int]$Offset = 0,
+        [ValidateSet('false', 'all')][string]$DisplayValue = 'false')
     $q = if ($Query) { "$Query^ORDERBYsys_id" } else { 'ORDERBYsys_id' }
     $f = ($Fields -join ',')
     return "/api/now/table/$Table" + '?sysparm_query=' + [Uri]::EscapeDataString($q) + '&sysparm_fields=' + [Uri]::EscapeDataString($f) +
-        "&sysparm_limit=$Limit&sysparm_offset=$Offset&sysparm_exclude_reference_link=true&sysparm_display_value=false&sysparm_no_count=true"
+        "&sysparm_limit=$Limit&sysparm_offset=$Offset&sysparm_exclude_reference_link=true&sysparm_display_value=$DisplayValue&sysparm_no_count=true"
 }
 
 # Every row of a table, page by page.
 function Read-ServiceNowTable {
     [CmdletBinding()]
-    param([Parameter(Mandatory)]$Session, [Parameter(Mandatory)][string]$Table, [Parameter(Mandatory)][string[]]$Fields, [string]$Query = '', [int]$PageSize = 1000, [string]$Label)
+    param([Parameter(Mandatory)]$Session, [Parameter(Mandatory)][string]$Table, [Parameter(Mandatory)][string[]]$Fields, [string]$Query = '', [int]$PageSize = 1000, [string]$Label,
+        [ValidateSet('false', 'all')][string]$DisplayValue = 'false')
     $rows = [System.Collections.Generic.List[object]]::new()
     for ($offset = 0; ; $offset += $PageSize) {
-        $res = Invoke-ServiceNowRequest -Session $Session -Path (Get-ServiceNowTablePath -Table $Table -Fields $Fields -Query $Query -Limit $PageSize -Offset $offset)
+        $res = Invoke-ServiceNowRequest -Session $Session -Path (Get-ServiceNowTablePath -Table $Table -Fields $Fields -Query $Query -Limit $PageSize -Offset $offset -DisplayValue $DisplayValue)
         $page = @($res.result)
         foreach ($r in $page) { $rows.Add($r) }
         if ($page.Count -lt $PageSize) { break }

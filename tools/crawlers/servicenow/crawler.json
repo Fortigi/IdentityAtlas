@@ -3,7 +3,7 @@
   "emits": {
     "principalTypes": ["User"],
     "resourceTypes": ["Group", "ServiceNowRole", "GroupOwnership"],
-    "contextTypes": [],
+    "contextTypes": ["LogicalApplication"],
     "open": []
   },
   "displayName": "ServiceNow",
@@ -52,7 +52,8 @@
           "groupMembers": { "type": "boolean", "default": true, "description": "Group memberships." },
           "roleAssignments": { "type": "boolean", "default": true, "description": "Who holds which role: granted directly, or through a group or another role." },
           "groupOwners": { "type": "boolean", "default": true, "description": "Group managers, as group owners." },
-          "entraLinks": { "type": "boolean", "default": true, "description": "Link provisioned accounts to their Entra ID account." }
+          "entraLinks": { "type": "boolean", "default": true, "description": "Link provisioned accounts to their Entra ID account." },
+          "businessApps": { "type": "boolean", "default": true, "description": "CMDB business applications, as applications with their owners, facts and tags." }
         }
       }
     },

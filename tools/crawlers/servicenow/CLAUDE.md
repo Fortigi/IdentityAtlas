@@ -14,10 +14,11 @@ User-facing docs: [`docs/sync/servicenow.md`](../../../docs/sync/servicenow.md).
 | `Start-ServiceNowCrawler.ps1` | Thin entry point: settings, connect, register system, phases, finish |
 | `ServiceNowCrawler.Transform.ps1` | Pure: ServiceNow rows → principal / resource / assignment / relationship records |
 | `ServiceNowCrawler.Functions.ps1` | Settings, auth (Basic / OAuth2 client credentials), the HTTP boundary with retry, paging, system registration, Entra presence lookup, batch writer |
+| `ServiceNowCrawler.Cmdb.ps1` | CMDB business applications → LogicalApplication contexts (owner = Accountable via ownerUserId, Responsible via /ingest/context-roles), tags |
 | `ServiceNowCrawler.Phases.ps1` | Read (per selected object) → build model → send scoped full-sync batches → Entra links |
 | `ConfigWizard.jsx` / `wizardLogic.js` | UI |
 
-Unit tests: `test/unit/ServiceNowCrawlerTransform.Tests.ps1`, `test/unit/ServiceNowCrawlerPhases.Tests.ps1`.
+Unit tests: `test/unit/ServiceNowCrawlerTransform.Tests.ps1`, `test/unit/ServiceNowCrawlerPhases.Tests.ps1`, `test/unit/ServiceNowCrawlerCmdb.Tests.ps1`.
 
 ## Model
 
@@ -56,6 +57,13 @@ Unit tests: `test/unit/ServiceNowCrawlerTransform.Tests.ps1`, `test/unit/Service
   them) but can read their grants. `Read-ServiceNowHiddenRoles` finds the referenced role ids
   the role read missed and takes each name from one referencing row's display value; the
   role is stored with `detailsHidden=true` so its grants are not dropped.
+
+- **Context roles name rows by id.** `/ingest/context-roles` takes contextId and principalId, not
+  external ids. They are computed with the shared `Get-IngestDeterministicId` (the ingest's own
+  formula; idPrefix gets `-<entity>` appended). The roles call is one full sync per run: it is
+  skipped, not split, past 5,000 records, and skipped when users were not read.
+- **CMDB rows are read with `sysparm_display_value=all`**: labels for choices and references,
+  values for dates (display dates are in the reader's time zone).
 
 ## Authentication notes
 
