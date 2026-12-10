@@ -2502,6 +2502,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../ldap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Active Directory (LDAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../scim/" class="md-nav__link">
         
   
@@ -6416,6 +6444,11 @@ page helps you pick the right one. Each has its own page with the settings.</p>
 <td><a href="../mssql/">SQL Server</a></td>
 </tr>
 <tr>
+<td>An on-premises Active Directory</td>
+<td><strong>Active Directory (LDAP)</strong></td>
+<td><a href="../ldap/">Active Directory (LDAP)</a></td>
+</tr>
+<tr>
 <td>Anything that offers a SCIM 2.0 endpoint</td>
 <td><strong>SCIM 2.0</strong></td>
 <td><a href="../scim/">SCIM 2.0</a></td>
@@ -6503,6 +6536,14 @@ page helps you pick the right one. Each has its own page with the settings.</p>
 <td>From a catalogue in the source</td>
 </tr>
 <tr>
+<td><strong>Active Directory (LDAP)</strong></td>
+<td>Users, computers, managed service accounts</td>
+<td>Groups, group ownerships</td>
+<td>Direct and Indirect (nesting)</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
 <td><strong>SCIM 2.0</strong></td>
 <td>Users</td>
 <td>Groups</td>
@@ -6554,7 +6595,7 @@ page helps you pick the right one. Each has its own page with the settings.</p>
 </thead>
 <tbody>
 <tr>
-<td>Microsoft Entra ID, Azure Resource Manager, Omada IGA, midPoint, SQL Database, SCIM 2.0</td>
+<td>Microsoft Entra ID, Azure Resource Manager, Omada IGA, midPoint, SQL Database, Active Directory (LDAP), SCIM 2.0</td>
 <td><strong>Pull</strong>: Identity Atlas connects to the source</td>
 <td>On a schedule you set, or when you start a run</td>
 </tr>
@@ -6591,7 +6632,7 @@ several schedules, and each one has:</p>
 </ul>
 <p>A common pattern is frequent delta runs plus a full run at least once a day.
 What a delta covers differs per source, and some sources cannot report changes
-at all: Omada and SCIM runs are always full, whatever the schedule asks for.
+at all: Omada, Active Directory and SCIM runs are always full, whatever the schedule asks for.
 The crawler's own page says what its delta leaves to the full run.</p>
 <h2 id="what-a-refresh-removes">What a refresh removes<a class="headerlink" href="#what-a-refresh-removes" title="Permanent link">&para;</a></h2>
 <p>A full run is the source's complete answer, so Identity Atlas treats it as the

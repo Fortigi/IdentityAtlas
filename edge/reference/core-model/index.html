@@ -2354,6 +2354,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../sync/ldap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Active Directory (LDAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../sync/scim/" class="md-nav__link">
         
   
@@ -8144,15 +8172,15 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>MachineAccount</code></td>
 <td><code>ia:MachineAccount</code></td>
 <td>Software</td>
-<td>no built-in source</td>
-<td>A computer/server's own directory account (e.g. an Active Directory computer account), a security principal in its own right. Accepted from CSV, SQL, SCIM and midPoint sources; no built-in crawler classifies accounts this way.</td>
+<td>crawler <code>ldap</code></td>
+<td>A computer/server's own directory account (e.g. an Active Directory computer account), a security principal in its own right. Written by the LDAP crawler for computer accounts, and accepted from CSV, SQL, SCIM and midPoint sources.</td>
 </tr>
 <tr>
 <td><code>ManagedIdentity</code></td>
 <td><code>ia:ManagedIdentity</code></td>
 <td>Software</td>
-<td>crawlers <code>demo</code>, <code>entra-id</code></td>
-<td>A system- or user-assigned identity attached to a cloud resource.</td>
+<td>crawlers <code>demo</code>, <code>entra-id</code>, <code>ldap</code></td>
+<td>A system- or user-assigned identity attached to a cloud resource, or an Active Directory (group) managed service account, whose password the platform manages.</td>
 </tr>
 <tr>
 <td><code>ServicePrincipal</code></td>
@@ -8172,7 +8200,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>User</code></td>
 <td><code>ia:User</code></td>
 <td>Person</td>
-<td>crawlers <code>azure-rm</code>, <code>csv</code>, <code>demo</code>, <code>entra-id</code>, <code>midpoint</code>, <code>mssql</code>, <code>omada</code>, <code>scim</code></td>
+<td>crawlers <code>azure-rm</code>, <code>csv</code>, <code>demo</code>, <code>entra-id</code>, <code>ldap</code>, <code>midpoint</code>, <code>mssql</code>, <code>omada</code>, <code>scim</code></td>
 <td>An interactive human user account.</td>
 </tr>
 <tr>
@@ -8484,15 +8512,15 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>Group</code></td>
 <td><code>ia:Group</code></td>
 <td>Group</td>
-<td>crawlers <code>demo</code>, <code>entra-id</code>, <code>scim</code></td>
-<td>A security or Microsoft 365 group. The effective-access engine expands membership through it.</td>
+<td>crawlers <code>demo</code>, <code>entra-id</code>, <code>ldap</code>, <code>scim</code></td>
+<td>A security, distribution or Microsoft 365 group (Entra ID, Active Directory, SCIM). The effective-access engine expands membership through it.</td>
 </tr>
 <tr>
 <td><code>GroupOwnership</code></td>
 <td><code>ia:GroupOwnership</code></td>
 <td>Permission</td>
-<td>crawlers <code>demo</code>, <code>entra-id</code></td>
-<td>The owners of an Entra group.</td>
+<td>crawlers <code>demo</code>, <code>entra-id</code>, <code>ldap</code></td>
+<td>The owners of a group: Entra group owners, or the managedBy of an Active Directory group.</td>
 </tr>
 <tr>
 <td><code>Resource</code></td>

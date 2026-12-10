@@ -2547,6 +2547,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../sync/ldap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Active Directory (LDAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../sync/scim/" class="md-nav__link">
         
   
@@ -6577,13 +6605,13 @@ until the source, an Owner or Sponsor link, or a person settles it.</p>
       direction LR
       t_ExternalUser["ExternalUser&lt;br/&gt;&lt;small&gt;demo, omada&lt;/small&gt;"]:::Principal
       t_SharedMailbox["SharedMailbox&lt;br/&gt;&lt;small&gt;demo&lt;/small&gt;"]:::Principal
-      t_User["User&lt;br/&gt;&lt;small&gt;azure-rm, csv, demo, entra-id, midpoint, mssql, omada, scim&lt;/small&gt;"]:::Principal
+      t_User["User&lt;br/&gt;&lt;small&gt;azure-rm, csv, demo, entra-id, ldap, midpoint, mssql, omada, scim&lt;/small&gt;"]:::Principal
       t_ExternalUser ~~~ t_SharedMailbox ~~~ t_User
     end
     subgraph g_Software["Software"]
       direction LR
-      t_MachineAccount["MachineAccount"]:::Principal
-      t_ManagedIdentity["ManagedIdentity&lt;br/&gt;&lt;small&gt;demo, entra-id&lt;/small&gt;"]:::Principal
+      t_MachineAccount["MachineAccount&lt;br/&gt;&lt;small&gt;ldap&lt;/small&gt;"]:::Principal
+      t_ManagedIdentity["ManagedIdentity&lt;br/&gt;&lt;small&gt;demo, entra-id, ldap&lt;/small&gt;"]:::Principal
       t_ServicePrincipal["ServicePrincipal&lt;br/&gt;&lt;small&gt;demo, entra-id, omada&lt;/small&gt;"]:::Principal
       t_WorkloadIdentity["WorkloadIdentity"]:::Principal
       t_MachineAccount ~~~ t_ManagedIdentity ~~~ t_ServicePrincipal ~~~ t_WorkloadIdentity
@@ -6618,7 +6646,7 @@ stay two rows of the same group in the matrix, each held <code>Direct</code>, <c
     end
     subgraph g_Group["Group"]
       direction LR
-      t_Group["Group&lt;br/&gt;&lt;small&gt;demo, entra-id, scim&lt;/small&gt;"]:::Resource
+      t_Group["Group&lt;br/&gt;&lt;small&gt;demo, entra-id, ldap, scim&lt;/small&gt;"]:::Resource
     end
     subgraph g_Permission["Permission"]
       direction LR
@@ -6626,7 +6654,7 @@ stay two rows of the same group in the matrix, each held <code>Direct</code>, <c
       t_ApplicationPermission["ApplicationPermission&lt;br/&gt;&lt;small&gt;entra-id&lt;/small&gt;"]:::Resource
       t_DelegatedPermission["DelegatedPermission&lt;br/&gt;&lt;small&gt;demo, entra-id&lt;/small&gt;"]:::Resource
       t_Entitlement["Entitlement&lt;br/&gt;&lt;small&gt;midpoint, mssql&lt;/small&gt;"]:::Resource
-      t_GroupOwnership["GroupOwnership&lt;br/&gt;&lt;small&gt;demo, entra-id&lt;/small&gt;"]:::Resource
+      t_GroupOwnership["GroupOwnership&lt;br/&gt;&lt;small&gt;demo, entra-id, ldap&lt;/small&gt;"]:::Resource
       t_Resource["Resource&lt;br/&gt;&lt;small&gt;omada&lt;/small&gt;"]:::Resource
       t_ResourceOwnership["ResourceOwnership&lt;br/&gt;&lt;small&gt;mssql&lt;/small&gt;"]:::Resource
       t_ServicePrincipalOwnership["ServicePrincipalOwnership&lt;br/&gt;&lt;small&gt;demo, entra-id&lt;/small&gt;"]:::Resource
