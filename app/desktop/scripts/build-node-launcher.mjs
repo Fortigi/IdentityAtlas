@@ -171,6 +171,9 @@ run(
   ` --external:@electric-sql/pglite` +
   ` --external:pg-native` +
   ` --external:re2` +
+  // unzipper (0.12+) requires the S3 SDK lazily, only to open a ZIP stored in S3,
+  // which Identity Atlas never does. Bundling it would need the whole SDK.
+  ` --external:@aws-sdk/client-s3` +
   ` "--banner:js=${CJS_BANNER}"`,
   { cwd: API_ROOT }
 );
