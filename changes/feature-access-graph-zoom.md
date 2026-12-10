@@ -1,2 +1,0 @@
-- Added zoom to the access graph on the Relationships tab: zoom out and in, fit the whole graph in view with one click, Ctrl + scroll (⌘ + scroll on a Mac) to zoom around the cursor, and drag the background to move around. The graph now scrolls inside its own box instead of stretching the page.
-- The access graph shows the profile photo on accounts and persons that have one, instead of the generic icon.

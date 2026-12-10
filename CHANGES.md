@@ -1,5 +1,10 @@
 ## Changes in this PR
 
+- Added zoom to the access graph on the Relationships tab: zoom out and in, fit the whole graph in view with one click, Ctrl + scroll (⌘ + scroll on a Mac) to zoom around the cursor, and drag the background to move around. The graph now scrolls inside its own box instead of stretching the page.
+- The access graph shows the profile photo on accounts and persons that have one, instead of the generic icon.
+
+## Changes in this PR
+
 - Added a File Shares (SMB) crawler: it reads the shares, folders, share permissions and NTFS permissions of a Windows file server without installing anything on it, and links every permission to the Active Directory accounts and groups already loaded
 - File-share access shows directly and through groups (including nested groups), follows folder inheritance, stops where a folder disables inheritance, and lists deny permissions, broad permissions such as Everyone, and permissions held by accounts that no longer exist
 
