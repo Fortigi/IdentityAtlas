@@ -1,5 +1,10 @@
 ## Changes in this PR
 
+- Added a File Shares (SMB) crawler: it reads the shares, folders, share permissions and NTFS permissions of a Windows file server without installing anything on it, and links every permission to the Active Directory accounts and groups already loaded
+- File-share access shows directly and through groups (including nested groups), follows folder inheritance, stops where a folder disables inheritance, and lists deny permissions, broad permissions such as Everyone, and permissions held by accounts that no longer exist
+
+## Changes in this PR
+
 - An uploaded list now keeps the role each person has in a unit: the column they came from ("Project manager", "Architect", "Test lead") is stored with the membership and shown next to them in the unit's People list. Each member column has a "Role here" field in the upload wizard, filled in from the column header.
 - In the upload wizard you can mark a column of people as **Accountable** or **Responsible** for its unit, for example the project sponsor as Accountable and the project manager as Responsible. People are matched as persons, so someone with both an Entra and an on-premises account is no longer "ambiguous".
 - When a list has several role columns of names, the wizard now proposes them as people columns with their role names, and picks the sponsor as Accountable and the manager as Responsible for you to confirm.
