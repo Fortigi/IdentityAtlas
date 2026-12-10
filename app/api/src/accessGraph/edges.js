@@ -76,8 +76,19 @@ export function accountEdge(row) {
 // half the other is synced from (the AD original of an Entra copy), whichever
 // way the walk crossed, so the picture can say which is which.
 export function syncedEdges(row, frontier) {
-  const copy = nodeKey('principal', row.principalId);
-  const source = nodeKey('principal', row.relatedPrincipalId);
+  return pairEdges(nodeKey('principal', row.principalId), nodeKey('principal', row.relatedPrincipalId), frontier);
+}
+
+// The same for a group provisioned into another system (a ServiceNow group made
+// from an Entra ID group): a ResourceRelationships SyncedFrom row, the copy the
+// child and the source the parent. Walking on, the source shows what the group
+// gives in its own system.
+export function syncedResourceEdges(row, frontier) {
+  if (row.relationshipType !== 'SyncedFrom') return [];
+  return pairEdges(nodeKey('resource', row.childResourceId), nodeKey('resource', row.parentResourceId), frontier);
+}
+
+function pairEdges(copy, source, frontier) {
   const out = [];
   if (frontier.has(copy)) out.push({ from: copy, to: source, rel: REL.synced, source });
   if (frontier.has(source)) out.push({ from: source, to: copy, rel: REL.synced, source });

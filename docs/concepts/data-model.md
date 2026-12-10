@@ -187,7 +187,7 @@ erDiagram
     ResourceRelationships {
         uuid childResourceId FK
         uuid parentResourceId FK
-        string relationshipType "Contains, GrantsAccessTo, HasAppRole, DelegatesScope, HasApplicationPermission, HasOwnership, HasAppOwnership"
+        string relationshipType "Contains, GrantsAccessTo, HasAppRole, DelegatesScope, HasApplicationPermission, HasOwnership, HasAppOwnership, SyncedFrom"
         int systemId FK
     }
     Resources {

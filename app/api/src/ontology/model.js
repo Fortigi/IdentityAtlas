@@ -21,11 +21,12 @@ const P = {
 const ia = (name) => `${IA}${name}`;
 
 // Annotations that must carry at most one value per term. Two different values
-// (two labels, two typeValues) is a conflicting definition — check 6.
+// (two labels, two typeValues) is a conflicting definition — check 6. ia:storedIn
+// may repeat: one relationship type can live in several edge tables.
 export const SINGLE_VALUED = [
   ia('expandsAccess'), ia('accountabilityDefault'),
   P.label, P.comment, ia('typeValue'), ia('sqlType'), ia('table'), ia('identifierColumn'),
-  ia('identifierSqlType'), ia('discriminator'), ia('typeColumn'), ia('storedIn'), ia('valueScheme'), ia('denotesClass'), ia('denotesTemplate'), ia('status'),
+  ia('identifierSqlType'), ia('discriminator'), ia('typeColumn'), ia('valueScheme'), ia('denotesClass'), ia('denotesTemplate'), ia('status'),
 ];
 
 /**
@@ -99,6 +100,7 @@ function buildClass(store, iri) {
 
 function buildProperty(store, lists, iri, kind) {
   const ranges = classSets(store, lists, iri, P.range);
+  const storedInAll = values(store, iri, ia('storedIn')).map(localName).sort();
   return {
     iri, local: localName(iri), kind,
     domains: locals(classSets(store, lists, iri, P.domain)),
@@ -107,7 +109,10 @@ function buildProperty(store, lists, iri, kind) {
     sqlType: first(store, iri, ia('sqlType')),
     ingestAliases: values(store, iri, ia('ingestAlias')),
     typeValue: first(store, iri, ia('typeValue')),
-    storedIn: localName(first(store, iri, ia('storedIn')) ?? '') ?? undefined,
+    // The edge table a relationship type is stored in; storedInAll lists every one
+    // (most have one: SyncedFrom links accounts and resources alike).
+    storedIn: storedInAll[0],
+    storedInAll,
     valueScheme: localName(first(store, iri, ia('valueScheme')) ?? '') ?? undefined,
   };
 }
@@ -225,7 +230,7 @@ export function columnsOf(model, cls) {
 
 /** Properties that are relationship types stored in the given edge class. */
 export function relationshipTypesOf(model, edgeClass) {
-  return [...model.properties.values()].filter(p => p.storedIn === edgeClass);
+  return [...model.properties.values()].filter(p => p.storedInAll.includes(edgeClass));
 }
 
 /** Named individuals of a value-scheme class. */

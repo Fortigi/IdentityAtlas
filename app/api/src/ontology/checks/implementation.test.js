@@ -165,6 +165,13 @@ describe('checkImplementation', () => {
       expect(run({ ttl })).toEqual(['relationship-endpoint-mismatch ia:contains']);
     });
 
+    it('a type stored in several edge tables needs each table to find its own ends among the declared ones', () => {
+      const several = (domain) => edit(MINI_TTL, 'ia:storedIn ia:ResourceRelationship ;\n    rdfs:domain ia:Resource ; rdfs:range ia:Resource ; rdfs:label "contains"',
+        `ia:storedIn ia:ResourceRelationship, ia:ResourceAssignment ;\n    rdfs:domain ${domain} ; rdfs:range [ a owl:Class ; owl:unionOf ( ia:Principal ia:Resource ) ] ; rdfs:label "contains"`);
+      expect(run({ ttl: several('[ a owl:Class ; owl:unionOf ( ia:Principal ia:Resource ) ]') })).toEqual([]);
+      expect(run({ ttl: several('ia:Principal') })).toEqual(['relationship-endpoint-mismatch ia:contains']);
+    });
+
     it('accepts a subclass on either end', () => {
       const ttl = edit(MINI_TTL, 'rdfs:domain ia:Resource ; rdfs:range ia:Resource ; rdfs:label "contains"', 'rdfs:domain ia:Group ; rdfs:range ia:GroupOwnership ; rdfs:label "contains"');
       // contains now also points at ownership resources only, so the ownership list must name it.

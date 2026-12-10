@@ -22,9 +22,14 @@ export const PATH_SEPARATOR = ' → ';
 
 const sorted = (list) => [...new Set(list.filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
-/** One SQL row → one list row: { id, label, type, system, how, through }. `granted` = its GrantsAccessTo paths. */
+/**
+ * One SQL row → one list row: { id, label, type, system, how, through }, plus
+ * syncedFrom { id, label, system } for a copy of a group in another system.
+ * `granted` = its GrantsAccessTo paths.
+ */
 export function holdingRow(row, granted = []) {
-  const base = { id: row.id, label: row.label || row.id, type: row.type || null, system: row.system || null, through: [] };
+  const base = { id: row.id, label: row.label || row.id, type: row.type || null, system: row.system || null, through: [],
+    ...(row.syncedFrom ? { syncedFrom: row.syncedFrom } : {}) };
   if (isOwnershipResourceType(row.type)) {
     const o = row.owned;
     return o ? { ...base, id: o.id, label: o.label || o.id, type: o.type || null, how: 'owner' } : { ...base, how: 'owner' };

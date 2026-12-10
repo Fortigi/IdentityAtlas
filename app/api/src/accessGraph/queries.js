@@ -202,7 +202,8 @@ const GRANT_LINKS_MAX = 50000;
 
 // { rows, links }. rows: one per current assignment of the account, with the
 // business roles that deliver it, the groups of hers it comes through when
-// Indirect, and for an ownership record the resource the record is about.
+// Indirect, for an ownership record the resource the record is about, and for
+// a provisioned copy (SyncedFrom) the group it is a copy of.
 // links: the GrantsAccessTo links reachable from what she holds directly, for
 // holdings.js to name the chain an Indirect holding comes through.
 export async function loadHoldingRows(principalId) {
@@ -230,7 +231,13 @@ export async function loadHoldingRows(principalId) {
               FROM "ResourceRelationships" rr
               JOIN "Resources" o ON o.id = rr."parentResourceId" AND o."deletedAt" IS NULL
              WHERE rr."childResourceId" = r.id AND rr."relationshipType" IN (${OWNERSHIP_TYPES_SQL})
-             LIMIT 1) AS owned
+             LIMIT 1) AS owned,
+           (SELECT jsonb_build_object('id', src.id, 'label', src."displayName", 'system', ss."displayName")
+              FROM "ResourceRelationships" sr
+              JOIN "Resources" src ON src.id = sr."parentResourceId" AND src."deletedAt" IS NULL
+              LEFT JOIN "Systems" ss ON ss.id = src."systemId"
+             WHERE sr."childResourceId" = r.id AND sr."relationshipType" = 'SyncedFrom'
+             LIMIT 1) AS "syncedFrom"
       FROM mine m
       JOIN "Resources" r ON r.id = m."resourceId"
       LEFT JOIN "Systems" s ON s.id = r."systemId"

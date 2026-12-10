@@ -22,8 +22,8 @@ export const REL_STYLES = {
   // Who answers for a context (drawn into a context at the centre).
   accountable: { label: 'Accountable', light: '#9a3412', dark: '#fdba74', dash: 'none' },
   responsible: { label: 'Responsible', light: '#a16207', dark: '#fde047', dash: '4 3' },
-  // One account kept in two directories (AD and its Entra copy): what either half holds, the account holds.
-  synced: { label: 'Same account (synced)', light: '#2563eb', dark: '#93c5fd', dash: '3 3' },
+  // One account kept in two directories (AD and its Entra copy), or a group provisioned into another system.
+  synced: { label: 'Synced copy', light: '#2563eb', dark: '#93c5fd', dash: '3 3' },
   // One unit held as two kinds of member (a project's people and its resources).
   same: { label: 'Same unit', light: '#4d7c0f', dark: '#a3e635', dash: '3 3' },
 };

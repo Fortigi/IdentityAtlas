@@ -993,10 +993,10 @@ ia:sponsor a owl:ObjectProperty ; ia:typeValue "Sponsor" ; ia:storedIn ia:Princi
     rdfs:domain ia:Principal ; rdfs:range ia:Principal ;
     rdfs:label "sponsor" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The object is a sponsor of the subject (typically of a guest account)." .
-ia:syncedFrom a owl:ObjectProperty ; ia:typeValue "SyncedFrom" ; ia:storedIn ia:PrincipalRelationship ;
-    rdfs:domain ia:Principal ; rdfs:range ia:Principal ;
+ia:syncedFrom a owl:ObjectProperty ; ia:typeValue "SyncedFrom" ; ia:storedIn ia:PrincipalRelationship, ia:ResourceRelationship ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Principal ia:Resource ) ] ; rdfs:range [ a owl:Class ; owl:unionOf ( ia:Principal ia:Resource ) ] ;
     rdfs:label "synced from" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "The subject is a synced copy of the object: one account kept in two directories (an Entra ID account synced from Active Directory). Both stay separate principals, because each can hold permissions the other cannot see; the pair belongs to one identity. Derived after every crawl from exact anchors (onPremisesImmutableId = sourceAnchor, onPremisesSecurityIdentifier = objectSid), never from names. Distinct from two accounts of one person (a regular and an admin account), which share only the identity." .
+    rdfs:comment "The subject is a synced copy of the object: one account kept in two directories (an Entra ID account synced from Active Directory). Both stay separate principals, because each can hold permissions the other cannot see; the pair belongs to one identity. Derived after every crawl from exact anchors (onPremisesImmutableId = sourceAnchor, onPremisesSecurityIdentifier = objectSid), never from names. Distinct from two accounts of one person (a regular and an admin account), which share only the identity. In ResourceRelationships the same link ties a group to the group it was provisioned from (childResourceId = the copy, e.g. a ServiceNow group; parentResourceId = the source, e.g. its Entra ID group), stated by the crawler of the target system on an exact anchor, never on names; the copy's membership is managed at the source." .
 
 # ─── Columns ──────────────────────────────────────────────────────────────────
 # One property per column name, named exactly like the column. rdfs:domain lists
