@@ -2,8 +2,8 @@
 
 Identity Atlas can read a **ServiceNow instance**: user accounts, groups and
 roles, who holds which role, and the business applications in the CMDB.
-Accounts that Entra ID provisioned into
-ServiceNow are linked to their Entra account. It needs one read account.
+Accounts and groups that Entra ID provisioned into
+ServiceNow are linked to their Entra account or group. It needs one read account.
 Nothing is written to the instance.
 
 ---
@@ -23,6 +23,7 @@ Nothing is written to the instance.
 | Parent group | **ResourceRelationships** parent → child group (`Contains`) |
 | Group manager | A `GroupOwnership` resource for that group, with the manager as a `Direct` member |
 | Account provisioned from Entra ID | A `SyncedFrom` link to its Entra account |
+| Group provisioned from Entra ID | A `SyncedFrom` link to its Entra group (its members are managed in Entra ID) |
 | Business application (`cmdb_ci_business_app`) | An **application** (a context of the Logical application template) |
 | Its business owner (`owned_by`) | The application's **Accountable** |
 | Its IT application owner, application manager and support manager | **Responsible** on the application |
@@ -67,20 +68,24 @@ active role rows count.
 
 ### Links to Entra ID
 
-When Entra ID provisions accounts into ServiceNow, the ServiceNow account can
-carry the Entra object id. Identity Atlas then links the two accounts with a
-`SyncedFrom` link: the ServiceNow account is a copy of the Entra account.
+When Entra ID provisions accounts and groups into ServiceNow, the ServiceNow
+record can carry the Entra object id. Identity Atlas then links the two with a
+`SyncedFrom` link: the ServiceNow account or group is a copy of the Entra one.
+The Relationships tab draws the pair as one, with the Entra side as its source.
 
 For this to work:
 
-1. ServiceNow must store the Entra object id on the user. Add the field (for
-   example `u_entra_object_id`) and map `objectId` to it in the attribute
-   mapping of the Entra provisioning to ServiceNow.
+1. ServiceNow must store the Entra object id on the user and on the group. Add
+   the field with the same name to both tables (for example
+   `u_entra_object_id` on `sys_user` and `sys_user_group`) and map
+   `objectId` to it in the user and the group attribute mapping of the Entra
+   provisioning to ServiceNow.
 2. Enter that field as the **anchor field** and the Entra **tenant id** in the
    crawler's *Entra link* step.
 3. Run the Entra ID crawler for that tenant first.
 
-Only accounts whose Entra account Identity Atlas has already loaded are linked.
+Only accounts and groups whose Entra side Identity Atlas has already loaded are
+linked; groups only when groups are read.
 The run's log says how many it could not link. Leave the anchor field blank to
 link nothing.
 
@@ -120,7 +125,7 @@ link nothing.
 | `authMethod` | Yes (default `BasicAuth`) | `BasicAuth` or `OAuth2CC` |
 | `username` / `password` | For `BasicAuth` | The read account |
 | `clientId` / `clientSecret` | For `OAuth2CC` | The OAuth application |
-| `entraAnchorField` | No (default `u_entra_object_id`) | User field that holds the Entra object id. Blank links nothing |
+| `entraAnchorField` | No (default `u_entra_object_id`) | User and group field that holds the Entra object id. Blank links nothing |
 | `entraTenantId` | For links | The Entra tenant the anchor field points at |
 | `systemName` | No | How this instance is labelled. Defaults to the crawler's name |
 | `pageSize` | No (default 1000) | Records per Table API page, 100 to 10000 |

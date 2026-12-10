@@ -90,15 +90,15 @@ export function EntraLinkStep({ fields: f, notice, onBack, onNext, nextDisabled 
   return (
     <div className="space-y-4">
       <p className="text-sm text-gray-500 dark:text-gray-400">
-        Accounts that Entra ID provisioned into ServiceNow can be linked to their Entra account. For that, ServiceNow
-        must store the Entra object id on the user, for example by mapping <code>objectId</code> to{' '}
-        <code>u_entra_object_id</code> in the Entra provisioning settings. Only Entra accounts Identity Atlas has
-        already loaded are linked.
+        Accounts and groups that Entra ID provisioned into ServiceNow can be linked to their Entra account or group.
+        For that, ServiceNow must store the Entra object id on the user and the group, for example by mapping{' '}
+        <code>objectId</code> to <code>u_entra_object_id</code> in the Entra provisioning settings. Only Entra
+        accounts and groups Identity Atlas has already loaded are linked.
       </p>
       <CrawlerField
         label="Anchor field" optional mono value={f.entraAnchorField} onChange={f.setEntraAnchorField} placeholder="u_entra_object_id"
         hint={isValidAnchorField(f.entraAnchorField)
-          ? 'The user field that holds the Entra object id. Leave blank to link nothing.'
+          ? 'The user and group field that holds the Entra object id. Leave blank to link nothing.'
           : 'A field name: letters, digits and _ only'}
       />
       <CrawlerField

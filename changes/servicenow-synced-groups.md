@@ -1,0 +1,1 @@
+- The ServiceNow crawler now links groups that Entra ID provisioned into ServiceNow to their Entra group, using the same anchor field as accounts (for example `u_entra_object_id` on `sys_user_group`).

@@ -2,7 +2,9 @@
 
 Reads one ServiceNow instance over the Table API (read-only): users, groups, roles, group
 memberships, role grants (direct and inherited) and group managers. Users that Entra ID
-provisioned are linked to their Entra account with a `SyncedFrom` principal relationship.
+provisioned are linked to their Entra account with a `SyncedFrom` principal relationship, and
+provisioned groups to their Entra group with a `SyncedFrom` resource relationship (the
+ServiceNow group is the child, the Entra group the parent).
 
 User-facing docs: [`docs/sync/servicenow.md`](../../../docs/sync/servicenow.md).
 
