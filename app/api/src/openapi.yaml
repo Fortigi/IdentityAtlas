@@ -3591,6 +3591,52 @@ paths:
                         members: { type: integer }
         '400':
           description: The id is not a uuid
+  /contexts/{id}/grouped-units:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Contexts]
+      summary: The units under a grouping of an uploaded list
+      operationId: getContextGroupedUnits
+      description: >
+        A grouping ("Active › Quality Assurance", made by an upload's "Arrange the units by"; its
+        extendedAttributes.groupedBy names the column) has no members of its own. This lists the
+        units under it, groupings deeper down passed through: each with its member count, who is
+        Accountable and Responsible for it, and the role names its members have there, most used
+        first. At most 500, with truncated when there were more.
+      security:
+        - EntraIdBearer: []
+      responses:
+        '200':
+          description: The units under the grouping
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  truncated: { type: boolean }
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        displayName: { type: string }
+                        members: { type: integer }
+                        accountable: { type: array, items: { type: string } }
+                        responsible: { type: array, items: { type: string } }
+                        roles:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              name: { type: string }
+                              members: { type: integer }
+        '400':
+          description: The id is not a uuid
   /contexts/{id}/team-overview:
     parameters:
       - name: id

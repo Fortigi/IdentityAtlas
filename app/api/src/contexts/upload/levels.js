@@ -12,7 +12,9 @@
 // other — a context in every tree of the list — keyed by their path
 // ("__level__:Finished › Platform"), so a re-import finds them again and a unit
 // that moves group keeps its own id. A group no unit is in any more is not in the
-// file: the apply removes it (it is derived, there is nothing to keep).
+// file: the apply removes it (it is derived, there is nothing to keep). A group
+// carries the column it groups by in extendedAttributes.groupedBy: that is how
+// its page knows it is a grouping, not a unit with members of its own.
 
 export const MAX_LEVELS = 3;
 export const LEVEL_PREFIX = '__level__:';
@@ -32,10 +34,10 @@ export function groupOf(level, raw) {
 /** The unit's groups, outermost first, from one row of the file. */
 export const levelPathOf = (row, levels) => levels.map(l => groupOf(l, row?.[l.column]));
 
-const levelUnit = (path, firstRow) => ({
+const levelUnit = (path, firstRow, column) => ({
   key: LEVEL_PREFIX + path.join(SEP),
   name: path[path.length - 1],
-  owner: null, responsibles: [], attributes: {}, members: {}, roleNames: {},
+  owner: null, responsibles: [], attributes: { groupedBy: column }, members: {}, roleNames: {},
   holders: { Accountable: [], Responsible: [] },
   parentKey: path.length > 1 ? LEVEL_PREFIX + path.slice(0, -1).join(SEP) : null,
   level: true,
@@ -53,7 +55,7 @@ export function arrangeUnits(units, levels) {
   for (const u of units) {
     if (u.parentKey || !u.levelPath) continue;
     for (let depth = 1; depth <= u.levelPath.length; depth++) {
-      const g = levelUnit(u.levelPath.slice(0, depth), u.firstRow);
+      const g = levelUnit(u.levelPath.slice(0, depth), u.firstRow, levels[depth - 1].column);
       if (!groups.has(g.key)) groups.set(g.key, g);
     }
     u.parentKey = LEVEL_PREFIX + u.levelPath.join(SEP);
