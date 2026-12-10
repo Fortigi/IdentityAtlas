@@ -189,3 +189,17 @@ function Get-LabBulkFolders {
   $r = New-LabRandom -Code $Code
   return @((Get-LabArchiveFolders -Random $r) + (Get-LabTeamFolders -Random $r -Code $Code) + (Get-LabClientFolders -Random $r -Code $Code))
 }
+
+# The members (employee ids) of the AD groups that give the project folders their Modify
+# right: most of each project's team from the IIDemos project list (the same people as
+# the project's Entra group), plus the few people the lab put there first.
+function Get-LabProjectShareMembership {
+  [CmdletBinding()]
+  [OutputType([System.Collections.Specialized.OrderedDictionary])]
+  param()
+  return [ordered]@{
+    'FS-PRJ-25026-RW'      = @('E0111', 'E0312', 'E0328', 'E0397', 'E0405', 'E0417', 'E0445', 'E0578', 'E0606', 'E0643', 'E0952', 'E1052', 'E1335')
+    'FS-PRJ25028-Team'     = @('E0061', 'E0096', 'E0131', 'E0420', 'E0469', 'E0558', 'E0574', 'E0745', 'E1294', 'E1320')
+    'FS-Kafka-Platform-RW' = @('E0095', 'E0138', 'E0403', 'E0416', 'E0595', 'E0857', 'E0938', 'E0990', 'E1002', 'E1072', 'E1091', 'E1335')
+  }
+}

@@ -159,10 +159,9 @@ function Initialize-LabGroups {
   Add-Members 'SHR-Audit-Read' @(Dep 'FIN')
   Add-Members 'SHR-Software-Read' @(Get-ADGroup 'Domain Computers')
   Add-Members 'SHR-Archive-Read' @(Dep 'MGT')
-  # Most of each project's team (the project list), as in its Entra group, plus a few others.
-  Add-Members 'FS-PRJ-25026-RW' @('E0111', 'E0312', 'E0328', 'E0397', 'E0405', 'E0417', 'E0445', 'E0578', 'E0606', 'E0643', 'E0952', 'E1052', 'E1335' | ForEach-Object { Emp $_ })
-  Add-Members 'FS-PRJ25028-Team' @('E0061', 'E0096', 'E0131', 'E0420', 'E0469', 'E0558', 'E0574', 'E0745', 'E1294', 'E1320' | ForEach-Object { Emp $_ })
-  Add-Members 'FS-Kafka-Platform-RW' @('E0095', 'E0138', 'E0403', 'E0416', 'E0595', 'E0857', 'E0938', 'E0990', 'E1002', 'E1072', 'E1091', 'E1335' | ForEach-Object { Emp $_ })
+  # Most of each project's team (FileShareLab.Functions.ps1 Get-LabProjectShareMembership).
+  $projectMembers = Get-LabProjectShareMembership
+  foreach ($g in $projectMembers.Keys) { Add-Members $g @($projectMembers[$g] | ForEach-Object { Emp $_ }) }
 }
 
 # The crawler's read account (Server Operators: share permissions are only readable by an
