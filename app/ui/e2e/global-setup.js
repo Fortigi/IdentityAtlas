@@ -30,12 +30,18 @@ export const ALL_OPTIONAL_TABS = [
  *     Its OFF behaviour is asserted in isolation: the API route tests (every
  *     risk endpoint 404s), adminTabs.test.js and AdminPage.mount.test.jsx (tabs
  *     hidden) and pageRegistry.test.jsx (no Risk Scores page).
+ *   • accessGraph — experimental and off on a fresh install; access-graph.spec.js
+ *     needs the graph on a detail page's Relationships tab. With it on, that tab
+ *     draws the access graph instead of the radial graph; the Linked Accounts
+ *     panel the identity specs read is still rendered under it. Its OFF
+ *     behaviour on the API is asserted by routes/accessGraph.test.js (404 while
+ *     the flag is off).
  * `experimentalCrawlers` used to be listed because the SCIM wizard specs needed
  * it, but SCIM is no longer experimental and no other crawler is. Add it back
  * when a new experimental crawler ships with wizard specs (its OFF behaviour:
  * CrawlersPage.SelectType.test.jsx and jobs.experimentalGate.test.js).
  */
-export const REQUIRED_FEATURES = ['riskScoring'];
+export const REQUIRED_FEATURES = ['riskScoring', 'accessGraph'];
 
 /** Where global-teardown.js reads the pre-run flag values back from. */
 export const PRIOR_FEATURES_ENV = 'E2E_PRIOR_FEATURES';
