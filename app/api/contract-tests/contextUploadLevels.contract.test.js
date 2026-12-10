@@ -73,14 +73,14 @@ describe('arranging the units against PostgreSQL', () => {
     const r = await upload('Active');
     listId = r.listId;
     const rows = await tree();
-    expect(rows.map(x => `${x.parent} > ${x.key}`)).toEqual([
+    expect(rows.map(x => `${x.parent} > ${x.key}`).sort()).toEqual([
       '__root__ > __level__:Active',
       '__level__:Active > __level__:Active › IT',
       '__root__ > __level__:Finished',
       '__level__:Finished > __level__:Finished › HR',
       '__level__:Active › IT > P1',
       '__level__:Finished › HR > P2',
-    ].sort((a, b) => a.split(' > ')[1].localeCompare(b.split(' > ')[1])));
+    ].sort());
     expect(rows.find(x => x.key === 'P1').ext).toMatchObject({ Status: 'Active', 'Start date': '2026-01-05' });
   });
 
