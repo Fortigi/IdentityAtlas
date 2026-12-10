@@ -5,6 +5,7 @@ import { profileFor, roleWordsFor } from './contexts/profiles/profiles';
 import ContextDetails from './contexts/ContextDetails';
 import ContextPeople from './contexts/ContextPeople';
 import UploadProvenance from './contexts/UploadProvenance';
+import UnitFacts from './contexts/UnitFacts';
 import ContextEditModal from './contexts/ContextEditModal';
 import ContextRelationshipsTab from './ContextRelationshipsTab';
 import ProfileBody from './contexts/page/ProfileBody';
@@ -110,6 +111,7 @@ export default function ContextDetailPage({ contextId, onCacheData, onClose, onO
           {...headerActions({ analyst, editable, embedded: embedded && !sharedView, attrs, onClose: close, onOpenAsPage, onEdit: () => setEditing(true), onAddSubUnit })}>
           <WhoAnswers profile={profile} attrs={attrs} onOpenDetail={openEntity} onRolesChanged={bumpPeople} />
         </ContextDetailHeader>
+        <UnitFacts attrs={attrs} />
         <UploadProvenance attrs={attrs} />
 
         {editing && (
