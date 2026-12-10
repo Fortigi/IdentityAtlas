@@ -1,3 +1,4 @@
+import { pillClass } from '@ui/utils/pillStyles';
 import { useMemo, useState } from 'react';
 import { formatDate, formatDateOnly, friendlyLabel } from '@ui/utils/formatters';
 import { OP_STYLES, KIND_TO_TAB, renderSummaryWithLink } from './RecentChangesSection.helpers.jsx';
@@ -182,11 +183,7 @@ export default function EntityTimeline({ events, loading, sinceDays, onSinceDays
             type="button"
             onClick={() => onSinceDaysChange?.(r.days)}
             aria-pressed={active}
-            className={`px-2 py-0.5 rounded text-xs font-medium transition-colors ${
-              active
-                ? 'bg-blue-600 text-white dark:bg-blue-700'
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'
-            }`}
+            className={pillClass(active)}
           >
             {r.label}
           </button>

@@ -89,6 +89,10 @@ export const ROUTE_PERMISSIONS = Object.freeze({
   'POST /tags/:id/assign': ['data.write.tags'],
   'POST /tags/:id/unassign': ['data.write.tags'],
   'POST /tags/:id/assign-by-filter': ['data.write.tags'],
+  'GET /tags/:id/conversion': ANY,
+  // NOTE: turning a tag into a unit or an application makes a context, so it needs the
+  // right to build contexts, not the right to manage tags.
+  'POST /tags/:id/convert': ['data.write.contexts', 'admin.context-plugins'],
   'GET /user-columns-page': ANY,
   'GET /group-columns': ANY,
   'GET /resource-columns-page': ANY,

@@ -1,0 +1,80 @@
+import { NODE_W, NODE_H, edgeGeometry, pathBetween } from './accessGraphLayout';
+import { nodeLook, relStyle, relText, clusterLabel, sideCaptions } from './accessGraphPresentation';
+
+// The drawing: one SVG for the edges, a button per node on top. Hovering a node
+// lights up its route to the focus (and names each step), the rest fades.
+export default function AccessGraphCanvas({ graph, layout, selected, active, isDark, onSelect, onHover }) {
+  const lit = active ? pathBetween(layout, active) : null;
+  const labels = lit ? layout.edges.filter(lit.has) : [];
+  const captions = sideCaptions(graph.focus, layout.edges);
+  const geometry = (e) => edgeGeometry(layout.pos.get(e.from), layout.pos.get(e.to), layout.lane.get(e), layout.vertical?.has(e));
+
+  return (
+    <div className="relative" style={{ width: layout.width, height: layout.height }}>
+      {layout.captions.map(c => (
+        <div key={c.key} className="absolute text-[11px] font-bold tracking-wider text-gray-600 dark:text-gray-400" style={{ left: c.x, top: c.y }}>{captions[c.key]}</div>
+      ))}
+      <svg aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-visible" width={layout.width} height={layout.height}>
+        {layout.edges.map(e => {
+          const a = layout.pos.get(e.from);
+          const b = layout.pos.get(e.to);
+          if (!a || !b) return null;
+          const s = relStyle(e.rel);
+          const on = lit?.has(e);
+          return (
+            <path key={`${e.from}>${e.to}>${e.rel}`} d={geometry(e).d} fill="none"
+              stroke={isDark ? s.dark : s.light} strokeDasharray={s.dash === 'none' ? undefined : s.dash}
+              strokeWidth={on ? 2.75 : 1.5} strokeLinecap="round" strokeLinejoin="round"
+              opacity={lit ? (on ? 1 : 0.15) : 0.85} />
+          );
+        })}
+      </svg>
+      {graph.nodes.map(n => {
+        const p = layout.pos.get(n.key);
+        if (!p) return null;
+        return (
+          <GraphNode key={n.key} node={n} x={p.x} y={p.y} isFocus={n.key === graph.focus}
+            selected={selected === n.key} dim={Boolean(lit) && !lit.nodes.has(n.key) && n.key !== graph.focus}
+            onSelect={onSelect} onHover={onHover} />
+        );
+      })}
+      {labels.map(e => {
+        const { mid } = geometry(e);
+        const s = relStyle(e.rel);
+        const color = isDark ? s.dark : s.light;
+        return (
+          <div key={`l:${e.from}>${e.to}>${e.rel}`} className="absolute w-24 text-center pointer-events-none"
+            style={{ left: Math.round(mid.x - 48), top: Math.round(mid.y - 9) }}>
+            <span className="inline-block px-1.5 rounded-full bg-white dark:bg-gray-900 border text-[11px] leading-[14px] font-semibold"
+              style={{ borderColor: color, color }}>{relText(e.rel)}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function GraphNode({ node, x, y, isFocus, selected, dim, onSelect, onHover }) {
+  const look = nodeLook(node);
+  const label = node.kind === 'cluster' ? clusterLabel(node) : node.label;
+  const sub = node.kind === 'cluster' ? (node.opened ? 'Open the list for the rest' : 'Click to show a few') : look.type + (node.system ? ` · ${node.system}` : '');
+  const base = isFocus
+    ? 'bg-gray-900 border-gray-900 text-white dark:bg-gray-100 dark:border-gray-100 dark:text-gray-900'
+    : 'bg-white border-gray-300 text-gray-900 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100';
+  const stack = node.kind === 'cluster' ? 'shadow-[3px_3px_0_-1px_#fff,3px_3px_0_0_#cbd5e1,6px_6px_0_-1px_#fff,6px_6px_0_0_#cbd5e1] dark:shadow-[3px_3px_0_-1px_#1f2937,3px_3px_0_0_#4b5563,6px_6px_0_-1px_#1f2937,6px_6px_0_0_#4b5563]' : 'shadow-sm';
+  return (
+    <button type="button" aria-label={`${label}, ${sub}`} aria-pressed={selected} title={label}
+      onClick={() => onSelect(node.key)} onMouseEnter={() => onHover(node.key)} onMouseLeave={() => onHover(null)}
+      onFocus={() => onHover(node.key)} onBlur={() => onHover(null)}
+      className={`absolute flex items-center gap-2 px-2 rounded-lg border text-left transition-opacity hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 ${base} ${stack} ${selected ? 'ring-2 ring-blue-600 ring-offset-2 dark:ring-offset-gray-900' : ''}`}
+      style={{ left: x, top: y, width: NODE_W, height: NODE_H, opacity: dim ? 0.3 : 1 }}>
+      <span className={`flex-none w-7 h-7 rounded-md flex items-center justify-center ${look.chip}`}>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={look.icon} /></svg>
+      </span>
+      <span className="min-w-0 flex flex-col">
+        <span className="text-xs leading-4 font-semibold truncate">{label}</span>
+        <span className={`text-[11px] leading-[14px] truncate ${isFocus ? 'text-gray-200 dark:text-gray-700' : 'text-gray-600 dark:text-gray-400'}`}>{sub}</span>
+      </span>
+    </button>
+  );
+}

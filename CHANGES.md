@@ -1,5 +1,11 @@
 ## Changes in this PR
 
+- The "Open a matrix" table now shows when each saved matrix was last opened and by whom, with how often and by how many people on hover. Opening a shared link counts too
+- Saved matrices nobody has opened in 90 days can be listed with one tick, to find the ones that can go
+- Opens are recorded from this version on: a matrix that has not been opened since shows "No open recorded"
+
+## Changes in this PR
+
 - Added a tag overview (**Manage tags**) on the Users, Resources and Identities lists: who made each tag and when, how many rows carry it, when it was last changed and last used, and which saved matrices and report views still filter on it. Search, sort and quick filters (Mine, By others, Empty, Never used) help find tags to clean up
 - The tag row above a list now shows only your own tags; tags made by colleagues are behind **Tags by others**, so a long shared list no longer buries the page
 - Deleting a tag that a saved matrix or report view still uses now names them in the confirmation
