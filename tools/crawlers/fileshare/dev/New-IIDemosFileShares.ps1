@@ -133,9 +133,9 @@ function Initialize-LabGroups {
   Say 'Groups:'
   foreach ($name in $codes.Keys) {
     $c = $codes[$name]
-    $mod = Ensure-Group "SHR-$c-Modify" "\\LAB-DC-01\$name (modify)"
-    $read = Ensure-Group "SHR-$c-Read" "\\LAB-DC-01\$name (read)"
-    $own = Ensure-Group "SHR-$c-Owner" "\\LAB-DC-01\$name (full control - data owner)"
+    $mod = New-LabGroup "SHR-$c-Modify" "\\LAB-DC-01\$name (modify)"
+    $read = New-LabGroup "SHR-$c-Read" "\\LAB-DC-01\$name (read)"
+    $own = New-LabGroup "SHR-$c-Owner" "\\LAB-DC-01\$name (full control - data owner)"
     $dep = Dep $c
     if ($dep) {
       Add-Members $mod @($dep)
@@ -152,7 +152,7 @@ function Initialize-LabGroups {
       @('SHR-Archive-Read', '\\LAB-DC-01\Archive (read)'),
       @('FS-PRJ-25026-RW', '\\LAB-DC-01\Projects\PRJ-25026 Identity Governance (modify)'),
       @('FS-PRJ25028-Team', '\\LAB-DC-01\Projects\25028-Billing-Portal (modify)'),
-      @('FS-Kafka-Platform-RW', '\\LAB-DC-01\Projects\PRJ-24023 Kafka (modify)'))) { Ensure-Group $g[0] $g[1] | Out-Null }
+      @('FS-Kafka-Platform-RW', '\\LAB-DC-01\Projects\PRJ-24023 Kafka (modify)'))) { New-LabGroup $g[0] $g[1] | Out-Null }
   Add-Members 'SHR-Company-Modify' @(Dep 'MKT')
   Add-Members 'SHR-Templates-Modify' @(Dep 'MKT')
   Add-Members 'SHR-Board-Modify' @(DeptMembers 'MGT' | Select-Object -First 4)
@@ -257,7 +257,7 @@ function Get-LabShares([string]$orphanSid) {
     (New-LabDeptShare $codes 'Procurement' @(@{ Path = 'Purchase orders'; Files = @('PO-2026-001.pdf') }, @{ Path = 'Suppliers'; Files = @('Supplier list.xlsx') })),
     (New-LabDeptShare $codes 'Facilities' @(@{ Path = 'Floor plans'; Files = @('Amsterdam.pdf', 'Utrecht.pdf') })),
     (New-LabDeptShare $codes 'Management' @(
-      @{ Path = 'Board'; Protected = $true; Aces = @((New-LabAce 'grp:SHR-Board-Modify' Modify), (New-LabAce 'dept:MGT:6' FullControl), (New-LabAce 'dept:MGT:7' FullControl)); Files = @('Board pack 2026-11.pdf') }
+      @{ Path = 'Board'; Protected = $true; Aces = @((New-LabAce 'grp:SHR-Board-Modify' Modify), (New-LabAce 'dept:MGT:4' FullControl), (New-LabAce 'dept:MGT:5' FullControl)); Files = @('Board pack 2026-11.pdf') }
       @{ Path = 'Board\Minutes'; Aces = @((New-LabAce 'well:Everyone' RX)); Files = @('Minutes 2026-10.docx', 'Minutes 2026-11.docx') }
       @{ Path = 'Strategy'; Files = @('Strategy 2027.pptx') })),
     (New-LabDeptShare $codes 'Engineering' @(@{ Path = 'Designs'; Files = $std }, @{ Path = 'Test reports'; Files = @('Report.pdf') })),
@@ -325,6 +325,13 @@ function Get-LabShares([string]$orphanSid) {
 #endregion Declaration
 
 #region Build
+# An empty file, once. On a re-run a locked-out folder (NoAdmins) hides its files from this
+# session: that file was made on the first run, so access denied is fine here.
+function Add-LabFile([string]$path) {
+  try { if (-not (Test-Path -LiteralPath $path)) { New-Item -ItemType File -Path $path | Out-Null } }
+  catch [System.UnauthorizedAccessException] { return }
+}
+
 function New-LabShare($s, [string]$shareRoot) {
   $path = Join-Path $shareRoot ($s.Name.TrimEnd('$'))
   New-Item -ItemType Directory -Force $path | Out-Null
@@ -332,11 +339,12 @@ function New-LabShare($s, [string]$shareRoot) {
   foreach ($f in $s.Folders) {
     $fp = Join-Path $path $f.Path
     New-Item -ItemType Directory -Force $fp | Out-Null
+    # Files first: a NoAdmins folder locks this (admin) session out once its ACL is set.
+    foreach ($file in @($f.Files)) { Add-LabFile (Join-Path $fp $file) }
     Set-FolderAcl $fp @($f.Aces | Where-Object { $_ }) ([bool]$f.Protected) ([bool]$f.NoAdmins)
-    foreach ($file in @($f.Files)) { $fn = Join-Path $fp $file; if (-not (Test-Path -LiteralPath $fn)) { New-Item -ItemType File -Path $fn | Out-Null } }
   }
   if (Get-SmbShare -Name $s.Name -ErrorAction SilentlyContinue) { Remove-SmbShare -Name $s.Name -Force }
-  $p = Get-LabShareParameters -Share $s -Path $path
+  $p = Get-LabShareParameters -Share $s -Path $path -Reader "$nb\svc-fileshare-reader"
   New-SmbShare @p | Out-Null
 }
 

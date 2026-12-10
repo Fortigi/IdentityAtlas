@@ -5,7 +5,7 @@
 
 .DESCRIPTION
   The lab DC (LAB-DC-01, 10.12.0.157) listens on WinRM HTTPS 5986 with a self-signed
-  certificate, so certificate checks are skipped. Prompts for a domain admin (LAB\Administrator)
+  certificate (no reachable revocation list), so certificate checks are skipped. Prompts for a domain admin (LAB\Administrator)
   and for the password to give svc-fileshare-reader, then prints the build log tail and the
   reader account's SID (put that SID in the crawler's excludeTrusteeSids).
 
@@ -20,7 +20,7 @@ param(
   [securestring] $ReaderPassword = (Read-Host -AsSecureString 'Password for svc-fileshare-reader')
 )
 $ErrorActionPreference = 'Stop'
-$opt = New-PSSessionOption -SkipCACheck -SkipCNCheck
+$opt = New-PSSessionOption -SkipCACheck -SkipCNCheck -SkipRevocationCheck
 $s = New-PSSession -ComputerName $ComputerName -Port 5986 -UseSSL -SessionOption $opt -Credential $Credential
 try {
   Invoke-Command -Session $s { New-Item -ItemType Directory -Force C:\lab | Out-Null }
