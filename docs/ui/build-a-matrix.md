@@ -39,7 +39,7 @@ First choose what one subject is:
 Then narrow down who is included. There are two lists, **Include** and **Exclude**, and each takes two kinds of condition:
 
 - **+ Attribute** — pick a **Field** (department, for instance), then tick one or more values. Any of the ticked values matches. Long value lists show only the first part; use **Search values** to find the rest.
-- **+ Context** — pick a [context](contexts.md) from the tree: a department, a manager's team, a group somebody uploaded. The condition appears as a chip with **incl. descendants** ticked, so everything below that context counts too. Untick it to keep only the direct members.
+- **+ Context** — pick a [context](contexts.md) from the tree: a department, a manager's team, a group somebody uploaded. The condition appears as a chip with **incl. descendants** ticked, so everything below that context counts too. Untick it to keep only the direct members. When the context's members have roles there (an uploaded project list with role columns), the chip also offers **as** *any role*: pick *Project manager* to keep only the project managers. Pick the parent of all projects with **incl. descendants** for "every project manager", or a single branch for "the project managers of the running projects".
 
 How the conditions combine:
 

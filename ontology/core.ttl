@@ -1085,6 +1085,11 @@ ia:role a owl:DatatypeProperty ; ia:sqlType "text" ;
     ia:valueScheme ia:ContextRoleType ;
     rdfs:label "role" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Accountable or Responsible." .
+ia:roleNames a owl:DatatypeProperty ; ia:sqlType "jsonb" ;
+    rdfs:domain ia:ContextMember ;
+    rdfs:range rdf:JSON ;
+    rdfs:label "roleNames" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "What the member does in the context, in its source's own words: a JSON array of strings such as [\"Project manager\", \"Team member\"]. Open-ended and not a responsibility: who answers for the context is ia:ContextRole. NULL when the source names no role." .
 ia:relatedContextId a owl:ObjectProperty ; ia:sqlType "uuid" ;
     rdfs:domain ia:ContextRelationship ;
     rdfs:range ia:Context ;

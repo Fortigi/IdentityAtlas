@@ -371,3 +371,57 @@ describe('a SharePoint export: lookup members and owners named by display name',
     expect(s.insertRoleRows.mock.calls.flatMap(c => c[0]).filter(row => row.role === 'Accountable')).toEqual([]);
   });
 });
+
+describe('member columns that name a role and who answers for the unit', () => {
+  const PROJECTS = 'Code;Naam;Sponsor;Manager;Team\n'
+    + 'P1;Alpha;ann@x.nl;bob@x.nl;ann@x.nl, bob@x.nl\n'
+    + 'P2;Beta;nobody@x.nl;;bob@x.nl\n';
+  const mapping = {
+    template: 'OrganizationalUnit', listName: 'Projects', nameColumn: 'Naam', keyColumn: 'Code',
+    memberColumns: [
+      { column: 'Sponsor', kind: 'Principal', role: 'Project sponsor', responsibility: 'Accountable' },
+      { column: 'Manager', kind: 'Principal', role: 'Project manager', responsibility: 'Responsible' },
+      { column: 'Team', kind: 'Principal', role: 'Team member' },
+    ],
+    attributeColumns: [],
+  };
+  const draft = async (s) => (await analyzeUpload({ buffer: Buffer.from(PROJECTS), fileName: 'projects.csv', uploadedBy: 'a' },
+    { db: s.db, refine: async ({ guess }) => ({ mapping: guess, aiUsed: false, aiFields: [] }) })).uploadDraftId;
+
+  it('each membership carries the role names of every column its person is in', async () => {
+    const s = fakeStore();
+    await applyUpload({ uploadDraftId: await draft(s), mapping }, 'a', s);
+    const keyOf = (id) => s.contexts.find(c => c.id === id).externalId;
+    const got = Object.fromEntries(s.members.map(m => [`${keyOf(m.contextId)}:${m.memberId}`, m.roleNames]));
+    expect(got).toEqual({
+      'P1:P-ann': ['Project sponsor', 'Team member'],
+      'P1:P-bob': ['Project manager', 'Team member'],
+      'P2:P-bob': ['Team member'],
+    });
+  });
+
+  it('the Accountable column goes in as owner rows, the Responsible column as role rows, matched values only', async () => {
+    const s = fakeStore();
+    const r = await applyUpload({ uploadDraftId: await draft(s), mapping }, 'a', s);
+    const p1 = contextIdFor(11, 'Principal', 'P1');
+    expect(s.insertOwnerRows.mock.calls.flatMap(c => c[0])).toEqual([{ contextId: p1, role: 'Accountable', holderCol: 'principalId', holderId: 'P-ann' }]);
+    expect(s.insertRoleRows.mock.calls.flatMap(c => c[0])).toEqual([{ contextId: p1, role: 'Responsible', holderCol: 'principalId', holderId: 'P-bob' }]);
+    expect(r.holders).toEqual({ accountable: 1, responsible: 1 });
+  });
+
+  it('the preview counts them before anything is written', async () => {
+    const s = fakeStore();
+    const p = await previewUpload({ uploadDraftId: await draft(s), mapping }, { db: s.db });
+    expect(p.holders).toEqual({ accountable: 1, responsible: 1 });
+    expect(s.insertOwnerRows).not.toHaveBeenCalled();
+  });
+
+  it('without a column marked Accountable no owner rows are written', async () => {
+    const s = fakeStore();
+    const plain = { ...mapping, memberColumns: mapping.memberColumns.map(m => ({ ...m, responsibility: null })) };
+    const r = await applyUpload({ uploadDraftId: await draft(s), mapping: plain }, 'a', s);
+    expect(s.insertOwnerRows).not.toHaveBeenCalled();
+    expect(s.insertRoleRows.mock.calls.flatMap(c => c[0])).toEqual([]);
+    expect(r.holders).toEqual({ accountable: 0, responsible: 0 });
+  });
+});
