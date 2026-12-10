@@ -290,10 +290,10 @@ var assemblies = [
   {
     "name": "Default",
     "classes": [
-      { "name": "src/accessGraph/build.js", "rp": "src_accessGraph_build.js.html", "cl": 122, "ucl": 0, "cal": 122, "tl": 259, "cb": 88, "tb": 92, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "src/accessGraph/edges.js", "rp": "src_accessGraph_edges.js.html", "cl": 42, "ucl": 0, "cal": 42, "tl": 136, "cb": 36, "tb": 36, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "src/accessGraph/build.js", "rp": "src_accessGraph_build.js.html", "cl": 123, "ucl": 0, "cal": 123, "tl": 261, "cb": 90, "tb": 94, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "src/accessGraph/edges.js", "rp": "src_accessGraph_edges.js.html", "cl": 48, "ucl": 0, "cal": 48, "tl": 154, "cb": 42, "tb": 42, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "src/accessGraph/holdings.js", "rp": "src_accessGraph_holdings.js.html", "cl": 13, "ucl": 0, "cal": 13, "tl": 44, "cb": 22, "tb": 22, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "src/accessGraph/queries.js", "rp": "src_accessGraph_queries.js.html", "cl": 39, "ucl": 0, "cal": 39, "tl": 255, "cb": 39, "tb": 40, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "src/accessGraph/queries.js", "rp": "src_accessGraph_queries.js.html", "cl": 42, "ucl": 0, "cal": 42, "tl": 268, "cb": 41, "tb": 42, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "src/accountlinking/classifier.js", "rp": "src_accountlinking_classifier.js.html", "cl": 141, "ucl": 0, "cal": 141, "tl": 525, "cb": 155, "tb": 156, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "src/accountlinking/defaultRules.js", "rp": "src_accountlinking_defaultRules.js.html", "cl": 2, "ucl": 0, "cal": 2, "tl": 40, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "src/accountlinking/engine.helpers.js", "rp": "src_accountlinking_engine.helpers.js.html", "cl": 80, "ucl": 0, "cal": 80, "tl": 284, "cb": 79, "tb": 79, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },

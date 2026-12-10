@@ -4,7 +4,7 @@
     "app/api/src/accessGraph/build.js": 99,
     "app/api/src/accessGraph/edges.js": 99,
     "app/api/src/accessGraph/holdings.js": 99,
-    "app/api/src/accessGraph/queries.js": 29,
+    "app/api/src/accessGraph/queries.js": 34,
     "app/api/src/accountlinking/classifier.js": 99,
     "app/api/src/accountlinking/defaultRules.js": 99,
     "app/api/src/accountlinking/engine.helpers.js": 100,
