@@ -195,9 +195,16 @@ export async function loadContextRing(ids) {
   return { members: members.rows, children: children.rows, roles: roles.rows, same: same.rows };
 }
 
-// One row per current assignment of the account, with the business roles that
-// deliver it, what it comes through when Indirect, and for an ownership record
-// the resource the record is about.
+// GrantsAccessTo: holding the parent implies the child. The only relationship a
+// holding's "through" follows: Contains runs the other way for a nested group.
+const GRANTS_ACCESS_TO = 'GrantsAccessTo';
+const GRANT_LINKS_MAX = 50000;
+
+// { rows, links }. rows: one per current assignment of the account, with the
+// business roles that deliver it, the groups of hers it comes through when
+// Indirect, and for an ownership record the resource the record is about.
+// links: the GrantsAccessTo links reachable from what she holds directly, for
+// holdings.js to name the chain an Indirect holding comes through.
 export async function loadHoldingRows(principalId) {
   const r = await db.query(`
     WITH mine AS (
@@ -229,7 +236,27 @@ export async function loadHoldingRows(principalId) {
       LEFT JOIN "Systems" s ON s.id = r."systemId"
      ORDER BY r."displayName"
      LIMIT ${HOLDINGS_MAX + 1}`, [principalId]);
-  return r.rows;
+  const links = await db.query(`
+    WITH RECURSIVE held AS (
+      SELECT ra."resourceId"
+        FROM "ResourceAssignments" ra
+       WHERE ra."principalId" = $1 AND ra."deletedAt" IS NULL AND ra."assignmentType" = 'Direct'
+    ), links AS (
+      SELECT rr."parentResourceId" AS parent, rr."childResourceId" AS child
+        FROM "ResourceRelationships" rr
+        JOIN held h ON h."resourceId" = rr."parentResourceId"
+       WHERE rr."relationshipType" = '${GRANTS_ACCESS_TO}'
+      UNION
+      SELECT rr."parentResourceId", rr."childResourceId"
+        FROM links l
+        JOIN "ResourceRelationships" rr ON rr."parentResourceId" = l.child
+       WHERE rr."relationshipType" = '${GRANTS_ACCESS_TO}'
+    )
+    SELECT l.parent, l.child, p."displayName" AS "parentLabel"
+      FROM links l
+      JOIN "Resources" p ON p.id = l.parent AND p."deletedAt" IS NULL
+     LIMIT ${GRANT_LINKS_MAX}`, [principalId]);
+  return { rows: r.rows, links: links.rows };
 }
 
 // A row's stored photo bytes as the data URI a node carries (no photo → none).

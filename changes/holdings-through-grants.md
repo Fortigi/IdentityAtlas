@@ -1,0 +1,1 @@
+- Fixed the "Through" column in the list of everything an account holds staying empty for ServiceNow roles (and other access that one resource grants to another, as from the CSV and SQL connectors): it now names the chain from what the account holds directly, e.g. "Cloud Platform Operations → itil".
