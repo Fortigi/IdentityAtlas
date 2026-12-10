@@ -9,22 +9,11 @@
 // deleted in afterAll.
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { mkdtemp, rm } from 'fs/promises';
-import { tmpdir } from 'os';
-import { join } from 'path';
 import { randomUUID } from 'crypto';
 import pg from 'pg';
+import { db, analyzeUpload, applyUpload, contextIdFor, uploadProvenance, deps, useUploadRoot } from './contextUploadSetup.js';
 
-process.env.DATABASE_URL = process.env.CONTRACT_DB_URL;
-const db = await import('../src/db/connection.js');
-const { analyzeUpload, applyUpload } = await import('../src/contexts/upload/service.js');
-const { contextIdFor } = await import('../src/contexts/upload/records.js');
-const { uploadProvenance } = await import('../src/contexts/upload/lists.js');
-const { runIngest } = await import('../src/routes/ingest/handlers.js');
-const { insertRoleRows, insertOwnerRows, insertRelationshipRows } = await import('../src/routes/ingest/contextLinks.js');
-const { refreshMemberCounts } = await import('../src/contexts/memberCounts.js');
-
-const deps = { db, runIngest, insertRoleRows, insertOwnerRows, insertRelationshipRows, refreshMemberCounts };
+useUploadRoot('ctx-upload-levels-contract-');
 const LIST = `Contract projects ${randomUUID().slice(0, 8)}`;
 const MAPPING = {
   template: 'OrganizationalUnit', listName: LIST, nameColumn: 'Description', keyColumn: 'Code', memberColumns: [],
@@ -39,7 +28,6 @@ const file = (p1Status) => Buffer.from([
 ].join('\n'));
 
 let pool;
-let uploadRoot;
 let listId;
 
 async function upload(p1Status, id) {
@@ -53,19 +41,13 @@ const tree = async () => (await pool.query(`
     FROM "Contexts" c LEFT JOIN "Contexts" p ON p.id = c."parentContextId"
    WHERE c."scopeSystemId" = $1 AND p.id IS NOT NULL ORDER BY c."externalId"`, [listId])).rows;
 
-beforeAll(async () => {
-  uploadRoot = await mkdtemp(join(tmpdir(), 'ctx-upload-levels-contract-'));
-  process.env.UPLOAD_ROOT = uploadRoot;
-  pool = new pg.Pool({ connectionString: process.env.CONTRACT_DB_URL });
-});
+beforeAll(() => { pool = new pg.Pool({ connectionString: process.env.CONTRACT_DB_URL }); });
 
 afterAll(async () => {
   const sys = (await pool.query(`SELECT id FROM "Systems" WHERE "displayName" = $1`, [`${LIST} (upload)`])).rows.map(r => r.id);
   await pool.query(`DELETE FROM "Contexts" WHERE "scopeSystemId" = ANY($1::int[])`, [sys]);
   await pool.query(`DELETE FROM "Systems" WHERE id = ANY($1::int[])`, [sys]);
   await pool.end();
-  await rm(uploadRoot, { recursive: true, force: true });
-  delete process.env.UPLOAD_ROOT;
 });
 
 describe('arranging the units against PostgreSQL', () => {
