@@ -1,0 +1,1 @@
+- In the access graph a context shows what its members are: a small badge on its icon (a person, an account or a resource, in the colours those have in the graph) and "people", "accounts" or "resources" under its name. The two halves of a project (its people and its resources) now read apart at a glance.

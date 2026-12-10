@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { accessGraphFindings } from './accessGraphFindings';
 import { layoutGraph } from './accessGraphLayout';
 import {
-  REL_STYLES, relStyle, relText, edgeText, SYNC_ROLE_TEXT, nodeLook, typeLabel, clusterLabel, detailTarget, isNonHumanAccount, API_KIND, howLine,
+  REL_STYLES, relStyle, relText, edgeText, SYNC_ROLE_TEXT, nodeLook, typeLabel, clusterLabel, detailTarget, isNonHumanAccount, API_KIND, howLine, holdsOf,
   clusterListUrl, clusterListTitle, clusterListItems, canCentre, sideCaptions,
 } from './accessGraphPresentation';
 import { contrastRatio } from '@ui/utils/colors';
@@ -160,6 +160,17 @@ describe('where the centre belongs', () => {
     expect(typeLabel({ kind: 'context', type: 'AccessPackageCatalog', category: 'Catalog' })).toBe('Role portfolio');
     expect(nodeLook({ kind: 'context', type: 'AccessPackageCatalog', category: 'Catalog' }).type).toBe('Role portfolio');
     expect(typeLabel({ kind: 'context', type: 'Department', category: 'OrganizationalUnit' })).toBe('Department');
+    // What its members are reads apart the two halves of one unit (a project's people and its resources).
+    expect(typeLabel({ kind: 'context', type: 'OrgUnit', holds: 'Identity' })).toBe('Org Unit · people');
+    expect(typeLabel({ kind: 'context', type: 'OrgUnit', holds: 'Principal' })).toBe('Org Unit · accounts');
+    expect(typeLabel({ kind: 'context', type: 'OrgUnit', holds: 'Resource' })).toBe('Org Unit · resources');
+    expect(typeLabel({ kind: 'context', type: 'Department', holds: 'System' })).toBe('Department');
+    const person = nodeLook({ kind: 'identity' });
+    expect(holdsOf({ kind: 'context', holds: 'Identity' }).look).toEqual({ icon: person.icon, chip: person.chip });
+    expect(holdsOf({ kind: 'context', holds: 'Resource' }).look.icon).toBe(nodeLook({ kind: 'resource', type: 'Folder' }).icon);
+    expect(holdsOf({ kind: 'resource', holds: 'Identity' })).toBeNull();
+    expect(holdsOf({ kind: 'context' })).toBeNull();
+    expect(holdsOf(null)).toBeNull();
     expect(nodeLook(ctx).icon).not.toBe(nodeLook({ kind: 'resource' }).icon);
     expect(detailTarget(ctx)).toBe('context');
     expect(['resource', 'principal', 'identity', 'context'].every(kind => canCentre({ kind }))).toBe(true);

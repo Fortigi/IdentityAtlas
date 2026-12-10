@@ -61,3 +61,21 @@ describe('AccessGraphCanvas — a synced pair', () => {
     expect(onSelect).toHaveBeenCalledWith(AD);
   });
 });
+
+describe('AccessGraphCanvas — what a context holds', () => {
+  it('badges a context with the kind of its members and says it under the name', () => {
+    const graph = {
+      focus: 'context:ppl',
+      nodes: [
+        { key: 'context:ppl', kind: 'context', id: 'ppl', label: 'Zero Trust', type: 'OrgUnit', holds: 'Identity' },
+        { key: 'context:res', kind: 'context', id: 'res', label: 'Zero Trust', type: 'OrgUnit', holds: 'Resource' },
+        { key: 'context:old', kind: 'context', id: 'old', label: 'Platform', type: 'Department' },
+      ],
+      edges: [{ from: 'context:res', to: 'context:ppl', rel: 'same', source: 'context:ppl' }, { from: 'context:ppl', to: 'context:old', rel: 'inContext' }],
+    };
+    mount(graph);
+    expect(screen.getByRole('button', { name: 'Zero Trust, Org Unit · people' }).querySelector('[data-testid="holds-badge"]').dataset.holds).toBe('people');
+    expect(screen.getByRole('button', { name: 'Zero Trust, Org Unit · resources' }).querySelector('[data-testid="holds-badge"]').dataset.holds).toBe('resources');
+    expect(screen.getByRole('button', { name: 'Platform, Department' }).querySelector('[data-testid="holds-badge"]')).toBeNull();
+  });
+});
