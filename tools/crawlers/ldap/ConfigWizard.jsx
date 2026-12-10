@@ -45,10 +45,7 @@ export function ConnectionStep({ fields: f, onNext, nextDisabled }) {
         label="Base DN" mono value={f.baseDn} onChange={f.setBaseDn} placeholder="DC=corp,DC=local"
         hint={!f.baseDn || isValidBaseDn(f.baseDn) ? 'Everything below this point is read' : 'Write it as DC=corp,DC=local or OU=Staff,DC=corp,DC=local'}
       />
-      <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Connection security</label>
-        <OptionList options={SECURITY_MODES} name="security" selected={f.security} onSelect={key => f.setSecurity(key)} />
-      </div>
+      <OptionList label="Connection security" options={SECURITY_MODES} name="security" selected={f.security} onSelect={key => f.setSecurity(key)} />
       {tls && (
         <>
           <CrawlerField
