@@ -163,11 +163,21 @@ function New-LabSiteCollection {
 $script:PermDeleteListItems = 0x8
 $script:PermApproveItems = 0x10
 
+# Does the site have a permission level of this name? Listed rather than fetched by name:
+# SharePoint answers getbyname for a missing level with HTTP 500, not 404.
+function Test-LabRoleExists {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([Parameter(Mandatory)][string]$Url, [Parameter(Mandatory)][string]$Name)
+    $defs = Invoke-LabSpo -Url "$Url/_api/web/roledefinitions?`$select=Name"
+    return @($defs.value | Where-Object { $_.Name -eq $Name }).Count -gt 0
+}
+
 function Add-LabCustomRoles {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Url, $Roles = @())
     foreach ($r in @($Roles) | Where-Object { $_ }) {
-        if (-not $DryRun -and (Invoke-LabSpo -Url "$Url/_api/web/roledefinitions/getbyname('$([uri]::EscapeDataString($r.name))')?`$select=Id" -AllowNotFound)) { continue }
+        if (-not $DryRun -and (Test-LabRoleExists -Url $Url -Name $r.name)) { continue }
         $base = if ($DryRun) { @{ BasePermissions = @{ High = '0'; Low = '0' } } } else { Invoke-LabSpo -Url "$Url/_api/web/$(Get-LabRoleDefPath -Role $r.base)" }
         $low = [int64]$base.BasePermissions.Low
         if ($r.removeDelete) { $low = $low -band (-bnot $script:PermDeleteListItems) }
@@ -262,7 +272,15 @@ function Add-LabWeb {
     $url = "$ParentUrl/$($Web.url)"
     $exists = if ($DryRun) { $null } else { Invoke-LabSpo -Url "$url/_api/web?`$select=Id,HasUniqueRoleAssignments" -AllowNotFound }
     if (-not $exists) {
-        Invoke-LabSpo -Method POST -Url "$ParentUrl/_api/web/webinfos/add" -Body @{ parameters = @{ Url = $Web.url; Title = $Web.title; WebTemplate = 'STS#3'; UseSamePermissionsAsParentSite = -not [bool]$Web.unique; Language = 1033 } } | Out-Null
+        try {
+            Invoke-LabSpo -Method POST -Url "$ParentUrl/_api/web/webinfos/add" -Body @{ parameters = @{ Url = $Web.url; Title = $Web.title; WebTemplate = 'STS#3'; UseUniquePermissions = [bool]$Web.unique; Language = 1033 } } | Out-Null
+        } catch {
+            # A tenant created since 2024 has subsite creation off; only an admin can turn it on
+            # (SharePoint admin center → classic settings → Subsite creation). Skip, rerun later.
+            if ("$_" -notmatch 'subsites are not available') { throw }
+            $script:Warnings.Add("subsite $url skipped: subsite creation is off for this tenant (SharePoint admin center, classic settings page, Subsite creation: enable for all sites; then run the seeder again)")
+            return
+        }
     }
 
     $script:Log.Add("  subsite $url")

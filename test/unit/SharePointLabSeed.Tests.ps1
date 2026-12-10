@@ -108,7 +108,7 @@ Describe 'Add-LabCustomRoles' {
         Mock Invoke-LabSpo {
             if ($Method -eq 'POST') { return }
             if ($Url -like "*getbytype(3)") { return [pscustomobject]@{ BasePermissions = @{ High = '432'; Low = '47' } } }
-            if ($Url -like '*Already%20there*') { return [pscustomobject]@{ Id = 1073741830 } }
+            if ($Url -like '*roledefinitions?$select=Name') { return [pscustomobject]@{ value = @([pscustomobject]@{ Name = 'Bewerken' }, [pscustomobject]@{ Name = 'Already there' }) } }
             return $null
         }
     }
@@ -221,5 +221,54 @@ Describe 'Get-LabRoleDefPath' {
     It 'finds a custom level by its (escaped) name' {
         Get-LabRoleDefPath -Role "Contribute no delete" | Should -Be "roledefinitions/getbyname('Contribute%20no%20delete')"
         Get-LabRoleDefPath -Role "Owner's read" | Should -Be "roledefinitions/getbyname('Owner%27%27s%20read')"
+    }
+}
+
+Describe 'Add-LabWeb' {
+    BeforeEach {
+        Reset-Lab
+        $DryRun = $false
+        Mock Invoke-LabSpo { return $null }
+        Mock Set-LabUniquePermissions {}
+        Mock Add-LabLists {}
+    }
+
+    It 'creates a missing subsite through webinfos/add with the creation-information properties SharePoint knows' {
+        Add-LabWeb -ParentUrl 'https://lab/sites/a' -Web ([pscustomobject]@{ url = 'sub'; title = 'Sub'; unique = $true })
+        Should -Invoke Invoke-LabSpo -Times 1 -Exactly -ParameterFilter {
+            $Method -eq 'POST' -and $Url -eq 'https://lab/sites/a/_api/web/webinfos/add' -and
+            $Body.parameters.UseUniquePermissions -eq $true -and -not $Body.parameters.ContainsKey('UseSamePermissionsAsParentSite') -and
+            $Body.parameters.Url -eq 'sub' -and $Body.parameters.WebTemplate -eq 'STS#3'
+        }
+        Should -Invoke Set-LabUniquePermissions -Times 1 -Exactly
+    }
+
+    It 'inherits permissions when the plan does not ask for unique ones' {
+        Add-LabWeb -ParentUrl 'https://lab/sites/a' -Web ([pscustomobject]@{ url = 'sub'; title = 'Sub' })
+        Should -Invoke Invoke-LabSpo -Times 1 -Exactly -ParameterFilter { $Method -eq 'POST' -and $Body.parameters.UseUniquePermissions -eq $false }
+        Should -Invoke Set-LabUniquePermissions -Times 0 -Exactly
+    }
+}
+
+Describe 'Add-LabWeb on a tenant with subsite creation off' {
+    BeforeEach {
+        Reset-Lab
+        $DryRun = $false
+        Mock Set-LabUniquePermissions {}
+        Mock Add-LabLists {}
+    }
+
+    It 'warns and skips the subsite (and what is below it) instead of failing the whole seed' {
+        Mock Invoke-LabSpo { if ($Method -eq 'POST') { throw 'New subsites are not available for your organization. Create a new site instead.' } }
+        Add-LabWeb -ParentUrl 'https://lab/sites/a' -Web ([pscustomobject]@{ url = 'sub'; title = 'Sub'; unique = $true })
+        $script:Warnings.Count | Should -Be 1
+        $script:Warnings[0] | Should -BeLike 'subsite https://lab/sites/a/sub skipped*'
+        Should -Invoke Add-LabLists -Times 0 -Exactly
+        $script:Log.Count | Should -Be 0
+    }
+
+    It 'still fails on any other error' {
+        Mock Invoke-LabSpo { if ($Method -eq 'POST') { throw 'Access denied' } }
+        { Add-LabWeb -ParentUrl 'https://lab/sites/a' -Web ([pscustomobject]@{ url = 'sub'; title = 'Sub' }) } | Should -Throw '*Access denied*'
     }
 }

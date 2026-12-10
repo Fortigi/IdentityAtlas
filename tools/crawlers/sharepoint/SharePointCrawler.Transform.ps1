@@ -196,3 +196,14 @@ function Test-SpoRoleCounts {
     if ($Hidden -or $RoleTypeKind -eq $script:SpoRoleKindGuest) { return $false }
     return $RoleName -notin $script:SpoPlumbingRoles
 }
+
+# The name of a web: its title, or (a site with no title, e.g. a tenant's root site in some
+# languages) its URL.
+function Get-SpoWebName {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)]$Web)
+    $title = ([string]$Web.Title).Trim()
+    if ($title) { return $title }
+    return ([string]$Web.Url).TrimEnd('/')
+}
