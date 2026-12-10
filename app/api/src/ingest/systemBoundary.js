@@ -45,6 +45,10 @@ export const SERVER_MANAGED_COLUMNS = new Set([
   'analystOverride', 'analystVerified', 'analystNotes',
   'createdAt', 'updatedAt', 'lastCalculatedAt', 'lastSyncDateTime',
   'userRenamed', 'userReparented',
+  // An assignment the API derived from a grant a group holds (#1785,
+  // groupGrantExpansion.js). A crawler setting it would hide its own rows from
+  // every reconcile.
+  'derived',
 ]);
 
 export function writableCoreColumns(columns) {
@@ -202,26 +206,34 @@ export async function preservedOwnerColumns(tableName, systemId) {
   return row?.directorySystemId ? ['systemId'] : null;
 }
 
-// Point every dependent system at the directory it reads from. The rule is the one
-// crawlerPresence.js used to hardcode — same tenant, systemType 'EntraID' — but it
-// now lives in the data rather than in one query, so presence, ingest and anything
-// later all read the same answer.
+// The system types that ARE a directory: they own the accounts other systems grant
+// access to. Entra ID for the cloud plane; Active Directory for the Windows plane (a
+// file server's ACLs name AD accounts by SID). A directory is never a dependent.
+export const DIRECTORY_SYSTEM_TYPES = ['EntraID', 'ActiveDirectory'];
+
+// Point every dependent system at the directory it reads from: same tenantId as
+// exactly one directory system. The rule is the one crawlerPresence.js used to
+// hardcode, but it now lives in the data rather than in one query, so presence,
+// ingest and anything later all read the same answer. For Entra the tenantId is the
+// tenant GUID; the LDAP crawler registers an Active Directory under its lower-cased
+// base DN, and a file-server crawler registers under that same DN.
 //
 // Re-applied after each ingest/systems batch so either registration order works: the
-// Azure RM crawler may register before the Entra crawler exists, and this links it as
-// soon as the directory shows up. A tenant with more than one EntraID system is left
+// dependent may register before its directory exists, and this links it as soon as
+// the directory shows up. A tenant with more than one directory system is left
 // unlinked rather than pointed at an arbitrary one.
 export async function linkDirectorySystems() {
   const r = await db.query(`
     UPDATE "Systems" d
        SET "directorySystemId" = s."id"
       FROM "Systems" s
-     WHERE s."systemType" = 'EntraID'
-       AND d."systemType" <> 'EntraID'
+     WHERE s."systemType" = ANY($1::text[])
+       AND NOT (d."systemType" = ANY($1::text[]))
        AND d."tenantId" IS NOT NULL
        AND d."tenantId" = s."tenantId"
        AND d."directorySystemId" IS NULL
        AND (SELECT count(*) FROM "Systems" e
-             WHERE e."systemType" = 'EntraID' AND e."tenantId" = d."tenantId") = 1`);
+             WHERE e."systemType" = ANY($1::text[]) AND e."tenantId" = d."tenantId") = 1`,
+  [DIRECTORY_SYSTEM_TYPES]);
   return r.rowCount || 0;
 }

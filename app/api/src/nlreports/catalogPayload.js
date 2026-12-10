@@ -9,7 +9,7 @@
 // with them so a client can keep them apart from the fields every install has.
 
 import { ENTITIES, OPERATORS, OPERATORS_BY_TYPE, fieldsOf } from './catalog.js';
-import { availableColumns, groupableFields } from './spec.js';
+import { availableColumns, groupableFields, linkedColumns } from './spec.js';
 import { loadExtFields } from './extFields.js';
 import { loadValues } from './service.js';
 import { MEASURES, manyRelationsOf } from './compare.js';
@@ -31,6 +31,8 @@ export async function buildCatalogPayload() {
     relations: Object.entries(e.relations).map(([rname, r]) => ({ name: rname, label: r.label, target: r.target, cardinality: r.cardinality })),
     columns: availableColumns(name, extFields).map(({ key, label, discovered }) => ({ key, label, discovered })),
     groupableFields: groupableFields(name, extFields),
+    // Fields of related records, per relation — "Manager ›", "Owners ›".
+    linkedColumns: linkedColumns(name, extFields),
   }]));
 
   const operators = Object.fromEntries(Object.entries(OPERATORS).map(([k, o]) => [k, { label: o.label, needsValue: o.needsValue }]));

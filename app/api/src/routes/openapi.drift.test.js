@@ -45,6 +45,7 @@ const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete'];
 // is the one place the "should this be in the public API spec?" question is
 // answered by an explicit decision rather than by omission.
 const UNDOCUMENTED_FILES = new Set([
+  'accessGraph.js',
   'accountLinking.js',
   'admin.js',
   'authRoles.js',
@@ -105,6 +106,9 @@ const INTENTIONALLY_UNDOCUMENTED = {
   // the delta tokens above: it tells the photo phase which principals it has
   // already resolved so it can skip them. Not part of the public read surface.
   'GET /crawlers/photo-state': 'worker-protocol',
+  // Access-review round state (selfService.js). Same class as photo-state: it
+  // lets the Entra crawler skip finished review rounds it already stored.
+  'GET /crawlers/certification-state': 'worker-protocol',
   // internal ingest / seed helpers (ingest.js)
   'POST /ingest/classify-business-role-assignments': 'internal-ingest',
   'POST /ingest/context-members': 'internal-ingest',
@@ -116,6 +120,7 @@ const INTENTIONALLY_UNDOCUMENTED = {
   'POST /ingest/matrix-default-filter': 'internal-ingest',
   'POST /ingest/principal-activity': 'internal-ingest',
   'POST /ingest/principals-presence': 'internal-ingest',
+  'POST /ingest/directory-sids': 'internal-ingest',
   'POST /ingest/principal-relationships': 'internal-ingest',
   'POST /ingest/resource-assignments-identity': 'internal-ingest',
   'POST /ingest/sync-log': 'internal-ingest',

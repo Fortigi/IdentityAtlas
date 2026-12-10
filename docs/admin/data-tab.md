@@ -96,7 +96,7 @@ the clean does not do.
 - Identities and the accounts linked to them
 - Synced and generated contexts (org charts, departments, clusters and other plugin trees) with their members
 - Crawler job history, the sync log and saved delta tokens, so the next crawl is a full one
-- Computed results: risk scores, dashboard trend snapshots, and the run history of plugins, risk scoring and account linking
+- Computed results: risk scores, dashboard trend snapshots, saved-matrix checks, and the run history of plugins, risk scoring and account linking
 - The change history of everything removed
 
 **What it keeps:**
@@ -110,7 +110,7 @@ the clean does not do.
 - Saved matrix views, matrix shares, saved reports and report views
 - Business-role categories and their assignments
 - Interviews, claims, decisions, change requests, tree adjustments, workbench investigations and role proposals on contexts that are kept
-- Audit logs: role changes, crawler audit, MCP tool calls, share access, update checks and bot conversations
+- Audit logs: role changes, crawler audit, MCP tool calls, share access, when tags and contexts were last used, update checks and bot conversations
 - The change history of everything kept
 
 **Work of yours that is removed anyway**, because it cannot exist without the
@@ -126,6 +126,7 @@ data it hangs on:
 - Members and links you added to a synced or generated context — that context is removed.
 - Interviews, claims, decisions and workbench investigations (with their role proposals) on a synced or generated context — that context is removed.
 - Tree adjustments on a tree tied to a crawled system — that system is removed.
+- When a synced or generated context was last used and last changed — that context is removed.
 
 **Kept, but changed:**
 

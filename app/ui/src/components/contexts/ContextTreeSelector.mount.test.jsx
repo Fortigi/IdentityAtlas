@@ -83,25 +83,15 @@ describe('ContextTreeSelector (mounted)', () => {
     }
   });
 
-  it('puts the Show switch in the header with only the kinds offered, and reports a pick', () => {
-    const onKindChange = vi.fn();
-    mount({ tab: 'OrganizationalUnit', kinds: [{ key: 'Principal', label: 'Accounts' }, { key: 'Resource', label: 'Resources' }], kind: 'Principal', onKindChange });
-    const show = screen.getByRole('group', { name: 'Show' });
-    expect(within(show).getAllByRole('button').map(b => b.textContent)).toEqual(['Accounts', 'Resources']);
-    expect(within(show).getByRole('button', { name: 'Accounts' })).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(within(show).getByRole('button', { name: 'Resources' }));
-    expect(onKindChange).toHaveBeenCalledWith('Resource');
-  });
-
-  it('with one kind, names it instead of offering a switch of one', () => {
-    mount({ tab: 'OrganizationalUnit', kinds: [{ key: 'Principal', label: 'Accounts' }], kind: 'Principal' });
+  it('has no switch between kinds of member: Organisation is one tree per unit', () => {
+    mount({ tab: 'OrganizationalUnit' });
     expect(screen.queryByRole('group', { name: 'Show' })).toBeNull();
-    expect(screen.getByText('Show:').parentElement).toHaveTextContent('Show:Accounts');
+    expect(screen.queryByText('Show:')).toBeNull();
   });
 
-  it('says where units of the kind come from when there are none, and draws no tree', () => {
-    mount({ roots: [], tab: 'OrganizationalUnit', kind: 'Identity' });
-    expect(screen.getByText(/^No units of people yet\. Units of people come from an HR import or from the manager-hierarchy rule\./)).toBeInTheDocument();
+  it('says where units come from when there are none, and draws no tree', () => {
+    mount({ roots: [], tab: 'OrganizationalUnit' });
+    expect(screen.getByText(/^No units yet\. Units come from an HR import, an uploaded list or a rule over the data\./)).toBeInTheDocument();
     expect(listed()).toEqual([]);
     expect(screen.queryByRole('combobox', { name: 'Filter by system' })).toBeNull();
   });

@@ -166,6 +166,47 @@ describe('MatrixFilterWizard (mounted)', () => {
     });
   });
 
+  describe('Resources — related access', () => {
+    const ROLE_SCOPE = { include: [{ kind: 'attribute', field: 'resourceType', values: ['AzureRoleAssignment'] }], exclude: [] };
+    const granting = () => screen.getByRole('checkbox', { name: /^Also show the groups that grant this access/ });
+    const granted = () => screen.getByRole('checkbox', { name: /^Also show what these groups grant/ });
+    const HINT = /Add a resource filter first/;
+
+    it('applies each direction as its own flag', async () => {
+      const { user, onApply } = renderWizard({ initialFilter: { rowType: 'principal', resource: ROLE_SCOPE } });
+      await gotoStep(user, 'Resources');
+      expect(granting()).not.toBeChecked();
+      expect(granted()).not.toBeChecked();
+      await user.click(granting());
+      await showMatrix(user);
+      expect(applied(onApply)).toMatchObject({ includeGrantingGroups: true, includeGrantedResources: false });
+    });
+
+    it('shows a saved choice, and can turn the other direction on too', async () => {
+      const { user, onApply } = renderWizard({ initialFilter: { rowType: 'principal', resource: ROLE_SCOPE, includeGrantingGroups: true } });
+      await gotoStep(user, 'Resources');
+      expect(granting()).toBeChecked();
+      await user.click(granted());
+      await showMatrix(user);
+      expect(applied(onApply)).toMatchObject({ includeGrantingGroups: true, includeGrantedResources: true });
+    });
+
+    it('warns that the option needs a resource filter, and only then', async () => {
+      const { user } = renderWizard({ initialFilter: { rowType: 'principal', includeGrantedResources: true } });
+      await gotoStep(user, 'Resources');
+      expect(screen.getByText(HINT)).toBeInTheDocument();
+      // Off again: nothing to warn about.
+      await user.click(granted());
+      expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+    });
+
+    it('does not warn once the resources are filtered', async () => {
+      const { user } = renderWizard({ initialFilter: { rowType: 'principal', resource: ROLE_SCOPE, includeGrantingGroups: true } });
+      await gotoStep(user, 'Resources');
+      expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+    });
+  });
+
   it('opens More options already expanded when inherited access is on', async () => {
     const { user } = renderWizard({ initialFilter: { rowType: 'principal', includeInheritedAccess: true } });
     await gotoStep(user, 'Resources');
@@ -247,6 +288,15 @@ describe('MatrixFilterWizard (mounted)', () => {
     await user.click(screen.getByRole('checkbox', { name: 'incl. descendants' }));
     await showMatrix(user);
     expect(applied(onApply).subject.exclude).toEqual([{ kind: 'context', contextId: 'ctx-picked', includeChildren: false }]);
+  });
+
+  it('keeps only the members with a role in the context, when one is chosen', async () => {
+    const { user, onApply } = renderWizard();
+    await user.click(screen.getAllByText('+ Context')[0]);
+    await user.click(screen.getByRole('button', { name: 'Pick in: Pick a context for include' }));
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'As role' }), 'Project manager');
+    await showMatrix(user);
+    expect(applied(onApply).subject.include).toEqual([{ kind: 'context', contextId: 'ctx-picked', includeChildren: true, roleNames: ['Project manager'] }]);
   });
 
   it('removes a condition', async () => {

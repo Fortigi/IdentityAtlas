@@ -15,23 +15,38 @@
   },
   "mutate": [
     "src/components/contexts/upload/uploadMapping.helpers.js",
+    "src/components/contexts/upload/arrangeBy.helpers.js",
     "src/components/contexts/upload/useContextUpload.js",
-    "src/components/contexts/upload/UploadListFlow.jsx"
+    "src/components/contexts/upload/UploadListFlow.jsx",
+    "src/components/contexts/upload/deleteList.helpers.js",
+    "src/components/contexts/upload/useDeleteUploadedList.js",
+    "src/components/matrix/contextRolePicker.helpers.js"
   ],
   "tests_comment": [
-    "Standalone for the same sandbox reason as vitest.stryker.roles.config.js. The include traces the importers of the three mutated modules: their own unit test, and the wizard mount test that drives the flow end to end."
+    "Standalone for the same sandbox reason as vitest.stryker.roles.config.js. The include traces the importers of the three mutated modules: their own unit test, and the wizard mount test that drives the flow end to end. Deleting a list (deleteList.helpers.js, useDeleteUploadedList.js) is exercised by the helper's own unit test and by ContextsPage.mount.test.jsx, the only place the hook is mounted: it drives the menu item, the confirmation, the DELETE and a refusal."
   ],
   "tests": [
     "src/components/contexts/upload/uploadMapping.helpers.test.js",
-    "src/components/contexts/upload/UploadListFlow.mount.test.jsx"
+    "src/components/contexts/upload/arrangeBy.helpers.test.js",
+    "src/components/contexts/upload/UploadArrangeBy.mount.test.jsx",
+    "src/components/contexts/upload/UploadListFlow.mount.test.jsx",
+    "src/components/contexts/upload/deleteList.helpers.test.js",
+    "src/components/ContextsPage.mount.test.jsx",
+    "src/components/matrix/contextRolePicker.helpers.test.js",
+    "src/components/matrix/ContextRolePicker.mount.test.jsx"
   ],
   "mutationExclusions": {
     "src/components/contexts/upload/AiMark.jsx": "Presentational: renders a fixed badge when its one boolean prop is true. The decision of which fields carry it is aiSuggested() in uploadMapping.helpers.js, which IS mutated here; the badge itself is asserted by UploadListFlow.mount.test.jsx (exactly one mark for one AI field).",
     "src/components/contexts/upload/UploadFileStep.jsx": "Presentational form: a file input and the list picker, forwarding both to useContextUpload (mutated here). It computes nothing; the picker options and its locked state on a re-import are asserted by UploadListFlow.mount.test.jsx and ContextsPage.mount.test.jsx.",
     "src/components/contexts/upload/UploadMappingStep.jsx": "Presentational form over the mapping: every change it makes is a call into uploadMapping.helpers.js (withRole, toggleAttribute, usedColumns, treesOf), which is mutated here. What is left is markup and class strings, which the excluded StringLiteral/ObjectLiteral mutators skip anyway.",
     "src/components/contexts/upload/UploadMemberColumns.jsx": "Presentational table of member columns: its add / change / remove buttons call addMemberColumn / updateMember / removeMember in uploadMapping.helpers.js, which is mutated here and tested with discriminating inputs in uploadMapping.helpers.test.js.",
+    "src/components/contexts/upload/UploadFindResources.jsx": "Presentational: two checkboxes whose every change is a call to withFindResources() in uploadMapping.helpers.js, which is mutated here; turning it on and the byName box that appears with it are asserted by UploadListFlow.mount.test.jsx (the mapping sent to the preview).",
+    "src/components/contexts/upload/UploadPreviewResources.jsx": "Presentational: prints the resource matches the API computed. Its one line comes from resourcesLine() (mutated here); which lists show, the by-name list open and the by-number note are asserted by UploadListFlow.mount.test.jsx.",
     "src/components/contexts/upload/UploadPreviewStep.jsx": "Presentational: prints the preview the API computed. The two lines it builds come from countsLine / membersLine (mutated here); the remove-missing checkbox is only shown for an existing list, asserted both ways by UploadListFlow.mount.test.jsx.",
-    "src/components/contexts/UploadProvenance.jsx": "Presentational: one line from provenanceText() in ContextDetails.helpers.js, whose wording and branches are asserted directly in ContextDetails.helpers.test.js; the line itself is asserted by ContextDetailPage.mount.test.jsx."
+    "src/components/contexts/UploadProvenance.jsx": "Presentational: one line from provenanceText() in ContextDetails.helpers.js, whose wording and branches are asserted directly in ContextDetails.helpers.test.js; the line itself is asserted by ContextDetailPage.mount.test.jsx.",
+    "src/components/matrix/ContextRolePicker.jsx": "Presentational: one select over the role names the API lists. Which choices it offers and how they read is rolePickerOptions() in contextRolePicker.helpers.js, mutated here; the URL it asks, hiding itself without role names and the value it reports are asserted by ContextRolePicker.mount.test.jsx.",
+    "src/components/contexts/upload/UploadArrangeBy.jsx": "Presentational: the level rows, the group renames and the detail checkboxes all call into arrangeBy.helpers.js (addLevel, setLevelColumn, renameGroup, removeLevel, toggleFact, levelValues, groupSummary), which is mutated here; adding, renaming, switching and removing a level and ticking a detail up to the limit are asserted by UploadArrangeBy.mount.test.jsx.",
+    "src/components/contexts/UnitFacts.jsx": "Presentational: a list of the pairs unitFacts() in ContextDetails.helpers.js returns; which columns show, skipping empty values and formatting a day are asserted directly in ContextDetails.helpers.test.js, the rendering by UploadArrangeBy.mount.test.jsx."
   },
   "mutator": {
     "excludedMutations": [

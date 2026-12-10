@@ -1207,15 +1207,11 @@ function Sync-EntraGovernancePolicies {
     Write-Phase -Name 'Governance/AssignmentPolicies' -Duration $__polSW.Elapsed -ErrorMsg $__polErrMsg
 }
 
-# Get-EntraAccessReviewCertRecords / Get-EntraReviewInstanceDecisions live in
-# EntraIDCrawler.AccessReviews.ps1 (moved out for the file-length ratchet).
-
 # ─── Governance sub-phase: access reviews -> certifications ───────
-# Walk access-review definitions scoped to an access package, pull their
-# instance decisions, and upload CertificationDecisions. Best-effort: a tenant
-# may not use access reviews at all. apId resolution + record shaping are pure
-# (Resolve-EntraAccessReviewApId / ConvertTo-EntraCertificationDecisionRecord);
-# per-definition decision fetching lives in Get-EntraAccessReviewCertRecords.
+# Walk access-review definitions scoped to an access package and sync their
+# rounds' decisions into CertificationDecisions — incrementally, within a time
+# budget (see EntraIDCrawler.AccessReviews.ps1). Best-effort: a tenant may not
+# use access reviews at all. apId resolution + record shaping are pure.
 function Sync-EntraGovernanceReviews {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [int]$SystemId)
@@ -1224,28 +1220,17 @@ function Sync-EntraGovernanceReviews {
     Write-Host "`n[$(Get-Date -Format 'HH:mm:ss')] Syncing governance (access review decisions)..." -ForegroundColor Cyan
     Update-CrawlerProgress -Step 'Syncing access review decisions' -Pct 74 -Detail 'Fetching review definitions from Graph...'
     try {
-        $reviewDefs = Invoke-FGGetRequest -URI "https://graph.microsoft.com/beta/identityGovernance/accessReviews/definitions?`$top=100"
+        $state  = Get-EntraCertificationState -SystemId $SystemId
+        $cursor = Get-FGDeltaToken -SystemId $SystemId -Endpoint $script:EntraReviewCursorEndpoint
+        $reviewDefs = @(Invoke-FGGetRequest -URI "$($script:EntraReviewGraphBase)?`$top=100")
         Write-Host "  Found $($reviewDefs.Count) review definitions; filtering to access-package scoped..." -ForegroundColor Gray
-        $certRecords = @()
-        $st = @{ noScope = 0; noApMatch = 0; sampleLogged = 0 }
-        $defIndex = 0
-        $defTotal = $reviewDefs.Count
-        foreach ($def in $reviewDefs) {
-            $defIndex++
-            # Keep the UI's step/detail line fresh — this phase can walk hundreds of
-            # definitions x many instances and previously looked frozen.
-            if (($defIndex % 25) -eq 1) {
-                Update-CrawlerProgress -Detail "Access reviews: $defIndex of $defTotal definitions..."
-            }
-            $apId = Get-EntraReviewDefApId -Def $def -State $st
-            if ($apId) { $certRecords += Get-EntraAccessReviewCertRecords -Definition $def -ApId $apId }
-        }
+        $st  = @{ noScope = 0; noApMatch = 0; sampleLogged = 0 }
+        $run = New-EntraReviewRun -SystemId $SystemId -State $state
+        Invoke-EntraReviewDefinitions -Run $run -Definitions (Get-EntraReviewDefinitionOrder -Definitions $reviewDefs -Cursor $cursor) -SkipState $st
         Write-Host "  Review definitions: $($reviewDefs.Count) total; skipped $($st.noScope) (no scope) + $($st.noApMatch) (no access-package id) = $($st.noScope + $st.noApMatch) skipped; kept $($reviewDefs.Count - $st.noScope - $st.noApMatch)" -ForegroundColor Gray
-        if ($certRecords.Count -gt 0) {
-            Send-IngestBatch -Endpoint 'ingest/governance/certifications' -SystemId $SystemId -SyncMode 'full' -Records $certRecords
-        } else {
-            Write-Host "  No access review decisions found" -ForegroundColor Yellow
-        }
+        Remove-EntraVanishedReviewRounds -Run $run
+        Save-EntraReviewCursor -Run $run -PreviousCursor $cursor
+        Write-EntraReviewRunSummary -Run $run
     }
     catch {
         Write-Host "  Access review sync failed: $($_.Exception.Message)" -ForegroundColor Red
@@ -1328,7 +1313,7 @@ function Get-EntraUserSelect {
         'id','displayName','mail','userPrincipalName','accountEnabled',
         'givenName','surname','department','jobTitle','companyName','employeeId',
         'createdDateTime','userType','signInActivity','externalUserState',
-        'onPremisesDistinguishedName'
+        'onPremisesDistinguishedName','onPremisesSyncEnabled','onPremisesImmutableId','onPremisesSecurityIdentifier','onPremisesSamAccountName','onPremisesDomainName'
     )
 
     $extraSelectAttrs = @()
@@ -1600,9 +1585,7 @@ function Initialize-EntraCrawlerRun {
         syncMode = 'delta'
         records  = @(@{
             systemType   = 'EntraID'
-            # Named after the crawler when the run carries one; the type + tenant
-            # label is only the fallback for an unnamed/inline-config run (#1240).
-            displayName  = (Get-CrawlerSystemName -TypeDefault "Entra ID ($Global:TenantId)" -ConfigName $ConfigName)
+            displayName  = (Get-EntraSystemDisplayName -TenantId $Global:TenantId -ConfigName $ConfigName)
             tenantId     = $Global:TenantId
             enabled      = $true
             syncEnabled  = $true

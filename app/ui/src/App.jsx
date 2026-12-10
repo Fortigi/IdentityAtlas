@@ -5,6 +5,7 @@ import { useState, useEffect, useReducer, useCallback, useMemo, useRef } from 'r
 // and matrix auto-open effects below can dispatch instead of setState.
 const setStateReducer = (s, a) => (typeof a === 'function' ? a(s) : a);
 import { useMatrix } from './hooks/useMatrix';
+import { useRecordMatrixOpened } from '@ui/hooks/useRecordMatrixOpened';
 import { useHashPage } from './hooks/useHashPage';
 import { useDetailTabs } from './hooks/useDetailTabs';
 import { useAuth } from './auth/AuthGate';
@@ -83,7 +84,10 @@ export default function App() {
   // How it opens this time: on which step, and whether as a fresh matrix (#1202).
   const [wizardMode, setWizardMode] = useReducer(setStateReducer, wizardOpening());
 
-  const { data, rollup, counts, accessPackageGroups, managedByPackages, resourceContexts, groupTagMap, loading, refreshing, error, forceRefresh, hasData, defaultFilter, refetchPreChecks } = useMatrix(matrixFilter);
+  const { data, rollup, counts, accessPackageGroups, managedByPackages, resourceContexts, resourceParents, groupTagMap, loading, refreshing, error, forceRefresh, hasData, defaultFilter, refetchPreChecks } = useMatrix(matrixFilter);
+  // "Last opened" on the saved-matrix list: stamped whenever a saved matrix
+  // becomes the one on screen, whichever door it came through.
+  useRecordMatrixOpened(matrixFilter?.savedFilterId);
   const { account, me, logout, authFetch } = useAuth();
   const [page, navigate] = useHashPage();
   const [moduleVersion, setModuleVersion] = useState(null);
@@ -261,7 +265,7 @@ export default function App() {
   const matrixProps = {
     rollup, data, matrixFilter, counts, managedFilter, setManagedFilter,
     shareUrl, refreshing, onOpenDetail: openDetailTab, setMatrixFilter,
-    accessPackageGroups, managedByPackages, resourceContexts, groupTagMap, hasData,
+    accessPackageGroups, managedByPackages, resourceContexts, resourceParents, groupTagMap, hasData,
     wizardOpen,
     wizardMode,
     onAdjustFilter: (options) => { setWizardMode(wizardOpening(options)); setWizardOpen(true); },

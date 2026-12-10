@@ -139,6 +139,28 @@ Describe 'ConvertTo-EntraPrincipalRecord' {
         $rec['employeeId']     | Should -Be 'E1'
     }
 
+    It 'keeps the on-premises anchors of a synced account' {
+        $user = [pscustomobject]@{
+            id = 'u3'; displayName = 'Carol'; onPremisesSyncEnabled = $true
+            onPremisesImmutableId = 'q83vEjRWeJA='; onPremisesSecurityIdentifier = 'S-1-5-21-1-2-3-1104'
+            onPremisesSamAccountName = 'carol'; onPremisesDomainName = 'corp.local'
+        }
+        $ext = (ConvertTo-EntraPrincipalRecord -User $user)['extendedAttributes']
+        $ext['onPremisesSyncEnabled'] | Should -BeTrue
+        $ext['onPremisesImmutableId'] | Should -Be 'q83vEjRWeJA='
+        $ext['onPremisesSecurityIdentifier'] | Should -Be 'S-1-5-21-1-2-3-1104'
+        $ext['onPremisesSamAccountName'] | Should -Be 'carol'
+        $ext['onPremisesDomainName'] | Should -Be 'corp.local'
+    }
+
+    It 'keeps no anchors for a cloud-only account, even when Graph returns leftovers' {
+        # A once-synced account converted to cloud-only keeps its immutableId in Graph;
+        # it is no longer a copy of anything, so nothing may tie it to the old AD account.
+        $user = [pscustomobject]@{ id = 'u4'; displayName = 'Dave'; onPremisesSyncEnabled = $null; onPremisesImmutableId = 'leftover' }
+        $rec = ConvertTo-EntraPrincipalRecord -User $user
+        $rec.ContainsKey('extendedAttributes') | Should -BeFalse
+    }
+
     It 'falls back to userPrincipalName when mail is absent' {
         $user = [pscustomobject]@{ id = 'u2'; displayName = 'Bob'; userPrincipalName = 'bob@contoso.com' }
         $rec = ConvertTo-EntraPrincipalRecord -User $user

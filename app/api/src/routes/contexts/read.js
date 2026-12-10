@@ -15,6 +15,7 @@ import { loadContextRoles } from './roles.js';
 import { OWNER_PRINCIPAL_ORDER } from '../../ingest/contextOwners.js';
 import { withResourceMemberFacts } from '../../contexts/resourceMemberFacts.js';
 import { UPLOAD_SYSTEM_TYPE, uploadProvenance } from '../../contexts/upload/lists.js';
+import { withSameUnit } from '../../contexts/sameUnit.js';
 import { loadPeople, loadListedPeople } from '../../contexts/interviews/peopleLoad.js';
 import { claimStatusesFor } from './interviews.js';
 import { PROFILED_CATEGORIES } from '../../lib/contextCategories.js';
@@ -42,7 +43,8 @@ const MEMBER_TABLE = {
 // the context's members table shows (email and job title for people and
 // accounts, type and description for resources). A resource's extendedAttributes
 // are read only for its owner reference and are not returned: a resource member
-// also gets holderCount and its owner, from contexts/resourceMemberFacts.js.
+// also gets holderCount and its owner (and, when it is a business role, its
+// type, last review and counts), from contexts/resourceMemberFacts.js.
 export const MEMBER_COLUMNS = {
   Identity:  'm.email, m."jobTitle", m.department',
   Resource:  'm."resourceType", m.description, m.enabled, m."extendedAttributes"',
@@ -151,7 +153,8 @@ router.get('/contexts', async (req, res) => {
        ${search ? `LIMIT ${SEARCH_LIMIT}` : ''}
     `, params);
 
-    const data = withMatchedOn('context', r.rows, search, { extended });
+    // The roots say which other trees hold the same units, so the pane draws one tree per unit.
+    const data = withMatchedOn('context', search ? r.rows : await withSameUnit(db, r.rows), search, { extended });
     res.json({ data, total: data.length });
   } catch (err) {
     console.error('GET /contexts failed:', err.message);
@@ -195,6 +198,8 @@ router.get('/contexts/tree', async (req, res) => {
     }
 
     if (rows.length === 0) return res.json([]);
+    // One subtree: each unit says which contexts hold it as another kind of member.
+    if (rootParam) await withSameUnit(db, rows);
 
     // Build nested structure by parentContextId.
     const byId = new Map();
@@ -425,7 +430,7 @@ export async function loadMembers(contextId, targetType, { limit = 100, offset =
 
   const dataSql = `
     SELECT ${distinct} m.id, m."displayName", ${MEMBER_COLUMNS[targetType]},
-           cm."addedBy", cm."addedAt", ${OVERRIDE_COLUMNS}
+           cm."addedBy", cm."addedAt", cm."roleNames", ${OVERRIDE_COLUMNS}
       ${from} ${includeOverridden ? '' : 'AND o.id IS NULL'}
      ORDER BY ${orderPrefix}m."displayName"
      LIMIT ${parseInt(limit, 10)} OFFSET ${parseInt(offset, 10)}

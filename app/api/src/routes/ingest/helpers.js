@@ -262,12 +262,19 @@ export function writeAuditLog(req, body) {
 // clear 422 (a malformed source tree, the caller's to fix) rather than an opaque
 // 500. Extracted from the handler's catch so the handler stays under the cognitive
 // complexity ceiling.
+//
+// A NOT NULL violation (23502) is the batch's own fault too: a record left out a
+// required column. As a 500 the crawlers treat it as transient and retry the same
+// rejected batch four times; a 422 tells them it will never succeed as sent.
 export function ingestErrorResponse(err) {
   if (err instanceof SessionLimitError) {
     return { status: 429, body: { error: err.message } };
   }
   if (err.code === '23514' && /parentContextId cycle/i.test(err.message || '')) {
     return { status: 422, body: { error: 'Context hierarchy would create a cycle', message: err.message } };
+  }
+  if (err.code === '23502') {
+    return { status: 422, body: { error: 'A record is missing a required value', message: err.message } };
   }
   return { status: 500, body: { error: 'Ingest failed', message: err.message } };
 }

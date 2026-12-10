@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { validateReport } from './findings.js';
-import { ROWS_MARKER, cell, historyRow, monthName, pageFileName, renderPublicPage, updateIndex } from './publicPage.js';
+import { ROWS_MARKER, cell, historyRow, monthName, pageFileName, renderPublicPage, updateIndex, updateNav } from './publicPage.js';
 import { finding, report } from './__mocks__/sampleReport.js';
 
 const valid = r => validateReport(r).report;
@@ -111,7 +111,7 @@ describe('updateIndex', () => {
 
   it('replaces the row of a review that is published again instead of adding a second one', () => {
     const twice = updateIndex(updateIndex(index, mixed), valid(report([])));
-    expect(twice.match(/review-2026-12\.md/g)).toHaveLength(1);
+    expect(twice.match(/review-2026-12.md/g)).toHaveLength(1);
     expect(twice).toContain('| No findings |');
   });
 
@@ -120,5 +120,37 @@ describe('updateIndex', () => {
     expect(() => updateIndex(`${ROWS_MARKER}\n\n| a |`, mixed)).toThrow('must be followed by a table header and separator');
     expect(() => updateIndex(`${ROWS_MARKER}\n| a |\n| not a separator |`, mixed)).toThrow('must be followed');
     expect(() => updateIndex(`${ROWS_MARKER}\n| a |`, mixed)).toThrow('must be followed');
+  });
+});
+
+describe('updateNav', () => {
+  // Indented four, not the six of the real file, so a hard-coded indent fails.
+  const nav = [
+    'nav:',
+    '  - Security:',
+    '    - Security Testing Programme: security/index.md',
+    '    - Security Review (November 2026): security/review-2026-11.md',
+    '    - Security Assessment (June 2026): security/assessment.md',
+    '  - Troubleshooting: reference/troubleshooting.md',
+  ].join('\n');
+  const december = valid(report([]));
+
+  it('puts the new month first, under the programme page, at its indent', () => {
+    expect(updateNav(nav, december).split('\n').slice(2, 5)).toEqual([
+      '    - Security Testing Programme: security/index.md',
+      '    - Security Review (December 2026): security/review-2026-12.md',
+      '    - Security Review (November 2026): security/review-2026-11.md',
+    ]);
+  });
+
+  it('replaces the entry of a month that is published again, and keeps the others', () => {
+    const twice = updateNav(updateNav(nav, december), december);
+    expect(twice.match(/review-2026-12\.md/g)).toHaveLength(1);
+    expect(twice).toContain('security/review-2026-11.md');
+    expect(twice.split('\n')).toHaveLength(nav.split('\n').length + 1);
+  });
+
+  it('refuses a nav without the programme page instead of guessing a place', () => {
+    expect(() => updateNav('nav:\n  - Home: index.md', december)).toThrow('has no nav entry');
   });
 });

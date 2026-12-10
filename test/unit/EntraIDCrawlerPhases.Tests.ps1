@@ -55,7 +55,7 @@ BeforeAll {
     . (Join-Path $script:entraDir 'EntraIDCrawler.Phases.ps1')
     # Add-/Send-EntraContainsRelationships — the run's one merged Contains batch (#1335).
     . (Join-Path $script:entraDir 'EntraIDCrawler.ContainsEdges.ps1')
-    # Get-EntraAccessReviewCertRecords + the per-instance fetches (own file, file-length ratchet).
+    # The access-review phase (incremental; own file, file-length ratchet) — its tests are in EntraIDCrawlerAccessReviews.Tests.ps1.
     . (Join-Path $script:entraDir 'EntraIDCrawler.AccessReviews.ps1')
     # Sync-EntraAppOwners + its helpers live in their own file (extracted for the ratchets).
     . (Join-Path $script:entraDir 'EntraIDCrawler.AppOwners.ps1')
@@ -1653,45 +1653,15 @@ Describe 'Governance phases' {
         @($script:phaseErrors | Where-Object { $_ -like 'Governance/AssignmentRequests:*' }).Count | Should -Be 1
     }
 
-    It 'Get-EntraAccessReviewCertRecords builds decision records and skips failed instances' {
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'definitions/rd1/instances\?' } -MockWith {
-            @([pscustomobject]@{ id = 'inst1'; status = 'Applied' })
-        }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'instances/inst1/decisions' } -MockWith {
-            @([pscustomobject]@{ id = 'dec1'; principal = [pscustomobject]@{ id = 'u1'; displayName = 'U' }; decision = 'Approve' })
-        }
-        $def = [pscustomobject]@{ id = 'rd1' }
-        $recs = Get-EntraAccessReviewCertRecords -Definition $def -ApId 'ap1'
-
-        @($recs).Count | Should -Be 1
-        @($recs)[0].resourceId | Should -Be 'ap1'
-        @($recs)[0].principalId | Should -Be 'u1'
-    }
-
-    It 'Sync-EntraGovernanceReviews uploads certification decisions for AP-scoped reviews' {
-        $uuid = '11111111-1111-1111-1111-111111111111'
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'accessReviews/definitions\?' } -MockWith {
-            @(
-                [pscustomobject]@{ id = 'rd1'; resourceScope = [pscustomobject]@{ query = "/accessPackages/$uuid/x" } }
-                [pscustomobject]@{ id = 'rd2' }   # no scope -> skipped
-            )
-        }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'definitions/rd1/instances\?' } -MockWith { @([pscustomobject]@{ id = 'inst1'; status = 'Applied' }) }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'instances/inst1/decisions' } -MockWith {
-            @([pscustomobject]@{ id = 'dec1'; principal = [pscustomobject]@{ id = 'u1' }; decision = 'Approve' })
-        }
-        Sync-EntraGovernanceReviews -SystemId 1
-
-        (Get-Sent { $_.Endpoint -eq 'ingest/governance/certifications' })[0].Records.Count | Should -Be 1
-        $script:phaseErrors.Count | Should -Be 0
-    }
-
     It 'Sync-EntraGovernance runs all sub-phases and records the phase timing' {
         Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'accessPackageCatalogs' } -MockWith { @() }
         Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'entitlementManagement/accessPackages\?' } -MockWith { @() }
         Mock Invoke-FGGetRequestStream -MockWith { @() }
         Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'assignmentPolicies' } -MockWith { @() }
         Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'accessReviews/definitions\?' } -MockWith { @() }
+        # The access-review phase asks the API what it already stores; no API here.
+        Mock Get-EntraCertificationState -MockWith { $null }
+        Mock Get-FGDeltaToken -MockWith { $null }
         Mock Invoke-CrawlerIngestBatch -MockWith $script:SendMock
 
         $timings = [ordered]@{}
@@ -1714,129 +1684,6 @@ Describe 'Governance phases' {
         # Outer catch is silent (no phase error), still records the timing.
         $script:phaseErrors.Count | Should -Be 0
         $timings.Contains('Governance') | Should -BeTrue
-    }
-}
-
-# ─── Sync-EntraGovernanceReviews + Get-EntraAccessReviewCertRecords ─────────────
-Describe 'Sync-EntraGovernanceReviews' {
-    BeforeEach { Reset-PhaseTestState; Mock Send-IngestBatch -MockWith $script:SendMock }
-
-    It 'walks AP-scoped review definitions and uploads certification decisions' {
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'accessReviews/definitions\?' } -MockWith { @([pscustomobject]@{ id = 'rd1' }) }
-        Mock Resolve-EntraAccessReviewApId -MockWith { @{ apId = 'ap-1' } }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/instances\?' } -MockWith { @([pscustomobject]@{ id = 'inst1' }) }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/decisions' } -MockWith {
-            @([pscustomobject]@{ id = 'dec1'; decision = 'Approve'; principal = [pscustomobject]@{ id = 'u1'; displayName = 'Alice' } })
-        }
-        Sync-EntraGovernanceReviews -SystemId 3
-        (Get-Sent { $_.Endpoint -eq 'ingest/governance/certifications' }).Count | Should -BeGreaterThan 0
-        $script:phaseErrors.Count | Should -Be 0
-    }
-
-    It 'skips definitions with no access-package id and uploads nothing' {
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'accessReviews/definitions\?' } -MockWith { @([pscustomobject]@{ id = 'rd1' }) }
-        Mock Resolve-EntraAccessReviewApId -MockWith { @{ apId = $null; reason = 'nomatch'; queryStrings = @('someQuery') } }
-        Sync-EntraGovernanceReviews -SystemId 3
-        (Get-Sent { $_.Endpoint -eq 'ingest/governance/certifications' }).Count | Should -Be 0
-        $script:phaseErrors.Count | Should -Be 0
-    }
-
-    It 'reports how many definitions were skipped, why, and how many were kept' {
-        # This summary is the only place the noScope / noApMatch tally is ever
-        # shown, and nothing asserted it — so every counter start and every + and -
-        # in the arithmetic was free. One definition of each kind makes all three
-        # numbers distinct (1, 1, 2 skipped, 1 kept), which no single-outcome
-        # fixture can do: with only "kept" cases the tally is 0 + 0 = 0 either way.
-        $script:said = [System.Collections.Generic.List[string]]::new()
-        Mock Write-Host { $script:said.Add([string]$Object) }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'accessReviews/definitions\?' } -MockWith {
-            @(
-                [pscustomobject]@{ id = 'rd1' }   # kept
-                [pscustomobject]@{ id = 'rd2'; displayName = 'Quarterly'; descriptionForReviewers = 'SENTINEL-DEF-BODY' }   # skipped: no scope
-                [pscustomobject]@{ id = 'rd4' }   # skipped: no scope (TWO of them, deliberately)
-                [pscustomobject]@{ id = 'rd3' }   # skipped: scope, but no AP id in it
-            )
-        }
-        # Deliberately ASYMMETRIC: two no-scope against one no-match. With one of each the
-        # tally reads "1 (no scope) + 1 (no access-package id)" either way round, so the
-        # branch that decides WHICH counter to bump cannot be told from its opposite.
-        Mock Resolve-EntraAccessReviewApId -MockWith {
-            switch ($Definition.id) {
-                'rd1'   { @{ apId = 'ap-1' } }
-                'rd2'   { @{ apId = $null; reason = 'noscope' } }
-                'rd4'   { @{ apId = $null; reason = 'noscope' } }
-                default { @{ apId = $null; reason = 'nomatch'; queryStrings = @('someQuery') } }
-            }
-        }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/instances\?' } -MockWith { @([pscustomobject]@{ id = 'inst1' }) }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/decisions' } -MockWith {
-            @([pscustomobject]@{ id = 'dec1'; decision = 'Approve'; principal = [pscustomobject]@{ id = 'u1'; displayName = 'Alice' } })
-        }
-
-        Sync-EntraGovernanceReviews -SystemId 3
-
-        $out = $script:said -join "`n"
-        $out | Should -Match ([regex]::Escape('4 total; skipped 2 (no scope) + 1 (no access-package id) = 3 skipped; kept 1'))
-        # THREE skips but only TWO sample lines: the sample budget is two, and it is a
-        # budget rather than a per-skip log. Starting the counter anywhere but zero spends
-        # one before the first skip happens; raising the ceiling logs every skip, which on
-        # a tenant with hundreds of unmatched definitions is what the budget exists to stop.
-        @($script:said | Where-Object { $_ -match 'sample skip' }) | Should -HaveCount 2
-        # SEC-2026-09 L-10: the sample names the definition; it no longer dumps the raw
-        # Graph object (reviewer text, scopes, people) into the job transcript.
-        $out | Should -Match ([regex]::Escape("def rd2 'Quarterly'"))
-        $out | Should -Not -Match 'SENTINEL-DEF-BODY'
-    }
-
-    It 'records a phase failure when the definitions fetch throws' {
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'accessReviews/definitions\?' } -MockWith { throw 'Graph 400' }
-        Sync-EntraGovernanceReviews -SystemId 3
-        $script:phaseErrors[0] | Should -BeLike 'Governance/AccessReviews:*'
-    }
-
-    It 'Get-EntraAccessReviewCertRecords skips an instance whose decisions call fails' {
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/instances\?' } -MockWith { @([pscustomobject]@{ id = 'inst1' }) }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/decisions' } -MockWith { throw 'HTTP 400 bad decisions' }
-        @(Get-EntraAccessReviewCertRecords -Definition ([pscustomobject]@{ id = 'rd1' }) -ApId 'ap-1').Count | Should -Be 0
-    }
-
-    It 'stamps the reviewers the instance contacted on every decision of that instance' {
-        # Two instances with DIFFERENT reviewer lists: a fetch that ignored the
-        # instance id, or reused the first list, puts the wrong person on inst2.
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/instances\?' } -MockWith {
-            @([pscustomobject]@{ id = 'inst1' }, [pscustomobject]@{ id = 'inst2' })
-        }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'instances/inst1/decisions' } -MockWith {
-            @([pscustomobject]@{ id = 'd1' }, [pscustomobject]@{ id = 'd2' })
-        }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'instances/inst2/decisions' } -MockWith {
-            @([pscustomobject]@{ id = 'd3' })
-        }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'instances/inst1/contactedReviewers' } -MockWith {
-            @([pscustomobject]@{ id = 'r-ann'; displayName = 'Ann'; userPrincipalName = 'ann@x' })
-        }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'instances/inst2/contactedReviewers' } -MockWith {
-            @([pscustomobject]@{ id = 'r-bob'; displayName = 'Bob' }, [pscustomobject]@{ id = 'r-cy'; displayName = 'Cy' })
-        }
-
-        $recs = @(Get-EntraAccessReviewCertRecords -Definition ([pscustomobject]@{ id = 'rd1' }) -ApId 'ap-1')
-
-        $recs.Count | Should -Be 3
-        foreach ($r in $recs[0..1]) { @($r.extendedAttributes.contactedReviewers.id) | Should -Be @('r-ann') }
-        @($recs[2].extendedAttributes.contactedReviewers.id) | Should -Be @('r-bob', 'r-cy')
-        Should -Invoke Invoke-FGGetRequest -ParameterFilter { $URI -match 'contactedReviewers' } -Exactly -Times 2
-    }
-
-    It 'keeps the decisions when the contacted-reviewers call fails' {
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/instances\?' } -MockWith { @([pscustomobject]@{ id = 'inst1' }) }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/decisions' } -MockWith { @([pscustomobject]@{ id = 'd1'; decision = 'Deny' }) }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'contactedReviewers' } -MockWith { throw 'HTTP 403' }
-
-        $recs = @(Get-EntraAccessReviewCertRecords -Definition ([pscustomobject]@{ id = 'rd1' }) -ApId 'ap-1')
-
-        $recs.Count | Should -Be 1
-        $recs[0].decision | Should -Be 'Deny'
-        $recs[0].extendedAttributes.Contains('contactedReviewers') | Should -BeFalse
     }
 }
 

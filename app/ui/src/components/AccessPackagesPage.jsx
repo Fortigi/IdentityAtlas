@@ -7,7 +7,7 @@ import { useDebouncedValue } from '@ui/hooks/useDebouncedValue';
 import { useDialog } from '@ui/components/dialogContext';
 import AccessPackagesHeader from './accessPackages/AccessPackagesHeader';
 import CategoryManagementBar from './accessPackages/CategoryManagementBar';
-import CreateCategoryForm from './accessPackages/CreateCategoryForm';
+import InlineCreateForm from './InlineCreateForm';
 import AccessPackagesFilterBar from './accessPackages/AccessPackagesFilterBar';
 import SelectionActionBar from './accessPackages/SelectionActionBar';
 import AccessPackagesTable from './accessPackages/AccessPackagesTable';
@@ -277,11 +277,12 @@ export default function AccessPackagesPage({ onOpenDetail }) {
       />
 
       {showCreateCategory && (
-        <CreateCategoryForm
+        <InlineCreateForm
+          noun="Category"
           name={newCategoryName}
-          setName={setNewCategoryName}
+          onNameChange={setNewCategoryName}
           color={newCategoryColor}
-          setColor={setNewCategoryColor}
+          onColorChange={setNewCategoryColor}
           onCreate={createCategory}
           onCancel={() => setShowCreateCategory(false)}
           busy={busy}

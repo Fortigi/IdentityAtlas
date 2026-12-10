@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useDraggable } from '@dnd-kit/core';
-import { rowCount, editedTitle } from './treePanel.helpers';
+import { rowCount, kindCounts, editedTitle } from './treePanel.helpers';
+import MemberKindIcon from './MemberKindIcon';
 
 // The small presentational pieces of ContextTreeView: member ovals, the pills
 // shown under the cursor while dragging, the row's one count, the row's chip
@@ -89,8 +90,24 @@ export function DragPill({ node }) {
 }
 
 // The row's one count — everyone in the unit including its sub-units — with a
-// title that splits it ("37 accounts (12 directly in this unit)").
+// title that splits it ("37 accounts (12 directly in this unit)"). A unit held
+// as several kinds of member counts each, behind its kind's icon: a project's
+// people and its resources.
 export function MemberCount({ node }) {
+  const kinds = kindCounts(node);
+  if (kinds) {
+    return (
+      <span className="flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap shrink-0" data-testid="kind-counts">
+        {kinds.map(k => (
+          <span key={k.kind} className="flex items-center gap-0.5" title={k.title}>
+            <MemberKindIcon kind={k.kind} />
+            <span className="sr-only">, {k.title}</span>
+            <span aria-hidden="true">{k.value}</span>
+          </span>
+        ))}
+      </span>
+    );
+  }
   const count = rowCount(node);
   if (!count) return null;
   return (

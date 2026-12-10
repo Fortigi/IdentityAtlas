@@ -15,6 +15,7 @@ export default defineConfig({
     ...base.test,
     include: [
       'src/accountlinking/**/*.test.js',
+      'src/syncedAccounts/**/*.test.js',
     ],
     exclude: ['**/node_modules/**'],
     coverage: { ...base.test.coverage, thresholds: undefined },

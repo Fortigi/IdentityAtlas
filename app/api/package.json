@@ -24,9 +24,10 @@
     "build:node-launcher": "node ../desktop/scripts/build-node-launcher.mjs",
     "build:node-launcher:skip-ui": "node ../desktop/scripts/build-node-launcher.mjs --skip-ui-build",
     "build:node-launcher:postgres": "node ../desktop/scripts/build-node-launcher.mjs --with-postgres",
-    "test:mutation": "npm run test:mutation:auth && npm run test:mutation:effectiveaccess && npm run test:mutation:accountlinking && npm run test:mutation:matrix && npm run test:mutation:features && npm run test:mutation:reports && npm run test:mutation:contextassistant && npm run test:mutation:contextupload && npm run test:mutation:contextinterviews && npm run test:mutation:adjusttree && npm run test:mutation:mcp && npm run test:mutation:businessroles",
+    "test:mutation": "npm run test:mutation:auth && npm run test:mutation:effectiveaccess && npm run test:mutation:accountlinking && npm run test:mutation:matrix && npm run test:mutation:features && npm run test:mutation:reports && npm run test:mutation:contextassistant && npm run test:mutation:contextupload && npm run test:mutation:contextinterviews && npm run test:mutation:adjusttree && npm run test:mutation:mcp && npm run test:mutation:businessroles && npm run test:mutation:accessgraph",
     "test:mutation:auth": "stryker run stryker.auth.config.json",
     "test:mutation:effectiveaccess": "stryker run stryker.effectiveaccess.config.json",
+    "test:mutation:accessgraph": "stryker run stryker.accessgraph.config.json",
     "test:mutation:accountlinking": "stryker run stryker.accountlinking.config.json",
     "test:mutation:matrix": "stryker run stryker.matrix.config.json",
     "test:mutation:features": "stryker run stryker.features.config.json",
@@ -43,9 +44,9 @@
     "@stryker-mutator/core": "^10.0.0",
     "@stryker-mutator/vitest-runner": "^10.1.1",
     "@testcontainers/postgresql": "^12.2.2",
-    "@vitest/coverage-v8": "^5.1.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "eslint-plugin-security": "^4.2.1",
     "eslint-plugin-sonarjs": "4.2.3",
     "n3": "^2.13.12",
@@ -76,6 +77,7 @@
     "brace-expansion": "^5.0.8",
     "glob@^10": "^15.0.0",
     "tar": "^8.1.2",
-    "uuid": "^11.1.1"
+    "uuid": "^11.1.1",
+    "unzipper": "^0.12.5"
   }
 }

@@ -17,7 +17,7 @@ import MatrixScopePanel from './matrix/MatrixScopePanel';
 import OpenMatrixList from './matrix/OpenMatrixList';
 import MatrixColumnHeaders from './matrix/MatrixColumnHeaders';
 import MatrixGroupRow from './matrix/MatrixGroupRow';
-import { buildResourceContextMap } from '@ui/utils/resourceContexts';
+import { buildResourceContextMap, buildResourceParentMap } from '@ui/utils/resourceContexts';
 import { AGG_SENTINEL, collapseKey, buildColumns } from './matrix/columnModel';
 import { toggleCollapsedGroups, columnFoldState } from './matrix/foldState';
 import { buildMatrixModel } from './matrix/matrixModel';
@@ -25,6 +25,8 @@ import { buildAccessPackages, buildApSortedGroups, buildManagedApMap, bandsForLe
 import { buildDisplayGroups } from './matrix/nestedRows';
 import { cellDeviation } from './matrix/coverageDeviation';
 import InheritancePathModal from './matrix/InheritancePathModal';
+import AccessRoutesCard from './matrix/AccessRoutesCard';
+import useAccessRoutes from './matrix/useAccessRoutes';
 import { useHierarchyReset } from './matrix/useHierarchyReset';
 
 // Re-exported for consumers that key aggregate-column detection off this sentinel.
@@ -54,7 +56,7 @@ function orgShort(name) {
 }
 
 export default function MatrixView({
-  data, accessPackageGroups = [], managedByPackages = [], resourceContexts,
+  data, accessPackageGroups = [], managedByPackages = [], resourceContexts, resourceParents,
   filter,
   counts,
   managedFilter, setManagedFilter,
@@ -93,9 +95,14 @@ export default function MatrixView({
     return m;
   }, [data]);
   const [pathExplain, setPathExplain] = useState(null);
-  const onExplainInherited = useCallback(async (cellKey) => {
+  // Every other Indirect cell is explained by its group routes (hover card).
+  // Routes are per account, so a matrix of people (identity columns) has none.
+  const isScopeInherited = useCallback((cellKey) => inheritedByCell.has(cellKey), [inheritedByCell]);
+  const accessRoutes = useAccessRoutes(authFetch, { rowType: filter && filter.rowType, skip: isScopeInherited });
+  const { pin: pinRoutes } = accessRoutes;
+  const onExplainInherited = useCallback(async (cellKey, el) => {
     const info = inheritedByCell.get(cellKey);
-    if (!info) return;
+    if (!info) { pinRoutes(cellKey, el); return; }
     setPathExplain({ loading: true, resourceName: info.resourceName, memberName: info.memberName });
     try {
       const res = await authFetch('/api/matrix/inheritance-path', {
@@ -108,8 +115,8 @@ export default function MatrixView({
     } catch (e) {
       setPathExplain({ loading: false, error: e.message || 'Failed to load path', resourceName: info.resourceName, memberName: info.memberName });
     }
-  }, [inheritedByCell, authFetch]);
-  const explainHandler = inheritedByCell.size > 0 ? onExplainInherited : undefined;
+  }, [inheritedByCell, authFetch, pinRoutes]);
+  const explainHandler = onExplainInherited;
 
 
   // ─── Identity column expansion (show per-account sub-columns) ────
@@ -248,12 +255,15 @@ export default function MatrixView({
   // keyed by uppercase resource id — rendered as the right-side Contexts column.
   const resourceContextMap = useMemo(
     () => buildResourceContextMap(resourceContexts), [resourceContexts]);
+  // The resource each row belongs to (an app role's application, #1783).
+  const resourceParentMap = useMemo(
+    () => buildResourceParentMap(resourceParents), [resourceParents]);
 
   const { users, groups, memberships, managedMap } = useMemo(
     () => buildMatrixModel(filteredData, {
-      groupTagMap, resourceContextMap, sortAttrs, hierActive, hierDepth, hierPaths,
+      groupTagMap, resourceContextMap, resourceParentMap, sortAttrs, hierActive, hierDepth, hierPaths,
     }),
-    [filteredData, groupTagMap, resourceContextMap, sortAttrs, hierActive, hierDepth, hierPaths]);
+    [filteredData, groupTagMap, resourceContextMap, resourceParentMap, sortAttrs, hierActive, hierDepth, hierPaths]);
 
   // Seed the initial fold state from the wizard's foldOnLoad setting, once per
   // matrix (storageKey) when its subjects have loaded. 'auto' folds only for
@@ -595,7 +605,8 @@ export default function MatrixView({
         </div>
       ) : (
         <>
-        <div ref={scrollRef} className="relative border border-gray-200 dark:border-gray-700 rounded-lg overflow-auto" style={{ maxHeight: gridMaxH ? `${gridMaxH}px` : undefined }}>
+        <div ref={scrollRef} className="relative border border-gray-200 dark:border-gray-700 rounded-lg overflow-auto" style={{ maxHeight: gridMaxH ? `${gridMaxH}px` : undefined }}
+          onMouseOver={accessRoutes.onMouseOver} onMouseOut={accessRoutes.onMouseOut} onScroll={accessRoutes.onScroll}>
           {refreshing && (
             <div className="absolute inset-0 bg-white/60 dark:bg-gray-900/60 z-10 flex items-center justify-center">
               <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-2 shadow-sm flex items-center gap-2">
@@ -680,6 +691,13 @@ export default function MatrixView({
         </>
       )}
       <InheritancePathModal pathExplain={pathExplain} onClose={() => setPathExplain(null)} />
+      <AccessRoutesCard
+        card={accessRoutes.card}
+        onClose={accessRoutes.close}
+        onOpenDetail={onOpenDetail}
+        onMouseEnter={accessRoutes.onCardEnter}
+        onMouseLeave={accessRoutes.onCardLeave}
+      />
     </div>
   );
 }

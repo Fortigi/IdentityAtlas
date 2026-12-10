@@ -102,13 +102,30 @@ describe('App — the matrix tab with no matrix on screen', () => {
     window.location.hash = '#matrix';
     renderWithProviders(h(App), matrixAuth(null));
 
-    expect(await screen.findByRole('button', { name: /HR users/ })).toBeInTheDocument();
+    // First mount of the whole app: give it the room the backend-down test has.
+    expect(await screen.findByRole('button', { name: 'HR users' }, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Open a matrix' })).toBeInTheDocument();
     // The wizard's title for a new matrix — absent until asked for.
     expect(screen.queryByText('Create matrix')).not.toBeInTheDocument();
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'New matrix' }));
     expect(await screen.findByText('Create matrix')).toBeInTheDocument();
+  });
+
+  it('records the open when a saved matrix is opened from the list, once', async () => {
+    window.location.hash = '#matrix';
+    const stubs = matrixAuth(null);
+    const opens = () => stubs.auth.authFetch.mock.calls
+      .filter(([url, opts]) => opts?.method === 'POST' && String(url).endsWith('/opened'))
+      .map(([url]) => url);
+    renderWithProviders(h(App), stubs);
+
+    const row = await screen.findByRole('button', { name: 'HR users' }, { timeout: 3000 });
+    // Listing the saved matrices is not using them.
+    expect(opens()).toEqual([]);
+
+    await userEvent.setup().click(row);
+    await waitFor(() => expect(opens()).toEqual(['/api/matrix/saved-filters/sf-1/opened']));
   });
 });
 

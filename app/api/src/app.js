@@ -17,6 +17,7 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { readFileSync } from 'fs';
 import { authMiddleware } from './middleware/auth.js';
+import { noteContextUse } from './middleware/contextUse.js';
 import { resolveMe, getPrincipalPhoto } from './auth/resolveMe.js';
 import * as dbConnection from './db/connection.js';
 
@@ -55,6 +56,7 @@ import identitiesRouter from './routes/identities.js';
 import preferencesRouter from './routes/preferences.js';
 import systemsRouter from './routes/systems.js';
 import resourcesRouter from './routes/resources.js';
+import accessGraphRouter from './routes/accessGraph.js';
 import attributeLabelsRouter from './routes/attributeLabels.js';
 import contextsRouter from './routes/contexts.js';
 import contextPluginsRouter from './routes/contextPlugins.js';
@@ -390,6 +392,10 @@ export function createApp() {
   // per-caller limiter runs here exactly once per request.
   app.use('/api', authMiddleware, authedApiLimiter, perfRouter);
 
+  // Which tags and contexts a request filters on, for "last used" in the tag
+  // overview. In front of the routers so no list route has to call it.
+  app.use('/api', authMiddleware, noteContextUse);
+
   // Auth middleware for all other API routes
   app.use('/api', authMiddleware, permissionsRouter);
   app.use('/api', authMiddleware, matrixRouter);
@@ -404,6 +410,8 @@ export function createApp() {
   app.use('/api', authMiddleware, preferencesRouter);
   app.use('/api', authMiddleware, systemsRouter);
   app.use('/api', authMiddleware, resourcesRouter);
+  // The access graph — behind the experimental accessGraph flag, gated per route.
+  app.use('/api', authMiddleware, accessGraphRouter);
   app.use('/api', authMiddleware, attributeLabelsRouter);
   app.use('/api', authMiddleware, contextsRouter);
   // Reports — an analyst read surface (it exposes nothing the Contexts page

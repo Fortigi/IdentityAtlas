@@ -10,6 +10,9 @@ import useTimeline from '@ui/hooks/useTimeline';
 import { useIsSharedView } from '@ui/contexts/SharedViewContext';
 import { useContextOwnerScope } from '@ui/contexts/ContextOwnerScopeContext';
 import { getRootNodes } from './entityGraphShape';
+import AccessGraphView from './accessGraph/AccessGraphView';
+import { API_KIND } from './accessGraph/accessGraphPresentation';
+import { useFeatureFlags } from '@ui/contexts/FeaturesContext';
 
 // Tabs a recipient of a share link sees (#1166). The analyst-only tabs — the
 // change Timeline, the Diff and the Risk panel with its override controls — are dropped:
@@ -74,8 +77,19 @@ function AttributesTab({ data, attributeEntries, renderAttributesBefore, renderA
   return <AttributesTable entries={attributeEntries} />;
 }
 
-// Relationships tab body — radial graph plus the expanded-items list / empty state.
-function RelationshipsTab({ data, graph, graphCenterLabel, getDisplayName, renderRelationshipsExtra, onOpenDetail }) {
+// Relationships tab body — the access graph when it is switched on for this
+// reader (the accessGraph flag; not yet for a share recipient or a context
+// owner), else the radial graph plus the expanded-items list / empty state.
+function RelationshipsTab({ data, graph, graphCenterLabel, getDisplayName, renderRelationshipsExtra, onOpenDetail, accessGraph }) {
+  if (accessGraph) {
+    return (
+      <div className="space-y-4">
+        <AccessGraphView key={`${accessGraph.entityKind}:${accessGraph.entityId}`} {...accessGraph}
+          entityName={getDisplayName(data)} onOpenDetail={onOpenDetail} />
+        {renderRelationshipsExtra?.(data, graph)}
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
       <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-3">
@@ -190,6 +204,7 @@ export default function EntityDetailPage({
   const sharedView = useIsSharedView();
   const ownerScope = useContextOwnerScope();
   const narrowTabs = sharedView && !ownerScope;
+  const accessGraphOn = useFeatureFlags().accessGraph === true && !sharedView && !ownerScope && Boolean(API_KIND[entityKind]);
 
   useEffect(() => {
     if (!refreshKey && cachedData?.core) return;
@@ -260,7 +275,7 @@ export default function EntityDetailPage({
           tab={shownTab}
           data={data}
           attributes={{ attributeEntries, renderAttributesBefore, renderAttributesExtra }}
-          relationships={{ graph, graphCenterLabel, getDisplayName, renderRelationshipsExtra, onOpenDetail }}
+          relationships={{ graph, graphCenterLabel, getDisplayName, renderRelationshipsExtra, onOpenDetail, accessGraph: accessGraphOn ? { entityKind, entityId, authFetch } : null }}
           timeline={{ events: timeline.events, loading: timeline.loading, sinceDays: timelineDays, onSinceDaysChange: setTimelineDays, onOpenDetail }}
           diff={{ entityKind, entityId, authFetch, onOpenDetail }}
           renderRisk={renderRisk}

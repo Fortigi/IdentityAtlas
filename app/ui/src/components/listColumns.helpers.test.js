@@ -1,0 +1,105 @@
+import { describe, it, expect } from 'vitest';
+import {
+  buildColumnCatalog, defaultColumnKeys, visibleColumns, extraColumnKeys, toggleColumnKey, pickerView,
+} from './listColumns.helpers';
+
+const TABLE = [
+  { key: 'displayName', label: 'Name' },
+  { key: 'upn', label: 'UPN', filterKey: 'email' },
+  { key: 'department', label: 'Department' },
+];
+const FIELDS = [
+  { key: 'displayName', label: 'Name' },
+  { key: 'email', label: 'Email' },
+  { key: 'department', label: 'Department' },
+  { key: 'city', label: 'City' },
+  { key: '__userTag', label: 'User Tag' },
+  { key: 'rel.owners', label: 'Owners' },
+];
+
+describe('buildColumnCatalog', () => {
+  it('offers the page columns (not the name column), then each filter field the table does not show', () => {
+    const cat = buildColumnCatalog(TABLE, FIELDS, '__userTag');
+    expect(cat.map(c => c.key)).toEqual(['upn', 'department', 'city', 'rel.owners']);
+    expect(cat.map(c => c.builtIn)).toEqual([true, true, false, false]);
+    expect(cat.find(c => c.key === 'city').label).toBe('City');
+  });
+
+  it('works before the filter fields have loaded', () => {
+    expect(buildColumnCatalog(TABLE, undefined, '__userTag').map(c => c.key)).toEqual(['upn', 'department']);
+  });
+});
+
+describe('chosen columns', () => {
+  const cat = buildColumnCatalog(TABLE, FIELDS, '__userTag');
+
+  it('defaults to the page columns after the name column', () => {
+    expect(defaultColumnKeys(TABLE)).toEqual(['upn', 'department']);
+  });
+
+  it('renders in catalog order whatever order they were picked in, and drops unknown keys', () => {
+    expect(visibleColumns(cat, ['city', 'gone', 'upn']).map(c => c.key)).toEqual(['upn', 'city']);
+  });
+
+  it('asks the API only for keys the page does not render itself', () => {
+    expect(extraColumnKeys(['upn', 'city', 'rel.owners'], TABLE)).toEqual(['city', 'rel.owners']);
+  });
+
+  it('toggles a key on and off', () => {
+    expect(toggleColumnKey(['upn'], 'city')).toEqual(['upn', 'city']);
+    expect(toggleColumnKey(['upn', 'city'], 'upn')).toEqual(['city']);
+  });
+});
+
+describe('linked fields — a relation to an account becomes a group', () => {
+  const LINKED = [
+    { key: 'city', label: 'City' },
+    { key: 'rel.owners', label: 'Owners', fields: [
+      { key: 'rel.owners.department', label: 'Department' },
+      { key: 'rel.owners.email', label: 'Email' },
+    ] },
+    { key: 'rel.manager', label: 'Manager', fields: [{ key: 'rel.manager.department', label: 'Department' }] },
+  ];
+  const cat = buildColumnCatalog(TABLE, LINKED, '__userTag');
+
+  it('offers the count and each linked field, labelled with the relation', () => {
+    expect(cat.filter(c => c.groupKey === 'rel.owners')).toEqual([
+      { group: 'Owners', groupKey: 'rel.owners', builtIn: false, key: 'rel.owners', label: 'Owners (count)', itemLabel: 'Count' },
+      { group: 'Owners', groupKey: 'rel.owners', builtIn: false, key: 'rel.owners.department', label: 'Owners › Department', itemLabel: 'Department' },
+      { group: 'Owners', groupKey: 'rel.owners', builtIn: false, key: 'rel.owners.email', label: 'Owners › Email', itemLabel: 'Email' },
+    ]);
+  });
+
+  it('drops only the count of a group the table already counts, keeping its linked fields', () => {
+    // The Identities page's Accounts column IS the count of rel.accounts.
+    const table = [{ key: 'displayName', label: 'Name' }, { key: 'accountCount', label: 'Accounts', filterKey: 'rel.accounts' }];
+    const fields = [
+      { key: 'rel.accounts', label: 'Accounts', fields: [{ key: 'rel.accounts.displayName', label: 'Name' }] },
+      { key: 'accountCount', label: 'Accounts' },
+    ];
+    expect(buildColumnCatalog(table, fields, '__identityTag').map(c => c.key))
+      .toEqual(['accountCount', 'rel.accounts.displayName']);
+  });
+
+  it('lists ungrouped columns first, then one row per group with how many of it are shown', () => {
+    const view = pickerView(cat, ['rel.owners.email', 'rel.owners', 'city'], null, '');
+    expect(view.rows.map(r => r.key)).toEqual(['upn', 'department', 'city']);
+    expect(view.groups).toEqual([
+      { key: 'rel.owners', label: 'Owners', chosen: 2 },
+      { key: 'rel.manager', label: 'Manager', chosen: 0 },
+    ]);
+  });
+
+  it('an opened group lists its own fields by their short label', () => {
+    expect(pickerView(cat, [], 'rel.manager', '').rows).toEqual([
+      { key: 'rel.manager', label: 'Count', builtIn: false },
+      { key: 'rel.manager.department', label: 'Department', builtIn: false },
+    ]);
+  });
+
+  it('a find text searches every column flat, inside groups too, whatever group is open', () => {
+    const view = pickerView(cat, [], 'rel.manager', ' DEPARTMENT ');
+    expect(view.rows.map(r => r.label)).toEqual(['Department', 'Owners › Department', 'Manager › Department']);
+    expect(view.groups).toEqual([]);
+  });
+});

@@ -269,6 +269,17 @@ describe('ingestErrorResponse — session cap (M-07)', () => {
   it('keeps 500 for any other failure', () => {
     expect(ingestErrorResponse(new Error('x')).status).toBe(500);
   });
+
+  it('maps a NOT NULL violation to 422, so a crawler does not retry a batch that can never succeed', () => {
+    const err = Object.assign(new Error('null value in column "displayName" of relation "Systems" violates not-null constraint'), { code: '23502' });
+    const res = ingestErrorResponse(err);
+    expect(res.status).toBe(422);
+    expect(res.body.message).toContain('"displayName"');
+  });
+
+  it('keeps 500 for other integrity errors (a unique clash can be a race)', () => {
+    expect(ingestErrorResponse(Object.assign(new Error('dup'), { code: '23505' })).status).toBe(500);
+  });
 });
 
 describe('linkSystemDirectories', () => {

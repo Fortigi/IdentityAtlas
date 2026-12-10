@@ -42,7 +42,7 @@ export const GROUPS = Object.freeze({
   identities: 'Identities and the accounts linked to them',
   governance: 'Governance data from your sources: catalogs, business roles, policies, requests and review decisions',
   contexts: 'Synced and generated contexts (org charts, departments, clusters and other plugin trees) with their members',
-  computed: 'Computed results: risk scores, dashboard trend snapshots, and the run history of plugins, risk scoring and account linking',
+  computed: 'Computed results: risk scores, dashboard trend snapshots, saved-matrix checks, and the run history of plugins, risk scoring and account linking',
   jobs: 'Crawler job history, the sync log and saved delta tokens, so the next crawl is a full one',
   historyRemoved: 'The change history of everything removed',
 
@@ -55,7 +55,7 @@ export const GROUPS = Object.freeze({
   categories: 'Business-role categories and their assignments',
   judgements: 'Interviews, claims, decisions, change requests, tree adjustments, workbench investigations and role proposals on contexts that are kept',
   overrides: 'Analyst risk-score overrides',
-  audit: 'Audit logs: role changes, crawler audit, MCP tool calls, share access, update checks and bot conversations',
+  audit: 'Audit logs: role changes, crawler audit, MCP tool calls, share access, when tags and contexts were last used, update checks and bot conversations',
   historyKept: 'The change history of everything kept',
 });
 
@@ -105,6 +105,7 @@ export const TABLE_CLASSIFICATION = Object.freeze([
   t('ContextAlgorithmRuns', 'derived', 'computed', 'Run history of the context plugins.'),
   t('ScoringRuns', 'derived', 'computed', 'Run history of risk scoring.'),
   t('AccountLinkingRuns', 'derived', 'computed', 'Run history of account linking.'),
+  t('SavedMatrixHealth', 'derived', 'computed', 'Whether each saved matrix still works; rechecked after the next crawl.'),
   t('DashboardSnapshots', 'derived', 'computed', 'Daily dashboard counts of the data being removed; the trend would otherwise show it.'),
 
   // ── Kept: settings ──────────────────────────────────────────────────────────
@@ -164,6 +165,8 @@ export const TABLE_CLASSIFICATION = Object.freeze([
   t('CrawlerAuditLog', 'audit', 'audit', 'What registered crawlers did.'),
   t('McpToolCalls', 'audit', 'audit', 'MCP tool calls.'),
   t('MatrixShareAccesses', 'audit', 'audit', 'Who opened a matrix share.'),
+  t('ContextActivity', 'audit', 'audit', 'When a context or tag was last used and last changed, and by whom. Kept with a kept context; FK CASCADE to Contexts, so the stamp of a removed context goes with it — see ALSO_REMOVED.'),
+  t('SavedMatrixOpens', 'audit', 'audit', 'Who opened a saved matrix.'),
   t('UpdateLog', 'audit', 'audit', 'Update checks and applied updates.'),
   t('ComponentVersions', 'audit', 'audit', 'Last-seen version of each component.'),
   t('BotConversations', 'audit', 'audit', 'Teams bot conversation log.'),
@@ -192,6 +195,7 @@ export const ALSO_REMOVED = Object.freeze([
     tables: ['ContextInterviews', 'ContextClaims', 'ContextMemberOverrides', 'WorkbenchInvestigations', 'WorkbenchAccessSnapshots', 'WorkbenchMarks', 'RoleProposals', 'RoleProposalMembers', 'RoleProposalEntitlements', 'RoleProposalEvidence'],
   },
   { what: 'Tree adjustments on a tree tied to a crawled system', because: 'that system is removed', tables: ['ContextTreeAdjustments'] },
+  { what: 'When a synced or generated context was last used and last changed', because: 'that context is removed', tables: ['ContextActivity'] },
 ]);
 
 // Kept, but changed.

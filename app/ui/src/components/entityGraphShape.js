@@ -104,6 +104,11 @@ function principalRelationshipNodes(core) {
     ...((core.sponsorCount || 0) > 0        ? [{ key: 'sponsors',          label: 'Sponsors',          count: core.sponsorCount,        kind: 'category' }] : []),
     ...((core.ownedAgentCount || 0) > 0     ? [{ key: 'owned-agents',      label: 'Owned Agents',      count: core.ownedAgentCount,     kind: 'category' }] : []),
     ...((core.sponsoredGuestCount || 0) > 0 ? [{ key: 'sponsored-guests',  label: 'Sponsored Guests',  count: core.sponsoredGuestCount, kind: 'category' }] : []),
+    // The same account in another directory (SyncedFrom, migration 126): on a copy
+    // (an Entra account synced from AD) the account it comes from, on the source
+    // the copies. Not access, and not a second account of the person.
+    ...((core.syncedFromCount || 0) > 0     ? [{ key: 'synced-from',       label: 'Synced From',       count: core.syncedFromCount,     kind: 'category' }] : []),
+    ...((core.syncedCopyCount || 0) > 0     ? [{ key: 'synced-copies',     label: 'Synced To',         count: core.syncedCopyCount,     kind: 'category' }] : []),
     // Resources this principal answers for as owner — the reverse of the
     // "Owners" node on a resource. Shown only when there are any.
     ...((core.ownedResourceCount || 0) > 0  ? [{ key: 'owned-resources',   label: 'Owned Resources',   count: core.ownedResourceCount,  kind: 'category' }] : []),
@@ -150,7 +155,7 @@ async function fetchUserItems(userId, categoryKey, authFetch, extras = {}) {
     // access-package detail page; everything else the resource page.
     return all.filter(m => m.membershipType === want).map(m => toItem(
       { id: m.resourceId, displayName: m.resourceDisplayName || m.groupDisplayName, ...hist(m) },
-      m.resourceType === 'BusinessRole' ? 'access-package' : 'resource',
+      resourceKind(m.resourceType),
       m.resourceType,
     ));
   }
@@ -168,7 +173,7 @@ async function fetchUserItems(userId, categoryKey, authFetch, extras = {}) {
     const rows = await get(`/api/user/${encodeURIComponent(userId)}/owned-resources`);
     return rows.map(r => toItem(
       { id: r.resourceId, displayName: r.displayName },
-      r.resourceType === 'BusinessRole' ? 'access-package' : 'resource',
+      resourceKind(r.resourceType),
       r.resourceType,
     ));
   }
@@ -185,11 +190,15 @@ async function fetchUserItems(userId, categoryKey, authFetch, extras = {}) {
     'sponsors':         { type: 'Sponsor', reverse: false },
     'owned-agents':     { type: 'Owner',   reverse: true },
     'sponsored-guests': { type: 'Sponsor', reverse: true },
+    'synced-from':      { type: 'SyncedFrom', reverse: false },
+    'synced-copies':    { type: 'SyncedFrom', reverse: true },
   };
   if (prMap[categoryKey]) {
     const { type, reverse } = prMap[categoryKey];
     const rows = await get(`/api/user/${encodeURIComponent(userId)}/principal-relationships?type=${type}&reverse=${reverse}`);
-    return rows.map(p => toItem({ id: p.principalId, displayName: p.displayName, ...hist(p) }, 'user'));
+    // Both halves of a synced pair carry the same name: the directory tells them apart.
+    const label = (p) => (type === 'SyncedFrom' && p.systemDisplayName ? `${p.displayName} (${p.systemDisplayName})` : p.displayName);
+    return rows.map(p => toItem({ id: p.principalId, displayName: label(p), ...hist(p) }, 'user'));
   }
   return [];
 }
@@ -226,15 +235,26 @@ function ownerItem(owner) {
     : toItem({ id: `source:${owner.displayName}`, displayName: owner.displayName }, 'leaf');
 }
 
+// A holder of the resource. Most are accounts, but a group can be a member of a
+// group: the API then says the holder is a resource (`principalKind`) and which
+// kind, so it is listed and opened as that group instead of as a nameless user.
+function memberItem(a) {
+  const row = { id: a.principalId, displayName: a.principalDisplayName, ...hist(a) };
+  return a.principalKind === 'resource'
+    ? toItem(row, resourceKind(a.principalResourceType), a.principalResourceType)
+    : toItem(row, 'user');
+}
+
 async function fetchResourceItems(resourceId, categoryKey, authFetch, extras = {}) {
   const get = (p) => authFetch(p).then(r => r.ok ? r.json() : []);
 
   if (categoryKey?.startsWith('members-')) {
     const all = await get(`/api/resources/${encodeURIComponent(resourceId)}/assignments`);
     const want = { 'members-direct': 'Direct', 'members-indirect': 'Indirect', 'members-eligible': 'Eligible' }[categoryKey];
-    return all.filter(a => a.assignmentType === want).map(a => toItem({
-      id: a.principalId, displayName: a.principalDisplayName, ...hist(a),
-    }, 'user'));
+    // Nested groups lead, so they make the capped graph ring and the nesting
+    // behind the Indirect count is visible there (sort is stable).
+    return all.filter(a => a.assignmentType === want).map(memberItem)
+      .sort((x, y) => (y.entityKind !== 'user') - (x.entityKind !== 'user'));
   }
   if (categoryKey === 'owners') {
     return (extras.owners || []).map(ownerItem);
@@ -249,7 +269,7 @@ async function fetchResourceItems(resourceId, categoryKey, authFetch, extras = {
     const rows = await get(`/api/resources/${encodeURIComponent(resourceId)}/parent-resources`);
     return rows.map(p => toItem({
       id: p.parentResourceId, displayName: p.parentDisplayName, ...hist(p),
-    }, p.parentResourceType === 'BusinessRole' ? 'access-package' : 'resource'));
+    }, resourceKind(p.parentResourceType)));
   }
   if (categoryKey === 'contexts') {
     const rows = await get(`/api/resources/${encodeURIComponent(resourceId)}/contexts`);
@@ -358,7 +378,7 @@ async function fetchIdentityItems(identityId, categoryKey, authFetch, extras = {
     // through so the list can show "via <account>". Keep keys unique per pair.
     return rows.map(r => {
       const base = toItem({ id: r.resourceId, displayName: r.resourceDisplayName, ...hist(r) },
-        r.resourceType === 'BusinessRole' ? 'access-package' : 'resource', r.resourceType);
+        resourceKind(r.resourceType), r.resourceType);
       return {
         ...base,
         key: `${base.key}:${r.principalId || ''}`,
@@ -404,6 +424,11 @@ function hist(row) {
   const out = { deleted: !!(row?.deleted || row?.deletedAt), deletedAt: row?.deletedAt || null };
   if (row?.accessible === false) out.accessible = false;
   return out;
+}
+
+// The routing kind of a resource row: a business role has its own detail page.
+function resourceKind(resourceType) {
+  return resourceType === 'BusinessRole' ? 'access-package' : 'resource';
 }
 
 function toItem(row, entityKind, resourceType = null) {

@@ -164,7 +164,7 @@ erDiagram
     PrincipalRelationships {
         uuid principalId FK
         uuid relatedPrincipalId FK
-        string relationshipType "Owner, Sponsor"
+        string relationshipType "Owner, Sponsor, SyncedFrom"
         int systemId FK
     }
     Principals {

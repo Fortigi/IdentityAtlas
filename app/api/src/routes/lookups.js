@@ -29,10 +29,12 @@ const MAX_LIMIT = 50;
 // One page of chips is the only thing that needs resolving at once.
 const MAX_IDS = 200;
 
-function parseLimit(value) {
+// A source that is a closed list (the fields a report can show) may declare a
+// higher `maxLimit`, so a column picker can show it whole.
+export function parseLimit(value, max = MAX_LIMIT) {
   const n = Number.parseInt(value, 10);
   if (Number.isNaN(n) || n < 1) return DEFAULT_LIMIT;
-  return Math.min(n, MAX_LIMIT);
+  return Math.min(n, max);
 }
 
 function parseIds(value) {
@@ -80,7 +82,7 @@ router.get('/lookups/:source', async (req, res) => {
     // same endpoint: the client asks by whichever it has.
     const data = ids
       ? (source.resolve ? await source.resolve({ ids, params }) : [])
-      : await source.search({ q, limit: parseLimit(req.query.limit), params });
+      : await source.search({ q, limit: parseLimit(req.query.limit, source.maxLimit || MAX_LIMIT), params });
     res.json({ source: source.name, q, data, total: data.length });
   } catch (err) {
     // The source name comes from the registry, never from the raw URL, so

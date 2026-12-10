@@ -39,7 +39,7 @@ First choose what one subject is:
 Then narrow down who is included. There are two lists, **Include** and **Exclude**, and each takes two kinds of condition:
 
 - **+ Attribute** — pick a **Field** (department, for instance), then tick one or more values. Any of the ticked values matches. Long value lists show only the first part; use **Search values** to find the rest.
-- **+ Context** — pick a [context](contexts.md) from the tree: a department, a manager's team, a group somebody uploaded. The condition appears as a chip with **incl. descendants** ticked, so everything below that context counts too. Untick it to keep only the direct members.
+- **+ Context** — pick a [context](contexts.md) from the tree: a department, a manager's team, a group somebody uploaded. The condition appears as a chip with **incl. descendants** ticked, so everything below that context counts too. Untick it to keep only the direct members. When the context's members have roles there (an uploaded project list with role columns), the chip also offers **as** *any role*: pick *Project manager* to keep only the project managers. Pick the parent of all projects with **incl. descendants** for "every project manager", or a single branch for "the project managers of the running projects".
 
 How the conditions combine:
 
@@ -59,6 +59,13 @@ Again a choice first:
 - **Resources and business roles** — each business role also gets a foldable row, with the resources it grants underneath it.
 
 Then the same **Include** and **Exclude** lists, now for resources. **+ Attribute** offers the resource fields; **+ Context** offers resource contexts and systems, so "everything in this one system" is a single condition.
+
+Under **Related access** are two options that add the groups through which access is given. You need them because the Include conditions all have to match: a filter on one resource type cannot also keep the groups that grant that type.
+
+- **Also show the groups that grant this access** adds every group that holds one of the resources you filtered on, plus the groups nested inside it. A group is never a column, so its own row is where you see who gets the access through it. Example: filter on resource type `AzureRoleAssignment`, tick this, and every group that holds an Azure role appears next to the roles. Expand a group (the chevron) to see which roles it holds.
+- **Also show what these groups grant** works the other way round. Filter on one or more groups, tick this, and you also see every resource those groups hold, directly or through the groups they are members of.
+
+Your **Exclude** conditions still apply to the rows these options add, so you can leave out a group you don't want. Both options need a resource filter: without one, every resource is already in the matrix.
 
 Under **More options** sits **Include inherited access**. Tick it to also show access that comes down from a higher scope — an Owner assignment on an Azure subscription then appears as an **Indirect** assignment on every resource beneath it. It is slower, and only meaningful once you have narrowed the resources.
 
@@ -129,6 +136,34 @@ A matrix that is on screen has a strip above it: its name on the left (or **Unsa
 - **Rename, duplicate, see who changed it, delete** — **Rename…**, **Duplicate…**, **History…** and **Delete…** are in the name menu. Deleting affects everyone, and the app asks first.
 
 Showing a matrix and saving it are separate acts. Adjusting a saved matrix and clicking **Show matrix** changes what is on your screen, not what is stored.
+
+## Tidy up saved matrices
+
+**Open a matrix** lists every saved matrix as a table, so the ones nobody needs any more can be found and removed.
+
+| Column | What it tells you |
+|---|---|
+| **Status** | Whether the matrix still works: **Works**, **Broken**, **Empty** or **Not checked**. |
+| **Created by**, **Created** | Who first saved it, and when. |
+| **Last changed** | When it was last changed, and by whom. |
+| **Last opened** | When it was last opened, and by whom. Hover to see how often and by how many people. Someone opening a shared link counts. |
+
+Click a column heading to sort on it. Sorting on **Status** puts the matrices with a problem on top.
+
+A matrix is **Broken** when something it refers to is gone: a context it filters, groups or sorts on, or an attribute it reads. The reason is shown under the badge. A matrix is **Empty** when everything it refers to exists, but it matches no users or no resources. **Not checked** means it has not been checked since it was last saved.
+
+Matrices are checked after every crawl and when one is saved. Click **Check now** to check them all straight away, for example after deleting a context.
+
+To narrow the table:
+
+- **Search** by name, or by the address of the person who made, changed or last opened a matrix.
+- **Only mine** shows the matrices you made.
+- **Not opened in 90 days** shows the matrices nobody has opened in that time.
+- **Only with problems** shows the broken and empty ones.
+
+To delete, click **Delete** on a row, or tick several rows and click **Delete selected**. Deleting affects everyone, and a deleted matrix that was shared stops working for the people it was shared with. The app asks first.
+
+Opens have only been recorded since this table was introduced. A matrix that has not been opened since shows **No open recorded**, and **Not opened in 90 days** includes it.
 
 ## If it does not look right
 

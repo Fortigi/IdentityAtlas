@@ -54,11 +54,27 @@ describe('MatrixCell', () => {
     expect(strip).toHaveTextContent('2');
   });
 
-  it('explains inherited access on click', async () => {
+  it('explains inherited access on click, anchored on the badge', async () => {
     const onExplainInherited = vi.fn();
     renderCell({ membershipTypes: types('Indirect'), onExplainInherited });
-    await userEvent.setup().click(screen.getByText('I'));
-    expect(onExplainInherited).toHaveBeenCalledWith('g1|u1');
+    const badge = screen.getByText('I');
+    await userEvent.setup().click(badge);
+    expect(onExplainInherited).toHaveBeenCalledWith('g1|u1', badge);
+  });
+
+  it('explains inherited access from the keyboard', async () => {
+    const onExplainInherited = vi.fn();
+    renderCell({ membershipTypes: types('Indirect'), onExplainInherited });
+    const badge = screen.getByRole('button', { name: 'Show how this person has this access' });
+    badge.focus();
+    await userEvent.setup().keyboard('{Enter}');
+    expect(onExplainInherited).toHaveBeenCalledWith('g1|u1', badge);
+  });
+
+  it('names its cell on an Indirect badge only, for the hover card', () => {
+    renderCell({ membershipTypes: types('Direct', 'Indirect') });
+    expect(screen.getByText('I')).toHaveAttribute('data-explain-key', 'g1|u1');
+    expect(screen.getByText('D')).not.toHaveAttribute('data-explain-key');
   });
 
   // Feedback on #370: a folded business role must not swallow the access it

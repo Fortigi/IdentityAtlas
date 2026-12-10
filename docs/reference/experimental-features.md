@@ -306,6 +306,40 @@ on shows them again.
 
 ---
 
+## Access graph
+
+A new **Relationships** tab on the detail page of a resource, an account and a person. It draws
+the real objects around the one you are looking at, joined by the relationship that links them:
+on the left who ends up with it (accounts, nested groups, business roles, owners), on the right
+what it gives in turn (parent groups, app roles, roles in other systems), and where it belongs (the
+contexts it is a member of, and the manager of an account or person). Hovering a node lights
+up its path; clicking it lists every path and can centre the graph on it. A crowd of accounts or
+resources is drawn as one stacked card; clicking it lists all of them under the graph, with an
+export to CSV. A context's page has the same graph in an **Access graph** section, with the
+context at the centre: its members, its sub-contexts and who is Accountable or Responsible for it on
+the left, its parent context on the right. A unit held as two kinds of member (a project's
+people and its resources) is drawn as one: the other half sits straight under the centre, joined
+by a "Same unit" line. It is experimental
+because it is new and still being shaped.
+
+Environment variable: `FEATURE_ACCESS_GRAPH=true`.
+
+### What the switch does, precisely
+
+**On** — `GET /api/access-graph/{kind}/{id}` and `GET /api/access-graph/{kind}/{id}/cluster` (the
+full list behind a stacked card) and `GET /api/access-graph/principal/{id}/holdings` (everything an
+account holds, with how and through what) answer, the Relationships tab draws the access graph
+with, for an account, the list of everything it holds under it, and an analyst sees the Access
+graph section on a context's page.
+
+**Off** — those endpoints answer `404` and the Relationships tab keeps the radial graph it has today.
+
+### What the switch does *not* do
+
+It changes no data: the graph only reads. Context owners keep the radial graph either way for now.
+
+---
+
 ## Accountables from source owners (a setting, not experimental)
 
 Shown on the same tab, under **Contexts — what a sync sets on its own**, because it is

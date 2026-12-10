@@ -172,6 +172,24 @@ function Update-CrawlerProgress {
     }
 }
 
+# The last step of a crawl: refresh the materialised views at 95%. A failure is
+# reported and swallowed — the data is in; the next refresh catches up. Returns
+# whether the refresh succeeded.
+function Invoke-CrawlerViewRefresh {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param()
+    Update-CrawlerProgress -Step 'Refreshing views' -Pct 95
+    try {
+        Invoke-IngestAPI -Endpoint 'ingest/refresh-views' -Body @{} | Out-Null
+        Write-Host "  Views refreshed" -ForegroundColor Green
+        return $true
+    } catch {
+        Write-Host "  View refresh failed (non-critical): $($_.Exception.Message)" -ForegroundColor Yellow
+        return $false
+    }
+}
+
 # Force a collection to always serialise as a JSON array — even when it contains
 # exactly 0 or 1 items. PowerShell's ConvertTo-Json collapses a single-element
 # array stored as a hashtable value into a bare object, which makes single-record

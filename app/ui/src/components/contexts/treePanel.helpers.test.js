@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   sourceGroupOf, groupBySource, orderBySource, isEditableTree, rootKindSuffix, hasKindFilter,
-  countWords, rowCount, emptyTreesCopy, editedTitle, SOURCE_OPTIONS, KIND_FILTER_OPTIONS, isUploadedList,
+  countWords, rowCount, emptyTreesCopy, editedTitle, SOURCE_OPTIONS, KIND_FILTER_OPTIONS, isUploadedList, kindCounts,
 } from './treePanel.helpers';
 
 const HR = { id: 'hr', variant: 'synced', scopeSystemId: 3, scopeSystemName: 'Fortigi Demo HR' };
@@ -95,12 +95,9 @@ describe('countWords / rowCount', () => {
 });
 
 describe('emptyTreesCopy', () => {
-  it('says per kind where organisation units come from, without internal words', () => {
-    expect(emptyTreesCopy('OrganizationalUnit', 'Identity')).toBe(
-      'No units of people yet. Units of people come from an HR import or from the manager-hierarchy rule. Set up an import under Admin › Crawlers, or create a unit by hand.');
-    expect(emptyTreesCopy('OrganizationalUnit', 'Principal')).toMatch(/^No units of accounts yet\./);
-    expect(emptyTreesCopy('OrganizationalUnit', 'Resource')).toMatch(/^No units of resources yet\./);
-    expect(emptyTreesCopy('OrganizationalUnit', null)).toMatch(/^No units yet\./);
+  it('says where organisation units come from, without internal words', () => {
+    expect(emptyTreesCopy('OrganizationalUnit')).toBe(
+      'No units yet. Units come from an HR import, an uploaded list or a rule over the data. Set up an import under Admin › Crawlers, upload a list, or create a unit by hand.');
   });
 
   it('has its own sentence per other tab, and a plain fallback', () => {
@@ -137,5 +134,33 @@ describe('isUploadedList', () => {
     expect(isUploadedList({ variant: 'synced', scopeSystemType: 'EntraID' })).toBe(false);
     expect(isUploadedList({ variant: 'generated', scopeSystemType: 'Upload' })).toBe(false);
     expect(isUploadedList(null)).toBe(false);
+  });
+});
+
+describe('kindCounts (a unit held as several kinds of member)', () => {
+  it('counts this kind first, then each other kind it is held as', () => {
+    const node = { targetType: 'Identity', directMemberCount: 1, totalMemberCount: 4,
+      sameUnitAs: [{ targetType: 'Resource', totalMemberCount: 31 }, { targetType: 'Principal', totalMemberCount: 1 }] };
+    expect(kindCounts(node)).toEqual([
+      { kind: 'Identity', value: 4, title: '4 people (1 directly in this unit)' },
+      { kind: 'Resource', value: 31, title: '31 resources' },
+      { kind: 'Principal', value: 1, title: '1 account' },
+    ]);
+  });
+
+  it('adds two variants of one kind together, and reads a missing count as none', () => {
+    const node = { targetType: 'Identity', sameUnitAs: [{ targetType: 'Resource', totalMemberCount: 2 }, { targetType: 'Resource', totalMemberCount: 3 }, { targetType: 'Principal' }] };
+    expect(kindCounts(node)).toEqual([
+      { kind: 'Identity', value: 0, title: '0 people' },
+      { kind: 'Resource', value: 5, title: '5 resources' },
+      { kind: 'Principal', value: 0, title: '0 accounts' },
+    ]);
+  });
+
+  it('is null for a unit held as its own kind only', () => {
+    expect(kindCounts({ targetType: 'Identity', sameUnitAs: [] })).toBe(null);
+    expect(kindCounts({ targetType: 'Identity', sameUnitAs: [{ targetType: 'Identity', totalMemberCount: 3 }, { totalMemberCount: 2 }] })).toBe(null);
+    expect(kindCounts({ targetType: 'Identity' })).toBe(null);
+    expect(kindCounts(null)).toBe(null);
   });
 });

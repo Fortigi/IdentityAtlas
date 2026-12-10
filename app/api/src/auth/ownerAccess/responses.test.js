@@ -35,6 +35,18 @@ describe('scopedBusinessRoles', () => {
 });
 
 describe('responseShaperFor', () => {
+  it('marks which row parents of the team matrix the owner may open, leaving the rows alone', async () => {
+    const body = {
+      data: [{ resourceId: 'r1', memberId: TEAM }],
+      resourceParents: [
+        { resourceId: 'r1', parents: [{ id: TEAM_ROLE, displayName: 'In scope' }, { id: OUTSIDER_ROLE, displayName: 'Out of scope' }] },
+      ],
+    };
+    const out = await responseShaperFor('/api/matrix/data', access())(body);
+    expect(out.resourceParents[0].parents.map(p => [p.displayName, p.accessible])).toEqual([['In scope', true], ['Out of scope', false]]);
+    expect(out.data).toEqual([{ resourceId: 'r1', memberId: TEAM }]);
+  });
+
   it('cuts the business-role catalogue', async () => {
     const shape = responseShaperFor(BUSINESS_ROLE_CATALOGUE_PATH, access());
     expect(await shape([row(OUTSIDER_ROLE, 'g2', 'Treasury')])).toEqual([]);
@@ -42,8 +54,9 @@ describe('responseShaperFor', () => {
 
   it('marks the references of a detail path', async () => {
     const shape = responseShaperFor(`/api/resources/${TEAM_ROLE}/assignments`, access());
-    expect(await shape([{ principalId: TEAM }, { principalId: OUT }])).toEqual([
-      { principalId: TEAM, accessible: true }, { principalId: OUT, accessible: false },
+    const P = { principalKind: 'principal' };
+    expect(await shape([{ principalId: TEAM, ...P }, { principalId: OUT, ...P }])).toEqual([
+      { principalId: TEAM, ...P, accessible: true }, { principalId: OUT, ...P, accessible: false },
     ]);
   });
 

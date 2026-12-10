@@ -40,6 +40,7 @@ describe('contextOwnerVerdict — one context', () => {
   const shapes = [
     (id) => `/api/contexts/${id}`,
     (id) => `/api/contexts/${id}/members`,
+    (id) => `/api/contexts/${id}/role-names`,
     (id) => `/api/contexts/${id}/roles`,
     (id) => `/api/contexts/${id}/relationships`,
     (id) => `/api/contexts/${id}/claims`,
@@ -96,8 +97,15 @@ describe('contextOwnerVerdict — everything else', () => {
     '/api/reports/application-access-review/rows', '/api/reports/stale-accounts/export',
     '/api/reports/unit-members/rows', '/api/reports/unit-members/export/', '/api/reports/unit-members',
     '/api/admin/roles', '/api/admin/context-owner-access', '/api/matrix/shares/resolve', '/api/permissions',
+    // The matrix's row expand (a group's inherited access, an application's
+    // parts) reaches resources outside an owner's context, so it stays closed.
+    '/api/groups-with-nested', `/api/group/${MINE}/nested-groups`,
   ])('refuses GET %s', (path) => {
     expect(get(path, { contexts: MINE })).toBe(DENY);
+  });
+
+  it('refuses the POST form of the row expand too', () => {
+    expect(contextOwnerVerdict({ method: 'POST', path: `/api/group/${MINE}/nested-groups` }, scope)).toBe(DENY);
   });
 });
 

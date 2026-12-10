@@ -131,6 +131,17 @@ describe('scopedDelete — soft vs hard delete + link preservation', () => {
 // system and (through ON DELETE CASCADE) all of its data.
 
 describe('reconcileBounds / reconcileAllowed', () => {
+  // #1785: an assignment the API derived from a group's grant belongs to no crawler run.
+  it('keeps every reconcile off the assignments the API derived, once the column exists', () => {
+    const withFlag = reconcileBounds('ResourceAssignments', 7, { resourceType: 'AppRole' }, 'systemId', new Set(['systemId', 'resourceType', 'derived']));
+    expect(withFlag.clauses).toEqual(['t."systemId" = $1', 't."derived" IS NOT TRUE', 't."resourceType" = $2']);
+    expect(withFlag.params).toEqual([7, 'AppRole']);
+    // Before migration 123 the column is absent and the bound would not compile.
+    expect(reconcileBounds('ResourceAssignments', 7, {}, 'systemId', new Set(['systemId'])).clauses).toEqual(['t."systemId" = $1']);
+    // Another table with a column of that name is not affected.
+    expect(reconcileBounds('Resources', 7, {}, 'systemId', new Set(['systemId', 'derived'])).clauses).toEqual(['t."systemId" = $1']);
+  });
+
   it('bounds by systemId, then scope, binding each value as a parameter', () => {
     const cols = new Set(['systemId', 'principalType']);
     const { params, clauses } = reconcileBounds('Principals', 7, { principalType: 'User', missing: 'x' }, 'systemId', cols);
@@ -272,6 +283,15 @@ describe('scopedDelete — the unbounded-reconcile guard', () => {
 // in a full sync (where the payload is otherwise authoritative), and a delta must
 // still protect unchanged fields from a NULL payload.
 describe('buildUpdateSet', () => {
+  it('lets a source take over an assignment key the API had derived (#1785)', () => {
+    const cols = [{ name: 'principalType' }];
+    expect(buildUpdateSet(cols, 'ResourceAssignments', { syncMode: 'full' }))
+      .toBe('"principalType" = EXCLUDED."principalType", "derived" = false');
+    expect(buildUpdateSet(cols, 'ResourceAssignments', { syncMode: 'delta' }))
+      .toBe('"principalType" = COALESCE(EXCLUDED."principalType", "ResourceAssignments"."principalType"), "derived" = false');
+    expect(buildUpdateSet(cols, 'Principals', { syncMode: 'full' })).not.toContain('derived');
+  });
+
   const cols = [{ name: 'systemId' }, { name: 'displayName' }];
 
   it('takes the incoming value on a full sync', () => {

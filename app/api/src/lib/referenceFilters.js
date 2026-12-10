@@ -21,6 +21,9 @@
 // result set (which, on the bulk tag-by-filter path, would over-tag).
 
 import * as db from '../db/connection.js';
+import {
+  linkedFieldList, linkedValueSql, MAX_LINKED_VALUES, LINKED_VALUE_SEPARATOR,
+} from './linkedFields.js';
 
 // ─── Operator picklist (server-owned contract) ──────────────────
 // Value string → { op, n } for a count comparison. Many-valued relations offer
@@ -72,36 +75,44 @@ const SAFE_ALIAS_RE = /^[a-z][a-z0-9]*$/;
 // matches the live-only list the routes render (the outer query hides
 // `deletedAt IS NOT NULL`; an owner/member whose account is tombstoned must not
 // keep a row "owned").
+//
+// `account` names the alias of the LINKED account's Principals row, so a list
+// column can show that account's fields (lib/linkedFields.js) — "the
+// department of the owners". Where the count's FROM has no Principals row to
+// read (members, resource owners, the manager), `accountFrom` / `accountWhere`
+// give the join that has one; the count itself stays as cheap as it was.
 const REGISTRY = [
   // Principals ----------------------------------------------------
   {
-    key: 'owners', label: 'Owners', table: 'principals', card: 'many',
+    key: 'owners', label: 'Owners', table: 'principals', card: 'many', account: 'rp',
     from: `"PrincipalRelationships" pr
        JOIN "Principals" rp ON rp.id = pr."relatedPrincipalId" AND rp."deletedAt" IS NULL`,
     where: (a) => `pr."principalId" = ${a}.id AND pr."relationshipType" = 'Owner'`,
   },
   {
-    key: 'sponsors', label: 'Sponsors', table: 'principals', card: 'many',
+    key: 'sponsors', label: 'Sponsors', table: 'principals', card: 'many', account: 'rp',
     from: `"PrincipalRelationships" pr
        JOIN "Principals" rp ON rp.id = pr."relatedPrincipalId" AND rp."deletedAt" IS NULL`,
     where: (a) => `pr."principalId" = ${a}.id AND pr."relationshipType" = 'Sponsor'`,
   },
   {
-    key: 'manager', label: 'Manager', table: 'principals', card: 'one',
+    key: 'manager', label: 'Manager', table: 'principals', card: 'one', account: 'mgr',
     from: null,
     // A managerId pointing at a tombstoned principal is not a current manager.
     // EXISTS on the primary key keeps the probe a flat semi-join.
     where: (a) => `${a}."managerId" IS NOT NULL AND EXISTS (SELECT 1 FROM "Principals" mgr
          WHERE mgr.id = ${a}."managerId" AND mgr."deletedAt" IS NULL)`,
+    accountFrom: `"Principals" mgr`,
+    accountWhere: (a) => `mgr.id = ${a}."managerId" AND mgr."deletedAt" IS NULL`,
   },
   {
-    key: 'ownsAgents', label: 'Owns agents', table: 'principals', card: 'many',
+    key: 'ownsAgents', label: 'Owns agents', table: 'principals', card: 'many', account: 'sp',
     from: `"PrincipalRelationships" pr
        JOIN "Principals" sp ON sp.id = pr."principalId" AND sp."deletedAt" IS NULL`,
     where: (a) => `pr."relatedPrincipalId" = ${a}.id AND pr."relationshipType" = 'Owner'`,
   },
   {
-    key: 'directReports', label: 'Direct reports', table: 'principals', card: 'many',
+    key: 'directReports', label: 'Direct reports', table: 'principals', card: 'many', account: 'm',
     from: `"Principals" m`,
     where: (a) => `m."managerId" = ${a}.id AND m."deletedAt" IS NULL`,
   },
@@ -109,16 +120,45 @@ const REGISTRY = [
   {
     // All assignment types (Direct/Indirect/Eligible) to match the resource
     // detail page's memberCount — one definition of "member".
-    key: 'members', label: 'Members', table: 'resources', card: 'many',
+    key: 'members', label: 'Members', table: 'resources', card: 'many', account: 'rp',
     from: `"ResourceAssignments" ra`,
     where: (a) => `ra."resourceId" = ${a}.id AND ra."deletedAt" IS NULL`,
+    accountFrom: `"ResourceAssignments" ra
+       JOIN "Principals" rp ON rp.id = ra."principalId" AND rp."deletedAt" IS NULL`,
   },
   {
-    key: 'owners', label: 'Owners', table: 'resources', card: 'many',
+    key: 'owners', label: 'Owners', table: 'resources', card: 'many', account: 'rp',
     from: `"ResourceRelationships" rr
        JOIN "ResourceAssignments" ra ON ra."resourceId" = rr."childResourceId"
             AND ra."assignmentType" = 'Direct' AND ra."deletedAt" IS NULL`,
     where: (a) => `rr."parentResourceId" = ${a}.id AND rr."relationshipType" = 'HasOwnership'`,
+    accountFrom: `"ResourceRelationships" rr
+       JOIN "ResourceAssignments" ra ON ra."resourceId" = rr."childResourceId"
+            AND ra."assignmentType" = 'Direct' AND ra."deletedAt" IS NULL
+       JOIN "Principals" rp ON rp.id = ra."principalId" AND rp."deletedAt" IS NULL`,
+  },
+  // Identities (persons) ------------------------------------------
+  // A person's accounts, manager and direct reports. `linked: 'person'` says
+  // the row at the other end is an Identities row, not an account, so its
+  // columns come from lib/linkedFields.js's person field list.
+  {
+    key: 'accounts', label: 'Accounts', table: 'identities', card: 'many', account: 'rp',
+    from: `"IdentityMembers" im
+       JOIN "Principals" rp ON rp.id = im."principalId" AND rp."deletedAt" IS NULL`,
+    where: (a) => `im."identityId" = ${a}.id`,
+  },
+  {
+    key: 'manager', label: 'Manager', table: 'identities', card: 'one', account: 'mi', linked: 'person',
+    from: null,
+    where: (a) => `${a}."managerIdentityId" IS NOT NULL AND EXISTS (SELECT 1 FROM "Identities" mi
+         WHERE mi.id = ${a}."managerIdentityId")`,
+    accountFrom: `"Identities" mi`,
+    accountWhere: (a) => `mi.id = ${a}."managerIdentityId"`,
+  },
+  {
+    key: 'directReports', label: 'Direct reports', table: 'identities', card: 'many', account: 'dr', linked: 'person',
+    from: `"Identities" dr`,
+    where: (a) => `dr."managerIdentityId" = ${a}.id`,
   },
 ];
 
@@ -141,7 +181,9 @@ export function probeSqlFor(entry, subjectTable, subjectWhere) {
       WHERE ${subjectWhere} AND ${entry.where('X')})`;
 }
 
-const TABLES = { principals: 'Principals', resources: 'Resources' };
+const TABLES = { principals: 'Principals', resources: 'Resources', identities: 'Identities' };
+// Identities are not soft-deleted: a person who is gone is a removed row.
+const NO_SOFT_DELETE = new Set(['identities']);
 const SCOPE_COL = { principals: 'principalType', resources: 'resourceType' };
 
 function entriesFor(table) {
@@ -203,8 +245,8 @@ export async function discoverReferenceFields(table, scope = {}, conn = db) {
   const t = TABLES[table];
 
   const params = [];
-  let scopeWhere = 'X."deletedAt" IS NULL';
-  const scopeVal = scope?.[SCOPE_COL[table]];
+  let scopeWhere = NO_SOFT_DELETE.has(table) ? 'TRUE' : 'X."deletedAt" IS NULL';
+  const scopeVal = SCOPE_COL[table] ? scope?.[SCOPE_COL[table]] : null;
   if (scopeVal != null && String(scopeVal).trim() !== '') {
     params.push(String(scopeVal));
     scopeWhere += ` AND X."${SCOPE_COL[table]}" = $${params.length}`;
@@ -213,14 +255,58 @@ export async function discoverReferenceFields(table, scope = {}, conn = db) {
   const cols = entries.map((e, i) => `${probeSqlFor(e, t, scopeWhere)} AS c${i}`);
   const r = await conn.query(`SELECT ${cols.join(', ')}`, params);
   const row = r.rows[0] || {};
-  return entries
-    .filter((_, i) => row[`c${i}`])
-    .map((e) => ({ column: `rel.${e.key}`, label: e.label, values: optionsFor(e) }));
+  const shown = entries.filter((_, i) => row[`c${i}`]);
+  const out = [];
+  for (const e of shown) {
+    // The linked account's (or person's) fields this relation can show as a column.
+    const linked = await linkedFieldList(e.linked);
+    out.push({
+      column: `rel.${e.key}`, label: e.label, values: optionsFor(e),
+      fields: linked.map((f) => ({ key: `rel.${e.key}.${f.field}`, label: f.label })),
+    });
+  }
+  return out;
 }
 
 // Map an assign-by-filter entityType to the registry's table discriminator.
 export function storeForEntityType(entityType) {
   if (entityType === 'user') return 'principals';
   if (entityType === 'resource' || entityType === 'group') return 'resources';
-  return null; // identities have no reference fields (accountCount already filters them)
+  if (entityType === 'identity') return 'identities';
+  return null;
+}
+
+// The correlated count SQL for one `rel.<key>` field on `table`, written
+// against subject alias `alias` — or null for an unknown field or an unsafe
+// alias. Lets a list page SHOW a reference field as a column (its count per
+// row) from the same registry entry its filter uses, so the shown number and
+// the filtered number can't disagree.
+export function relationCountSql(table, field, alias) {
+  if (typeof field !== 'string' || !field.startsWith(REL_PREFIX)) return null;
+  if (!SAFE_ALIAS_RE.test(alias) || !TABLES[table]) return null;
+  const key = field.slice(REL_PREFIX.length);
+  const entry = REGISTRY.find((e) => e.table === table && e.key === key);
+  return entry ? countSqlFor(entry, alias) : null;
+}
+
+// A field of the LINKED account(s) for subject row `<alias>`, as one text
+// cell: `rel.owners.department` → "Finance; IT". Distinct values, sorted,
+// at most MAX_LINKED_VALUES of them so a group with 50,000 members stays one
+// readable cell. Null when the relation, field or alias is refused — the
+// field name only reaches SQL from the linked-field list, never from the key.
+export function relationValuesSql(table, field, alias) {
+  if (typeof field !== 'string' || !field.startsWith(REL_PREFIX)) return null;
+  if (!SAFE_ALIAS_RE.test(alias) || !TABLES[table]) return null;
+  const rest = field.slice(REL_PREFIX.length);
+  const dot = rest.indexOf('.');
+  if (dot <= 0) return null;
+  const entry = REGISTRY.find((e) => e.table === table && e.key === rest.slice(0, dot));
+  const value = entry && linkedValueSql(rest.slice(dot + 1), entry.account, entry.linked);
+  if (!value) return null;
+  const from = entry.accountFrom || entry.from;
+  const where = (entry.accountWhere || entry.where)(alias);
+  return `(SELECT string_agg(_lv.v, '${LINKED_VALUE_SEPARATOR}' ORDER BY _lv.v) FROM (
+      SELECT DISTINCT ${value} AS v FROM ${from}
+      WHERE ${where} AND ${value} IS NOT NULL AND ${value} <> ''
+      ORDER BY 1 LIMIT ${MAX_LINKED_VALUES}) _lv)`;
 }

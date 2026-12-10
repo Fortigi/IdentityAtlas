@@ -3,10 +3,26 @@ import {
   buildRelationshipWhere,
   extractRelFilters,
   storeForEntityType,
+  relationCountSql,
   discoverReferenceFields,
+  relationValuesSql,
   MULTI_OPTIONS,
   SINGLE_OPTIONS,
 } from './referenceFilters.js';
+import { LINKED_ACCOUNT_FIELDS } from './linkedFields.js';
+
+// The attribute discovery is linkedFields' own (tested there). An account
+// carries ext.costCenter, a person ext.hrGrade, so a test can tell them apart.
+vi.mock('./linkedFields.js', async (orig) => {
+  const real = await orig();
+  const PERSON = ['displayName', 'email', 'department', 'jobTitle', 'companyName', 'employeeId'];
+  return {
+    ...real,
+    linkedFieldList: vi.fn(async (target = 'account') => (target === 'person'
+      ? [...real.LINKED_ACCOUNT_FIELDS.filter(f => PERSON.includes(f.field)), { field: 'ext.hrGrade', label: 'HR grade' }]
+      : [...real.LINKED_ACCOUNT_FIELDS, { field: 'ext.costCenter', label: 'Cost center' }])),
+  };
+});
 
 // Test helper: build the {field,value}[] shape extractRelFilters produces.
 const R = (...pairs) => pairs.map(([field, value]) => ({ field, value }));
@@ -104,11 +120,12 @@ describe('buildRelationshipWhere — fail closed', () => {
 });
 
 describe('storeForEntityType', () => {
-  it('maps user→principals, resource/group→resources, identity→null', () => {
+  it('maps user→principals, resource/group→resources, identity→identities', () => {
     expect(storeForEntityType('user')).toBe('principals');
     expect(storeForEntityType('resource')).toBe('resources');
     expect(storeForEntityType('group')).toBe('resources');
-    expect(storeForEntityType('identity')).toBe(null);
+    expect(storeForEntityType('identity')).toBe('identities');
+    expect(storeForEntityType('context')).toBe(null);
   });
 });
 
@@ -170,10 +187,14 @@ describe('discoverReferenceFields — the probe the planner can flatten', () => 
     // c0 owners, c1 sponsors, c2 manager, c3 ownsAgents, c4 directReports
     const c = conn({ c0: false, c1: false, c2: true, c3: false, c4: true });
     const fields = await discoverReferenceFields('principals', {}, c);
-    expect(fields).toEqual([
+    expect(fields.map(({ fields: _f, ...rest }) => rest)).toEqual([
       { column: 'rel.manager', label: 'Manager', values: SINGLE_OPTIONS },
       { column: 'rel.directReports', label: 'Direct reports', values: MULTI_OPTIONS },
     ]);
+    // Each relation carries the linked account's fields as column keys.
+    expect(fields[0].fields).toContainEqual({ key: 'rel.manager.department', label: 'Department' });
+    expect(fields[1].fields.map(f => f.key)).toEqual([...LINKED_ACCOUNT_FIELDS.map(f => `rel.directReports.${f.field}`), 'rel.directReports.ext.costCenter']);
+    expect(fields[1].fields.at(-1).label).toBe('Cost center');
   });
 
   it('drives the resource probes from the assignment side too', async () => {
@@ -278,5 +299,141 @@ describe('picklists', () => {
     expect(SINGLE_OPTIONS).toEqual(['None (0)', 'Any (1 or more)']);
     expect(MULTI_OPTIONS).toContain('Exactly 1');
     expect(MULTI_OPTIONS).toContain('3 or more');
+  });
+});
+
+describe('relationCountSql', () => {
+  it('is the same count expression the rel.* filter compares', () => {
+    const shown = relationCountSql('principals', 'rel.directReports', 'u');
+    const filtered = buildRelationshipWhere(R(['rel.directReports', '2 or more']), 'principals', 'u');
+    expect(filtered).toBe(` AND (${shown}) >= 2`);
+  });
+
+  it('a single-valued relation counts 0 or 1', () => {
+    expect(relationCountSql('principals', 'rel.manager', 'u')).toMatch(/^\(CASE WHEN u\."managerId" IS NOT NULL/);
+  });
+
+  it('refuses an unknown field, a non-rel key, a wrong table or an unsafe alias', () => {
+    expect(relationCountSql('principals', 'rel.members', 'u')).toBeNull();
+    expect(relationCountSql('principals', 'owners', 'u')).toBeNull();
+    expect(relationCountSql('principals', undefined, 'u')).toBeNull();
+    expect(relationCountSql('identities', 'rel.owners', 'i')).toBeNull();
+    expect(relationCountSql('principals', 'rel.owners', 'u.id')).toBeNull();
+  });
+});
+
+describe('relationValuesSql — a field of the linked account(s)', () => {
+  it('lists the distinct values of the owners of a resource, read through the account join', () => {
+    const sql = relationValuesSql('resources', 'rel.owners.department', 'r');
+    expect(sql).toContain('JOIN "Principals" rp ON rp.id = ra."principalId" AND rp."deletedAt" IS NULL');
+    expect(sql).toContain(`rr."parentResourceId" = r.id AND rr."relationshipType" = 'HasOwnership'`);
+    expect(sql).toMatch(/SELECT DISTINCT rp\."department" AS v/);
+    expect(sql).toContain(`string_agg(_lv.v, '; ' ORDER BY _lv.v)`);
+    expect(sql).toContain('LIMIT 25');
+  });
+
+  it('reads the manager through its own join, not the existence check the count uses', () => {
+    const sql = relationValuesSql('principals', 'rel.manager.email', 'u');
+    expect(sql).toContain('FROM "Principals" mgr');
+    expect(sql).toContain('mgr.id = u."managerId" AND mgr."deletedAt" IS NULL');
+    expect(sql).not.toContain('EXISTS');
+  });
+
+  it('joins the members to their accounts (the count does not need them)', () => {
+    const sql = relationValuesSql('resources', 'rel.members.jobTitle', 'r');
+    expect(sql).toMatch(/"ResourceAssignments" ra\s+JOIN "Principals" rp/);
+    expect(sql).toContain('ra."resourceId" = r.id');
+  });
+
+  it('shows a yes/no field as Yes / No', () => {
+    expect(relationValuesSql('principals', 'rel.owners.accountEnabled', 'u'))
+      .toContain(`CASE rp."accountEnabled" WHEN true THEN 'Yes' WHEN false THEN 'No' END`);
+  });
+
+  it('refuses an unknown relation, field, table or alias, and a bare count key', () => {
+    expect(relationValuesSql('resources', 'rel.nope.department', 'r')).toBeNull();
+    expect(relationValuesSql('resources', 'rel.owners.password', 'r')).toBeNull();
+    expect(relationValuesSql('resources', 'rel.owners."x"', 'r')).toBeNull();
+    expect(relationValuesSql('widgets', 'rel.owners.department', 'r')).toBeNull();
+    expect(relationValuesSql('resources', 'rel.owners.department', 'r; DROP')).toBeNull();
+    expect(relationValuesSql('resources', 'rel.owners', 'r')).toBeNull();
+    expect(relationValuesSql('resources', 'rel..department', 'r')).toBeNull();
+    expect(relationValuesSql('resources', 'owners.department', 'r')).toBeNull();
+    expect(relationValuesSql('resources', 42, 'r')).toBeNull();
+  });
+});
+
+describe('relationValuesSql — an attribute of the linked account', () => {
+  it('reads an ext key of the owners through the same join', () => {
+    const sql = relationValuesSql('resources', 'rel.owners.ext.Cost Center', 'r');
+    expect(sql).toContain(`SELECT DISTINCT (rp."extendedAttributes"->>'Cost Center') AS v`);
+    expect(relationValuesSql('resources', "rel.owners.ext.a'b", 'r')).toBeNull();
+  });
+});
+
+// ─── Identities: a person's accounts, manager and direct reports ───
+describe('identity relations', () => {
+  const conn = (row) => ({ query: vi.fn(async () => ({ rows: [row] })) });
+
+  it('probes the three person relations in one round trip, with no soft-delete or sub-tab scope', async () => {
+    const c = conn({});
+    await discoverReferenceFields('identities', { principalType: 'User' }, c);
+    const [sql, params] = c.query.mock.calls[0];
+    expect(sql.match(/EXISTS\(/g)).toHaveLength(3);
+    expect(params).toEqual([]);
+    expect(sql).not.toContain('X."deletedAt"');
+    expect(sql).toContain('FROM "Identities" X, "IdentityMembers" im');
+    expect(sql).toContain('FROM "Identities" X, "Identities" dr');
+  });
+
+  it('offers account fields for Accounts and person fields for Manager and Direct reports', async () => {
+    const c = conn({ c0: true, c1: true, c2: true });
+    const fields = await discoverReferenceFields('identities', {}, c);
+    expect(fields.map(f => [f.column, f.label, f.values])).toEqual([
+      ['rel.accounts', 'Accounts', MULTI_OPTIONS],
+      ['rel.manager', 'Manager', SINGLE_OPTIONS],
+      ['rel.directReports', 'Direct reports', MULTI_OPTIONS],
+    ]);
+    const keys = (i) => fields[i].fields.map(f => f.key);
+    expect(keys(0)).toContain('rel.accounts.principalType');
+    expect(keys(0)).toContain('rel.accounts.ext.costCenter');
+    expect(keys(1)).toEqual([
+      'rel.manager.displayName', 'rel.manager.email', 'rel.manager.department', 'rel.manager.jobTitle',
+      'rel.manager.companyName', 'rel.manager.employeeId', 'rel.manager.ext.hrGrade',
+    ]);
+    expect(keys(2)).not.toContain('rel.directReports.accountEnabled');
+  });
+
+  it('counts a person\'s live accounts, and a manager only when that person still exists', () => {
+    expect(relationCountSql('identities', 'rel.accounts', 'i')).toMatch(
+      /FROM "IdentityMembers" im\s+JOIN "Principals" rp ON rp.id = im."principalId" AND rp."deletedAt" IS NULL\s+WHERE im."identityId" = i.id/);
+    const mgr = relationCountSql('identities', 'rel.manager', 'i');
+    expect(mgr).toMatch(/^\(CASE WHEN i."managerIdentityId" IS NOT NULL AND EXISTS \(SELECT 1 FROM "Identities" mi\s+WHERE mi.id = i."managerIdentityId"\) THEN 1 ELSE 0 END\)$/);
+    expect(relationCountSql('identities', 'rel.directReports', 'i')).toContain('dr."managerIdentityId" = i.id');
+  });
+
+  it('filters persons on their relations, failing closed on a count a manager cannot have', () => {
+    expect(buildRelationshipWhere(R(['rel.directReports', '2 or more']), 'identities', 'i'))
+      .toMatch(/^ AND \(\(SELECT count\(\*\) FROM "Identities" dr\s+WHERE dr."managerIdentityId" = i.id\)\) >= 2$/);
+    expect(buildRelationshipWhere(R(['rel.manager', '2 or more']), 'identities', 'i')).toBe(' AND 1=0');
+  });
+
+  it('reads the manager\'s and the reports\' fields from their Identities rows', () => {
+    const mgr = relationValuesSql('identities', 'rel.manager.department', 'i');
+    expect(mgr).toContain('SELECT DISTINCT mi."department" AS v FROM "Identities" mi');
+    expect(mgr).toContain('WHERE mi.id = i."managerIdentityId" AND');
+    expect(relationValuesSql('identities', 'rel.directReports.ext.hrGrade', 'i'))
+      .toContain(`(dr."extendedAttributes"->>'hrGrade')`);
+  });
+
+  it('reads the accounts\' fields from their Principals rows', () => {
+    const sql = relationValuesSql('identities', 'rel.accounts.displayName', 'i');
+    expect(sql).toContain('SELECT DISTINCT rp."displayName" AS v FROM "IdentityMembers" im');
+    expect(relationValuesSql('identities', 'rel.accounts.accountEnabled', 'i')).toContain('CASE rp."accountEnabled"');
+  });
+
+  it('refuses an account-only field on a person (Identities has no such column)', () => {
+    expect(relationValuesSql('identities', 'rel.manager.accountEnabled', 'i')).toBeNull();
+    expect(relationValuesSql('identities', 'rel.directReports.principalType', 'i')).toBeNull();
   });
 });

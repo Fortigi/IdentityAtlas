@@ -37,12 +37,18 @@ export const ASSIGNMENT_TYPES = ['Direct', 'Indirect', 'Eligible'];
 // ENTITY_SCOPE_MAP: a grant whose origin changes is the same row, updated.
 export const ASSIGNMENT_ORIGINS = ['Automatic', 'Requested', 'Discovered'];
 export const RELATIONSHIP_TYPES = ['Contains', 'GrantsAccessTo', 'DelegatesScope', 'HasAppRole', 'HasOwnership', 'HasAppOwnership', 'HasApplicationPermission'];
+// A context member's role names (context-members roleNames): at most this many, each this long.
+export const MAX_ROLE_NAMES = 20;
+export const MAX_ROLE_NAME = 200;
 // Principal→principal links (see migrations/057_principal_relationships.sql).
 // A closed allow-list like assignmentType: ownership of an AI agent and
 // sponsorship of a guest are the two responsibility links between two Principals.
 // Add a value here (and to the CHECK in migration 057) to introduce a new kind —
 // ingest REJECTS anything else.
-export const PRINCIPAL_RELATIONSHIP_TYPES = ['Owner', 'Sponsor'];
+// SyncedFrom: principalId is a synced copy of relatedPrincipalId (the same account in two
+// directories, e.g. an Entra account synced from Active Directory). Usually derived by
+// the synced-accounts post-crawl job from exact anchors, but a source may state it too.
+export const PRINCIPAL_RELATIONSHIP_TYPES = ['Owner', 'Sponsor', 'SyncedFrom'];
 // Contexts: how a context came to exist, which kind of node it groups (and a
 // member is), and who added a member. Mirrors the CHECKs in migration 018 (and,
 // for addedBy, 105: one value scheme for members, roles and relationships —
@@ -315,6 +321,8 @@ export const SCHEMAS = {
       memberId: { type: 'uuid' },
       memberExternalId: { type: 'string', maxLength: 500 },
       addedBy: { type: 'string', enum: CONTEXT_MEMBER_ADDED_BY },
+      // The member's role(s) here, in the source's words: ["Project manager"].
+      roleNames: { type: 'json', stringList: { maxItems: MAX_ROLE_NAMES, maxLength: MAX_ROLE_NAME } },
     },
   },
   'governance/policies': {
@@ -465,6 +473,9 @@ export const ENTITY_SCOPE_MAP = {
   'principal-relationships': ['relationshipType'],
   'contexts': ['variant', 'contextType', 'scopeSystemId', 'sourceAlgorithmId'],
   'context-members': ['contextId'],
+  // One access-review round per full sync: the Entra crawler re-reads only the
+  // rounds that can still change, so each upload may reconcile only its own round.
+  'governance/certifications': ['reviewInstanceId'],
 };
 
 /**

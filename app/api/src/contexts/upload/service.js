@@ -10,12 +10,16 @@
 import { parseList } from './parse.js';
 import { profileColumns } from './profile.js';
 import { guessMapping } from './guess.js';
+import { guessArrange } from './arrangeGuess.js';
+import { MAX_LEVELS } from './levels.js';
 import { refineGuess } from './aiRefine.js';
-import { checkMapping } from './mapping.js';
+import { checkMapping, MAX_FACTS } from './mapping.js';
 import { planUnits, ROOT_KEY } from './plan.js';
 import { matchAll } from './members.js';
+import { findResources } from './resourceKeys.js';
+import { isLevelKey } from './levels.js';
 import {
-  buildContextRecords, buildMemberRecords, buildResponsibleRows, buildOwnerRows, buildLinkRows, memberValues, treeKinds, contextIdFor, keptRecord,
+  buildContextRecords, buildMemberRecords, buildResponsibleRows, buildOwnerRows, buildHolderRows, holderCounts, buildLinkRows, memberValues, treeKinds, contextIdFor, keptRecord,
 } from './records.js';
 import { diffContexts } from './diff.js';
 import { saveDraft, loadDraft, deleteDraft, sweepDrafts } from './drafts.js';
@@ -55,7 +59,9 @@ export async function analyzeUpload({ buffer, fileName, uploadedBy, listId = nul
   const heuristic = guessMapping({ fileName, profile, rowCount: rows.length });
   const saved = savedMappingFits(chosen, columns);
   const refined = saved ? { mapping: saved, aiUsed: false, aiFields: [] } : await refine({ fileName, profile, guess: heuristic });
-  const guess = chosen ? { ...refined.mapping, listName: listNameOf(chosen) } : refined.mapping;
+  // How to arrange the units is guessed on the final columns; a saved mapping keeps its own.
+  const arranged = saved ? refined.mapping : { ...refined.mapping, ...guessArrange(profile, refined.mapping) };
+  const guess = chosen ? { ...arranged, listName: listNameOf(chosen) } : arranged;
   // A new file whose name matches a list already uploaded: offer it, don't assume.
   const existingList = chosen ?? await findListByName(db, guess.listName);
 
@@ -64,8 +70,10 @@ export async function analyzeUpload({ buffer, fileName, uploadedBy, listId = nul
     uploadDraftId,
     fileName,
     rowCount: rows.length,
-    columns: profile.map(c => ({ header: c.name, samples: c.samples, shape: c.shape, filled: c.nonEmpty, distinct: c.distinct })),
+    columns: profile.map(c => ({ header: c.name, samples: c.samples, shape: c.shape, filled: c.nonEmpty, distinct: c.distinct, values: c.values })),
     guess,
+    // What the wizard may ask for; checkMapping holds the same limits.
+    limits: { levels: MAX_LEVELS, facts: MAX_FACTS },
     aiUsed: refined.aiUsed,
     aiFields: refined.aiFields,
     existingList: existingList ? summarizeList(existingList) : null,
@@ -101,22 +109,43 @@ async function prepare({ uploadDraftId, mapping: input, listId }, db) {
   const matches = await matchAll(db, memberValues(plan.units));
   const responsibles = await matchAccounts(db, plan.units.flatMap(u => u.responsibles));
   const owners = await matchAccounts(db, plan.units.map(u => u.owner).filter(Boolean));
-  return { draft, rows, mapping, list, plan, matches, responsibles, owners };
+  // The groups of "Arrange the units by" have no resources of their own to find.
+  const resources = mapping.findResources ? await findResources(db, plan.units.filter(u => !u.level), mapping.findResources) : null;
+  return { draft, rows, mapping, list, plan, matches, responsibles, owners, resources };
 }
 
-function previewOf({ rows, plan, matches, responsibles, owners }, records, existing) {
+// The groups of "Arrange the units by", outermost first, with how many units
+// each holds directly: [{ key, name, parentKey, units }]. Empty without levels.
+export function groupCounts(units) {
+  const groups = units.filter(u => u.level).map(g => ({ key: g.key, name: g.name, parentKey: g.parentKey, units: 0 }));
+  const byKey = new Map(groups.map(g => [g.key, g]));
+  for (const u of units) if (!u.level && byKey.has(u.parentKey)) byKey.get(u.parentKey).units++;
+  return groups;
+}
+
+// The contexts of the list the file no longer has, without the groups of
+// "Arrange the units by": a group nobody is in is derived, never kept.
+function missingUnits(diff, existing) {
+  const groups = new Set(existing.filter(r => isLevelKey(r.externalId)).map(r => r.id));
+  return diff.missingIds.filter(id => !groups.has(id));
+}
+
+function previewOf({ rows, plan, matches, responsibles, owners, resources }, records, existing) {
   const diff = diffContexts(records, existing);
   return {
     rowCount: rows.length,
-    unitCount: plan.units.length,
+    unitCount: plan.units.filter(u => !u.level).length,
+    groups: groupCounts(plan.units),
     trees: records.filter(r => r.externalId === ROOT_KEY).map(r => ({ name: r.displayName, kind: r.targetType })),
-    contexts: { created: diff.created, updated: diff.updated, unchanged: diff.unchanged, notInFile: diff.missingIds.length },
+    contexts: { created: diff.created, updated: diff.updated, unchanged: diff.unchanged, notInFile: missingUnits(diff, existing).length },
     members: matches.stats,
     responsibles: responsibles?.stats ?? null,
     owners: owners?.stats ?? null,
+    resources: resources?.stats ?? null,
+    holders: holderCounts(plan.units, matches.ids),
     errors: plan.errors,
     warnings: plan.warnings,
-    sample: plan.units.slice(0, MAX_SAMPLE_UNITS).map(u => ({ key: u.key, name: u.name, parentKey: u.parentKey, owner: u.owner })),
+    sample: plan.units.filter(u => !u.level).slice(0, MAX_SAMPLE_UNITS).map(u => ({ key: u.key, name: u.name, parentKey: u.parentKey, owner: u.owner })),
   };
 }
 
@@ -209,6 +238,10 @@ async function writeOwners(prep, systemId, deps) {
   return { ...prep.owners.stats, written: out?.inserted ?? 0 };
 }
 
+// The result's resource line: the counts, without the samples the preview showed.
+const resourceSummary = ({ resources, byKey, byNumber, byName, ambiguous, unitsWith, unitsWithout }) =>
+  ({ resources, byKey, byNumber, byName, ambiguous, unitsWith, unitsWithout });
+
 /**
  * Step 3: write the list. Returns the result the wizard shows, with the root to select.
  * @param {object} body  { uploadDraftId, mapping, listId?, removeMissing? }
@@ -223,20 +256,24 @@ export async function applyUpload(body, uploadedBy, deps) {
   const existing = await existingContexts(deps.db, prep.list ? systemId : null);
   const diff = diffContexts(records, existing);
 
-  const keptIds = removeMissing ? [] : diff.missingIds;
+  const missing = missingUnits(diff, existing);
+  const keptIds = removeMissing ? [] : missing;
   const keep = new Set(keptIds);
   const kept = existing.filter(row => keep.has(row.id)).map(row => keptRecord(row, systemId));
   const written = await writeContexts(systemId, records, kept, deps);
-  const memberRecords = buildMemberRecords(units, prep.mapping, systemId, prep.matches.ids);
+  const memberRecords = buildMemberRecords(units, prep.mapping, systemId, prep.matches.ids, prep.resources?.found);
   await writeMembers(systemId, memberRecords, keptIds, deps);
   const responsibleRows = prep.responsibles ? buildResponsibleRows(units, prep.mapping, systemId, prep.responsibles.ids.Principal) : [];
-  const roles = await deps.insertRoleRows(responsibleRows, systemId);
+  const holderRows = (role) => buildHolderRows(units, prep.mapping, systemId, prep.matches.ids, role);
+  const roles = await deps.insertRoleRows([...responsibleRows, ...holderRows('Responsible')], systemId);
   const owners = await writeOwners(prep, systemId, deps);
+  const accountable = holderRows('Accountable');
+  if (accountable.length) await deps.insertOwnerRows(accountable, systemId);
   const links = await deps.insertRelationshipRows(buildLinkRows(units, prep.mapping, systemId), systemId);
   await deps.refreshMemberCounts(deps.db, [...records.map(r => r.id), ...keptIds]);
 
   const rootContextId = contextIdFor(systemId, treeKinds(prep.mapping)[0], ROOT_KEY);
-  const removed = removeMissing ? diff.missingIds.length : 0;
+  const removed = removeMissing ? missing.length : 0;
   const unmatched = prep.matches.stats.unmatched + prep.matches.stats.ambiguous;
   const run = await recordUpload(deps.db, {
     systemId, rootContextId, fileName: prep.draft.fileName, template: prep.mapping.template, keyColumn: prep.mapping.keyColumn,
@@ -248,10 +285,12 @@ export async function applyUpload(body, uploadedBy, deps) {
     listId: systemId,
     rootContextId,
     uploadId: run?.id ?? null,
-    contexts: { created: diff.created, updated: diff.updated, unchanged: diff.unchanged, removed, notInFile: removeMissing ? 0 : diff.missingIds.length },
+    contexts: { created: diff.created, updated: diff.updated, unchanged: diff.unchanged, removed, notInFile: removeMissing ? 0 : missing.length },
     members: { written: memberRecords.length, ...prep.matches.stats },
     accountable: written.accountable ?? null,
     owners,
+    resources: prep.resources ? resourceSummary(prep.resources.stats) : null,
+    holders: holderCounts(units, prep.matches.ids),
     responsibles: roles,
     links,
     warnings: prep.plan.warnings,

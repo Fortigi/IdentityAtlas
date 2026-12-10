@@ -121,9 +121,10 @@ describe('against a scratch copy of the repository files', () => {
     const marker = 'ia:template true ; ia:expandsAccess true ;';
     expect(ttl).toContain(marker);
     writeFileSync(join(root, PATHS.ontology), ttl.replace(marker, 'ia:expandsAccess true ;'));
-    // The reference page goes stale too (Group's template column changed); the template finding is the one under test.
+    // The reference page goes stale too (Group's template column changed); the template findings are the ones under test.
+    // SharePointGroup sits under Group, so it loses its template with it.
     const errors = runCheck({ root }).errors.map(e => `${e.code} ${e.subject}`);
-    expect(errors.filter(e => !e.startsWith('reference-stale'))).toEqual(['template-missing ia:Group']);
+    expect(errors.filter(e => !e.startsWith('reference-stale')).sort()).toEqual(['template-missing ia:Group', 'template-missing ia:SharePointGroup']);
   });
 
   it('generate fails on a region with no generator', () => {

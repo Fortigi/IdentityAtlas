@@ -14,7 +14,7 @@ const LIST = '/api/users';
 const COLUMNS = '/api/users/columns';
 
 // useEntityPage persists filters/sort to sessionStorage — isolate each test.
-beforeEach(() => sessionStorage.clear());
+beforeEach(() => { sessionStorage.clear(); localStorage.clear(); });
 
 function renderPage(authFetch) {
   return renderWithProviders(
@@ -27,7 +27,6 @@ function renderPage(authFetch) {
       tableColumns={[{ key: 'displayName', label: 'Name' }]}
       fieldLabels={{}}
       renderEntityCell={(item) => <td>{item.displayName}</td>}
-      renderDataCells={() => <td />}
       searchPlaceholder="Search"
       onOpenDetail={() => {}}
     />,
@@ -224,5 +223,165 @@ describe('EntityListPage empty state (audit H-12 / #760)', () => {
     // Clearing filters returns to the unfiltered onboarding state.
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(await screen.findByText('No users yet')).toBeInTheDocument();
+  });
+});
+
+describe('EntityListPage tags', () => {
+  const TAGS = [
+    { id: 't1', name: 'VIP', color: '#3b82f6', assignmentCount: 2, mine: true, createdBy: 'ann@example.com', usedIn: [] },
+    { id: 't2', name: 'Finance', color: '#ef4444', assignmentCount: 7, mine: false, createdBy: 'bob@example.com',
+      usedIn: [{ kind: 'matrix', id: 'm1', name: 'Finance matrix' }] },
+  ];
+  const routes = (calls = []) => makeAuthFetch((url, opts) => {
+    const s = String(url);
+    calls.push({ url: s, method: opts?.method || 'GET' });
+    if (s.includes(COLUMNS)) return [];
+    if (s.includes('/api/tags')) return opts?.method === 'DELETE' ? { ok: true } : TAGS;
+    if (s.includes(LIST)) return { data: [{ id: '1', displayName: 'Jan' }], total: 1 };
+    return undefined;
+  });
+
+  it('filters the list on a tag from the bar, and clears it on the second click', async () => {
+    const calls = [];
+    renderPage(routes(calls));
+    fireEvent.click(await screen.findByText('VIP'));
+    await waitFor(() => expect(calls.some(c => c.url.includes(encodeURIComponent('"__userTag":"VIP"')))).toBe(true));
+
+    const before = calls.length;
+    fireEvent.click(screen.getByTitle('2 users tagged — click to filter'));
+    await waitFor(() => expect(calls.length).toBeGreaterThan(before));
+    expect(calls.at(-1).url).not.toContain('__userTag');
+  });
+
+  it('opens the tag overview, and deleting a tag there names what still uses it', async () => {
+    const calls = [];
+    renderPage(routes(calls));
+    await screen.findByText('VIP');
+    expect(screen.queryByText('Finance')).toBeNull(); // someone else's: behind the toggle
+
+    fireEvent.click(screen.getByRole('button', { name: 'Manage tags' }));
+    expect(screen.getByText('bob@example.com')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete tag Finance' }));
+    expect(await screen.findByText(/"Finance" is used in 1 saved matrix: "Finance matrix"\./)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(calls.some(c => c.method === 'DELETE' && c.url.endsWith('/api/tags/t2'))).toBe(true));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByText('bob@example.com')).toBeNull();
+  });
+});
+
+describe('EntityListPage — converting a tag', () => {
+  it('converts from the overview, drops the filter on that tag, and reloads the tags', async () => {
+    let tags = [{ id: 't1', name: 'VIP', color: '#3b82f6', assignmentCount: 2, mine: true, usedIn: [] }];
+    const calls = [];
+    const af = makeAuthFetch((url, opts) => {
+      const s = String(url);
+      calls.push(s);
+      if (s.includes(COLUMNS)) return [];
+      if (s.endsWith('/conversion')) return { id: 't1', name: 'VIP', targetType: 'Principal', memberCount: 2, hasChildren: false, usedIn: [],
+        options: [{ to: 'OrganizationalUnit', allowed: true, memberKinds: ['Principal'] }] };
+      if (s.endsWith('/convert') && opts?.method === 'POST') { tags = []; return { id: 't1', displayName: 'VIP', contextCategory: 'OrganizationalUnit' }; }
+      if (s.includes('/api/tags')) return tags;
+      if (s.includes(LIST)) return { data: [{ id: '1', displayName: 'Jan' }], total: 1 };
+      return undefined;
+    });
+    renderPage(af);
+    fireEvent.click(await screen.findByTitle('2 users tagged — click to filter')); // filter on the tag
+    fireEvent.click(screen.getByRole('button', { name: 'Manage tags' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Convert tag VIP' }));
+    fireEvent.click(await screen.findByRole('radio', { name: /^Organisation unit/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Convert' }));
+
+    expect(await screen.findByText('"VIP" is no longer a tag. You find it under Contexts → Organisation')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTitle('2 users tagged — click to filter')).toBeNull());
+    expect(screen.queryByText('Convert tag "VIP"')).toBeNull(); // wizard closed
+    await waitFor(() => expect(calls.at(-1)).not.toContain('__userTag'));
+  });
+});
+
+describe('EntityListPage columns picker', () => {
+  const TABLE = [
+    { key: 'displayName', label: 'Name' },
+    { key: 'department', label: 'Department', renderCell: (i) => <td>{i.department}</td> },
+  ];
+
+  function renderWithColumns(authFetch) {
+    return renderWithProviders(
+      <EntityListPage
+        title="Users"
+        entityType="user"
+        listEndpoint={LIST}
+        columnsEndpoint={COLUMNS}
+        tagFilterKey="__userTag"
+        tableColumns={TABLE}
+        fieldLabels={{}}
+        renderEntityCell={(item) => <td>{item.displayName}</td>}
+        searchPlaceholder="Search"
+        onOpenDetail={() => {}}
+      />,
+      { auth: { authFetch } }
+    );
+  }
+
+  const listUrls = [];
+  const af = () => makeAuthFetch((url) => {
+    const s = String(url);
+    if (s.includes(COLUMNS)) return [{ column: 'city', values: ['Utrecht'] }, { column: '__userTag', values: ['VIP'] }];
+    if (s.includes('/api/tags')) return [];
+    if (s.includes(LIST)) {
+      listUrls.push(s);
+      const cols = new URLSearchParams(s.split('?')[1]).get('columns');
+      return { data: [{ id: '1', displayName: 'Jan', department: 'IT', ...(cols ? { columns: { city: 'Utrecht' } } : {}) }], total: 1 };
+    }
+    return undefined;
+  });
+
+  beforeEach(() => { listUrls.length = 0; });
+
+  it('adds a filter field as a column, fetched from the API, and hides a default one', async () => {
+    renderWithColumns(af());
+    expect(await screen.findByText('IT')).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'City' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /columns/i }));
+    // The tag field is not offered — the Tags column is always there.
+    expect(screen.queryByRole('checkbox', { name: /User Tag/ })).toBeNull();
+    fireEvent.click(await screen.findByRole('checkbox', { name: /City/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Department/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+
+    expect(await screen.findByText('Utrecht')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'City' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /Department/ })).toBeNull();
+    expect(screen.queryByText('IT')).toBeNull();
+    expect(decodeURIComponent(listUrls.at(-1))).toContain('columns=["city"]');
+    expect(JSON.parse(localStorage.getItem('iatlas.list.user.columns'))).toEqual(['city']);
+  });
+
+  it('an added column does not sort; a default one does', async () => {
+    localStorage.setItem('iatlas.list.user.columns', JSON.stringify(['department', 'city']));
+    renderWithColumns(af());
+    // The stored choice is sent on the first fetch, before the fields load.
+    await waitFor(() => expect(listUrls.length).toBeGreaterThan(0));
+    expect(decodeURIComponent(listUrls[0])).toContain('columns=["city"]');
+    fireEvent.click(await screen.findByRole('columnheader', { name: 'City' }));
+    expect(listUrls.some(u => u.includes('sort=city'))).toBe(false);
+    fireEvent.click(screen.getByRole('columnheader', { name: /Department/ }));
+    await waitFor(() => expect(listUrls.some(u => u.includes('sort=department'))).toBe(true));
+  });
+
+  it('Reset to default brings the page columns back and stops asking for extras', async () => {
+    localStorage.setItem('iatlas.list.user.columns', JSON.stringify(['city']));
+    renderWithColumns(af());
+    expect(await screen.findByRole('columnheader', { name: 'City' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /columns/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to default' }));
+    expect(await screen.findByText('IT')).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'City' })).toBeNull();
+    expect(listUrls.at(-1)).not.toContain('columns=');
   });
 });

@@ -6,13 +6,20 @@
 // shows the documents there are: every saved matrix, one click to open, plus
 // New matrix. Loading goes through savedMatrixLoadArgs, the same path as the
 // name menu, so an opened matrix is tagged with where it came from.
+//
+// It is also where saved matrices are tidied up: the table can be searched,
+// sorted by maker and age, and rows deleted one by one or several at once.
 
+import { useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import { useFetch } from '@ui/hooks/useFetch';
 import { useIsSharedView } from '@ui/contexts/SharedViewContext';
-import { formatRelativeTime } from '@ui/utils/formatters';
-import { savedMatrixLoadArgs, sharedWithLabel } from './shareState';
-import { lastChangedLine } from './matrixHistoryText';
+import { useDialog } from '@ui/components/dialogContext';
+import SavedMatrixTable from './SavedMatrixTable';
+import { confirmDeleteSavedMatrix, savedMatrixLoadArgs } from './shareState';
+import { deleteSavedMatrices, sendJson } from './matrixRequests';
+import { checkSummary } from './matrixHealthText';
+import { DEFAULT_SORT, UNUSED_AFTER_DAYS, bulkDeleteMessage, nextSort, visibleMatrices } from './openMatrixListModel';
 
 const CARD = 'border border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-10 bg-white dark:bg-gray-800';
 
@@ -27,65 +34,139 @@ function NoData() {
   );
 }
 
-function SavedMatrixItem({ row, onOpen }) {
+const TOGGLE = 'inline-flex items-center gap-1.5 text-xs text-gray-700 dark:text-gray-300';
+
+// Search, the narrowing toggles, "Check now" and the bulk delete, above the table.
+function ListControls({
+  search, onSearch, onlyMine, onOnlyMine, onlyUnused, onOnlyUnused, onlyProblems, onOnlyProblems,
+  checking, onCheck, selectedCount, onDeleteSelected,
+}) {
   return (
-    <li>
-      <button
-        type="button"
-        onClick={() => onOpen(row)}
-        className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-gray-50 dark:hover:bg-gray-700/50"
-        title={row.description || row.name}
-      >
-        <span className="min-w-0">
-          <span className="flex items-center gap-2">
-            <span className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">{row.name}</span>
-            {row.isDefault && (
-              <span className="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-300">org default</span>
-            )}
-          </span>
-          {row.shared && (
-            <span className="block text-[11px] text-blue-700 dark:text-blue-300">{sharedWithLabel(row.recipientCount)}</span>
-          )}
-        </span>
-        {/* Who last moved this matrix, not just when: a matrix that stopped
-            producing rows is somebody's change, and that somebody is who to ask. */}
-        {row.updatedAt && (
-          <span className="max-w-[22ch] shrink-0 truncate text-[11px] text-gray-600 dark:text-gray-400">
-            {lastChangedLine(row, formatRelativeTime(row.updatedAt))}
-          </span>
+    <div className="mb-3 flex flex-wrap items-center gap-3">
+      <input
+        type="search"
+        value={search}
+        onChange={e => onSearch(e.target.value)}
+        aria-label="Search saved matrices"
+        placeholder="Search by name or person"
+        className="w-64 rounded border border-gray-200 bg-white px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500"
+      />
+      <label className={TOGGLE}>
+        <input type="checkbox" checked={onlyMine} onChange={e => onOnlyMine(e.target.checked)} />
+        Only mine
+      </label>
+      <label className={TOGGLE} title="Includes matrices with no open on record">
+        <input type="checkbox" checked={onlyUnused} onChange={e => onOnlyUnused(e.target.checked)} />
+        Not opened in {UNUSED_AFTER_DAYS} days
+      </label>
+      <label className={TOGGLE} title="Broken or empty">
+        <input type="checkbox" checked={onlyProblems} onChange={e => onOnlyProblems(e.target.checked)} />
+        Only with problems
+      </label>
+      <div className="ml-auto flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onCheck}
+          disabled={checking}
+          title="Check now whether every saved matrix still works. This also happens after each crawl."
+          className="rounded border border-gray-200 px-3 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-60 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700/50"
+        >
+          {checking ? 'Checking…' : 'Check now'}
+        </button>
+        {selectedCount > 0 && (
+          <button
+            type="button"
+            onClick={onDeleteSelected}
+            className="rounded border border-red-200 bg-red-50 px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-100 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300 dark:hover:bg-red-900/40"
+          >
+            Delete selected ({selectedCount})
+          </button>
         )}
-      </button>
-    </li>
+      </div>
+    </div>
   );
 }
 
-function SavedMatrices({ rows, loading, onOpen }) {
-  if (loading && rows.length === 0) {
-    return <p className="text-sm text-gray-600 dark:text-gray-400">Loading saved matrices…</p>;
+// Deleting, for one row or for the selection. Returns the two handlers the
+// table and the controls call; both ask first and report what happened.
+function useDeleteMatrices({ authFetch, dialog, reload, clearSelection }) {
+  async function run(rows) {
+    const failed = await deleteSavedMatrices(authFetch, rows.map(row => row.id));
+    clearSelection();
+    reload();
+    if (failed > 0) dialog.alert(`Could not delete ${failed} of ${rows.length} matrices.`);
+    else dialog.toast(rows.length === 1 ? `Deleted "${rows[0].name}"` : `Deleted ${rows.length} matrices`, { variant: 'success' });
   }
-  if (rows.length === 0) {
-    return (
-      <p className="text-sm text-gray-600 dark:text-gray-400">
-        Nobody has saved a matrix yet. A matrix compares a chosen set of users or identities with a
-        chosen set of resources — start a new one, and give it a name at the end to keep it.
-      </p>
-    );
+
+  async function deleteOne(row) {
+    if (await confirmDeleteSavedMatrix(dialog, row)) await run([row]);
   }
-  return (
-    <ul aria-label="Saved matrices" className="divide-y divide-gray-100 rounded border border-gray-200 dark:divide-gray-700 dark:border-gray-700">
-      {rows.map(row => <SavedMatrixItem key={row.id} row={row} onOpen={onOpen} />)}
-    </ul>
-  );
+
+  async function deleteMany(rows) {
+    if (rows.length === 1) return deleteOne(rows[0]);
+    const confirmed = await dialog.confirm({
+      title: `Delete ${rows.length} saved matrices?`,
+      message: bulkDeleteMessage(rows),
+      confirmLabel: `Delete ${rows.length} matrices`,
+      danger: true,
+    });
+    if (confirmed) await run(rows);
+  }
+
+  return { deleteOne, deleteMany };
+}
+
+// "Check now": run the check on every saved matrix, then show what it found.
+function useCheckMatrices({ authFetch, dialog, reload }) {
+  const [checking, setChecking] = useState(false);
+  async function check() {
+    setChecking(true);
+    try {
+      const summary = await sendJson(authFetch, '/api/matrix/saved-filters/check', { fallback: 'Could not check the saved matrices' });
+      reload();
+      dialog.toast(checkSummary(summary), { variant: summary.broken > 0 || summary.empty > 0 ? 'warning' : 'success' });
+    } catch (err) {
+      dialog.alert(err.message);
+    } finally {
+      setChecking(false);
+    }
+  }
+  return { checking, check };
 }
 
 function OpenList({ onLoad, onNew }) {
   const { authFetch } = useAuth();
-  const { data, loading } = useFetch('/api/matrix/saved-filters', {
+  const dialog = useDialog();
+  const { data, loading, reload } = useFetch('/api/matrix/saved-filters', {
     authFetch,
     initialData: [],
     transform: rows => (Array.isArray(rows) ? rows : []),
   });
-  const rows = data || [];
+  const [search, setSearch] = useState('');
+  const [onlyMine, setOnlyMine] = useState(false);
+  const [onlyUnused, setOnlyUnused] = useState(false);
+  const [onlyProblems, setOnlyProblems] = useState(false);
+  const [sort, setSort] = useState(DEFAULT_SORT);
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+
+  const all = data || [];
+  const rows = visibleMatrices(all, { search, onlyMine, onlyUnused, onlyProblems, sort });
+  // Only what is on screen can be deleted: a row ticked and then searched away
+  // must not go along with a "Delete selected" the analyst can no longer see.
+  const selectedRows = rows.filter(row => selectedIds.has(row.id));
+  const { deleteOne, deleteMany } = useDeleteMatrices({
+    authFetch, dialog, reload, clearSelection: () => setSelectedIds(new Set()),
+  });
+
+  const { checking, check } = useCheckMatrices({ authFetch, dialog, reload });
+
+  function toggle(id) {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }
 
   return (
     <section aria-labelledby="open-matrix-heading" className={CARD}>
@@ -102,7 +183,47 @@ function OpenList({ onLoad, onNew }) {
           New matrix
         </button>
       </div>
-      <SavedMatrices rows={rows} loading={loading} onOpen={row => onLoad?.(...savedMatrixLoadArgs(row))} />
+      {loading && all.length === 0 && (
+        <p className="text-sm text-gray-600 dark:text-gray-400">Loading saved matrices…</p>
+      )}
+      {!loading && all.length === 0 && (
+        <p className="text-sm text-gray-600 dark:text-gray-400">
+          Nobody has saved a matrix yet. A matrix compares a chosen set of users or identities with a
+          chosen set of resources — start a new one, and give it a name at the end to keep it.
+        </p>
+      )}
+      {all.length > 0 && (
+        <>
+          <ListControls
+            search={search}
+            onSearch={setSearch}
+            onlyMine={onlyMine}
+            onOnlyMine={setOnlyMine}
+            onlyUnused={onlyUnused}
+            onOnlyUnused={setOnlyUnused}
+            onlyProblems={onlyProblems}
+            onOnlyProblems={setOnlyProblems}
+            checking={checking}
+            onCheck={check}
+            selectedCount={selectedRows.length}
+            onDeleteSelected={() => deleteMany(selectedRows)}
+          />
+          {rows.length === 0 ? (
+            <p className="text-sm text-gray-600 dark:text-gray-400">No saved matrix matches.</p>
+          ) : (
+            <SavedMatrixTable
+              rows={rows}
+              sort={sort}
+              onSort={key => setSort(current => nextSort(current, key))}
+              selectedIds={selectedIds}
+              onToggle={toggle}
+              onToggleAll={on => setSelectedIds(on ? new Set(rows.map(row => row.id)) : new Set())}
+              onOpen={row => onLoad?.(...savedMatrixLoadArgs(row))}
+              onDelete={deleteOne}
+            />
+          )}
+        </>
+      )}
     </section>
   );
 }

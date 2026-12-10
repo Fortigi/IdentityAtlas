@@ -396,6 +396,30 @@ describe('fetchCategoryItems — resource categories', () => {
   });
 });
 
+describe('fetchCategoryItems — a group nested in a group', () => {
+  const rows = [
+    { principalId: 'u1', principalKind: 'principal', principalDisplayName: 'Ada', assignmentType: 'Direct' },
+    { principalId: 'g7', principalKind: 'resource', principalResourceType: 'Group', principalDisplayName: 'Nested', assignmentType: 'Direct' },
+    { principalId: 'u2', principalKind: 'principal', principalDisplayName: 'Bob', assignmentType: 'Direct' },
+    { principalId: 'br', principalKind: 'resource', principalResourceType: 'BusinessRole', principalDisplayName: 'Role', assignmentType: 'Direct' },
+  ];
+
+  it('a member that is a group is a resource item carrying its type, not a user', async () => {
+    const out = await fetchCategoryItems('resource', 'r1', 'members-direct', stub({ '/assignments': rows }), {});
+    const nested = out.find((i) => i.entityId === 'g7');
+    expect(nested).toEqual({ key: 'resource:g7', label: 'Nested', kind: 'item', entityKind: 'resource', entityId: 'g7', resourceType: 'Group' });
+    // A business role opens its own page.
+    expect(out.find((i) => i.entityId === 'br')).toMatchObject({ key: 'access-package:br', entityKind: 'access-package', resourceType: 'BusinessRole' });
+    // An account stays a user, with no resource type.
+    expect(out.find((i) => i.entityId === 'u1')).toEqual({ key: 'user:u1', label: 'Ada', kind: 'item', entityKind: 'user', entityId: 'u1' });
+  });
+
+  it('lists the nested groups before the accounts, each in the order the API gave', async () => {
+    const out = await fetchCategoryItems('resource', 'r1', 'members-direct', stub({ '/assignments': rows }), {});
+    expect(out.map((i) => i.entityId)).toEqual(['g7', 'br', 'u1', 'u2']);
+  });
+});
+
 describe('fetchCategoryItems — access-package categories', () => {
   it('assignments map principals to user items', async () => {
     const af = stub({ '/assignments': [{ principalId: 'p1', targetDisplayName: 'User One' }] });
@@ -615,6 +639,37 @@ describe('principal→principal relationship nodes (owners / sponsors / linked r
     expect(calledUrl).toContain('/api/user/u1/principal-relationships?');
     expect(calledUrl).toContain(query);
     expect(out[0]).toMatchObject({ key: 'user:p9', label: 'Counterparty', entityKind: 'user' });
+  });
+
+  it('shows the synced source on a copy and the copies on a source, only when there are any', () => {
+    const copy = Object.fromEntries(getRootNodes('user', { syncedFromCount: 1 }).map((n) => [n.key, n]));
+    expect(copy['synced-from']).toMatchObject({ label: 'Synced From', count: 1 });
+    expect(copy['synced-copies']).toBeUndefined();
+    const source = Object.fromEntries(getRootNodes('user', { syncedCopyCount: 2 }).map((n) => [n.key, n]));
+    expect(source['synced-copies']).toMatchObject({ label: 'Synced To', count: 2 });
+    expect(source['synced-from']).toBeUndefined();
+  });
+
+  it.each([
+    ['synced-from', 'type=SyncedFrom&reverse=false'],
+    ['synced-copies', 'type=SyncedFrom&reverse=true'],
+  ])('%s asks for %s and names the directory, because both halves share one name', async (categoryKey, query) => {
+    let calledUrl = '';
+    const af = async (url) => {
+      calledUrl = String(url);
+      return { ok: true, status: 200, json: async () => [
+        { principalId: 'p9', displayName: 'Ann Lee', systemDisplayName: 'Active Directory (corp)' },
+        { principalId: 'p8', displayName: 'Ann Lee' },
+      ] };
+    };
+    const out = await fetchCategoryItems('user', 'u1', categoryKey, af, {});
+    expect(calledUrl).toContain(query);
+    expect(out.map((i) => i.label)).toEqual(['Ann Lee (Active Directory (corp))', 'Ann Lee']);
+  });
+
+  it('keeps an owner name as it is, even when the row names a directory', async () => {
+    const af = async () => ({ ok: true, status: 200, json: async () => [{ principalId: 'p9', displayName: 'Bo', systemDisplayName: 'Entra' }] });
+    expect((await fetchCategoryItems('user', 'u1', 'owners', af, {}))[0].label).toBe('Bo');
   });
 });
 

@@ -258,6 +258,26 @@ describe('finalize — the merge path', () => {
       expect.any(Set), '"principalId" IS NOT NULL', null);
   });
 
+  it('takes over an assignment the API had derived when the source sends its key (#1785)', async () => {
+    engine.discoverColumns.mockResolvedValue(cols('resourceId', 'principalId', 'assignmentType', 'governed', 'systemId', 'resourceType', 'deletedAt', 'updatedAt', 'derived'));
+    handlers.push([/^\s*UPDATE "ResourceAssignments" t SET/, () => ({ rowCount: 1 })]);
+    const st = open();
+    await S.appendToStage(st, [rec]);
+    await S.finalizeStage(st, { deleteMissing: true });
+    const upd = sqls.find(s => /^\s*UPDATE "ResourceAssignments" t SET/.test(s));
+    expect(upd).toContain('"derived" = false');
+    // an otherwise unchanged row is still written when it is a derived one
+    expect(upd).toContain('OR t."derived")');
+  });
+
+  it('leaves the derived flag alone on a database without it', async () => {
+    const st = open();
+    await S.appendToStage(st, [rec]);
+    await S.finalizeStage(st, { deleteMissing: true });
+    const upd = sqls.find(s => /^\s*UPDATE "ResourceAssignments" t SET/.test(s));
+    expect(upd).not.toContain('derived');
+  });
+
   // What a caller verifies the scope against: rows counts a key sent twice as two.
   it('reports how many DISTINCT keys the stage held, counted after governed memberships are flagged', async () => {
     handlers.push([/AS n FROM .SELECT DISTINCT /, () => ({ rows: [{ n: '33787082' }] })]);

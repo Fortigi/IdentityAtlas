@@ -16,6 +16,10 @@ import * as db from '../../db/connection.js';
 import { UUID_RE } from '../../matrix/filterSql.js';
 import { savedMatrixShape } from './shareLinking.js';
 import { savedMatrixHistory } from './savedFilterHistory.js';
+import { USAGE_COLUMNS, USAGE_JOIN, RECORD_OPEN_SQL } from './savedFilterUsage.js';
+import {
+  HEALTH_COLUMNS, HEALTH_JOIN, withHealth, checkSavedMatrices, checkSavedMatrixSoon,
+} from './savedFilterHealth.js';
 
 const router = Router();
 const useSql = process.env.USE_SQL === 'true';
@@ -32,11 +36,16 @@ router.get('/matrix/saved-filters', async (req, res) => {
     // trip. Deliberately counts only — WHO it is shared with is `data.share`
     // information and stays behind GET /api/matrix/shares. Everyone who can
     // edit an org-wide saved matrix needs to know that recipients will see it.
+    //
+    // `mine` is decided here, against the same actor string a save is
+    // attributed to, so the list's "Only mine" filter never has to guess in the
+    // browser which of a user's names the server wrote into createdBy.
     const r = await db.query(`
       SELECT f.id, f."name", f."description", f."filter", f."isDefault",
              f."createdBy", f."createdAt", f."updatedBy", f."updatedAt",
+             (f."createdBy" = $1) AS "mine",
              (sh.id IS NOT NULL) AS "shared",
-             COALESCE(sh."recipientCount", 0)::int AS "recipientCount"
+             COALESCE(sh."recipientCount", 0)::int AS "recipientCount",${USAGE_COLUMNS},${HEALTH_COLUMNS}
         FROM "SavedMatrixFilters" f
         LEFT JOIN LATERAL (
           SELECT s.id,
@@ -44,10 +53,10 @@ router.get('/matrix/saved-filters', async (req, res) => {
             FROM "MatrixShares" s
            WHERE s."savedFilterId" = f.id AND s."revokedAt" IS NULL
            LIMIT 1
-        ) sh ON TRUE
+        ) sh ON TRUE${USAGE_JOIN}${HEALTH_JOIN}
        ORDER BY LOWER(f."name")
-    `);
-    res.json(r.rows);
+    `, [getActor(req)]);
+    res.json(r.rows.map(withHealth));
   } catch (err) {
     console.error('GET matrix/saved-filters failed:', err.message);
     res.status(500).json({ error: 'Failed to list saved filters' });
@@ -72,6 +81,7 @@ router.post('/matrix/saved-filters', async (req, res) => {
     );
     const row = await db.queryOne(`SELECT * FROM "SavedMatrixFilters" WHERE id = $1`, [id]);
     res.status(201).json(row);
+    checkSavedMatrixSoon(id);
   } catch (err) {
     if (err.code === '23505') {
       return res.status(409).json({ error: `A filter named "${name}" already exists` });
@@ -107,6 +117,9 @@ router.put('/matrix/saved-filters/:id', async (req, res) => {
     );
     if (r.rowCount === 0) return res.status(404).json({ error: 'Filter not found' });
     res.json(r.rows[0]);
+    // Any change moves updatedAt, which makes the stored check stale — even a
+    // rename. Re-check rather than leave the matrix reading "not checked".
+    checkSavedMatrixSoon(req.params.id);
   } catch (err) {
     if (err.code === '23505') {
       return res.status(409).json({ error: 'A filter with that name already exists' });
@@ -141,6 +154,40 @@ router.delete('/matrix/saved-filters/:id', async (req, res) => {
   } catch (err) {
     console.error('DELETE matrix/saved-filters/:id failed:', err.message);
     res.status(500).json({ error: 'Failed to delete filter' });
+  }
+});
+
+// ─── POST /api/matrix/saved-filters/check ───────────────────────────
+//
+// Check every saved matrix now, and answer with the tally once done. The same
+// check runs by itself after each crawl and when a matrix is saved; this is for
+// the analyst who has just deleted a context and wants to see what that broke.
+router.post('/matrix/saved-filters/check', async (req, res) => {
+  if (!useSql) return res.json({ checked: 0, broken: 0, empty: 0 });
+  try {
+    res.json(await checkSavedMatrices());
+  } catch (err) {
+    console.error('POST matrix/saved-filters/check failed:', err.message);
+    res.status(500).json({ error: 'Failed to check the saved matrices' });
+  }
+});
+
+// ─── POST /api/matrix/saved-filters/:id/opened ──────────────────────
+//
+// "Somebody opened this matrix." Called by the UI when a saved matrix becomes
+// the one on screen; the list reads it back as "last opened". Deliberately not
+// a side effect of loading the list or of the data query: the first would count
+// looking at the list as using every matrix on it, the second every refresh.
+router.post('/matrix/saved-filters/:id/opened', async (req, res) => {
+  if (!UUID_RE.test(req.params.id)) return res.status(400).json({ error: 'Invalid id' });
+  if (!useSql) return res.status(204).end();
+  try {
+    const r = await db.query(RECORD_OPEN_SQL, [req.params.id, getActor(req)]);
+    if (r.rowCount === 0) return res.status(404).json({ error: 'Filter not found' });
+    res.status(204).end();
+  } catch (err) {
+    console.error('POST matrix/saved-filters/:id/opened failed:', err.message);
+    res.status(500).json({ error: 'Failed to record the open' });
   }
 });
 

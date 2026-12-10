@@ -10,24 +10,27 @@ import { useAuth } from '@ui/auth/AuthGate';
 import { useHasPermission } from '@ui/auth/usePermissions';
 import { useContextRoots, useContextForest } from '@ui/hooks/useContextTrees';
 import usePersistedState from '@ui/hooks/usePersistedState';
+import useResizablePaneWidth from '@ui/hooks/useResizablePaneWidth';
 import { useOrgKnowledge } from '@ui/hooks/useOrgKnowledge';
 import ContextDetailPage from './ContextDetailPage';
+import SplitPane from './SplitPane';
 import ContextTreeSelector from './contexts/ContextTreeSelector';
 import ContextTreeView from './contexts/ContextTreeView';
 import TreeRootMenu, { TreeStatus } from './contexts/ContextTreeActions';
 import NewContextWizard from './contexts/NewContextWizard';
 import TemplateTabs from './contexts/TemplateTabs';
 import { useContextTreeEdits, findNodeById } from './contexts/useContextTreeEdits';
-import { templateTabs, kindOptions, effectiveTab, effectiveKind, rootsForTab, tabOf } from './contexts/templateTabs.helpers';
+import { useDeleteUploadedList } from './contexts/upload/useDeleteUploadedList';
+import { templateTabs, effectiveTab, rootsForTab, tabOf } from './contexts/templateTabs.helpers';
 import { orderBySource, isEditableTree, isUploadedList, rootKindSuffix } from './contexts/treePanel.helpers';
 import { newBuilderId } from './contexts/assistant/recipeDraft';
-import { viewKeyOf, selectedIdFor, forgetView, rootContaining, isMemberMovableTree } from './contexts/contextSelection.helpers';
+import { selectedIdFor, forgetView, rootContaining, isMemberMovableTree } from './contexts/contextSelection.helpers';
 
-// The selection, remembered per tab (and Organisation kind) for the session.
-// `jumpTo` selects a context that may live in another tab or kind — a variant
-// link, a search hit, a new tree: it shows at once, and once its detail has
-// loaded the page switches to the tab and kind it belongs to.
-function useContextSelection({ viewKey, visibleRoots, forestNodes, setChosenTab, setChosenKind }) {
+// The selection, remembered per tab for the session. `jumpTo` selects a
+// context that may live in another tab or in a tree the pane folds into its
+// pair — a variant link, a search hit, a new tree: it shows at once, and once
+// its detail has loaded the page switches to the tab it belongs to.
+function useContextSelection({ viewKey, visibleRoots, forestNodes, setChosenTab }) {
   const [remembered, setRemembered] = usePersistedState('iatlas.contexts.selected', {});
   const [jumpId, setJumpId] = useState(null);
   const jumpRef = useRef(null);
@@ -54,10 +57,9 @@ function useContextSelection({ viewKey, visibleRoots, forestNodes, setChosenTab,
     jumpRef.current = null;
     const tab = tabOf(attrs);
     setChosenTab(tab);
-    if (tab === 'OrganizationalUnit') setChosenKind(attrs.targetType);
-    setRemembered(s => ({ ...s, [viewKeyOf(tab, attrs.targetType)]: id }));
+    setRemembered(s => ({ ...s, [tab]: id }));
     setJumpId(null);
-  }, [setRemembered, setChosenTab, setChosenKind]);
+  }, [setRemembered, setChosenTab]);
 
   return { selectedId, select, jumpTo, forget, onDetailLoaded };
 }
@@ -82,22 +84,20 @@ export default function ContextsPage({ onOpenDetail, onNavigate }) {
   // The uploaded list a Re-import… opened the wizard on; null for a new tree.
   const [reimportListId, setReimportListId] = useState(null);
   function openWizard(listId = null) { setReimportListId(listId); setNewModalOpen(true); }
-  // Sub-tab per template; in Organisation, which kind of member the trees hold
-  // (People · Accounts · Resources — only the kinds that have trees). Null =
-  // not chosen yet, so the first tab with trees and the first kind offered.
+  // Sub-tab per template. Null = not chosen yet, so the first tab with trees.
+  // Organisation lists one tree per unit, whatever kinds of member it holds.
   const [chosenTab, setChosenTab] = useState(null);
-  const [chosenKind, setChosenKind] = useState(null);
   const tabs = useMemo(() => templateTabs(roots), [roots]);
-  const kinds = useMemo(() => kindOptions(roots), [roots]);
   const activeTab = effectiveTab(tabs, chosenTab);
-  const activeKind = effectiveKind(kinds, chosenKind);
   // In the order the panel lists them, so the first root is the first one shown.
-  const visibleRoots = useMemo(() => orderBySource(rootsForTab(roots, activeTab, activeKind)), [roots, activeTab, activeKind]);
+  const visibleRoots = useMemo(() => orderBySource(rootsForTab(roots, activeTab)), [roots, activeTab]);
   const forest = useContextForest(visibleRoots);
   const selection = useContextSelection({
-    viewKey: viewKeyOf(activeTab, activeKind), visibleRoots, forestNodes: forest.nodes, setChosenTab, setChosenKind,
+    viewKey: activeTab, visibleRoots, forestNodes: forest.nodes, setChosenTab,
   });
   const { selectedId } = selection;
+  // The tree pane's width: dragged by the user, remembered.
+  const treePane = useResizablePaneWidth('iatlas.contexts.treePane');
   const treeRootId = rootContaining(forest.nodes, selectedId)?.id;
   // Bumped after a tree edit, so the detail on the right re-reads the context.
   const [detailVersion, setDetailVersion] = useState(0);
@@ -117,6 +117,7 @@ export default function ContextsPage({ onOpenDetail, onNavigate }) {
     refresh: async () => { await reloadForest(); reloadRoots(); setDetailVersion(v => v + 1); },
     onTreeDeleted: () => { selection.forget(); reloadRoots(); },
   });
+  const uploadedList = useDeleteUploadedList({ authFetch, onDeleted: () => { selection.forget(); reloadRoots(); } });
 
   // Inside the detail, a link to another context selects it in place; every
   // other link (a person, a run, the builder) opens its own tab as before.
@@ -127,7 +128,8 @@ export default function ContextsPage({ onOpenDetail, onNavigate }) {
 
   // The edit callbacks a tree gets when its edits persist and the user may
   // write; a reader (or an imported tree) gets none, so no +, rename, drag or ⋯.
-  // An imported tree gets a ⋯ with Adjust tree (and Re-import… for an uploaded list).
+  // An imported tree gets a ⋯ with Adjust tree (and Re-import… and Delete this
+  // list… for an uploaded list).
   // Adjust tree opens the tree's own Adjust tree tab (the API says, once the
   // menu is open, whether this tree can be adjusted and why not). It is part of
   // organisation knowledge (useOrgKnowledge): while that is off there is no
@@ -138,7 +140,8 @@ export default function ContextsPage({ onOpenDetail, onNavigate }) {
       return {
         renderRootActions: (root) => (openAdjust || isUploadedList(root)
           ? <TreeRootMenu root={root} onAdjust={openAdjust}
-            onReimport={isUploadedList(root) ? (r) => openWizard(r.scopeSystemId) : undefined} />
+            onReimport={isUploadedList(root) ? (r) => openWizard(r.scopeSystemId) : undefined}
+            onDeleteList={isUploadedList(root) ? uploadedList.deleteList : undefined} />
           : null),
       };
     }
@@ -179,24 +182,23 @@ export default function ContextsPage({ onOpenDetail, onNavigate }) {
   return (
     <div className="flex flex-col h-[calc(100vh-180px)] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
       <TemplateTabs tabs={tabs} active={activeTab} onChange={setChosenTab} />
-      <div className="flex flex-1 min-h-0">
-        <div className="w-96 flex-shrink-0">
+      <SplitPane
+        pane={treePane}
+        label="tree"
+        side={(
           <ContextTreeSelector
             title={tabs.find(t => t.key === activeTab)?.label}
             tab={activeTab}
-            kinds={activeTab === 'OrganizationalUnit' ? kinds : null}
-            kind={activeKind}
-            onKindChange={setChosenKind}
             roots={visibleRoots}
             renderTree={renderTree}
-            notice={<TreeStatus syncing={edits.syncing} syncMsg={edits.syncMsg} errors={[edits.editError, edits.deleteError]} />}
+            notice={<TreeStatus syncing={edits.syncing} syncMsg={edits.syncMsg} errors={[edits.editError, edits.deleteError, uploadedList.error]} />}
             onNewTree={canWrite ? () => openWizard() : undefined}
             onOpenContext={(id) => selection.jumpTo(id)}
             loading={rootsLoading}
           />
-        </div>
-
-        <div className="flex-1 min-w-0 overflow-auto bg-gray-50 dark:bg-gray-900/40">
+        )}
+      >
+        <div className="flex-1 min-w-0 min-h-0 overflow-auto bg-gray-50 dark:bg-gray-900/40">
           {rootsError && (
             <div className="p-4 text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/30 border-b border-red-100 dark:border-red-800">
               {rootsError}
@@ -226,7 +228,7 @@ export default function ContextsPage({ onOpenDetail, onNavigate }) {
             </div>
           )}
         </div>
-      </div>
+      </SplitPane>
 
       <NewContextWizard
         open={newModalOpen}

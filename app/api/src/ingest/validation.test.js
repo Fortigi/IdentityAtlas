@@ -387,6 +387,10 @@ describe('validateRecords — principal-relationships', () => {
     expect(validateRecords([{ ...validPR, relationshipType: 'Sponsor' }], 'principal-relationships').valid).toBe(true);
   });
 
+  it('accepts a SyncedFrom record: a source may state that one account is a synced copy of another', () => {
+    expect(validateRecords([{ ...validPR, relationshipType: 'SyncedFrom' }], 'principal-relationships').valid).toBe(true);
+  });
+
   it('rejects an unknown relationshipType', () => {
     expect(validateRecords([{ ...validPR, relationshipType: 'Manager' }], 'principal-relationships').valid).toBe(false);
   });
@@ -537,6 +541,21 @@ describe('ENTITY_SCOPE_MAP — assignment scopes', () => {
       expect(ENTITY_SCOPE_MAP[entity]).toContain('assignmentType');
       expect(ENTITY_SCOPE_MAP[entity]).toContain('resourceType');
     }
+  });
+});
+
+// The Entra crawler uploads one access-review round per full sync; the reconcile
+// delete must stay inside that round, or every upload would wipe the decisions of
+// all the finished rounds it deliberately did not re-read.
+describe('ENTITY_SCOPE_MAP — certification scope', () => {
+  it('narrows a certifications full sync to one review round, and only that', async () => {
+    const { ENTITY_SCOPE_MAP } = await import('./validation.js');
+    const { buildScope } = await import('../routes/ingest/helpers.js');
+    const scope = buildScope(
+      { reviewInstanceId: 'inst-7', reviewDefinitionId: 'def-1', decision: 'Approve' },
+      ENTITY_SCOPE_MAP['governance/certifications'],
+    );
+    expect(scope).toEqual({ reviewInstanceId: 'inst-7' });
   });
 });
 

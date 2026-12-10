@@ -20,6 +20,7 @@ import { markInitialLoad } from './initialLoad.js';
 import * as db from '../db/connection.js';
 import { createTempTable, bulkInsertIntoTemp } from './tempTableHelpers.js';
 import { NO_SYSTEM_COLUMN_TABLES, ownedRowPredicate } from './systemBoundary.js';
+import { DERIVED_TABLE, DERIVED_TAKEOVER, NOT_DERIVED } from './derivedAssignments.js';
 
 // Cache the schema per table for the lifetime of the process. v5 schema is
 // only changed by migrations at startup, so the cache is safe.
@@ -112,12 +113,15 @@ export function updatedAtStamp(allColumns, activeColumns) {
 export function buildUpdateSet(nonKeyCols, tableName, options = {}) {
   const { syncMode = 'full', preserveColumns = null } = options;
   const preserved = new Set(preserveColumns || []);
-  return nonKeyCols.map((c) => {
+  const set = nonKeyCols.map((c) => {
     const stored = `"${tableName}"."${c.name}"`;
     if (preserved.has(c.name)) return `"${c.name}" = COALESCE(${stored}, EXCLUDED."${c.name}")`;
     if (syncMode === 'delta') return `"${c.name}" = COALESCE(EXCLUDED."${c.name}", ${stored})`;
     return `"${c.name}" = EXCLUDED."${c.name}"`;
-  }).join(', ');
+  });
+  // A source sending a key the API had derived (#1785) takes the row over.
+  if (tableName === DERIVED_TABLE) set.push(DERIVED_TAKEOVER);
+  return set.join(', ');
 }
 
 // A membership of a governance resource (a business role, an access package) is
@@ -337,6 +341,11 @@ export function reconcileBounds(tableName, systemId, scope, systemIdColumn, tabl
   // context itself going away still takes its memberships with it.)
   if (tableName === 'ContextMembers' && tableColumnNames.has('addedBy')) {
     clauses.push(`t."addedBy" IS DISTINCT FROM 'analyst'`);
+  }
+  // Likewise an assignment the API derived from a group's grant: it belongs to
+  // no crawler run, so no crawler's reconcile takes it away.
+  if (tableName === DERIVED_TABLE && tableColumnNames.has('derived')) {
+    clauses.push(NOT_DERIVED('t'));
   }
   for (const [key, value] of Object.entries(scope || {})) {
     if (value === undefined || value === null) continue;

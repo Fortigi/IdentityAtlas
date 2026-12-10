@@ -7,6 +7,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import { mountRouter } from '../../test-utils/routeTestKit.js';
+import { GROUP_RESOURCE_TYPES } from '../lib/groupResourceTypes.js';
+import { sqlInList } from '../lib/ownershipTypes.js';
+
+// The group types are declared once (lib/groupResourceTypes.js); assert against that list.
+const NOT_A_GROUP = `pr."resourceType" NOT IN ${sqlInList(GROUP_RESOURCE_TYPES)}`;
 
 process.env.USE_SQL = 'true';
 
@@ -316,6 +321,15 @@ describe('GET /api/groups-with-nested', () => {
     expect(sql).toContain('AND r."deletedAt" IS NULL');
   });
 
+  it('also offers an expand on a resource with parts (an application), never on a group', async () => {
+    stageQuery.mockResolvedValueOnce(rs([]));
+    await request(app).get('/api/groups-with-nested');
+    const sql = stageQuery.mock.calls[0][0];
+    expect(sql).toMatch(/UNION\s+SELECT DISTINCT rr\."parentResourceId"::text AS "groupId"/);
+    expect(sql).toContain(`rr."relationshipType" IN ('HasAppRole'`);
+    expect(sql).toContain(NOT_A_GROUP);
+  });
+
   it('returns empty groupIds on query failure', async () => {
     stageQuery.mockRejectedValueOnce(new Error('boom'));
     const res = await request(app).get('/api/groups-with-nested');
@@ -338,6 +352,7 @@ describe('GET /api/group/:groupId/nested-groups', () => {
   it('falls through to group-membership expansion for a plain group', async () => {
     expandCapabilityDown.mockResolvedValue(null);
     stageQuery
+      .mockResolvedValueOnce(rs([])) // no parts (not an application)
       .mockResolvedValueOnce(rs([{ groupId: 'p1', resourceId: 'p1', displayName: 'Parent' }])) // groups
       .mockResolvedValueOnce(rs([{ resourceId: 'p1', memberId: 'u1', membershipType: 'Direct' }])); // members
     const res = await request(app).get('/api/group/abc/nested-groups');
@@ -345,7 +360,7 @@ describe('GET /api/group/:groupId/nested-groups', () => {
     expect(res.body.groups).toHaveLength(1);
     expect(res.body.memberships).toHaveLength(1);
     // Only live assignments to live resources are followed.
-    const [groupsSql, membersSql] = stageQuery.mock.calls.map(c => c[0]);
+    const [, groupsSql, membersSql] = stageQuery.mock.calls.map(c => c[0]);
     expect(groupsSql).toContain('AND ra."deletedAt" IS NULL');
     expect(groupsSql).toContain('AND r."deletedAt" IS NULL');
     expect(membersSql).toContain('AND ra2."deletedAt" IS NULL');
@@ -361,11 +376,11 @@ describe('GET /api/group/:groupId/nested-groups', () => {
 
   it('GET applies no resource clause (no matrix filter in a GET body)', async () => {
     expandCapabilityDown.mockResolvedValue(null);
-    stageQuery.mockResolvedValueOnce(rs([])).mockResolvedValueOnce(rs([]));
+    stageQuery.mockResolvedValueOnce(rs([])).mockResolvedValueOnce(rs([])).mockResolvedValueOnce(rs([]));
     const res = await request(app).get('/api/group/abc/nested-groups');
     expect(res.status).toBe(200);
     expect(buildSubqueriesMock).not.toHaveBeenCalled();
-    expect(stageQuery.mock.calls[0][0]).not.toContain('IN (SELECT id FROM "Resources"');
+    expect(stageQuery.mock.calls[1][0]).not.toContain('IN (SELECT id FROM "Resources"');
   });
 });
 
@@ -374,6 +389,7 @@ describe('POST /api/group/:groupId/nested-groups', () => {
   it('constrains nested resources (groups + members) to the matrix resource filter', async () => {
     expandCapabilityDown.mockResolvedValue(null);
     stageQuery
+      .mockResolvedValueOnce(rs([])) // no parts (not an application)
       .mockResolvedValueOnce(rs([{ groupId: 'p1', resourceId: 'p1', resourceType: 'Group' }])) // groups
       .mockResolvedValueOnce(rs([{ resourceId: 'p1', memberId: 'u1', membershipType: 'Direct' }])); // members
     const res = await request(app)
@@ -382,19 +398,47 @@ describe('POST /api/group/:groupId/nested-groups', () => {
     expect(res.status).toBe(200);
     expect(buildSubqueriesMock).toHaveBeenCalledTimes(1);
     // Both the resource-list and the member-subquery must carry the IN (subquery).
-    expect(stageQuery.mock.calls[0][0]).toContain('ra."resourceId" IN (SELECT id FROM "Resources"');
-    expect(stageQuery.mock.calls[1][0]).toContain('ra2."resourceId" IN (SELECT id FROM "Resources"');
+    expect(stageQuery.mock.calls[1][0]).toContain('ra."resourceId" IN (SELECT id FROM "Resources"');
+    expect(stageQuery.mock.calls[2][0]).toContain('ra2."resourceId" IN (SELECT id FROM "Resources"');
     expect(res.body.groups).toHaveLength(1);
     expect(res.body.memberships).toHaveLength(1);
   });
 
   it('applies no resource clause when the POST body carries no filter', async () => {
     expandCapabilityDown.mockResolvedValue(null);
-    stageQuery.mockResolvedValueOnce(rs([])).mockResolvedValueOnce(rs([]));
+    stageQuery.mockResolvedValueOnce(rs([])).mockResolvedValueOnce(rs([])).mockResolvedValueOnce(rs([]));
     const res = await request(app).post('/api/group/abc/nested-groups').send({});
     expect(res.status).toBe(200);
     expect(buildSubqueriesMock).not.toHaveBeenCalled();
-    expect(stageQuery.mock.calls[0][0]).not.toContain('IN (SELECT id FROM "Resources"');
+    expect(stageQuery.mock.calls[1][0]).not.toContain('IN (SELECT id FROM "Resources"');
+  });
+
+  it('opens an application to its parts, whatever the matrix resource filter', async () => {
+    expandCapabilityDown.mockResolvedValue(null);
+    stageQuery
+      .mockResolvedValueOnce(rs([
+        { groupId: 'r1', resourceId: 'r1', displayName: 'Admin', resourceType: 'AppRole' },
+        { groupId: 'r2', resourceId: 'r2', displayName: 'Owners of App', resourceType: 'ServicePrincipalOwnership' },
+      ]))
+      .mockResolvedValueOnce(rs([{ resourceId: 'r1', groupId: 'r1', memberId: 'u1', membershipType: 'Indirect' }]));
+    const res = await request(app)
+      .post('/api/group/app1/nested-groups')
+      .send({ filter: { resource: { include: [{ kind: 'attribute', field: 'resourceType', values: ['Application'] }] } } });
+    expect(res.status).toBe(200);
+    expect(res.body.groups.map(g => g.resourceType)).toEqual(['AppRole', 'ServicePrincipalOwnership']);
+    expect(res.body.memberships).toEqual([{ resourceId: 'r1', groupId: 'r1', memberId: 'u1', membershipType: 'Indirect' }]);
+    // The filter would hide the parts (they are not Applications), so it is not applied.
+    expect(buildSubqueriesMock).not.toHaveBeenCalled();
+    expect(stageQuery).toHaveBeenCalledTimes(2);
+    const [[partsSql, partsParams], [membersSql, membersParams]] = stageQuery.mock.calls;
+    expect(partsSql).toContain(`rr."relationshipType" IN ('HasAppRole','DelegatesScope','HasApplicationPermission','HasOwnership','HasAppOwnership')`);
+    expect(partsSql).toContain(NOT_A_GROUP);
+    expect(partsSql).toContain('pr."deletedAt" IS NULL');
+    expect(partsSql).toContain('cr."deletedAt" IS NULL');
+    expect(partsParams).toEqual(['app1']);
+    expect(membersParams).toEqual([['r1', 'r2']]);
+    expect(membersSql).toContain('"vw_ResourceUserPermissionAssignments"');
+    expect(membersSql).toContain("!= '#microsoft.graph.group'");
   });
 
   it('still returns containment expansion for a scope node (filter ignored on that path)', async () => {
