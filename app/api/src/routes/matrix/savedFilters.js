@@ -16,6 +16,7 @@ import * as db from '../../db/connection.js';
 import { UUID_RE } from '../../matrix/filterSql.js';
 import { savedMatrixShape } from './shareLinking.js';
 import { savedMatrixHistory } from './savedFilterHistory.js';
+import { USAGE_COLUMNS, USAGE_JOIN, RECORD_OPEN_SQL } from './savedFilterUsage.js';
 
 const router = Router();
 const useSql = process.env.USE_SQL === 'true';
@@ -41,7 +42,7 @@ router.get('/matrix/saved-filters', async (req, res) => {
              f."createdBy", f."createdAt", f."updatedBy", f."updatedAt",
              (f."createdBy" = $1) AS "mine",
              (sh.id IS NOT NULL) AS "shared",
-             COALESCE(sh."recipientCount", 0)::int AS "recipientCount"
+             COALESCE(sh."recipientCount", 0)::int AS "recipientCount",${USAGE_COLUMNS}
         FROM "SavedMatrixFilters" f
         LEFT JOIN LATERAL (
           SELECT s.id,
@@ -49,7 +50,7 @@ router.get('/matrix/saved-filters', async (req, res) => {
             FROM "MatrixShares" s
            WHERE s."savedFilterId" = f.id AND s."revokedAt" IS NULL
            LIMIT 1
-        ) sh ON TRUE
+        ) sh ON TRUE${USAGE_JOIN}
        ORDER BY LOWER(f."name")
     `, [getActor(req)]);
     res.json(r.rows);
@@ -146,6 +147,25 @@ router.delete('/matrix/saved-filters/:id', async (req, res) => {
   } catch (err) {
     console.error('DELETE matrix/saved-filters/:id failed:', err.message);
     res.status(500).json({ error: 'Failed to delete filter' });
+  }
+});
+
+// ─── POST /api/matrix/saved-filters/:id/opened ──────────────────────
+//
+// "Somebody opened this matrix." Called by the UI when a saved matrix becomes
+// the one on screen; the list reads it back as "last opened". Deliberately not
+// a side effect of loading the list or of the data query: the first would count
+// looking at the list as using every matrix on it, the second every refresh.
+router.post('/matrix/saved-filters/:id/opened', async (req, res) => {
+  if (!UUID_RE.test(req.params.id)) return res.status(400).json({ error: 'Invalid id' });
+  if (!useSql) return res.status(204).end();
+  try {
+    const r = await db.query(RECORD_OPEN_SQL, [req.params.id, getActor(req)]);
+    if (r.rowCount === 0) return res.status(404).json({ error: 'Filter not found' });
+    res.status(204).end();
+  } catch (err) {
+    console.error('POST matrix/saved-filters/:id/opened failed:', err.message);
+    res.status(500).json({ error: 'Failed to record the open' });
   }
 });
 
