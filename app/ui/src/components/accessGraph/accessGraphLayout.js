@@ -274,7 +274,7 @@ export function openClusters(graph, open) {
 // with the cluster's own edges taken away.
 function openCluster(n, have, nodes, edges) {
   for (const s of n.sample.filter(x => !have.has(x.key))) {
-    nodes.push({ key: s.key, kind: n.memberKind, id: s.id, label: s.label, type: s.type });
+    nodes.push({ key: s.key, kind: n.memberKind, id: s.id, label: s.label, type: s.type, accessible: s.accessible });
     edges.push(n.side === 'up' ? { from: s.key, to: n.anchor, rel: n.rel } : { from: n.anchor, to: s.key, rel: n.rel });
   }
   const left = n.count - n.sample.length;

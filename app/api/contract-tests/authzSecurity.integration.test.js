@@ -45,7 +45,7 @@ vi.mock('jsonwebtoken', () => ({
   },
 }));
 
-const SWITCHES = ['CONTEXT_OWNER_ACCESS', 'CONTEXT_OWNER_MCP', 'FEATURE_MCP_SERVER'];
+const SWITCHES = ['CONTEXT_OWNER_ACCESS', 'CONTEXT_OWNER_MCP', 'FEATURE_MCP_SERVER', 'FEATURE_ACCESS_GRAPH'];
 const ENTITY_OF_KIND = { principal: 'account', identity: 'identity', resource: 'resource', context: 'context' };
 const DETAIL_PATH = { principal: 'user', identity: 'identities', resource: 'resources', context: 'contexts' };
 const OWNERS = ['carla', 'dave', 'bob', 'mia'];
@@ -274,6 +274,18 @@ describe('relation columns, counts and groupings', () => {
     const restRows = Array.isArray(rest) ? rest : rest.data;
     expect(restRows.find(m => m.principalId === fx.id.olga)?.accessible).toBe(false);
     expect(restRows.find(m => m.principalId === fx.id.ann)?.accessible).toBe(true);
+  });
+
+  it('the access graph of a held group names the outsider, marked not openable; her own graph is refused', async () => {
+    const res = await restGet('carla', `/api/access-graph/resource/${fx.id.groupMixed}`);
+    expect(res.status).toBe(200);
+    const node = (id) => res.body.nodes.find(n => n.id === id);
+    expect(node(fx.id.olga)?.accessible).toBe(false);
+    expect(node(fx.id.ann)?.accessible).toBe(true);
+    for (const path of [`/api/access-graph/principal/${fx.id.olga}`, `/api/access-graph/resource/${fx.id.groupOutsider}`,
+      `/api/access-graph/principal/${fx.id.olga}/holdings`, `/api/access-graph/context/${fx.id.unitOther}`]) {
+      expect((await restGet('carla', path)).status).toBe(403);
+    }
   });
 
   it('a group outside the scope is not listed at all, so its members are not either', async () => {

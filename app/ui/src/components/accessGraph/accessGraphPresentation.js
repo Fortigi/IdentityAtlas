@@ -198,5 +198,5 @@ export function clusterListTitle({ side, rel }, anchorLabel) {
 }
 
 export function clusterListItems(members) {
-  return members.map(m => ({ key: m.key, label: m.label, kind: 'item', entityKind: detailTarget(m), entityId: m.id, resourceType: m.type }));
+  return members.map(m => ({ key: m.key, label: m.label, kind: 'item', entityKind: detailTarget(m), entityId: m.id, resourceType: m.type, accessible: m.accessible }));
 }

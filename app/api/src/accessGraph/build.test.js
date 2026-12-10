@@ -199,6 +199,7 @@ describe('buildAccessGraph — further rings and clusters', () => {
     expect(c).toMatchObject({ side: 'up', anchor: 'resource:n', rel: 'direct', memberKind: 'principal', count: 12 });
     expect(c.sample.map(s => s.id)).toEqual(['m00', 'm01', 'm02', 'm03', 'm04']);
     expect(c.sample[0].label).toBe('User m00');
+    expect(c.sample.every(s => s.kind === 'principal')).toBe(true); // a context owner's marks need the kind
     expect(edge(g, c.key, 'resource:n')).toBeTruthy();
     expect(keys(g)).not.toContain('principal:m00');
     expect(edge(g, 'principal:u1', 'resource:n').rel).toBe('direct');

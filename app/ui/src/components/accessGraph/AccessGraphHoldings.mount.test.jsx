@@ -122,6 +122,17 @@ describe('AccessGraphView — what an account holds', () => {
     expect(onOpenDetail).toHaveBeenLastCalledWith('access-package', 'all-employees', 'All Employees');
   });
 
+  it('a row a context owner may not open is named, not a link', async () => {
+    const holdings = { ...HOLDINGS, holdings: HOLDINGS.holdings.map(r => (r.label === 'Reader' ? { ...r, accessible: false } : r)) };
+    const { onOpenDetail } = mount({ holdings });
+    const region = await list();
+    await userEvent.click(pill('What', 'App roles'));
+    expect(within(region).getByTitle('No access to details')).toHaveTextContent('Reader');
+    expect(within(region).queryByRole('button', { name: /Reader/ })).not.toBeInTheDocument();
+    await userEvent.click(within(region).getByRole('button', { name: 'Writer' }));
+    expect(onOpenDetail).toHaveBeenCalledWith('resource', 'writer', 'Writer');
+  });
+
   it('says so when it is cut short, and when nothing matches', async () => {
     mount({ holdings: { ...HOLDINGS, truncated: true } });
     const region = await list();

@@ -6,6 +6,8 @@ import AccessGraphView from './AccessGraphView';
 import { accessGraphUrl } from './accessGraphPresentation';
 import EntityDetailPage from '@ui/components/EntityDetailPage';
 import { AccessGraphSection } from '@ui/components/contexts/page/PageSections';
+import { SharedViewContext } from '@ui/contexts/SharedViewContext';
+import { ContextOwnerScopeContext } from '@ui/contexts/ContextOwnerScopeContext';
 import { renderWithProviders, makeAuthFetch, screen, waitFor, userEvent, within } from '@ui/test-utils/renderWithProviders';
 
 const F = 'resource:ff';
@@ -138,6 +140,30 @@ describe('AccessGraphView', () => {
     expect(onOpenDetail).toHaveBeenCalledWith('user', 'ines', 'Ines Varga');
   });
 
+  it('a node a context owner may not open is named, with no way to open it or centre on it', async () => {
+    const marked = { ...GRAPH, nodes: GRAPH.nodes.map(n => (n.key === 'principal:ines' ? { ...n, accessible: false } : n)) };
+    const { onOpenDetail } = mount({ authFetch: makeAuthFetch({ '/api/access-graph/resource/ff': marked }) });
+    await userEvent.click(await nodeButton('Ines Varga'));
+    expect(screen.getByText('No access to details.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open its page' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Centre the graph here' })).not.toBeInTheDocument();
+    expect(onOpenDetail).not.toHaveBeenCalled();
+  });
+
+  it('a stacked card keeps the marks: a member opened into the graph, and one in the list, the owner may not open', async () => {
+    const marked = { ...GRAPH, nodes: GRAPH.nodes.map(n => (n.kind === 'cluster' ? { ...n, sample: n.sample.map(x => ({ ...x, accessible: false })) } : n)) };
+    const list = { ...SD_LIST, members: SD_LIST.members.map(m => (m.id === 'bo' ? { ...m, accessible: false } : m)) };
+    mount({ authFetch: makeAuthFetch({ '/api/access-graph/resource/sd/cluster': list, '/api/access-graph/resource/ff': marked }) });
+    await userEvent.click(await nodeButton('111 accounts'));
+    const table = await screen.findByRole('table');
+    expect(await within(table).findByText('Bo Berg')).toBeInTheDocument();
+    expect(within(table).queryByRole('button', { name: 'Bo Berg' })).not.toBeInTheDocument();
+    expect(within(table).getByRole('button', { name: 'Aiko Tanaka' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Show 1 in the graph' }));
+    await userEvent.click(await nodeButton('Aiko Tanaka'));
+    expect(screen.getByText('No access to details.')).toBeInTheDocument();
+  });
+
   it('an ownership record says which group it owns; the graph is that group\'s', async () => {
     const authFetch = makeAuthFetch({ '/api/access-graph/resource/own': { ...GRAPH, ownershipRecord: 'resource:own' } });
     renderWithProviders(h(AccessGraphView, { entityKind: 'resource', entityId: 'own', entityName: 'CA-Exclude owners', authFetch }), { auth: { authFetch } });
@@ -252,21 +278,38 @@ describe('AccessGraphView', () => {
 
 describe('EntityDetailPage — which graph the Relationships tab draws', () => {
   const data = { attributes: { displayName: 'CA-Exclude' }, assignmentByType: { Direct: 1 } };
-  function page(features) {
+  function page(features, { shared = false, ownerScope = null } = {}) {
     const authFetch = makeAuthFetch({ '/api/access-graph/resource/ff': GRAPH });
-    renderWithProviders(h(EntityDetailPage, {
+    const wrap = (el) => h(SharedViewContext.Provider, { value: shared }, h(ContextOwnerScopeContext.Provider, { value: ownerScope }, el));
+    renderWithProviders(wrap(h(EntityDetailPage, {
       entityKind: 'resource', entityId: 'ff', authFetch, cachedData: { core: data }, fetchData: vi.fn(),
       getGraphRootExtras: () => ({}), graphCenterLabel: 'Resource', initialTab: 'relationships',
       getTabs: () => [{ key: 'attributes', label: 'Attributes' }, { key: 'relationships', label: 'Relationships' }],
       getAttributeEntries: () => [], renderHeader: () => null, entityLabel: 'resource', onClose: vi.fn(), onOpenDetail: vi.fn(),
-    }), { auth: { authFetch }, features });
+    })), { auth: { authFetch }, features });
     return authFetch;
   }
 
   it('the access graph when the flag is on', async () => {
     const authFetch = page({ accessGraph: true });
     expect(await nodeButton('Ines Varga')).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Depth' })).getByRole('button', { name: 'All' })).toBeInTheDocument();
     expect(lastUrl(authFetch)).toContain('/api/access-graph/resource/ff');
+  });
+
+  it('the access graph on a context owner\'s page too (the API marks what they may open)', async () => {
+    const authFetch = page({ accessGraph: true }, { shared: true, ownerScope: new Set(['fin']) });
+    expect(await nodeButton('Ines Varga')).toBeInTheDocument();
+    expect(lastUrl(authFetch)).toContain('/api/access-graph/resource/ff');
+    // Two steps out at most: the API refuses more for an owner.
+    const depth = within(screen.getByRole('group', { name: 'Depth' })).getAllByRole('button').map(b => b.textContent);
+    expect(depth).toEqual(['1 step', '2 steps']);
+  });
+
+  it('not yet for a share link\'s recipient: the radial graph, without asking for the access graph', async () => {
+    const authFetch = page({ accessGraph: true }, { shared: true });
+    await waitFor(() => expect(document.getElementById('eg-grad-center')).not.toBeNull()); // the radial graph
+    expect(authFetch.mock.calls.some(([u]) => String(u).includes('/api/access-graph'))).toBe(false);
   });
 
   it('the radial graph when it is off, without asking for the access graph', async () => {

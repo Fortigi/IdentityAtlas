@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { pillClass } from '@ui/utils/pillStyles';
 import { friendlyLabel } from '@ui/utils/formatters';
 import { triggerDownload } from '@ui/utils/download';
+import EntityLink from '@ui/components/EntityLink';
 import { detailTarget } from './accessGraphPresentation';
 import { holdingFacets, filterHoldings, holdingsCsv, HOW_LABELS } from './accessGraphHoldings';
 
@@ -35,7 +36,8 @@ function Row({ h, onOpenDetail }) {
   return (
     <tr className="border-t border-gray-200 dark:border-gray-700">
       <td className={cell}>
-        <button type="button" onClick={() => onOpenDetail?.(target, h.id, h.label)} className="text-left text-blue-700 hover:underline dark:text-blue-300">{h.label}</button>
+        <EntityLink kind={target} id={h.id} label={h.label} accessible={h.accessible} onOpenDetail={onOpenDetail}
+          className="text-left text-blue-700 hover:underline dark:text-blue-300" />
       </td>
       <td className={cell}>{friendlyLabel(h.type || '')}</td>
       <td className={cell}><span className={`inline-block px-2 rounded-full text-xs font-medium ${HOW_CHIP[h.how] || HOW_CHIP.direct}`}>{HOW_LABELS[h.how] || h.how}</span></td>
