@@ -16,7 +16,7 @@ describe('checkMapping', () => {
       template: 'OrganizationalUnit', listName: 'Klanten', nameColumn: 'Naam', keyColumn: 'Naam',
       ownerColumn: null, responsibleColumn: null, parentColumn: null,
       memberColumns: [{ column: 'Leden', kind: 'Principal', shape: 'long', role: null, responsibility: null }], attributeColumns: ['Sector'],
-      findResources: null, levels: [], factColumns: [],
+      findResources: null, levels: [], factColumns: [], unitKind: 'OrgUnit',
     });
   });
 
@@ -159,5 +159,20 @@ describe('checkMapping — arrange the units by, and the details on each unit', 
     const { mapping, errors } = checkMapping({ ...base, factColumns: seven }, cols);
     expect(errors).toEqual(['Show at most 6 details on each unit.']);
     expect(mapping.factColumns).toHaveLength(6);
+  });
+});
+
+describe('checkMapping — what the units are', () => {
+  const COLS = ['Naam', 'Status'];
+  const base = { template: 'OrganizationalUnit', listName: 'P', nameColumn: 'Naam' };
+  it('keeps a known kind, defaults an empty one, and refuses one it does not know', () => {
+    expect(checkMapping({ ...base, unitKind: ' Project ' }, COLS).mapping.unitKind).toBe('Project');
+    expect(checkMapping({ ...base }, COLS).mapping.unitKind).toBe('OrgUnit');
+    const bad = checkMapping({ ...base, unitKind: 'Squad' }, COLS);
+    expect(bad.mapping.unitKind).toBeNull();
+    expect(bad.errors).toEqual(['Choose what the units are: departments, teams, projects, programmes, other units.']);
+  });
+  it('has no kind for a list of applications', () => {
+    expect(checkMapping({ ...base, template: 'LogicalApplication', unitKind: 'Project' }, COLS).mapping.unitKind).toBeNull();
   });
 });

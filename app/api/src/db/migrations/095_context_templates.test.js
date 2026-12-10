@@ -77,8 +77,10 @@ describe('migration 095 — the backfill is the one mapping the ingest derives f
   it('maps every known contextType to the same template as lib/contextCategories.js', async () => {
     const { CONTEXT_TYPE_CATEGORY } = await import('../../lib/contextCategories.js');
     const sqlMap = Object.fromEntries([...backfill.matchAll(/WHEN '(\w+)'\s+THEN '(\w+)'/g)].map(m => [m[1], m[2]]));
-    // The catalog types came with their template in migration 117; no row held them before.
-    const before117 = Object.fromEntries(Object.entries(CONTEXT_TYPE_CATEGORY).filter(([, cat]) => cat !== 'Catalog'));
+    // The catalog types came with their template in migration 117, the work unit types
+    // (projects, programmes) with the list upload; no row held them before.
+    const { WORK_UNIT_TYPES } = await import('../../contexts/unitKinds.js');
+    const before117 = Object.fromEntries(Object.entries(CONTEXT_TYPE_CATEGORY).filter(([type, cat]) => cat !== 'Catalog' && !WORK_UNIT_TYPES.includes(type)));
     expect(sqlMap).toEqual(before117);
   });
 });

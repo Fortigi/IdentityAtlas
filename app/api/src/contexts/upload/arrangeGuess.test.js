@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { guessArrange, statusGroups, ACTIVE, FINISHED } from './arrangeGuess.js';
+import { guessArrange, guessUnitKind, statusGroups, ACTIVE, FINISHED } from './arrangeGuess.js';
 
 const col = (name, values, shape = 'text') => ({ name, shape, values: values && values.map(v => ({ value: v, count: 1 })) });
 const PROFILE = [
@@ -31,12 +31,14 @@ describe('guessArrange', () => {
         { column: 'Owning department', groups: null },
       ],
       factColumns: ['Status', 'Start date', 'Planned delivery', 'Owning department'],
+      // A status and dates: work that starts and ends.
+      unitKind: 'Project',
     });
   });
 
   it('only uses columns that are attributes, with a handful of text values', () => {
     const profile = [col('Status', ['Open']), col('Afdeling', ['IT', 'HR'], 'email'), col('Department', ['IT', 'HR'])];
-    expect(guessArrange(profile, mapping({ attributeColumns: ['Status', 'Afdeling'] }))).toEqual({ levels: [], factColumns: [] });
+    expect(guessArrange(profile, mapping({ attributeColumns: ['Status', 'Afdeling'] }))).toEqual({ levels: [], factColumns: [], unitKind: 'OrgUnit' });
     const many = [col('Status', Array.from({ length: 13 }, (_, i) => `s${i}`)), col('Dept', ['IT', 'HR'], 'lookup')];
     expect(guessArrange(many, mapping({ attributeColumns: ['Status', 'Dept'] })).levels).toEqual([{ column: 'Dept', groups: null }]);
   });
@@ -44,10 +46,19 @@ describe('guessArrange', () => {
   it('arranges nothing for applications, a list with its own parent column, or no profile', () => {
     const none = { levels: [], factColumns: [] };
     expect(guessArrange(PROFILE, mapping({ template: 'LogicalApplication' }))).toEqual(none);
-    expect(guessArrange(PROFILE, mapping({ parentColumn: 'Cluster' }))).toEqual(none);
+    expect(guessArrange(PROFILE, mapping({ parentColumn: 'Cluster' }))).toEqual({ ...none, unitKind: 'Project' });
     expect(guessArrange(PROFILE, null)).toEqual(none);
-    expect(guessArrange(null, mapping())).toEqual(none);
-    expect(guessArrange(PROFILE, mapping({ attributeColumns: undefined }))).toEqual(none);
+    expect(guessArrange(null, mapping())).toEqual({ ...none, unitKind: 'OrgUnit' });
+    expect(guessArrange(PROFILE, mapping({ attributeColumns: undefined }))).toEqual({ ...none, unitKind: 'OrgUnit' });
+  });
+
+  it('guesses what the units are: by the list name first, then by a status and a date column', () => {
+    expect(guessUnitKind(PROFILE, mapping({ listName: 'IIDemos projects', attributeColumns: [] }))).toBe('Project');
+    expect(guessUnitKind(PROFILE, mapping({ listName: 'Programmes 2026', attributeColumns: [] }))).toBe('Program');
+    expect(guessUnitKind(PROFILE, mapping({ listName: 'Klanten' }))).toBe('Project');
+    expect(guessUnitKind(PROFILE, mapping({ listName: 'Klanten', attributeColumns: ['Status'] }))).toBe('OrgUnit');
+    expect(guessUnitKind(PROFILE, mapping({ listName: 'Klanten', attributeColumns: ['Start date'] }))).toBe('OrgUnit');
+    expect(guessUnitKind(PROFILE, mapping({ template: 'LogicalApplication', listName: 'projects' }))).toBeUndefined();
   });
 
   it('shows at most six details', () => {

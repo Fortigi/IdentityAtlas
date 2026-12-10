@@ -66,6 +66,11 @@ describe('buildContextRecords', () => {
 
   it('an application list writes LogicalApplication contexts', () => {
     expect(buildContextRecords([unit('A')], mapping({ template: 'LogicalApplication' }), 1)[0].contextType).toBe('LogicalApplication');
+    // A project list: its units are projects; its root and the groups it is arranged in are not.
+    const arranged = [{ ...unit('Active'), level: true }, { ...unit('P1'), parentKey: 'Active' }];
+    const projects = buildContextRecords(arranged, mapping({ unitKind: 'Project' }), 1);
+    expect(new Set(projects.map(r => `${r.externalId}:${r.contextType}`))).toEqual(new Set(['__root__:OrgUnit', 'Active:OrgUnit', 'P1:Project']));
+    expect(buildContextRecords([unit('A')], mapping({ unitKind: null }), 1)[1].contextType).toBe('OrgUnit');
   });
 
   it('rootName names the second tree by its kind', () => {

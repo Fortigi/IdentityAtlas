@@ -10,7 +10,8 @@
 import { parseList } from './parse.js';
 import { profileColumns } from './profile.js';
 import { guessMapping } from './guess.js';
-import { guessArrange } from './arrangeGuess.js';
+import { guessArrange, guessUnitKind } from './arrangeGuess.js';
+import { UPLOAD_UNIT_KINDS } from '../unitKinds.js';
 import { MAX_LEVELS } from './levels.js';
 import { refineGuess } from './aiRefine.js';
 import { checkMapping, MAX_FACTS } from './mapping.js';
@@ -49,6 +50,12 @@ function savedMappingFits(list, columns) {
  * Step 1: store the file, describe its columns and guess the mapping.
  * @returns {Promise<object>} { uploadDraftId, fileName, rowCount, columns, guess, aiUsed, aiFields, existingList }
  */
+// A mapping saved before units had a kind gets the guessed one; a saved kind stays.
+function withUnitKind(saved, profile) {
+  if (saved.unitKind || saved.template !== 'OrganizationalUnit') return saved;
+  return { ...saved, unitKind: guessUnitKind(profile, saved) };
+}
+
 export async function analyzeUpload({ buffer, fileName, uploadedBy, listId = null }, { db, refine = refineGuess } = {}) {
   await sweepDrafts();
   const { columns, rows } = await parseList(buffer, { fileName });
@@ -60,7 +67,7 @@ export async function analyzeUpload({ buffer, fileName, uploadedBy, listId = nul
   const saved = savedMappingFits(chosen, columns);
   const refined = saved ? { mapping: saved, aiUsed: false, aiFields: [] } : await refine({ fileName, profile, guess: heuristic });
   // How to arrange the units is guessed on the final columns; a saved mapping keeps its own.
-  const arranged = saved ? refined.mapping : { ...refined.mapping, ...guessArrange(profile, refined.mapping) };
+  const arranged = saved ? withUnitKind(saved, profile) : { ...refined.mapping, ...guessArrange(profile, refined.mapping) };
   const guess = chosen ? { ...arranged, listName: listNameOf(chosen) } : arranged;
   // A new file whose name matches a list already uploaded: offer it, don't assume.
   const existingList = chosen ?? await findListByName(db, guess.listName);
@@ -74,6 +81,8 @@ export async function analyzeUpload({ buffer, fileName, uploadedBy, listId = nul
     guess,
     // What the wizard may ask for; checkMapping holds the same limits.
     limits: { levels: MAX_LEVELS, facts: MAX_FACTS },
+    // The answers to "What are these units?" (contexts/unitKinds.js).
+    unitKinds: UPLOAD_UNIT_KINDS,
     aiUsed: refined.aiUsed,
     aiFields: refined.aiFields,
     existingList: existingList ? summarizeList(existingList) : null,

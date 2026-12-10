@@ -124,6 +124,11 @@ const CONTEXT_REFS = [
     { at: 'changes', kindKey: 'personKind', key: 'personId' },
   ]],
   [new RegExp(`^/api/contexts/${UUID}/team-overview/${UUID}/ungoverned$`), [at('items', 'resource', 'id')]],
+  [new RegExp(`^/api/contexts/${UUID}/unit-access$`), [
+    { at: 'people', kindKey: 'kind', key: 'id' },
+    at('resources', 'resource', 'id'),
+    at('resourceContexts', 'context', 'id'),
+  ]],
   [new RegExp(`^/api/contexts/${UUID}/roles$`), HOLDERS('')],
   [new RegExp(`^/api/contexts/${UUID}/timeline$`), EVENTS],
 ];

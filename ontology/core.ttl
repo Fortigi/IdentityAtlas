@@ -807,6 +807,27 @@ ia:MembershipSource_sourceOwner a owl:NamedIndividual, ia:MembershipSource ; ia:
 ia:OrganizationalUnit a owl:Class ; rdfs:subClassOf ia:Context ; ia:template true ;
     rdfs:label "Organizational unit" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Organisation structure: a department, a team, a manager's reports, an OU, a cost center, a project or a program. Groups persons or their accounts, or the resources that belong to such a unit — each a separate context, linked as variants by sameUnitAs; may form a tree; may carry an Accountable and Responsible (ContextRoles); the entry point for manager-led role mining." .
+# The two families of organizational unit. Not templates: the template stays
+# OrganizationalUnit (one page profile, one tab). The family says how a unit is
+# read: a formal unit is the standing structure people report into, read as a
+# team and the business roles it holds; a work unit is temporary work with a
+# start and an end, read as its people, their role in it, and what they hold of
+# its own resources. The code reads the family from contexts/unitKinds.js
+# WORK_UNIT_TYPES; a contextType that is not a work unit counts as formal.
+ia:FormalUnit a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ;
+    rdfs:label "Formal unit" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The standing structure of the organisation: a department, a team, a manager's reports, an OU, a cost center, an administrative unit. People report into it; it lasts until the organisation is changed." .
+ia:WorkUnit a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ;
+    rdfs:label "Work unit" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Temporary work with a start and an end: a project or a programme. People take part in it beside their place in the formal structure, each with a role in it (ContextMembers.roleNames); it often has resources of its own (a resource context linked sameUnitAs). Its page reads as who takes part, in which role, and what they hold of its resources." .
+ia:ProjectContext a owl:Class ; rdfs:subClassOf ia:WorkUnit ; ia:typeValue "Project" ;
+    ia:allowedTargetType ia:EntityKind_Identity, ia:EntityKind_Principal, ia:EntityKind_Resource ;
+    rdfs:label "Project" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A project, as its people (persons or accounts) or as its resources, the halves linked sameUnitAs. Written by a context upload whose units are projects (contexts/upload, mapping.unitKind)." .
+ia:ProgramContext a owl:Class ; rdfs:subClassOf ia:WorkUnit ; ia:typeValue "Program" ;
+    ia:allowedTargetType ia:EntityKind_Identity, ia:EntityKind_Principal, ia:EntityKind_Resource ;
+    rdfs:label "Programme" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A programme: several projects run together under one lead, as its people or as its resources. Written by a context upload whose units are programmes." .
 ia:Segment a owl:Class ; rdfs:subClassOf ia:Context ; ia:template true ;
     rdfs:label "Segment" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "A grouping by a shared attribute or an analysis (by type, by system, risky consent, a cluster, a recipe). Membership is computed and read-only; no manager, no moving." .
@@ -824,18 +845,18 @@ ia:CatalogContext a owl:Class ; rdfs:subClassOf ia:Context ; ia:typeValue "Catal
 # compare against. ia:allowedTargetType: the kind of entity such a context groups.
 
 # --8<-- [start:manager-hierarchy]
-ia:ManagerHierarchyContext a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ; ia:typeValue "ManagerHierarchy" ;
+ia:ManagerHierarchyContext a owl:Class ; rdfs:subClassOf ia:FormalUnit ; ia:typeValue "ManagerHierarchy" ;
     ia:producedBy "manager-hierarchy" ; ia:allowedTargetType ia:EntityKind_Principal ;
     rdfs:label "Manager hierarchy node" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "One generated context per manager of one system's accounts, plus a synthetic root (externalId 'root'). The manager is recorded only in externalId, which holds the manager's Principal id — there is no manager column or member role. Members are the manager's direct reports (Principals.managerId, overridden per account by ManagerHierarchyOverrides); the manager is a member of their own manager's node, not of their own. parentContextId is the node of the manager's own manager, else the root. Accounts with no manager that manage nobody are members of the root; a top-level manager is a member of no node. A managerId that points at no account of the system still becomes a node, named 'Unknown'. A reporting cycle, a self-reference included, leaves a node without a parent: the runner refuses the link that would close the cycle." .
 # --8<-- [end:manager-hierarchy]
-ia:OrganisationalUnitContext a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ; ia:typeValue "OrganisationalUnit" ;
+ia:OrganisationalUnitContext a owl:Class ; rdfs:subClassOf ia:FormalUnit ; ia:typeValue "OrganisationalUnit" ;
     ia:producedBy "ad-ou-from-dn" ; ia:allowedTargetType ia:EntityKind_Principal ;
     rdfs:label "Organisational unit (from DN)" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "An Active Directory OU derived from the accounts' distinguished names, nested like the directory. Crawlers that sync org units (Omada, CSV, midPoint) store 'OrgUnit' instead — a different value the ontology does not define." .
-ia:DepartmentContext a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ; ia:typeValue "Department" ;
+ia:DepartmentContext a owl:Class ; rdfs:subClassOf ia:FormalUnit ; ia:typeValue "Department" ;
     ia:emittedBy "demo", "omada" ;
-    ia:producedBy "department-from-principal" ; ia:allowedTargetType ia:EntityKind_Identity, ia:EntityKind_Principal ;
+    ia:producedBy "department-from-principal" ; ia:allowedTargetType ia:EntityKind_Identity, ia:EntityKind_Principal, ia:EntityKind_Resource ;
     rdfs:label "Department" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "One flat context per distinct Principals.department value (externalId 'dept:<value>'), without hierarchy. The Omada crawler syncs departments of persons under the same value, and the demo dataset writes a department tree of accounts." .
 ia:OrphanedAccountsContext a owl:Class ; rdfs:subClassOf ia:Segment ; ia:typeValue "OrphanedAccounts" ;
@@ -906,9 +927,9 @@ ia:DutyContext a owl:Class ; rdfs:subClassOf ia:TagContext ; ia:typeValue "Duty"
     rdfs:comment "A duty people hold beside their daily work (holdsResponsibility: works council, fire warden, a project role), the object of a duty claim. Manual, under one root Duties." .
 
 # Context types that crawlers write (ia:emittedBy = the crawler's manifest type).
-ia:OrgUnitContext a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ; ia:typeValue "OrgUnit" ;
+ia:OrgUnitContext a owl:Class ; rdfs:subClassOf ia:FormalUnit ; ia:typeValue "OrgUnit" ;
     ia:emittedBy "csv", "midpoint", "omada" ;
-    ia:allowedTargetType ia:EntityKind_Identity ;
+    ia:allowedTargetType ia:EntityKind_Identity, ia:EntityKind_Principal, ia:EntityKind_Resource ;
     rdfs:label "Org unit" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "An organisational unit synced from an IGA or HR source, grouping persons; nested like the source's org tree. The default context type of the Omada, CSV and midPoint crawlers. Not the same value as the OrganisationalUnit the ad-ou-from-dn plugin derives from accounts." .
 ia:LocationContext a owl:Class ; rdfs:subClassOf ia:Segment ; ia:typeValue "Location" ;
@@ -916,7 +937,7 @@ ia:LocationContext a owl:Class ; rdfs:subClassOf ia:Segment ; ia:typeValue "Loca
     ia:allowedTargetType ia:EntityKind_Identity ;
     rdfs:label "Location" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "A work location synced from Omada, grouping persons." .
-ia:CostCenterContext a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ; ia:typeValue "CostCenter" ;
+ia:CostCenterContext a owl:Class ; rdfs:subClassOf ia:FormalUnit ; ia:typeValue "CostCenter" ;
     ia:emittedBy "omada" ;
     ia:allowedTargetType ia:EntityKind_Identity ;
     rdfs:label "Cost center" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
@@ -932,12 +953,12 @@ ia:AccessPackageCatalogContext a owl:Class ; rdfs:subClassOf ia:CatalogContext ;
     ia:allowedTargetType ia:EntityKind_Resource ;
     rdfs:label "Access package catalog" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "An Entra ID entitlement-management catalog, grouping its access packages (business roles). Synced, one per catalog; its id is the catalog's id. extendedAttributes holds catalogType, state, isExternallyVisible and the source's created/modified times. Its roles come from the catalog's role assignments: a single Catalog owner is the Accountable, several owners are each Responsible, and every Access package manager and Access package assignment manager is Responsible." .
-ia:TeamContext a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ; ia:typeValue "Team" ;
+ia:TeamContext a owl:Class ; rdfs:subClassOf ia:FormalUnit ; ia:typeValue "Team" ;
     ia:emittedBy "demo" ;
-    ia:allowedTargetType ia:EntityKind_Principal, ia:EntityKind_Resource ;
+    ia:allowedTargetType ia:EntityKind_Identity, ia:EntityKind_Principal, ia:EntityKind_Resource ;
     rdfs:label "Team" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "A team below a department, as its people or as the resources it administers (the two linked by sameUnitAs). Only the demo dataset emits it." .
-ia:AdministrativeUnitContext a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ; ia:typeValue "AdministrativeUnit" ;
+ia:AdministrativeUnitContext a owl:Class ; rdfs:subClassOf ia:FormalUnit ; ia:typeValue "AdministrativeUnit" ;
     ia:emittedBy "demo" ;
     ia:allowedTargetType ia:EntityKind_Principal ;
     rdfs:label "Administrative unit" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;

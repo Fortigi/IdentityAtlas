@@ -13,6 +13,7 @@ import AttentionLine from '@ui/components/contexts/AttentionLine';
 import { SubUnitsList, MembersPanel } from '@ui/components/ContextRelationshipsTab';
 import { useOrgKnowledge } from '@ui/hooks/useOrgKnowledge';
 import UnitTeamPeople from '@ui/components/contextOwner/UnitTeamPeople';
+import ProjectAccess from '@ui/components/contextOwner/ProjectAccess';
 
 // ─── The body of a unit's or an application's page ───────────────────────
 // In reading order: the analyst's attention line, People, the members as their
@@ -30,6 +31,21 @@ const PEOPLE_TARGETS = new Set(['Principal', 'Identity']);
 
 function scrollTo(id) {
   requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
+}
+
+// A unit of people opens on the team overview, for every reader, with the People
+// list folded under it. A project or programme (unitFamily 'work', set by the
+// API) opens on what its people hold of its own resources instead, with the list
+// folded under it too; without a resource half it falls back to the team overview.
+function UnitPeople({ contextId, work, onOpenDetail, opened, setOpened, children }) {
+  const onOpenChange = (v) => setOpened(o => ({ ...o, people: v }));
+  const team = <UnitTeamPeople contextId={contextId} onOpenDetail={onOpenDetail} open={!!opened} onOpenChange={onOpenChange}>{children}</UnitTeamPeople>;
+  if (!work) return team;
+  return (
+    <ProjectAccess contextId={contextId} onOpenDetail={onOpenDetail} fallback={team} open={!!opened} onOpenChange={onOpenChange}>
+      {children}
+    </ProjectAccess>
+  );
 }
 
 export default function ProfileBody({ contextId, attrs, profile, subContexts, analyst, membersEditable, openEntity, openContext, peopleVersion, onMembersChanged, members, proposals, onOpenRole }) {
@@ -52,8 +68,7 @@ export default function ProfileBody({ contextId, attrs, profile, subContexts, an
     <PeopleSection id={ids.people} attrs={attrs} filter={peopleFilter} onFilterChange={setPeopleFilter} version={peopleVersion}
       canEditMembers={peopleMembers && membersEditable} onOpenDetail={openEntity} onMembersChanged={onMembersChanged} hideWhenEmpty={!peopleMembers} />
   );
-  // A unit of people opens on the team overview, for every reader, with this list folded under it.
-  const teamView = peopleMembers && attrs.contextCategory === 'OrganizationalUnit';
+  const unitOfPeople = peopleMembers && attrs.contextCategory === 'OrganizationalUnit';
 
   return (
     <>
@@ -61,7 +76,9 @@ export default function ProfileBody({ contextId, attrs, profile, subContexts, an
         <AttentionLine toDecide={open.length} toReview={proposedClaims(ctx?.claims).length} toCorrect={requests.open.length}
           onDecide={decide} onReview={() => setReviewing(true)} onCorrect={() => openSection('changes')} />
       )}
-      {teamView ? <UnitTeamPeople contextId={contextId} onOpenDetail={openEntity} {...fold('people')}>{people}</UnitTeamPeople> : people}
+      {unitOfPeople
+        ? <UnitPeople contextId={contextId} work={attrs.unitFamily === 'work'} onOpenDetail={openEntity} opened={opened.people} setOpened={setOpened}>{people}</UnitPeople>
+        : people}
       {!peopleMembers && <MembersPanel {...members} title={profile.membersLabel} />}
       <WhatWeKnow id={ids.know} title={knowledge ? 'What we know' : 'Details'} attrs={attrs} analyst={analyst} {...fold('know')} />
       {onOpenRole && <ProposedRolesSection id={`proposed-roles-${contextId}`} contextId={contextId} list={proposals} onOpenRole={onOpenRole} />}

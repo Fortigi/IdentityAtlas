@@ -54,6 +54,7 @@ classDiagram
     class FileServer
     class FileShare
     class Folder
+    class FormalUnit
     class Group
     class GroupOwnership
     class Identity
@@ -72,6 +73,8 @@ classDiagram
     class Person
     class Principal
     class PrincipalTypeContext
+    class ProgramContext
+    class ProjectContext
     class Resource
     class ResourceClusterContext
     class ResourceOwnership
@@ -102,12 +105,13 @@ classDiagram
     class TechnicalRole
     class UntypedResource
     class User
+    class WorkUnit
     class WorkloadIdentity
     Agent <|-- AIAgent
     CatalogContext <|-- AccessPackageCatalogContext
     Permission <|-- AccessPermission
     TagContext <|-- ActivityContext
-    OrganizationalUnit <|-- AdministrativeUnitContext
+    FormalUnit <|-- AdministrativeUnitContext
     Principal <|-- Agent
     Application <|-- AppRegistration
     TechnicalRole <|-- AppRole
@@ -125,9 +129,9 @@ classDiagram
     Context <|-- CatalogContext
     LogicalApplicationContext <|-- ContextRecipeContext
     Permission <|-- ControlPermission
-    OrganizationalUnit <|-- CostCenterContext
+    FormalUnit <|-- CostCenterContext
     AccessPermission <|-- DelegatedPermission
-    OrganizationalUnit <|-- DepartmentContext
+    FormalUnit <|-- DepartmentContext
     TagContext <|-- DutyContext
     AccessPermission <|-- Entitlement
     TechnicalRole <|-- EntraDirectoryRole
@@ -137,22 +141,25 @@ classDiagram
     Scope <|-- FileServer
     Scope <|-- FileShare
     Scope <|-- Folder
+    OrganizationalUnit <|-- FormalUnit
     Resource <|-- Group
     ControlPermission <|-- GroupOwnership
     Segment <|-- LocationContext
     Context <|-- LogicalApplicationContext
     Software <|-- MachineAccount
     Software <|-- ManagedIdentity
-    OrganizationalUnit <|-- ManagerHierarchyContext
+    FormalUnit <|-- ManagerHierarchyContext
     Permission <|-- NtfsPermission
-    OrganizationalUnit <|-- OrgUnitContext
-    OrganizationalUnit <|-- OrganisationalUnitContext
+    FormalUnit <|-- OrgUnitContext
+    FormalUnit <|-- OrganisationalUnitContext
     Context <|-- OrganizationalUnit
     Segment <|-- OrphanedAccountsContext
     Resource <|-- Other
     Resource <|-- Permission
     Principal <|-- Person
     Segment <|-- PrincipalTypeContext
+    WorkUnit <|-- ProgramContext
+    WorkUnit <|-- ProjectContext
     Segment <|-- ResourceClusterContext
     ControlPermission <|-- ResourceOwnership
     Segment <|-- ResourcePlaneContext
@@ -177,10 +184,11 @@ classDiagram
     Principal <|-- Software
     Segment <|-- SystemMembershipContext
     Context <|-- TagContext
-    OrganizationalUnit <|-- TeamContext
+    FormalUnit <|-- TeamContext
     Resource <|-- TechnicalRole
     AccessPermission <|-- UntypedResource
     Person <|-- User
+    OrganizationalUnit <|-- WorkUnit
     Software <|-- WorkloadIdentity
     Resource --> Resource : Contains
     Application --> DelegatedPermission : DelegatesScope
@@ -218,17 +226,19 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `Catalog` | `ia:CatalogContext` | Catalog | Resource | crawler `demo` | A grouping of business roles (resourceType BusinessRole) as the governance source keeps it: an Entra ID access package catalog, another IGA platform's role folder. Its members are the business roles; the source's own catalog properties sit in extendedAttributes. Carries an Accountable (its owner) and Responsible (ContextRoles). Not an application: an application groups the technical resources that make up one system, a catalog groups the roles that hand them out. Replaces the GovernanceCatalogs table and Resources.catalogId (migration 117). |
 | `ContextRecipe` | `ia:ContextRecipeContext` | Logical application | Resource | plugin `context-recipe` | Resources matched by a recipe built in the context assistant, plus the ones pinned by hand. The type says how the context was built; its template (contextCategory) is chosen at save time, an application being the common case. |
 | `CostCenter` | `ia:CostCenterContext` | Organizational unit | Identity | crawler `omada` | A cost center synced from Omada, grouping persons: an org dimension a manager recognises, so an organizational unit. |
-| `Department` | `ia:DepartmentContext` | Organizational unit | Identity, Principal | plugin `department-from-principal`; crawlers `demo`, `omada` | One flat context per distinct Principals.department value (externalId 'dept:<value>'), without hierarchy. The Omada crawler syncs departments of persons under the same value, and the demo dataset writes a department tree of accounts. |
+| `Department` | `ia:DepartmentContext` | Organizational unit | Identity, Principal, Resource | plugin `department-from-principal`; crawlers `demo`, `omada` | One flat context per distinct Principals.department value (externalId 'dept:<value>'), without hierarchy. The Omada crawler syncs departments of persons under the same value, and the demo dataset writes a department tree of accounts. |
 | `Duty` | `ia:DutyContext` | Tag | Identity | application code | A duty people hold beside their daily work (holdsResponsibility: works council, fire warden, a project role), the object of a duty claim. Manual, under one root Duties. |
 | `EntraGroupCategory` | `ia:EntraGroupCategoryContext` | Segment | Resource | plugin `entra-group-category-tree` | The Entra groups of one category (security, Microsoft 365, dynamic …). |
 | `Expertise` | `ia:ExpertiseContext` | Tag | Identity | application code | A domain people know (hasExpertise), the object of an expertise claim. Manual, under one root Expertise. |
 | `Location` | `ia:LocationContext` | Segment | Identity | crawler `omada` | A work location synced from Omada, grouping persons. |
 | `LogicalApplication` | `ia:LogicalApplicationContext` | Logical application | Resource | crawlers `demo`, `mssql` | An application as the business knows it, grouping the technical resources (entitlements, roles, groups) that belong to it. The SQL connector's IdentityIQ preset loads these from the application list. |
 | `ManagerHierarchy` | `ia:ManagerHierarchyContext` | Organizational unit | Principal | plugin `manager-hierarchy` | One generated context per manager of one system's accounts, plus a synthetic root (externalId 'root'). The manager is recorded only in externalId, which holds the manager's Principal id — there is no manager column or member role. Members are the manager's direct reports (Principals.managerId, overridden per account by ManagerHierarchyOverrides); the manager is a member of their own manager's node, not of their own. parentContextId is the node of the manager's own manager, else the root. Accounts with no manager that manage nobody are members of the root; a top-level manager is a member of no node. A managerId that points at no account of the system still becomes a node, named 'Unknown'. A reporting cycle, a self-reference included, leaves a node without a parent: the runner refuses the link that would close the cycle. |
-| `OrgUnit` | `ia:OrgUnitContext` | Organizational unit | Identity | crawlers `csv`, `midpoint`, `omada` | An organisational unit synced from an IGA or HR source, grouping persons; nested like the source's org tree. The default context type of the Omada, CSV and midPoint crawlers. Not the same value as the OrganisationalUnit the ad-ou-from-dn plugin derives from accounts. |
+| `OrgUnit` | `ia:OrgUnitContext` | Organizational unit | Identity, Principal, Resource | crawlers `csv`, `midpoint`, `omada` | An organisational unit synced from an IGA or HR source, grouping persons; nested like the source's org tree. The default context type of the Omada, CSV and midPoint crawlers. Not the same value as the OrganisationalUnit the ad-ou-from-dn plugin derives from accounts. |
 | `OrganisationalUnit` | `ia:OrganisationalUnitContext` | Organizational unit | Principal | plugin `ad-ou-from-dn` | An Active Directory OU derived from the accounts' distinguished names, nested like the directory. Crawlers that sync org units (Omada, CSV, midPoint) store 'OrgUnit' instead — a different value the ontology does not define. |
 | `OrphanedAccounts` | `ia:OrphanedAccountsContext` | Segment | Principal | plugin `orphaned-accounts` | Accounts that are not linked to any identity. |
 | `PrincipalType` | `ia:PrincipalTypeContext` | Segment | Principal | plugin `principal-type-tree` | The accounts of one principalType. |
+| `Program` | `ia:ProgramContext` | Organizational unit | Identity, Principal, Resource | application code | A programme: several projects run together under one lead, as its people or as its resources. Written by a context upload whose units are programmes. |
+| `Project` | `ia:ProjectContext` | Organizational unit | Identity, Principal, Resource | application code | A project, as its people (persons or accounts) or as its resources, the halves linked sameUnitAs. Written by a context upload whose units are projects (contexts/upload, mapping.unitKind). |
 | `ResourceCluster` | `ia:ResourceClusterContext` | Segment | Resource | plugin `resource-cluster` | Resources whose names cluster together. |
 | `ResourcePlane` | `ia:ResourcePlaneContext` | Segment | Resource | plugin `resource-type-tree` | Control or data plane below a resource type group. |
 | `ResourceRole` | `ia:ResourceRoleContext` | Segment | Resource | plugin `resource-type-tree` | One role name below a resource plane. |
@@ -238,7 +248,7 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `Scope` | `ia:ScopeContext` | Segment | Resource | plugin `scope-hierarchy` | A node of the scope-hierarchy tree, the root included: one Azure scope (management group, subscription, resource group). The resource's own type is in extendedAttributes.resourceType. |
 | `SystemMembership` | `ia:SystemMembershipContext` | Segment | Principal, Resource | plugin `system-membership-principals`, `system-membership-resources` | The accounts, or the resources, loaded from one system. |
 | `Tag` | `ia:TagContext` | Tag | Identity, Principal, Resource | application code | A manual label (variant 'manual') that the tags API reads and writes. One root per targetType holds them, itself a Tag marked extendedAttributes.tagRoot = true, which the tags API and the GraphTags view leave out. |
-| `Team` | `ia:TeamContext` | Organizational unit | Principal, Resource | crawler `demo` | A team below a department, as its people or as the resources it administers (the two linked by sameUnitAs). Only the demo dataset emits it. |
+| `Team` | `ia:TeamContext` | Organizational unit | Identity, Principal, Resource | crawler `demo` | A team below a department, as its people or as the resources it administers (the two linked by sameUnitAs). Only the demo dataset emits it. |
 
 Other values arrive from the source data or configuration of: `csv`, `custom-connector`, `midpoint`, `mssql`, `omada`.
 

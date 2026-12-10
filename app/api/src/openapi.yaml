@@ -3637,6 +3637,67 @@ paths:
                               members: { type: integer }
         '400':
           description: The id is not a uuid
+  /contexts/{id}/unit-access:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Contexts]
+      summary: What the people of a unit hold of the unit's own resources
+      operationId: getContextUnitAccess
+      description: >
+        For a unit held as people and as resources (contexts linked SameUnitAs, as a project list
+        makes them): its people (at most 200) with the role they have in it, the resources of its
+        resource half (at most 100), how each person holds each resource (the strongest of their
+        accounts' current Direct, Indirect or Eligible assignments, governed when any is), and per
+        resource how many people outside the unit hold it. A resource nobody holds, inside the
+        unit or out, is left out; unheld counts those. resourceContexts is empty for a unit
+        without a resource half.
+      security:
+        - EntraIdBearer: []
+      responses:
+        '200':
+          description: The people, the resources and who holds what
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resourceContexts:
+                    type: array
+                    items: { type: object, properties: { id: { type: string, format: uuid }, displayName: { type: string } } }
+                  people:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        kind: { type: string, enum: [identity, user] }
+                        displayName: { type: string }
+                        roleNames: { type: array, items: { type: string } }
+                  resources:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        displayName: { type: string }
+                        resourceType: { type: string, nullable: true }
+                        system: { type: string, nullable: true }
+                  holdings:
+                    type: object
+                    description: memberId → resourceId → { how (Direct, Indirect, Eligible), governed }
+                    additionalProperties: true
+                  others:
+                    type: object
+                    description: resourceId → how many people outside the unit hold it
+                    additionalProperties: { type: integer }
+                  unheld: { type: integer, description: 'Resources of the unit nobody holds, left out of resources' }
+                  truncated: { type: boolean }
+        '400':
+          description: The id is not a uuid
   /contexts/{id}/team-overview:
     parameters:
       - name: id

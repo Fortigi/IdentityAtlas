@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { diffContexts, contextChanged } from './diff.js';
 
-const rec = (over = {}) => ({ id: 'c1', displayName: 'Acme', parentContextId: 'root', ownerUserId: null, targetType: 'Principal', extendedAttributes: { a: '1', b: '2' }, ...over });
-const row = (over = {}) => ({ id: 'c1', displayName: 'Acme', parentContextId: 'root', ownerUserId: '', targetType: 'Principal', extendedAttributes: { b: '2', a: '1' }, ...over });
+const rec = (over = {}) => ({ id: 'c1', displayName: 'Acme', parentContextId: 'root', ownerUserId: null, targetType: 'Principal', contextType: 'OrgUnit', extendedAttributes: { a: '1', b: '2' }, ...over });
+const row = (over = {}) => ({ id: 'c1', displayName: 'Acme', parentContextId: 'root', ownerUserId: '', targetType: 'Principal', contextType: 'OrgUnit', extendedAttributes: { b: '2', a: '1' }, ...over });
 
 describe('contextChanged', () => {
   it('ignores attribute key order, a JSON string and empty-vs-null owner', () => {
@@ -16,6 +16,7 @@ describe('contextChanged', () => {
     ['the parent', { parentContextId: 'other' }],
     ['the owner', { ownerUserId: 'o@x.nl' }],
     ['the member kind', { targetType: 'Resource' }],
+    ['the unit kind', { contextType: 'Project' }],
     ['an attribute value', { extendedAttributes: { a: '1', b: '3' } }],
     ['an attribute removed', { extendedAttributes: { a: '1' } }],
   ])('sees a change of %s', (_label, change) => {

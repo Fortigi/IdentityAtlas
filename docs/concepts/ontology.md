@@ -261,9 +261,11 @@ flowchart LR
       t_ManagerHierarchy["ManagerHierarchy<br/><small>manager-hierarchy</small>"]:::Context
       t_OrgUnit["OrgUnit<br/><small>csv, midpoint, omada</small>"]:::Context
       t_OrganisationalUnit["OrganisationalUnit<br/><small>ad-ou-from-dn</small>"]:::Context
+      t_Program["Program"]:::Context
+      t_Project["Project"]:::Context
       t_Team["Team<br/><small>demo</small>"]:::Context
       t_AdministrativeUnit ~~~ t_CostCenter ~~~ t_Department ~~~ t_ManagerHierarchy
-      t_OrgUnit ~~~ t_OrganisationalUnit ~~~ t_Team
+      t_OrgUnit ~~~ t_OrganisationalUnit ~~~ t_Program ~~~ t_Project
     end
     subgraph g_Segment["Segment"]
       direction LR
