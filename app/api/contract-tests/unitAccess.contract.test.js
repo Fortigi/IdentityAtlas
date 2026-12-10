@@ -81,7 +81,7 @@ describe('a project against PostgreSQL', () => {
     const mapping = {
       template: 'OrganizationalUnit', listName: LIST, nameColumn: 'Name', keyColumn: 'Code', unitKind: a.guess.unitKind,
       memberColumns: [
-        { column: 'Lead', kind: 'Principal', role: 'Project lead' },
+        { column: 'Lead', kind: 'Principal', role: 'Project lead', responsibility: 'Accountable' },
         { column: 'Team', kind: 'Principal', role: 'Team member' },
         { column: 'Resources', kind: 'Resource', shape: 'list' },
       ],
@@ -92,6 +92,13 @@ describe('a project against PostgreSQL', () => {
       `SELECT "externalId", "targetType", "contextType" FROM "Contexts" WHERE "scopeSystemId" = $1 ORDER BY "targetType", "externalId"`, [listId])).rows;
     expect(types.filter(t => t.externalId === 'W1').map(t => `${t.targetType}:${t.contextType}`).sort()).toEqual(['Principal:Project', 'Resource:Project']);
     expect(types.filter(t => t.externalId !== 'W1').every(t => t.contextType === 'OrgUnit')).toBe(true);
+  });
+
+  it('a project is an organizational unit: it gets the template, and so takes its Accountable', async () => {
+    const unit = contextIdFor(listId, 'Principal', 'W1');
+    expect((await pool.query('SELECT "contextCategory" FROM "Contexts" WHERE id = $1', [unit])).rows[0].contextCategory).toBe('OrganizationalUnit');
+    const roles = (await pool.query('SELECT role, "principalId" FROM "ContextRoles" WHERE "contextId" = $1', [unit])).rows;
+    expect(roles).toEqual([{ role: 'Accountable', principalId: P.ann }]);
   });
 
   it('lists the people with their role, the strongest way each holds each resource, and who outside holds it', async () => {
