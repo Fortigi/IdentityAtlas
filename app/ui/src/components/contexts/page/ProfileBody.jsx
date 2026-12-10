@@ -32,7 +32,7 @@ function scrollTo(id) {
   requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
 }
 
-export default function ProfileBody({ contextId, attrs, profile, subContexts, analyst, membersEditable, openEntity, openContext, onOpenDetail, peopleVersion, onMembersChanged, members, proposals, onOpenRole }) {
+export default function ProfileBody({ contextId, attrs, profile, subContexts, analyst, membersEditable, openEntity, openContext, peopleVersion, onMembersChanged, members, proposals, onOpenRole }) {
   const ctx = useContextClaims();
   const knowledge = useOrgKnowledge();
   const [peopleFilter, setPeopleFilter] = useState('current');
@@ -63,7 +63,7 @@ export default function ProfileBody({ contextId, attrs, profile, subContexts, an
       )}
       {teamView ? <UnitTeamPeople contextId={contextId} onOpenDetail={openEntity} {...fold('people')}>{people}</UnitTeamPeople> : people}
       {!peopleMembers && <MembersPanel {...members} title={profile.membersLabel} />}
-      <WhatWeKnow id={ids.know} title={knowledge ? 'What we know' : 'Details'} attrs={attrs} profile={profile} analyst={analyst} onOpenDetail={onOpenDetail} {...fold('know')} />
+      <WhatWeKnow id={ids.know} title={knowledge ? 'What we know' : 'Details'} attrs={attrs} analyst={analyst} {...fold('know')} />
       {onOpenRole && <ProposedRolesSection id={`proposed-roles-${contextId}`} contextId={contextId} list={proposals} onOpenRole={onOpenRole} />}
       {analyst && <SourcesSection id={ids.sources} contextId={contextId} {...fold('sources')} />}
       {analyst && <ChangeRequestsPanel id={ids.changes} requests={requests} {...fold('changes')} />}

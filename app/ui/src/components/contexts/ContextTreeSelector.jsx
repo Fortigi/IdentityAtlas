@@ -2,15 +2,13 @@
 import { useDebouncedValue } from '@ui/hooks/useDebouncedValue';
 import usePersistedState from '@ui/hooks/usePersistedState';
 import ExtendedSearchToggle from '@ui/components/ExtendedSearchToggle';
-import { SegmentedControl } from '@ui/components/matrix/wizardControls';
 import ContextSearchResults from './ContextSearchResults';
 import { filterRoots, scopeSystems } from './ContextTreeSelector.helpers';
 import {
   groupBySource, hasKindFilter, emptyTreesCopy, SOURCE_OPTIONS, KIND_FILTER_OPTIONS, CONTEXT_EXTENDED_SEARCH_LABEL,
 } from './treePanel.helpers';
 
-// Left pane of the Contexts tab: the tab's name, the "Show" switch between the
-// kinds of member (Organisation only), "+ New", a search over every level and
+// Left pane of the Contexts tab: the tab's name, "+ New", a search over every level and
 // the source / system filters — around the tree itself. The roots that pass the
 // filters are listed under a heading per source ("Imported · Fortigi Demo HR",
 // "Derived · Department from Principal", "Created here"); the tree is
@@ -18,23 +16,10 @@ import {
 
 const SELECT_CLASS = 'flex-1 min-w-0 border rounded px-1 py-0.5 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200';
 
-function KindSwitch({ kinds, kind, onKindChange }) {
-  if (!kinds?.length) return null;
-  return (
-    <div className="flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-400">
-      <span aria-hidden={kinds.length > 1 ? 'true' : undefined}>Show:</span>
-      {kinds.length > 1
-        ? <SegmentedControl label="Show" options={kinds} value={kind} onChange={onKindChange} />
-        : <span className="font-medium text-gray-800 dark:text-gray-200">{kinds[0].label}</span>}
-    </div>
-  );
-}
-
-function PanelHeader({ title, kinds, kind, onKindChange, onNewTree }) {
+function PanelHeader({ title, onNewTree }) {
   return (
     <div className="p-3 border-b border-gray-200 dark:border-gray-700 flex flex-wrap items-center gap-x-3 gap-y-2">
       <div className="text-sm font-semibold text-gray-800 dark:text-gray-200">{title}</div>
-      <KindSwitch kinds={kinds} kind={kind} onKindChange={onKindChange} />
       {onNewTree && (
         <button
           onClick={onNewTree}
@@ -94,12 +79,12 @@ function SourceGroup({ group, renderTree }) {
   );
 }
 
-function PanelBody({ loading, roots, filtered, tab, kind, notice, renderTree }) {
+function PanelBody({ loading, roots, filtered, tab, notice, renderTree }) {
   if (loading) return <div className="p-3 text-xs text-gray-500 dark:text-gray-400">Loading…</div>;
   if (filtered.length === 0) {
     return (
       <div className="p-3 text-xs text-gray-600 dark:text-gray-400">
-        {roots.length === 0 ? emptyTreesCopy(tab, kind) : 'No units match these filters.'}
+        {roots.length === 0 ? emptyTreesCopy(tab) : 'No units match these filters.'}
       </div>
     );
   }
@@ -112,7 +97,7 @@ function PanelBody({ loading, roots, filtered, tab, kind, notice, renderTree }) 
 }
 
 export default function ContextTreeSelector({
-  title = 'Trees', tab, kinds, kind, onKindChange, roots, renderTree, notice, onNewTree, onOpenContext, loading,
+  title = 'Trees', tab, roots, renderTree, notice, onNewTree, onOpenContext, loading,
 }) {
   const [filters, setFilters] = useState({ target: '', variant: '', system: '' });
   const setFilter = (key, value) => setFilters(f => ({ ...f, [key]: value }));
@@ -132,7 +117,7 @@ export default function ContextTreeSelector({
 
   return (
     <div data-testid="context-tree-pane" className="flex flex-col h-full bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700">
-      <PanelHeader title={title} kinds={kinds} kind={kind} onKindChange={onKindChange} onNewTree={onNewTree} />
+      <PanelHeader title={title} onNewTree={onNewTree} />
       <PanelFilters
         tab={tab} search={search} setSearch={setSearch} extendedSearch={extendedSearch} setExtendedSearch={setExtendedSearch}
         filters={filters} setFilter={setFilter} systems={systems}
@@ -140,7 +125,7 @@ export default function ContextTreeSelector({
       <div className="flex-1 overflow-auto">
         {searching
           ? <ContextSearchResults term={debouncedSearch} extended={extendedSearch} onOpenContext={onOpenContext} />
-          : <PanelBody loading={loading} roots={roots || []} filtered={filtered} tab={tab} kind={kind} notice={notice} renderTree={renderTree} />}
+          : <PanelBody loading={loading} roots={roots || []} filtered={filtered} tab={tab} notice={notice} renderTree={renderTree} />}
       </div>
     </div>
   );

@@ -11,6 +11,8 @@ import { useContextOwnerScope } from '@ui/contexts/ContextOwnerScopeContext';
 import AddInformation from './contexts/interviews/AddInformation';
 import { useOrgKnowledge } from '@ui/hooks/useOrgKnowledge';
 import { contextOpener } from './contexts/contextOpener';
+import HeaderVariants from './contexts/profiles/HeaderVariants';
+import { profileFor } from './contexts/profiles/profiles';
 
 // ─── Header: the name, one sentence on what it is, and the page's actions ──
 // The sentence ("Department · imported from Fortigi Demo HR") replaces the old
@@ -56,6 +58,7 @@ export default function ContextDetailHeader({ attrs, onClose, onOpenDetail, open
           <h2 className="text-xl font-semibold text-gray-900 dark:text-white break-words">{attrs.displayName || attrs.id}</h2>
           {subtitle && <p data-testid="context-subtitle" className="text-sm text-gray-600 dark:text-gray-400 mt-1">{subtitle}</p>}
           <ContextAccessCounts attrs={attrs} />
+          {profileFor(attrs.contextCategory) && <HeaderVariants attrs={attrs} onOpenDetail={onOpenDetail} />}
         </div>
         <div className="flex flex-wrap items-start gap-2">
           {report && <DownloadReportButton attrs={attrs} report={report.report} title={report.title} />}

@@ -18,6 +18,7 @@ export default defineConfig({
       'src/routes/contexts/uploads.test.js',
       'src/lib/nameMatch.test.js',
       'src/routes/contexts/roleNames.test.js',
+      'src/contexts/sameUnit.test.js',
     ],
     exclude: ['**/node_modules/**'],
     coverage: { ...base.test.coverage, thresholds: undefined },

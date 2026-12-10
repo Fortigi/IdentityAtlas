@@ -4,8 +4,6 @@ import Contradictions from './Contradictions';
 import AlsoKnownAs from './AlsoKnownAs';
 import FoldSection from '@ui/components/contexts/FoldSection';
 import ContextDetails from '@ui/components/contexts/ContextDetails';
-import UnitVariants from '@ui/components/contexts/profiles/UnitVariants';
-import { useUnitVariants } from '@ui/components/contexts/profiles/useUnitVariants';
 import { aliasFacts, groupConfirmed, groupKnowledge, reviewableHere, sourceLabel, whatWeKnowSummary } from './claims.helpers';
 import PeopleKnowledge from './PeopleKnowledge';
 
@@ -40,9 +38,8 @@ function Group({ title, children }) {
   );
 }
 
-export default function WhatWeKnow({ id, title = 'What we know', attrs, profile, analyst = false, onOpenDetail, open, onOpenChange }) {
+export default function WhatWeKnow({ id, title = 'What we know', attrs, analyst = false, open, onOpenChange }) {
   const ctx = useContextClaims();
-  const { variants } = useUnitVariants(attrs);
   const claims = ctx?.claims || [];
   const canWrite = !!ctx?.canWrite;
   const { properties } = groupConfirmed(claims);
@@ -71,7 +68,6 @@ export default function WhatWeKnow({ id, title = 'What we know', attrs, profile,
       )}
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm"><AlsoKnownAs attrs={attrs} /></dl>
       <PeopleKnowledge grouped={knowledge} unitName={attrs.displayName} Quote={Quote} />
-      <UnitVariants variants={variants} onOpenDetail={onOpenDetail} label={profile.variantsLabel} />
       <Contradictions unitOnly />
       {toReview.length > 0 && <ClaimReviewList claims={toReview} decide={ctx.decide} rejectMany={ctx.rejectMany} openTranscript={ctx.openTranscript} />}
       <ContextDetails attrs={attrs} hasProfile analyst={analyst} />

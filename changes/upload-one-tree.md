@@ -1,0 +1,2 @@
+- The Organisation pane shows one tree per unit: an uploaded list's people, accounts and resources trees appear as a single tree, and each row counts every kind of member, each with its own icon. The Show: People / Accounts / Resources switch is gone.
+- A unit that is also held as other kinds of member says so at the top of its page, under the title ("This unit as: People · Resources"), with the same icons and colours as the access graph.

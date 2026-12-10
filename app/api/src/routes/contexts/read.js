@@ -15,6 +15,7 @@ import { loadContextRoles } from './roles.js';
 import { OWNER_PRINCIPAL_ORDER } from '../../ingest/contextOwners.js';
 import { withResourceMemberFacts } from '../../contexts/resourceMemberFacts.js';
 import { UPLOAD_SYSTEM_TYPE, uploadProvenance } from '../../contexts/upload/lists.js';
+import { withSameUnit } from '../../contexts/sameUnit.js';
 import { loadPeople, loadListedPeople } from '../../contexts/interviews/peopleLoad.js';
 import { claimStatusesFor } from './interviews.js';
 import { PROFILED_CATEGORIES } from '../../lib/contextCategories.js';
@@ -152,7 +153,8 @@ router.get('/contexts', async (req, res) => {
        ${search ? `LIMIT ${SEARCH_LIMIT}` : ''}
     `, params);
 
-    const data = withMatchedOn('context', r.rows, search, { extended });
+    // The roots say which other trees hold the same units, so the pane draws one tree per unit.
+    const data = withMatchedOn('context', search ? r.rows : await withSameUnit(db, r.rows), search, { extended });
     res.json({ data, total: data.length });
   } catch (err) {
     console.error('GET /contexts failed:', err.message);
@@ -196,6 +198,8 @@ router.get('/contexts/tree', async (req, res) => {
     }
 
     if (rows.length === 0) return res.json([]);
+    // One subtree: each unit says which contexts hold it as another kind of member.
+    if (rootParam) await withSameUnit(db, rows);
 
     // Build nested structure by parentContextId.
     const byId = new Map();
