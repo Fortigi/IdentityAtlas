@@ -200,3 +200,13 @@ describe('a context at the centre', () => {
     expect(clusterListTitle({ side: 'up', rel: 'inContext' }, 'Finance')).toBe('In Finance');
   });
 });
+
+describe('a synced pair', () => {
+  it('reads as the same account, in a style of its own', () => {
+    expect(relText('synced')).toBe('Same account (synced)');
+    expect(howLine([[{ rel: 'synced' }]], 'down')).toBe('Same account (synced) — one step');
+    expect(REL_STYLES.synced.belongs).toBeUndefined();
+    const others = Object.entries(REL_STYLES).filter(([k]) => k !== 'synced').map(([, s]) => `${s.light}|${s.dash}`);
+    expect(others).not.toContain(`${REL_STYLES.synced.light}|${REL_STYLES.synced.dash}`);
+  });
+});

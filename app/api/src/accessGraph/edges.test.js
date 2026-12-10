@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  syncedEdges,
   REL, REL_TYPES, nodeKey, assignmentEdge, ownerEdge, accountEdge,
   relationshipEdge, dedupeEdges, isOwnershipResourceType, contextEdge, managerEdge,
   contextMemberEdge, childContextEdge, contextRoleEdge,
@@ -93,7 +94,7 @@ describe('dedupeEdges', () => {
 describe('vocabulary', () => {
   it('lists every relation once', () => {
     expect(new Set(REL_TYPES).size).toBe(REL_TYPES.length);
-    expect(REL_TYPES).toEqual(['direct', 'governed', 'eligible', 'contains', 'partOf', 'grants', 'owner', 'account', 'inContext', 'manager', 'accountable', 'responsible']);
+    expect(REL_TYPES).toEqual(['direct', 'governed', 'eligible', 'contains', 'partOf', 'grants', 'owner', 'account', 'inContext', 'manager', 'accountable', 'responsible', 'synced']);
   });
   it('recognises ownership records by type', () => {
     expect(isOwnershipResourceType('GroupOwnership')).toBe(true);
@@ -136,5 +137,23 @@ describe('the ring of a context', () => {
     const acc = { from: 'identity:i', to: 'context:c', rel: 'accountable' };
     const resp = { from: 'identity:i', to: 'context:c', rel: 'responsible' };
     expect(dedupeEdges([member, acc, resp, { ...resp }, { ...member }])).toEqual([member, acc, resp]);
+  });
+});
+
+describe('syncedEdges — one account in two directories', () => {
+  const row = { principalId: 'COPY', relatedPrincipalId: 'src' };
+  it('starts at whichever half is on the frontier', () => {
+    expect(syncedEdges(row, new Set(['principal:copy']))).toEqual([{ from: 'principal:copy', to: 'principal:src', rel: 'synced' }]);
+    expect(syncedEdges(row, new Set(['principal:src']))).toEqual([{ from: 'principal:src', to: 'principal:copy', rel: 'synced' }]);
+  });
+  it('gives nothing when neither half is on the frontier', () => {
+    expect(syncedEdges(row, new Set(['principal:other']))).toEqual([]);
+  });
+  it('is one line whichever way it was reached, and does not hide another relation', () => {
+    const a = 'principal:a', b = 'principal:b';
+    const out = dedupeEdges([
+      { from: a, to: b, rel: 'synced' }, { from: b, to: a, rel: 'synced' }, { from: a, to: b, rel: 'manager' },
+    ]);
+    expect(out).toEqual([{ from: a, to: b, rel: 'synced' }, { from: a, to: b, rel: 'manager' }]);
   });
 });

@@ -10,6 +10,8 @@
 //   Cy  ──Eligible──▶ Outer            Dee (deleted) ──Direct──▶ Outer
 //   Outer ──Direct──▶ Parent           Outer ──Direct──▶ Role.Read ──part of──▶ App
 //   person Mia Person ──account──▶ Mia
+//   Mia is the synced copy of AD account Mia (AD) ──Direct──▶ AD Group
+//   Ada is the synced copy of Dee (deleted), so Ada has no live twin
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { bootContractApp } from '../test-utils/contractApp.js';
@@ -81,6 +83,15 @@ beforeAll(async () => {
   await assign('outer', 'appRole', { principalType: 'Group' });
   await relate('app', 'appRole', 'HasAppRole');
 
+  await resource('adGroup', 'AD Group', 'Group');
+  await principal('adMia', 'Mia (AD)');
+  await assign('adMia', 'adGroup');
+  for (const [copy, source] of [['mia', 'adMia'], ['ada', 'dee']]) {
+    await pool.query(
+      `INSERT INTO "PrincipalRelationships" ("principalId", "relatedPrincipalId", "relationshipType", "systemId")
+       VALUES ($1, $2, 'SyncedFrom', $3)`, [id[copy], id[source], systemId]);
+  }
+
   id.person = (await pool.query(
     `INSERT INTO "Identities" ("id", "displayName") VALUES (gen_random_uuid(), 'Mia Person') RETURNING "id"`,
   )).rows[0].id;
@@ -92,6 +103,7 @@ afterAll(async () => {
   delete process.env.FEATURE_ACCESS_GRAPH;
   await pool.query(`DELETE FROM "IdentityMembers" WHERE "identityId" = $1`, [id.person]);
   await pool.query(`DELETE FROM "Identities" WHERE id = $1`, [id.person]);
+  await pool.query(`DELETE FROM "PrincipalRelationships" WHERE "systemId" = $1`, [systemId]);
   await closeSystemContract(pool, systemId);
 });
 
@@ -282,6 +294,24 @@ describe('GET /api/access-graph — other focuses', () => {
       await pool.query(`DELETE FROM "ResourceAssignments" WHERE "principalId" = $1 AND "resourceId" = $2`, [id.bea, id.outer]);
       await pool.query(`REFRESH MATERIALIZED VIEW "vw_UserPermissionAssignmentViaBusinessRole"`);
     }
+  });
+
+  it('a synced account crosses to its other half and on to what that half holds', async () => {
+    const res = await agent.get(`/api/access-graph/principal/${id.mia}?depth=2&direction=down`);
+    expect(relOf(res.body, k('principal', 'mia'), k('principal', 'adMia'))).toBe('synced');
+    expect(relOf(res.body, k('principal', 'adMia'), k('resource', 'adGroup'))).toBe('direct');
+    expect(relOf(res.body, k('principal', 'mia'), k('resource', 'outer'))).toBe('direct');
+  });
+
+  it('from the source half, the line runs to the copy', async () => {
+    const res = await agent.get(`/api/access-graph/principal/${id.adMia}?depth=1&direction=down`);
+    expect(relOf(res.body, k('principal', 'adMia'), k('principal', 'mia'))).toBe('synced');
+    expect(res.body.edges.filter(e => e.rel === 'synced')).toHaveLength(1);
+  });
+
+  it('a deleted other half is history: no synced line', async () => {
+    const res = await agent.get(`/api/access-graph/principal/${id.ada}?depth=2&direction=down`);
+    expect(res.body.edges.some(e => e.rel === 'synced')).toBe(false);
   });
 
   it('404 for an id that is nothing', async () => {
