@@ -47,6 +47,8 @@ export const CONTEXT_PATHS = [
   new RegExp(`^/api/contexts/${UUID}/role-names$`),
   // The units under a grouping of an uploaded list (routes/contexts/groupedUnits.js).
   new RegExp(`^/api/contexts/${UUID}/grouped-units$`),
+  // What a project's people hold of its resources (routes/contexts/unitAccess.js).
+  new RegExp(`^/api/contexts/${UUID}/unit-access$`),
   new RegExp(`^/api/contexts/${UUID}/roles$`),
   new RegExp(`^/api/contexts/${UUID}/relationships$`),
   // What interviews established about it: the route answers a context owner

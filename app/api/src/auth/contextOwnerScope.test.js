@@ -42,6 +42,7 @@ describe('contextOwnerVerdict — one context', () => {
     (id) => `/api/contexts/${id}/members`,
     (id) => `/api/contexts/${id}/role-names`,
     (id) => `/api/contexts/${id}/grouped-units`,
+    (id) => `/api/contexts/${id}/unit-access`,
     (id) => `/api/contexts/${id}/roles`,
     (id) => `/api/contexts/${id}/relationships`,
     (id) => `/api/contexts/${id}/claims`,
