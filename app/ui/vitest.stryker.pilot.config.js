@@ -43,6 +43,7 @@ export default defineConfig({
       'src/utils/exportRotatedToExcel.test.js',
       'src/components/admin/relativePermissionsGrid.helpers.test.js',
       'src/components/matrix/openMatrixListModel.test.js',
+      'src/hooks/useRecordMatrixOpened.test.jsx',
     ],
     exclude: ['**/node_modules/**'],
   },

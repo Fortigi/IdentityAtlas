@@ -99,7 +99,8 @@
     "src/components/inputs/PeoplePicker.helpers.js",
     "src/utils/exportRotatedToExcel.js",
     "src/components/admin/relativePermissionsGrid.helpers.js",
-    "src/components/matrix/openMatrixListModel.js"
+    "src/components/matrix/openMatrixListModel.js",
+    "src/hooks/useRecordMatrixOpened.js"
   ],
   "tests_comment": [
     "Deliberately standalone rather than spreading vite.config.js, for two reasons",
@@ -149,7 +150,8 @@
     "src/components/inputs/PeoplePicker.mount.test.jsx",
     "src/utils/exportRotatedToExcel.test.js",
     "src/components/admin/relativePermissionsGrid.helpers.test.js",
-    "src/components/matrix/openMatrixListModel.test.js"
+    "src/components/matrix/openMatrixListModel.test.js",
+    "src/hooks/useRecordMatrixOpened.test.jsx"
   ],
   "thresholds": {
     "high": 90,

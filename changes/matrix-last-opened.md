@@ -1,0 +1,3 @@
+- The "Open a matrix" table now shows when each saved matrix was last opened and by whom, with how often and by how many people on hover. Opening a shared link counts too
+- Saved matrices nobody has opened in 90 days can be listed with one tick, to find the ones that can go
+- Opens are recorded from this version on: a matrix that has not been opened since shows "No open recorded"

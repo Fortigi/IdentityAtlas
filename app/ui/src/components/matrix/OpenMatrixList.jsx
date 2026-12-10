@@ -18,7 +18,7 @@ import { useDialog } from '@ui/components/dialogContext';
 import SavedMatrixTable from './SavedMatrixTable';
 import { confirmDeleteSavedMatrix, savedMatrixLoadArgs } from './shareState';
 import { deleteSavedMatrices } from './matrixRequests';
-import { DEFAULT_SORT, bulkDeleteMessage, nextSort, visibleMatrices } from './openMatrixListModel';
+import { DEFAULT_SORT, UNUSED_AFTER_DAYS, bulkDeleteMessage, nextSort, visibleMatrices } from './openMatrixListModel';
 
 const CARD = 'border border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-10 bg-white dark:bg-gray-800';
 
@@ -33,8 +33,10 @@ function NoData() {
   );
 }
 
-// Search, "Only mine" and the bulk delete, above the table.
-function ListControls({ search, onSearch, onlyMine, onOnlyMine, selectedCount, onDeleteSelected }) {
+const TOGGLE = 'inline-flex items-center gap-1.5 text-xs text-gray-700 dark:text-gray-300';
+
+// Search, the two narrowing toggles and the bulk delete, above the table.
+function ListControls({ search, onSearch, onlyMine, onOnlyMine, onlyUnused, onOnlyUnused, selectedCount, onDeleteSelected }) {
   return (
     <div className="mb-3 flex flex-wrap items-center gap-3">
       <input
@@ -45,9 +47,13 @@ function ListControls({ search, onSearch, onlyMine, onOnlyMine, selectedCount, o
         placeholder="Search by name or person"
         className="w-64 rounded border border-gray-200 bg-white px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500"
       />
-      <label className="inline-flex items-center gap-1.5 text-xs text-gray-700 dark:text-gray-300">
+      <label className={TOGGLE}>
         <input type="checkbox" checked={onlyMine} onChange={e => onOnlyMine(e.target.checked)} />
         Only mine
+      </label>
+      <label className={TOGGLE} title="Includes matrices with no open on record">
+        <input type="checkbox" checked={onlyUnused} onChange={e => onOnlyUnused(e.target.checked)} />
+        Not opened in {UNUSED_AFTER_DAYS} days
       </label>
       {selectedCount > 0 && (
         <button
@@ -101,11 +107,12 @@ function OpenList({ onLoad, onNew }) {
   });
   const [search, setSearch] = useState('');
   const [onlyMine, setOnlyMine] = useState(false);
+  const [onlyUnused, setOnlyUnused] = useState(false);
   const [sort, setSort] = useState(DEFAULT_SORT);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
 
   const all = data || [];
-  const rows = visibleMatrices(all, { search, onlyMine, sort });
+  const rows = visibleMatrices(all, { search, onlyMine, onlyUnused, sort });
   // Only what is on screen can be deleted: a row ticked and then searched away
   // must not go along with a "Delete selected" the analyst can no longer see.
   const selectedRows = rows.filter(row => selectedIds.has(row.id));
@@ -152,6 +159,8 @@ function OpenList({ onLoad, onNew }) {
             onSearch={setSearch}
             onlyMine={onlyMine}
             onOnlyMine={setOnlyMine}
+            onlyUnused={onlyUnused}
+            onOnlyUnused={setOnlyUnused}
             selectedCount={selectedRows.length}
             onDeleteSelected={() => deleteMany(selectedRows)}
           />
