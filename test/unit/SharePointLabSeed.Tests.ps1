@@ -108,7 +108,7 @@ Describe 'Add-LabCustomRoles' {
         Mock Invoke-LabSpo {
             if ($Method -eq 'POST') { return }
             if ($Url -like "*getbytype(3)") { return [pscustomobject]@{ BasePermissions = @{ High = '432'; Low = '47' } } }
-            if ($Url -like '*Already%20there*') { return [pscustomobject]@{ Id = 1073741830 } }
+            if ($Url -like '*roledefinitions?$select=Name') { return [pscustomobject]@{ value = @([pscustomobject]@{ Name = 'Bewerken' }, [pscustomobject]@{ Name = 'Already there' }) } }
             return $null
         }
     }

@@ -163,11 +163,21 @@ function New-LabSiteCollection {
 $script:PermDeleteListItems = 0x8
 $script:PermApproveItems = 0x10
 
+# Does the site have a permission level of this name? Listed rather than fetched by name:
+# SharePoint answers getbyname for a missing level with HTTP 500, not 404.
+function Test-LabRoleExists {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([Parameter(Mandatory)][string]$Url, [Parameter(Mandatory)][string]$Name)
+    $defs = Invoke-LabSpo -Url "$Url/_api/web/roledefinitions?`$select=Name"
+    return @($defs.value | Where-Object { $_.Name -eq $Name }).Count -gt 0
+}
+
 function Add-LabCustomRoles {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Url, $Roles = @())
     foreach ($r in @($Roles) | Where-Object { $_ }) {
-        if (-not $DryRun -and (Invoke-LabSpo -Url "$Url/_api/web/roledefinitions/getbyname('$([uri]::EscapeDataString($r.name))')?`$select=Id" -AllowNotFound)) { continue }
+        if (-not $DryRun -and (Test-LabRoleExists -Url $Url -Name $r.name)) { continue }
         $base = if ($DryRun) { @{ BasePermissions = @{ High = '0'; Low = '0' } } } else { Invoke-LabSpo -Url "$Url/_api/web/$(Get-LabRoleDefPath -Role $r.base)" }
         $low = [int64]$base.BasePermissions.Low
         if ($r.removeDelete) { $low = $low -band (-bnot $script:PermDeleteListItems) }
