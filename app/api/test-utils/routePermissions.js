@@ -423,6 +423,7 @@ export const ROUTE_PERMISSIONS = Object.freeze({
   'POST /crawlers/jobs/:id/complete': CRAWLER_KEY,
   'POST /crawlers/jobs/:id/fail': CRAWLER_KEY,
   'POST /ingest/systems': CRAWLER_KEY,
+  'POST /ingest/directory-sids': CRAWLER_KEY,
   'POST /ingest/principals': CRAWLER_KEY,
   'POST /ingest/resources': CRAWLER_KEY,
   'POST /ingest/resource-assignments': CRAWLER_KEY,

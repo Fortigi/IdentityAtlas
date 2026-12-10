@@ -423,7 +423,7 @@ Identifier: `id` (integer) — the instance IRI, not a property.
 |---|---|---|---|---|
 | `assignmentTypes` | `ia:assignmentTypes` | jsonb |  | **Unused.** Meant to list the assignment types a system emits. Nothing reads or writes it. |
 | `description` | `ia:description` | text |  | Free-text description. |
-| `directorySystemId` | `ia:directorySystemId` | integer | → Systems | The directory system whose principals this system references but does not own (Azure RM -> Entra ID). |
+| `directorySystemId` | `ia:directorySystemId` | integer | → Systems | The directory system whose principals this system references but does not own (Azure RM -> Entra ID; a file server -> Active Directory). |
 | `displayName` | `ia:displayName` | text |  | Human-readable name. On IdentityMembers a copy of the account name. |
 | `enabled` | `ia:enabled` | boolean |  | Whether the system or resource is enabled. |
 | `extendedAttributes` | `ia:extendedAttributes` | jsonb |  | Source-specific attributes that have no column of their own. |

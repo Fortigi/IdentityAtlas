@@ -1149,7 +1149,7 @@ ia:directorySystemId a owl:ObjectProperty ; ia:sqlType "integer" ;
     rdfs:domain ia:System ;
     rdfs:range ia:System ;
     rdfs:label "directorySystemId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "The directory system whose principals this system references but does not own (Azure RM -> Entra ID)." .
+    rdfs:comment "The directory system whose principals this system references but does not own (Azure RM -> Entra ID; a file server -> Active Directory)." .
 ia:displayName a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( ia:System ia:Principal ia:Resource ia:Identity ia:Context ia:IdentityMember ) ] ;
     rdfs:range xsd:string ;
