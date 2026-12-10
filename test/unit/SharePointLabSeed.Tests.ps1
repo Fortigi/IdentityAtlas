@@ -223,3 +223,29 @@ Describe 'Get-LabRoleDefPath' {
         Get-LabRoleDefPath -Role "Owner's read" | Should -Be "roledefinitions/getbyname('Owner%27%27s%20read')"
     }
 }
+
+Describe 'Add-LabWeb' {
+    BeforeEach {
+        Reset-Lab
+        $DryRun = $false
+        Mock Invoke-LabSpo { return $null }
+        Mock Set-LabUniquePermissions {}
+        Mock Add-LabLists {}
+    }
+
+    It 'creates a missing subsite through webinfos/add with the creation-information properties SharePoint knows' {
+        Add-LabWeb -ParentUrl 'https://lab/sites/a' -Web ([pscustomobject]@{ url = 'sub'; title = 'Sub'; unique = $true })
+        Should -Invoke Invoke-LabSpo -Times 1 -Exactly -ParameterFilter {
+            $Method -eq 'POST' -and $Url -eq 'https://lab/sites/a/_api/web/webinfos/add' -and
+            $Body.parameters.UseUniquePermissions -eq $true -and -not $Body.parameters.ContainsKey('UseSamePermissionsAsParentSite') -and
+            $Body.parameters.Url -eq 'sub' -and $Body.parameters.WebTemplate -eq 'STS#3'
+        }
+        Should -Invoke Set-LabUniquePermissions -Times 1 -Exactly
+    }
+
+    It 'inherits permissions when the plan does not ask for unique ones' {
+        Add-LabWeb -ParentUrl 'https://lab/sites/a' -Web ([pscustomobject]@{ url = 'sub'; title = 'Sub' })
+        Should -Invoke Invoke-LabSpo -Times 1 -Exactly -ParameterFilter { $Method -eq 'POST' -and $Body.parameters.UseUniquePermissions -eq $false }
+        Should -Invoke Set-LabUniquePermissions -Times 0 -Exactly
+    }
+}

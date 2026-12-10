@@ -272,7 +272,7 @@ function Add-LabWeb {
     $url = "$ParentUrl/$($Web.url)"
     $exists = if ($DryRun) { $null } else { Invoke-LabSpo -Url "$url/_api/web?`$select=Id,HasUniqueRoleAssignments" -AllowNotFound }
     if (-not $exists) {
-        Invoke-LabSpo -Method POST -Url "$ParentUrl/_api/web/webinfos/add" -Body @{ parameters = @{ Url = $Web.url; Title = $Web.title; WebTemplate = 'STS#3'; UseSamePermissionsAsParentSite = -not [bool]$Web.unique; Language = 1033 } } | Out-Null
+        Invoke-LabSpo -Method POST -Url "$ParentUrl/_api/web/webinfos/add" -Body @{ parameters = @{ Url = $Web.url; Title = $Web.title; WebTemplate = 'STS#3'; UseUniquePermissions = [bool]$Web.unique; Language = 1033 } } | Out-Null
     }
 
     $script:Log.Add("  subsite $url")
