@@ -6392,7 +6392,7 @@ for the workflows that start from a context, with one of them built now.</p>
 </tr>
 <tr>
 <td>Unit variants</td>
-<td>A unit that exists as several variants (people, accounts, resources — a project, a team, a customer) shows them together through <code>SameUnitAs</code>: a variant switch on the detail page ("Contoso · People 12 · Accounts 15 · Resources 31"); each variant opens its own context.</td>
+<td>A unit that exists as several variants (people, accounts, resources — a project, a team, a customer) shows them together through <code>SameUnitAs</code>: a variant switch under the title of the detail page ("This unit as: People 12 · Accounts 15 · Resources 31", each kind with its icon); each variant opens its own context. The Organisation pane lists one tree per unit: the trees linked <code>SameUnitAs</code> fold into the first (people, then accounts, then resources), whose rows count every kind.</td>
 </tr>
 <tr>
 <td>Workflow cards</td>
@@ -6429,7 +6429,7 @@ for the workflows that start from a context, with one of them built now.</p>
 </ul>
 <h2 id="3-ui">3. UI<a class="headerlink" href="#3-ui" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>ContextsPage</code>: sub-tabs per template (counts from the roots list); Organisation tab gets the kind switch and shows only roots of that targetType; Applications lists LogicalApplication roots; Tags and Segments render today's tree unchanged.</li>
+<li><code>ContextsPage</code>: sub-tabs per template (counts from the roots list); Organisation tab lists every organisation tree, one per unit (no kind switch; <code>templateTabs.helpers.js</code> oneTreePerUnit); Applications lists LogicalApplication roots; Tags and Segments render today's tree unchanged.</li>
 <li>Profiles (<code>contexts/profiles/</code>): per template, the vocabulary (<code>profiles.js</code>: the Accountable's name — an application's is its Owner —, the noun, the label of its members) and the variants of the unit.</li>
 <li>Best guess: shown inside the Accountable fact when there is no Accountable — name, reason, <strong>Confirm</strong>, <strong>Reject</strong>, <strong>Choose someone else</strong>.</li>
 <li>No readiness dots.</li>
