@@ -83,46 +83,37 @@ function Build-ServiceNowModel {
 }
 
 # ─── Write ───────────────────────────────────────────────────────
+# Which batches this run sends. Full sync per scope: a batch for a scope whose tables were
+# not read would delete it, so each step is only taken when everything behind it was read.
+# Empty batches for a read scope ARE sent: that is how deletions reach Identity Atlas.
+function Get-ServiceNowSendPlan {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Model, [Parameter(Mandatory)]$Sync)
+    $usersAndGroups = $Sync.users -and $Sync.groups
+    $own = $Model.ownership
+    $direct = @($Model.roleGrants.assignments | Where-Object { $_.assignmentType -eq 'Direct' }).Count
+    $steps = @(
+        @{ when = $Sync.users; label = 'Accounts'; step = 'Writing accounts'; pct = 45; endpoint = 'ingest/principals'; scope = @{ principalType = 'User' }; records = $Model.principals }
+        @{ when = $Sync.groups; label = 'Groups'; step = 'Writing groups'; pct = 55; endpoint = 'ingest/resources'; scope = @{ resourceType = 'Group' }; records = $Model.groups }
+        @{ when = $Sync.roles; label = 'Roles'; endpoint = 'ingest/resources'; scope = @{ resourceType = 'ServiceNowRole' }; records = $Model.roles }
+        @{ when = $Sync.groups -and $Sync.roles; label = 'Role links (group or role grants role)'; endpoint = 'ingest/resource-relationships'; scope = @{ relationshipType = 'GrantsAccessTo' }; records = $Model.relationships.grants }
+        @{ when = $Sync.groups; label = 'Group-in-group links'; endpoint = 'ingest/resource-relationships'; scope = @{ relationshipType = 'Contains' }; records = $Model.relationships.contains }
+        @{ when = $Sync.groupMembers -and $usersAndGroups; label = 'Group members'; step = 'Writing group memberships'; pct = 65; endpoint = 'ingest/resource-assignments'; scope = @{ resourceType = 'Group' }; records = $Model.members.assignments }
+        @{ when = $Sync.roleAssignments -and $Sync.users -and $Sync.roles; label = "Role grants ($direct direct)"; step = 'Writing role grants'; pct = 75; endpoint = 'ingest/resource-assignments'; scope = @{ resourceType = 'ServiceNowRole' }; records = $Model.roleGrants.assignments }
+        @{ when = $Sync.groupOwners -and $usersAndGroups; label = 'Group managers'; endpoint = 'ingest/resources'; scope = @{ resourceType = 'GroupOwnership' }; records = $own.resources }
+        @{ when = $Sync.groupOwners -and $usersAndGroups; label = 'Group manager links'; endpoint = 'ingest/resource-relationships'; scope = @{ relationshipType = 'HasOwnership' }; records = $own.relationships }
+        @{ when = $Sync.groupOwners -and $usersAndGroups; label = 'Group manager assignments'; endpoint = 'ingest/resource-assignments'; scope = @{ resourceType = 'GroupOwnership' }; records = $own.assignments }
+    )
+    return @($steps | Where-Object { $_.when })
+}
+
 function Send-ServiceNowModel {
     [CmdletBinding()]
     param([Parameter(Mandatory)][int]$SystemId, [Parameter(Mandatory)]$Model, [Parameter(Mandatory)]$Sync)
-    $send = { param($endpoint, $scope, $records) Send-ServiceNowBatch -Endpoint $endpoint -SystemId $SystemId -Scope $scope -Records $records }
-    if ($Sync.users) {
-        Write-Host "`nAccounts: $($Model.principals.Count)" -ForegroundColor Cyan
-        Update-CrawlerProgress -Step 'Writing accounts' -Pct 45
-        & $send 'ingest/principals' @{ principalType = 'User' } $Model.principals
-    }
-    if ($Sync.groups) {
-        Write-Host "`nGroups: $($Model.groups.Count)" -ForegroundColor Cyan
-        Update-CrawlerProgress -Step 'Writing groups' -Pct 55
-        & $send 'ingest/resources' @{ resourceType = 'Group' } $Model.groups
-    }
-    if ($Sync.roles) {
-        Write-Host "`nRoles: $($Model.roles.Count)" -ForegroundColor Cyan
-        & $send 'ingest/resources' @{ resourceType = 'ServiceNowRole' } $Model.roles
-    }
-    if ($Sync.groups -and $Sync.roles) {
-        Write-Host "`nRole links: $($Model.relationships.grants.Count) grant, $($Model.relationships.contains.Count) group-in-group" -ForegroundColor Cyan
-        & $send 'ingest/resource-relationships' @{ relationshipType = 'GrantsAccessTo' } $Model.relationships.grants
-    }
-    if ($Sync.groups) { & $send 'ingest/resource-relationships' @{ relationshipType = 'Contains' } $Model.relationships.contains }
-    if ($Sync.groupMembers -and $Sync.users -and $Sync.groups) {
-        Write-Host "`nGroup members: $($Model.members.assignments.Count)" -ForegroundColor Cyan
-        Update-CrawlerProgress -Step 'Writing group memberships' -Pct 65
-        & $send 'ingest/resource-assignments' @{ resourceType = 'Group' } $Model.members.assignments
-    }
-    if ($Sync.roleAssignments -and $Sync.users -and $Sync.roles) {
-        $direct = @($Model.roleGrants.assignments | Where-Object { $_.assignmentType -eq 'Direct' }).Count
-        Write-Host "`nRole grants: $direct direct, $($Model.roleGrants.assignments.Count - $direct) through a group or role" -ForegroundColor Cyan
-        Update-CrawlerProgress -Step 'Writing role grants' -Pct 75
-        & $send 'ingest/resource-assignments' @{ resourceType = 'ServiceNowRole' } $Model.roleGrants.assignments
-    }
-    if ($Sync.groupOwners -and $Sync.users -and $Sync.groups) {
-        $own = $Model.ownership
-        Write-Host "`nGroup managers: $($own.assignments.Count)" -ForegroundColor Cyan
-        & $send 'ingest/resources' @{ resourceType = 'GroupOwnership' } $own.resources
-        & $send 'ingest/resource-relationships' @{ relationshipType = 'HasOwnership' } $own.relationships
-        & $send 'ingest/resource-assignments' @{ resourceType = 'GroupOwnership' } $own.assignments
+    foreach ($s in Get-ServiceNowSendPlan -Model $Model -Sync $Sync) {
+        Write-Host "`n$($s.label): $(@($s.records).Count)" -ForegroundColor Cyan
+        if ($s.step) { Update-CrawlerProgress -Step $s.step -Pct $s.pct }
+        Send-ServiceNowBatch -Endpoint $s.endpoint -SystemId $SystemId -Scope $s.scope -Records $s.records
     }
 }
 

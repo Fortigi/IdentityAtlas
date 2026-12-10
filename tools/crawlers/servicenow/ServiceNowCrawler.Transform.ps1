@@ -242,44 +242,72 @@ function ConvertTo-ServiceNowMemberships {
     return @{ assignments = @($out); skipped = $skipped }
 }
 
-# sys_user_has_role rows → role assignments. ServiceNow writes one row per way a user
-# holds a role: inherited=false is a role granted to the user (Direct); inherited=true
-# came through a group (granted_by) or a containing role (included_in_role) and is
-# Indirect. Several Indirect rows for one (user, role) collapse into one record that
-# lists every group it came through. Only rows in state 'active' (or no state) count.
+# A sys_user_has_role row counts when it is active (or carries no state) and both its
+# user and its role were read in this run.
+function Test-ServiceNowRoleGrantRow {
+    [CmdletBinding()]
+    param($Row, [hashtable]$UserIds, [hashtable]$RoleIds)
+    $state = Get-ServiceNowString $Row.state
+    if ($state -and $state -ne 'active') { return $false }
+    $u = Get-ServiceNowString $Row.user
+    $role = Get-ServiceNowString $Row.role
+    return [bool]($u -and $role -and $UserIds.ContainsKey($u) -and $RoleIds.ContainsKey($role))
+}
+
+function Add-ServiceNowUniqueId {
+    [CmdletBinding()]
+    param([System.Collections.Generic.List[string]]$List, [string]$Value)
+    if ($Value -and -not $List.Contains($Value)) { $List.Add($Value) }
+}
+
+# One collapsed grant → its ingest record. Built key by key: an if-expression would unroll
+# a one-element list into a string.
+function ConvertTo-ServiceNowRoleAssignmentRecord {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Grant)
+    $ext = @{}
+    if ($Grant.groups.Count) { $ext.grantedByGroupSysIds = $Grant.groups.ToArray() }
+    if ($Grant.roles.Count) { $ext.includedInRoleSysIds = $Grant.roles.ToArray() }
+    $rec = @{ resourceExternalId = $Grant.resourceExternalId; principalExternalId = $Grant.principalExternalId; assignmentType = $Grant.assignmentType
+              resourceType = 'ServiceNowRole'; principalType = 'User' }
+    if ($ext.Count) { $rec.extendedAttributes = $ext }
+    return $rec
+}
+
+# sys_user_has_role rows → assignments on the role. ServiceNow writes one row per way a user
+# holds a role; inherited rows (through a group or a containing role) become Indirect, the
+# rest Direct, collapsed to one per role|user|type that lists every group and role it came
+# through. Inactive rows and rows whose user or role was not read are skipped.
 function ConvertTo-ServiceNowRoleAssignments {
     [CmdletBinding()]
     param($Rows = @(), [hashtable]$UserIds = @{}, [hashtable]$RoleIds = @{})
     $byKey = [ordered]@{}
     $skipped = 0
     foreach ($r in @($Rows)) {
-        $state = Get-ServiceNowString $r.state
-        if ($state -and $state -ne 'active') { continue }
+        if (-not (Test-ServiceNowRoleGrantRow -Row $r -UserIds $UserIds -RoleIds $RoleIds)) {
+            if (-not (Get-ServiceNowString $r.state) -or (Get-ServiceNowString $r.state) -eq 'active') { $skipped++ }
+            continue
+        }
         $u = Get-ServiceNowString $r.user
         $role = Get-ServiceNowString $r.role
-        if (-not $u -or -not $role -or -not $UserIds.ContainsKey($u) -or -not $RoleIds.ContainsKey($role)) { $skipped++; continue }
         $type = if (ConvertFrom-ServiceNowBool $r.inherited) { 'Indirect' } else { 'Direct' }
         $key = "$role|$u|$type"
         if (-not $byKey.Contains($key)) {
             $byKey[$key] = @{ resourceExternalId = $role; principalExternalId = $u; assignmentType = $type
-                              resourceType = 'ServiceNowRole'; principalType = 'User'; groups = [System.Collections.Generic.List[string]]::new(); roles = [System.Collections.Generic.List[string]]::new() }
+                              groups = [System.Collections.Generic.List[string]]::new(); roles = [System.Collections.Generic.List[string]]::new() }
         }
-        $g = Get-ServiceNowSysId $r.granted_by
-        if ($g -and -not $byKey[$key].groups.Contains($g)) { $byKey[$key].groups.Add($g) }
-        $via = Get-ServiceNowSysId $r.included_in_role
-        if ($via -and -not $byKey[$key].roles.Contains($via)) { $byKey[$key].roles.Add($via) }
+        Add-ServiceNowUniqueId -List $byKey[$key].groups -Value (Get-ServiceNowSysId $r.granted_by)
+        Add-ServiceNowUniqueId -List $byKey[$key].roles -Value (Get-ServiceNowSysId $r.included_in_role)
     }
-    $out = foreach ($a in $byKey.Values) {
-        # Built key by key: an if-expression would unroll a one-element list into a string.
-        $ext = @{}
-        if ($a.groups.Count) { $ext.grantedByGroupSysIds = $a.groups.ToArray() }
-        if ($a.roles.Count) { $ext.includedInRoleSysIds = $a.roles.ToArray() }
-        $rec = @{ resourceExternalId = $a.resourceExternalId; principalExternalId = $a.principalExternalId; assignmentType = $a.assignmentType
-                  resourceType = $a.resourceType; principalType = $a.principalType }
-        if ($ext.Count) { $rec.extendedAttributes = $ext }
-        $rec
-    }
+    $out = foreach ($a in $byKey.Values) { ConvertTo-ServiceNowRoleAssignmentRecord -Grant $a }
     return @{ assignments = @($out); skipped = $skipped }
+}
+
+# A link counts when both ends are set, differ, and were read in this run.
+function Test-ServiceNowLinkEnds {
+    [CmdletBinding()]
+    param([string]$Parent, [string]$Child, [hashtable]$ParentIds, [hashtable]$ChildIds)
+    return [bool]($Parent -and $Child -and $Parent -ne $Child -and $ParentIds.ContainsKey($Parent) -and $ChildIds.ContainsKey($Child))
 }
 
 # The resource-to-resource links:
@@ -292,24 +320,17 @@ function ConvertTo-ServiceNowRelationships {
     $grants = [System.Collections.Generic.List[object]]::new()
     $contains = [System.Collections.Generic.List[object]]::new()
     $seen = @{}
-    $add = {
-        param($list, $parent, $child, $type)
-        $k = "$type|$parent|$child"
-        if ($seen.ContainsKey($k)) { return }
+    $pairs = @(
+        foreach ($r in @($GroupRoleRows)) { , @($grants, (Get-ServiceNowString $r.group), (Get-ServiceNowString $r.role), $GroupIds, $RoleIds, 'GrantsAccessTo') }
+        foreach ($r in @($RoleContainsRows)) { , @($grants, (Get-ServiceNowString $r.role), (Get-ServiceNowString $r.contains), $RoleIds, $RoleIds, 'GrantsAccessTo') }
+        foreach ($r in @($GroupRows)) { , @($contains, (Get-ServiceNowString $r.parent), (Get-ServiceNowString $r.sys_id), $GroupIds, $GroupIds, 'Contains') }
+    )
+    foreach ($p in $pairs) {
+        if (-not (Test-ServiceNowLinkEnds -Parent $p[1] -Child $p[2] -ParentIds $p[3] -ChildIds $p[4])) { continue }
+        $k = "$($p[5])|$($p[1])|$($p[2])"
+        if ($seen.ContainsKey($k)) { continue }
         $seen[$k] = $true
-        [void]$list.Add(@{ parentExternalId = $parent; childExternalId = $child; relationshipType = $type })
-    }
-    foreach ($r in @($GroupRoleRows)) {
-        $g = Get-ServiceNowString $r.group; $role = Get-ServiceNowString $r.role
-        if ($g -and $role -and $GroupIds.ContainsKey($g) -and $RoleIds.ContainsKey($role)) { & $add $grants $g $role 'GrantsAccessTo' }
-    }
-    foreach ($r in @($RoleContainsRows)) {
-        $p = Get-ServiceNowString $r.role; $c = Get-ServiceNowString $r.contains
-        if ($p -and $c -and $p -ne $c -and $RoleIds.ContainsKey($p) -and $RoleIds.ContainsKey($c)) { & $add $grants $p $c 'GrantsAccessTo' }
-    }
-    foreach ($r in @($GroupRows)) {
-        $child = Get-ServiceNowString $r.sys_id; $parent = Get-ServiceNowString $r.parent
-        if ($child -and $parent -and $GroupIds.ContainsKey($parent) -and $GroupIds.ContainsKey($child)) { & $add $contains $parent $child 'Contains' }
+        [void]$p[0].Add(@{ parentExternalId = $p[1]; childExternalId = $p[2]; relationshipType = $p[5] })
     }
     return @{ grants = @($grants); contains = @($contains) }
 }
