@@ -279,6 +279,9 @@ describe('GET /api/access-graph — other focuses', () => {
         const lines = g.edges.filter(e => e.rel === 'same');
         expect(lines).toHaveLength(1);
         expect(lines[0].source).toBe(`context:${people}`);
+        // Each half says what its members are: people or resources.
+        expect(g.nodes.find(n => n.key === `context:${people}`).holds).toBe('Identity');
+        expect(g.nodes.find(n => n.key === `context:${things}`).holds).toBe('Resource');
         expect(g.nodes.find(n => n.key === `context:${centre === people ? things : people}`)).toBeTruthy();
       }
     } finally {

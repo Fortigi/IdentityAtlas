@@ -265,7 +265,7 @@ export async function loadNodes({ resource = [], principal = [], identity = [], 
         FROM "Identities" i${IDENTITY_PHOTO}
        WHERE i.id = ANY($1::uuid[])`, [identity]) : { rows: [] },
     context.length ? db.query(`
-      SELECT c.id, c."displayName" AS label, c."contextType" AS type, c."contextCategory" AS category
+      SELECT c.id, c."displayName" AS label, c."contextType" AS type, c."contextCategory" AS category, c."targetType" AS holds
         FROM "Contexts" c
        WHERE c.id = ANY($1::uuid[])`, [context]) : { rows: [] },
   ]);
