@@ -1,1 +1,0 @@
-- A person's page now shows their profile photo in the header, taken from one of their accounts (the primary account first), as the access graph already did.

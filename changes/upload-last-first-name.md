@@ -1,1 +1,0 @@
-- Fixed uploading a list whose member cells hold names written "Surname, Given" (for example "Dijkstra, Ruben"): such a cell is now one person instead of being split at the comma into two values that matched nobody.

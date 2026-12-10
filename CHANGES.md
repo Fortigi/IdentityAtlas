@@ -1,5 +1,13 @@
 ## Changes in this PR
 
+- Fixed the Active Directory OU Tree rule only working on Entra ID: with the DN field left empty, it now reads the distinguished name of Active Directory / LDAP accounts and of Entra ID accounts synced from on-premises alike. You can still name another attribute, by its plain name or as `extendedAttributes.<key>`.
+- A person's page now shows their profile photo in the header, taken from one of their accounts (the primary account first), as the access graph already did.
+- Uploading a list (Contexts → New → Upload a list) can now find each unit's resources by its key: groups, sites and shares whose name carries a project code such as "PRJ-25026" — also spelled "prj_25026", "PRJ25026" or only "25026" — go into a linked resources tree next to the people tree.
+- Optionally the upload also finds resources by name for resources without a code (e.g. "PRJ-Kafka-Platform" for the project "Kafka event streaming platform"); every match by name is listed in the preview to check before importing, and a name that fits two units is not used.
+- Fixed uploading a list whose member cells hold names written "Surname, Given" (for example "Dijkstra, Ruben"): such a cell is now one person instead of being split at the comma into two values that matched nobody.
+
+## Changes in this PR
+
 - Added an Active Directory (LDAP) crawler: it reads users, computers, managed service accounts and groups from an on-premises Active Directory over LDAPS, including nested group membership, group owners (*managed by*) and managers
 - The Active Directory crawler keeps each account's SID and source anchor, so an account synced to Entra ID can be matched to its Entra counterpart
 - With account linking switched on, accounts read from Active Directory join the person they belong to (matched on employee ID and email), next to that person's Entra ID account
