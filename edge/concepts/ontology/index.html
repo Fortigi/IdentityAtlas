@@ -6552,7 +6552,7 @@ to another (a column such as <code>managerId</code>).</p>
     Context --&gt;|"ContextRoles"| Principal
     Context --&gt;|"ContextRoles"| Identity
     Identity --&gt;|"IdentityMembers"| Principal
-    Principal --&gt;|"PrincipalRelationships&lt;br/&gt;&lt;small&gt;Owner, Sponsor&lt;/small&gt;"| Principal
+    Principal --&gt;|"PrincipalRelationships&lt;br/&gt;&lt;small&gt;Owner, Sponsor, SyncedFrom&lt;/small&gt;"| Principal
     Principal --&gt;|"ResourceAssignments"| Resource
     Identity --&gt;|"ResourceAssignments"| Resource
     Resource --&gt;|"ResourceRelationships&lt;br/&gt;&lt;small&gt;Contains, DelegatesScope, GrantsAccessTo, HasAppOwnership, HasAppRole, HasApplicationPermission, HasOwnership&lt;/small&gt;"| Resource

@@ -6816,7 +6816,7 @@ Business roles are not stored in a separate table. They are <code>Resources</cod
     PrincipalRelationships {
         uuid principalId FK
         uuid relatedPrincipalId FK
-        string relationshipType "Owner, Sponsor"
+        string relationshipType "Owner, Sponsor, SyncedFrom"
         int systemId FK
     }
     Principals {

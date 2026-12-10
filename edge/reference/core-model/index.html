@@ -7545,7 +7545,8 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
     Resource --&gt; ResourceOwnership : HasOwnership
     Principal --&gt; Principal : Owner
     Context --&gt; Context : SameUnitAs
-    Principal --&gt; Principal : Sponsor</code></pre>
+    Principal --&gt; Principal : Sponsor
+    Principal --&gt; Principal : SyncedFrom</code></pre>
 <!-- END GENERATED: ontology core-classes -->
 
 <h2 id="node-tables">Node tables<a class="headerlink" href="#node-tables" title="Permanent link">&para;</a></h2>
@@ -9231,7 +9232,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 </tbody>
 </table>
 <h3 id="principalrelationships">PrincipalRelationships<a class="headerlink" href="#principalrelationships" title="Permanent link">&para;</a></h3>
-<p><code>ia:PrincipalRelationship</code> · Edge table · A responsibility link between two accounts: relatedPrincipalId is the Owner / Sponsor OF principalId.</p>
+<p><code>ia:PrincipalRelationship</code> · Edge table · A link between two accounts: relatedPrincipalId is the Owner / Sponsor OF principalId, or the account principalId is a synced copy OF (SyncedFrom).</p>
 <p>Written by the ingest API as <code>principal-relationships</code>.</p>
 <p>Edge: <code>principalId</code> → <code>relatedPrincipalId</code>.</p>
 <p><code>relationshipType</code> accepts exactly these relationship types:</p>
@@ -9256,6 +9257,12 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>ia:sponsor</code></td>
 <td>ia:Principal → ia:Principal</td>
 <td>The object is a sponsor of the subject (typically of a guest account).</td>
+</tr>
+<tr>
+<td><code>SyncedFrom</code></td>
+<td><code>ia:syncedFrom</code></td>
+<td>ia:Principal → ia:Principal</td>
+<td>The subject is a synced copy of the object: one account kept in two directories (an Entra ID account synced from Active Directory). Both stay separate principals, because each can hold permissions the other cannot see; the pair belongs to one identity. Derived after every crawl from exact anchors (onPremisesImmutableId = sourceAnchor, onPremisesSecurityIdentifier = objectSid), never from names. Distinct from two accounts of one person (a regular and an admin account), which share only the identity.</td>
 </tr>
 </tbody>
 </table>
@@ -9316,7 +9323,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>relationshipType</code></td>
 <td><code>ia:relationshipType</code></td>
 <td>text</td>
-<td><code>Owner</code>, <code>Sponsor</code></td>
+<td><code>Owner</code>, <code>Sponsor</code>, <code>SyncedFrom</code></td>
 <td>The relationship type: one of the ia:typeValue of the properties stored in this edge table.</td>
 </tr>
 <tr>
