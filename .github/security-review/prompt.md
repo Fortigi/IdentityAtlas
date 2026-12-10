@@ -124,6 +124,7 @@ Write exactly one file, `$REVIEW_OUT/findings.json`, with this shape. It is vali
 ```
 
 - `coverage` has one entry for **every** category A01 to A10, also when nothing was found.
+- Coverage notes say what was **checked and held**, never what is broken. They are published the day the report merges, while Critical, High and Medium findings are still unfixed and withheld: a note must not name, describe or hint at any of those (not the feature, endpoint, file, component or kind of weakness). Where a category has such findings, end its note with exactly: "Gaps are reported; the details of those rated Medium or higher are withheld until fixed." Low and Informational findings are published in full anyway, so a note may mention them.
 - **Fingerprints** must be stable from month to month, so the same problem is recognised next time: lowercase, `<stream>:<path of the main file>:<short-name-of-the-weakness>`, e.g. `api:app/api/src/routes/export.js:formula-injection`. Do not put line numbers, dates or counts in them. Two different problems never share a fingerprint.
 - Report each root cause once. If one weakness shows up in ten routes, it is one finding with the routes listed in the description.
 - No findings is a valid result. Do not pad the list.
