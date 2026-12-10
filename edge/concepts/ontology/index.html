@@ -2575,6 +2575,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../sync/fileshare/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    File Shares (SMB)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../sync/scim/" class="md-nav__link">
         
   
@@ -6605,7 +6633,7 @@ until the source, an Owner or Sponsor link, or a person settles it.</p>
       direction LR
       t_ExternalUser["ExternalUser&lt;br/&gt;&lt;small&gt;demo, omada&lt;/small&gt;"]:::Principal
       t_SharedMailbox["SharedMailbox&lt;br/&gt;&lt;small&gt;demo&lt;/small&gt;"]:::Principal
-      t_User["User&lt;br/&gt;&lt;small&gt;azure-rm, csv, demo, entra-id, ldap, midpoint, mssql, omada, scim&lt;/small&gt;"]:::Principal
+      t_User["User&lt;br/&gt;&lt;small&gt;azure-rm, csv, demo, entra-id, fileshare, ldap, midpoint, mssql, omada, scim&lt;/small&gt;"]:::Principal
       t_ExternalUser ~~~ t_SharedMailbox ~~~ t_User
     end
     subgraph g_Software["Software"]
@@ -6646,7 +6674,7 @@ stay two rows of the same group in the matrix, each held <code>Direct</code>, <c
     end
     subgraph g_Group["Group"]
       direction LR
-      t_Group["Group&lt;br/&gt;&lt;small&gt;demo, entra-id, ldap, scim&lt;/small&gt;"]:::Resource
+      t_Group["Group&lt;br/&gt;&lt;small&gt;demo, entra-id, fileshare, ldap, scim&lt;/small&gt;"]:::Resource
       t_SharePointGroup["SharePointGroup"]:::Resource
       t_Group ~~~ t_SharePointGroup
     end
@@ -6657,11 +6685,14 @@ stay two rows of the same group in the matrix, each held <code>Direct</code>, <c
       t_DelegatedPermission["DelegatedPermission&lt;br/&gt;&lt;small&gt;demo, entra-id&lt;/small&gt;"]:::Resource
       t_Entitlement["Entitlement&lt;br/&gt;&lt;small&gt;midpoint, mssql&lt;/small&gt;"]:::Resource
       t_GroupOwnership["GroupOwnership&lt;br/&gt;&lt;small&gt;demo, entra-id, ldap&lt;/small&gt;"]:::Resource
+      t_NtfsPermission["NtfsPermission&lt;br/&gt;&lt;small&gt;fileshare&lt;/small&gt;"]:::Resource
       t_Resource["Resource&lt;br/&gt;&lt;small&gt;omada&lt;/small&gt;"]:::Resource
       t_ResourceOwnership["ResourceOwnership&lt;br/&gt;&lt;small&gt;mssql&lt;/small&gt;"]:::Resource
       t_ServicePrincipalOwnership["ServicePrincipalOwnership&lt;br/&gt;&lt;small&gt;demo, entra-id&lt;/small&gt;"]:::Resource
+      t_SharePermission["SharePermission&lt;br/&gt;&lt;small&gt;fileshare&lt;/small&gt;"]:::Resource
       t_ApplicationOwnership ~~~ t_ApplicationPermission ~~~ t_DelegatedPermission ~~~ t_Entitlement
-      t_GroupOwnership ~~~ t_Resource ~~~ t_ResourceOwnership ~~~ t_ServicePrincipalOwnership
+      t_GroupOwnership ~~~ t_NtfsPermission ~~~ t_Resource ~~~ t_ResourceOwnership
+      t_ServicePrincipalOwnership ~~~ t_SharePermission
     end
     subgraph g_Scope["Scope"]
       direction LR
@@ -6670,11 +6701,15 @@ stay two rows of the same group in the matrix, each held <code>Direct</code>, <c
       t_AzureResourceGroup["AzureResourceGroup&lt;br/&gt;&lt;small&gt;azure-rm, demo&lt;/small&gt;"]:::Resource
       t_AzureScope["AzureScope&lt;br/&gt;&lt;small&gt;azure-rm, demo&lt;/small&gt;"]:::Resource
       t_AzureSubscription["AzureSubscription&lt;br/&gt;&lt;small&gt;azure-rm&lt;/small&gt;"]:::Resource
+      t_FileServer["FileServer&lt;br/&gt;&lt;small&gt;fileshare&lt;/small&gt;"]:::Resource
+      t_FileShare["FileShare&lt;br/&gt;&lt;small&gt;fileshare&lt;/small&gt;"]:::Resource
+      t_Folder["Folder&lt;br/&gt;&lt;small&gt;fileshare&lt;/small&gt;"]:::Resource
       t_SharePointList["SharePointList"]:::Resource
       t_SharePointSite["SharePointSite"]:::Resource
       t_SharePointWeb["SharePointWeb"]:::Resource
       t_AzureManagementGroup ~~~ t_AzureResource ~~~ t_AzureResourceGroup ~~~ t_AzureScope
-      t_AzureSubscription ~~~ t_SharePointList ~~~ t_SharePointSite ~~~ t_SharePointWeb
+      t_AzureSubscription ~~~ t_FileServer ~~~ t_FileShare ~~~ t_Folder
+      t_SharePointList ~~~ t_SharePointSite ~~~ t_SharePointWeb
     end
     subgraph g_TechnicalRole["Technical role"]
       direction LR

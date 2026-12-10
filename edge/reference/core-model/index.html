@@ -2382,6 +2382,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../sync/fileshare/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    File Shares (SMB)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../sync/scim/" class="md-nav__link">
         
   
@@ -7375,6 +7403,9 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
     class EntraGroupCategoryContext
     class ExpertiseContext
     class ExternalUser
+    class FileServer
+    class FileShare
+    class Folder
     class Group
     class GroupOwnership
     class Identity
@@ -7383,6 +7414,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
     class MachineAccount
     class ManagedIdentity
     class ManagerHierarchyContext
+    class NtfsPermission
     class OrgUnitContext
     class OrganisationalUnitContext
     class OrganizationalUnit
@@ -7407,6 +7439,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
     class Service
     class ServicePrincipal
     class ServicePrincipalOwnership
+    class SharePermission
     class SharePointGroup
     class SharePointList
     class SharePointRoleAssignment
@@ -7453,6 +7486,9 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
     Segment &lt;|-- EntraGroupCategoryContext
     TagContext &lt;|-- ExpertiseContext
     Person &lt;|-- ExternalUser
+    Scope &lt;|-- FileServer
+    Scope &lt;|-- FileShare
+    Scope &lt;|-- Folder
     Resource &lt;|-- Group
     ControlPermission &lt;|-- GroupOwnership
     Segment &lt;|-- LocationContext
@@ -7460,6 +7496,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
     Software &lt;|-- MachineAccount
     Software &lt;|-- ManagedIdentity
     OrganizationalUnit &lt;|-- ManagerHierarchyContext
+    Permission &lt;|-- NtfsPermission
     OrganizationalUnit &lt;|-- OrgUnitContext
     OrganizationalUnit &lt;|-- OrganisationalUnitContext
     Context &lt;|-- OrganizationalUnit
@@ -7482,6 +7519,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
     Application &lt;|-- Service
     Software &lt;|-- ServicePrincipal
     ControlPermission &lt;|-- ServicePrincipalOwnership
+    Permission &lt;|-- SharePermission
     Group &lt;|-- SharePointGroup
     Scope &lt;|-- SharePointList
     TechnicalRole &lt;|-- SharePointRoleAssignment
@@ -8210,7 +8248,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>User</code></td>
 <td><code>ia:User</code></td>
 <td>Person</td>
-<td>crawlers <code>azure-rm</code>, <code>csv</code>, <code>demo</code>, <code>entra-id</code>, <code>ldap</code>, <code>midpoint</code>, <code>mssql</code>, <code>omada</code>, <code>scim</code></td>
+<td>crawlers <code>azure-rm</code>, <code>csv</code>, <code>demo</code>, <code>entra-id</code>, <code>fileshare</code>, <code>ldap</code>, <code>midpoint</code>, <code>mssql</code>, <code>omada</code>, <code>scim</code></td>
 <td>An interactive human user account.</td>
 </tr>
 <tr>
@@ -8519,10 +8557,31 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td>One Entra directory role (id = roleDefinitionId); extendedAttributes holds its allowedResourceActions.</td>
 </tr>
 <tr>
+<td><code>FileServer</code></td>
+<td><code>ia:FileServer</code></td>
+<td>Scope</td>
+<td>crawler <code>fileshare</code></td>
+<td>A Windows (or Samba) file server; Contains its shares.</td>
+</tr>
+<tr>
+<td><code>FileShare</code></td>
+<td><code>ia:FileShare</code></td>
+<td>Scope</td>
+<td>crawler <code>fileshare</code></td>
+<td>One SMB share, which is also the root folder of its tree; Contains its folders. Carries share permissions and the root's NTFS permissions.</td>
+</tr>
+<tr>
+<td><code>Folder</code></td>
+<td><code>ia:Folder</code></td>
+<td>Scope</td>
+<td>crawler <code>fileshare</code></td>
+<td>A folder below a share. The Contains edge into a folder whose inheritance is disabled carries propagates = false.</td>
+</tr>
+<tr>
 <td><code>Group</code></td>
 <td><code>ia:Group</code></td>
 <td>Group</td>
-<td>crawlers <code>demo</code>, <code>entra-id</code>, <code>ldap</code>, <code>scim</code></td>
+<td>crawlers <code>demo</code>, <code>entra-id</code>, <code>fileshare</code>, <code>ldap</code>, <code>scim</code></td>
 <td>A security, distribution or Microsoft 365 group (Entra ID, Active Directory, SCIM). The effective-access engine expands membership through it.</td>
 </tr>
 <tr>
@@ -8531,6 +8590,13 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td>Permission</td>
 <td>crawlers <code>demo</code>, <code>entra-id</code>, <code>ldap</code></td>
 <td>The owners of a group: Entra group owners, or the managedBy of an Active Directory group.</td>
+</tr>
+<tr>
+<td><code>NtfsPermission</code></td>
+<td><code>ia:NtfsPermission</code></td>
+<td>Permission</td>
+<td>crawler <code>fileshare</code></td>
+<td>One NTFS permission level (Full Control, Modify, Read &amp; Execute …, or a deny of one) declared on one share root or folder; folders below inherit it unless their inheritance is disabled.</td>
 </tr>
 <tr>
 <td><code>Resource</code></td>
@@ -8566,6 +8632,13 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td>Permission</td>
 <td>crawlers <code>demo</code>, <code>entra-id</code></td>
 <td>The owners of an enterprise application's service principal.</td>
+</tr>
+<tr>
+<td><code>SharePermission</code></td>
+<td><code>ia:SharePermission</code></td>
+<td>Permission</td>
+<td>crawler <code>fileshare</code></td>
+<td>One share-level permission (Full, Change, Read, or a deny of one) on one share. Effective file access is the narrower of this and the NTFS permission.</td>
 </tr>
 <tr>
 <td><code>SharePointGroup</code></td>
