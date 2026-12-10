@@ -1,0 +1,1 @@
+- The monthly security review's public summary no longer hints at unfixed Medium or higher findings in its coverage notes
