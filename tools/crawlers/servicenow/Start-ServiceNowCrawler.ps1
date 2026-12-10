@@ -21,9 +21,8 @@
     Path to the JSON config file written by the dispatcher.
 #>
 
-#region Parameters
-[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'ApiKey', Justification = 'Read by the shared ingest helpers from this scope')]
-[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'JobId', Justification = 'Read by the shared ingest helpers from this scope')]
+# ApiKey and JobId are read by the shared ingest helpers from this scope.
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification = 'ApiKey and JobId are read by the shared ingest helpers')]
 [CmdletBinding()]
 Param(
     [Parameter(Mandatory)] [string]$ApiBaseUrl,
@@ -31,21 +30,15 @@ Param(
     [Parameter(Mandatory)] [int]$JobId,
     [Parameter(Mandatory)] [string]$ConfigPath
 )
-#endregion Parameters
-
-#region Configuration
 $ErrorActionPreference = 'Stop'
-$ApiBaseUrl = $ApiBaseUrl.TrimEnd('/')
 
-. (Join-Path $PSScriptRoot '..' 'shared' 'Invoke-CrawlerIngest.ps1')
-. (Join-Path $PSScriptRoot '..' 'shared' 'Get-CrawlerSystemName.ps1')
-. (Join-Path $PSScriptRoot 'ServiceNowCrawler.Functions.ps1')
-. (Join-Path $PSScriptRoot 'ServiceNowCrawler.Transform.ps1')
-. (Join-Path $PSScriptRoot 'ServiceNowCrawler.Phases.ps1')
+foreach ($file in "../shared/Invoke-CrawlerIngest", "../shared/Get-CrawlerSystemName", "ServiceNowCrawler.Functions", "ServiceNowCrawler.Transform", "ServiceNowCrawler.Phases") {
+    . (Join-Path $PSScriptRoot "$file.ps1")
+}
+$ApiBaseUrl = $ApiBaseUrl.TrimEnd('/')
 
 $Settings = Resolve-ServiceNowConfig -ConfigPath $ConfigPath
 $Cfg = $Settings.cfg
-#endregion Configuration
 
 #region Main
 Write-Host "`n=== ServiceNow Crawler ===" -ForegroundColor Cyan
