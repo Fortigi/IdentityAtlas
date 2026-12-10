@@ -3537,6 +3537,45 @@ paths:
           description: The caller may not write contexts
         '404':
           description: No such context
+  /contexts/{id}/role-names:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Contexts]
+      summary: The role names a context's members have there
+      operationId: getContextRoleNames
+      description: >
+        Every role name the members of the context carry (ContextMembers.roleNames, from an
+        uploaded list's role columns), with how many members have it, most used first (at most
+        200). With includeChildren the whole subtree is counted, a member once per name. Backs the
+        matrix's "as role" choice on a context condition, whose `roleNames` keeps only the members
+        with one of those roles.
+      security:
+        - EntraIdBearer: []
+      parameters:
+        - name: includeChildren
+          in: query
+          schema: { type: string, enum: ['true', 'false'], default: 'false' }
+      responses:
+        '200':
+          description: The role names
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name: { type: string }
+                        members: { type: integer }
+        '400':
+          description: The id is not a uuid
   /contexts/{id}/team-overview:
     parameters:
       - name: id

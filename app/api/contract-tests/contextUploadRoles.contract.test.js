@@ -23,6 +23,10 @@ const { runIngest } = await import('../src/routes/ingest/handlers.js');
 const { insertRoleRows, insertOwnerRows, insertRelationshipRows } = await import('../src/routes/ingest/contextLinks.js');
 const { refreshMemberCounts } = await import('../src/contexts/memberCounts.js');
 const { loadMembers } = await import('../src/routes/contexts/read.js');
+const { roleNamesSql } = await import('../src/routes/contexts/roleNames.js');
+const { buildEntitySubquery } = await import('../src/matrix/filterSql.js');
+const { createParams } = await import('../src/db/sqlParams.js');
+const { ROOT_KEY } = await import('../src/contexts/upload/plan.js');
 
 const deps = { db, runIngest, insertRoleRows, insertOwnerRows, insertRelationshipRows, refreshMemberCounts };
 const SUFFIX = randomUUID().slice(0, 8);
@@ -107,5 +111,30 @@ describe('role columns against PostgreSQL', () => {
     const byId = Object.fromEntries(stored.map(x => [x.memberId, x.roleNames]));
     expect(byId[P.ann]).toEqual(['Team member']);
     expect(byId[P.dee]).toEqual(['Project sponsor']);
+  });
+
+  it('lists the subtree's role names with their members, most used first', async () => {
+    const root = contextIdFor(listId, 'Identity', ROOT_KEY);
+    expect((await pool.query(roleNamesSql(true), [root])).rows).toEqual([
+      { name: 'Team member', members: 3 },
+      { name: 'Project manager', members: 1 },
+      { name: 'Project sponsor', members: 1 },
+    ]);
+    expect((await pool.query(roleNamesSql(false), [root])).rows).toEqual([]);
+  });
+
+  it('the matrix filter keeps the members with the role, across the subtree', async () => {
+    const root = contextIdFor(listId, 'Identity', ROOT_KEY);
+    const ids = async (roleNames) => {
+      const { params, bind } = createParams();
+      const { sql } = buildEntitySubquery({
+        entity: 'Identity', include: [{ kind: 'context', contextId: root, includeChildren: true, roleNames }],
+        validColumns: new Set(), contextTypes: new Map([[root, 'Identity']]), bind,
+      });
+      return (await pool.query(`SELECT id FROM "Identities" WHERE id IN ${sql}`, params)).rows.map(r => r.id).sort();
+    };
+    expect(await ids(['Project manager'])).toEqual([P.bob]);
+    expect(await ids(['Project sponsor', 'Project manager'])).toEqual([P.bob, P.dee].sort());
+    expect(await ids([])).toEqual([P.ann, P.bob, P.cy, P.dee].sort());
   });
 });

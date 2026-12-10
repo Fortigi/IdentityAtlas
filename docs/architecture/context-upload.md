@@ -255,7 +255,9 @@ with two more fields:
 - **`role`**: the column's role name (defaults to its header). Every member
   it matches carries it on their membership, `ContextMembers.roleNames`
   (migration 125, a JSON array): a person in two columns of one unit has both,
-  *["Project sponsor", "Team member"]*. The People overview shows them. They
+  *["Project sponsor", "Team member"]*. The People overview shows them, and a
+  matrix context condition can keep only one role (`roleNames` on the
+  condition; the choices come from `GET /contexts/:id/role-names`). They
   are open-ended, in the source's words: not a responsibility, and they grant
   nothing.
 - **`responsibility`**: `Accountable` or `Responsible`. The column's
