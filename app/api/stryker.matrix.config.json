@@ -32,11 +32,13 @@
     "src/lib/entitySearch.js",
     "src/lib/listColumns.js",
     "src/lib/linkedFields.js",
+    "src/lib/identityPhoto.js",
     "src/routes/attributeLabels.js",
     "src/routes/matrix/savedFilterHistory.js",
     "src/routes/permissions/childExpand.js",
     "src/lib/childResources.js",
-    "src/lib/groupResourceTypes.js"
+    "src/lib/groupResourceTypes.js",
+    "src/routes/matrix/savedFilterHealth.js"
   ],
   "tests_comment": [
     "Narrow include, for the same reason as the other vitest.stryker.* configs: Stryker",
@@ -96,7 +98,9 @@
     "",
     "src/lib/linkedFields.test.js: lib/linkedFields.js — which fields of a linked account (owner, manager, member) a column may show, and how. Its callers' tests (referenceFilters, listColumns) are included so a mutant only they kill does not read as a survivor.",
     "",
-    "src/lib/extKeys.test.js: lib/extKeys.js — which extendedAttributes keys may be named in SQL. Its matrix callers' tests are already above; the list filter and the report builder's are added so a mutant only they kill does not read as a survivor."
+    "src/lib/extKeys.test.js: lib/extKeys.js — which extendedAttributes keys may be named in SQL. Its matrix callers' tests are already above; the list filter and the report builder's are added so a mutant only they kill does not read as a survivor.",
+    "",
+    "src/lib/identityPhoto.test.js: lib/identityPhoto.js — which account's photo a person shows (primary first, live only, stable), and that the bytes never reach the JSON. Its caller, the identity detail route, is reached through src/routes/identities.coverage.test.js, already above."
   ],
   "tests": [
     "src/lib/resourceVisibility.test.js",
@@ -123,6 +127,7 @@
     "src/routes/contexts.coverage.test.js",
     "src/lib/listColumns.test.js",
     "src/lib/linkedFields.test.js",
+    "src/lib/identityPhoto.test.js",
     "src/lib/referenceFilters.test.js",
     "src/routes/identities.coverage.test.js",
     "src/routes/permissions.coverage.test.js",

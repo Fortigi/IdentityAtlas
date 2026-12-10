@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   usedColumns, withRole, toggleAttribute, addMemberColumn, updateMember, removeMember, mappingProblems,
   treesOf, aiSuggested, countsLine, membersLine, stepFooter, UPLOAD_STEPS, KIND_OPTIONS,
+  withFindResources, resourcesLine,
 } from './uploadMapping.helpers';
 
 const COLUMNS = ['Naam', 'Code', 'Eigenaar', 'Leden', 'Sector', 'Regio'];
@@ -75,6 +76,19 @@ describe('mappingProblems / treesOf', () => {
     expect(treesOf({ ...base, memberColumns: [] })).toEqual(['Klanten']);
   });
 
+  it('finding resources adds a resources tree, and counts as a kind', () => {
+    const find = withFindResources({ ...base, memberColumns: [{ kind: 'Identity' }] }, true);
+    expect(find.findResources).toEqual({ byName: false });
+    expect(treesOf(find)).toEqual(['Klanten', 'Klanten · Resources']);
+    expect(treesOf(withFindResources({ ...base, memberColumns: [] }, true, true))).toEqual(['Klanten', 'Klanten · Resources']);
+    expect(treesOf(withFindResources({ ...base, template: 'LogicalApplication', memberColumns: [] }, true))).toEqual(['Klanten']);
+    expect(treesOf(withFindResources({ ...base, memberColumns: [{ kind: 'Resource' }, { kind: 'Identity' }] }, true))).toEqual(['Klanten', 'Klanten · People']);
+    expect(mappingProblems(withFindResources({ ...base, memberColumns: [{ kind: 'Identity' }, { kind: 'Principal' }] }, true)))
+      .toEqual(['Finding resources makes a resources tree: keep at most one other kind of member.']);
+    expect(withFindResources(find, false).findResources).toBeNull();
+    expect(withFindResources(find, true, 'x').findResources).toEqual({ byName: true });
+  });
+
   it('kind options read as the kinds of member', () => {
     expect(KIND_OPTIONS.map(k => k.label)).toEqual(['Accounts', 'People', 'Resources']);
   });
@@ -103,6 +117,18 @@ describe('reading the results', () => {
     expect(membersLine({ matched: 9, byName: 5, fuzzy: 2, unmatched: 1, ambiguous: 0 })).toBe('9 matched (5 by name, 2 fuzzy) · 1 not found');
     expect(membersLine({ matched: 9, byName: 5, fuzzy: 0 })).toBe('9 matched (5 by name)');
     expect(membersLine({ matched: 9, byName: 0, fuzzy: 1 })).toBe('9 matched (1 fuzzy)');
+  });
+});
+
+describe('resourcesLine', () => {
+  it('names only the ways that found something, and units without or ambiguous only when there are some', () => {
+    expect(resourcesLine(null)).toBe('');
+    expect(resourcesLine({ resources: 3, byKey: 2, byNumber: 0, byName: 1, unitsWith: 1, unitsWithout: 0, ambiguous: 0 }))
+      .toBe('3 found for 1 unit (2 by key, 1 by name)');
+    expect(resourcesLine({ resources: 0, byKey: 0, byNumber: 0, byName: 0, unitsWith: 0, unitsWithout: 1, ambiguous: 2 }))
+      .toBe('0 found for 0 units · 1 unit without · 2 ambiguous');
+    expect(resourcesLine({ resources: 5, byKey: 0, byNumber: 5, byName: 0, unitsWith: 4, unitsWithout: 3, ambiguous: 0 }))
+      .toBe('5 found for 4 units (5 by number) · 3 units without');
   });
 });
 

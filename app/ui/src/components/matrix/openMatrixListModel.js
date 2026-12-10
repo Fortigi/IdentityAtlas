@@ -5,10 +5,14 @@
 // ones nobody needs any more can be found and removed. That makes the ORDER the
 // point: oldest first, or everything one person made together.
 
-// The sortable columns: how each reads its value off a row, and whether that
-// value is text (compared case-insensitively) or a timestamp.
+import { hasProblem, healthRank } from './matrixHealthText';
+
+// The sortable columns, in the order the table shows them: how each reads its
+// value off a row, and whether that value is text (compared case-insensitively)
+// or something that orders as a number — a timestamp, or a rank.
 export const SORT_COLUMNS = {
   name:      { label: 'Name',         value: row => row.name,      text: true },
+  health:    { label: 'Status',       value: healthRank,           text: false },
   createdBy: { label: 'Created by',   value: row => row.createdBy, text: true },
   createdAt: { label: 'Created',      value: row => row.createdAt, text: false },
   updatedAt: { label: 'Last changed', value: row => row.updatedAt, text: false },
@@ -34,9 +38,14 @@ function isBlank(value) {
   return value == null || value === '';
 }
 
+// A rank orders as itself; anything else is a moment in time.
+function orderOf(value) {
+  return typeof value === 'number' ? value : new Date(value).getTime();
+}
+
 function compareValues(a, b, text) {
   if (text) return String(a).localeCompare(String(b), undefined, { sensitivity: 'base' });
-  return new Date(a).getTime() - new Date(b).getTime();
+  return orderOf(a) - orderOf(b);
 }
 
 // A row with no value in the sorted column goes last in BOTH directions: an
@@ -75,12 +84,13 @@ export function isUnused(row, now = Date.now()) {
   return now - new Date(row.lastOpenedAt).getTime() > UNUSED_AFTER_DAYS * DAY_MS;
 }
 
-// The rows on screen: narrowed by the search box, "Only mine" and "Not opened
-// lately", then sorted.
-export function visibleMatrices(rows, { search = '', onlyMine = false, onlyUnused = false, sort = DEFAULT_SORT, now } = {}) {
+// The rows on screen: narrowed by the search box, "Only mine", "Not opened
+// lately" and "Only with problems", then sorted.
+export function visibleMatrices(rows, { search = '', onlyMine = false, onlyUnused = false, onlyProblems = false, sort = DEFAULT_SORT, now } = {}) {
   const needle = search.trim().toLowerCase();
   const shown = rows.filter(row => (!onlyMine || row.mine === true)
     && (!onlyUnused || isUnused(row, now))
+    && (!onlyProblems || hasProblem(row))
     && matchesSearch(row, needle));
   return sortMatrices(shown, sort);
 }

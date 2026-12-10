@@ -46,16 +46,29 @@ export function cleanValue(token) {
   return mail ? mail[1] : text;
 }
 
+// One person written "Surname, Given": a single comma, no address, at most four
+// words before it ("van der Berg, Jan") and ONE word after it — a given name or
+// an initial ("Jansen, J.", "Prins, Jan-Peter"). "Jan Jansen, Piet Pieters" has
+// two words after the comma, so it is two people. The rare list of bare given
+// names ("Ann, Bob") reads as one person here; it would not match anyone either way.
+const SURNAME_GIVEN = /^[^,@]+,\s*\p{L}[\p{L}.'’-]*$/u;
+export function isSurnameGiven(text) {
+  const t = String(text ?? '').trim();
+  return SURNAME_GIVEN.test(t) && t.split(',')[0].trim().split(/\s+/).length <= 4;
+}
+
 /**
  * The items of one cell, cleaned, blanks dropped. A lookup cell splits on ";#";
  * otherwise on `;` or a line break, and only a cell with neither on `,` — so
  * "Doe, John; Roe, Jane" stays two names, while "a@x.nl, b@x.nl" is two addresses.
+ * A cell that is one "Surname, Given" name stays whole: "Doe, John" is one person.
  */
 export function splitValues(cell) {
   const text = String(cell ?? '');
   let raw;
   if (isLookupCell(text)) raw = lookupTokens(text);
   else if (/[;\r\n]/.test(text)) raw = parts(text, /[;\r\n]+/);
+  else if (isSurnameGiven(text)) raw = [text.trim()];
   else raw = parts(text, /,/);
   return raw.map(cleanValue).filter(Boolean);
 }

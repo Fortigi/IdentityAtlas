@@ -68,7 +68,7 @@ function tenant(over = {}) {
       resource: resource.filter(id => id !== (over.missing || '')).map(id => ({ id, label: labels[id] || id, type: 'Group', system: 'Entra ID' })),
       principal: principal.map(id => ({ id, label: `User ${id}`, type: 'User', system: 'Entra ID' })),
       identity: identity.map(id => ({ id, label: labels[id] || id })),
-      context: (over.noContextRows ? [] : context).map(id => ({ id, label: `Context ${id}`, type: 'Department' })),
+      context: (over.noContextRows ? [] : context).map(id => ({ id, label: `Context ${id}`, type: 'Department', ...(id === 'c1' ? { category: 'OrganizationalUnit' } : {}) })),
     }),
   };
   return { loaders, calls };
@@ -310,6 +310,13 @@ describe('where the centre belongs: contexts and manager', () => {
   it('only on the right: not when asked who has it', async () => {
     const g = await buildAccessGraph({ focus: 'resource:f', depth: 1, direction: 'up' }, tenant({ focusContexts: ['app'] }).loaders);
     expect(keys(g).some(k => k.startsWith('context:'))).toBe(false);
+  });
+
+  it('a context carries its template when it has one', async () => {
+    const { loaders } = tenant();
+    const g = await buildAccessGraph({ focus: 'principal:u1', depth: 1, direction: 'down' }, loaders);
+    expect(g.nodes.find(n => n.key === 'context:c1').category).toBe('OrganizationalUnit');
+    expect(g.nodes.find(n => n.key === 'context:c2')).not.toHaveProperty('category');
   });
 
   it('a node in very many contexts shows the first ones and says it was cut', async () => {

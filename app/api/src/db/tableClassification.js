@@ -42,7 +42,7 @@ export const GROUPS = Object.freeze({
   identities: 'Identities and the accounts linked to them',
   governance: 'Governance data from your sources: catalogs, business roles, policies, requests and review decisions',
   contexts: 'Synced and generated contexts (org charts, departments, clusters and other plugin trees) with their members',
-  computed: 'Computed results: risk scores, dashboard trend snapshots, and the run history of plugins, risk scoring and account linking',
+  computed: 'Computed results: risk scores, dashboard trend snapshots, saved-matrix checks, and the run history of plugins, risk scoring and account linking',
   jobs: 'Crawler job history, the sync log and saved delta tokens, so the next crawl is a full one',
   historyRemoved: 'The change history of everything removed',
 
@@ -105,6 +105,7 @@ export const TABLE_CLASSIFICATION = Object.freeze([
   t('ContextAlgorithmRuns', 'derived', 'computed', 'Run history of the context plugins.'),
   t('ScoringRuns', 'derived', 'computed', 'Run history of risk scoring.'),
   t('AccountLinkingRuns', 'derived', 'computed', 'Run history of account linking.'),
+  t('SavedMatrixHealth', 'derived', 'computed', 'Whether each saved matrix still works; rechecked after the next crawl.'),
   t('DashboardSnapshots', 'derived', 'computed', 'Daily dashboard counts of the data being removed; the trend would otherwise show it.'),
 
   // ── Kept: settings ──────────────────────────────────────────────────────────

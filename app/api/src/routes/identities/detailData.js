@@ -6,12 +6,16 @@
 
 import { timedQuery } from '../../perf/sqlTimer.js';
 import { isMissingSchema } from '../../db/schemaErrors.js';
+import { identityPhotoJoin, withPhotoDataUri } from '../../lib/identityPhoto.js';
 
-// Fetch the identity row. Returns null when it doesn't exist (handler → 404).
+// Fetch the identity row, with the person's photo (that of one of their
+// accounts, lib/identityPhoto.js) as photoDataUri. Returns null when it
+// doesn't exist (handler → 404).
 export async function fetchIdentity(p, res, identityId) {
   const identityResult = await timedQuery(p, 'identity-detail', res,
-    `SELECT i.* FROM "Identities" i WHERE i.id = $1`, [identityId]);
-  return identityResult.rows.length === 0 ? null : identityResult.rows[0];
+    `SELECT i.*, ph.photo, ph."photoContentType" FROM "Identities" i${identityPhotoJoin('i')}
+      WHERE i.id = $1`, [identityId]);
+  return identityResult.rows.length === 0 ? null : withPhotoDataUri(identityResult.rows[0]);
 }
 
 // All member accounts from Principals (v5), coalescing displayName / UPN.
