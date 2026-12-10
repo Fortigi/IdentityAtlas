@@ -33,6 +33,17 @@ export function relText(rel) {
   return rel === 'account' ? 'Has account' : relStyle(rel).label;
 }
 
+// The words for one drawn line: a synced pair says where the account is synced
+// from ("Synced from Active Directory"); every other line says its relation.
+export function edgeText(e, byKey) {
+  if (e.rel !== 'synced' || !e.source) return relText(e.rel);
+  const system = byKey?.get(e.source)?.system;
+  return system ? `Synced from ${system}` : relText(e.rel);
+}
+
+// The corner badge of either half of a synced pair.
+export const SYNC_ROLE_TEXT = { source: 'Source', copy: 'Synced copy' };
+
 // Icon paths (24×24, heroicons-outline style, stroked with currentColor).
 const ICONS = {
   account: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 20a8 8 0 0116 0',

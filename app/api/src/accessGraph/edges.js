@@ -71,13 +71,15 @@ export function accountEdge(row) {
 // directories: what either half holds, the account holds. So the walk crosses
 // from whichever half it reached to the other, on the side of what the account
 // gets. The pair has no "getter" end, so the edge always starts at the half on
-// the frontier; dedupeEdges treats a→b and b→a as one line.
+// the frontier; dedupeEdges treats a→b and b→a as one line. `source` names the
+// half the other is synced from (the AD original of an Entra copy), whichever
+// way the walk crossed, so the picture can say which is which.
 export function syncedEdges(row, frontier) {
   const copy = nodeKey('principal', row.principalId);
   const source = nodeKey('principal', row.relatedPrincipalId);
   const out = [];
-  if (frontier.has(copy)) out.push({ from: copy, to: source, rel: REL.synced });
-  if (frontier.has(source)) out.push({ from: source, to: copy, rel: REL.synced });
+  if (frontier.has(copy)) out.push({ from: copy, to: source, rel: REL.synced, source });
+  if (frontier.has(source)) out.push({ from: source, to: copy, rel: REL.synced, source });
   return out;
 }
 

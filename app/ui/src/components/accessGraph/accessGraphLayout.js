@@ -4,7 +4,10 @@
 // points from what GETS something to what it gets. The layout puts the focus in
 // the middle, everything that reaches it on the left (one column per step) and
 // everything it reaches on the right, and orders each side as a tree so a
-// group's members sit next to it.
+// group's members sit next to it. A synced pair (one account in two
+// directories) shares one slot: see ./accessGraphSyncedPairs.js.
+
+import { syncedPairs, foldPairs, unfoldPairs, syncRoles, orderForPairs, PAIR_SPAN, PAIR_GAP_ROWS } from './accessGraphSyncedPairs';
 
 export const NODE_W = 196;
 export const NODE_H = 44;
@@ -65,8 +68,10 @@ function columns(side, map, end, focus) {
 
 // Row of every node of one side: a tree under the focus (each node under the
 // first neighbour one column closer), leaves numbered top to bottom, parents
-// centred on their children.
-function rows(side, col, map, end, focus, order) {
+// centred on their children. A node takes span.get(key) rows (a synced pair
+// more than one), and every subtree keeps to the rows it was given, so a tall
+// node never runs into the next one. A node's row is the top of its slot.
+function rows(side, col, map, end, focus, order, span) {
   const kids = new Map();
   for (const key of order) {
     if (!side.has(key)) continue;
@@ -77,12 +82,15 @@ function rows(side, col, map, end, focus, order) {
   }
   const row = new Map();
   let next = 0;
+  // Returns the middle of the node, for its parent to centre on.
   const place = (key) => {
-    const ch = kids.get(key) || [];
-    if (!ch.length) { row.set(key, next++); return row.get(key); }
-    const ys = ch.map(place);
-    row.set(key, (ys[0] + ys[ys.length - 1]) / 2);
-    return row.get(key);
+    const s = span.get(key) ?? 1;
+    const start = next;
+    const ys = (kids.get(key) || []).map(place);
+    next = Math.max(next, start + s);
+    const mid = ys.length ? (ys[0] + ys[ys.length - 1]) / 2 : start + (s - 1) / 2;
+    row.set(key, Math.min(Math.max(mid - (s - 1) / 2, start), next - s));
+    return row.get(key) + (s - 1) / 2;
   };
   place(focus);
   return { row, count: Math.max(next, 1) };
@@ -94,18 +102,43 @@ function rows(side, col, map, end, focus, order) {
  * @returns {{pos: Map, side: Map, edges: object[], lane: Map, width: number, height: number, upCols: number, downCols: number}}
  */
 export function layoutGraph(graph) {
-  const { focus, nodes } = graph;
+  const pairs = syncedPairs(graph);
+  const span = new Map(pairs.map(p => [p.near, PAIR_SPAN]));
+  const folded = foldPairs(graph, pairs);
+  const placed = placeNodes(folded, span, orderForPairs(folded.nodes.map(n => n.key), pairs, graph.edges));
+  unfoldPairs(pairs, placed.pos, placed.side, Math.round(PAIR_GAP_ROWS * ROW));
+  const { side } = placed;
+  // An edge is drawn when both ends sit on one side (or one is the focus).
+  const sameSide = (e) => {
+    const a = side.get(e.from);
+    const b = side.get(e.to);
+    return a && b && (a === b || a === 'focus' || b === 'focus');
+  };
+  const edges = graph.edges.filter(sameSide);
+  const pairEdges = pairs.map(p => p.edge).filter(e => edges.includes(e));
+  return {
+    ...placed, edges,
+    lane: edgeLanes(edges),
+    // The line inside a pair runs down from the source to the copy.
+    vertical: new Set(pairEdges),
+    flipped: new Set(pairEdges.filter(e => e.from !== e.source)),
+    syncRole: syncRoles(pairs),
+  };
+}
+
+// Where every node (a pair folded into one) goes, and the size of the stage.
+function placeNodes(graph, span, order) {
+  const { focus } = graph;
   const { succ, pred } = indexEdges(graph.edges);
   const up = reach(focus, pred, 'from');
   const down = reach(focus, succ, 'to');
   for (const k of up) down.delete(k);       // a cycle: keep it on the left
   const aside = managersOf(graph, up);
   for (const k of aside) down.delete(k);
-  const order = nodes.map(n => n.key);
   const upCol = columns(up, succ, 'to', focus);
   const downCol = columns(down, pred, 'from', focus);
-  const U = rows(up, upCol, succ, 'to', focus, order);
-  const D = rows(down, downCol, pred, 'from', focus, order);
+  const U = rows(up, upCol, succ, 'to', focus, order, span);
+  const D = rows(down, downCol, pred, 'from', focus, order, span);
 
   const upCols = Math.max(0, ...[...up].map(k => upCol.get(k)));
   const downCols = Math.max(0, ...[...down].map(k => downCol.get(k)));
@@ -125,20 +158,12 @@ export function layoutGraph(graph) {
     side.set(k, s);
   }
 
-  // An edge is drawn when both ends sit on one side (or one is the focus).
-  const sameSide = (e) => {
-    const a = side.get(e.from);
-    const b = side.get(e.to);
-    return a && b && (a === b || a === 'focus' || b === 'focus');
-  };
-  const rowsUsed = Math.max(...cells.map(c => c[2])) + lift + 1;
-  const edges = graph.edges.filter(sameSide);
+  const rowsUsed = Math.max(...cells.map(c => c[2] + (span.get(c[0]) ?? 1))) + lift;
   const captions = [];
   if (up.size) captions.push({ key: 'up', x: PAD_X, y: 12 });
   if (down.size) captions.push({ key: 'down', x: PAD_X + (leftCols + 1) * PITCH, y: 12 });
   return {
-    pos, side, edges, captions,
-    lane: edgeLanes(edges),
+    pos, side, captions,
     upCols, downCols,
     width: PAD_X * 2 + (leftCols + downCols) * PITCH + NODE_W,
     height: PAD_Y + rowsUsed * ROW + 16,

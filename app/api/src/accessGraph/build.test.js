@@ -472,7 +472,7 @@ describe('an account kept in two directories', () => {
   it('from the copy, the walk crosses to the source and on to what the source holds', async () => {
     const { loaders } = tenant(pair);
     const g = await buildAccessGraph({ focus: 'principal:u1', depth: 2, direction: 'down' }, loaders);
-    expect(edge(g, 'principal:u1', 'principal:ad1')).toEqual({ from: 'principal:u1', to: 'principal:ad1', rel: 'synced' });
+    expect(edge(g, 'principal:u1', 'principal:ad1')).toEqual({ from: 'principal:u1', to: 'principal:ad1', rel: 'synced', source: 'principal:ad1' });
     expect(edge(g, 'principal:ad1', 'resource:adg')?.rel).toBe('direct');
     expect(edge(g, 'principal:u1', 'resource:f')?.rel).toBe('direct');
   });
@@ -480,7 +480,7 @@ describe('an account kept in two directories', () => {
   it('from the source, the line runs to the copy and on to what the copy holds', async () => {
     const { loaders } = tenant(pair);
     const g = await buildAccessGraph({ focus: 'principal:ad1', depth: 2, direction: 'down' }, loaders);
-    expect(edge(g, 'principal:ad1', 'principal:u1')?.rel).toBe('synced');
+    expect(edge(g, 'principal:ad1', 'principal:u1')).toMatchObject({ rel: 'synced', source: 'principal:ad1' });
     expect(edge(g, 'principal:u1', 'resource:f')?.rel).toBe('direct');
     expect(edge(g, 'principal:u1', 'principal:ad1')).toBeUndefined();
   });

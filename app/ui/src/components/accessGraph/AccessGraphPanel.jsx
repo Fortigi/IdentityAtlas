@@ -1,5 +1,5 @@
 import { findPaths } from './accessGraphLayout';
-import { nodeLook, relStyle, relText, clusterLabel, detailTarget, howLine, canCentre } from './accessGraphPresentation';
+import { nodeLook, relStyle, edgeText, clusterLabel, detailTarget, howLine, canCentre } from './accessGraphPresentation';
 
 const btnPrimary = 'px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600';
 const btnSecondary = 'px-3 py-1.5 text-sm rounded border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700';
@@ -61,7 +61,7 @@ function PathCard({ path, byKey, isDark }) {
         return (
           <div key={`${e.from}>${e.to}>${e.rel}`} className="flex flex-col">
             <div className="text-sm text-gray-900 dark:text-gray-100 break-words">{byKey.get(e.from)?.label}</div>
-            <div className="ml-1.5 my-0.5 pl-3 py-1 border-l-2 text-xs font-semibold" style={{ borderColor: color, color }}>{relText(e.rel)}</div>
+            <div className="ml-1.5 my-0.5 pl-3 py-1 border-l-2 text-xs font-semibold" style={{ borderColor: color, color }}>{edgeText(e, byKey)}</div>
           </div>
         );
       })}
