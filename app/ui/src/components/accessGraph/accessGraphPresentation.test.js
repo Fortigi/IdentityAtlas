@@ -29,6 +29,7 @@ describe('relation styles', () => {
     expect(edgeText({ rel: 'synced', source: 'principal:ad' }, byKey)).toBe('Synced from Active Directory');
     // Without a system name, or without a source, it falls back to the relation.
     expect(edgeText({ rel: 'synced', source: 'principal:x' }, byKey)).toBe('Same account (synced)');
+    expect(edgeText({ rel: 'same', source: 'context:ppl' }, byKey)).toBe('Same unit');
     expect(edgeText({ rel: 'synced' }, byKey)).toBe('Same account (synced)');
     expect(edgeText({ rel: 'account', source: 'principal:ad' }, byKey)).toBe('Has account');
     expect(SYNC_ROLE_TEXT).toEqual({ source: 'Source', copy: 'Synced copy' });

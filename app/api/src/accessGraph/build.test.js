@@ -40,7 +40,11 @@ function tenant(over = {}) {
     { contextId: 'team', memberType: 'Principal', memberId: 'u2' },
     ...many.map(m => ({ contextId: 'big', memberType: 'Principal', memberId: m })),
     ...Array.from({ length: 30 }, (_, i) => ({ contextId: 'big', memberType: 'Resource', memberId: `r${String(i).padStart(2, '0')}` })),
+    // orgres: the same unit as org, held as its resources.
+    { contextId: 'orgres', memberType: 'Resource', memberId: 'p' },
   ];
+  // org and orgres are one unit (SameUnitAs), stored from the resource side.
+  const sameUnits = over.sameUnits ?? [{ contextId: 'orgres', relatedContextId: 'org', contextKind: 'Resource', relatedKind: 'Identity' }];
   const childContexts = [{ id: 'team', parentContextId: 'org' }];
   const contextRoles = [
     { contextId: 'org', principalId: 'o1', identityId: null, role: 'Accountable' },
@@ -61,6 +65,7 @@ function tenant(over = {}) {
       members: contextMembers.filter(r => ids.includes(r.contextId)),
       children: childContexts.filter(r => ids.includes(r.parentContextId)),
       roles: contextRoles.filter(r => ids.includes(r.contextId)),
+      same: sameUnits.filter(r => ids.includes(r.contextId) || ids.includes(r.relatedContextId)),
     }),
     loadBelongs: async (kind, id) => ({
       'principal:u1': { contexts: ['c1', 'c2'], manager: 'boss', reports: ['r2', 'r1'] },
@@ -451,6 +456,24 @@ describe('a context at the centre', () => {
     loaders.loadContextRing = async (ids) => { asked.push(...ids); return inner(ids); };
     await buildAccessGraph({ focus: 'context:org', depth: 1, direction: 'down' }, loaders);
     expect(asked).toEqual([]);
+  });
+});
+
+describe('one unit held as two kinds of member', () => {
+  it('a context at the centre draws its twin, people first, and ring 2 opens the twin', async () => {
+    const g = await buildAccessGraph({ focus: 'context:org', depth: 2 }, tenant().loaders);
+    const line = edge(g, 'context:orgres', 'context:org');
+    expect(line).toMatchObject({ rel: 'same', source: 'context:org' });
+    expect(edge(g, 'resource:p', 'context:orgres').rel).toBe('inContext');
+  });
+  it('is one line, and depth 1 stops at the twin', async () => {
+    const g = await buildAccessGraph({ focus: 'context:org', depth: 1 }, tenant().loaders);
+    expect(g.edges.filter(e => e.rel === 'same')).toHaveLength(1);
+    expect(keys(g)).not.toContain('resource:p');
+  });
+  it('a context with no twin draws no same-unit line', async () => {
+    const g = await buildAccessGraph({ focus: 'context:org', depth: 2 }, tenant({ sameUnits: [] }).loaders);
+    expect(g.edges.filter(e => e.rel === 'same')).toEqual([]);
   });
 });
 

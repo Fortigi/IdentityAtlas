@@ -164,8 +164,8 @@ export async function loadBelongs(kind, id) {
 // The left ring of contexts: their live members, their child contexts, and who
 // is Accountable or Responsible for them.
 export async function loadContextRing(ids) {
-  if (!ids.length) return { members: [], children: [], roles: [] };
-  const [members, children, roles] = await Promise.all([
+  if (!ids.length) return { members: [], children: [], roles: [], same: [] };
+  const [members, children, roles, same] = await Promise.all([
     db.query(`
       SELECT cm."contextId", cm."memberType", cm."memberId"
         FROM "ContextMembers" cm
@@ -183,8 +183,16 @@ export async function loadContextRing(ids) {
         LEFT JOIN "Principals" p ON p.id = cr."principalId"
        WHERE cr."contextId" = ANY($1::uuid[])
          AND p."deletedAt" IS NULL`, [ids]),
+    // The same unit held as another kind of member, either side of the link.
+    db.query(`
+      SELECT r."contextId", r."relatedContextId", a."targetType" AS "contextKind", b."targetType" AS "relatedKind"
+        FROM "ContextRelationships" r
+        JOIN "Contexts" a ON a.id = r."contextId"
+        JOIN "Contexts" b ON b.id = r."relatedContextId"
+       WHERE r."relationshipType" = 'SameUnitAs'
+         AND (r."contextId" = ANY($1::uuid[]) OR r."relatedContextId" = ANY($1::uuid[]))`, [ids]),
   ]);
-  return { members: members.rows, children: children.rows, roles: roles.rows };
+  return { members: members.rows, children: children.rows, roles: roles.rows, same: same.rows };
 }
 
 // One row per current assignment of the account, with the business roles that

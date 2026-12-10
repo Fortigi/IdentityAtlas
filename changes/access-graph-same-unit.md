@@ -1,0 +1,1 @@
+- The access graph shows one unit held as two kinds of member (a project's people and its resources) as one unit. With either half at the centre, the other half sits straight under it, joined by a "Same unit" line, and what that half holds joins the members on the right.

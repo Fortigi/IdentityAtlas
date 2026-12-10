@@ -25,6 +25,7 @@ export const REL = {
   accountable: 'accountable', // answers for a context (ContextRoles, at most one)
   responsible: 'responsible', // looks after a context (ContextRoles)
   synced: 'synced',     // the same account kept in a second directory (PrincipalRelationships SyncedFrom)
+  same: 'same',         // the same unit held as another kind of member (ContextRelationships SameUnitAs)
 };
 export const REL_TYPES = Object.values(REL);
 
@@ -83,6 +84,24 @@ export function syncedEdges(row, frontier) {
   return out;
 }
 
+// A unit held as two kinds of member (a project's people and its resources,
+// linked SameUnitAs) is one unit: walking up to one, the walk crosses to the
+// other, so who the project's people are and what its resources are show
+// together. Like a synced pair the line has no getter end: it ends at the half
+// on the frontier, and dedupeEdges keeps one line either way. `source` names the
+// half drawn on top: people before accounts before resources.
+const KIND_RANK = { Identity: 0, Principal: 1, Resource: 2 };
+const rank = (kind) => KIND_RANK[kind] ?? 3;
+export function sameUnitEdges(row, frontier) {
+  const a = nodeKey('context', row.contextId);
+  const b = nodeKey('context', row.relatedContextId);
+  const source = rank(row.relatedKind) < rank(row.contextKind) ? b : a;
+  const out = [];
+  if (frontier.has(a)) out.push({ from: b, to: a, rel: REL.same, source });
+  if (frontier.has(b)) out.push({ from: a, to: b, rel: REL.same, source });
+  return out;
+}
+
 // Where the centre belongs, not what it gets: drawn from the centre only, and
 // never walked on (a manager's access is not the account's).
 export function contextEdge(from, contextId) {
@@ -137,16 +156,17 @@ export function relationshipEdge(row) {
 // edges (which carry governed / eligible) before relationship edges. Owning is
 // not a way of holding, so an owner who is also a member keeps both lines; nor
 // is answering for a context, so a member who is also Accountable or
-// Responsible keeps both too. A synced pair is one line whichever half the
-// walk reached first.
+// Responsible keeps both too. A synced pair, or one unit held as two kinds of
+// member, is one line whichever half the walk reached first.
 const OWN_LINE = new Set([REL.owner, REL.accountable, REL.responsible]);
+const PAIR_LINE = new Set([REL.synced, REL.same]);
 export function dedupeEdges(edges) {
   const seen = new Set();
   const out = [];
   for (const e of edges) {
     if (!e || e.from === e.to) continue;
-    const k = e.rel === REL.synced
-      ? `${[e.from, e.to].sort().join('=')}|synced`
+    const k = PAIR_LINE.has(e.rel)
+      ? `${[e.from, e.to].sort().join('=')}|${e.rel}`
       : `${e.from}>${e.to}${OWN_LINE.has(e.rel) ? `|${e.rel}` : ''}`;
     if (seen.has(k)) continue;
     seen.add(k);

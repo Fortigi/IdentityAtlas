@@ -288,6 +288,47 @@ describe('a context at the centre', () => {
     expect(new Set(['b1', 'b2', 'b3', 'b4'].map(b => lone.pos.get(`context:${b}`).y)).size).toBe(1);
     expect(lone.captions.map(k => k.key)).toEqual(['bottom']);
   });
+  it('the same unit held as another kind of member sits under the centre; what it holds joins the members', () => {
+    const g = {
+      focus: 'context:ppl',
+      nodes: ['context:ppl', 'context:res', 'identity:i1', 'identity:i2', 'resource:r1', 'resource:r2', 'context:sub'].map(key => ({ key })),
+      edges: [
+        { from: 'identity:i1', to: 'context:ppl', rel: 'inContext' },
+        { from: 'identity:i2', to: 'context:ppl', rel: 'inContext' },
+        { from: 'context:res', to: 'context:ppl', rel: 'same', source: 'context:ppl' },
+        { from: 'resource:r1', to: 'context:res', rel: 'inContext' },
+        { from: 'resource:r2', to: 'context:res', rel: 'inContext' },
+        { from: 'context:sub', to: 'context:ppl', rel: 'inContext' },
+      ],
+    };
+    const { part, ring } = contextParts(g);
+    expect(part.get('context:res')).toBe('twin');
+    expect(part.get('resource:r1')).toBe('twin');
+    expect(ring.get('resource:r1')).toBe(2);
+    const T = layoutContextGraph(g);
+    const at = (k) => T.pos.get(k);
+    const centre = at('context:ppl');
+    expect(at('context:res')).toEqual({ x: centre.x, y: centre.y + 81 });
+    expect(at('resource:r1').x).toBe(at('identity:i1').x);
+    expect(at('resource:r1').y - at('identity:i2').y).toBe(54);
+    expect(at('context:sub').y).toBeGreaterThan(at('context:res').y + NODE_H);
+    const line = T.edges.find(e => e.rel === 'same');
+    expect(T.vertical.has(line)).toBe(true);
+    expect(T.edges.some(e => e.from === 'resource:r1' && e.to === 'context:res')).toBe(true);
+    expect(T.side.get('context:res')).toBe('up');
+  });
+  it('two twins stack under the centre', () => {
+    const g = {
+      focus: 'context:res',
+      nodes: ['context:res', 'context:ppl', 'context:acc'].map(key => ({ key })),
+      edges: [
+        { from: 'context:ppl', to: 'context:res', rel: 'same', source: 'context:ppl' },
+        { from: 'context:acc', to: 'context:res', rel: 'same', source: 'context:acc' },
+      ],
+    };
+    const T = layoutContextGraph(g);
+    expect(T.pos.get('context:acc').y - T.pos.get('context:ppl').y).toBe(81);
+  });
   it('a vertical line runs bottom to top of the nodes, its arrow pointing the way it goes', () => {
     const up = edgeGeometry({ x: 0, y: 200 }, { x: 0, y: 0 }, 0, true);
     expect(up.d).toMatch(new RegExp(`^M ${NODE_W / 2} 200 C .* ${NODE_W / 2} ${NODE_H + 3} M ${NODE_W / 2 - 4} ${NODE_H + 9} `));

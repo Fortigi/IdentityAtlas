@@ -317,7 +317,9 @@ up its path; clicking it lists every path and can centre the graph on it. A crow
 resources is drawn as one stacked card; clicking it lists all of them under the graph, with an
 export to CSV. A context's page has the same graph in an **Access graph** section, with the
 context at the centre: its members, its sub-contexts and who is Accountable or Responsible for it on
-the left, its parent context on the right. It is experimental
+the left, its parent context on the right. A unit held as two kinds of member (a project's
+people and its resources) is drawn as one: the other half sits straight under the centre, joined
+by a "Same unit" line. It is experimental
 because it is new and still being shaped.
 
 Environment variable: `FEATURE_ACCESS_GRAPH=true`.

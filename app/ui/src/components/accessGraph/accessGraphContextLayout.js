@@ -5,8 +5,14 @@
 // below, its members (accounts, persons, resources) on the right. A node two or
 // more steps out sits in the part of the node it is reached through, one step
 // further out (a sub-unit's own members below the sub-unit).
+//
+// The same unit held as another kind of member (a project's people and its
+// resources) is its twin: it sits straight under the centre, like the copy of
+// a synced account under its source, and what the twin holds joins the
+// members on the right, under the centre's own.
 
 import { indexEdges, edgeLanes, NODE_W, NODE_H } from './accessGraphLayout';
+import { PAIR_GAP_ROWS } from './accessGraphSyncedPairs';
 
 const PITCH = 240;     // column to column
 const ROW = 54;        // row to row
@@ -20,6 +26,7 @@ const LABEL_LIFT = 18;           // a caption sits this far above its part's fir
 // The part of a node one step from the centre, by how it is linked to it: an
 // Accountable or Responsible line wins over being a member too.
 function partOf(edges) {
+  if (edges.some(e => e.rel === 'same')) return 'twin';
   if (edges.some(e => ROLE_RELS.has(e.rel))) return 'top';
   return edges[0].from.startsWith('context:') ? 'bottom' : 'right';
 }
@@ -72,15 +79,23 @@ function grid(keys, cols, ring) {
   return { cells, rows: row + 1 };
 }
 
-// One column per ring, outward in `dir`, top to bottom.
-function columns(keys, ring, dir) {
-  const used = new Map();
+// One column per ring, outward in `dir`, top to bottom; `used` carries on
+// under the rows a column already has.
+function columns(keys, ring, dir, used = new Map(), shift = 0) {
   return keys.map(key => {
-    const r = ring.get(key);
+    const r = ring.get(key) - shift;
     const row = used.get(r) || 0;
     used.set(r, row + 1);
     return [key, dir * r, row];
   });
+}
+
+// The twins under the centre (column 0, rows in units of ROW), and what they
+// hold one column nearer than its ring, under the members already there.
+function twinCells(keys, ring, used) {
+  const twins = keys.filter(k => ring.get(k) === 1);
+  const under = twins.map((k, i) => [k, 0, (i + 1) * PAIR_GAP_ROWS]);
+  return { under, held: columns(keys.filter(k => ring.get(k) > 1), ring, 1, used, 1) };
 }
 
 /**
@@ -95,15 +110,18 @@ export function layoutContextGraph(graph) {
   const top = grid(keysOf('top'), TOP_COLS, ring);
   const bottom = grid(keysOf('bottom'), right.length ? [-1, 0] : [-1, 0, 1, 2], ring);
   const left = columns(keysOf('left'), ring, -1);
+  const usedRight = new Map();
+  const rightCells = columns(right, ring, 1, usedRight);
+  const twin = twinCells(keysOf('twin'), ring, usedRight);
 
   const yTop = PAD_Y + CAP;
   const yCentre = PAD_Y + (top.rows ? CAP + top.rows * ROW : 0) + CAP;
-  const leftRows = Math.max(1, ...left.map(c => c[2] + 1));
+  const leftRows = Math.max(1, ...left.map(c => c[2] + 1), ...twin.under.map(c => c[2] + 1));
   const yBottom = yCentre + leftRows * ROW + CAP;
   const placed = [[focus, 0, yCentre]];
   for (const [k, c, r] of top.cells) placed.push([k, c, yTop + (top.rows - 1 - r) * ROW]);
   for (const [k, c, r] of left) placed.push([k, c, yCentre + r * ROW]);
-  for (const [k, c, r] of columns(right, ring, 1)) placed.push([k, c, yCentre + r * ROW]);
+  for (const [k, c, r] of [...rightCells, ...twin.under, ...twin.held]) placed.push([k, c, yCentre + Math.round(r * ROW)]);
   for (const [k, c, r] of bottom.cells) placed.push([k, c, yBottom + r * ROW]);
 
   const minCol = Math.min(...placed.map(p => p[1]));
@@ -117,7 +135,7 @@ export function layoutContextGraph(graph) {
   const edges = graph.edges.filter(e => pos.has(e.from) && pos.has(e.to)
     && (e.from === focus || e.to === focus || part.get(e.from) === part.get(e.to)));
   const upDown = (k) => ['top', 'bottom'].includes(part.get(k));
-  const vertical = new Set(edges.filter(e => upDown(e.from) || upDown(e.to)));
+  const vertical = new Set(edges.filter(e => upDown(e.from) || upDown(e.to) || e.rel === 'same'));
 
   const captions = [];
   const caption = (key, cells, y) => { if (cells.length) captions.push({ key, x: x(Math.min(...cells.map(c => c[1]))), y: y - LABEL_LIFT }); };

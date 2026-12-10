@@ -265,6 +265,27 @@ describe('GET /api/access-graph — other focuses', () => {
     }
   });
 
+  it('one unit held as two kinds of member: a same-unit line to its twin, from either side', async () => {
+    const mk = async (name, targetType) => (await pool.query(
+      `INSERT INTO "Contexts" (id, variant, "targetType", "contextType", "displayName")
+       VALUES (gen_random_uuid(), 'manual', $2, 'Project', $1) RETURNING id`, [name, targetType],
+    )).rows[0].id;
+    const people = await mk('contract-ag-project', 'Identity');
+    const things = await mk('contract-ag-project-res', 'Resource');
+    await pool.query(`INSERT INTO "ContextRelationships" ("contextId", "relatedContextId", "relationshipType", "addedBy") VALUES ($1, $2, 'SameUnitAs', 'analyst')`, [things, people]);
+    try {
+      for (const centre of [people, things]) {
+        const g = (await agent.get(`/api/access-graph/context/${centre}?depth=1`)).body;
+        const lines = g.edges.filter(e => e.rel === 'same');
+        expect(lines).toHaveLength(1);
+        expect(lines[0].source).toBe(`context:${people}`);
+        expect(g.nodes.find(n => n.key === `context:${centre === people ? things : people}`)).toBeTruthy();
+      }
+    } finally {
+      await pool.query(`DELETE FROM "Contexts" WHERE id = ANY($1::uuid[])`, [[people, things]]);
+    }
+  });
+
   it('an account holdings: direct, through a nested group, and an ownership as the group it is about', async () => {
     await assign('mia', 'parent', { type: 'Indirect' });
     await assign('mia', 'appRole', { type: 'Indirect' });
