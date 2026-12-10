@@ -1,5 +1,54 @@
 ## Changes in this PR
 
+- The access graph calls a catalog a "Role portfolio", as the rest of the app does, instead of the source's word "Access Package Catalog".
+- The "Open a matrix" table now shows whether each saved matrix still works: Works, Broken, Empty or Not checked
+- A matrix reads as Broken when a context it filters, groups or sorts on has been deleted, or an attribute it reads no longer exists, and the table says which
+- A matrix reads as Empty when it matches no users or no resources
+- Saved matrices are checked after every crawl and when one is saved; "Check now" checks them all on request
+- Saved matrices with a problem can be listed with one tick, and sorting on Status puts them on top
+
+## Changes in this PR
+
+- Fixed the Active Directory OU Tree rule only working on Entra ID: with the DN field left empty, it now reads the distinguished name of Active Directory / LDAP accounts and of Entra ID accounts synced from on-premises alike. You can still name another attribute, by its plain name or as `extendedAttributes.<key>`.
+- A person's page now shows their profile photo in the header, taken from one of their accounts (the primary account first), as the access graph already did.
+- Uploading a list (Contexts → New → Upload a list) can now find each unit's resources by its key: groups, sites and shares whose name carries a project code such as "PRJ-25026" — also spelled "prj_25026", "PRJ25026" or only "25026" — go into a linked resources tree next to the people tree.
+- Optionally the upload also finds resources by name for resources without a code (e.g. "PRJ-Kafka-Platform" for the project "Kafka event streaming platform"); every match by name is listed in the preview to check before importing, and a name that fits two units is not used.
+- Fixed uploading a list whose member cells hold names written "Surname, Given" (for example "Dijkstra, Ruben"): such a cell is now one person instead of being split at the comma into two values that matched nobody.
+
+## Changes in this PR
+
+- Added an Active Directory (LDAP) crawler: it reads users, computers, managed service accounts and groups from an on-premises Active Directory over LDAPS, including nested group membership, group owners (*managed by*) and managers
+- The Active Directory crawler keeps each account's SID and source anchor, so an account synced to Entra ID can be matched to its Entra counterpart
+- With account linking switched on, accounts read from Active Directory join the person they belong to (matched on employee ID and email), next to that person's Entra ID account
+
+## Changes in this PR
+
+- Added a new access graph to the Relationships tab of resources, accounts, persons and business roles (experimental: switch it on under Admin → Experimental → Access graph). It shows who ends up with something on the left and what it gives on the right, with every line labelled by how they are linked (direct, governed, eligible, contained in a business role, part of an application, owner). Nested groups, business roles and owners each appear once, in place, instead of in separate "Member Of" and "Business Roles" bubbles.
+- In the access graph, hovering an object lights up its route to the centre, and clicking it lists every route, e.g. through which nested group someone holds it. You can centre the graph on that object, open its page, show only who has it or only what it gives, choose how many steps out, add the person behind each account, and switch kinds of relationship on and off from the legend.
+- Large groups of accounts appear as one stacked card with a count; clicking it shows a few of them in the graph. A short list of notes points out what is worth a look, such as someone who holds access more than one way or service principals that hold it.
+- Opening the access graph on an ownership record (such as a Group Ownership) now shows the group or application it is about, with its owners, its members and what it gives, and a note saying so.
+- In the access graph, two lines between the same pair (such as an owner who is also a member) are drawn side by side, each with its own label, and both routes are listed.
+- The access graph's options (Show, Depth, Persons behind accounts) now use the same small toggle buttons as the Diff and Timeline tabs.
+- Clicking a stacked card in the access graph lists all of its accounts or resources under the graph, sortable, with an export to CSV — as the old relationship graph could.
+- The access graph shows the contexts the centre is a member of and the manager of an account or person, on the right under "where it belongs"; a context opens its own page.
+- The access graph's side panel now uses the same button and text sizes as the rest of the app.
+- A context's page now has an Access graph section (when the access graph is switched on) with the context at the centre: its members, its sub-contexts and its Accountable and Responsible people on the left, the context it sits in on the right. Any context in the graph can be made the centre.
+- A context at the centre of the access graph is now laid out like an org chart: the context it sits in on the left, its Accountable and Responsible people above, its sub-units below and its members on the right. It opens one step out; centring on anything else goes back to two steps. The manager of an account or person now sits to the left of it, just above, instead of among what it gives.
+- Under the access graph of an account there is now a list of everything it holds: every group, app role, business role and ownership, with how it is held (directly, through a business role, through a nested group, eligible, or as owner) and through which role or group. Filter it by what and how, search it, and export the whole filter to CSV, for example every group the account is in however it got there. The side panel sums it up, and each line opens the list on it; clicking the account's stacked card opens the list on what the card stands for.
+
+## Changes in this PR
+
+- Added a wizard to turn a tag into an organisation unit or an application (**Manage tags → Convert**): choose what it becomes, place it at the top level or under an existing unit or application, and confirm. The tag keeps everything it tagged, and saved matrices and report views that filter on it keep working
+- Converting is one way and needs the *Build contexts* permission; an application can only be made from a tag on resources
+
+## Changes in this PR
+
+- The "Open a matrix" table now shows when each saved matrix was last opened and by whom, with how often and by how many people on hover. Opening a shared link counts too
+- Saved matrices nobody has opened in 90 days can be listed with one tick, to find the ones that can go
+- Opens are recorded from this version on: a matrix that has not been opened since shows "No open recorded"
+
+## Changes in this PR
+
 - Added a tag overview (**Manage tags**) on the Users, Resources and Identities lists: who made each tag and when, how many rows carry it, when it was last changed and last used, and which saved matrices and report views still filter on it. Search, sort and quick filters (Mine, By others, Empty, Never used) help find tags to clean up
 - The tag row above a list now shows only your own tags; tags made by colleagues are behind **Tags by others**, so a long shared list no longer buries the page
 - Deleting a tag that a saved matrix or report view still uses now names them in the confirmation

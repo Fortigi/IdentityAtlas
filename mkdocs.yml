@@ -151,6 +151,7 @@ nav:
           - Omada Data Model Reference: architecture/omada-crawler-datamodel.md
           - midPoint: sync/midpoint.md
           - SQL Server: sync/mssql.md
+          - Active Directory (LDAP): sync/ldap.md
           - SCIM 2.0: sync/scim.md
           - CSV Import: sync/csv-import.md
           - Custom Connector (Push API): sync/custom-connector.md

@@ -14,10 +14,12 @@
 import { Router } from 'express';
 import crudRouter from './tags/crud.js';
 import entitiesRouter from './tags/entities.js';
+import convertRouter from './tags/convert.js';
 
 const router = Router();
 router.use(crudRouter);
 router.use(entitiesRouter);
+router.use(convertRouter);
 
 export { ensureTagTables, buildFilterWhere, parseTags } from './tags/shared.js';
 export default router;

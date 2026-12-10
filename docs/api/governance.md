@@ -417,6 +417,47 @@ Delete a tag (its `Contexts` row) and cascade-remove all its assignments from `C
 
 ---
 
+### GET /api/tags/:id/conversion
+
+What a tag can become, for the convert wizard.
+
+```json
+{
+  "id": "5f0c2a4e-8d1b-4c7a-9e3f-2b6d1a7c9e10",
+  "name": "Finance",
+  "targetType": "Resource",
+  "memberCount": 12,
+  "hasChildren": false,
+  "options": [
+    { "to": "OrganizationalUnit", "allowed": true, "memberKinds": ["Identity", "Principal", "Resource"] },
+    { "to": "LogicalApplication", "allowed": true, "memberKinds": ["Resource"] }
+  ],
+  "usedIn": []
+}
+```
+
+---
+
+### POST /api/tags/:id/convert
+
+Turn a tag into an organizational unit or a logical application. The context keeps its id and its members, so saved matrices and report views that refer to it keep working. One way: there is no route back. Requires `data.write.contexts` (or `admin.context-plugins`).
+
+**Request Body**
+
+| Field | Type | Description |
+|---|---|---|
+| `to` | string | `OrganizationalUnit` or `LogicalApplication`. A logical application needs a tag on resources. |
+| `parentContextId` | uuid | Optional. The context to place it under: same member kind, same template. Omit for the top level. |
+| `name` | string | Optional new name. |
+
+**Response:** `200 OK` with `{ id, displayName, targetType, contextType, contextCategory, parentContextId }`.
+
+At the top level the context type follows the template and the kind of member (`contextType` in the response); under a parent it takes the parent's type. `extendedAttributes.tagColor` is removed and `extendedAttributes.convertedFromTag` records who converted it and when.
+
+**Errors:** `400` unknown target, member kind that does not fit, parent missing or of another kind or template; `404` not a tag; `409` the tag has contexts under it, or was converted by someone else meanwhile.
+
+---
+
 ### POST /api/tags/:id/assign
 
 Assign a tag to one or more entities.

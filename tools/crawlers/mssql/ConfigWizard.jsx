@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import WizardShell from '@ui/components/WizardShell';
 import Select from '@ui/components/inputs/Select';
 import { canSubmitCredentials, buildCredentialFields } from '@ui/utils/crawlerCredentials';
-import CredentialFields from '@ui/components/crawler/CredentialFields';
 import useCredentialFields from '@ui/components/crawler/useCredentialFields';
 import useCrawlerSave from '@ui/components/crawler/useCrawlerSave';
-import { CrawlerField, OptionList, ScheduleList, WizardNav } from '@ui/components/crawler/wizardFields';
+import { CrawlerField, OptionList, WizardNav } from '@ui/components/crawler/wizardFields';
+import { BindCrawlerWizard } from '@ui/components/crawler/wizardSteps';
 import QuerySlotEditor from './QuerySlotEditor.jsx';
 import { PRESETS } from './sqlPresets.js';
 import {
@@ -16,6 +15,8 @@ import {
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const CRAWLER_TYPE = 'mssql';
+
+const STEP_LABELS = ['Connection', 'Credentials', 'Queries', 'Schedule'];
 
 // SQL authentication is a login + password — exactly the pair the shared
 // BasicAuth credential set collects and vaults. There is no authMethod field in
@@ -139,95 +140,58 @@ export default function SqlConfigWizard({ onComplete, onCancel, initialConfig, i
     await save(displayName, configPayload);
   };
 
-  const steps = [
-    { n: 1, label: 'Connection' },
-    { n: 2, label: 'Credentials' },
-    { n: 3, label: 'Queries' },
-    { n: 4, label: 'Schedule' },
-  ];
-
   return (
-    <WizardShell
+    <BindCrawlerWizard
       title={`${isEdit ? 'Edit' : 'Add'} SQL Database Crawler`}
-      onCancel={onCancel}
-      steps={steps}
-      currentStep={step}
-      onStepClick={setStep}
-      allowAllSteps={isEdit}
-      error={error}
+      stepLabels={STEP_LABELS} step={step} setStep={setStep} isEdit={isEdit} error={error} onCancel={onCancel}
+      connection={<ConnectionStep fields={connectionFields} onNext={() => setStep(2)} nextDisabled={!canStep1} />}
+      credentials={{
+        intro: 'SQL Server authentication (login + password). The login needs SELECT on the tables the queries read.',
+        authMethod: AUTH_METHOD, values: creds, onChange: setCred,
+        placeholders: { username: 'ia_reader' }, nextDisabled: !canStep2,
+      }}
+      schedule={{
+        intro: 'Schedule automatic syncs. A full sync also removes rows the queries no longer return; a delta sync only adds and updates.',
+        schedules, onChange: setSchedules, saving, onSave: handleSave,
+      }}
     >
-
-      {step === 1 && <ConnectionStep fields={connectionFields} onNext={() => setStep(2)} nextDisabled={!canStep1} />}
-
-      {/* Step 2 — Credentials */}
-      {step === 2 && (
-        <div className="space-y-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            SQL Server authentication (login + password). The login needs SELECT on the tables the queries read.
-            {isEdit && <span className="ml-2 text-xs">(leave the password blank to keep the stored value)</span>}
-          </p>
-          <CredentialFields
-            authMethod={AUTH_METHOD} values={creds} onChange={setCred} isEdit={isEdit}
-            placeholders={{ username: 'ia_reader' }}
-          />
-          <WizardNav onBack={() => setStep(1)} onNext={() => setStep(3)} nextDisabled={!canStep2} />
-        </div>
-      )}
-
       {/* Step 3 — Queries */}
-      {step === 3 && (
-        <div className="space-y-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            One SELECT statement per object type. Column names are matched case-insensitively with underscores ignored;
-            every other column is kept in <code>extendedAttributes</code>. Reference <code>@Offset</code> and <code>@PageSize</code> to
-            have the crawler page through a statement.
-          </p>
+      <div className="space-y-4">
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          One SELECT statement per object type. Column names are matched case-insensitively with underscores ignored;
+          every other column is kept in <code>extendedAttributes</code>. Reference <code>@Offset</code> and <code>@PageSize</code> to
+          have the crawler page through a statement.
+        </p>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={addQuery} className={SMALL_BTN_CLS}>+ Add query</button>
-            <span className="text-xs text-gray-500 dark:text-gray-400 ml-2">Load example:</span>
-            <Select value={presetId} onChange={e => setPresetId(e.target.value)} className={SMALL_SELECT_CLS} wrapperClassName="w-56">
-              {PRESETS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
-            </Select>
-            <button type="button" onClick={loadPreset} className={SMALL_BTN_CLS}>
-              {queries.length ? 'Append example queries' : 'Load example queries'}
-            </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={addQuery} className={SMALL_BTN_CLS}>+ Add query</button>
+          <span className="text-xs text-gray-500 dark:text-gray-400 ml-2">Load example:</span>
+          <Select value={presetId} onChange={e => setPresetId(e.target.value)} className={SMALL_SELECT_CLS} wrapperClassName="w-56">
+            {PRESETS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+          </Select>
+          <button type="button" onClick={loadPreset} className={SMALL_BTN_CLS}>
+            {queries.length ? 'Append example queries' : 'Load example queries'}
+          </button>
+        </div>
+        {preset && <p className="text-xs text-gray-500 dark:text-gray-400">{preset.description}. The SQL is a starting point — adjust it to your schema.</p>}
+
+        {queries.length === 0 && (
+          <div className="p-4 bg-gray-50 border border-gray-200 rounded text-center text-sm text-gray-500 dark:bg-gray-700/50 dark:border-gray-600 dark:text-gray-400">
+            No queries yet. Add a query or load an example set.
           </div>
-          {preset && <p className="text-xs text-gray-500 dark:text-gray-400">{preset.description}. The SQL is a starting point — adjust it to your schema.</p>}
+        )}
+        {queries.map((q, i) => (
+          <QuerySlotEditor key={i} slot={q} index={i} onUpdate={updateQuery} onRemove={removeQuery} />
+        ))}
 
-          {queries.length === 0 && (
-            <div className="p-4 bg-gray-50 border border-gray-200 rounded text-center text-sm text-gray-500 dark:bg-gray-700/50 dark:border-gray-600 dark:text-gray-400">
-              No queries yet. Add a query or load an example set.
-            </div>
-          )}
-          {queries.map((q, i) => (
-            <QuerySlotEditor key={i} slot={q} index={i} onUpdate={updateQuery} onRemove={removeQuery} />
-          ))}
+        {queries.length > 0 && queryErrors.length > 0 && (
+          <ul className="text-xs text-amber-600 dark:text-amber-400 list-disc pl-4 space-y-0.5">
+            {queryErrors.slice(0, 5).map(e => <li key={e}>{e}</li>)}
+          </ul>
+        )}
 
-          {queries.length > 0 && queryErrors.length > 0 && (
-            <ul className="text-xs text-amber-600 dark:text-amber-400 list-disc pl-4 space-y-0.5">
-              {queryErrors.slice(0, 5).map(e => <li key={e}>{e}</li>)}
-            </ul>
-          )}
-
-          <WizardNav onBack={() => setStep(2)} onNext={() => setStep(4)} nextDisabled={!canStep3} />
-        </div>
-      )}
-
-      {/* Step 4 — Schedule & save */}
-      {step === 4 && (
-        <div className="space-y-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Schedule automatic syncs. A full sync also removes rows the queries no longer return; a delta sync only adds and updates.
-          </p>
-          <ScheduleList schedules={schedules} onChange={setSchedules} />
-          <WizardNav
-            onBack={() => setStep(3)} onNext={handleSave} nextDisabled={saving}
-            nextLabel={saving ? 'Saving…' : isEdit ? 'Save Changes' : 'Add Crawler'}
-            nextCls="px-4 py-2 bg-green-600 text-white rounded text-sm hover:bg-green-700 disabled:opacity-50"
-          />
-        </div>
-      )}
-    </WizardShell>
+        <WizardNav onBack={() => setStep(2)} onNext={() => setStep(4)} nextDisabled={!canStep3} />
+      </div>
+    </BindCrawlerWizard>
   );
 }

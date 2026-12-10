@@ -11,13 +11,14 @@ const FILTER = { rowType: 'principal', subject: { include: [], exclude: [] }, re
 const NOW = new Date('2026-09-14T12:00:00Z');
 
 const rows = [
-  { id: 'sf-1', name: 'Everyone', filter: { ...FILTER, managed: 'gaps' }, isDefault: true, shared: false, recipientCount: 0, mine: false, createdAt: '2026-05-03T08:00:00Z', updatedAt: '2026-09-11T12:00:00Z' },
+  { id: 'sf-1', name: 'Everyone', filter: { ...FILTER, managed: 'gaps' }, isDefault: true, shared: false, recipientCount: 0, mine: false, createdAt: '2026-05-03T08:00:00Z', updatedAt: '2026-09-11T12:00:00Z', openCount: 0, openerCount: 0, health: {"status":"ok","problems":[],"subjectCount":40,"resourceCount":12,"checkedAt":"2026-09-14T10:00:00Z"} },
   // Attributed and unattributed side by side: a table that hard-coded either
   // spelling of the maker or the last-changed label fails one of the two.
-  { id: 'sf-2', name: 'HR users', filter: { ...FILTER, rowType: 'identity' }, isDefault: false, shared: true, recipientCount: 3, mine: true, createdBy: 'wim@example.com', createdAt: '2026-06-20T08:00:00Z', updatedAt: '2026-09-14T09:00:00Z', updatedBy: 'anna@example.com' },
-  { id: 'sf-3', name: 'Finance', filter: FILTER, isDefault: false, shared: false, recipientCount: 0, mine: false, createdBy: 'anna@example.com', createdAt: '2026-04-01T08:00:00Z', updatedAt: '2026-04-01T08:00:00Z', updatedBy: 'anna@example.com' },
+  { id: 'sf-2', name: 'HR users', filter: { ...FILTER, rowType: 'identity' }, isDefault: false, shared: true, recipientCount: 3, mine: true, createdBy: 'wim@example.com', createdAt: '2026-06-20T08:00:00Z', updatedAt: '2026-09-14T09:00:00Z', updatedBy: 'anna@example.com', lastOpenedAt: '2026-09-13T12:00:00Z', lastOpenedBy: 'guest@example.com', openCount: 12, openerCount: 3, health: {"status":"broken","problems":["context abc not found — dropped"],"subjectCount":0,"resourceCount":12,"checkedAt":"2026-09-14T10:00:00Z"} },
+  { id: 'sf-3', name: 'Finance', filter: FILTER, isDefault: false, shared: false, recipientCount: 0, mine: false, createdBy: 'anna@example.com', createdAt: '2026-04-01T08:00:00Z', updatedAt: '2026-04-01T08:00:00Z', updatedBy: 'anna@example.com', lastOpenedAt: '2026-04-02T12:00:00Z', lastOpenedBy: 'anna@example.com', openCount: 1, openerCount: 1, health: {"status":"empty","problems":[],"subjectCount":0,"resourceCount":12,"checkedAt":"2026-09-14T10:00:00Z"} },
 ];
 
+const isCheck = url => String(url) === '/api/matrix/saved-filters/check';
 const isList = (url, opts) => String(url) === '/api/matrix/saved-filters' && !opts?.method;
 
 // An authFetch whose list reflects the deletes made through it, so a reload
@@ -75,6 +76,108 @@ describe('OpenMatrixList', () => {
     expect(within(hr).getByText('Shared with 3 people')).toBeInTheDocument();
     expect(within(hr).getByText('wim@example.com')).toBeInTheDocument();
     expect(within(hr).getByText('Changed 3h ago by anna@example.com')).toBeInTheDocument();
+  });
+
+  it('says when each matrix was last opened and by whom, with the counts behind it on hover', async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    render();
+    await shownNames();
+    const opened = within(rowOf('HR users')).getByText('1d ago by guest@example.com');
+    expect(opened).toHaveAttribute('title', 'Opened 12 times by 3 people');
+    // Never opened since opens were recorded: says so, and offers no counts.
+    const unopened = within(rowOf('Everyone')).getByText('No open recorded');
+    expect(unopened).not.toHaveAttribute('title');
+  });
+
+  it('says whether each matrix still works, spelling out the reason only where there is a problem', async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    render();
+    await shownNames();
+
+    const works = within(rowOf('Everyone')).getByText('Works');
+    expect(works).toHaveAttribute('title', 'Matches 40 users and 12 resources · checked 2h ago');
+    // Fine as it is: the detail stays in the tooltip.
+    expect(within(rowOf('Everyone')).queryByText(/Matches 40 users/)).not.toBeInTheDocument();
+
+    expect(within(rowOf('HR users')).getByText('Broken')).toBeInTheDocument();
+    expect(within(rowOf('HR users')).getByText('Context abc not found — dropped')).toBeInTheDocument();
+
+    expect(within(rowOf('Finance')).getByText('Empty')).toBeInTheDocument();
+    expect(within(rowOf('Finance')).getByText('Matches 0 users and 12 resources · checked 2h ago')).toBeInTheDocument();
+  });
+
+  it('reads a row the API sent without a check as not checked', async () => {
+    render({ saved: [{ id: 'sf-9', name: 'Legacy', filter: FILTER }] });
+    await shownNames();
+    expect(within(rowOf('Legacy')).getByText('Not checked')).toHaveAttribute('title', 'Not checked since it was last saved');
+  });
+
+  it('sorts on status, worst first, and narrows to the matrices with a problem', async () => {
+    const { user } = render();
+    await shownNames();
+    await user.click(screen.getByRole('button', { name: 'Status' }));
+    expect(await shownNames()).toEqual(['HR users', 'Finance', 'Everyone']);
+
+    await user.click(screen.getByRole('checkbox', { name: 'Only with problems' }));
+    expect(await shownNames()).toEqual(['HR users', 'Finance']);
+  });
+
+  it('checks every matrix on "Check now", shows the tally, and reads the list again', async () => {
+    let release;
+    const authFetch = vi.fn((url, opts = {}) => {
+      if (isCheck(url)) return new Promise((resolve) => { release = () => resolve(jsonResponse({ checked: 3, broken: 1, empty: 1 })); });
+      return Promise.resolve(isList(url, opts) ? jsonResponse(rows) : jsonResponse(null, { status: 204 }));
+    });
+    const { user } = render({ authFetch });
+    await shownNames();
+    const listReads = () => authFetch.mock.calls.filter(([url, opts]) => isList(url, opts)).length;
+    expect(listReads()).toBe(1);
+
+    await user.click(screen.getByRole('button', { name: 'Check now' }));
+    // While it runs the button says so and cannot be pressed twice.
+    const busy = screen.getByRole('button', { name: 'Checking…' });
+    expect(busy).toBeDisabled();
+    expect(authFetch.mock.calls.filter(([url]) => isCheck(url)).map(([, opts]) => opts.method)).toEqual(['POST']);
+
+    release();
+    expect(await screen.findByText('Checked 3 matrices: 1 broken, 1 empty')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Check now' })).toBeEnabled();
+    await waitFor(() => expect(listReads()).toBe(2));
+  });
+
+  it('says so when the check could not run, and gives the button back', async () => {
+    const authFetch = vi.fn(async (url, opts = {}) => {
+      if (isCheck(url)) return jsonResponse({ error: 'Failed to check the saved matrices' }, { ok: false, status: 500 });
+      return isList(url, opts) ? jsonResponse(rows) : jsonResponse(null, { status: 204 });
+    });
+    const { user } = render({ authFetch });
+    await shownNames();
+    await user.click(screen.getByRole('button', { name: 'Check now' }));
+    expect(await screen.findByText('Failed to check the saved matrices')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Check now' })).toBeEnabled();
+  });
+
+  it('reports a clean check as a success', async () => {
+    const authFetch = vi.fn(async (url, opts = {}) => {
+      if (isCheck(url)) return jsonResponse({ checked: 3, broken: 0, empty: 0 });
+      return isList(url, opts) ? jsonResponse(rows) : jsonResponse(null, { status: 204 });
+    });
+    const { user } = render({ authFetch });
+    await shownNames();
+    await user.click(screen.getByRole('button', { name: 'Check now' }));
+    expect(await screen.findByText('Checked 3 matrices: all work')).toBeInTheDocument();
+  });
+
+  it('narrows to the matrices nobody has opened in 90 days, unrecorded ones included', async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    const { user } = render();
+    await shownNames();
+    // Finance was last opened in April, Everyone has no open on record; HR
+    // users was opened yesterday and drops out.
+    await user.click(screen.getByRole('checkbox', { name: 'Not opened in 90 days' }));
+    expect(await shownNames()).toEqual(['Everyone', 'Finance']);
+    await user.click(screen.getByRole('checkbox', { name: 'Not opened in 90 days' }));
+    expect(await shownNames()).toEqual(['Everyone', 'Finance', 'HR users']);
   });
 
   it('opens a saved matrix tagged with its id, with its governed toggle handed over separately', async () => {

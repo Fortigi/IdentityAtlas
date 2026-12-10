@@ -4,6 +4,7 @@ import usePersistedState from './usePersistedState';
 import { useDialog } from '@ui/components/dialogContext';
 import { isExtendedSearchActive } from '@ui/utils/matchedOn';
 import { deleteTagMessage } from '@ui/components/tags/tagOverview';
+import { TARGET_TEXT } from '@ui/components/tags/tagConversion';
 
 const PAGE_SIZE = 100;
 
@@ -318,6 +319,15 @@ export default function useEntityPage({ authFetch, entityType, listEndpoint, col
     } finally { setBusy(false); }
   };
 
+  // A tag that became a unit or an application is no tag any more: drop a
+  // filter on it and reload what showed it.
+  const tagConverted = async (tag, result) => {
+    if (activeTagFilter === tag.name) removeFilter(tagFilterKey);
+    const tab = TARGET_TEXT[result?.contextCategory]?.tab;
+    dialog.toast(`"${result?.displayName || tag.name}" is no longer a tag${tab ? `. You find it under Contexts → ${tab}` : ''}`, { variant: 'success' });
+    await Promise.all([fetchTags(), fetchItems(), fetchColumns()]);
+  };
+
   const totalPages = Math.ceil(total / PAGE_SIZE);
   const allOnPageSelected = items.length > 0 && selected.size === items.length;
   const hasAnyFilter = activeFilters.length > 0 || debouncedSearch;
@@ -377,7 +387,7 @@ export default function useEntityPage({ authFetch, entityType, listEndpoint, col
     // Tag creation
     showCreateTag, setShowCreateTag, newTagName, setNewTagName, newTagColor, setNewTagColor,
     // Tag operations
-    createTag, assignTag, assignTagToAll, removeTagFromSelected, deleteTag,
+    createTag, assignTag, assignTagToAll, removeTagFromSelected, deleteTag, tagConverted,
     actionTag, setActionTag, busy,
     // Refresh
     fetchItems, fetchTags, fetchColumns,

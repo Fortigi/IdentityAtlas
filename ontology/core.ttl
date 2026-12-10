@@ -274,7 +274,7 @@ ia:Agent a owl:Class ; rdfs:subClassOf ia:Principal ; ia:template true ;
 
 ia:User a owl:Class ; rdfs:subClassOf ia:Person ; ia:typeValue "User" ;
     ia:accountabilityDefault ia:Accountability_Personal ;
-    ia:emittedBy "azure-rm", "csv", "demo", "entra-id", "midpoint", "mssql", "omada", "scim", "sharepoint" ;
+    ia:emittedBy "azure-rm", "csv", "demo", "entra-id", "ldap", "midpoint", "mssql", "omada", "scim", "sharepoint" ;
     rdfs:label "User" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "An interactive human user account." .
 ia:ServicePrincipal a owl:Class ; rdfs:subClassOf ia:Software ; ia:typeValue "ServicePrincipal" ;
@@ -284,17 +284,18 @@ ia:ServicePrincipal a owl:Class ; rdfs:subClassOf ia:Software ; ia:typeValue "Se
     rdfs:comment "The service principal of an application registration." .
 ia:ManagedIdentity a owl:Class ; rdfs:subClassOf ia:Software ; ia:typeValue "ManagedIdentity" ;
     ia:accountabilityDefault ia:Accountability_Autonomous ;
-    ia:emittedBy "demo", "entra-id" ;
+    ia:emittedBy "demo", "entra-id", "ldap" ;
     rdfs:label "Managed identity" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "A system- or user-assigned identity attached to a cloud resource." .
+    rdfs:comment "A system- or user-assigned identity attached to a cloud resource, or an Active Directory (group) managed service account, whose password the platform manages." .
 ia:WorkloadIdentity a owl:Class ; rdfs:subClassOf ia:Software ; ia:typeValue "WorkloadIdentity" ;
     ia:accountabilityDefault ia:Accountability_Autonomous ;
     rdfs:label "Workload identity" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "A federated-credential identity used by a workload (a pipeline, a Kubernetes service account). Accepted from CSV, SQL, SCIM and midPoint sources; the Entra crawler deliberately does not classify accounts this way." .
 ia:MachineAccount a owl:Class ; rdfs:subClassOf ia:Software ; ia:typeValue "MachineAccount" ;
     ia:accountabilityDefault ia:Accountability_Autonomous ;
+    ia:emittedBy "ldap" ;
     rdfs:label "Machine account" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "A computer/server's own directory account (e.g. an Active Directory computer account), a security principal in its own right. Accepted from CSV, SQL, SCIM and midPoint sources; no built-in crawler classifies accounts this way." .
+    rdfs:comment "A computer/server's own directory account (e.g. an Active Directory computer account), a security principal in its own right. Written by the LDAP crawler for computer accounts, and accepted from CSV, SQL, SCIM and midPoint sources." .
 # --8<-- [start:ai-agent]
 ia:AIAgent a owl:Class ; rdfs:subClassOf ia:Agent ; ia:typeValue "AIAgent" ;
     ia:emittedBy "demo", "entra-id" ;
@@ -338,9 +339,9 @@ ia:Other a owl:Class ; rdfs:subClassOf ia:Resource ; ia:template true ;
 
 ia:Group a owl:Class ; rdfs:subClassOf ia:Resource ; ia:typeValue "Group" ;
     ia:template true ; ia:expandsAccess true ;
-    ia:emittedBy "demo", "entra-id", "scim", "sharepoint" ;
+    ia:emittedBy "demo", "entra-id", "ldap", "scim", "sharepoint" ;
     rdfs:label "Group" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "A security or Microsoft 365 group. The effective-access engine expands membership through it." .
+    rdfs:comment "A security, distribution or Microsoft 365 group (Entra ID, Active Directory, SCIM). The effective-access engine expands membership through it." .
 ia:EntraDirectoryRole a owl:Class ; rdfs:subClassOf ia:TechnicalRole ; ia:typeValue "EntraDirectoryRole" ;
     ia:emittedBy "demo", "entra-id" ;
     rdfs:label "Entra directory role" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
@@ -375,9 +376,9 @@ ia:ControlPermission a owl:Class ; rdfs:subClassOf ia:Permission ; ia:expandsAcc
     rdfs:label "Control permission" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "A right over another object: owning it, administering it. The object is named by a relationship from it to this resource (hasOwnership, hasAppOwnership), so owner and member of a group refer to the same group. Holding a control permission never makes the holder a member of what it controls. Each type is one resource per controlled object, named after it, held through a Direct assignment. The list is app/api/src/lib/ownershipTypes.js." .
 ia:GroupOwnership a owl:Class ; rdfs:subClassOf ia:ControlPermission ; ia:typeValue "GroupOwnership" ;
-    ia:emittedBy "demo", "entra-id" ;
+    ia:emittedBy "demo", "entra-id", "ldap" ;
     rdfs:label "Group ownership" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "The owners of an Entra group." .
+    rdfs:comment "The owners of a group: Entra group owners, or the managedBy of an Active Directory group." .
 ia:ServicePrincipalOwnership a owl:Class ; rdfs:subClassOf ia:ControlPermission ; ia:typeValue "ServicePrincipalOwnership" ;
     ia:emittedBy "demo", "entra-id" ;
     rdfs:label "Service principal ownership" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
