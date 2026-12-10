@@ -172,6 +172,19 @@ function Read-ServiceNowTable {
     return ,$rows
 }
 
+# The name of a role the account may not read, from one row that references it: ServiceNow
+# still returns a reference's display value when the referenced row is hidden. $null if none.
+function Read-ServiceNowReferenceName {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Session, [Parameter(Mandatory)][string]$Table, [Parameter(Mandatory)][string]$Field, [Parameter(Mandatory)][string]$SysId)
+    $q = [uri]::EscapeDataString("$Field=$SysId")
+    $res = Invoke-ServiceNowRequest -Session $Session -Path "/api/now/table/$Table`?sysparm_query=$q&sysparm_fields=$Field&sysparm_limit=1&sysparm_display_value=all&sysparm_exclude_reference_link=true"
+    $row = @($res.result) | Select-Object -First 1
+    if (-not $row) { return $null }
+    $name = Get-ServiceNowString $row.$Field.display_value
+    if ($name) { return $name } else { return $null }
+}
+
 #endregion Connection
 
 #region Identity Atlas

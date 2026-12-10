@@ -52,6 +52,11 @@ Unit tests: `test/unit/ServiceNowCrawlerTransform.Tests.ps1`, `test/unit/Service
 - `baseUrl` goes through the SSRF guard (`urlFields`); private / http instances need the
   explicit opt-ins.
 
+- **Hidden roles.** A non-admin account cannot read some `sys_user_role` rows (`admin` among
+  them) but can read their grants. `Read-ServiceNowHiddenRoles` finds the referenced role ids
+  the role read missed and takes each name from one referencing row's display value; the
+  role is stored with `detailsHidden=true` so its grants are not dropped.
+
 ## Authentication notes
 
 - Since the Brazil release, basic auth on the API needs the role `snc_basic_auth_api_access`

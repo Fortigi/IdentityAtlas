@@ -293,3 +293,45 @@ Describe 'Send-ServiceNowEntraLinks' {
         }
     }
 }
+
+Describe 'Hidden roles' {
+    BeforeAll {
+        $script:hid = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+        $script:usr = 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'
+    }
+
+    It 'reads a hidden role''s name from the display value of one referencing row' {
+        Mock Invoke-ServiceNowRequest { [pscustomobject]@{ result = @([pscustomobject]@{ role = [pscustomobject]@{ display_value = 'admin'; value = $hid } }) } }
+        Read-ServiceNowReferenceName -Session @{} -Table 'sys_user_has_role' -Field 'role' -SysId $hid | Should -Be 'admin'
+        Should -Invoke Invoke-ServiceNowRequest -Times 1 -Exactly -ParameterFilter {
+            $Path -like "/api/now/table/sys_user_has_role?sysparm_query=role%3D$hid&*" -and $Path -like '*sysparm_display_value=all*' -and $Path -like '*sysparm_limit=1*'
+        }
+    }
+
+    It 'gives $null when no row comes back' {
+        Mock Invoke-ServiceNowRequest { [pscustomobject]@{ result = @() } }
+        Read-ServiceNowReferenceName -Session @{} -Table 't' -Field 'role' -SysId $hid | Should -BeNullOrEmpty
+    }
+
+    It 'keeps grants on a hidden role instead of dropping them' {
+        Mock Read-ServiceNowReferenceName { 'admin' }
+        $data = @{
+            users = @([pscustomobject]@{ sys_id = $usr; user_name = 'jan'; active = 'true'; locked_out = 'false' })
+            groups = @(); roles = @(); members = @(); groupRoles = @(); roleContains = @()
+            userRoles = @([pscustomobject]@{ sys_id = 'ffffffffffffffffffffffffffffffff'; user = $usr; role = $hid; inherited = 'true'; state = 'active' })
+        }
+        $data.hiddenRoles = Read-ServiceNowHiddenRoles -Session @{} -Data $data
+        Should -Invoke Read-ServiceNowReferenceName -Times 1 -Exactly -ParameterFilter { $SysId -eq $hid -and $Table -eq 'sys_user_has_role' }
+        $m = Build-ServiceNowModel -Data $data
+        @($m.roles).Count | Should -Be 1
+        $m.roles[0].displayName | Should -Be 'admin'
+        @($m.roleGrants.assignments).Count | Should -Be 1
+        $m.roleGrants.assignments[0].assignmentType | Should -Be 'Indirect'
+        $m.roleGrants.assignments[0].resourceExternalId | Should -Be $hid
+    }
+
+    It 'makes no lookups when every role was readable' {
+        Mock Read-ServiceNowReferenceName { throw 'must not be called' }
+        @(Read-ServiceNowHiddenRoles -Session @{} -Data @{ roles = @([pscustomobject]@{ sys_id = $hid }); userRoles = @([pscustomobject]@{ role = $hid }); groupRoles = @(); roleContains = @() }).Count | Should -Be 0
+    }
+}

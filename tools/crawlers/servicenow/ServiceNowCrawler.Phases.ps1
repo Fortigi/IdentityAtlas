@@ -42,7 +42,22 @@ function Read-ServiceNowData {
         $data.userRoles = & $read 'sys_user_has_role' @('sys_id', 'user', 'role', 'inherited', 'granted_by', 'included_in_role', 'state') 'role grants'
     }
     if ($sync.groups -and $sync.roles) { $data.groupRoles = & $read 'sys_group_has_role' @('sys_id', 'group', 'role') 'group roles' }
+    if ($sync.roles) { $data.hiddenRoles = Read-ServiceNowHiddenRoles -Session $Session -Data $data }
     return $data
+}
+
+# Roles referenced by what was read but hidden from the account (see Get-ServiceNowUnreadRoleIds).
+function Read-ServiceNowHiddenRoles {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Session, [Parameter(Mandatory)]$Data)
+    $unread = Get-ServiceNowUnreadRoleIds -Roles $Data.roles -UserRoles $Data.userRoles -GroupRoles $Data.groupRoles -RoleContains $Data.roleContains
+    if ($unread.Count -eq 0) { return @() }
+    $out = @(foreach ($u in $unread) {
+            ConvertTo-ServiceNowHiddenRoleRecord -SysId $u.sysId -Name (Read-ServiceNowReferenceName -Session $Session -Table $u.table -Field $u.field -SysId $u.sysId)
+        })
+    $names = ($out | ForEach-Object { $_.displayName } | Select-Object -First 5) -join ', '
+    Write-Host "  $($out.Count) role(s) the read account may not read, kept by name: $names$(if ($out.Count -gt 5) { ', ...' })" -ForegroundColor Yellow
+    return $out
 }
 
 # ─── Shape ───────────────────────────────────────────────────────
@@ -52,7 +67,7 @@ function Build-ServiceNowModel {
     param([Parameter(Mandatory)]$Data, [string]$AnchorField)
     $principals = @($Data.users | ForEach-Object { ConvertTo-ServiceNowPrincipalRecord -Row $_ -AnchorField $AnchorField } | Where-Object { $_ })
     $groups = @($Data.groups | ForEach-Object { ConvertTo-ServiceNowGroupRecord -Row $_ } | Where-Object { $_ })
-    $roles = @($Data.roles | ForEach-Object { ConvertTo-ServiceNowRoleRecord -Row $_ } | Where-Object { $_ })
+    $roles = @(@($Data.roles | ForEach-Object { ConvertTo-ServiceNowRoleRecord -Row $_ } | Where-Object { $_ }) + @($Data.hiddenRoles | Where-Object { $_ }))
     $userIds = @{}; foreach ($p in $principals) { $userIds[$p.externalId] = $true }
     $groupIds = @{}; foreach ($g in $groups) { $groupIds[$g.externalId] = $true }
     $roleIds = @{}; foreach ($r in $roles) { $roleIds[$r.externalId] = $true }

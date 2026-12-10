@@ -182,6 +182,42 @@ function ConvertTo-ServiceNowRoleRecord {
     }
 }
 
+# Role sys_ids that grants and links point at but the role read did not return. ServiceNow
+# hides some role rows from a non-admin account (the admin role itself among them) while
+# their grants stay readable; without a record those grants would be dropped.
+# Returns @{ sysId; table; field } per role: where to read its name from.
+function Get-ServiceNowUnreadRoleIds {
+    [CmdletBinding()]
+    param($Roles = @(), $UserRoles = @(), $GroupRoles = @(), $RoleContains = @())
+    $known = @{}
+    foreach ($r in $Roles) { $id = Get-ServiceNowSysId $r.sys_id; if ($id) { $known[$id] = $true } }
+    $missing = [ordered]@{}
+    $refs = @(
+        foreach ($row in $UserRoles) { , @($row.role, 'sys_user_has_role', 'role') }
+        foreach ($row in $GroupRoles) { , @($row.role, 'sys_group_has_role', 'role') }
+        foreach ($row in $RoleContains) { , @($row.role, 'sys_user_role_contains', 'role'); , @($row.contains, 'sys_user_role_contains', 'contains') }
+    )
+    foreach ($ref in $refs) {
+        $id = Get-ServiceNowSysId $ref[0]
+        if (-not $id -or $known[$id] -or $missing.Contains($id)) { continue }
+        $missing[$id] = @{ sysId = $id; table = $ref[1]; field = $ref[2] }
+    }
+    return @($missing.Values)
+}
+
+# A role the account may not read: known by sys_id and (when ServiceNow gave it) its name.
+function ConvertTo-ServiceNowHiddenRoleRecord {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$SysId, [string]$Name)
+    $display = if ($Name) { $Name } else { $SysId }
+    return @{
+        externalId         = $SysId
+        displayName        = $display
+        resourceType       = 'ServiceNowRole'
+        extendedAttributes = Remove-ServiceNowEmpty @{ roleName = $Name; detailsHidden = $true }
+    }
+}
+
 #endregion Accounts, groups, roles
 
 #region Links

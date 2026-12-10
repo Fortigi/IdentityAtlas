@@ -228,3 +228,43 @@ Describe 'ConvertTo-ServiceNowSyncedFrom' {
         $r.missing | Should -Be @('11111111-2222-3333-4444-555555555555')
     }
 }
+
+Describe 'Get-ServiceNowUnreadRoleIds' {
+    It 'lists each referenced role the role read did not return, once, with where to read its name' {
+        $known = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        $hidA = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+        $hidB = 'cccccccccccccccccccccccccccccccc'
+        $hidC = 'dddddddddddddddddddddddddddddddd'
+        $r = Get-ServiceNowUnreadRoleIds `
+            -Roles @([pscustomobject]@{ sys_id = $known.ToUpper() }) `
+            -UserRoles @([pscustomobject]@{ role = $known }, [pscustomobject]@{ role = $hidA }, [pscustomobject]@{ role = $hidA.ToUpper() }, [pscustomobject]@{ role = 'not-applicable' }) `
+            -GroupRoles @([pscustomobject]@{ role = $hidB }, [pscustomobject]@{ role = $hidA }) `
+            -RoleContains @([pscustomobject]@{ role = $known; contains = $hidC })
+        @($r).Count | Should -Be 3
+        $r[0].sysId | Should -Be $hidA
+        $r[0].table | Should -Be 'sys_user_has_role'
+        $r[1].sysId | Should -Be $hidB
+        $r[1].table | Should -Be 'sys_group_has_role'
+        $r[2].sysId | Should -Be $hidC
+        $r[2].table | Should -Be 'sys_user_role_contains'
+        $r[2].field | Should -Be 'contains'
+    }
+
+    It 'returns nothing when every referenced role was read' {
+        $id = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        @(Get-ServiceNowUnreadRoleIds -Roles @([pscustomobject]@{ sys_id = $id }) -UserRoles @([pscustomobject]@{ role = $id })).Count | Should -Be 0
+    }
+}
+
+Describe 'ConvertTo-ServiceNowHiddenRoleRecord' {
+    It 'keeps the role by name and marks its details hidden; without a name the sys_id stands in' {
+        $r = ConvertTo-ServiceNowHiddenRoleRecord -SysId 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' -Name 'admin'
+        $r.displayName | Should -Be 'admin'
+        $r.resourceType | Should -Be 'ServiceNowRole'
+        $r.extendedAttributes.detailsHidden | Should -BeTrue
+        $r.extendedAttributes.roleName | Should -Be 'admin'
+        $n = ConvertTo-ServiceNowHiddenRoleRecord -SysId 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+        $n.displayName | Should -Be 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+        $n.extendedAttributes.ContainsKey('roleName') | Should -BeFalse
+    }
+}

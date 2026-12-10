@@ -66,6 +66,10 @@ link nothing.
 - A read account. The roles `snc_read_only` and `itil` let it read the user,
   group and role tables. Reading `sys_user_has_role` (who holds which role) may
   need `user_admin`.
+- ServiceNow hides a few role records from an account without `admin` (the
+  `admin` role itself among them). Who holds those roles is still read: the
+  crawler keeps such a role by name only, marked `detailsHidden`, and writes
+  its grants as usual.
 - For **basic auth**: since the Brazil release ServiceNow only accepts basic
   auth for an account with the role `snc_basic_auth_api_access`, or for a
   web-service-only account.
