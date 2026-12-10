@@ -1,1 +1,0 @@
-- The access graph of an account or a person shows its direct reports: on the left, under its manager, each with a "Reports to" line into it. More than ten fold into one "N direct reports" card, whose full list (with CSV export) opens under the graph.

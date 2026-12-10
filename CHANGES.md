@@ -1,5 +1,9 @@
 ## Changes in this PR
 
+- The access graph of an account or a person shows its direct reports: on the left, under its manager, each with a "Reports to" line into it. More than ten fold into one "N direct reports" card, whose full list (with CSV export) opens under the graph.
+
+## Changes in this PR
+
 - Systems that read an on-premises Active Directory (such as file servers) are now linked to that directory, so their access lists point at the accounts and groups the Active Directory crawler already loaded instead of creating copies.
 - Added an Active Directory (LDAP) crawler: it reads users, computers, managed service accounts and groups from an on-premises Active Directory over LDAPS, including nested group membership, group owners (*managed by*) and managers
 - The Active Directory crawler keeps each account's SID and source anchor, so an account synced to Entra ID can be matched to its Entra counterpart
