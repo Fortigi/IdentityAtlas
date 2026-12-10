@@ -1,0 +1,3 @@
+- Added a ServiceNow crawler: reads users, groups, roles, group memberships, role grants (direct and inherited) and group managers from a ServiceNow instance over its REST API, with basic auth or OAuth2 client credentials.
+- ServiceNow accounts that Entra ID provisioned are linked to their Entra account, so one person's access across Entra ID and ServiceNow shows up together.
+- Roles that ServiceNow hides from a read account without admin rights, such as the admin role itself, are still shown with everyone who holds them.

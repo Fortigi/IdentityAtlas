@@ -116,7 +116,7 @@ flowchart LR
       direction LR
       t_ExternalUser["ExternalUser<br/><small>demo, omada</small>"]:::Principal
       t_SharedMailbox["SharedMailbox<br/><small>demo</small>"]:::Principal
-      t_User["User<br/><small>azure-rm, csv, demo, entra-id, fileshare, ldap, midpoint, mssql, omada, scim, sharepoint</small>"]:::Principal
+      t_User["User<br/><small>azure-rm, csv, demo, entra-id, fileshare, ldap, midpoint, mssql, omada, scim, servicenow, sharepoint</small>"]:::Principal
       t_ExternalUser ~~~ t_SharedMailbox ~~~ t_User
     end
     subgraph g_Software["Software"]
@@ -162,7 +162,7 @@ flowchart LR
     end
     subgraph g_Group["Group"]
       direction LR
-      t_Group["Group<br/><small>demo, entra-id, fileshare, ldap, scim, sharepoint</small>"]:::Resource
+      t_Group["Group<br/><small>demo, entra-id, fileshare, ldap, scim, servicenow, sharepoint</small>"]:::Resource
       t_SharePointGroup["SharePointGroup<br/><small>sharepoint</small>"]:::Resource
       t_Group ~~~ t_SharePointGroup
     end
@@ -172,7 +172,7 @@ flowchart LR
       t_ApplicationPermission["ApplicationPermission<br/><small>entra-id</small>"]:::Resource
       t_DelegatedPermission["DelegatedPermission<br/><small>demo, entra-id</small>"]:::Resource
       t_Entitlement["Entitlement<br/><small>midpoint, mssql</small>"]:::Resource
-      t_GroupOwnership["GroupOwnership<br/><small>demo, entra-id, ldap</small>"]:::Resource
+      t_GroupOwnership["GroupOwnership<br/><small>demo, entra-id, ldap, servicenow</small>"]:::Resource
       t_NtfsPermission["NtfsPermission<br/><small>fileshare</small>"]:::Resource
       t_Resource["Resource<br/><small>omada</small>"]:::Resource
       t_ResourceOwnership["ResourceOwnership<br/><small>mssql</small>"]:::Resource
@@ -206,9 +206,10 @@ flowchart LR
       t_CRMRole["CRMRole<br/><small>demo</small>"]:::Resource
       t_EntraDirectoryRole["EntraDirectoryRole<br/><small>demo, entra-id</small>"]:::Resource
       t_SAPRole["SAPRole<br/><small>demo</small>"]:::Resource
+      t_ServiceNowRole["ServiceNowRole<br/><small>servicenow</small>"]:::Resource
       t_SharePointRoleAssignment["SharePointRoleAssignment<br/><small>sharepoint</small>"]:::Resource
       t_AppRole ~~~ t_AzureRoleAssignment ~~~ t_CRMRole ~~~ t_EntraDirectoryRole
-      t_SAPRole ~~~ t_SharePointRoleAssignment
+      t_SAPRole ~~~ t_ServiceNowRole ~~~ t_SharePointRoleAssignment
     end
     root --> g_Application
     root --> g_BusinessRole
