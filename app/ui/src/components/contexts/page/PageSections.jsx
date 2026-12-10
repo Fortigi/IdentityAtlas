@@ -2,6 +2,8 @@ import { useState } from 'react';
 import useTimeline from '@ui/hooks/useTimeline';
 import EntityTimeline from '@ui/components/EntityTimeline';
 import EntityDiff from '@ui/components/EntityDiff';
+import AccessGraphView from '@ui/components/accessGraph/AccessGraphView';
+import { useFeatureFlags } from '@ui/contexts/FeaturesContext';
 import RiskScoreSection from '@ui/components/RiskScoreSection';
 import FoldSection from '@ui/components/contexts/FoldSection';
 
@@ -21,6 +23,18 @@ export function TimelineSection({ contextId, authFetch, onOpenDetail }) {
     <FoldSection title="Timeline" testId="timeline" summary="Who joined and left, roles, the tree, and who decided what" open={open} onOpenChange={setOpen}>
       <EntityTimeline events={timeline.events} loading={timeline.loading} sinceDays={sinceDays} onSinceDaysChange={setSinceDays}
         onOpenDetail={onOpenDetail} />
+    </FoldSection>
+  );
+}
+
+// The context at the centre of the access graph (behind the accessGraph flag):
+// its members, sub-units and who answers for it on the left, its parent on the
+// right. Opened by default; the graph is read when the section is open.
+export function AccessGraphSection({ contextId, name, authFetch, onOpenDetail }) {
+  if (useFeatureFlags().accessGraph !== true) return null;
+  return (
+    <FoldSection title="Access graph" testId="access-graph" summary="Its members, sub-units and who answers for it" defaultOpen>
+      <AccessGraphView entityKind="context" entityId={contextId} entityName={name} authFetch={authFetch} onOpenDetail={onOpenDetail} />
     </FoldSection>
   );
 }

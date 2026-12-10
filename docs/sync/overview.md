@@ -16,6 +16,7 @@ You add a crawler in **Admin → Crawlers → Add Crawler**.
 | Omada Identity | **Omada IGA** | [Omada IGA](omada.md) |
 | midPoint | **midPoint (Evolveum)** | [midPoint](midpoint.md) |
 | An application or IGA platform whose data sits in a Microsoft SQL Server database you may query | **SQL Database** | [SQL Server](mssql.md) |
+| An on-premises Active Directory | **Active Directory (LDAP)** | [Active Directory (LDAP)](ldap.md) |
 | Anything that offers a SCIM 2.0 endpoint | **SCIM 2.0** | [SCIM 2.0](scim.md) |
 | Anything that can export files, or that you can only reach by hand | **CSV Import** | [CSV Import](csv-import.md) |
 | A system with its own export job, or one you would rather write code for | **Custom Connector** (push API) | [Custom Connector](custom-connector.md) |
@@ -42,6 +43,7 @@ Rules of thumb when more than one fits:
 | **Omada IGA** | Identities and their accounts | Business roles and the resources they grant | Yes | Business roles, governed assignments, certification reviews | Yes |
 | **midPoint (Evolveum)** | Users, and accounts on connected resources | Roles and services | Yes, including role nesting | Business roles, certification reviews | Organisations |
 | **SQL Database** | What your queries return | What your queries return | What your queries return | Business roles and what they contain | From a catalogue in the source |
+| **Active Directory (LDAP)** | Users, computers, managed service accounts | Groups, group ownerships | Direct and Indirect (nesting) | No | No |
 | **SCIM 2.0** | Users | Groups | Group memberships | No | No |
 | **CSV Import** | Users, identities | Any resource type | Yes | Business roles, certifications | Yes |
 | **Custom Connector** | Whatever you push | Whatever you push | Whatever you push | Whatever you push | Whatever you push |
@@ -58,7 +60,7 @@ Two crawlers lean on another one:
 
 | Crawler | Direction | Refreshes |
 |---|---|---|
-| Microsoft Entra ID, Azure Resource Manager, Omada IGA, midPoint, SQL Database, SCIM 2.0 | **Pull**: Identity Atlas connects to the source | On a schedule you set, or when you start a run |
+| Microsoft Entra ID, Azure Resource Manager, Omada IGA, midPoint, SQL Database, Active Directory (LDAP), SCIM 2.0 | **Pull**: Identity Atlas connects to the source | On a schedule you set, or when you start a run |
 | CSV Import | **Pull from files** you upload | When you upload a new export and run it |
 | Custom Connector | **Push**: your process calls the ingest API | When your process sends data |
 | Demo Dataset | Loaded once | When you load it again |
@@ -81,7 +83,7 @@ several schedules, and each one has:
 
 A common pattern is frequent delta runs plus a full run at least once a day.
 What a delta covers differs per source, and some sources cannot report changes
-at all: Omada and SCIM runs are always full, whatever the schedule asks for.
+at all: Omada, Active Directory and SCIM runs are always full, whatever the schedule asks for.
 The crawler's own page says what its delta leaves to the full run.
 
 ## What a refresh removes

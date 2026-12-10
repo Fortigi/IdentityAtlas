@@ -116,13 +116,13 @@ flowchart LR
       direction LR
       t_ExternalUser["ExternalUser<br/><small>demo, omada</small>"]:::Principal
       t_SharedMailbox["SharedMailbox<br/><small>demo</small>"]:::Principal
-      t_User["User<br/><small>azure-rm, csv, demo, entra-id, midpoint, mssql, omada, scim</small>"]:::Principal
+      t_User["User<br/><small>azure-rm, csv, demo, entra-id, ldap, midpoint, mssql, omada, scim</small>"]:::Principal
       t_ExternalUser ~~~ t_SharedMailbox ~~~ t_User
     end
     subgraph g_Software["Software"]
       direction LR
-      t_MachineAccount["MachineAccount"]:::Principal
-      t_ManagedIdentity["ManagedIdentity<br/><small>demo, entra-id</small>"]:::Principal
+      t_MachineAccount["MachineAccount<br/><small>ldap</small>"]:::Principal
+      t_ManagedIdentity["ManagedIdentity<br/><small>demo, entra-id, ldap</small>"]:::Principal
       t_ServicePrincipal["ServicePrincipal<br/><small>demo, entra-id, omada</small>"]:::Principal
       t_WorkloadIdentity["WorkloadIdentity"]:::Principal
       t_MachineAccount ~~~ t_ManagedIdentity ~~~ t_ServicePrincipal ~~~ t_WorkloadIdentity
@@ -162,7 +162,7 @@ flowchart LR
     end
     subgraph g_Group["Group"]
       direction LR
-      t_Group["Group<br/><small>demo, entra-id, scim</small>"]:::Resource
+      t_Group["Group<br/><small>demo, entra-id, ldap, scim</small>"]:::Resource
       t_SharePointGroup["SharePointGroup"]:::Resource
       t_Group ~~~ t_SharePointGroup
     end
@@ -172,7 +172,7 @@ flowchart LR
       t_ApplicationPermission["ApplicationPermission<br/><small>entra-id</small>"]:::Resource
       t_DelegatedPermission["DelegatedPermission<br/><small>demo, entra-id</small>"]:::Resource
       t_Entitlement["Entitlement<br/><small>midpoint, mssql</small>"]:::Resource
-      t_GroupOwnership["GroupOwnership<br/><small>demo, entra-id</small>"]:::Resource
+      t_GroupOwnership["GroupOwnership<br/><small>demo, entra-id, ldap</small>"]:::Resource
       t_Resource["Resource<br/><small>omada</small>"]:::Resource
       t_ResourceOwnership["ResourceOwnership<br/><small>mssql</small>"]:::Resource
       t_ServicePrincipalOwnership["ServicePrincipalOwnership<br/><small>demo, entra-id</small>"]:::Resource

@@ -107,3 +107,22 @@ describe('TagManager', () => {
     expect(h.onClose).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('TagManager — convert', () => {
+  it('offers Convert per tag when the page can convert, and hands over the tag', () => {
+    const onConvert = vi.fn();
+    renderManager({ onConvert });
+    fireEvent.click(screen.getByRole('button', { name: 'Convert tag Finance' }));
+    expect(onConvert).toHaveBeenCalledWith(TAGS[0]);
+  });
+
+  it('offers no Convert without a handler, and disables it while busy', () => {
+    renderManager();
+    expect(screen.queryByRole('button', { name: 'Convert tag Finance' })).toBeNull();
+  });
+
+  it('disables Convert while a tag operation runs', () => {
+    renderManager({ onConvert: vi.fn(), busy: true });
+    expect(screen.getByRole('button', { name: 'Convert tag Finance' })).toBeDisabled();
+  });
+});
