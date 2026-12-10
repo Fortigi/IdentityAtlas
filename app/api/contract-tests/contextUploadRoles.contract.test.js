@@ -1,6 +1,6 @@
 // Contract test — role columns of an uploaded list, against real PostgreSQL.
 // What only PostgreSQL can tell: the context-members ingest stores roleNames
-// (migration 125, JSONB) and keeps it through a re-import; the members read
+// (migration 129, JSONB) and keeps it through a re-import; the members read
 // returns it; and the Accountable / Responsible columns land in ContextRoles as
 // the PERSON (identityId) — the Accountable as the owner reconcile's own row,
 // which the next import moves when the column changes.
