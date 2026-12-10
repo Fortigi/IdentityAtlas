@@ -168,3 +168,13 @@ Describe 'Test-SpoRoleCounts' {
         Test-SpoRoleCounts -RoleName 'Bijdragen zonder verwijderen' -RoleTypeKind 0 -IncludeLimitedAccess $false | Should -BeTrue
     }
 }
+
+Describe 'Get-SpoWebName' {
+    It 'uses the title, trimmed' {
+        Get-SpoWebName -Web ([pscustomobject]@{ Title = ' HR Portal '; Url = 'https://t.sharepoint.com/sites/hr' }) | Should -Be 'HR Portal'
+    }
+    It 'falls back to the URL when the web has no title (the root site of a fresh tenant)' {
+        Get-SpoWebName -Web ([pscustomobject]@{ Title = ''; Url = 'https://t.sharepoint.com/' }) | Should -Be 'https://t.sharepoint.com'
+        Get-SpoWebName -Web ([pscustomobject]@{ Title = $null; Url = 'https://t.sharepoint.com/sites/x' }) | Should -Be 'https://t.sharepoint.com/sites/x'
+    }
+}
