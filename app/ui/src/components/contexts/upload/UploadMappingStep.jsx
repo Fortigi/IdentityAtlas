@@ -6,7 +6,7 @@ import UploadArrangeBy from './UploadArrangeBy';
 import AiMark from './AiMark';
 
 // Step "Mapping": the best guess, every part of it changeable — what the list
-// holds, its name, which column is the name / key / owner / responsible /
+// holds, what its units are (departments, teams, projects …), its name, which column is the name / key / owner / responsible /
 // parent, the member columns, how to arrange the units and what to show on each, whether to find each unit's resources by its key,
 // and which columns are kept as attributes.
 
@@ -27,6 +27,7 @@ export default function UploadMappingStep({ analysis, mapping, onChange, listLoc
             {TEMPLATE_OPTIONS.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
         </Field>
+        <UnitKindField analysis={analysis} mapping={mapping} onChange={onChange} />
         <Field label={<>List name<AiMark show={aiSuggested(ai, 'listName')} /></>} help={listLocked ? 'An existing list keeps its name.' : 'The name of the tree.'}>
           <input aria-label="List name" value={mapping.listName} disabled={listLocked} className={`${INPUT} disabled:opacity-60`}
             onChange={e => onChange({ ...mapping, listName: e.target.value })} />
@@ -46,6 +47,21 @@ export default function UploadMappingStep({ analysis, mapping, onChange, listLoc
       <AttributeColumns analysis={analysis} mapping={mapping} onChange={onChange} />
       <p className="text-[11px] text-gray-600 dark:text-gray-400">Trees: {treesOf(mapping).join(' and ')}.</p>
     </div>
+  );
+}
+
+// What the units of a list of organisational units are: the answers the API
+// offers (analysis.unitKinds). A project reads differently from a department:
+// its page shows who takes part, in which role, and what they hold of its
+// resources. Nothing to ask for a list of applications.
+function UnitKindField({ analysis, mapping, onChange }) {
+  if (mapping.template !== 'OrganizationalUnit' || !analysis.unitKinds?.length) return null;
+  return (
+    <Field label="The units are" help="Projects and programmes are read as work with a start and an end; the rest as the standing organisation.">
+      <select aria-label="The units are" value={mapping.unitKind || 'OrgUnit'} className={INPUT} onChange={e => onChange({ ...mapping, unitKind: e.target.value })}>
+        {analysis.unitKinds.map(k => <option key={k.contextType} value={k.contextType}>{k.label}</option>)}
+      </select>
+    </Field>
   );
 }
 
