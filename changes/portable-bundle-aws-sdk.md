@@ -1,0 +1,1 @@
+- Fixed the portable (desktop) build, which failed since the unzipper security update because it tried to bundle an optional Amazon S3 library
