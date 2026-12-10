@@ -107,7 +107,7 @@ const roleNamesOf = (v) => (Array.isArray(v) ? v.filter(s => typeof s === 'strin
  */
 export async function loadUnitAccess(db, contextId) {
   const halves = (await db.query(RESOURCE_HALVES_SQL, [contextId])).rows;
-  const empty = { resourceContexts: halves, people: [], resources: [], holdings: {}, others: {}, truncated: false };
+  const empty = { resourceContexts: halves, people: [], resources: [], holdings: {}, others: {}, unheld: 0, truncated: false };
   if (!halves.length) return empty;
   const [peopleRows, resourceRows] = await Promise.all([
     db.query(PEOPLE_SQL, [contextId]).then(r => r.rows),
@@ -128,14 +128,25 @@ export async function loadUnitAccess(db, contextId) {
     db.query(ASSIGNMENTS_SQL, [resourceIds, accountIds]).then(r => r.rows),
     db.query(OTHERS_SQL, [resourceIds, accountIds, memberIds]).then(r => r.rows),
   ]);
+  const holdings = holdingsByMember(assignments, accounts);
+  const othersBy = Object.fromEntries(others.map(o => [o.resourceId, o.others]));
+  const held = heldResources(resources, holdings, othersBy);
   return {
     resourceContexts: halves,
     people,
-    resources,
-    holdings: holdingsByMember(assignments, accounts),
-    others: Object.fromEntries(others.map(o => [o.resourceId, o.others])),
+    resources: held,
+    holdings,
+    others: othersBy,
+    unheld: resources.length - held.length,
     truncated,
   };
+}
+
+// The resources somebody holds, inside the unit or out. A resource nobody holds (a
+// folder whose rights sit on its own permission entries) would be an empty column.
+function heldResources(resources, holdings, others) {
+  const inside = new Set(Object.values(holdings).flatMap(h => Object.keys(h)));
+  return resources.filter(r => inside.has(r.id) || others[r.id] > 0);
 }
 
 export const UNIT_ACCESS_SQL = { PEOPLE_SQL, RESOURCE_HALVES_SQL, RESOURCES_SQL, ACCOUNTS_SQL, ASSIGNMENTS_SQL, OTHERS_SQL };

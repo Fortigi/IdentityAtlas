@@ -13,7 +13,7 @@ import EntityLink from '@ui/components/EntityLink';
 import HeldTick from '@ui/components/HeldTick';
 import FoldSection from '@ui/components/contexts/FoldSection';
 import {
-  holdingLabel, holdingOf, rolesLine, othersLabel, sizeLine, resourceContextsLine,
+  holdingLabel, holdingOf, rolesLine, othersLabel, sizeLine, resourceContextsLine, unheldLine, noResourcesLine,
 } from './projectAccess.helpers';
 
 const CARD = 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6';
@@ -92,7 +92,7 @@ function Matrix({ people, resources, holdings, others, onOpenDetail }) {
 function Body({ data, onOpenDetail }) {
   const { people, resources } = data;
   if (!people.length) return <p className={`${NOTE} mt-4`}>Nobody is in this project right now.</p>;
-  if (!resources.length) return <p className={`${NOTE} mt-4`}>The project has no resources yet.</p>;
+  if (!resources.length) return <p className={`${NOTE} mt-4`}>{noResourcesLine(data.unheld)}</p>;
   return <Matrix {...data} onOpenDetail={onOpenDetail} />;
 }
 
@@ -109,6 +109,7 @@ export default function ProjectAccess({ contextId, onOpenDetail, open, onOpenCha
         </h2>
         <p className={NOTE}>Who in the project holds which of its resources ({resourceContextsLine(data.resourceContexts)}), and how many people outside the project hold them too.</p>
         <Body data={data} onOpenDetail={onOpenDetail} />
+        {data.resources.length > 0 && unheldLine(data.unheld) && <p className={`${NOTE} mt-2`}>{unheldLine(data.unheld)}</p>}
         {data.truncated && <p className={`${NOTE} mt-2`}>This overview is partial: the project has more people or resources than can be shown here.</p>}
       </section>
       <FoldSection title="People details" summary="Role, status, source and access per person" testId="people-details" open={open} onOpenChange={onOpenChange}>

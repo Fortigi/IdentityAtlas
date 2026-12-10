@@ -39,7 +39,7 @@ describe('holdingsByMember', () => {
 describe('loadUnitAccess', () => {
   it('is empty for a unit without a resource half, and reads nothing more', async () => {
     const db = fakeDb({});
-    expect(await loadUnitAccess(db, 'u')).toEqual({ resourceContexts: [], people: [], resources: [], holdings: {}, others: {}, truncated: false });
+    expect(await loadUnitAccess(db, 'u')).toEqual({ resourceContexts: [], people: [], resources: [], holdings: {}, others: {}, unheld: 0, truncated: false });
     expect(db.query).toHaveBeenCalledTimes(1);
     expect(db.query).toHaveBeenCalledWith(S.RESOURCE_HALVES_SQL, ['u']);
   });
@@ -66,12 +66,27 @@ describe('loadUnitAccess', () => {
       resources: [{ id: 'g', displayName: 'prj-pentest', resourceType: 'Group', system: 'Entra ID' }],
       holdings: { ines: { g: { how: 'Direct', governed: false } } },
       others: { g: 4 },
+      unheld: 0,
       truncated: false,
     });
     expect(db.query).toHaveBeenCalledWith(S.RESOURCES_SQL, [['res']]);
     expect(db.query).toHaveBeenCalledWith(S.ACCOUNTS_SQL, [['ines', 'acct']]);
     expect(db.query).toHaveBeenCalledWith(S.ASSIGNMENTS_SQL, [['g'], ['a1', 'acct']]);
     expect(db.query).toHaveBeenCalledWith(S.OTHERS_SQL, [['g'], ['a1', 'acct'], ['ines', 'acct']]);
+  });
+
+  it('leaves out a resource nobody holds, inside or out, and counts it', async () => {
+    const db = fakeDb({
+      RESOURCE_HALVES_SQL: [{ id: 'res' }],
+      PEOPLE_SQL: [{ id: 'ines', memberType: 'Identity', displayName: 'Ines' }],
+      RESOURCES_SQL: [{ id: 'mine' }, { id: 'theirs' }, { id: 'folder' }, { id: 'zero' }],
+      ACCOUNTS_SQL: [{ memberId: 'ines', principalId: 'a1' }],
+      ASSIGNMENTS_SQL: [{ principalId: 'a1', resourceId: 'mine', assignmentType: 'Direct', governed: false }],
+      OTHERS_SQL: [{ resourceId: 'theirs', others: 2 }, { resourceId: 'zero', others: 0 }],
+    });
+    const out = await loadUnitAccess(db, 'u');
+    expect(out.resources.map(r => r.id)).toEqual(['mine', 'theirs']);
+    expect(out.unheld).toBe(2);
   });
 
   it('stops before the holdings when there are no people or no resources', async () => {
@@ -90,7 +105,7 @@ describe('loadUnitAccess', () => {
     const resources = Array.from({ length: MAX_UNIT_RESOURCES + 1 }, (_, i) => ({ id: `r${i}` }));
     const db2 = fakeDb({ RESOURCE_HALVES_SQL: [{ id: 'res' }], PEOPLE_SQL: [people[0]], RESOURCES_SQL: resources });
     const out2 = await loadUnitAccess(db2, 'u');
-    expect(out2.resources).toHaveLength(MAX_UNIT_RESOURCES);
+    expect(out2.resources.length + out2.unheld).toBe(MAX_UNIT_RESOURCES);
     expect(out2.truncated).toBe(true);
   });
 
