@@ -35,8 +35,11 @@ $script:SpoWellKnownClaims = @(
 )
 
 # Permission levels that are SharePoint's own plumbing, not access anyone was given:
-# Limited Access is stamped on a parent when something below it is shared.
+# Limited Access is stamped on a parent when something below it is shared. Recognised by
+# kind (RoleTypeKind 1 = Guest) and by being hidden, not only by name: a site in another
+# language calls it "Beperkte toegang", "Accès limité" ...
 $script:SpoPlumbingRoles = @('Limited Access', 'Web-Only Limited Access')
+$script:SpoRoleKindGuest = 1
 
 # A deterministic id for something SharePoint numbers per site collection (a group,
 # a login name). Reuses the engine's SHA256-UUID so there is one id algorithm.
@@ -187,8 +190,9 @@ function New-SpoUnknownUserStub {
 function Test-SpoRoleCounts {
     [CmdletBinding()]
     [OutputType([bool])]
-    param([string]$RoleName, [bool]$IncludeLimitedAccess)
+    param([string]$RoleName, [bool]$IncludeLimitedAccess, [int]$RoleTypeKind = 0, [bool]$Hidden = $false)
     if (-not $RoleName) { return $false }
     if ($IncludeLimitedAccess) { return $true }
+    if ($Hidden -or $RoleTypeKind -eq $script:SpoRoleKindGuest) { return $false }
     return $RoleName -notin $script:SpoPlumbingRoles
 }
