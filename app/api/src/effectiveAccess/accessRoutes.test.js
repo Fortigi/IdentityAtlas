@@ -94,9 +94,9 @@ describe('membershipEdges', () => {
     expect(MEMBERSHIP_EDGES_SQL).toMatch(/rr\."childResourceId" = ANY\(\$1\)/);
     expect(MEMBERSHIP_EDGES_SQL).toMatch(/rr\."relationshipType" = 'Contains'/);
     // Both ends must be groups: a business role containing a group is not climbed.
-    expect(MEMBERSHIP_EDGES_SQL).toMatch(/r\."resourceType" = ANY\(\$2\) AND c\."resourceType" = ANY\(\$2\)/);
+    expect(MEMBERSHIP_EDGES_SQL).toMatch(/pr\."resourceType" = ANY\(\$2\) AND cr\."resourceType" = ANY\(\$2\)/);
     expect(CONTAINED_GROUP_GRANTS_SQL).toMatch(/rr\."parentResourceId" = \$1/);
-    expect(CONTAINED_GROUP_GRANTS_SQL).toMatch(/r\."resourceType" = ANY\(\$3\) AND c\."resourceType" = ANY\(\$3\)/);
+    expect(CONTAINED_GROUP_GRANTS_SQL).toMatch(/pr\."resourceType" = ANY\(\$3\) AND cr\."resourceType" = ANY\(\$3\)/);
   });
 
   it('stops and says so when the group set passes the cap', async () => {

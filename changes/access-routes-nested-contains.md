@@ -1,1 +1,2 @@
 - Fixed "No route found" on indirect access through nested groups stored by the Active Directory (LDAP) crawler: the route now shows the group it comes through, for example Administrators via Domain Admins
+- The matrix can now expand a group that sits inside another group in Active Directory, such as Domain Admins inside Administrators, and shows the groups it passes access on to

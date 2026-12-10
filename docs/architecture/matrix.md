@@ -173,8 +173,10 @@ The three-letter alphabet was chosen for an explicit reason: **`E` (Eligible) is
 
 A group can appear as a *principal* of other resources — that's how nested group membership and group-assigned app roles work. The matrix grid hides these rows (the column `INNER JOIN`s `Principals`, and groups live in `Resources`). The **expand** affordance surfaces them:
 
-- `GET /api/groups-with-nested` — returns every group ID that is itself a principal on at least one row in `ResourceAssignments` (any `assignmentType`).
-- `GET /api/group/:id/nested-groups` — returns every resource that group is a principal on, plus the user-level memberships of those resources.
+- `GET /api/groups-with-nested` — returns every group ID that is itself a principal on at least one row in `ResourceAssignments` (any `assignmentType`), or that another group `Contains`.
+- `GET /api/group/:id/nested-groups` — returns every resource that group is a principal on and every group that contains it, plus the user-level memberships of those resources.
+
+Group nesting is stored two ways: as the inner group being a member of the outer one (the Entra crawler) and as a `Contains` relationship between the two groups (the core model; the only form the AD/LDAP crawler writes, e.g. Domain Admins inside Administrators). Both are followed; the one definition of the second form is `lib/groupNesting.js`, shared with the access-route walk.
 
 Clicking the chevron on a group row fans out:
 1. **Nested parent groups** — groups this one is a member of. Members of the row's group inherit them.

@@ -24,6 +24,10 @@
 
 import * as db from '../db/connection.js';
 import { DEFAULTS, GROUP_RESOURCE_TYPES } from './engine.js';
+import { groupContainsLinksSql } from '../lib/groupNesting.js';
+
+// The Contains links between two groups, the group types bound as $n.
+const containsLinks = (n) => groupContainsLinksSql(`= ANY($${n})`);
 
 // One step up from the members in $1: the groups ($2 = the group resource
 // types) they are declared members of, and the groups that contain them.
@@ -39,14 +43,8 @@ export const MEMBERSHIP_EDGES_SQL = `
            AND ra."deletedAt" IS NULL
            AND r."deletedAt" IS NULL
         UNION ALL
-        SELECT rr."parentResourceId", rr."childResourceId", 'Direct', false
-          FROM "ResourceRelationships" rr
-          JOIN "Resources" r ON r.id = rr."parentResourceId"
-          JOIN "Resources" c ON c.id = rr."childResourceId"
-         WHERE rr."childResourceId" = ANY($1)
-           AND rr."relationshipType" = 'Contains'
-           AND r."resourceType" = ANY($2) AND c."resourceType" = ANY($2)
-           AND r."deletedAt" IS NULL AND c."deletedAt" IS NULL
+        SELECT rr."parentResourceId", rr."childResourceId", 'Direct', false${containsLinks(2)}
+           AND rr."childResourceId" = ANY($1)
       ) e
      GROUP BY e.gid, e.pid
      ORDER BY e.gid, e.pid`;
@@ -54,15 +52,9 @@ export const MEMBERSHIP_EDGES_SQL = `
 // The groups among $2 that group $1 contains ($3 = the group resource types):
 // holding one of them is holding $1, with no assignment on $1 to say so.
 export const CONTAINED_GROUP_GRANTS_SQL = `
-    SELECT rr."childResourceId" AS holder, 'Direct' AS "assignmentType", false AS governed
-      FROM "ResourceRelationships" rr
-      JOIN "Resources" r ON r.id = rr."parentResourceId"
-      JOIN "Resources" c ON c.id = rr."childResourceId"
-     WHERE rr."parentResourceId" = $1
-       AND rr."childResourceId" = ANY($2)
-       AND rr."relationshipType" = 'Contains'
-       AND r."resourceType" = ANY($3) AND c."resourceType" = ANY($3)
-       AND c."deletedAt" IS NULL`;
+    SELECT rr."childResourceId" AS holder, 'Direct' AS "assignmentType", false AS governed${containsLinks(3)}
+       AND rr."parentResourceId" = $1
+       AND rr."childResourceId" = ANY($2)`;
 
 /**
  * The grants plus a contained group's, each (holder, assignmentType) once: a

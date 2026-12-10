@@ -11,11 +11,8 @@
 
 import { timedQuery } from '../../perf/sqlTimer.js';
 import { CHILD_RELATIONSHIP_TYPES_SQL } from '../../lib/childResources.js';
-import { sqlInList } from '../../lib/ownershipTypes.js';
-import { GROUP_RESOURCE_TYPES } from '../../lib/groupResourceTypes.js';
+import { GROUP_TYPES_SQL } from '../../lib/groupNesting.js';
 import { GROUP_PRINCIPAL_TYPE } from '../../lib/principalTypes.js';
-
-const GROUP_TYPES_SQL = sqlInList(GROUP_RESOURCE_TYPES);
 
 // The live part-of links whose parent is not a group. Shared by the "which rows
 // can expand" list and the expand itself, so the two cannot disagree.
