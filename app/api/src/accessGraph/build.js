@@ -170,6 +170,7 @@ function addReports(state, reports) {
 
 function nodeFromRow(kind, row) {
   const node = { key: `${kind}:${String(row.id).toLowerCase()}`, kind, id: row.id, label: row.label || row.id, type: row.type || null, system: row.system || null };
+  if (row.photo) node.photo = row.photo;
   // A context's template (Catalog, OrganizationalUnit, …): the app names some by it.
   if (row.category) node.category = row.category;
   return node;

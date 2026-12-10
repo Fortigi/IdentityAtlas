@@ -22,7 +22,7 @@
 
 import * as db from '../db/connection.js';
 import {
-  linkedAccountFieldList, linkedValueSql, MAX_LINKED_VALUES, LINKED_VALUE_SEPARATOR,
+  linkedFieldList, linkedValueSql, MAX_LINKED_VALUES, LINKED_VALUE_SEPARATOR,
 } from './linkedFields.js';
 
 // ─── Operator picklist (server-owned contract) ──────────────────
@@ -137,6 +137,29 @@ const REGISTRY = [
             AND ra."assignmentType" = 'Direct' AND ra."deletedAt" IS NULL
        JOIN "Principals" rp ON rp.id = ra."principalId" AND rp."deletedAt" IS NULL`,
   },
+  // Identities (persons) ------------------------------------------
+  // A person's accounts, manager and direct reports. `linked: 'person'` says
+  // the row at the other end is an Identities row, not an account, so its
+  // columns come from lib/linkedFields.js's person field list.
+  {
+    key: 'accounts', label: 'Accounts', table: 'identities', card: 'many', account: 'rp',
+    from: `"IdentityMembers" im
+       JOIN "Principals" rp ON rp.id = im."principalId" AND rp."deletedAt" IS NULL`,
+    where: (a) => `im."identityId" = ${a}.id`,
+  },
+  {
+    key: 'manager', label: 'Manager', table: 'identities', card: 'one', account: 'mi', linked: 'person',
+    from: null,
+    where: (a) => `${a}."managerIdentityId" IS NOT NULL AND EXISTS (SELECT 1 FROM "Identities" mi
+         WHERE mi.id = ${a}."managerIdentityId")`,
+    accountFrom: `"Identities" mi`,
+    accountWhere: (a) => `mi.id = ${a}."managerIdentityId"`,
+  },
+  {
+    key: 'directReports', label: 'Direct reports', table: 'identities', card: 'many', account: 'dr', linked: 'person',
+    from: `"Identities" dr`,
+    where: (a) => `dr."managerIdentityId" = ${a}.id`,
+  },
 ];
 
 // The correlated scalar count of related rows for subject row `<alias>`.
@@ -158,7 +181,9 @@ export function probeSqlFor(entry, subjectTable, subjectWhere) {
       WHERE ${subjectWhere} AND ${entry.where('X')})`;
 }
 
-const TABLES = { principals: 'Principals', resources: 'Resources' };
+const TABLES = { principals: 'Principals', resources: 'Resources', identities: 'Identities' };
+// Identities are not soft-deleted: a person who is gone is a removed row.
+const NO_SOFT_DELETE = new Set(['identities']);
 const SCOPE_COL = { principals: 'principalType', resources: 'resourceType' };
 
 function entriesFor(table) {
@@ -220,8 +245,8 @@ export async function discoverReferenceFields(table, scope = {}, conn = db) {
   const t = TABLES[table];
 
   const params = [];
-  let scopeWhere = 'X."deletedAt" IS NULL';
-  const scopeVal = scope?.[SCOPE_COL[table]];
+  let scopeWhere = NO_SOFT_DELETE.has(table) ? 'TRUE' : 'X."deletedAt" IS NULL';
+  const scopeVal = SCOPE_COL[table] ? scope?.[SCOPE_COL[table]] : null;
   if (scopeVal != null && String(scopeVal).trim() !== '') {
     params.push(String(scopeVal));
     scopeWhere += ` AND X."${SCOPE_COL[table]}" = $${params.length}`;
@@ -230,21 +255,25 @@ export async function discoverReferenceFields(table, scope = {}, conn = db) {
   const cols = entries.map((e, i) => `${probeSqlFor(e, t, scopeWhere)} AS c${i}`);
   const r = await conn.query(`SELECT ${cols.join(', ')}`, params);
   const row = r.rows[0] || {};
-  const linked = await linkedAccountFieldList();
-  return entries
-    .filter((_, i) => row[`c${i}`])
-    .map((e) => ({
+  const shown = entries.filter((_, i) => row[`c${i}`]);
+  const out = [];
+  for (const e of shown) {
+    // The linked account's (or person's) fields this relation can show as a column.
+    const linked = await linkedFieldList(e.linked);
+    out.push({
       column: `rel.${e.key}`, label: e.label, values: optionsFor(e),
-      // The linked account's fields this relation can show as a column.
       fields: linked.map((f) => ({ key: `rel.${e.key}.${f.field}`, label: f.label })),
-    }));
+    });
+  }
+  return out;
 }
 
 // Map an assign-by-filter entityType to the registry's table discriminator.
 export function storeForEntityType(entityType) {
   if (entityType === 'user') return 'principals';
   if (entityType === 'resource' || entityType === 'group') return 'resources';
-  return null; // identities have no reference fields (accountCount already filters them)
+  if (entityType === 'identity') return 'identities';
+  return null;
 }
 
 // The correlated count SQL for one `rel.<key>` field on `table`, written
@@ -272,7 +301,7 @@ export function relationValuesSql(table, field, alias) {
   const dot = rest.indexOf('.');
   if (dot <= 0) return null;
   const entry = REGISTRY.find((e) => e.table === table && e.key === rest.slice(0, dot));
-  const value = entry && linkedValueSql(rest.slice(dot + 1), entry.account);
+  const value = entry && linkedValueSql(rest.slice(dot + 1), entry.account, entry.linked);
   if (!value) return null;
   const from = entry.accountFrom || entry.from;
   const where = (entry.accountWhere || entry.where)(alias);

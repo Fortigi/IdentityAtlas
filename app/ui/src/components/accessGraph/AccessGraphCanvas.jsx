@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { NODE_W, NODE_H, edgeGeometry, pathBetween } from './accessGraphLayout';
 import { nodeLook, relStyle, relText, clusterLabel, sideCaptions } from './accessGraphPresentation';
 
@@ -68,13 +69,26 @@ function GraphNode({ node, x, y, isFocus, selected, dim, onSelect, onHover }) {
       onFocus={() => onHover(node.key)} onBlur={() => onHover(null)}
       className={`absolute flex items-center gap-2 px-2 rounded-lg border text-left transition-opacity hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 ${base} ${stack} ${selected ? 'ring-2 ring-blue-600 ring-offset-2 dark:ring-offset-gray-900' : ''}`}
       style={{ left: x, top: y, width: NODE_W, height: NODE_H, opacity: dim ? 0.3 : 1 }}>
-      <span className={`flex-none w-7 h-7 rounded-md flex items-center justify-center ${look.chip}`}>
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={look.icon} /></svg>
-      </span>
+      <NodeChip photo={node.photo} look={look} />
       <span className="min-w-0 flex flex-col">
         <span className="text-xs leading-4 font-semibold truncate">{label}</span>
         <span className={`text-[11px] leading-[14px] truncate ${isFocus ? 'text-gray-200 dark:text-gray-700' : 'text-gray-600 dark:text-gray-400'}`}>{sub}</span>
       </span>
     </button>
+  );
+}
+
+// The profile photo of an account or person when there is one; otherwise, or
+// when the image cannot be decoded, the icon of its kind. The failure is tied to
+// the src, so a card that later gets another photo shows it.
+function NodeChip({ photo, look }) {
+  const [failedSrc, setFailedSrc] = useState(null);
+  if (photo && failedSrc !== photo) {
+    return <img src={photo} alt="" onError={() => setFailedSrc(photo)} className="flex-none w-7 h-7 rounded-full object-cover bg-gray-100 dark:bg-gray-700" />;
+  }
+  return (
+    <span className={`flex-none w-7 h-7 rounded-md flex items-center justify-center ${look.chip}`}>
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={look.icon} /></svg>
+    </span>
   );
 }

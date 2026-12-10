@@ -16,7 +16,7 @@ describe('checkMapping', () => {
       template: 'OrganizationalUnit', listName: 'Klanten', nameColumn: 'Naam', keyColumn: 'Naam',
       ownerColumn: null, responsibleColumn: null, parentColumn: null,
       memberColumns: [{ column: 'Leden', kind: 'Principal', shape: 'long', role: null, responsibility: null }], attributeColumns: ['Sector'],
-      findResources: null,
+      findResources: null, levels: [], factColumns: [],
     });
   });
 
@@ -121,5 +121,43 @@ describe('checkMapping — role names and who answers for the unit', () => {
     const one = [{ column: 'Leden', kind: 'Identity', responsibility: 'Accountable' }];
     expect(withMembers(one, { ownerColumn: 'Eigenaar' }).errors).toEqual(['The Accountable comes from the Owner column or from "Leden", not both.']);
     expect(withMembers(one).errors).toEqual([]);
+  });
+});
+
+describe('checkMapping — arrange the units by, and the details on each unit', () => {
+  const cols = [...COLUMNS, 'Status', 'Afdeling', 'Start', 'Ouder'];
+
+  it('keeps up to three level columns of the file, once each, with their renames trimmed', () => {
+    const { mapping, errors } = checkMapping({ ...base, levels: [
+      { column: 'Status', groups: { ' Closed ': ' Finished ', Open: 'Active', Blank: '  ', Bad: 3 } },
+      { column: 'Status', groups: null }, { column: 'Afdeling', groups: ['x'] },
+    ] }, cols);
+    expect(errors).toEqual([]);
+    expect(mapping.levels).toEqual([{ column: 'Status', groups: { Closed: 'Finished', Open: 'Active' } }, { column: 'Afdeling', groups: null }]);
+  });
+
+  it('refuses an unknown column, the parent column, or more than three levels', () => {
+    const four = ['Status', 'Afdeling', 'Start', 'Sector'].map(column => ({ column }));
+    expect(checkMapping({ ...base, levels: four }, cols).errors).toEqual(['Arrange the units by at most 3 columns.']);
+    expect(checkMapping({ ...base, levels: [{ column: 'Nope' }] }, cols).errors)
+      .toEqual(['The column "Nope" to arrange the units by is not in the file.']);
+    expect(checkMapping({ ...base, parentColumn: 'Ouder', levels: [{ column: 'Ouder' }] }, cols).errors)
+      .toEqual(['"Ouder" is the parent column; it already arranges the units.']);
+    expect(checkMapping({ ...base, levels: 'Status' }, cols).mapping.levels).toEqual([]);
+  });
+
+  it('keeps the details shown on each unit as attributes too', () => {
+    const { mapping, errors } = checkMapping({ ...base, factColumns: ['Status', 'Start', 'Status', 'Sector'] }, cols);
+    expect(errors).toEqual([]);
+    expect(mapping.factColumns).toEqual(['Status', 'Start', 'Sector']);
+    expect(mapping.attributeColumns).toEqual(['Sector', 'Status', 'Start']);
+  });
+
+  it('refuses an unknown detail column and more than six', () => {
+    expect(checkMapping({ ...base, factColumns: ['Nope'] }, cols).errors).toEqual(['The column "Nope" to show on each unit is not in the file.']);
+    const seven = ['Naam', 'Code', 'Eigenaar', 'Leden', 'Groepen', 'Sector', 'Status'];
+    const { mapping, errors } = checkMapping({ ...base, factColumns: seven }, cols);
+    expect(errors).toEqual(['Show at most 6 details on each unit.']);
+    expect(mapping.factColumns).toHaveLength(6);
   });
 });

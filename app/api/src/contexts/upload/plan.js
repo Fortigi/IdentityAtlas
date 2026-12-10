@@ -22,6 +22,7 @@
 // the root). Both are capped at MAX_MESSAGES sentences, with a count of the rest.
 
 import { splitValues, singleValue } from './cellValues.js';
+import { arrangeUnits, levelPathOf, isLevelKey, LEVEL_PREFIX } from './levels.js';
 
 export const MAX_MESSAGES = 20;
 // The externalId of a list's root context; no row may use it as its key.
@@ -43,6 +44,7 @@ function newUnit(row, mapping, index) {
     parentKey: cell(row, mapping.parentColumn) || null,
     attributes,
     members: {},
+    levelPath: mapping.levels?.length ? levelPathOf(row, mapping.levels) : null,
     roleNames: {},
     holders: { Accountable: [], Responsible: [] },
     firstRow: index + 1,
@@ -132,6 +134,7 @@ export function planUnits(rows, mapping) {
     const unit = newUnit(row, mapping, index);
     if (!unit.key) { errors.push(`Row ${index + 1}: the key column "${mapping.keyColumn}" is empty.`); return; }
     if (unit.key === ROOT_KEY) { errors.push(`Row ${index + 1}: "${ROOT_KEY}" is reserved and cannot be a key.`); return; }
+    if (isLevelKey(unit.key)) { errors.push(`Row ${index + 1}: a key cannot start with "${LEVEL_PREFIX}"; that is how the groups are named.`); return; }
     if (!unit.name) unit.name = unit.key;
     const existing = byKey.get(unit.key);
     if (existing && existing.name !== unit.name) {
@@ -141,8 +144,10 @@ export function planUnits(rows, mapping) {
     if (!existing) byKey.set(unit.key, unit);
     addRowValues(byKey.get(unit.key), row, mapping);
   });
-  const units = [...byKey.values()];
-  resolveParents(units, warnings);
+  const listed = [...byKey.values()];
+  resolveParents(listed, warnings);
+  // The groups of "Arrange the units by" go first, above the units they hold.
+  const units = [...arrangeUnits(listed, mapping.levels), ...listed];
   oneAccountable(units, warnings);
   const cyclic = cycleKeys(units);
   if (cyclic.length) errors.push(`The parent column makes a loop: ${cyclic.slice(0, 5).map(k => `"${k}"`).join(', ')} are each other's parents.`);

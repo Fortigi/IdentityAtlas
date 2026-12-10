@@ -12,7 +12,7 @@
 // and the bookkeeping flags; a business reader gets neither.
 
 import { buildAttributeEntries } from '@ui/utils/attributeEntries';
-import { friendlyLabel, formatDate } from '@ui/utils/formatters';
+import { friendlyLabel, formatDate, formatUtcDay } from '@ui/utils/formatters';
 import { accessCountParts } from './ContextAccessCounts.helpers';
 
 // Shown elsewhere on the page, or internal (temporal columns, ids that only
@@ -103,4 +103,16 @@ export function provenanceText(attrs) {
     : '';
   const since = attrs.createdAt ? ` This unit exists since ${formatDate(attrs.createdAt)}.` : '';
   return `Uploaded from ${attrs.uploadedFrom} on ${formatDate(attrs.uploadedAt)}${by}${updated}.${since}`;
+}
+
+// The details the list's latest upload shows at the top of each unit's page
+// (UnitFacts.jsx): [{ label, value }] for each of attrs.uploadFacts the unit has a
+// value for, a day ("2026-01-05") as a date. Empty for any other context.
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+export function unitFacts(attrs) {
+  const ext = attrs?.extendedAttributes && typeof attrs.extendedAttributes === 'object' ? attrs.extendedAttributes : {};
+  return (Array.isArray(attrs?.uploadFacts) ? attrs.uploadFacts : [])
+    .map(label => [label, ext[label]])
+    .filter(([, v]) => typeof v === 'string' && v.trim() !== '')
+    .map(([label, v]) => ({ label, value: DAY.test(v.trim()) ? formatUtcDay(v.trim()) : v.trim() }));
 }

@@ -17,6 +17,7 @@ You add a crawler in **Admin → Crawlers → Add Crawler**.
 | midPoint | **midPoint (Evolveum)** | [midPoint](midpoint.md) |
 | An application or IGA platform whose data sits in a Microsoft SQL Server database you may query | **SQL Database** | [SQL Server](mssql.md) |
 | An on-premises Active Directory | **Active Directory (LDAP)** | [Active Directory (LDAP)](ldap.md) |
+| Windows file shares (share + NTFS permissions) | **File Shares (SMB)** | [File Shares (SMB)](fileshare.md) |
 | Anything that offers a SCIM 2.0 endpoint | **SCIM 2.0** | [SCIM 2.0](scim.md) |
 | Anything that can export files, or that you can only reach by hand | **CSV Import** | [CSV Import](csv-import.md) |
 | A system with its own export job, or one you would rather write code for | **Custom Connector** (push API) | [Custom Connector](custom-connector.md) |

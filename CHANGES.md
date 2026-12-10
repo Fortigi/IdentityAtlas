@@ -1,5 +1,22 @@
 ## Changes in this PR
 
+- Added zoom to the access graph on the Relationships tab: zoom out and in, fit the whole graph in view with one click, Ctrl + scroll (⌘ + scroll on a Mac) to zoom around the cursor, and drag the background to move around. The graph now scrolls inside its own box instead of stretching the page.
+- The access graph shows the profile photo on accounts and persons that have one, instead of the generic icon.
+
+## Changes in this PR
+
+- Added a File Shares (SMB) crawler: it reads the shares, folders, share permissions and NTFS permissions of a Windows file server without installing anything on it, and links every permission to the Active Directory accounts and groups already loaded
+- File-share access shows directly and through groups (including nested groups), follows folder inheritance, stops where a folder disables inheritance, and lists deny permissions, broad permissions such as Everyone, and permissions held by accounts that no longer exist
+
+## Changes in this PR
+
+- An uploaded list now keeps the role each person has in a unit: the column they came from ("Project manager", "Architect", "Test lead") is stored with the membership and shown next to them in the unit's People list. Each member column has a "Role here" field in the upload wizard, filled in from the column header.
+- In the upload wizard you can mark a column of people as **Accountable** or **Responsible** for its unit, for example the project sponsor as Accountable and the project manager as Responsible. People are matched as persons, so someone with both an Entra and an on-premises account is no longer "ambiguous".
+- When a list has several role columns of names, the wizard now proposes them as people columns with their role names, and picks the sponsor as Accountable and the manager as Responsible for you to confirm.
+- In the matrix, a context condition can now be narrowed to one role: choose **as** *Project manager* on a project list to see only the project managers, of one project or of all projects below it.
+
+## Changes in this PR
+
 - The access graph of an account or a person shows its direct reports: on the left, under its manager, each with a "Reports to" line into it. More than ten fold into one "N direct reports" card, whose full list (with CSV export) opens under the graph.
 
 ## Changes in this PR

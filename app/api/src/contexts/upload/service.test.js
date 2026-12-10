@@ -425,3 +425,51 @@ describe('member columns that name a role and who answers for the unit', () => {
     expect(r.holders).toEqual({ accountable: 0, responsible: 0 });
   });
 });
+
+describe('a project list arranged by status and department', () => {
+  const V1 = 'Code;Description;Status;Owning department;Start date\n'
+    + 'P1;Portal;Active;IT;2026-01-05\n'
+    + 'P2;Payroll;Closed;HR;2025-03-01\n';
+  const V2 = 'Code;Description;Status;Owning department;Start date\n'
+    + 'P1;Portal;Closed;IT;2026-01-05\n'
+    + 'P2;Payroll;Closed;HR;2025-03-01\n';
+  const keyOf = (s, id) => s.contexts.find(c => c.id === id)?.externalId;
+
+  it('guesses the levels and details, and offers each column\'s values', async () => {
+    const s = fakeStore();
+    const a = await analyzed(s, V1, 'projects.csv');
+    expect(a.guess.levels).toEqual([
+      { column: 'Status', groups: { Active: 'Active', Closed: 'Finished' } },
+      { column: 'Owning department', groups: null },
+    ]);
+    expect(a.guess.factColumns).toEqual(['Status', 'Start date', 'Owning department']);
+    expect(a.limits).toEqual({ levels: 3, facts: 6 });
+    expect(a.columns.find(c => c.header === 'Status').values).toEqual([{ value: 'Active', count: 1 }, { value: 'Closed', count: 1 }]);
+  });
+
+  it('previews the groups apart from the units', async () => {
+    const s = fakeStore();
+    const a = await analyzed(s, V1, 'projects.csv');
+    const p = await previewUpload({ uploadDraftId: a.uploadDraftId, mapping: a.guess }, { db: s.db });
+    expect(p.unitCount).toBe(2);
+    expect(p.sample.map(u => u.key)).toEqual(['P1', 'P2']);
+    expect(p.groups.map(g => [g.name, g.units])).toEqual([['Active', 0], ['IT', 1], ['Finished', 0], ['HR', 1]]);
+  });
+
+  it('writes the groups as contexts, and on re-import moves a closed project and drops the empty group', async () => {
+    const s = fakeStore();
+    const a = await analyzed(s, V1, 'projects.csv');
+    await applyUpload({ uploadDraftId: a.uploadDraftId, mapping: a.guess }, 'a', s);
+    const p1 = s.contexts.find(c => c.externalId === 'P1');
+    expect(keyOf(s, p1.parentContextId)).toBe('__level__:Active › IT');
+    expect(p1.extendedAttributes).toMatchObject({ Status: 'Active', 'Start date': '2026-01-05' });
+
+    const b = await analyzed(s, V2, 'projects-v2.csv', 11);
+    const r = await applyUpload({ uploadDraftId: b.uploadDraftId, mapping: b.guess, listId: 11 }, 'a', s);
+    const moved = s.contexts.find(c => c.externalId === 'P1');
+    expect(moved.id).toBe(p1.id);
+    expect(keyOf(s, moved.parentContextId)).toBe('__level__:Finished › IT');
+    expect(s.contexts.some(c => c.externalId?.startsWith('__level__:Active'))).toBe(false);
+    expect(r.contexts.notInFile).toBe(0);
+  });
+});

@@ -83,10 +83,10 @@ export async function recordUpload(db, run) {
 export async function uploadProvenance(db, systemId) {
   if (!systemId) return null;
   const r = await db.query(`
-    (SELECT 'first' AS which, "fileName", "uploadedBy", "uploadedAt" FROM "ContextUploads"
+    (SELECT 'first' AS which, "fileName", "uploadedBy", "uploadedAt", NULL::jsonb AS "factColumns" FROM "ContextUploads"
       WHERE "systemId" = $1 ORDER BY "uploadedAt" ASC LIMIT 1)
     UNION ALL
-    (SELECT 'last' AS which, "fileName", "uploadedBy", "uploadedAt" FROM "ContextUploads"
+    (SELECT 'last' AS which, "fileName", "uploadedBy", "uploadedAt", "mapping"->'factColumns' AS "factColumns" FROM "ContextUploads"
       WHERE "systemId" = $1 ORDER BY "uploadedAt" DESC LIMIT 1)`, [systemId]);
   const first = r.rows.find(x => x.which === 'first');
   const last = r.rows.find(x => x.which === 'last');
@@ -98,6 +98,8 @@ export async function uploadProvenance(db, systemId) {
     lastUploadFile: last.fileName,
     lastUploadAt: last.uploadedAt,
     lastUploadBy: last.uploadedBy,
+    // The columns the latest upload shows on each unit ("Status", "Start date").
+    uploadFacts: Array.isArray(last.factColumns) ? last.factColumns.filter(c => typeof c === 'string') : [],
   };
 }
 
