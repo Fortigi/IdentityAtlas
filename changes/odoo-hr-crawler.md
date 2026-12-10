@@ -1,0 +1,3 @@
+- Added an Odoo HR crawler: persons come from your HR system (Odoo 19 or later), including former employees, with their manager, company and employments
+- The Odoo department tree is synced as org units with their managers and members, so you no longer have to build the org structure from account data
+- Accounts in Entra ID, Active Directory and other systems are attached to the Odoo persons by employee number through Account Linking

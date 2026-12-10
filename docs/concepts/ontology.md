@@ -257,7 +257,7 @@ flowchart LR
       direction LR
       t_AdministrativeUnit["AdministrativeUnit<br/><small>demo</small>"]:::Context
       t_CostCenter["CostCenter<br/><small>omada</small>"]:::Context
-      t_Department["Department<br/><small>department-from-principal, demo, omada</small>"]:::Context
+      t_Department["Department<br/><small>department-from-principal, demo, odoo, omada</small>"]:::Context
       t_ManagerHierarchy["ManagerHierarchy<br/><small>manager-hierarchy</small>"]:::Context
       t_OrgUnit["OrgUnit<br/><small>csv, midpoint, omada</small>"]:::Context
       t_OrganisationalUnit["OrganisationalUnit<br/><small>ad-ou-from-dn</small>"]:::Context
