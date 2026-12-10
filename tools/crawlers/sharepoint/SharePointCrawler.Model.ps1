@@ -48,7 +48,7 @@ function Add-SpoRoleAssignments {
     param([Parameter(Mandatory)][hashtable]$Model, [Parameter(Mandatory)][string]$NodeId, [Parameter(Mandatory)][string]$NodeName, [Parameter(Mandatory)][string]$SiteId, $RoleAssignments = @(), [bool]$IncludeLimitedAccess)
     foreach ($ra in @($RoleAssignments)) {
         foreach ($role in @($ra.RoleDefinitionBindings)) {
-            if (-not (Test-SpoRoleCounts -RoleName ([string]$role.Name) -IncludeLimitedAccess $IncludeLimitedAccess)) { continue }
+            if (-not (Test-SpoRoleCounts -RoleName ([string]$role.Name) -IncludeLimitedAccess $IncludeLimitedAccess -RoleTypeKind ([int]$role.RoleTypeKind) -Hidden ([bool]$role.Hidden))) { continue }
             $capId = Add-SpoCapability -Model $Model -NodeId $NodeId -NodeName $NodeName -Role $role
             Add-SpoPending -Model $Model -ResourceId $capId -ResourceType 'SharePointRoleAssignment' -Member $ra.Member -SiteId $SiteId
         }

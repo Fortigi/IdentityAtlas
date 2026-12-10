@@ -159,4 +159,12 @@ Describe 'Test-SpoRoleCounts' {
         Test-SpoRoleCounts -RoleName 'Read' -IncludeLimitedAccess $false | Should -BeTrue
         Test-SpoRoleCounts -RoleName '' -IncludeLimitedAccess $true | Should -BeFalse
     }
+
+    It 'recognises Limited Access in another language by its kind or by being hidden' {
+        Test-SpoRoleCounts -RoleName 'Beperkte toegang' -RoleTypeKind 1 -IncludeLimitedAccess $false | Should -BeFalse
+        Test-SpoRoleCounts -RoleName 'Beperkte toegang tot alleen web' -Hidden $true -IncludeLimitedAccess $false | Should -BeFalse
+        Test-SpoRoleCounts -RoleName 'Beperkte toegang' -RoleTypeKind 1 -IncludeLimitedAccess $true | Should -BeTrue
+        Test-SpoRoleCounts -RoleName 'Lezen' -RoleTypeKind 2 -IncludeLimitedAccess $false | Should -BeTrue
+        Test-SpoRoleCounts -RoleName 'Bijdragen zonder verwijderen' -RoleTypeKind 0 -IncludeLimitedAccess $false | Should -BeTrue
+    }
 }
