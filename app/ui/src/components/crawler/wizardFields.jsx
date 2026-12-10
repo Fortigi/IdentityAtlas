@@ -17,8 +17,12 @@ import ScheduleEditor from '@ui/components/ScheduleEditor';
 export const FIELD_INPUT_CLS =
   'w-full border border-gray-200 rounded px-3 py-2 text-sm bg-white dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200';
 export const FIELD_MONO_CLS = FIELD_INPUT_CLS + ' font-mono';
+// The one primary (blue) action button of every crawler wizard step: Next,
+// Save, Test connection. Style Guide § 1: blue is what you click; green is the
+// brand and the "success" status, never an action. local/no-off-palette-action
+// and the crawler guard in design-system-eslint-rules.test.js keep it that way.
 export const WIZARD_NEXT_CLS =
-  'px-4 py-2 bg-indigo-600 text-white rounded text-sm hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed';
+  'px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed';
 export const WIZARD_BACK_CLS =
   'px-4 py-2 bg-gray-100 text-gray-700 rounded text-sm hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300';
 

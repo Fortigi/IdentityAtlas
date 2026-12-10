@@ -4,15 +4,13 @@ import WizardShell from '@ui/components/WizardShell';
 import useCrawlerSave from '@ui/components/crawler/useCrawlerSave';
 import useCrawlerDiscovery from '@ui/components/crawler/useCrawlerDiscovery';
 import { SECRET_PLACEHOLDER } from '@ui/utils/crawlerCredentials';
+import { FIELD_INPUT_CLS as inputCls, WIZARD_NEXT_CLS as btnPrimary, WIZARD_BACK_CLS as btnBack } from '@ui/components/crawler/wizardFields';
 import {
   canSubmitSharePointCredentials, certificateKind, buildSharePointConfig, discoveryConfig, scopeFromForm, scopeToForm,
 } from './wizardLogic.js';
 import SiteScopeTree from './SiteScopeTree.jsx';
 
 const labelCls = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1';
-const inputCls = 'w-full border border-gray-200 rounded px-3 py-2 text-sm bg-white dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200';
-const btnPrimary = 'px-4 py-2 bg-indigo-600 text-white rounded text-sm hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed';
-const btnBack = 'px-4 py-2 bg-gray-100 text-gray-700 rounded text-sm hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300';
 
 const CERT_HINT = {
   pem: 'PEM certificate with its private key.',
@@ -152,7 +150,7 @@ function ScheduleStep({ form, set, onBack, onSave, saving, isEdit }) {
         className="px-3 py-1.5 text-xs bg-gray-200 rounded hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">+ Add Schedule</button>
       <div className="flex justify-between">
         <button onClick={onBack} className={btnBack}>← Back</button>
-        <button onClick={onSave} disabled={saving} className="px-4 py-2 bg-green-600 text-white rounded text-sm hover:bg-green-700 disabled:opacity-50">
+        <button onClick={onSave} disabled={saving} className={btnPrimary}>
           {saving ? 'Saving…' : isEdit ? 'Save Changes' : 'Add Crawler'}
         </button>
       </div>

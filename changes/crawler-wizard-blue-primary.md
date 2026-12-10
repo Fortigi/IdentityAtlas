@@ -1,0 +1,3 @@
+- The crawler wizards (LDAP, SharePoint, file share, Azure RM, midPoint, Omada, SCIM, SQL Server) use the app's blue primary for Next, Save and Add Crawler again, with a dark-mode pair, instead of indigo and green; their "Advanced" links and selected options are blue too
+- Other action buttons that had drifted to indigo, green or emerald (the "Configure a crawler" and "Open Matrix" buttons, the welcome "Add crawler" button, Reload after sign-in, Assign Tag, Set Category, Export business roles, and the role workbench's Add buttons) are now blue as well
+- A design-system lint check now stops action buttons in colours outside the palette, including in the crawler wizards

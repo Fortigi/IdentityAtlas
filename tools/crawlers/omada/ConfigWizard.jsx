@@ -232,7 +232,7 @@ export default function OmadaConfigWizard({ onComplete, onCancel, initialConfig,
                 <button key={v.id} onClick={() => setApiVersion(v.id)}
                   className={`px-3 py-1.5 text-sm rounded border transition-colors ${
                     apiVersion === v.id
-                      ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300'
+                      ? 'border-blue-600 bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-900/30 dark:text-blue-300'
                       : 'border-gray-200 text-gray-600 hover:border-gray-300 dark:border-gray-600 dark:text-gray-400'
                   }`}
                 >{v.label}</button>
@@ -273,7 +273,7 @@ export default function OmadaConfigWizard({ onComplete, onCancel, initialConfig,
             extras={{ cookieString: (
               <>
                 <button onClick={() => setShowCookieHelp(h => !h)}
-                  className="mt-1 text-xs text-indigo-600 dark:text-indigo-400 hover:underline">
+                  className="mt-1 text-xs text-blue-700 dark:text-blue-400 hover:underline">
                   {showCookieHelp ? '▲ Hide' : '▶ How to get the cookie string'}
                 </button>
                 {showCookieHelp && (
@@ -434,7 +434,6 @@ $s.Cookies.GetCookies([Uri]"https://omada.example.com") |
           <WizardNav
             onBack={() => setStep(3)} onNext={handleSave} nextDisabled={saving}
             nextLabel={saving ? 'Saving…' : isEdit ? 'Save Changes' : 'Add Crawler'}
-            nextCls="px-4 py-2 bg-green-600 text-white rounded text-sm hover:bg-green-700 disabled:opacity-50"
           />
         </div>
       )}
