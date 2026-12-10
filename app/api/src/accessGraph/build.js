@@ -12,7 +12,7 @@
 
 import {
   assignmentEdge, ownerEdge, relationshipEdge, accountEdge, contextEdge, managerEdge,
-  contextMemberEdge, childContextEdge, contextRoleEdge, syncedEdges, dedupeEdges, nodeKey, REL,
+  contextMemberEdge, childContextEdge, contextRoleEdge, syncedEdges, sameUnitEdges, dedupeEdges, nodeKey, REL,
 } from './edges.js';
 
 export const LIMITS = {
@@ -40,7 +40,7 @@ function idsByKind(keys) {
 // as Governed. So one person never shows up twice for one grant.
 const deliveredHere = (row, last) => row.viaRole && row.assignmentType !== 'Eligible' && !last;
 
-const NO_CONTEXT_RING = { members: [], children: [], roles: [] };
+const NO_CONTEXT_RING = { members: [], children: [], roles: [], same: [] };
 
 // Every edge of one ring: those ending at the frontier ('up') or starting at it ('down').
 async function readRing(frontier, side, persons, loaders, last) {
@@ -65,6 +65,7 @@ async function readRing(frontier, side, persons, loaders, last) {
     ...ctx.children.map(childContextEdge),
     ...ctx.roles.map(contextRoleEdge),
     ...synced.flatMap(r => syncedEdges(r, atFrontier)),
+    ...(ctx.same ?? []).flatMap(r => sameUnitEdges(r, atFrontier)),
   ];
   return dedupeEdges(edges).filter(e => atFrontier.has(near(e)));
 }

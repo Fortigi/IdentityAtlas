@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  syncedEdges,
+  syncedEdges, sameUnitEdges,
   REL, REL_TYPES, nodeKey, assignmentEdge, ownerEdge, accountEdge,
   relationshipEdge, dedupeEdges, isOwnershipResourceType, contextEdge, managerEdge,
   contextMemberEdge, childContextEdge, contextRoleEdge,
@@ -94,7 +94,7 @@ describe('dedupeEdges', () => {
 describe('vocabulary', () => {
   it('lists every relation once', () => {
     expect(new Set(REL_TYPES).size).toBe(REL_TYPES.length);
-    expect(REL_TYPES).toEqual(['direct', 'governed', 'eligible', 'contains', 'partOf', 'grants', 'owner', 'account', 'inContext', 'manager', 'accountable', 'responsible', 'synced']);
+    expect(REL_TYPES).toEqual(['direct', 'governed', 'eligible', 'contains', 'partOf', 'grants', 'owner', 'account', 'inContext', 'manager', 'accountable', 'responsible', 'synced', 'same']);
   });
   it('recognises ownership records by type', () => {
     expect(isOwnershipResourceType('GroupOwnership')).toBe(true);
@@ -137,6 +137,33 @@ describe('the ring of a context', () => {
     const acc = { from: 'identity:i', to: 'context:c', rel: 'accountable' };
     const resp = { from: 'identity:i', to: 'context:c', rel: 'responsible' };
     expect(dedupeEdges([member, acc, resp, { ...resp }, { ...member }])).toEqual([member, acc, resp]);
+  });
+});
+
+describe('sameUnitEdges — one unit held as two kinds of member', () => {
+  const row = { contextId: 'res', relatedContextId: 'ppl', contextKind: 'Resource', relatedKind: 'Identity' };
+  it('ends at the half on the frontier, with the people half on top', () => {
+    expect(sameUnitEdges(row, new Set(['context:res']))).toEqual([{ from: 'context:ppl', to: 'context:res', rel: 'same', source: 'context:ppl' }]);
+    expect(sameUnitEdges(row, new Set(['context:ppl']))).toEqual([{ from: 'context:res', to: 'context:ppl', rel: 'same', source: 'context:ppl' }]);
+  });
+  it('puts the side of the link on top when it ranks first', () => {
+    const flipped = { ...row, contextKind: 'Principal', relatedKind: 'Resource' };
+    expect(sameUnitEdges(flipped, new Set(['context:res']))[0].source).toBe('context:res');
+  });
+  it('ranks a kind it does not know last', () => {
+    const odd = { ...row, contextKind: 'System', relatedKind: 'Resource' };
+    expect(sameUnitEdges(odd, new Set(['context:res']))[0].source).toBe('context:ppl');
+  });
+  it('draws both lines when both halves are on the frontier, and none when neither is', () => {
+    expect(sameUnitEdges(row, new Set(['context:res', 'context:ppl']))).toHaveLength(2);
+    expect(sameUnitEdges(row, new Set(['context:x']))).toEqual([]);
+  });
+  it('dedupes to one line either way, apart from a synced line between the same two', () => {
+    const a = 'context:a'; const b = 'context:b';
+    const out = dedupeEdges([
+      { from: a, to: b, rel: 'same' }, { from: b, to: a, rel: 'same' }, { from: a, to: b, rel: 'synced' },
+    ]);
+    expect(out).toEqual([{ from: a, to: b, rel: 'same' }, { from: a, to: b, rel: 'synced' }]);
   });
 });
 
