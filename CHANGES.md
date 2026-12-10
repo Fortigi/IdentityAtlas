@@ -3,6 +3,16 @@
 - Added a SharePoint demo lab: a script that builds 15 site collections with subsites, libraries, SharePoint groups, custom permission levels and a set of deliberate permission mistakes in a demo tenant, and a replay that loads the same lab into Identity Atlas before the tenant has a SharePoint licence
 - The SharePoint lab seeder works on a tenant whose sites are not in English (built-in permission levels are found by kind, not by name)
 - The SharePoint lab seeder leaves subsites out unless asked (-IncludeSubsites), because new tenants no longer allow them
+- The SharePoint Online crawler wizard now lists your site collections and their subsites live (signing in with the app's certificate), so you can tick which ones to include or exclude instead of typing URLs. When the list cannot be loaded, the wizard says why (for example a tenant without a SharePoint licence or a missing permission) and you can still type the URLs.
+- SharePoint Online include and exclude now work on subsites too: excluding a subsite leaves it and everything below it out, and including only a subsite reads just that part of its site collection (plus the permissions it inherits from the sites above it).
+- The SharePoint Online crawler now finds new site collections straight away: it lists them through the SharePoint admin site instead of Microsoft Graph, whose list could miss sites for hours. Graph is still used, with a note in the log, when the admin site does not let the app in.
+- SharePoint crawls and site discovery leave out the search centre and the OneDrive host site
+
+## Changes in this PR
+
+- Added a SharePoint demo lab: a script that builds 15 site collections with subsites, libraries, SharePoint groups, custom permission levels and a set of deliberate permission mistakes in a demo tenant, and a replay that loads the same lab into Identity Atlas before the tenant has a SharePoint licence
+- The SharePoint lab seeder works on a tenant whose sites are not in English (built-in permission levels are found by kind, not by name)
+- The SharePoint lab seeder leaves subsites out unless asked (-IncludeSubsites), because new tenants no longer allow them
 
 ## Changes in this PR
 
