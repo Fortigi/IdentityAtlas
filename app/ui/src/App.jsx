@@ -17,7 +17,7 @@ import { FeaturesContext } from './contexts/FeaturesContext';
 import { computeNavTabs, availableOptionalTabs } from './utils/navTabs';
 import ErrorBoundary from './components/ErrorBoundary';
 import { resolvePageRoute } from './pageRegistry';
-import { isDetailPage, wizardOpening } from './App.helpers';
+import { isDetailPage, shouldAutoOpenDefault, wizardOpening } from './App.helpers';
 import AppHeader from './components/app/AppHeader';
 import AppMain from './components/app/AppMain';
 import AppFooter from './components/app/AppFooter';
@@ -178,7 +178,8 @@ export default function App() {
   const { detailTabs, detailCacheRef, onCacheData, openDetailTab, closeDetailTab, replaceDetailTab } = useDetailTabs(page, navigate);
 
   // When the user lands on the matrix tab without an applied filter:
-  //  - If a default filter is seeded (e.g. demo data): auto-apply it, no wizard.
+  //  - If a default filter is seeded (e.g. demo data): auto-apply it, no wizard —
+  //    unless it has grown too large to render; then the list shows, saying so (#1859).
   //  - If there IS data but no default filter: do nothing — the empty state is
   //    the "Open a matrix" list (saved matrices + New matrix), not a wizard
   //    thrown open on arrival (#1202).
@@ -205,7 +206,7 @@ export default function App() {
     if (hasData === null || defaultFilter === undefined) return;
     if (hasData === false) return; // don't lock out — DB may get data after import
     autoOpenFiredRef.current = true;
-    if (defaultFilter) {
+    if (shouldAutoOpenDefault(defaultFilter)) {
       // skip wizard, apply saved default — restore its managed-state toggle too
       const { managed: savedManaged, ...f } = defaultFilter.filter || {};
       // Tagged with its id so a twin with identical content (a share made off

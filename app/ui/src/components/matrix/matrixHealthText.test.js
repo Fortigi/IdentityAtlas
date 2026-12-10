@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  checkSummary, hasProblem, healthBadgeClass, healthDetail, healthLabel, healthRank,
+  checkSummary, hasProblem, healthBadgeClass, healthDetail, healthLabel, healthRank, tooLargeDefaultNote,
 } from './matrixHealthText';
 
 const row = (status, health = {}, extra = {}) => ({
@@ -91,5 +91,29 @@ describe('checkSummary', () => {
   it('does not claim anything works when there was nothing to check', () => {
     expect(checkSummary({ checked: 0, broken: 0, empty: 0 })).toBe('Checked 0 matrices');
     expect(checkSummary()).toBe('Checked 0 matrices');
+  });
+});
+
+describe('tooLargeDefaultNote', () => {
+  const big = { tooLargeToOpen: true, subjectCount: 4956, resourceCount: 5386 };
+
+  it('explains why the default did not open, with its size', () => {
+    const rows = [row('ok', {}, { name: 'Other' }), row('ok', big, { name: 'All', isDefault: true })];
+    expect(tooLargeDefaultNote(rows)).toBe(
+      'The default matrix "All" was not opened automatically: it matches 4,956 users and 5,386 resources, '
+      + 'too many to draw quickly. Open it from the list anyway, or narrow it down.',
+    );
+  });
+
+  it('counts identities for an identity matrix', () => {
+    const rows = [row('ok', big, { name: 'All', isDefault: true, filter: { rowType: 'identity' } })];
+    expect(tooLargeDefaultNote(rows)).toContain('4,956 identities');
+  });
+
+  it('says nothing when the default opened, or a large matrix is not the default', () => {
+    expect(tooLargeDefaultNote([row('ok', {}, { isDefault: true })])).toBeNull();
+    expect(tooLargeDefaultNote([row('ok', big, { isDefault: false })])).toBeNull();
+    expect(tooLargeDefaultNote([])).toBeNull();
+    expect(tooLargeDefaultNote(undefined)).toBeNull();
   });
 });

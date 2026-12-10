@@ -20,7 +20,7 @@ You make that choice in a wizard with four steps.
 Click **Matrix** in the top navigation. What you see depends on what is already there:
 
 - **Open a matrix** — the list of saved matrices. Click **New matrix**.
-- **A matrix is already on screen** (your organisation's default matrix opens by itself, if one is set). Click the matrix name in the strip above the grid and choose **New matrix…**.
+- **A matrix is already on screen** (your organisation's default matrix opens by itself, if one is set and it is not too large to draw — a very large default shows the list instead, with a note). Click the matrix name in the strip above the grid and choose **New matrix…**.
 - **No data available yet** — nothing has been imported. Run a crawler or load the demo data first; see [Quick Start](../quickstart.md).
 
 The wizard opens with the title **Create matrix**. The four steps are shown at the top — **Subjects**, **Resources**, **Layout**, **Save & share** — and you can click any of them to jump there. **Next** and **Back** walk through them in order.

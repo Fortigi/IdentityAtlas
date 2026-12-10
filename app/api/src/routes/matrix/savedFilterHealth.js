@@ -62,6 +62,20 @@ export const EXISTING_CONTEXTS_SQL = `SELECT id FROM "Contexts" WHERE id = ANY($
 
 // ─── Reading: the list ──────────────────────────────────────────────────────
 
+// Past this many subject × resource cells a matrix is not opened on its own
+// (the default matrix the Matrix tab would open on arrival). The grid
+// virtualizes rows but draws every column, so a large matrix hangs the browser
+// before the tab shows anything — and then the list to pick another matrix
+// never appears either (#1859). Measured on a demo instance: ~1,900 × ~1,900
+// (3.6M) opened fine; 4,956 × 5,386 (26.7M) hung. The matrix can still be
+// opened from the list, deliberately.
+export const MAX_AUTO_OPEN_CELLS = 10_000_000;
+
+export function isTooLargeToOpen(subjectCount, resourceCount) {
+  if (!Number.isFinite(subjectCount) || !Number.isFinite(resourceCount)) return false;
+  return subjectCount * resourceCount > MAX_AUTO_OPEN_CELLS;
+}
+
 // Turn the joined health columns of one list row into the `health` object the
 // UI renders, and take the raw columns off the row.
 //
@@ -72,10 +86,16 @@ export function withHealth(row) {
     healthCheckedAt, healthProblems, healthSubjectCount, healthResourceCount, healthCurrent, ...rest
   } = row;
   if (!healthCheckedAt || healthCurrent !== true) {
-    return { ...rest, health: { status: HEALTH.UNCHECKED, problems: [], subjectCount: null, resourceCount: null, checkedAt: null } };
+    return {
+      ...rest,
+      health: { status: HEALTH.UNCHECKED, problems: [], subjectCount: null, resourceCount: null, checkedAt: null, tooLargeToOpen: false },
+    };
   }
   const problems = Array.isArray(healthProblems) ? healthProblems : [];
-  const base = { problems, subjectCount: healthSubjectCount, resourceCount: healthResourceCount, checkedAt: healthCheckedAt };
+  const base = {
+    problems, subjectCount: healthSubjectCount, resourceCount: healthResourceCount, checkedAt: healthCheckedAt,
+    tooLargeToOpen: isTooLargeToOpen(healthSubjectCount, healthResourceCount),
+  };
   if (problems.length > 0) return { ...rest, health: { status: HEALTH.BROKEN, ...base } };
   if (healthSubjectCount === 0 || healthResourceCount === 0) return { ...rest, health: { status: HEALTH.EMPTY, ...base } };
   return { ...rest, health: { status: HEALTH.OK, ...base } };

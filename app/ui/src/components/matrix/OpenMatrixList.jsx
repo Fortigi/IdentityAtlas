@@ -18,7 +18,7 @@ import { useDialog } from '@ui/components/dialogContext';
 import SavedMatrixTable from './SavedMatrixTable';
 import { confirmDeleteSavedMatrix, savedMatrixLoadArgs } from './shareState';
 import { deleteSavedMatrices, sendJson } from './matrixRequests';
-import { checkSummary } from './matrixHealthText';
+import { checkSummary, tooLargeDefaultNote } from './matrixHealthText';
 import { DEFAULT_SORT, UNUSED_AFTER_DAYS, bulkDeleteMessage, nextSort, visibleMatrices } from './openMatrixListModel';
 
 const CARD = 'border border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-10 bg-white dark:bg-gray-800';
@@ -150,6 +150,7 @@ function OpenList({ onLoad, onNew }) {
   const [selectedIds, setSelectedIds] = useState(() => new Set());
 
   const all = data || [];
+  const tooLargeNote = tooLargeDefaultNote(all);
   const rows = visibleMatrices(all, { search, onlyMine, onlyUnused, onlyProblems, sort });
   // Only what is on screen can be deleted: a row ticked and then searched away
   // must not go along with a "Delete selected" the analyst can no longer see.
@@ -183,6 +184,11 @@ function OpenList({ onLoad, onNew }) {
           New matrix
         </button>
       </div>
+      {tooLargeNote && (
+        <p role="status" className="mb-4 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+          {tooLargeNote}
+        </p>
+      )}
       {loading && all.length === 0 && (
         <p className="text-sm text-gray-600 dark:text-gray-400">Loading saved matrices…</p>
       )}

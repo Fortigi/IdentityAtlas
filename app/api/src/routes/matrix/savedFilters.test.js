@@ -41,7 +41,7 @@ describe('matrix saved-filters', () => {
     // Every row carries its health; this one has never been checked.
     expect(res.body).toEqual([{
       ...rows[0],
-      health: { status: 'unchecked', problems: [], subjectCount: null, resourceCount: null, checkedAt: null },
+      health: { status: 'unchecked', problems: [], subjectCount: null, resourceCount: null, checkedAt: null, tooLargeToOpen: false },
     }]);
 
     const sql = query.mock.calls[0][0];
@@ -77,7 +77,7 @@ describe('matrix saved-filters', () => {
     const res = await request(app).get('/api/matrix/saved-filters');
     expect(res.body).toEqual([{
       id: VALID, name: 'Sales',
-      health: { status: 'broken', problems: ['context x not found — dropped'], subjectCount: 3, resourceCount: 9, checkedAt: '2026-12-01T10:00:00.000Z' },
+      health: { status: 'broken', problems: ['context x not found — dropped'], subjectCount: 3, resourceCount: 9, checkedAt: '2026-12-01T10:00:00.000Z', tooLargeToOpen: false },
     }]);
     const sql = query.mock.calls[0][0];
     expect(sql).toContain('LEFT JOIN "SavedMatrixHealth" h ON h."savedFilterId" = f.id');
@@ -268,11 +268,30 @@ describe('matrix saved-filters', () => {
     expect((await request(app).delete(`/api/matrix/saved-filters/${VALID}`)).status).toBe(404);
   });
 
-  it('GET /matrix/default-filter returns the default row', async () => {
-    queryOne.mockResolvedValue({ id: VALID, name: 'Default', isDefault: true });
+  it('GET /matrix/default-filter returns the default row with its health', async () => {
+    queryOne.mockResolvedValue({
+      id: VALID, name: 'Default', isDefault: true,
+      healthCheckedAt: '2026-12-10T15:26:19Z', healthCurrent: true, healthProblems: [],
+      healthSubjectCount: 4956, healthResourceCount: 5386,
+    });
     const res = await request(app).get('/api/matrix/default-filter');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ id: VALID, name: 'Default', isDefault: true });
+    expect(res.body).toEqual({
+      id: VALID, name: 'Default', isDefault: true,
+      health: {
+        status: 'ok', problems: [], subjectCount: 4956, resourceCount: 5386,
+        checkedAt: '2026-12-10T15:26:19Z', tooLargeToOpen: true,
+      },
+    });
+    expect(queryOne.mock.calls[0][0]).toMatch(/LEFT JOIN "SavedMatrixHealth" h ON h."savedFilterId" = f.id/);
+    expect(queryOne.mock.calls[0][0]).toMatch(/WHERE f."isDefault" = true/);
+  });
+
+  it('GET /matrix/default-filter returns null when no matrix is the default', async () => {
+    queryOne.mockResolvedValue(null);
+    const res = await request(app).get('/api/matrix/default-filter');
+    expect(res.status).toBe(200);
+    expect(res.body).toBeNull();
   });
 });
 

@@ -63,3 +63,16 @@ export function checkSummary({ checked = 0, broken = 0, empty = 0 } = {}) {
   const parts = [broken > 0 && `${broken} broken`, empty > 0 && `${empty} empty`].filter(Boolean);
   return `${total}: ${parts.join(', ')}`;
 }
+
+// Why the Matrix tab showed this list instead of opening the org default: its
+// last check found it too large to draw (#1859). Null when the default opened,
+// or there is none.
+export function tooLargeDefaultNote(rows) {
+  const row = (rows || []).find(r => r?.isDefault && r.health?.tooLargeToOpen === true);
+  if (!row) return null;
+  const { subjectCount, resourceCount } = row.health;
+  const subjects = row.filter?.rowType === 'identity' ? 'identities' : 'users';
+  return `The default matrix "${row.name}" was not opened automatically: it matches `
+    + `${subjectCount.toLocaleString('en-US')} ${subjects} and ${resourceCount.toLocaleString('en-US')} resources, `
+    + 'too many to draw quickly. Open it from the list anyway, or narrow it down.';
+}
