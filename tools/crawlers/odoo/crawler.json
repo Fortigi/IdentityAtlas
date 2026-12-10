@@ -1,0 +1,36 @@
+{
+  "type": "odoo",
+  "emits": {
+    "principalTypes": [],
+    "resourceTypes": [],
+    "contextTypes": ["Department"],
+    "open": []
+  },
+  "displayName": "Odoo HR",
+  "entryPoint": "Start-OdooCrawler.ps1",
+  "dependsOn": [],
+  "urlFields": ["baseUrl"],
+  "configSchema": {
+    "type": "object",
+    "required": ["baseUrl", "apiToken"],
+    "properties": {
+      "baseUrl":    { "type": "string", "minLength": 1, "description": "Odoo base URL (e.g. https://hr.example.com). Odoo 19 or later: the crawler uses the JSON-2 API." },
+      "apiToken":   { "type": "string", "minLength": 1, "description": "Odoo API key of a user that can read Employees and Departments (Preferences → Account Security → New API Key)" },
+      "database":   { "type": "string", "description": "Database name. Only needed when one Odoo server hosts several databases." },
+      "systemName": { "type": "string", "description": "Optional override for the display name of the Identity Atlas system. Omit it to name the system after the crawler itself." },
+      "employeeIdField": { "type": "string", "default": "barcode", "description": "The hr.employee field that holds the employee number, matched against the employeeId of accounts in other systems. Odoo's Badge ID (barcode) by default." },
+      "allowPrivateNetwork": { "type": "boolean", "default": false, "description": "Allow baseUrl to resolve to a private or loopback address (an on-premises server). Link-local and cloud-metadata addresses stay blocked." },
+      "allowInsecureHttp":   { "type": "boolean", "default": false, "description": "Allow plain http for baseUrl. The API key is then sent unencrypted." },
+      "pageSize":   { "type": "number", "default": 500, "description": "Records per search_read page" },
+      "selectedObjects": {
+        "type": "object",
+        "description": "Toggle what is synced",
+        "properties": {
+          "employees":       { "type": "boolean", "default": true, "description": "Employees → persons" },
+          "formerEmployees": { "type": "boolean", "default": true, "description": "Also sync archived (former) employees as persons" },
+          "departments":     { "type": "boolean", "default": true, "description": "Departments → org units, with their members" }
+        }
+      }
+    }
+  }
+}

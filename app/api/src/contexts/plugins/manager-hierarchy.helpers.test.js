@@ -285,3 +285,23 @@ describe('manager-hierarchy helpers — buildManagerRoles', () => {
     expect(buildManagerRoles(new Set(['gone']), new Map())).toEqual([]);
   });
 });
+
+describe('walking persons instead of accounts', () => {
+  it('buildSelectParts reads the person manager column as managerId, and refuses any other column', () => {
+    const { selectParts } = buildSelectParts([{ name: 'jobTitle', real: true }], 5, 'managerIdentityId');
+    expect(selectParts).toEqual(['id', '"displayName"', '"managerIdentityId" AS "managerId"', '"jobTitle"']);
+    expect(buildSelectParts([], 5).selectParts).toEqual(['id', '"displayName"', '"managerId"']);
+    expect(() => buildSelectParts([], 5, 'id"; DROP TABLE x; --')).toThrow(/unsupported manager column/);
+  });
+
+  it('buildManagerRoles names the manager as a person when asked, and refuses any other holder', () => {
+    const byId = new Map([['m1', {}]]);
+    const contexts = [{ externalId: 'm1::Dev' }];
+    expect(buildManagerRoles(new Set(['m1', 'ghost']), byId, contexts, 'identityId')).toEqual([
+      { contextExternalId: 'm1', identityId: 'm1', role: 'Accountable' },
+      { contextExternalId: 'm1::Dev', identityId: 'm1', role: 'Accountable' },
+    ]);
+    expect(buildManagerRoles(new Set(['m1']), byId)).toEqual([{ contextExternalId: 'm1', principalId: 'm1', role: 'Accountable' }]);
+    expect(() => buildManagerRoles(new Set(), byId, [], 'resourceId')).toThrow(/unsupported holder/);
+  });
+});

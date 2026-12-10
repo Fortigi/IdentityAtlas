@@ -7,6 +7,7 @@
 // of new plugins without manual DB writes.
 
 import managerHierarchy      from './manager-hierarchy.js';
+import personManagerHierarchy from './person-manager-hierarchy.js';
 import adOuFromDn            from './ad-ou-from-dn.js';
 import { plugin as resourceCluster } from './resource-cluster/index.js';
 import departmentFromPrincipal from './department-from-principal.js';
@@ -23,6 +24,7 @@ import contextRecipe             from './context-recipe.js';
 /** @type {import('./types.js').ContextPlugin[]} */
 export const REGISTERED_PLUGINS = [
   managerHierarchy,
+  personManagerHierarchy,
   adOuFromDn,
   resourceCluster,
   departmentFromPrincipal,
