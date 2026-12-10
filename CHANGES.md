@@ -1,5 +1,16 @@
 ## Changes in this PR
 
+- Added a SharePoint Online crawler: it reads every site collection (Teams sites included), subsites, lists and libraries with their own permissions, SharePoint groups and site collection administrators, and links each permission to the Entra ID user or group it names.
+- Access given at a site reaches its subsites and lists until one breaks inheritance, and access given to an Entra or SharePoint group reaches its members as Indirect access.
+- Grants to "Everyone" and "Everyone except external users", and accounts SharePoint still names but Entra ID no longer has, show up as such.
+- Crawler credentials can now be a certificate; it is stored in the vault like a client secret.
+- A SharePoint sign-in that fails now says why (for example a tenant without a SharePoint subscription, or a certificate the app does not know) instead of "400 Bad Request"
+- The SharePoint crawler recognises SharePoint's Limited Access plumbing on sites in any language, not only English
+- The SharePoint crawler no longer stops on a site without a title (it is named after its URL)
+- The SharePoint crawler keeps lists apart when several site collections, made from the same template, share a list's internal id
+
+## Changes in this PR
+
 - An account that Entra Connect or Cloud Sync copies from Active Directory into Entra ID is now recognised as one account kept in two directories, matched on its source anchor (or, failing that, its security identifier) — not by name or email
 - The person page draws such a pair together, marked in blue, with "Same account, synced from/to …" on each half, and counts them as one account; separate accounts of the same person (such as a cloud-only admin account) stay their own rows
 - When one half of a synced pair belongs to a person, the other half now joins that person automatically, with full confidence
