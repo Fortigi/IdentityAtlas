@@ -1,5 +1,10 @@
 ## Changes in this PR
 
+- The Organisation pane shows one tree per unit: an uploaded list's people, accounts and resources trees appear as a single tree, and each row counts every kind of member, each with its own icon. The Show: People / Accounts / Resources switch is gone.
+- A unit that is also held as other kinds of member says so at the top of its page, under the title ("This unit as: People · Resources"), with the same icons and colours as the access graph.
+
+## Changes in this PR
+
 - The access graph shows one unit held as two kinds of member (a project's people and its resources) as one unit. With either half at the centre, the other half sits straight under it, joined by a "Same unit" line, and what that half holds joins the members on the right.
 
 ## Changes in this PR
