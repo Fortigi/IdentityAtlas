@@ -111,7 +111,7 @@ function Get-SpoAdminUrl {
 }
 
 # Redirect sites (left behind by a site rename) and the app catalog hold no access of their own.
-$script:SpoSkippedTemplates = @('RedirectSite#0', 'APPCATALOG#0')
+$script:SpoSkippedTemplates = @('RedirectSite#0', 'APPCATALOG#0', 'SRCHCEN#0', 'SPSMSITEHOST#0')
 
 # Every site collection the SharePoint admin API lists, following NextStartIndexFromSharePoint.
 # Unlike Graph's search-backed getAllSites it sees a new site at once. Needs the admin site

@@ -94,7 +94,9 @@ function cleanCollections(rows, host) {
 
 // Redirect sites (left by a rename) and the app catalog: the same list as
 // $script:SpoSkippedTemplates in SharePointCrawler.Read.ps1 (discover.test.js checks).
-export const SKIPPED_TEMPLATES = ['RedirectSite#0', 'APPCATALOG#0'];
+// SharePoint spells a template's case freely (SitePagePublishing#0 / SITEPAGEPUBLISHING#0).
+export const isSkippedTemplate = (t) => SKIPPED_TEMPLATES.some((s) => s.toLowerCase() === String(t || '').toLowerCase());
+export const SKIPPED_TEMPLATES = ['RedirectSite#0', 'APPCATALOG#0', 'SRCHCEN#0', 'SPSMSITEHOST#0'];
 export const adminHost = (host) => host.replace(/\.sharepoint\.com$/, '-admin.sharepoint.com');
 
 // Every site collection the SharePoint admin API lists, following NextStartIndexFromSharePoint
@@ -109,7 +111,7 @@ async function listAdminSites(token, host) {
     if (!res.ok) throw httpError(`HTTP ${res.status}`, res.status);
     const body = await res.json();
     const value = body.value || [];
-    rows.push(...value.filter((s) => !SKIPPED_TEMPLATES.includes(s.Template)).map((s) => ({ url: s.Url, title: s.Title })));
+    rows.push(...value.filter((s) => !isSkippedTemplate(s.Template)).map((s) => ({ url: s.Url, title: s.Title })));
     const previous = start;
     start = body.NextStartIndexFromSharePoint || null;
     if (!start || start === previous || !value.length) break;

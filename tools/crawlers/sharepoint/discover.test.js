@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import handler, { discoverSites, signInMessage, PLUMBING, SIGN_IN_HINTS, SKIPPED_TEMPLATES, MAX_DEPTH } from './discover.js';
+import handler, { discoverSites, signInMessage, PLUMBING, SIGN_IN_HINTS, SKIPPED_TEMPLATES, MAX_DEPTH, isSkippedTemplate } from './discover.js';
 import { loadCertificate, clientAssertion, pkcs12Kdf, readTlv, decodeOid } from './certificate.js';
 import { makeCertificate, makePfx } from './testCertificates.js';
 import { makeReqRes } from '../shared/discoverTestKit.js';
@@ -333,5 +333,12 @@ describe('guard: discover.js keeps step with the PowerShell crawler', () => {
   it('gives the same sign-in hints as Get-SpoSignInError', () => {
     const ps = read('SharePointCrawler.Functions.ps1');
     for (const [, hint] of SIGN_IN_HINTS) expect(ps, 'SharePointCrawler.Functions.ps1 hint differs').toContain(`'${hint}'`);
+  });
+});
+
+describe('isSkippedTemplate', () => {
+  it('skips redirect, app catalog, search centre and the OneDrive host whatever the case SharePoint spells them in', () => {
+    for (const t of ['RedirectSite#0', 'appcatalog#0', 'SRCHCEN#0', 'srchcen#0', 'SPSMSITEHOST#0']) expect(isSkippedTemplate(t)).toBe(true);
+    for (const t of ['STS#3', 'SITEPAGEPUBLISHING#0', 'GROUP#0', '', undefined]) expect(isSkippedTemplate(t)).toBe(false);
   });
 });
