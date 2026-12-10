@@ -7,7 +7,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import { useFetch } from '@ui/hooks/useFetch';
 import { findNodeById } from '@ui/components/contexts/useContextTreeEdits';
-import { effectiveTab, tabOf, templateTabs } from '@ui/components/contexts/templateTabs.helpers';
+import { effectiveTab, tabOf, templateTabs, oneTreePerUnit } from '@ui/components/contexts/templateTabs.helpers';
 import { categoryMeta } from '@ui/utils/contextStyles';
 import { PORTFOLIO_TAB, firstGroupRole } from './ownerPortfolios';
 
@@ -16,18 +16,27 @@ function rootTab(roots, node) {
   return tabOf(roots.find(r => findNodeById([r], node.id)) || node);
 }
 
+// The roots the pane lists: one tree per unit in Organisation (a project they
+// answer for as its people and as its resources is one tree), as on the
+// Contexts page; every other tab as it is.
+function listedRoots(roots) {
+  const org = new Set(oneTreePerUnit(roots.filter(r => tabOf(r) === 'OrganizationalUnit')));
+  return roots.filter(r => tabOf(r) !== 'OrganizationalUnit' || org.has(r));
+}
+
 /**
  * The tabs that hold something, the active one, and that tab's roots. Role
  * groups count towards Role portfolios, so that tab shows for an owner who
  * holds no portfolio but answers for roles in one. Pure.
  */
 export function ownerTreeView(roots, selectedId, chosenTab, roleGroupCount = 0) {
-  const tabs = templateTabs(roots)
+  const listed = listedRoots(roots);
+  const tabs = templateTabs(listed)
     .map(t => (t.key === PORTFOLIO_TAB ? { ...t, count: t.count + roleGroupCount } : t))
     .filter(t => t.count > 0);
   const selected = findNodeById(roots, selectedId);
   const active = selected ? rootTab(roots, selected) : effectiveTab(tabs, chosenTab);
-  return { tabs, active, nodes: roots.filter(r => tabOf(r) === active) };
+  return { tabs, active, nodes: listed.filter(r => tabOf(r) === active) };
 }
 
 // The page's one row of tabs: Organisation, Applications, Role portfolios … as
