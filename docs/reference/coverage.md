@@ -6,8 +6,8 @@ Test quality across the project's automated suites — line/branch/method covera
 
 | Suite | Line | Branch | Method | Cyclomatic | Cognitive | Mutation | Lines covered |
 |-------|------|--------|--------|------------|-----------|----------|---------------|
-| [API (Node / Vitest — unit + contract)](../coverage/api/index.html) | 96.5% | 90.8% | 88.4% | 3.1 / 20 | 1.7 / 15 | 82.0% | 23,596 / 24,429 |
-| [UI (React / Vitest)](../coverage/ui/index.html) | 93.4% | 85.4% | 81.8% | 2.6 / 28 | 0.9 / 15 | 80.2% | 14,709 / 15,742 |
+| [API (Node / Vitest — unit + contract)](../coverage/api/index.html) | 96.5% | 90.8% | 88.4% | 3.1 / 20 | 1.7 / 15 | 82.0% | 23,656 / 24,489 |
+| [UI (React / Vitest)](../coverage/ui/index.html) | 93.4% | 85.4% | 81.8% | 2.6 / 28 | 0.9 / 15 | 80.2% | 14,715 / 15,748 |
 | [PowerShell (Pester)](../coverage/powershell/index.html) | 92.2% | — | 97.3% | 3.8 / 15 | 3.7 / 15 | 79.5% | 8,099 / 8,782 |
 
 **Cyclomatic** / **Cognitive** are _average / max_ per unit (each function, and for PowerShell each script/module body too): PowerShell via [PSComplexity](https://github.com/Fortigi/PSComplexity), JS/TS via ESLint's `complexity` rule + [eslint-plugin-sonarjs](https://github.com/SonarSource/eslint-plugin-sonarjs). **Mutation** is the share of injected faults the tests catch via [PSMutant](https://github.com/Fortigi/PSMutant), PowerShell-only today. A suite without a given signal shows —.
@@ -18,7 +18,7 @@ Every figure above is scoped to what its tool actually measured. The notes below
 
 ### API (Node / Vitest — unit + contract)
 
-- **Mutation is scoped.** Mutation testing covers 248 file(s) of 533 — 46% of the suite's coverable lines. It describes that subset — not the suite — and is not comparable with the suite-wide line figure on the same row. **The score itself is older than that scope:** it was measured over 235 file(s), before the current list was committed. Mutation runs are regenerated on their own schedule, so the percentage catches up on the next run.
+- **Mutation is scoped.** Mutation testing covers 248 file(s) of 534 — 46% of the suite's coverable lines. It describes that subset — not the suite — and is not comparable with the suite-wide line figure on the same row. **The score itself is older than that scope:** it was measured over 235 file(s), before the current list was committed. Mutation runs are regenerated on their own schedule, so the percentage catches up on the next run.
 - **method coverage (88.4%) sits below line coverage (96.5%)** — roughly a third of functions are never invoked, while the ones that are get exercised well. Typically components rendered but not interacted with: the untested part is event handlers, callbacks and conditional render paths.
 
 ### UI (React / Vitest)
@@ -40,4 +40,4 @@ Each suite links to a full per-file, line-by-line HTML report:
 - [UI (React / Vitest)](../coverage/ui/index.html)
 - [PowerShell (Pester)](../coverage/powershell/index.html)
 
-_Generated 2026-12-10 09:43 UTC from commit `b8d6762a`._
+_Generated 2026-12-10 09:51 UTC from commit `e4968f22`._
