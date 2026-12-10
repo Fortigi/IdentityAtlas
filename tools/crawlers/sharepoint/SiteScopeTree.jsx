@@ -24,8 +24,8 @@ function SiteRow({ site, scope, onChange }) {
         {site.error && <div className="text-xs text-amber-600 dark:text-amber-400">{site.error}</div>}
       </div>
       <span className={`text-xs w-28 text-right ${state.cls}`}>{state.text}</span>
-      <button type="button" onClick={() => onChange(toggleSiteMark(scope, site.url, 'include'))} className={markBtn(mark === 'include', INCLUDE_ON)}>Include</button>
-      <button type="button" onClick={() => onChange(toggleSiteMark(scope, site.url, 'exclude'))} className={markBtn(mark === 'exclude', EXCLUDE_ON)}>Exclude</button>
+      <button type="button" onClick={() => onChange(toggleSiteMark(scope, site.url, 'include'))} aria-pressed={mark === 'include'} aria-label={`Include ${site.title}`} className={markBtn(mark === 'include', INCLUDE_ON)}>Include</button>
+      <button type="button" onClick={() => onChange(toggleSiteMark(scope, site.url, 'exclude'))} aria-pressed={mark === 'exclude'} aria-label={`Exclude ${site.title}`} className={markBtn(mark === 'exclude', EXCLUDE_ON)}>Exclude</button>
     </div>
   );
 }
@@ -40,7 +40,7 @@ export default function SiteScopeTree({ sites, truncated, scope, onChange }) {
         Nothing included = every site collection. Including a site also reads the subsites below it; exclude a subsite to leave it
         (and what is below it) out. Include only a subsite to read just that part of its site collection.
       </p>
-      <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter by title or URL"
+      <input type="search" aria-label="Filter sites" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter by title or URL"
         className="w-full border border-gray-200 rounded px-3 py-1.5 text-sm bg-white dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200" />
       <div className="max-h-80 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded px-2 divide-y divide-gray-100 dark:divide-gray-700/50">
         {shown.map((s) => <SiteRow key={s.url} site={s} scope={scope} onChange={onChange} />)}

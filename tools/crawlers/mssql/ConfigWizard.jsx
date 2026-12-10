@@ -62,13 +62,10 @@ export function ConnectionStep({ fields: f, onNext, nextDisabled }) {
         />
       </div>
       <CrawlerField label="Database" mono value={f.database} onChange={f.setDatabase} placeholder="identityiq" />
-      <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Connection security</label>
-        <OptionList
-          options={CONNECTION_OPTIONS} type="checkbox" name="connectionOptions" selected={f.connection}
-          onSelect={(key, checked) => f.setConnection(prev => ({ ...prev, [key]: checked }))}
-        />
-      </div>
+      <OptionList
+        label="Connection security" options={CONNECTION_OPTIONS} type="checkbox" name="connectionOptions" selected={f.connection}
+        onSelect={(key, checked) => f.setConnection(prev => ({ ...prev, [key]: checked }))}
+      />
 
       <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
         <button type="button" onClick={() => setShowAdvanced(a => !a)} className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline">

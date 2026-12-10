@@ -10,8 +10,10 @@
 // STRUCTURE IS PART OF THE CONTRACT: the <label> and its control stay SIBLINGS
 // inside the wrapper. The crawler e2e tests select fields with
 // `label:has-text("Username") + input`, so nesting the input inside the label
-// would silently break every wizard's end-to-end coverage.
+// would silently break every wizard's end-to-end coverage. Siblings are joined
+// by htmlFor/id instead, so a screen reader still announces the field's name.
 
+import { useId } from 'react';
 import ScheduleEditor from '@ui/components/ScheduleEditor';
 
 export const FIELD_INPUT_CLS =
@@ -27,21 +29,25 @@ const HINT_CLS = 'mt-1 text-xs text-gray-500 dark:text-gray-400';
 
 // One labelled wizard input. `onChange` receives the VALUE, not the event —
 // every call site only ever wanted e.target.value.
+// The label is tied to the control by htmlFor/id, and the hint by
+// aria-describedby, so assistive technology reads both.
 export function CrawlerField({ label, optional, hint, mono, type = 'text', value, onChange, placeholder, rows, children }) {
-  const cls = mono ? FIELD_MONO_CLS : FIELD_INPUT_CLS;
+  const id = useId();
+  const hintId = hint ? `${id}-hint` : undefined;
+  const control = {
+    id, value, placeholder, 'aria-describedby': hintId,
+    className: mono ? FIELD_MONO_CLS : FIELD_INPUT_CLS,
+    onChange: e => onChange(e.target.value),
+  };
   return (
     <div>
-      <label className={LABEL_CLS}>
+      <label htmlFor={id} className={LABEL_CLS}>
         {label}
         {optional && <span className="font-normal text-gray-500"> (optional)</span>}
       </label>
-      {rows ? (
-        <textarea value={value} onChange={e => onChange(e.target.value)} rows={rows} className={cls} placeholder={placeholder} />
-      ) : (
-        <input type={type} value={value} onChange={e => onChange(e.target.value)} className={cls} placeholder={placeholder} />
-      )}
+      {rows ? <textarea rows={rows} {...control} /> : <input type={type} {...control} />}
       {children}
-      {hint && <p className={HINT_CLS}>{hint}</p>}
+      {hint && <p id={hintId} className={HINT_CLS}>{hint}</p>}
     </div>
   );
 }
@@ -50,7 +56,23 @@ export function CrawlerField({ label, optional, hint, mono, type = 'text', value
 // or checkboxes (multi). Same markup either way — label, muted description —
 // which is why both the auth-method picker and the object-type picker were
 // independently reproducing it in each wizard.
-export function OptionList({ options, type = 'radio', name, selected, onSelect, grid }) {
+//
+// `label` titles the whole list: it renders above the options and names them as
+// a group (role="group" + aria-labelledby), so "Connection security" is read
+// with each choice instead of being a <label> that points at nothing.
+export function OptionList({ options, type = 'radio', name, selected, onSelect, grid, label }) {
+  const labelId = useId();
+  const list = <OptionItems options={options} type={type} name={name} selected={selected} onSelect={onSelect} grid={grid} />;
+  if (!label) return list;
+  return (
+    <div role="group" aria-labelledby={labelId}>
+      <span id={labelId} className={LABEL_CLS}>{label}</span>
+      {list}
+    </div>
+  );
+}
+
+function OptionItems({ options, type, name, selected, onSelect, grid }) {
   const isChecked = opt => (type === 'radio' ? selected === (opt.id ?? opt.key) : !!selected[opt.id ?? opt.key]);
   return (
     <div className={grid ? 'grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2' : 'space-y-2'}>
@@ -96,10 +118,7 @@ const NETWORK_ACCESS_OPTIONS = [
 
 export function NetworkAccessOptions({ value, onChange }) {
   return (
-    <div>
-      <label className={LABEL_CLS}>Network access</label>
-      <OptionList options={NETWORK_ACCESS_OPTIONS} type="checkbox" name="networkAccess" selected={value} onSelect={onChange} />
-    </div>
+    <OptionList label="Network access" options={NETWORK_ACCESS_OPTIONS} type="checkbox" name="networkAccess" selected={value} onSelect={onChange} />
   );
 }
 
