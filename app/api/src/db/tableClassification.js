@@ -165,6 +165,7 @@ export const TABLE_CLASSIFICATION = Object.freeze([
   t('McpToolCalls', 'audit', 'audit', 'MCP tool calls.'),
   t('MatrixShareAccesses', 'audit', 'audit', 'Who opened a matrix share.'),
   t('ContextActivity', 'audit', 'audit', 'When a context or tag was last used and last changed, and by whom. Kept with a kept context; FK CASCADE to Contexts, so the stamp of a removed context goes with it — see ALSO_REMOVED.'),
+  t('SavedMatrixOpens', 'audit', 'audit', 'Who opened a saved matrix.'),
   t('UpdateLog', 'audit', 'audit', 'Update checks and applied updates.'),
   t('ComponentVersions', 'audit', 'audit', 'Last-seen version of each component.'),
   t('BotConversations', 'audit', 'audit', 'Teams bot conversation log.'),

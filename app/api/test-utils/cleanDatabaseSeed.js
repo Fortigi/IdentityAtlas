@@ -242,6 +242,8 @@ export async function seedEverything(q) {
   // ── Saved work ──────────────────────────────────────────────────────────────
   await q(`INSERT INTO "SavedMatrixFilters" (id,name,filter) VALUES ($1,$2,'{}'::jsonb)`, [X.SMF, MARK]);
   exp('SavedMatrixFilters', 'id = $1', [X.SMF], 'kept');
+  await q(`INSERT INTO "SavedMatrixOpens" ("savedFilterId","userKey") VALUES ($1,'someone')`, [X.SMF]);
+  exp('SavedMatrixOpens', '"savedFilterId" = $1', [X.SMF], 'kept');
   await q(`INSERT INTO "MatrixShares" (id,name,filter,"savedFilterId") VALUES ($1,$2,'{}'::jsonb,$3)`, [X.MS, MARK, X.SMF]);
   exp('MatrixShares', 'id = $1 AND "savedFilterId" = $2', [X.MS, X.SMF], 'kept');
   await q(`INSERT INTO "MatrixShareRecipients" ("shareId","userKey") VALUES ($1,'someone')`, [X.MS]);

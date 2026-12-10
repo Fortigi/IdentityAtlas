@@ -23,7 +23,7 @@ function When({ at, by, never = 'never' }) {
   return <span title={`${formatDate(at)}${by ? ` by ${by}` : ''}`}>{formatRelativeTime(at)}</span>;
 }
 
-function TagRow({ tag, onDelete, busy }) {
+function TagRow({ tag, onDelete, onConvert, busy }) {
   const isDark = useIsDark();
   const summary = usedInSummary(tag.usedIn);
   return (
@@ -44,7 +44,18 @@ function TagRow({ tag, onDelete, busy }) {
           ? <span title={tag.usedIn.map(r => r.name).join('\n')}>{summary}</span>
           : <span className={MUTED}>—</span>}
       </td>
-      <td className="px-3 py-2 text-right">
+      <td className="px-3 py-2 text-right whitespace-nowrap">
+        {onConvert && (
+          <button
+            onClick={() => onConvert(tag)}
+            disabled={busy}
+            aria-label={`Convert tag ${tag.name}`}
+            title="Turn this tag into an organisation unit or an application"
+            className="mr-1 px-2 py-0.5 rounded text-xs text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 disabled:opacity-50"
+          >
+            Convert
+          </button>
+        )}
         <button
           onClick={() => onDelete(tag.id)}
           disabled={busy}
@@ -62,11 +73,11 @@ function TagRow({ tag, onDelete, busy }) {
  * "Manage tags": every tag of one list page in a table — who made it, how many
  * rows carry it, when it last changed and was last used, and which saved
  * matrices and report views refer to it — with search, quick filters, sorting
- * and delete.
+ * delete, and convert (turn a tag into an organisation unit or an application).
  *
- * Props: tags, label (the list's noun), busy, onDelete(tagId), onClose().
+ * Props: tags, label (the list's noun), busy, onDelete(tagId), onConvert(tag)?, onClose().
  */
-export default function TagManager({ tags, label, busy, onDelete, onClose }) {
+export default function TagManager({ tags, label, busy, onDelete, onConvert, onClose }) {
   const [search, setSearch] = useState('');
   const [show, setShow] = useState('all');
   const [sort, setSort] = useState({ col: 'name', dir: 'asc' });
@@ -122,7 +133,7 @@ export default function TagManager({ tags, label, busy, onDelete, onClose }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map(t => <TagRow key={t.id} tag={t} onDelete={onDelete} busy={busy} />)}
+              {rows.map(t => <TagRow key={t.id} tag={t} onDelete={onDelete} onConvert={onConvert} busy={busy} />)}
             </tbody>
           </table>
         </div>

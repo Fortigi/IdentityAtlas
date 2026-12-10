@@ -11,11 +11,11 @@ const FILTER = { rowType: 'principal', subject: { include: [], exclude: [] }, re
 const NOW = new Date('2026-09-14T12:00:00Z');
 
 const rows = [
-  { id: 'sf-1', name: 'Everyone', filter: { ...FILTER, managed: 'gaps' }, isDefault: true, shared: false, recipientCount: 0, mine: false, createdAt: '2026-05-03T08:00:00Z', updatedAt: '2026-09-11T12:00:00Z' },
+  { id: 'sf-1', name: 'Everyone', filter: { ...FILTER, managed: 'gaps' }, isDefault: true, shared: false, recipientCount: 0, mine: false, createdAt: '2026-05-03T08:00:00Z', updatedAt: '2026-09-11T12:00:00Z', openCount: 0, openerCount: 0 },
   // Attributed and unattributed side by side: a table that hard-coded either
   // spelling of the maker or the last-changed label fails one of the two.
-  { id: 'sf-2', name: 'HR users', filter: { ...FILTER, rowType: 'identity' }, isDefault: false, shared: true, recipientCount: 3, mine: true, createdBy: 'wim@example.com', createdAt: '2026-06-20T08:00:00Z', updatedAt: '2026-09-14T09:00:00Z', updatedBy: 'anna@example.com' },
-  { id: 'sf-3', name: 'Finance', filter: FILTER, isDefault: false, shared: false, recipientCount: 0, mine: false, createdBy: 'anna@example.com', createdAt: '2026-04-01T08:00:00Z', updatedAt: '2026-04-01T08:00:00Z', updatedBy: 'anna@example.com' },
+  { id: 'sf-2', name: 'HR users', filter: { ...FILTER, rowType: 'identity' }, isDefault: false, shared: true, recipientCount: 3, mine: true, createdBy: 'wim@example.com', createdAt: '2026-06-20T08:00:00Z', updatedAt: '2026-09-14T09:00:00Z', updatedBy: 'anna@example.com', lastOpenedAt: '2026-09-13T12:00:00Z', lastOpenedBy: 'guest@example.com', openCount: 12, openerCount: 3 },
+  { id: 'sf-3', name: 'Finance', filter: FILTER, isDefault: false, shared: false, recipientCount: 0, mine: false, createdBy: 'anna@example.com', createdAt: '2026-04-01T08:00:00Z', updatedAt: '2026-04-01T08:00:00Z', updatedBy: 'anna@example.com', lastOpenedAt: '2026-04-02T12:00:00Z', lastOpenedBy: 'anna@example.com', openCount: 1, openerCount: 1 },
 ];
 
 const isList = (url, opts) => String(url) === '/api/matrix/saved-filters' && !opts?.method;
@@ -75,6 +75,29 @@ describe('OpenMatrixList', () => {
     expect(within(hr).getByText('Shared with 3 people')).toBeInTheDocument();
     expect(within(hr).getByText('wim@example.com')).toBeInTheDocument();
     expect(within(hr).getByText('Changed 3h ago by anna@example.com')).toBeInTheDocument();
+  });
+
+  it('says when each matrix was last opened and by whom, with the counts behind it on hover', async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    render();
+    await shownNames();
+    const opened = within(rowOf('HR users')).getByText('1d ago by guest@example.com');
+    expect(opened).toHaveAttribute('title', 'Opened 12 times by 3 people');
+    // Never opened since opens were recorded: says so, and offers no counts.
+    const unopened = within(rowOf('Everyone')).getByText('No open recorded');
+    expect(unopened).not.toHaveAttribute('title');
+  });
+
+  it('narrows to the matrices nobody has opened in 90 days, unrecorded ones included', async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    const { user } = render();
+    await shownNames();
+    // Finance was last opened in April, Everyone has no open on record; HR
+    // users was opened yesterday and drops out.
+    await user.click(screen.getByRole('checkbox', { name: 'Not opened in 90 days' }));
+    expect(await shownNames()).toEqual(['Everyone', 'Finance']);
+    await user.click(screen.getByRole('checkbox', { name: 'Not opened in 90 days' }));
+    expect(await shownNames()).toEqual(['Everyone', 'Finance', 'HR users']);
   });
 
   it('opens a saved matrix tagged with its id, with its governed toggle handed over separately', async () => {
