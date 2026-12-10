@@ -102,12 +102,42 @@ Describe 'SMB wrappers' {
         Get-FsShareInfo -HostName 'h' -AuthFile 'a' -Share 'S' | Should -BeNullOrEmpty
     }
 
-    It 'asks smbcacls for the share root as / and quotes folder paths for smbclient' {
+    It 'asks smbcacls for the share root as / and gives smbclient the folder as its own -D argument' {
         Mock Invoke-FsSmbTool { @{ lines = @(); exitCode = 0 } }
         Get-FsFolderAcl -HostName 'h' -AuthFile 'a' -Share 'S' | Out-Null
         Should -Invoke Invoke-FsSmbTool -ParameterFilter { $Tool -eq 'smbcacls' -and $Arguments[1] -eq '/' -and $Arguments[-1] -eq '--numeric' }
         Get-FsSubfolders -HostName 'h' -AuthFile 'a' -Share 'S' -RelativePath 'Q1 Plans' | Out-Null
-        Should -Invoke Invoke-FsSmbTool -ParameterFilter { $Tool -eq 'smbclient' -and $Arguments[-1] -eq 'cd "Q1 Plans"; ls' }
+        Should -Invoke Invoke-FsSmbTool -Times 1 -Exactly -ParameterFilter { $Tool -eq 'smbclient' -and ($Arguments -join '|') -eq '//h/S|-A|a|-D|Q1 Plans|-c|ls' }
+        Get-FsSubfolders -HostName 'h' -AuthFile 'a' -Share 'S' | Out-Null
+        Should -Invoke Invoke-FsSmbTool -Times 1 -Exactly -ParameterFilter { $Tool -eq 'smbclient' -and ($Arguments -join '|') -eq '//h/S|-A|a|-c|ls' }
+    }
+
+    It 'never puts a folder name into the smbclient command string, even one that holds smbclient commands' {
+        Mock Invoke-FsSmbTool { @{ lines = @(); exitCode = 0 } }
+        $evil = 'x;lcd ..;put .builtin-worker-key k.txt'
+        Get-FsSubfolders -HostName 'h' -AuthFile 'a' -Share 'S' -RelativePath "Dept/$evil" | Out-Null
+        Should -Invoke Invoke-FsSmbTool -Times 1 -Exactly -ParameterFilter {
+            $c = [array]::IndexOf($Arguments, '-c'); $d = [array]::IndexOf($Arguments, '-D')
+            $Arguments[$c + 1] -eq 'ls' -and $Arguments[$d + 1] -eq "Dept/$evil" -and $Arguments.Count -eq 7
+        }
+    }
+
+    It 'does not call rpcclient for a share whose name could end its command string' {
+        Mock Invoke-FsSmbTool { @{ lines = @('netname: S'); exitCode = 0 } }
+        foreach ($bad in @('A;netsharedel B', 'A"B', "A`nB")) {
+            Get-FsShareInfo -HostName 'h' -AuthFile 'a' -Share $bad -WarningAction SilentlyContinue | Should -BeNullOrEmpty
+        }
+        Should -Invoke Invoke-FsSmbTool -Times 0 -Exactly
+        Get-FsShareInfo -HostName 'h' -AuthFile 'a' -Share 'Finance $' | Out-Null
+        Should -Invoke Invoke-FsSmbTool -Times 1 -Exactly -ParameterFilter { $Tool -eq 'rpcclient' -and $Arguments[-1] -eq 'netsharegetinfo "Finance $" 502' }
+    }
+
+    It 'Test-FsSafeCommandArgument accepts ordinary names and refuses separators, quotes and line breaks' {
+        Test-FsSafeCommandArgument 'Q1 Plans (2026) & co' | Should -BeTrue
+        Test-FsSafeCommandArgument '' | Should -BeTrue
+        Test-FsSafeCommandArgument 'a;b' | Should -BeFalse
+        Test-FsSafeCommandArgument 'a"b' | Should -BeFalse
+        Test-FsSafeCommandArgument "a`rb" | Should -BeFalse
     }
 
     It 'turns the config password into a read-only credential, and refuses an empty one' {
