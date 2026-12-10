@@ -84,7 +84,7 @@ function Add-SpoWeb {
     $WebNodeIds[([string]$w.Id).ToLowerInvariant()] = $nodeId
     $unique = $isRoot -or [bool]$w.HasUniqueRoleAssignments
     $type = if ($isRoot) { 'SharePointSite' } else { 'SharePointWeb' }
-    $node = New-SpoNodeRecord -Id $nodeId -ResourceType $type -DisplayName ([string]$w.Title) -Url ([string]$w.Url) -HasUniqueRoleAssignments $unique `
+    $node = New-SpoNodeRecord -Id $nodeId -ResourceType $type -DisplayName (Get-SpoWebName -Web $w) -Url ([string]$w.Url) -HasUniqueRoleAssignments $unique `
         -Extra @{ siteId = $SiteId; webId = ([string]$w.Id).ToLowerInvariant(); webTemplate = [string]$w.WebTemplate; serverRelativeUrl = [string]$w.ServerRelativeUrl; depth = $WebEntry.depth }
     $Model.nodes.Add($node)
     if ($isRoot) { $Model.sites++ }
