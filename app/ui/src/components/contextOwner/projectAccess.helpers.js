@@ -39,3 +39,14 @@ export function sizeLine(people, resources) {
 export function resourceContextsLine(contexts) {
   return (contexts || []).map(c => c.displayName).join(', ');
 }
+
+/** The note for the resources left out because nobody holds them, or null. */
+export function unheldLine(n) {
+  if (!n) return null;
+  return n === 1 ? '1 resource nobody holds is not shown.' : `${n} resources nobody holds are not shown.`;
+}
+
+/** What to say when no column is left: the project has none, or nobody holds them. */
+export function noResourcesLine(unheld) {
+  return unheld ? 'Nobody holds the project\'s resources yet.' : 'The project has no resources yet.';
+}

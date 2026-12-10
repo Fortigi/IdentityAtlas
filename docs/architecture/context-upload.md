@@ -284,7 +284,8 @@ with their role in the project, the resources of its resource half (the context
 linked by *Same unit*) across, how each person holds each resource (the
 strongest of direct, through a group, eligible; and whether a business role
 gives it), and per resource how many people outside the project hold it too.
-The People list sits open under it. A work unit without a resource half gets
+A resource nobody holds, inside the project or out (a folder whose rights sit on its
+permission entries), is left out, and the page says how many. The People list sits open under it. A work unit without a resource half gets
 the team overview, as a formal unit does.
 
 ## Finding resources by key

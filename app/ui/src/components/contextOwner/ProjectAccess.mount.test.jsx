@@ -74,6 +74,17 @@ describe('ProjectAccess', () => {
     expect(screen.getByText(/This overview is partial/)).toBeInTheDocument();
   });
 
+  it('notes the resources nobody holds, which the API left out', async () => {
+    mount({ ...DATA, unheld: 2 });
+    expect(await screen.findByText('2 resources nobody holds are not shown.')).toBeInTheDocument();
+  });
+
+  it('a project whose resources nobody holds says so', async () => {
+    mount({ ...DATA, resources: [], unheld: 1 });
+    expect(await screen.findByText("Nobody holds the project's resources yet.")).toBeInTheDocument();
+    expect(screen.queryByText(/not shown/)).toBeNull();
+  });
+
   it('a project without resources says so', async () => {
     mount({ ...DATA, resources: [] });
     expect(await screen.findByText('The project has no resources yet.')).toBeInTheDocument();

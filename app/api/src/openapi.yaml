@@ -3652,7 +3652,8 @@ paths:
         makes them): its people (at most 200) with the role they have in it, the resources of its
         resource half (at most 100), how each person holds each resource (the strongest of their
         accounts' current Direct, Indirect or Eligible assignments, governed when any is), and per
-        resource how many people outside the unit hold it. resourceContexts is empty for a unit
+        resource how many people outside the unit hold it. A resource nobody holds, inside the
+        unit or out, is left out; unheld counts those. resourceContexts is empty for a unit
         without a resource half.
       security:
         - EntraIdBearer: []
@@ -3693,6 +3694,7 @@ paths:
                     type: object
                     description: resourceId → how many people outside the unit hold it
                     additionalProperties: { type: integer }
+                  unheld: { type: integer, description: Resources of the unit nobody holds, left out of resources }
                   truncated: { type: boolean }
         '400':
           description: The id is not a uuid

@@ -1,7 +1,7 @@
 // Words of the project access matrix. Inputs chosen so each branch gives a
 // different sentence: singular vs plural, each way of holding, governed or not.
 import { describe, it, expect } from 'vitest';
-import { holdingLabel, holdingOf, rolesLine, othersLabel, sizeLine, resourceContextsLine } from './projectAccess.helpers';
+import { holdingLabel, holdingOf, rolesLine, othersLabel, sizeLine, resourceContextsLine, unheldLine, noResourcesLine } from './projectAccess.helpers';
 
 describe('holdingLabel', () => {
   it('says how the person holds it', () => {
@@ -49,5 +49,18 @@ describe('sizeLine and resourceContextsLine', () => {
   it('names the resource halves', () => {
     expect(resourceContextsLine([{ displayName: 'A' }, { displayName: 'B' }])).toBe('A, B');
     expect(resourceContextsLine(undefined)).toBe('');
+  });
+});
+
+describe('unheldLine and noResourcesLine', () => {
+  it('says how many resources are left out, or nothing', () => {
+    expect(unheldLine(0)).toBeNull();
+    expect(unheldLine(undefined)).toBeNull();
+    expect(unheldLine(1)).toBe('1 resource nobody holds is not shown.');
+    expect(unheldLine(3)).toBe('3 resources nobody holds are not shown.');
+  });
+  it('tells a project without resources from one whose resources nobody holds', () => {
+    expect(noResourcesLine(0)).toBe('The project has no resources yet.');
+    expect(noResourcesLine(2)).toBe('Nobody holds the project\'s resources yet.');
   });
 });

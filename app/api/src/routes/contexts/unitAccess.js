@@ -13,7 +13,7 @@ const router = Router();
 
 router.get('/contexts/:id/unit-access', async (req, res) => {
   if (!UUID_RE.test(req.params.id)) return res.status(400).json({ error: 'Invalid ID format' });
-  if (!useSql) return res.json({ resourceContexts: [], people: [], resources: [], holdings: {}, others: {}, truncated: false });
+  if (!useSql) return res.json({ resourceContexts: [], people: [], resources: [], holdings: {}, others: {}, unheld: 0, truncated: false });
   try {
     res.json(await loadUnitAccess(db, req.params.id));
   } catch (err) {
