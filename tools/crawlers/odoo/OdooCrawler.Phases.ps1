@@ -126,7 +126,28 @@ function Send-OdooDepartments {
         Send-OdooBatch -Endpoint 'ingest/contexts' -SystemId $SystemId -Records $records `
             -Scope @{ variant = 'synced'; contextType = 'Department'; scopeSystemId = $SystemId }
         Write-Host "  $($records.Count) org unit(s) written" -ForegroundColor Green
-    } catch { Add-OdooPhaseError 'Departments' $_.Exception.Message }
+    } catch { Add-OdooPhaseError 'Departments' $_.Exception.Message; return }
+    # Without the persons no manager resolves, and a full role sync of nothing
+    # would take every department's Accountable away.
+    if ($PersonKeys -and $PersonKeys.Count -gt 0) { Send-OdooDepartmentRoles -SystemId $SystemId -DepartmentRecords $records }
+}
+
+# ─── Phase: department manager → Accountable (ContextRoles) ──────
+# A full sync of the Department contexts' crawler roles: a manager who changes
+# in Odoo moves the Accountable with them. An analyst's own Accountable stays
+# (the ingest only replaces rows it wrote as 'sync').
+function Send-OdooDepartmentRoles {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][int]$SystemId, $DepartmentRecords)
+    try {
+        $roles = ConvertTo-OdooDepartmentRoleRecords -DepartmentRecords $DepartmentRecords
+        $result = Invoke-IngestAPI -Endpoint 'ingest/context-roles' -Body @{
+            systemId = $SystemId; syncMode = 'full'; scope = @{ contextType = 'Department' }
+            idPrefix = "$(Get-OdooIdPrefix -SystemId $SystemId)-context-roles"
+            records  = [object[]]$roles
+        }
+        Write-Host "  $($roles.Count) department manager(s) as Accountable (+$($result.inserted) -$($result.removed))" -ForegroundColor Green
+    } catch { Add-OdooPhaseError 'DepartmentRoles' $_.Exception.Message }
 }
 
 # ─── Phase: department membership → ContextMembers ───────────────

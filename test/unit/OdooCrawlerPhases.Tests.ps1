@@ -48,6 +48,11 @@ BeforeAll {
             $script:batches.Add([pscustomobject]@{ endpoint = $Endpoint; systemId = $SystemId; scope = $Scope; records = @($Records) })
             @{ inserted = 0; updated = 0; deleted = 0 }
         }
+        Mock -CommandName Invoke-IngestAPI -MockWith {
+            $script:batches.Add([pscustomobject]@{ endpoint = $Endpoint; systemId = $Body.systemId; scope = $Body.scope
+                records = @($Body.records); syncMode = $Body.syncMode; idPrefix = $Body.idPrefix })
+            @{ inserted = 2; removed = 0 }
+        }
         Mock -CommandName Invoke-OdooRequest -MockWith { @{ id = @{}; name = @{}; barcode = @{}; work_email = @{}; active = @{}; department_id = @{}; parent_id = @{} } }
         Mock -CommandName Get-OdooRecords -MockWith {
             $script:reads.Add([pscustomobject]@{ model = $Model; fields = $Fields; archived = [bool]$IncludeArchived })
@@ -90,11 +95,11 @@ Describe 'Register-OdooSystem' {
 Describe 'Invoke-OdooSyncPhases' {
     BeforeEach { Initialize-OdooPhaseTest }
 
-    It 'writes persons, then org units, then memberships, all scoped to the system' {
+    It 'writes persons, then org units and their Accountables, then memberships, all scoped to the system' {
         Invoke-OdooSyncPhases -SystemId 7 -OdooCfg (New-OdooCfg) 6>$null
         ($script:phaseErrors -join " ; ") | Should -Be ""
-        $script:batches.endpoint | Should -Be @('ingest/identities', 'ingest/contexts', 'ingest/context-members')
-        $script:batches.systemId | Should -Be @(7, 7, 7)
+        $script:batches.endpoint | Should -Be @('ingest/identities', 'ingest/contexts', 'ingest/context-roles', 'ingest/context-members')
+        $script:batches.systemId | Should -Be @(7, 7, 7, 7)
         $script:phaseErrors.Count | Should -Be 0
     }
 
@@ -115,6 +120,34 @@ Describe 'Invoke-OdooSyncPhases' {
         $ctx.scope.variant | Should -Be 'synced'
         $ctx.scope.contextType | Should -Be 'Department'
         $ctx.scope.scopeSystemId | Should -Be 7
+    }
+
+    It 'makes each department manager its Accountable, as a full sync of the Department roles named by external ids' {
+        Invoke-OdooSyncPhases -SystemId 7 -OdooCfg (New-OdooCfg) 6>$null
+        $roles = Get-Batch 'ingest/context-roles'
+        ($roles.records | ForEach-Object { "$($_.contextExternalId)|$($_.role)|$($_.identityExternalId)" }) |
+            Should -Be @('department:10|Accountable|E0001', 'department:11|Accountable|E0880')
+        $roles.syncMode | Should -Be 'full'
+        $roles.scope.contextType | Should -Be 'Department'
+        $roles.idPrefix | Should -Be 'odoo-sys7-context-roles'
+    }
+
+    It 'sends no roles when the org units could not be written' {
+        Mock -CommandName Invoke-CrawlerIngestBatch -MockWith {
+            $script:batches.Add([pscustomobject]@{ endpoint = $Endpoint })
+            if ($Endpoint -eq 'ingest/contexts') { throw 'contexts down' }
+            @{}
+        }
+        Invoke-OdooSyncPhases -SystemId 7 -OdooCfg (New-OdooCfg) 6>$null
+        $script:batches.endpoint | Should -Not -Contain 'ingest/context-roles'
+        $script:phaseErrors | Should -Contain 'Departments: contexts down'
+    }
+
+    It 'records a failed role write and still writes the memberships' {
+        Mock -CommandName Invoke-IngestAPI -MockWith { throw 'roles down' }
+        Invoke-OdooSyncPhases -SystemId 7 -OdooCfg (New-OdooCfg) 6>$null
+        $script:phaseErrors | Should -Contain 'DepartmentRoles: roles down'
+        $script:batches.endpoint | Should -Contain 'ingest/context-members'
     }
 
     It 'makes active employees members of their department, and leaves the former employee out' {

@@ -188,6 +188,26 @@ Describe 'ConvertTo-OdooIdentityRecord' {
     }
 }
 
+Describe 'ConvertTo-OdooDepartmentRoleRecords' {
+    It 'makes the manager of each department that has one its Accountable, and skips the rest' {
+        $records = @(
+            [ordered]@{ externalId = 'department:1'; managerIdentityExternalId = 'E0003' }
+            [ordered]@{ externalId = 'department:2' }
+            [ordered]@{ externalId = 'department:3'; managerIdentityExternalId = 'E0880' }
+        )
+        $roles = ConvertTo-OdooDepartmentRoleRecords -DepartmentRecords $records
+        $roles.Count | Should -Be 2
+        ($roles | ForEach-Object { "$($_.contextExternalId)|$($_.role)|$($_.identityExternalId)" }) |
+            Should -Be @('department:1|Accountable|E0003', 'department:3|Accountable|E0880')
+    }
+
+    It 'returns an empty list, not null, when no department has a manager' {
+        $roles = ConvertTo-OdooDepartmentRoleRecords -DepartmentRecords @([ordered]@{ externalId = 'department:2' })
+        ,$roles | Should -BeOfType [object[]]
+        $roles.Count | Should -Be 0
+    }
+}
+
 Describe 'ConvertTo-OdooDepartmentRecord' {
     It 'makes a synced Department org unit over persons, with parent and manager' {
         $d = [pscustomobject]@{ id = 12; name = 'IT'; complete_name = 'IIDemos / Finance & Operations / IT'; parent_id = @(3, 'Finance & Operations'); manager_id = @(100, 'Boss'); company_id = $false }

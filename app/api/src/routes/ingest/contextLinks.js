@@ -31,6 +31,8 @@ import { parseRoleBody, ROLE_BEARING_CATEGORIES, HOLDER_TABLE } from '../context
 import { OWNER_ADDED_BY } from '../../ingest/contextOwners.js';
 import { parseRelationshipBody } from '../contexts/relationships.js';
 import { UUID_RE } from '../contexts/shared.js';
+import { resolveExternalRefs } from '../../ingest/normalization.js';
+import { recoverSystemPrefix } from './helpers.js';
 
 const router = Router();
 const useSql = process.env.USE_SQL === 'true';
@@ -67,6 +69,22 @@ function parseRecords(records, parseOne) {
 }
 
 export const parseRoleRecords = (records) => parseRecords(records, (r) => parseRoleBody(r));
+
+// The role records with their external-id references resolved to ids, when the
+// envelope carries an idPrefix ("<system prefix>-context-roles", as
+// Invoke-CrawlerIngestBatch builds it). Without one, or for a record that already
+// names its ids, the records pass through unchanged. Pure.
+export function resolveRoleRecordRefs(records, rawIdPrefix) {
+  if (!rawIdPrefix || !Array.isArray(records)) return records;
+  const { systemPrefix } = recoverSystemPrefix('context-roles', String(rawIdPrefix));
+  const noColumns = new Set();
+  return records.map((rec) => {
+    if (!rec || typeof rec !== 'object') return rec;
+    const out = { ...rec };
+    resolveExternalRefs(rec, out, noColumns, systemPrefix);
+    return out;
+  });
+}
 export const parseRelationshipRecords = (records) => parseRecords(records, (r, contextId) => parseRelationshipBody(r, contextId));
 
 // Insert the role when the context is the system's own and carries roles, and
@@ -198,7 +216,7 @@ export async function syncRolesFull(systemId, contextType, rows) {
 }
 
 router.post('/ingest/context-roles', async (req, res) => {
-  const admitted = admit(req, parseRoleRecords);
+  const admitted = admit(req, (records) => parseRoleRecords(resolveRoleRecordRefs(records, req.body?.idPrefix)));
   if (admitted.status) return res.status(admitted.status).json({ error: admitted.message });
   const mode = parseRoleSyncMode(req.body);
   if (mode.status) return res.status(mode.status).json({ error: mode.message });

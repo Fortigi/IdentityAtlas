@@ -164,6 +164,8 @@ Envelope `{ systemId, records }` (at most 5,000 records); the response is `{ ins
 
 `context-roles` also takes a **reconciling** mode: add `syncMode: 'full'` and `scope: { contextType }` to the envelope. The source then states every role it knows for its synced contexts of that `contextType`, so a role it wrote before (`addedBy='sync'`) and no longer states is removed first, in the same transaction. Only the system's own synced contexts of that one type are touched, and only `sync` rows: an analyst's role, or an Accountable the owner reconcile wrote, always stays. The response adds `removed`: `{ inserted, skipped, removed }`. A full sync without `scope.contextType` is rejected with `400`. The Entra ID crawler uses it for its catalogs' owners and managers.
 
+A source that loads its contexts and persons with deterministic ids does not know those ids. It can name each role by its own keys instead: `contextExternalId` for the context and `identityExternalId` (or `principalExternalId`) for the holder. It also sends the `idPrefix` it would give this endpoint (`<system prefix>-context-roles`). The ingest resolves the keys to the same ids the `contexts` and `identities` loads created; an id the record names itself wins. The Odoo HR crawler uses this to make each department's manager its Accountable.
+
 ### Sync Modes
 
 | Mode | Behavior | Use Case |

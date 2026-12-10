@@ -245,6 +245,21 @@ function ConvertTo-OdooDepartmentRecord {
     return $rec
 }
 
+# The department's manager answers for it: one Accountable role per department
+# that has a manager, holder named by the person's externalId. The ingest
+# resolves both external ids to the ids the contexts and identities loads made.
+function ConvertTo-OdooDepartmentRoleRecords {
+    [CmdletBinding()]
+    param($DepartmentRecords = @())
+    return , @($DepartmentRecords | Where-Object { $_ -and $_['managerIdentityExternalId'] } | ForEach-Object {
+        [ordered]@{
+            contextExternalId  = $_['externalId']
+            role               = 'Accountable'
+            identityExternalId = $_['managerIdentityExternalId']
+        }
+    })
+}
+
 # Parents before children, so no batch ever references a parent context that is
 # not stored yet. Sorts by depth in the tree; a cycle or a missing parent counts
 # as a root.
