@@ -15,6 +15,7 @@ import { join } from 'path';
 import { randomUUID } from 'crypto';
 import pg from 'pg';
 
+process.env.DATABASE_URL = process.env.CONTRACT_DB_URL;
 const db = await import('../src/db/connection.js');
 const { analyzeUpload, applyUpload } = await import('../src/contexts/upload/service.js');
 const { contextIdFor } = await import('../src/contexts/upload/records.js');
