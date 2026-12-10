@@ -198,6 +198,18 @@ describe('the manager of the centre', () => {
     expect(Math.min(...tops) - L.pos.get('principal:boss').y).toBe(54);
     expect(L.captions.map(x => x.key)).toEqual(['up', 'down']);
   });
+  it('direct reports sit left of the centre, under its manager, each line pointing at the centre', () => {
+    const graph = g();
+    graph.nodes.push({ key: 'principal:r1' }, { key: 'principal:r2' });
+    graph.edges.push({ from: 'principal:r1', to: 'principal:c', rel: 'manager' }, { from: 'principal:r2', to: 'principal:c', rel: 'manager' });
+    const L = layoutGraph(graph);
+    const [c, boss, r1, r2] = ['principal:c', 'principal:boss', 'principal:r1', 'principal:r2'].map(k => L.pos.get(k));
+    expect(r1.x).toBe(boss.x);
+    expect(r1.x).toBeLessThan(c.x);
+    expect(Math.min(r1.y, r2.y) - boss.y).toBe(54);
+    expect(L.side.get('principal:r1')).toBe('up');
+    expect(L.edges.filter(e => e.rel === 'manager')).toHaveLength(3);
+  });
   it('is drawn right to left, its arrow pointing at the manager', () => {
     const { d } = edgeGeometry({ x: 300, y: 0 }, { x: 0, y: 0 });
     expect(d).toMatch(new RegExp(`^M 300 ${NODE_H / 2} C .* ${NODE_W + 3} ${NODE_H / 2} M ${NODE_W + 9} `));

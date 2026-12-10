@@ -60,7 +60,9 @@ function tenant(over = {}) {
       roles: contextRoles.filter(r => ids.includes(r.contextId)),
     }),
     loadBelongs: async (kind, id) => ({
-      'principal:u1': { contexts: ['c1', 'c2'], manager: 'boss' },
+      'principal:u1': { contexts: ['c1', 'c2'], manager: 'boss', reports: ['r2', 'r1'] },
+      // boss manages twelve, itself included by a source that files it under itself.
+      'principal:boss': { contexts: [], manager: null, reports: ['boss', ...Array.from({ length: 12 }, (_, i) => `d${String(i).padStart(2, '0')}`)] },
       'context:team': { contexts: ['org'], manager: null },
       'resource:f': { contexts: over.focusContexts ?? [], manager: null },
     })[`${kind}:${id}`] ?? { contexts: [], manager: null },
@@ -76,6 +78,50 @@ function tenant(over = {}) {
 
 const keys = (g) => g.nodes.map(n => n.key).sort();
 const edge = (g, from, to) => g.edges.find(e => e.from === from && e.to === to);
+
+describe('buildAccessGraph — direct reports', () => {
+  it('draws each direct report with a Reports to line into the centre', async () => {
+    const { loaders } = tenant();
+    const g = await buildAccessGraph({ focus: 'principal:u1', depth: 1 }, loaders);
+    expect(edge(g, 'principal:r1', 'principal:u1')?.rel).toBe('manager');
+    expect(edge(g, 'principal:r2', 'principal:u1')?.rel).toBe('manager');
+    // And the centre's own manager still: the other way round.
+    expect(edge(g, 'principal:u1', 'principal:boss')?.rel).toBe('manager');
+  });
+
+  it('a crowd of reports folds into one stacked card, the centre itself left out', async () => {
+    const { loaders } = tenant();
+    const g = await buildAccessGraph({ focus: 'principal:boss', depth: 1 }, loaders);
+    const card = g.nodes.find(n => n.kind === 'cluster');
+    expect(card).toMatchObject({ side: 'up', anchor: 'principal:boss', rel: 'manager', memberKind: 'principal', count: 12 });
+    expect(card.sample.map(s => s.key)).toEqual(['principal:d00', 'principal:d01', 'principal:d02', 'principal:d03', 'principal:d04']);
+    expect(edge(g, card.key, 'principal:boss')?.rel).toBe('manager');
+    expect(g.nodes.some(n => n.key === 'principal:d05')).toBe(false);
+    expect(edge(g, 'principal:boss', 'principal:boss')).toBeUndefined();
+  });
+
+  it('the stacked card lists every report by name', async () => {
+    const { loaders } = tenant();
+    const list = await clusterMembers({ anchor: 'principal:boss', side: 'up', rel: 'manager' }, loaders);
+    expect(list.members).toHaveLength(12);
+    expect(list.members[0].label).toBe('User d00');
+    expect(list.truncated).toBe(false);
+    // Reports are accounts here: asking for persons lists none.
+    expect((await clusterMembers({ anchor: 'principal:boss', side: 'up', rel: 'manager', kind: 'identity' }, loaders)).members).toEqual([]);
+  });
+
+  it('only "who has it" leaves them out, as it leaves out the manager', async () => {
+    const { loaders } = tenant();
+    const g = await buildAccessGraph({ focus: 'principal:u1', depth: 1, direction: 'up' }, loaders);
+    expect(g.edges.some(e => e.rel === 'manager')).toBe(false);
+  });
+
+  it('a centre whose loader names no reports draws none', async () => {
+    const { loaders } = tenant();
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 1 }, loaders);
+    expect(g.edges.some(e => e.rel === 'manager')).toBe(false);
+  });
+});
 
 describe('buildAccessGraph — one ring', () => {
   it('draws who holds the focus and what it gives, with each relation typed', async () => {
