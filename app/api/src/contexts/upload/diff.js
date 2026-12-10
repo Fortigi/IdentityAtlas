@@ -6,7 +6,7 @@
 // the list's synced contexts now (lists.js existingContexts). A context is
 // matched by id — the deterministic id of (list, tree, key), so matching by id
 // IS matching by key. It is `updated` when any field the upload writes differs:
-// name, parent, owner, member kind or attributes. `missingIds` are the
+// name, parent, owner, member kind, unit kind (contextType) or attributes. `missingIds` are the
 // contexts of the list the file no longer has.
 
 const norm = (v) => (v === undefined || v === '' ? null : v);
@@ -24,6 +24,7 @@ export function contextChanged(record, row) {
     || norm(record.parentContextId) !== norm(row.parentContextId)
     || norm(record.ownerUserId) !== norm(row.ownerUserId)
     || record.targetType !== row.targetType
+    || norm(record.contextType) !== norm(row.contextType)
     || canonical(record.extendedAttributes) !== canonical(row.extendedAttributes);
 }
 
