@@ -256,6 +256,37 @@ shows those attributes under its title. A date cell with no time is stored as
 the day (`2026-01-05`), so it no longer reads as midnight UTC in another time
 zone.
 
+## What the units are
+
+"The units are" sets the `contextType` of the units (`mapping.unitKind`):
+departments, teams, projects, programmes or other units (`OrgUnit`). The list
+root and the groups of "Arrange the units by" stay `OrgUnit`. The choices come
+from the API (`unitKinds` in the analysis, declared once in
+`app/api/src/contexts/unitKinds.js`); a mapping saved before this question has
+none, and gets the guess.
+
+The ontology splits the organisational units in two families (`ontology/core.ttl`):
+**formal units** (Department, Team, CostCenter, OU, ManagerHierarchy,
+AdministrativeUnit, OrgUnit), the standing organisation, and **work units**
+(Project, Program), work with a start and an end. `npm run ontology:check`
+fails when `WORK_UNIT_TYPES` in `unitKinds.js` and the ontology's `ia:WorkUnit`
+subclasses disagree. `GET /api/contexts/:id` returns the family as `unitFamily`
+(`formal`, `work`, or null for anything that is not an organisational unit), so
+the UI holds no copy of the list.
+
+**The guess** (`guessUnitKind` in `arrangeGuess.js`): a list name with
+*programm* in it is programmes, with *project* in it projects; otherwise a list
+with a status column and a date column is projects; else other units.
+
+**The page of a work unit** opens on what its people hold of its own resources
+(`GET /api/contexts/:id/unit-access`, `contexts/unitAccess.js`): the people down
+with their role in the project, the resources of its resource half (the context
+linked by *Same unit*) across, how each person holds each resource (the
+strongest of direct, through a group, eligible; and whether a business role
+gives it), and per resource how many people outside the project hold it too.
+The People list sits open under it. A work unit without a resource half gets
+the team overview, as a formal unit does.
+
 ## Finding resources by key
 
 A project administration names each project by a code (`PRJ-25026`), and the

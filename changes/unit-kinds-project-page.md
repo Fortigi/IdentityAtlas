@@ -1,0 +1,3 @@
+- When you upload a list of organisation units, the wizard now asks what the units are: departments, teams, projects, programmes or other units. It guesses projects for a list with a status and a date column.
+- A project's or programme's page now opens on "Project access": the people of the project with their role in it, the project's resources, who holds which and how, and per resource how many people outside the project hold it too. The People list is open under it instead of folded away.
+- Departments, teams and other units keep the team overview with business roles.
