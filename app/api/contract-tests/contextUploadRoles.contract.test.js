@@ -9,32 +9,22 @@
 // with a random name; everything is deleted in afterAll.
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { mkdtemp, rm } from 'fs/promises';
-import { tmpdir } from 'os';
-import { join } from 'path';
 import { randomUUID } from 'crypto';
 import pg from 'pg';
+import { db, analyzeUpload, applyUpload, contextIdFor, deps, useUploadRoot } from './contextUploadSetup.js';
 
-process.env.DATABASE_URL = process.env.CONTRACT_DB_URL;
-const db = await import('../src/db/connection.js');
-const { analyzeUpload, applyUpload } = await import('../src/contexts/upload/service.js');
-const { contextIdFor } = await import('../src/contexts/upload/records.js');
-const { runIngest } = await import('../src/routes/ingest/handlers.js');
-const { insertRoleRows, insertOwnerRows, insertRelationshipRows } = await import('../src/routes/ingest/contextLinks.js');
-const { refreshMemberCounts } = await import('../src/contexts/memberCounts.js');
 const { loadMembers } = await import('../src/routes/contexts/read.js');
 const { roleNamesSql } = await import('../src/routes/contexts/roleNames.js');
 const { buildEntitySubquery } = await import('../src/matrix/filterSql.js');
 const { createParams } = await import('../src/db/sqlParams.js');
 const { ROOT_KEY } = await import('../src/contexts/upload/plan.js');
 
-const deps = { db, runIngest, insertRoleRows, insertOwnerRows, insertRelationshipRows, refreshMemberCounts };
 const SUFFIX = randomUUID().slice(0, 8);
 const LIST = `Contract roster ${SUFFIX}`;
 const mail = (who) => `${who}.${SUFFIX}@roles.example`;
 const P = {};
 let pool;
-let uploadRoot;
+useUploadRoot('ctx-upload-roles-contract-');
 
 const file = (sponsor) => Buffer.from([
   'Code;Name;Sponsor;Manager;Team',
@@ -59,8 +49,6 @@ const roles = async (contextId) => (await pool.query(
   `SELECT role, "identityId", "principalId", "addedBy" FROM "ContextRoles" WHERE "contextId" = $1 ORDER BY role`, [contextId])).rows;
 
 beforeAll(async () => {
-  uploadRoot = await mkdtemp(join(tmpdir(), 'ctx-upload-roles-contract-'));
-  process.env.UPLOAD_ROOT = uploadRoot;
   pool = new pg.Pool({ connectionString: process.env.CONTRACT_DB_URL });
   for (const who of ['ann', 'bob', 'cy', 'dee']) {
     P[who] = (await pool.query(`INSERT INTO "Identities" (id, "displayName", email) VALUES (gen_random_uuid(), $1, $2) RETURNING id`,
@@ -74,8 +62,6 @@ afterAll(async () => {
   await pool.query(`DELETE FROM "Systems" WHERE id = ANY($1::int[])`, [sys]);
   await pool.query(`DELETE FROM "Identities" WHERE id = ANY($1::uuid[])`, [Object.values(P)]);
   await pool.end();
-  await rm(uploadRoot, { recursive: true, force: true });
-  delete process.env.UPLOAD_ROOT;
 });
 
 describe('role columns against PostgreSQL', () => {
