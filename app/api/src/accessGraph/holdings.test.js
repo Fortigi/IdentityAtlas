@@ -111,3 +111,14 @@ describe('accountHoldings — chains', () => {
     expect(out.holdings.find(h => h.id === 'cmdb').through).toEqual([]);
   });
 });
+
+describe('holdingRow — a group provisioned from another system', () => {
+  const src = { id: 'eg', label: 'APP-ServiceNow-Requester', system: 'EntraID' };
+  it('carries the group it is a copy of, whatever way she holds it', () => {
+    expect(holdingRow(row({ syncedFrom: src }))).toEqual({ id: 'r1', label: 'Sales', type: 'Group', system: 'Entra ID', how: 'direct', through: [], syncedFrom: src });
+    expect(holdingRow(row({ assignmentType: 'Indirect', syncedFrom: src })).syncedFrom).toEqual(src);
+  });
+  it('a group that is no copy has no syncedFrom at all', () => {
+    expect('syncedFrom' in holdingRow(row())).toBe(false);
+  });
+});

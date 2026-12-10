@@ -1,0 +1,2 @@
+- A group that provisioning created in another system (for example a ServiceNow group made from an Entra ID group) can now be linked to the group it came from. The Relationships tab draws the pair like a synced account ("Synced copy"), and the list of everything an account holds says "Copy of <group> in <system>", also in the CSV export.
+- The access graph legend now says "Synced copy" instead of "Same account (synced)", since the line also joins groups.

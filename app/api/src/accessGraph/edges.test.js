@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  syncedEdges, sameUnitEdges,
+  syncedEdges, syncedResourceEdges, sameUnitEdges,
   REL, REL_TYPES, nodeKey, assignmentEdge, ownerEdge, accountEdge,
   relationshipEdge, dedupeEdges, isOwnershipResourceType, contextEdge, managerEdge,
   contextMemberEdge, childContextEdge, contextRoleEdge,
@@ -164,6 +164,20 @@ describe('sameUnitEdges — one unit held as two kinds of member', () => {
       { from: a, to: b, rel: 'same' }, { from: b, to: a, rel: 'same' }, { from: a, to: b, rel: 'synced' },
     ]);
     expect(out).toEqual([{ from: a, to: b, rel: 'same' }, { from: a, to: b, rel: 'synced' }]);
+  });
+});
+
+describe('syncedResourceEdges — one group in two systems', () => {
+  const row = { parentResourceId: 'SRC', childResourceId: 'copy', relationshipType: 'SyncedFrom' };
+  it('starts at whichever half is on the frontier, naming the parent as the source', () => {
+    expect(syncedResourceEdges(row, new Set(['resource:copy']))).toEqual([{ from: 'resource:copy', to: 'resource:src', rel: 'synced', source: 'resource:src' }]);
+    expect(syncedResourceEdges(row, new Set(['resource:src']))).toEqual([{ from: 'resource:src', to: 'resource:copy', rel: 'synced', source: 'resource:src' }]);
+  });
+  it('gives nothing for another relationship type', () => {
+    expect(syncedResourceEdges({ ...row, relationshipType: 'GrantsAccessTo' }, new Set(['resource:copy']))).toEqual([]);
+  });
+  it('is no edge of its own in relationshipEdge', () => {
+    expect(relationshipEdge(row)).toBeNull();
   });
 });
 

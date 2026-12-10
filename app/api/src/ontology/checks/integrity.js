@@ -86,7 +86,7 @@ function refs(model) {
   const properties = [...model.properties.values()].flatMap(p => [
     ...p.domains.map(ref(p, 'rdfs:domain', 'class')),
     ...p.rangeClasses.map(ref(p, 'rdfs:range', 'class')),
-    ...optional(p.storedIn).map(ref(p, 'ia:storedIn', 'class')),
+    ...p.storedInAll.map(ref(p, 'ia:storedIn', 'class')),
     ...optional(p.valueScheme).map(ref(p, 'ia:valueScheme', 'class')),
   ]);
   const individuals = [...model.individuals.values()].flatMap(i => [
@@ -136,8 +136,9 @@ const lowerCamel = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 function checkRelationshipProperty(model, p) {
   const s = `ia:${p.local}`;
   const out = [];
-  const edge = model.classes.get(p.storedIn);
-  if (!edge?.typeColumn) out.push(err('stored-in-not-typed-edge', s, `ia:storedIn ia:${p.storedIn} is not an edge class with ia:typeColumn`));
+  for (const stored of p.storedInAll) {
+    if (!model.classes.get(stored)?.typeColumn) out.push(err('stored-in-not-typed-edge', s, `ia:storedIn ia:${stored} is not an edge class with ia:typeColumn`));
+  }
   if (!p.typeValue) out.push(err('missing-type-value', s, 'a relationship type needs ia:typeValue (the stored string)'));
   else if (p.local !== lowerCamel(p.typeValue)) out.push(err('naming-convention', s, `relationship type "${p.typeValue}" must be named ia:${lowerCamel(p.typeValue)}`));
   if (p.domains.length === 0 || p.rangeClasses.length === 0) out.push(err('missing-domain', s, 'a relationship type needs rdfs:domain and rdfs:range'));

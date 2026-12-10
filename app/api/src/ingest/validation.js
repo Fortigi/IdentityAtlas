@@ -36,7 +36,7 @@ export const ASSIGNMENT_TYPES = ['Direct', 'Indirect', 'Eligible'];
 // fails when the two differ. Neither field belongs in ENTITY_KEY_MAP or
 // ENTITY_SCOPE_MAP: a grant whose origin changes is the same row, updated.
 export const ASSIGNMENT_ORIGINS = ['Automatic', 'Requested', 'Discovered'];
-export const RELATIONSHIP_TYPES = ['Contains', 'GrantsAccessTo', 'DelegatesScope', 'HasAppRole', 'HasOwnership', 'HasAppOwnership', 'HasApplicationPermission'];
+export const RELATIONSHIP_TYPES = ['Contains', 'GrantsAccessTo', 'DelegatesScope', 'HasAppRole', 'HasOwnership', 'HasAppOwnership', 'HasApplicationPermission', 'SyncedFrom'];
 // A context member's role names (context-members roleNames): at most this many, each this long.
 export const MAX_ROLE_NAMES = 20;
 export const MAX_ROLE_NAME = 200;
