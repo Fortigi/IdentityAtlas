@@ -14,6 +14,7 @@ import { refineGuess } from './aiRefine.js';
 import { checkMapping } from './mapping.js';
 import { planUnits, ROOT_KEY } from './plan.js';
 import { matchAll } from './members.js';
+import { findResources } from './resourceKeys.js';
 import {
   buildContextRecords, buildMemberRecords, buildResponsibleRows, buildOwnerRows, buildLinkRows, memberValues, treeKinds, contextIdFor, keptRecord,
 } from './records.js';
@@ -101,10 +102,11 @@ async function prepare({ uploadDraftId, mapping: input, listId }, db) {
   const matches = await matchAll(db, memberValues(plan.units));
   const responsibles = await matchAccounts(db, plan.units.flatMap(u => u.responsibles));
   const owners = await matchAccounts(db, plan.units.map(u => u.owner).filter(Boolean));
-  return { draft, rows, mapping, list, plan, matches, responsibles, owners };
+  const resources = mapping.findResources ? await findResources(db, plan.units, mapping.findResources) : null;
+  return { draft, rows, mapping, list, plan, matches, responsibles, owners, resources };
 }
 
-function previewOf({ rows, plan, matches, responsibles, owners }, records, existing) {
+function previewOf({ rows, plan, matches, responsibles, owners, resources }, records, existing) {
   const diff = diffContexts(records, existing);
   return {
     rowCount: rows.length,
@@ -114,6 +116,7 @@ function previewOf({ rows, plan, matches, responsibles, owners }, records, exist
     members: matches.stats,
     responsibles: responsibles?.stats ?? null,
     owners: owners?.stats ?? null,
+    resources: resources?.stats ?? null,
     errors: plan.errors,
     warnings: plan.warnings,
     sample: plan.units.slice(0, MAX_SAMPLE_UNITS).map(u => ({ key: u.key, name: u.name, parentKey: u.parentKey, owner: u.owner })),
@@ -209,6 +212,10 @@ async function writeOwners(prep, systemId, deps) {
   return { ...prep.owners.stats, written: out?.inserted ?? 0 };
 }
 
+// The result's resource line: the counts, without the samples the preview showed.
+const resourceSummary = ({ resources, byKey, byNumber, byName, ambiguous, unitsWith, unitsWithout }) =>
+  ({ resources, byKey, byNumber, byName, ambiguous, unitsWith, unitsWithout });
+
 /**
  * Step 3: write the list. Returns the result the wizard shows, with the root to select.
  * @param {object} body  { uploadDraftId, mapping, listId?, removeMissing? }
@@ -227,7 +234,7 @@ export async function applyUpload(body, uploadedBy, deps) {
   const keep = new Set(keptIds);
   const kept = existing.filter(row => keep.has(row.id)).map(row => keptRecord(row, systemId));
   const written = await writeContexts(systemId, records, kept, deps);
-  const memberRecords = buildMemberRecords(units, prep.mapping, systemId, prep.matches.ids);
+  const memberRecords = buildMemberRecords(units, prep.mapping, systemId, prep.matches.ids, prep.resources?.found);
   await writeMembers(systemId, memberRecords, keptIds, deps);
   const responsibleRows = prep.responsibles ? buildResponsibleRows(units, prep.mapping, systemId, prep.responsibles.ids.Principal) : [];
   const roles = await deps.insertRoleRows(responsibleRows, systemId);
@@ -252,6 +259,7 @@ export async function applyUpload(body, uploadedBy, deps) {
     members: { written: memberRecords.length, ...prep.matches.stats },
     accountable: written.accountable ?? null,
     owners,
+    resources: prep.resources ? resourceSummary(prep.resources.stats) : null,
     responsibles: roles,
     links,
     warnings: prep.plan.warnings,

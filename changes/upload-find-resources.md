@@ -1,0 +1,2 @@
+- Uploading a list (Contexts → New → Upload a list) can now find each unit's resources by its key: groups, sites and shares whose name carries a project code such as "PRJ-25026" — also spelled "prj_25026", "PRJ25026" or only "25026" — go into a linked resources tree next to the people tree.
+- Optionally the upload also finds resources by name for resources without a code (e.g. "PRJ-Kafka-Platform" for the project "Kafka event streaming platform"); every match by name is listed in the preview to check before importing, and a name that fits two units is not used.

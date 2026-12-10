@@ -15,6 +15,29 @@ describe('checkMapping', () => {
       template: 'OrganizationalUnit', listName: 'Klanten', nameColumn: 'Naam', keyColumn: 'Naam',
       ownerColumn: null, responsibleColumn: null, parentColumn: null,
       memberColumns: [{ column: 'Leden', kind: 'Principal', shape: 'long' }], attributeColumns: ['Sector'],
+      findResources: null,
+    });
+  });
+
+  describe('findResources', () => {
+    it('off unless asked: absent, not an object, or enabled false', () => {
+      expect(checkMapping(base, COLUMNS).mapping.findResources).toBeNull();
+      expect(checkMapping({ ...base, findResources: true }, COLUMNS).mapping.findResources).toBeNull();
+      expect(checkMapping({ ...base, findResources: { enabled: false, byName: true } }, COLUMNS).mapping.findResources).toBeNull();
+    });
+
+    it('on: by name only when byName is exactly true', () => {
+      expect(checkMapping({ ...base, findResources: {} }, COLUMNS).mapping.findResources).toEqual({ byName: false });
+      expect(checkMapping({ ...base, findResources: { byName: 'yes' } }, COLUMNS).mapping.findResources).toEqual({ byName: false });
+      expect(checkMapping({ ...base, findResources: { enabled: true, byName: true } }, COLUMNS).mapping.findResources).toEqual({ byName: true });
+    });
+
+    it('fits next to one other kind or a resources column, not next to two other kinds', () => {
+      const two = [{ column: 'Leden', kind: 'Principal' }, { column: 'Groepen', kind: 'Identity' }];
+      const withRes = [{ column: 'Leden', kind: 'Principal' }, { column: 'Groepen', kind: 'Resource' }];
+      expect(checkMapping({ ...base, memberColumns: withRes, findResources: {} }, COLUMNS).errors).toEqual([]);
+      expect(checkMapping({ ...base, memberColumns: two, findResources: {} }, COLUMNS).errors)
+        .toEqual(['Finding resources makes a resources tree; with two other kinds of member that would be three trees.']);
     });
   });
 
