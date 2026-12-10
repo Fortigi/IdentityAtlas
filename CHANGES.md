@@ -1,5 +1,10 @@
 ## Changes in this PR
 
+- Added a wizard to turn a tag into an organisation unit or an application (**Manage tags → Convert**): choose what it becomes, place it at the top level or under an existing unit or application, and confirm. The tag keeps everything it tagged, and saved matrices and report views that filter on it keep working
+- Converting is one way and needs the *Build contexts* permission; an application can only be made from a tag on resources
+
+## Changes in this PR
+
 - The "Open a matrix" table now shows when each saved matrix was last opened and by whom, with how often and by how many people on hover. Opening a shared link counts too
 - Saved matrices nobody has opened in 90 days can be listed with one tick, to find the ones that can go
 - Opens are recorded from this version on: a matrix that has not been opened since shows "No open recorded"
