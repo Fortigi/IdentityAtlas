@@ -7,6 +7,7 @@ import { getAttributeLabels } from './attributeLabels.js';
 import {
   LINKED_ACCOUNT_FIELDS, linkedFieldOf, linkedValueSql, linkedCellValue, fetchLinkedAccounts,
   linkedAccountValue, linkedAccountFieldList, linkedFieldList, clearLinkedFieldCache,
+  linkedCoreFields, LINKED_CONTEXT_FIELDS, LINKED_PERSON_FIELDS,
 } from './linkedFields.js';
 
 const P1 = '11111111-1111-1111-1111-111111111111';
@@ -136,5 +137,32 @@ describe('linked person fields (an Identities row)', () => {
     await linkedFieldList('person');
     expect(discoverExtendedAttrKeys).toHaveBeenCalledTimes(2);
     expect(await linkedFieldList('nope')).toEqual([]);
+  });
+});
+
+describe('linked context and role-holder fields (no table of attributes of their own)', () => {
+  beforeEach(() => { clearLinkedFieldCache(); vi.mocked(discoverExtendedAttrKeys).mockReset(); });
+
+  it('offers a context its name, type and description, and a holder the person fields', () => {
+    expect(linkedCoreFields('context').map(f => f.field)).toEqual(['displayName', 'contextType', 'description']);
+    expect(linkedCoreFields('context')).toBe(LINKED_CONTEXT_FIELDS);
+    expect(linkedCoreFields('holder')).toBe(LINKED_PERSON_FIELDS);
+    expect(linkedCoreFields()).toBe(LINKED_ACCOUNT_FIELDS);
+    expect(linkedCoreFields('nope')).toEqual([]);
+  });
+
+  it('lists only the core fields, without discovering attributes', async () => {
+    vi.mocked(discoverExtendedAttrKeys).mockResolvedValue(['costCenter']);
+    expect(await linkedFieldList('context')).toBe(LINKED_CONTEXT_FIELDS);
+    expect(await linkedFieldList('holder')).toBe(LINKED_PERSON_FIELDS);
+    expect(discoverExtendedAttrKeys).not.toHaveBeenCalled();
+  });
+
+  it('reads a context field on the alias and refuses an attribute or an account-only field', () => {
+    expect(linkedValueSql('contextType', 'cx', 'context')).toBe('cx."contextType"');
+    expect(linkedFieldOf('ext.costCenter', 'context')).toBeNull();
+    expect(linkedValueSql('ext.costCenter', 'hop', 'holder')).toBeNull();
+    expect(linkedValueSql('accountEnabled', 'hop', 'holder')).toBeNull();
+    expect(linkedValueSql('email', 'hop', 'holder')).toBe('hop."email"');
   });
 });

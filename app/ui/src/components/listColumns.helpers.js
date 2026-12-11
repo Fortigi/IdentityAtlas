@@ -20,10 +20,17 @@
  * The full ordered list of columns the user can pick from.
  *
  * A reference field that carries `fields` (the API sends them for a relation
- * to an account — Owners, Members, Manager) becomes a GROUP: its count plus
- * one entry per field of the linked account ("Owners › Department"). Grouped
- * entries carry `group` (the relation's label), `groupKey` and `itemLabel`
- * (the label inside the group), so the picker can show them one click deeper.
+ * to an account, person or context — Owners, Members, Manager, Applications)
+ * becomes a GROUP: its count plus one entry per field of the linked object
+ * ("Owners › Department"). Grouped entries carry `group` (the relation's
+ * label), `groupKey` and `itemLabel` (the label inside the group), so the
+ * picker can show them one click deeper.
+ *
+ * A field one step further (the API marks it with `via` / `viaKey` — the
+ * Accountable of an application, the manager of an owner) goes in a SUB-GROUP
+ * of its relation: `groupKey` is the sub-group, `parentGroupKey` /
+ * `parentGroup` the relation and `subGroup` its label inside the relation —
+ * "Applications › Accountable › Name".
  */
 export function buildColumnCatalog(tableColumns, filterFields, tagFilterKey) {
   const covered = new Set([tagFilterKey]);
@@ -42,7 +49,15 @@ export function buildColumnCatalog(tableColumns, filterFields, tagFilterKey) {
     const group = { group: f.label, groupKey: f.key, builtIn: false };
     if (!covered.has(f.key)) extra.push({ ...group, key: f.key, label: `${f.label} (count)`, itemLabel: 'Count' });
     for (const lf of f.fields) {
-      extra.push({ ...group, key: lf.key, label: `${f.label} › ${lf.label}`, itemLabel: lf.label });
+      if (!lf.viaKey) {
+        extra.push({ ...group, key: lf.key, label: `${f.label} › ${lf.label}`, itemLabel: lf.label });
+        continue;
+      }
+      extra.push({
+        group: `${f.label} › ${lf.via}`, groupKey: `${f.key}.${lf.viaKey}`, builtIn: false,
+        parentGroup: f.label, parentGroupKey: f.key, subGroup: lf.via,
+        key: lf.key, label: `${f.label} › ${lf.via} › ${lf.label}`, itemLabel: lf.label,
+      });
     }
   }
   return [...builtIn, ...extra];
@@ -52,28 +67,49 @@ export function buildColumnCatalog(tableColumns, filterFields, tagFilterKey) {
  * What the picker lists for a find text and an opened group.
  *   - a find text: every entry whose full label matches, flat, so "department"
  *     finds Department AND Owners › Department without knowing the tree;
- *   - inside a group: that group's entries, by their label within the group;
+ *   - inside a group: that group's entries, by their label within the group,
+ *     then one row per sub-group to open (Applications › Accountable);
  *   - otherwise: the ungrouped entries, then one row per group to open.
- * Returns { rows: [{key,label,builtIn}], groups: [{key,label,chosen}] }.
+ * A group's `chosen` counts its sub-groups' shown columns too.
+ * Returns { rows: [{key,label,builtIn}], groups: [{key,label,chosen}],
+ * trail: [{key,label}] } — trail is the way down to the open group, for the
+ * picker's breadcrumb.
  */
 export function pickerView(catalog, chosenKeys, openGroup, find) {
   const q = (find || '').trim().toLowerCase();
   const row = (c, label) => ({ key: c.key, label, builtIn: c.builtIn });
   if (q) {
-    return { rows: catalog.filter(c => c.label.toLowerCase().includes(q)).map(c => row(c, c.label)), groups: [] };
-  }
-  if (openGroup) {
-    return { rows: catalog.filter(c => c.groupKey === openGroup).map(c => row(c, c.itemLabel)), groups: [] };
+    return { rows: catalog.filter(c => c.label.toLowerCase().includes(q)).map(c => row(c, c.label)), groups: [], trail: [] };
   }
   const chosen = new Set(chosenKeys);
   const groups = [];
-  for (const c of catalog) {
-    if (!c.groupKey) continue;
-    let g = groups.find(x => x.key === c.groupKey);
-    if (!g) { g = { key: c.groupKey, label: c.group, chosen: 0 }; groups.push(g); }
+  const count = (key, label, c) => {
+    let g = groups.find(x => x.key === key);
+    if (!g) { g = { key, label, chosen: 0 }; groups.push(g); }
     if (chosen.has(c.key)) g.chosen += 1;
+  };
+  if (openGroup) {
+    for (const c of catalog) if (c.parentGroupKey === openGroup) count(c.groupKey, c.subGroup, c);
+    return {
+      rows: catalog.filter(c => c.groupKey === openGroup).map(c => row(c, c.itemLabel)),
+      groups,
+      trail: trailTo(catalog, openGroup),
+    };
   }
-  return { rows: catalog.filter(c => !c.groupKey).map(c => row(c, c.label)), groups };
+  for (const c of catalog) {
+    if (c.parentGroupKey) count(c.parentGroupKey, c.parentGroup, c);
+    else if (c.groupKey) count(c.groupKey, c.group, c);
+  }
+  return { rows: catalog.filter(c => !c.groupKey).map(c => row(c, c.label)), groups, trail: [] };
+}
+
+// The groups from the top down to `groupKey`: [relation] or [relation, sub-group].
+function trailTo(catalog, groupKey) {
+  const sub = catalog.find(c => c.groupKey === groupKey && c.parentGroupKey);
+  if (sub) return [{ key: sub.parentGroupKey, label: sub.parentGroup }, { key: groupKey, label: sub.subGroup }];
+  const top = catalog.find(c => c.groupKey === groupKey || c.parentGroupKey === groupKey);
+  if (!top) return [];
+  return [{ key: groupKey, label: top.groupKey === groupKey ? top.group : top.parentGroup }];
 }
 
 /** The keys a page shows before the user changes anything. */

@@ -38,6 +38,8 @@ export default defineConfig({
       'src/routes/contexts.coverage.test.js',
       'src/lib/listColumns.test.js',
       'src/lib/linkedFields.test.js',
+      'src/lib/linkedHops.test.js',
+      'src/lib/contextRelations.test.js',
       'src/lib/identityPhoto.test.js',
       'src/lib/referenceFilters.test.js',
       'src/routes/identities.coverage.test.js',
