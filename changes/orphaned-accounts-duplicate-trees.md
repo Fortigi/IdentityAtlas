@@ -1,0 +1,2 @@
+- Fixed the Orphaned Accounts context being created again on every Account Linking run: there is now one Orphaned Accounts tree, refreshed in place. Existing copies are removed on upgrade, which stops the database (and its change history) from growing by gigabytes a day on stacks that crawl often.
+- Refreshing a generated context tree no longer records a change in the history for every unit when nothing about the unit changed, so timelines show only real moves and renames.
