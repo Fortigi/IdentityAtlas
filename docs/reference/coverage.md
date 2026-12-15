@@ -6,7 +6,7 @@ Test quality across the project's automated suites — line/branch/method covera
 
 | Suite | Line | Branch | Method | Cyclomatic | Cognitive | Mutation | Lines covered |
 |-------|------|--------|--------|------------|-----------|----------|---------------|
-| [API (Node / Vitest — unit + contract)](../coverage/api/index.html) | 96.6% | 90.9% | 88.3% | 3.1 / 20 | 1.7 / 15 | 82.0% | 24,065 / 24,899 |
+| [API (Node / Vitest — unit + contract)](../coverage/api/index.html) | 96.6% | 90.9% | 88.3% | 3.1 / 20 | 1.7 / 15 | 82.0% | 24,097 / 24,931 |
 | [UI (React / Vitest)](../coverage/ui/index.html) | 93.7% | 85.8% | 82.2% | 2.6 / 28 | 0.9 / 15 | 80.2% | 15,127 / 16,141 |
 | [PowerShell (Pester)](../coverage/powershell/index.html) | 92.2% | — | 97.3% | 3.8 / 15 | 3.8 / 15 | 78.6% | 8,099 / 8,782 |
 
@@ -18,7 +18,7 @@ Every figure above is scoped to what its tool actually measured. The notes below
 
 ### API (Node / Vitest — unit + contract)
 
-- **Mutation is scoped.** Mutation testing covers 258 file(s) of 544 — 47% of the suite's coverable lines. It describes that subset — not the suite — and is not comparable with the suite-wide line figure on the same row. **The score itself is older than that scope:** it was measured over 235 file(s), before the current list was committed. Mutation runs are regenerated on their own schedule, so the percentage catches up on the next run.
+- **Mutation is scoped.** Mutation testing covers 258 file(s) of 546 — 46% of the suite's coverable lines. It describes that subset — not the suite — and is not comparable with the suite-wide line figure on the same row. **The score itself is older than that scope:** it was measured over 235 file(s), before the current list was committed. Mutation runs are regenerated on their own schedule, so the percentage catches up on the next run.
 - **method coverage (88.3%) sits below line coverage (96.6%)** — roughly a third of functions are never invoked, while the ones that are get exercised well. Typically components rendered but not interacted with: the untested part is event handlers, callbacks and conditional render paths.
 
 ### UI (React / Vitest)
@@ -40,4 +40,4 @@ Each suite links to a full per-file, line-by-line HTML report:
 - [UI (React / Vitest)](../coverage/ui/index.html)
 - [PowerShell (Pester)](../coverage/powershell/index.html)
 
-_Generated 2026-12-15 20:34 UTC from commit `db9efe75`._
+_Generated 2026-12-15 20:45 UTC from commit `d4b2f39d`._
