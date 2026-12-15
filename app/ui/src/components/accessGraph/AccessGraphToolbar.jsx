@@ -1,7 +1,6 @@
 import { pillClass } from '@ui/utils/pillStyles';
 import { relStyle } from './accessGraphPresentation';
 
-const DIRECTIONS = [['up', 'Who has it'], ['both', 'Both'], ['down', 'What it gives']];
 const DEPTHS = [[1, '1 step'], [2, '2 steps'], [4, 'All']];
 
 function Pills({ label, options, value, onChange }) {
@@ -19,11 +18,10 @@ function Pills({ label, options, value, onChange }) {
   );
 }
 
-// Direction, steps, persons, and the legend — which doubles as the relation filter.
-export default function AccessGraphToolbar({ direction, depth, persons, rels, hidden, isDark, onDirection, onDepth, onPersons, onToggleRel }) {
+// Steps, persons, and the legend — which doubles as the relation filter.
+export default function AccessGraphToolbar({ depth, persons, rels, hidden, isDark, onDepth, onPersons, onToggleRel }) {
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-      <Pills label="Show" options={DIRECTIONS} value={direction} onChange={onDirection} />
       <Pills label="Depth" options={DEPTHS} value={depth} onChange={onDepth} />
       <button type="button" aria-pressed={persons} onClick={() => onPersons(!persons)} className={pillClass(persons)}>
         Persons behind accounts
