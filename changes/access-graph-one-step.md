@@ -1,0 +1,2 @@
+- The access graph now opens one step out on every page, and keeps the depth you pick when you centre it on another object.
+- The access graph always shows both who has something and what it gives; the "Who has it / Both / What it gives" choice is gone.
