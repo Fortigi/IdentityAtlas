@@ -161,31 +161,37 @@ Describe 'Test-LoadAndBenchmark.ps1 expected assignment count' {
     # wrong rule: the chain A→B→C one that stops after a hop; the cycle C→A one
     # without a visited set (it hangs) or that gives u4 a row on C, which u4
     # holds Direct; u2 (Indirect) and u3 (Eligible) one that seeds from every
-    # holder; D→E (Contains) one that expands every relationship type.
+    # holder; D→E (Contains) one that expands every relationship type; and
+    # system 2 — which nests the same two ids and has its own holder of A, plus a
+    # holder of C that its own nesting never reaches — one that expands across
+    # systems instead of per system (that one would add A;u7, B;u7 and C;u6).
     It 'adds the inherited keys the nesting implies, and nothing else' {
         $dir = Join-Path $TestDrive 'nest'
         New-Item -ItemType Directory -Path $dir | Out-Null
         Set-Content -Path (Join-Path $dir 'ResourceRelationships.csv') -Value @(
             'ParentExternalId;ChildExternalId;RelationshipType;SystemName'
             'A;B;GrantsAccessTo;System 1'
-            'B;C;GrantsAccessTo;System 2'
+            'B;C;GrantsAccessTo;System 1'
             'C;A;GrantsAccessTo;System 1'
             'D;E;Contains;System 1'
+            'A;B;GrantsAccessTo;System 2'
         )
         Set-Content -Path (Join-Path $dir 'Assignments.csv') -Value @(
             'ResourceExternalId;UserExternalId;AssignmentType;SystemName'
             'A;u1;Direct;System 1'
             'A;u2;Indirect;System 1'
             'A;u3;Eligible;System 1'
-            'C;u4;Direct;System 3'
+            'C;u4;Direct;System 1'
             'D;u5;Direct;System 1'
-            'A;u1;Direct;System 2'
+            'A;u6;Direct;System 2'
+            'C;u7;Direct;System 2'
         )
         $keys = [System.Collections.Generic.HashSet[string]]::new()
         Add-ExpectedInheritedKey -DataFolder $dir -Keys $keys
-        @($keys | Sort-Object) | Should -Be @('A;u4;Indirect', 'B;u1;Indirect', 'B;u4;Indirect', 'C;u1;Indirect')
-        # five distinct file keys (A;u1 repeats) + the four inherited ones
-        Get-ExpectedAssignmentCount -DataFolder $dir | Should -Be 9
+        @($keys | Sort-Object) | Should -Be @(
+            'A;u4;Indirect', 'B;u1;Indirect', 'B;u4;Indirect', 'B;u6;Indirect', 'C;u1;Indirect')
+        # seven distinct file keys + the five inherited ones
+        Get-ExpectedAssignmentCount -DataFolder $dir | Should -Be 12
     }
 
     It 'adds nothing when the file has no GrantsAccessTo row' {

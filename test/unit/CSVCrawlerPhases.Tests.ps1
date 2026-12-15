@@ -264,8 +264,10 @@ Describe 'Sync-CsvRelationships' {
         )
         $script:CsvNesting = New-CsvNestingGraph
         Sync-CsvRelationships
-        @($script:CsvNesting.Parents.Keys) | Should -Be @('B')
-        @($script:CsvNesting.Parents['B'])  | Should -Be @('A')
+        # Keyed by (systemId, externalId): the file names no system, so both
+        # ends are the crawler's own.
+        @($script:CsvNesting.Parents.Keys) | Should -Be @('2|B')
+        @($script:CsvNesting.Parents['2|B'])  | Should -Be @('2|A')
     }
 }
 
@@ -480,9 +482,9 @@ Describe 'Sync-CsvAssignments' {
             @{ _systemId = 2; parentExternalId = 'A'; childExternalId = 'B'; relationshipType = 'GrantsAccessTo' }
         )
         Sync-CsvAssignments
-        @($script:CsvNesting.Holders.Keys) | Should -Be @('A')
-        @($script:CsvNesting.Holders['A'])  | Should -Be @('u1')
-        @($script:CsvNesting.Systems)       | Should -Be @(2)
+        @($script:CsvNesting.Holders.Keys) | Should -Be @('2|A')
+        @($script:CsvNesting.Holders['2|A'])  | Should -Be @('u1')
+        @($script:CsvNesting.Systems)        | Should -Be @(2)
     }
 
     # The step 6b reconcile shares the Indirect scope with the Indirect rows this
@@ -1465,8 +1467,8 @@ Describe 'Phases with a per-file column mapping' {
             @{ _systemId = 2; parentExternalId = 'CN=A'; childExternalId = 'CN=B'; relationshipType = 'GrantsAccessTo' }
         )
         Sync-CsvAssignments
-        @($script:CsvNesting.Holders.Keys) | Should -Be @('CN=A')
-        @($script:CsvNesting.Holders['CN=A']) | Should -Be @('u1')   # the mapped AssignmentType is read too
+        @($script:CsvNesting.Holders.Keys) | Should -Be @('2|CN=A')
+        @($script:CsvNesting.Holders['2|CN=A']) | Should -Be @('u1')   # the mapped AssignmentType is read too
         @($script:CsvNesting.Systems) | Should -Be @(2)
     }
 

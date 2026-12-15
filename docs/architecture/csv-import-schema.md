@@ -88,7 +88,7 @@ Parent–child links between resources (role nesting, group membership, business
 | `ParentExternalId` | string | yes | ExternalId of the parent resource |
 | `ChildExternalId` | string | yes | ExternalId of the child resource |
 | `RelationshipType` | string | no | `Contains` (default) or `GrantsAccessTo` — see below. Any other value is rejected by the ingest |
-| `SystemName` | string | no | |
+| `SystemName` | string | no | The system both ends of the row belong to. For `GrantsAccessTo` it also decides whose members are inherited — see below |
 
 **`GrantsAccessTo` means inherited access, and the import expands it.** Holding the
 **parent** grants the **child**, so everyone who holds the parent — directly, or by
@@ -110,6 +110,13 @@ Details worth knowing:
 - Someone who holds the child both directly and through the parent keeps **one** row,
   the `Direct` one — it is the stronger statement.
 - Cycles (A grants B grants A) and diamonds terminate and are never double-counted.
+- **Nesting is expanded per system.** One import can feed several systems, and nothing
+  stops two of them using the same `ExternalId`, so a `GrantsAccessTo` row only links
+  resources of its own `SystemName` and only inherits members from the `Assignments.csv`
+  rows of that same system. If an import covers more than one system, give the nesting
+  row and the memberships it should carry the **same** `SystemName` — mismatched, they
+  inherit nothing, and the job log says so (`N resource(s) are nested in one system but
+  hold their Direct members in another`).
 - The inherited rows are re-computed on every import and reconciled like any other
   assignment: drop the nesting row from the file and the inherited rows go with it.
   `Indirect` rows listed in your own `Assignments.csv` are kept for as long as the file lists them,
@@ -222,6 +229,8 @@ A `SystemName` that `Systems.csv` does not declare still loads — into the craw
 **8. Nesting is expanded at import time, and each relationship type is synced on its own**
 
 Inherited access is materialised by the crawler (step 6b of the job log), not computed when the matrix is read — the same choice the Entra ID and SCIM crawlers make, and the reason an inherited member looks and filters exactly like any other `Indirect` one. The expansion is built from `ResourceRelationships.csv`'s `GrantsAccessTo` rows plus the `Direct` rows of `Assignments.csv`, without reading either file twice, so an export with no `GrantsAccessTo` row costs nothing.
+
+Each resource's inherited members are worked out **once**, in an order that reaches every resource after the resources that grant it, and the rows go to the ingest as they are produced. Depth therefore costs the import no more than breadth: a chain of 10,000 nested groups is one pass, not one climb of the chain per group. Only a nesting *cycle* falls back to walking, and only for the resources inside it.
 
 `ResourceRelationships.csv` is synced as one full sync **per `RelationshipType`**, which is what lets a row dropped from the file be removed: a full sync only reconciles the type it declares. Every supported type (`Contains`, `GrantsAccessTo`) gets its sync on every import of the file, including one the import has no row of — so dropping the **last** `GrantsAccessTo` row removes it, exactly like dropping one of several. The same applies per system: each type is reconciled for every system the file's rows name.
 

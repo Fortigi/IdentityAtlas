@@ -179,7 +179,15 @@ function Get-ExpectedAssignmentCount {
 # agree with it. The rule is the documented one (docs/architecture/
 # csv-import-schema.md): holding the parent of a GrantsAccessTo row grants the
 # child, at any depth; only Direct holders propagate; whoever holds the child
-# Direct gets no Indirect row for it.
+# Direct gets no Indirect row for it; and nesting is expanded PER SYSTEM, so a
+# resource and the holders that reach it have to be named under the same
+# SystemName.
+#
+# Hence the "<system>|<resource>" keys below — nesting and holders are both
+# indexed by the pair, while the keys this adds to $Keys are the assignment's
+# own (resource, user, type), which is what the import stores: a CSV import's
+# ids are deterministic per import, not per system, so the same inherited row
+# derived under two systems is one stored row.
 function Add-ExpectedInheritedKey {
     param([string]$DataFolder, [System.Collections.Generic.HashSet[string]]$Keys)
     $grantors = Get-LoadTestGrantor -DataFolder $DataFolder
@@ -190,11 +198,12 @@ function Add-ExpectedInheritedKey {
         # Assigned, not `$own = if (...)`: an if-expression enumerates a HashSet.
         $own = $none
         if ($direct.ContainsKey($target)) { $own = $direct[$target] }
+        $resource = $target.Substring($target.IndexOf('|') + 1)
         foreach ($r in (Get-LoadTestGrantorClosure -Target $target -Grantors $grantors)) {
             if (-not $direct.ContainsKey($r)) { continue }
             $gained = [System.Collections.Generic.HashSet[string]]::new($direct[$r])
             $gained.ExceptWith($own)
-            foreach ($u in $gained) { [void]$Keys.Add("$target;$u;Indirect") }
+            foreach ($u in $gained) { [void]$Keys.Add("$resource;$u;Indirect") }
         }
     }
 }
@@ -209,26 +218,33 @@ function Get-LoadTestDataRow {
     }
 }
 
-# child → the resources whose holders gain it, from the GrantsAccessTo rows.
+# "<system>|<child>" → the "<system>|<parent>" resources whose holders gain it,
+# from the GrantsAccessTo rows. A row's SystemName stands in for the systemId
+# the crawler resolves it to, which is exact for the generated data: every name
+# it writes is one Systems.csv declares, and a row with no name at all (the
+# empty string here) lands in the crawler's own system either way.
 function Get-LoadTestGrantor {
     param([string]$DataFolder)
     $grantors = @{}
     foreach ($p in (Get-LoadTestDataRow -DataFolder $DataFolder -FileName 'ResourceRelationships.csv')) {
         if ($p[2] -cne 'GrantsAccessTo' -or $p[0] -ceq $p[1]) { continue }
-        if (-not $grantors.ContainsKey($p[1])) { $grantors[$p[1]] = [System.Collections.Generic.List[string]]::new() }
-        $grantors[$p[1]].Add($p[0])
+        $child = "$([string]$p[3])|$($p[1])"
+        if (-not $grantors.ContainsKey($child)) { $grantors[$child] = [System.Collections.Generic.List[string]]::new() }
+        $grantors[$child].Add("$([string]$p[3])|$($p[0])")
     }
     return $grantors
 }
 
-# resource → its Direct holders (a blank type is Direct, as the crawler reads it).
+# "<system>|<resource>" → its Direct holders (a blank type is Direct, as the
+# crawler reads it).
 function Get-LoadTestDirectHolder {
     param([string]$DataFolder)
     $direct = @{}
     foreach ($p in (Get-LoadTestDataRow -DataFolder $DataFolder -FileName 'Assignments.csv')) {
         if ($p[2] -and $p[2] -cne 'Direct') { continue }
-        if (-not $direct.ContainsKey($p[0])) { $direct[$p[0]] = [System.Collections.Generic.HashSet[string]]::new() }
-        [void]$direct[$p[0]].Add($p[1])
+        $resource = "$([string]$p[3])|$($p[0])"
+        if (-not $direct.ContainsKey($resource)) { $direct[$resource] = [System.Collections.Generic.HashSet[string]]::new() }
+        [void]$direct[$resource].Add($p[1])
     }
     return $direct
 }

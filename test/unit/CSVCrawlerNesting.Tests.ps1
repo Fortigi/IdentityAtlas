@@ -25,7 +25,12 @@
       * Contains + Eligible fixtures fail an expansion that treats every stored
         relationship, or every stored assignment, as nesting;
       * the two-system fixture fails one that stamps the fallback system on
-        every computed row.
+        every computed row, one that merges two systems' holders of the same
+        externalId, and one that takes a resource's system from the first edge
+        that mentioned its id;
+      * the 10,000-edge chain fails one that re-walks the ancestors of every
+        resource instead of computing each holder set once — it does not fail
+        slowly, it fails by not finishing.
 
 .USAGE
     Invoke-Pester -Path test/unit/CSVCrawlerNesting.Tests.ps1 -Output Detailed
@@ -79,6 +84,33 @@ BeforeAll {
         param($Records)
         @($Records) | ForEach-Object { "$($_.resourceExternalId)/$($_.principalExternalId)" } | Sort-Object
     }
+    # The same, with the system of each row, for the multi-system cases.
+    function Get-SystemPairs {
+        param($Records)
+        @($Records) | ForEach-Object { "$($_._systemId)/$($_.resourceExternalId)/$($_.principalExternalId)" } | Sort-Object
+    }
+    # Get-CsvNestingAssignments streams its rows into the pipeline, so a caller
+    # that wants to index or count them has to collect them first.
+    function Get-Rows {
+        param($Graph)
+        , @(Get-CsvNestingAssignments -Graph $Graph)
+    }
+}
+
+Describe 'Get-CsvNestingKey' {
+
+    It 'tells two resources apart that a system id and an externalId could spell the same way' {
+        # "1" + "2|B" and "12" + "B" are the pair of inputs a key format without a
+        # separator ("$SystemId$ExternalId") maps onto one node — which is the one
+        # way a (system, externalId) key can still merge two resources.
+        (Get-CsvNestingKey -SystemId 1 -ExternalId '2|B') |
+            Should -Not -Be (Get-CsvNestingKey -SystemId 12 -ExternalId 'B')
+    }
+
+    It 'gives every externalId of one system the same prefix' {
+        $prefix = Get-CsvNestingKey -SystemId 7 -ExternalId ''
+        (Get-CsvNestingKey -SystemId 7 -ExternalId 'G1') | Should -Be ($prefix + 'G1')
+    }
 }
 
 Describe 'Add-CsvNestingEdges' {
@@ -86,9 +118,9 @@ Describe 'Add-CsvNestingEdges' {
     It 'records a GrantsAccessTo edge reversed, as "the resources that grant this one"' {
         $g = New-CsvNestingGraph
         Add-CsvNestingEdges -Graph $g -Records @((New-Rel 'A' 'B'))
-        @($g.Parents.Keys) | Should -Be @('B')
-        @($g.Parents['B']) | Should -Be @('A')
-        @($g.Nodes | Sort-Object) | Should -Be @('A', 'B')
+        @($g.Parents.Keys) | Should -Be @('2|B')
+        @($g.Parents['2|B']) | Should -Be @('2|A')
+        @($g.Nodes.Keys | Sort-Object) | Should -Be @('2|A', '2|B')
     }
 
     It 'ignores Contains — a business role''s resource grants are not nesting' {
@@ -101,7 +133,7 @@ Describe 'Add-CsvNestingEdges' {
     It 'keeps every parent of a resource granted by two different ones' {
         $g = New-CsvNestingGraph
         Add-CsvNestingEdges -Graph $g -Records @((New-Rel 'A' 'C'), (New-Rel 'B' 'C'))
-        @($g.Parents['C'] | Sort-Object) | Should -Be @('A', 'B')
+        @($g.Parents['2|C'] | Sort-Object) | Should -Be @('2|A', '2|B')
     }
 
     It 'drops a self-loop and a row missing either end' {
@@ -110,10 +142,29 @@ Describe 'Add-CsvNestingEdges' {
         $g.Parents.Count | Should -Be 0
     }
 
-    It 'stamps the granting edge''s system on the resource it grants (D7)' {
+    It 'keeps the same externalId in two systems apart, both ends of the edge' {
+        # Not one node with two systems' parents merged into it: two resources,
+        # each granted only by its own system's resource.
+        $g = New-CsvNestingGraph
+        Add-CsvNestingEdges -Graph $g -Records @(
+            (New-Rel 'G1' 'G2' 'GrantsAccessTo' 7), (New-Rel 'G1' 'G2' 'GrantsAccessTo' 8))
+        @($g.Parents.Keys | Sort-Object) | Should -Be @('7|G2', '8|G2')
+        @($g.Parents['7|G2']) | Should -Be @('7|G1')
+        @($g.Parents['8|G2']) | Should -Be @('8|G1')
+        @($g.Nodes.Keys | Sort-Object) | Should -Be @('7|G1', '7|G2', '8|G1', '8|G2')
+    }
+
+    It 'remembers each node''s own system and externalId, not just its key' {
         $g = New-CsvNestingGraph
         Add-CsvNestingEdges -Graph $g -Records @((New-Rel 'A' 'B' 'GrantsAccessTo' 7))
-        $g.Granted['B'] | Should -Be 7
+        $g.Nodes['7|B'].SystemId   | Should -Be 7
+        $g.Nodes['7|B'].ExternalId | Should -Be 'B'
+    }
+
+    It 'falls back to the crawler''s own system for a row with no system' {
+        $g = New-CsvNestingGraph
+        Add-CsvNestingEdges -Graph $g -Records @((New-Rel 'A' 'B' 'GrantsAccessTo' 0))
+        @($g.Parents.Keys) | Should -Be @("$script:fallbackSystemId|B")
     }
 
     It 'treats two externalIds differing only in case as two resources' {
@@ -121,7 +172,7 @@ Describe 'Add-CsvNestingEdges' {
         $g = New-CsvNestingGraph
         Add-CsvNestingEdges -Graph $g -Records @((New-Rel 'a' 'B'), (New-Rel 'A' 'b'))
         $g.Parents.Count | Should -Be 2
-        @($g.Nodes | Sort-Object) | Should -Be @('a', 'A', 'b', 'B')
+        @($g.Nodes.Keys | Sort-Object) | Should -Be @('2|a', '2|A', '2|b', '2|B')
     }
 
     It 'does nothing at all without a graph (no run in progress)' {
@@ -137,8 +188,31 @@ Describe 'Add-CsvNestingHolders' {
             (New-Assign 'A' 'u2'),
             (New-Assign 'unrelated' 'u3')
         )
-        @($g.Holders.Keys) | Should -Be @('A')
-        @($g.Holders['A'] | Sort-Object) | Should -Be @('u1', 'u2')
+        @($g.Holders.Keys) | Should -Be @('2|A')
+        @($g.Holders['2|A'] | Sort-Object) | Should -Be @('u1', 'u2')
+    }
+
+    It 'keeps the holders of one externalId apart per system' {
+        # Both systems nest G1 in G2 and both have their own holder of G1. Keyed
+        # by the externalId alone the two sets merged, and each system's G2 then
+        # inherited the other system's user.
+        $g = New-CsvNestingGraph
+        Add-CsvNestingEdges -Graph $g -Records @(
+            (New-Rel 'G1' 'G2' 'GrantsAccessTo' 7), (New-Rel 'G1' 'G2' 'GrantsAccessTo' 8))
+        Add-CsvNestingHolders -Graph $g -SystemId 7 -Records @((New-Assign 'G1' 'seven'))
+        Add-CsvNestingHolders -Graph $g -SystemId 8 -Records @((New-Assign 'G1' 'eight'))
+        @($g.Holders['7|G1']) | Should -Be @('seven')
+        @($g.Holders['8|G1']) | Should -Be @('eight')
+    }
+
+    It 'notes a resource whose nesting and whose holders name different systems' {
+        # It inherits nothing — which looks exactly like an export with no
+        # nesting in it, so the run says so instead.
+        $g = New-CsvNestingGraph
+        Add-CsvNestingEdges -Graph $g -Records @((New-Rel 'G1' 'G2' 'GrantsAccessTo' 7))
+        Add-CsvNestingHolders -Graph $g -SystemId 8 -Records @((New-Assign 'G1' 'u1'), (New-Assign 'elsewhere' 'u2'))
+        $g.Holders.Count | Should -Be 0
+        @($g.Mixed) | Should -Be @('G1')
     }
 
     It 'ignores an Eligible holder — eligibility is not active access' {
@@ -159,11 +233,58 @@ Describe 'Add-CsvNestingHolders' {
         @($g.Systems) | Should -Be @(5)
     }
 
-    It 'collects across batches and systems without duplicating a holder' {
+    It 'collects across batches of one system without duplicating a holder' {
         $g = New-Fixture -Edges @((New-Rel 'A' 'B')) -Assignments @((New-Assign 'A' 'u1'))
-        Add-CsvNestingHolders -Graph $g -SystemId 9 -Records @((New-Assign 'A' 'u1'), (New-Assign 'A' 'u4'))
-        @($g.Holders['A'] | Sort-Object) | Should -Be @('u1', 'u4')
-        @($g.Systems | Sort-Object)      | Should -Be @(2, 9)
+        Add-CsvNestingHolders -Graph $g -SystemId 2 -Records @((New-Assign 'A' 'u1'), (New-Assign 'A' 'u4'))
+        @($g.Holders['2|A'] | Sort-Object) | Should -Be @('u1', 'u4')
+        @($g.Systems)                      | Should -Be @(2)
+    }
+
+    It 'records every system a batch fed, whether or not its rows matched a node' {
+        $g = New-Fixture -Edges @((New-Rel 'A' 'B')) -Assignments @((New-Assign 'A' 'u1'))
+        Add-CsvNestingHolders -Graph $g -SystemId 9 -Records @((New-Assign 'A' 'u4'))
+        @($g.Systems | Sort-Object) | Should -Be @(2, 9)
+    }
+}
+
+Describe 'Get-CsvNestingOrder' {
+
+    It 'puts every resource after the resources that grant it' {
+        # The whole point of the order: a fold along it never needs a set that is
+        # not finished yet. D is granted by both B and C, so it must come after
+        # both, not merely after one of them.
+        $g = New-Fixture -Edges @(
+            (New-Rel 'A' 'B'), (New-Rel 'A' 'C'), (New-Rel 'B' 'D'), (New-Rel 'C' 'D')
+        ) -Assignments @()
+        $order = Get-CsvNestingOrder -Graph $g
+        @($order).Count | Should -Be 4
+        foreach ($key in $order) {
+            foreach ($parent in @($g.Parents[$key])) {
+                $order.IndexOf($parent) | Should -BeLessThan $order.IndexOf($key)
+            }
+        }
+    }
+
+    It 'leaves out a cycle and whatever only a cycle grants, and nothing else' {
+        # X ∈ Y ∈ X with Z below them: no order can satisfy those three, and the
+        # caller recognises exactly them by their absence and walks them instead.
+        # The A → B → C chain beside them must still be ordered — a sort that
+        # gave up on the whole graph would make every resource pay for one cycle.
+        $g = New-Fixture -Edges @(
+            (New-Rel 'A' 'B'), (New-Rel 'B' 'C'),
+            (New-Rel 'X' 'Y'), (New-Rel 'Y' 'X'), (New-Rel 'Y' 'Z')
+        ) -Assignments @()
+        $order = Get-CsvNestingOrder -Graph $g
+        @($order) | Should -Be @('2|A', '2|B', '2|C')
+    }
+
+    It 'counts a repeated nesting row once per row, so the order still completes' {
+        # Pending is a count of EDGES, not of distinct parents: a file that lists
+        # A → B twice decrements twice, and a sort that decremented once would
+        # never release B and would report it as part of a cycle.
+        $g = New-Fixture -Edges @((New-Rel 'A' 'B'), (New-Rel 'A' 'B')) -Assignments @()
+        $order = Get-CsvNestingOrder -Graph $g
+        @($order) | Should -Be @('2|A', '2|B')
     }
 }
 
@@ -171,7 +292,7 @@ Describe 'Get-CsvNestingAssignments' {
 
     It 'gives a resource the holders of the resource that grants it (AC 1)' {
         $g = New-Fixture -Edges @((New-Rel 'A' 'B')) -Assignments @((New-Assign 'A' 'u1'))
-        $rows = Get-CsvNestingAssignments -Graph $g
+        $rows = Get-Rows $g
         Get-Pairs $rows | Should -Be @('B/u1')
         $rows[0].assignmentType | Should -Be 'Indirect'
     }
@@ -182,6 +303,26 @@ Describe 'Get-CsvNestingAssignments' {
         # single hop would return B and miss C.
         $g = New-Fixture -Edges @((New-Rel 'A' 'B'), (New-Rel 'B' 'C')) -Assignments @((New-Assign 'A' 'u1'))
         Get-Pairs (Get-CsvNestingAssignments -Graph $g) | Should -Be @('B/u1', 'C/u1')
+    }
+
+    It 'adds the holders a resource picks up part-way down a chain' {
+        # A→B→C with holders on A AND B. C inherits both — an expansion that
+        # reused its grantor's inherited set without folding that grantor's own
+        # Direct holders into it would give C only u1.
+        $g = New-Fixture -Edges @((New-Rel 'A' 'B'), (New-Rel 'B' 'C')) -Assignments @(
+            (New-Assign 'A' 'u1'), (New-Assign 'B' 'u2')
+        )
+        Get-Pairs (Get-Rows $g) | Should -Be @('B/u1', 'C/u1', 'C/u2')
+    }
+
+    It 'carries access into a cycle from the acyclic part above it' {
+        # A→B→X with X ∈ Y ∈ X. A and B can be ordered, X and Y cannot, so the
+        # two halves are computed by different machinery and have to meet: u1,
+        # who holds only A, must still reach both resources of the cycle.
+        $g = New-Fixture -Edges @(
+            (New-Rel 'A' 'B'), (New-Rel 'B' 'X'), (New-Rel 'X' 'Y'), (New-Rel 'Y' 'X')
+        ) -Assignments @((New-Assign 'A' 'u1'))
+        Get-Pairs (Get-Rows $g) | Should -Be @('B/u1', 'X/u1', 'Y/u1')
     }
 
     It 'terminates on a cycle and leaves the direct row the stronger one (AC 3)' {
@@ -207,8 +348,7 @@ Describe 'Get-CsvNestingAssignments' {
 
     It 'expands nothing from a Contains relationship (AC 6)' {
         $g = New-Fixture -Edges @((New-Rel 'BR1' 'G1' 'Contains')) -Assignments @((New-Assign 'BR1' 'u1'))
-        $rows = Get-CsvNestingAssignments -Graph $g
-        $rows.Count | Should -Be 0
+        (Get-Rows $g).Count | Should -Be 0
     }
 
     It 'does not propagate an Eligible holder (AC 9)' {
@@ -218,30 +358,106 @@ Describe 'Get-CsvNestingAssignments' {
         Get-Pairs (Get-CsvNestingAssignments -Graph $g) | Should -Be @('B/u1')
     }
 
+    It 'never turns a resource''s own Direct holder into an inherited row for itself' {
+        # A grants B and has no holders; u1 holds B Direct. A holder set is
+        # computed as "own holders plus everything above", because that is what
+        # the resources BELOW inherit — so for B itself its own holders have to
+        # come back out again, or every Direct row would grow an Indirect twin.
+        $g = New-Fixture -Edges @((New-Rel 'A' 'B')) -Assignments @((New-Assign 'B' 'u1'))
+        (Get-Rows $g).Count | Should -Be 0
+    }
+
     It 'expands nothing when the nesting involves no holders at all' {
         $g = New-Fixture -Edges @((New-Rel 'A' 'B')) -Assignments @((New-Assign 'other' 'u1'))
-        $rows = Get-CsvNestingAssignments -Graph $g
-        $rows.Count | Should -Be 0
+        (Get-Rows $g).Count | Should -Be 0
     }
 
     It 'expands any resource type, not only groups' {
         $g = New-Fixture -Edges @((New-Rel 'SAP-SINGLE' 'SAP-COMPOSITE')) -Assignments @((New-Assign 'SAP-SINGLE' 'u1'))
-        Get-Pairs (Get-CsvNestingAssignments -Graph $g) | Should -Be @('SAP-COMPOSITE/u1')
+        Get-Pairs (Get-Rows $g) | Should -Be @('SAP-COMPOSITE/u1')
     }
 
-    It 'stamps each row with the system of the edge that granted its resource (D7)' {
+    It 'stamps each row with the system of the resource it grants, not of an edge elsewhere (D7)' {
+        # A grants B in system 7 and C in system 8. The resource a row is ABOUT
+        # decides its system; taking it from the first edge seen for that resource
+        # put both rows on system 7.
         $g = New-CsvNestingGraph
         Add-CsvNestingEdges -Graph $g -Records @((New-Rel 'A' 'B' 'GrantsAccessTo' 7), (New-Rel 'A' 'C' 'GrantsAccessTo' 8))
         Add-CsvNestingHolders -Graph $g -SystemId 7 -Records @((New-Assign 'A' 'u1'))
-        $rows = Get-CsvNestingAssignments -Graph $g
-        $rows.Count | Should -Be 2
-        @($rows | Where-Object { $_.resourceExternalId -eq 'B' })[0]._systemId | Should -Be 7
-        @($rows | Where-Object { $_.resourceExternalId -eq 'C' })[0]._systemId | Should -Be 8
+        Add-CsvNestingHolders -Graph $g -SystemId 8 -Records @((New-Assign 'A' 'u2'))
+        Get-SystemPairs (Get-Rows $g) | Should -Be @('7/B/u1', '8/C/u2')
+    }
+
+    # The two-systems-in-one-import case, end to end through the expansion: both
+    # systems nest G1 in G2 and each has its own Direct holder of G1.
+    It 'expands each system''s nesting over that system''s holders only' {
+        $g = New-CsvNestingGraph
+        Add-CsvNestingEdges -Graph $g -Records @(
+            (New-Rel 'G1' 'G2' 'GrantsAccessTo' 7), (New-Rel 'G1' 'G2' 'GrantsAccessTo' 8))
+        Add-CsvNestingHolders -Graph $g -SystemId 7 -Records @((New-Assign 'G1' 'seven'))
+        Add-CsvNestingHolders -Graph $g -SystemId 8 -Records @((New-Assign 'G1' 'eight'))
+        Get-SystemPairs (Get-Rows $g) | Should -Be @('7/G2/seven', '8/G2/eight')
+    }
+
+    It 'does not carry a chain across a system that shares its ids' {
+        # System 7 nests G1 → G2 → G3; system 8 has its own G2 with its own
+        # holder. Keyed by externalId alone, u8 reached G3 through system 7's
+        # second hop.
+        $g = New-CsvNestingGraph
+        Add-CsvNestingEdges -Graph $g -Records @(
+            (New-Rel 'G1' 'G2' 'GrantsAccessTo' 7),
+            (New-Rel 'G2' 'G3' 'GrantsAccessTo' 7),
+            (New-Rel 'X' 'G2' 'GrantsAccessTo' 8))
+        Add-CsvNestingHolders -Graph $g -SystemId 7 -Records @((New-Assign 'G1' 'u7'))
+        Add-CsvNestingHolders -Graph $g -SystemId 8 -Records @((New-Assign 'X' 'u8'))
+        Get-SystemPairs (Get-Rows $g) | Should -Be @('7/G2/u7', '7/G3/u7', '8/G2/u8')
     }
 
     It 'returns an empty, enumerable result for an empty graph (AC 10)' {
-        $rows = Get-CsvNestingAssignments -Graph (New-CsvNestingGraph)
-        @($rows).Count | Should -Be 0
+        (Get-Rows (New-CsvNestingGraph)).Count | Should -Be 0
+    }
+
+    It 'returns nothing at all without a graph' {
+        @(Get-CsvNestingAssignments -Graph $null).Count | Should -Be 0
+    }
+}
+
+# ─── Cost: each resource's holder set is computed once ───────────
+#
+# The reason this is a test and not a comment: computing it per target, by
+# re-walking every ancestor, is quadratic, and the load fixture's accidental
+# 10,000-deep chain showed what that costs — the import spent its whole job
+# timeout expanding it. The budget below is deliberately loose (the fold does
+# this in well under a second); it is not a benchmark, it is the line between
+# "linear" and "does not finish".
+Describe 'Get-CsvNestingAssignments — a 10,000-edge chain' {
+    BeforeAll {
+        $script:chainDepth = 10000
+        $script:chainGraph = New-CsvNestingGraph
+        $edges = [System.Collections.Generic.List[object]]::new($script:chainDepth)
+        for ($i = 0; $i -lt $script:chainDepth; $i++) {
+            $edges.Add(@{
+                _systemId        = 2
+                parentExternalId = "R$i"
+                childExternalId  = "R$($i + 1)"
+                relationshipType = 'GrantsAccessTo'
+            })
+        }
+        Add-CsvNestingEdges -Graph $script:chainGraph -Records $edges
+        # One Direct holder, at the top of the chain: every resource below it
+        # inherits exactly that user, so the closure is one row per edge.
+        Add-CsvNestingHolders -Graph $script:chainGraph -SystemId 2 -Records @((New-Assign 'R0' 'u1'))
+    }
+
+    It "expands the whole closure within the time budget" {
+        $sw = [System.Diagnostics.Stopwatch]::StartNew()
+        $rows = @(Get-CsvNestingAssignments -Graph $script:chainGraph)
+        $sw.Stop()
+        # One row per resource below the head — the closure, not a row per path.
+        $rows.Count | Should -Be $script:chainDepth
+        @($rows | Where-Object { $_.principalExternalId -ne 'u1' }).Count | Should -Be 0
+        @($rows.resourceExternalId | Sort-Object -Unique).Count | Should -Be $script:chainDepth
+        $sw.Elapsed.TotalSeconds | Should -BeLessThan 30
     }
 }
 
@@ -301,14 +517,51 @@ Describe 'Sync-CsvNestedAccess' {
     }
 
     It 'reconciles a system named only by an edge as well as the ones assignments fed' {
+        # The nesting is system 7's; system 2 has assignment rows and no nesting
+        # of its own. Both have an Indirect scope to reconcile — 7's computed
+        # this run, 2's left over from a run when it still had nesting.
+        $script:CsvNesting = New-CsvNestingGraph
+        $script:CsvNesting.Before = $script:FixtureBefore
+        Add-CsvNestingEdges -Graph $script:CsvNesting -Records @((New-Rel 'A' 'B' 'GrantsAccessTo' 7))
+        Add-CsvNestingHolders -Graph $script:CsvNesting -SystemId 7 -Records @((New-Assign 'A' 'u1'))
+        Add-CsvNestingHolders -Graph $script:CsvNesting -SystemId 2 -Records @((New-Assign 'elsewhere' 'u9'))
+        Sync-CsvNestedAccess
+        @($script:posted).Count | Should -Be 1
+        $script:posted[0].Body.systemId | Should -Be 7
+        @($script:reconciled.SystemId | Sort-Object) | Should -Be @(2, 7)
+    }
+
+    It 'reconciles a system whose nesting produced no row at all this run' {
+        # The edge names system 7, but the Direct holders of A were read for
+        # system 2 — so system 7 inherits nothing now, and last run's inherited
+        # rows for it still have to go. Reconciling only the systems rows were
+        # SENT to leaves them behind forever.
         $script:CsvNesting = New-CsvNestingGraph
         $script:CsvNesting.Before = $script:FixtureBefore
         Add-CsvNestingEdges -Graph $script:CsvNesting -Records @((New-Rel 'A' 'B' 'GrantsAccessTo' 7))
         Add-CsvNestingHolders -Graph $script:CsvNesting -SystemId 2 -Records @((New-Assign 'A' 'u1'))
         Sync-CsvNestedAccess
-        @($script:posted).Count | Should -Be 1
-        $script:posted[0].Body.systemId | Should -Be 7
+        @($script:posted).Count | Should -Be 0
         @($script:reconciled.SystemId | Sort-Object) | Should -Be @(2, 7)
+    }
+
+    It 'warns about a resource nested in one system and held in another' {
+        $script:written = [System.Collections.Generic.List[string]]::new()
+        Mock Write-Host { $script:written.Add([string]$Object) }
+        $script:CsvNesting = New-CsvNestingGraph
+        $script:CsvNesting.Before = $script:FixtureBefore
+        Add-CsvNestingEdges -Graph $script:CsvNesting -Records @((New-Rel 'A' 'B' 'GrantsAccessTo' 7))
+        Add-CsvNestingHolders -Graph $script:CsvNesting -SystemId 2 -Records @((New-Assign 'A' 'u1'))
+        Sync-CsvNestedAccess
+        @($script:written) -join "`n" | Should -Match 'WARNING: 1 resource\(s\).*\(e\.g\. A\)'
+    }
+
+    It 'says nothing of the sort when every holder is in its resource''s own system' {
+        $script:written = [System.Collections.Generic.List[string]]::new()
+        Mock Write-Host { $script:written.Add([string]$Object) }
+        $script:CsvNesting = New-Fixture -Edges @((New-Rel 'A' 'B')) -Assignments @((New-Assign 'A' 'u1'))
+        Sync-CsvNestedAccess
+        @($script:written) -join "`n" | Should -Not -Match 'WARNING'
     }
 
     It 'does nothing when the assignments run fed no system — a run that read nothing never deletes' {
@@ -526,12 +779,13 @@ Describe 'Add-CsvNestingStreamBatch' {
         $script:CsvNesting = New-CsvNestingGraph
         Add-CsvNestingEdges -Graph $script:CsvNesting -Records @((New-Rel 'A' 'B'))
         Add-CsvNestingStreamBatch -SystemId 2 -Records @((New-Assign 'A' 'u1'))
-        Add-CsvNestingStreamBatch -SystemId 9 -Records @((New-Assign 'A' 'u4'))
+        Add-CsvNestingStreamBatch -SystemId 2 -Records @((New-Assign 'A' 'u4'))
+        Add-CsvNestingStreamBatch -SystemId 9 -Records @((New-Assign 'other' 'u5'))
         # the FIRST reading: a later one would be newer than rows already sent
         $script:CsvNesting.Before | Should -Be '2026-11-24T10:00:01.0000000Z'
         Should -Invoke Get-CrawlerServerTime -Exactly 1
-        @($script:CsvNesting.Holders['A'] | Sort-Object) | Should -Be @('u1', 'u4')
-        @($script:CsvNesting.Systems | Sort-Object)      | Should -Be @(2, 9)
+        @($script:CsvNesting.Holders['2|A'] | Sort-Object) | Should -Be @('u1', 'u4')
+        @($script:CsvNesting.Systems | Sort-Object)        | Should -Be @(2, 9)
     }
 
     It 'does nothing, and reads no clock, when no run is in progress' {
