@@ -318,6 +318,12 @@ $script:CsvAssignmentKeyFields = @('resourceExternalId', 'principalExternalId', 
 # second pass over it. The file actually read, its delimiter and its column
 # mapping come from the config via Get-CsvFileSpec, and $Spec.FileName is set to
 # that file so every message names it.
+#
+# An optional ReconcileScopes — an array of scopes — makes the run reconcile each
+# of them in turn instead of $Spec.Scope, all against the one $Run.Before. That
+# is how Assignments.csv upserts under one unscoped stream and still leaves the
+# Indirect scope to step 6b (see Sync-CsvAssignments). Omitted, the run
+# reconciles exactly $Spec.Scope, which is every other streamed file.
 # Returns $false when the file does not exist.
 function Sync-CsvStreamedFile {
     [CmdletBinding()]
@@ -409,6 +415,9 @@ function Add-CsvStreamRows {
 # contains. The reconcile is skipped when the run read no rows (or never started),
 # and only a system that received records has a stream, so an empty or unreadable
 # file can never wipe a system: the same fail-safe the scoped delete had.
+#
+# One reconcile per (system, scope). The scopes are $Spec.ReconcileScopes when it
+# names any, and otherwise the single $Spec.Scope the stream upserted under.
 function Complete-CsvStreamRun {
     [CmdletBinding()]
     param($Run)
@@ -420,8 +429,11 @@ function Complete-CsvStreamRun {
     Write-Host "  $($Run.Rows.ToString('N0')) rows read, $($sent.ToString('N0')) sent$skippedNote" -ForegroundColor Gray
     Write-CsvUnknownSystems -FileName $spec.FileName -Unknown $Run.Unknown
     if ($Run.Rows -gt 0) {
+        $scopes = @(if ($spec.ReconcileScopes) { $spec.ReconcileScopes } else { $spec.Scope })
         foreach ($sid in @($Run.Streams.Keys)) {
-            Invoke-CrawlerReconcile -Endpoint $spec.Endpoint -SystemId $sid -Scope $spec.Scope -Before $Run.Before | Out-Null
+            foreach ($scope in $scopes) {
+                Invoke-CrawlerReconcile -Endpoint $spec.Endpoint -SystemId $sid -Scope $scope -Before $Run.Before | Out-Null
+            }
         }
     }
     $Run.Streams.Clear()
@@ -445,24 +457,43 @@ function Write-CsvUnknownSystems {
 # ─── Step 6: Assignments.csv (required, streamed) ────────────────
 # The dedup key is the ingest conflict key minus `governed` (never set by a CSV):
 # a pair held both Direct and Eligible is two assignments, not a duplicate.
+#
+# UPSERTS UNSCOPED, RECONCILES PER TYPE. The file carries every assignment type,
+# so the rows go up under one unscoped stream — and scoped to Direct, the
+# reconcile left a vanished Eligible row behind forever (#1687).
+#
+# But it may NOT reconcile the Indirect scope, which is the one thing #1717's
+# single unscoped reconcile did. That scope has a second writer in the same run:
+# step 6b computes the access inherited through nesting into it, and this
+# reconcile — bounded by step 6's own Before and running before step 6b writes a
+# row — found every one of last run's computed rows untouched and deleted them.
+# Step 6b then re-created them all. A full sync would delete and re-create all
+# inherited access, every time: history lost, change noise, and a window where
+# that access reads as removed.
+#
+# So step 6 reconciles the types it alone owns — $script:CsvReconciledAssignmentTypes,
+# the ingest vocabulary minus Indirect (CSVCrawler.Transform.ps1) — one scoped
+# reconcile per type, all against this run's single Before. Step 6b reconciles
+# Indirect with a bound read before step 6's first row, which covers both the
+# Indirect rows Assignments.csv supplies and the ones it computes. Between them
+# every type is reconciled exactly once, by exactly one writer.
 function Sync-CsvAssignments {
     [CmdletBinding()]
     param()
     Write-Host "`n[$(Get-Date -Format 'HH:mm:ss')] Step 6: Assignments..." -ForegroundColor Cyan
     Update-CrawlerProgress -Step 'Syncing assignments' -Pct 55
     $found = Sync-CsvStreamedFile -Spec @{
-        Canonical  = 'Assignments.csv'
-        Endpoint   = 'ingest/resource-assignments'
-        # No assignmentType scope: the file carries every type, and scoped to Direct
-        # a vanished Eligible or Indirect row was never reconciled away (#1687).
-        Scope      = @{}
-        KeyFields  = $script:CsvAssignmentKeyFields
-        Prepare    = ${function:Get-CsvAssignmentIndex}
-        ShapeSet   = ${function:ConvertTo-CsvAssignmentRecordSet}
+        Canonical       = 'Assignments.csv'
+        Endpoint        = 'ingest/resource-assignments'
+        Scope           = @{}
+        ReconcileScopes = @($script:CsvReconciledAssignmentTypes | ForEach-Object { @{ assignmentType = $_ } })
+        KeyFields       = $script:CsvAssignmentKeyFields
+        Prepare         = ${function:Get-CsvAssignmentIndex}
+        ShapeSet        = ${function:ConvertTo-CsvAssignmentRecordSet}
         # Feeds the nesting expansion (step 6b) off this very stream — see
         # CSVCrawler.Nesting.ps1 for why there is no second pass over the file.
-        Collect    = ${function:Add-CsvNestingStreamBatch}
-        SkipReason = 'missing resource or user id'
+        Collect         = ${function:Add-CsvNestingStreamBatch}
+        SkipReason      = 'missing resource or user id'
     }
     if (-not $found) { Write-Host "  WARNING: Assignments.csv not found (required)" -ForegroundColor Red }
 }

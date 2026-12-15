@@ -464,6 +464,44 @@ Describe 'ConvertTo-CsvUserRecord — EmployeeId / GivenName / Surname are schem
     }
 }
 
+Describe 'The assignment vocabulary' {
+    # "Declare once — derive or guard every copy" (CLAUDE.md C2). PowerShell
+    # cannot import ASSIGNMENT_TYPES from app/api/src/ingest/validation.js, so
+    # CSVCrawler.Transform.ps1 holds a copy — and this is the guard that fails CI
+    # when the copy disagrees with it. The crawler DERIVES from the copy (step 6's
+    # reconcile scopes, the shaper's default, the Indirect scope step 6b owns), so
+    # a copy that silently lost a type would silently stop reconciling it.
+    BeforeAll {
+        $validationJs = Get-Content (Join-Path $script:repoRoot 'app/api/src/ingest/validation.js') -Raw
+        if ($validationJs -notmatch "export const ASSIGNMENT_TYPES\s*=\s*\[([^\]]+)\]") {
+            throw "Could not find ASSIGNMENT_TYPES in app/api/src/ingest/validation.js — this guard has gone blind."
+        }
+        $script:IngestAssignmentTypes = @($Matches[1] -split ',' | ForEach-Object { $_.Trim().Trim("'", '"') } | Where-Object { $_ })
+    }
+
+    It 'spells exactly the ingest''s ASSIGNMENT_TYPES, in the same order' {
+        $script:IngestAssignmentTypes | Should -Be @('Direct', 'Indirect', 'Eligible')   # the guard read something
+        $script:CsvAssignmentTypes | Should -Be $script:IngestAssignmentTypes
+    }
+
+    It 'names Direct as the default and Indirect as the inherited type' {
+        $script:CsvAssignmentTypeDefault   | Should -Be 'Direct'
+        $script:CsvAssignmentTypeInherited | Should -Be 'Indirect'
+        $script:CsvAssignmentTypes | Should -Contain $script:CsvAssignmentTypeDefault
+        $script:CsvAssignmentTypes | Should -Contain $script:CsvAssignmentTypeInherited
+    }
+
+    # Step 6 reconciles these; step 6b reconciles Indirect with an earlier bound,
+    # because Assignments.csv and the expansion both write into that one scope.
+    It 'derives the reconciled types as the vocabulary minus the inherited one' {
+        $script:CsvReconciledAssignmentTypes | Should -Be @('Direct', 'Eligible')
+        $script:CsvReconciledAssignmentTypes | Should -Not -Contain $script:CsvAssignmentTypeInherited
+        # Derived, not a parallel literal: everything else in the vocabulary is here.
+        @($script:CsvAssignmentTypes | Where-Object { $_ -ne $script:CsvAssignmentTypeInherited }) |
+            Should -Be $script:CsvReconciledAssignmentTypes
+    }
+}
+
 Describe 'ConvertTo-CsvStreamBatch (assignments)' {
     # A whole batch per call: the per-row function it replaced cost more than the
     # shaping it did, at 40M rows. Each case below feeds rows that only the right

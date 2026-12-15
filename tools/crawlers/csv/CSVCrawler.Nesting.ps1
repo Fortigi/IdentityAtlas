@@ -56,9 +56,12 @@
 # vocabulary in CSVCrawler.Transform.ps1 (dot-sourced before this file) so the
 # type this file expands and the types the phase reconciles cannot drift apart.
 
-# The reconcile + full-sync scope of every row this file computes. Named once so
-# the emit and the reconcile below cannot drift apart.
-$script:CsvIndirectScope = @{ assignmentType = 'Indirect' }
+# The reconcile + full-sync scope of every row this file computes. Built from
+# $script:CsvAssignmentTypeInherited (the assignment vocabulary in
+# CSVCrawler.Transform.ps1, dot-sourced before this file) so the type this step
+# emits, the scope it reconciles, and the type step 6 deliberately leaves alone
+# cannot drift apart.
+$script:CsvIndirectScope = @{ assignmentType = $script:CsvAssignmentTypeInherited }
 
 # ─── The graph ───────────────────────────────────────────────────
 # Ordinal dictionaries, not @{}: PowerShell's hashtables compare keys
@@ -126,10 +129,11 @@ function Add-CsvNestingHolders {
     if (-not $Graph) { return }
     [void]$Graph.Systems.Add($SystemId)
     if ($Graph.Nodes.Count -eq 0) { return }
-    $nodes   = $Graph.Nodes
-    $holders = $Graph.Holders
+    $nodes      = $Graph.Nodes
+    $holders    = $Graph.Holders
+    $directType = $script:CsvAssignmentTypeDefault
     foreach ($rec in $Records) {
-        if ($rec['assignmentType'] -ne 'Direct') { continue }
+        if ($rec['assignmentType'] -ne $directType) { continue }
         $res = [string]$rec['resourceExternalId']
         if (-not $nodes.Contains($res)) { continue }
         $set = $null
@@ -172,6 +176,7 @@ function Get-CsvNestingAssignments {
     param($Graph)
     $out = [System.Collections.Generic.List[object]]::new()
     if (-not $Graph) { return , $out }
+    $inherited = $script:CsvAssignmentTypeInherited
     foreach ($target in $Graph.Parents.Keys) {
         $users = Get-NestedGroupUserSet -SeedGroups $Graph.Parents[$target] `
             -ChildGroups $Graph.Parents -DirectUsers $Graph.Holders
@@ -185,7 +190,7 @@ function Get-CsvNestingAssignments {
                 _systemId           = $sid
                 resourceExternalId  = $target
                 principalExternalId = $u
-                assignmentType      = 'Indirect'
+                assignmentType      = $inherited
             })
         }
     }
@@ -223,18 +228,26 @@ function Send-CsvNestedAssignments {
 # ─── Step 6b: inherited access through nesting ───────────────────
 # Runs after Assignments.csv, because it is built from what that file declared.
 #
-# The reconcile is scoped to assignmentType='Indirect' and bounded by the server
-# clock read BEFORE step 6 wrote its first row (Add-CsvNestingStreamBatch). The
-# Indirect scope has two writers in one run — step 6, for the Indirect rows
-# Assignments.csv supplies, and this step, for the computed ones — so the bound
-# must precede both. Read here, after step 6, it made every supplied Indirect
-# row look stale and reconciled it away. Read before, a row either writer
-# touched this run survives, and one neither did (nesting removed, or a
-# supplied row dropped from the file) does not. It is skipped when the
-# assignments run fed no system at all (a missing, empty or all-skipped
-# Assignments.csv), the same fail-safe every other full sync in this crawler
-# has: a run that read nothing never deletes anything — nor when no bound was
-# read, which only a graph filled outside a run can be.
+# THIS STEP IS THE ONLY ONE THAT RECONCILES THE INDIRECT SCOPE. That scope has
+# two writers in one run — step 6, for the Indirect rows Assignments.csv
+# supplies, and this step, for the computed ones — so neither a reconcile per
+# writer nor step 6's own bound can serve it:
+#   • Step 6 reconciling Indirect (its bound is its own, and it runs first)
+#     deleted every computed row of the previous run, because Assignments.csv
+#     does not contain them; this step then re-created them all. Step 6
+#     therefore reconciles its own types only, Indirect excluded
+#     ($script:CsvReconciledAssignmentTypes, see Sync-CsvAssignments).
+#   • A bound read HERE, after step 6, made every supplied Indirect row look
+#     stale and reconciled it away.
+# So the bound is the server clock read BEFORE step 6 wrote its first row
+# (Add-CsvNestingStreamBatch), which precedes both writers: a row either of them
+# touched this run survives, and one neither did (nesting removed, or a supplied
+# row dropped from the file) does not.
+#
+# It is skipped when the assignments run fed no system at all (a missing, empty
+# or all-skipped Assignments.csv), the same fail-safe every other full sync in
+# this crawler has: a run that read nothing never deletes anything — nor when no
+# bound was read, which only a graph filled outside a run can be.
 function Sync-CsvNestedAccess {
     [CmdletBinding()]
     param()

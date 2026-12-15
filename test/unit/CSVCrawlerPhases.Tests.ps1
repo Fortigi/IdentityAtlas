@@ -518,28 +518,48 @@ Describe 'Sync-CsvAssignments' {
     It 'reconciles each system it fed, against the clock read before the first row' {
         Set-Csv 'Assignments.csv' @('ResourceExternalId;UserExternalId', 'r1;u1')
         Sync-CsvAssignments
-        $script:reconciled.Count | Should -Be 1
-        $script:reconciled[0].Endpoint | Should -Be 'ingest/resource-assignments'
-        $script:reconciled[0].Before | Should -Be '2026-09-25T10:00:00.000Z'
-        $script:reconciled[0].Scope.Count | Should -Be 0
+        $script:reconciled.Count | Should -Be 2
+        @($script:reconciled | ForEach-Object Endpoint | Select-Object -Unique) | Should -Be @('ingest/resource-assignments')
+        @($script:reconciled | ForEach-Object Before | Select-Object -Unique) | Should -Be @('2026-09-25T10:00:00.000Z')
     }
 
     # #1687: the reconcile used to be scoped to assignmentType='Direct'. The ingest
     # turns every scope key into an equality delete bound, so a vanished Eligible
-    # (or user-supplied Indirect) row was never a stale candidate and stayed live
-    # forever. Assignments.csv carries every type, so the reconcile must cover all
-    # of them; it stays bounded to each system the file feeds.
-    It 'reconciles every assignment type the file can carry — a vanished Eligible row must be swept (#1687)' {
+    # row was never a stale candidate and stayed live forever. Assignments.csv
+    # carries every type, so the reconcile must cover the ones it owns; it stays
+    # bounded to each system the file feeds.
+    #
+    # #1684: that cover is Direct + Eligible, one scoped reconcile per type — NOT
+    # one unscoped reconcile. Unscoped it also swept assignmentType='Indirect',
+    # which step 6b fills with the access computed from nesting: those rows are
+    # not in Assignments.csv, so every full sync deleted all of them and step 6b
+    # re-created them. Step 6b owns that scope and reconciles it with an earlier
+    # bound (see Sync-CsvNestedAccess).
+    It 'reconciles Direct and Eligible, each scoped, and never Indirect (#1687 + #1684)' {
         Set-Csv 'Assignments.csv' @(
             'ResourceExternalId;UserExternalId;AssignmentType'
             'r1;u1;Direct'
             'r1;u2;Eligible'
+            'r1;u3;Indirect'
         )
         Sync-CsvAssignments
-        $script:reconciled.Count | Should -Be 1
-        $script:reconciled[0].Scope.Count | Should -Be 0
-        @($script:reconciled[0].Scope.Keys) | Should -Not -Contain 'assignmentType'
-        @($script:posted[0].Body.records.assignmentType) | Should -Be @('Direct', 'Eligible')
+        @($script:reconciled | ForEach-Object { $_.Scope.assignmentType }) | Should -Be @('Direct', 'Eligible')
+        # Each one really is scoped — an unscoped reconcile would pass a
+        # "contains Direct and Eligible" assertion while also sweeping Indirect.
+        foreach ($r in $script:reconciled) { $r.Scope.Count | Should -Be 1 }
+        @($script:posted[0].Body.records.assignmentType) | Should -Be @('Direct', 'Eligible', 'Indirect')
+        # The supplied Indirect row still goes UP under the unscoped stream — only
+        # the delete side is split.
+        $script:posted[0].Body.scope.Count | Should -Be 0
+    }
+
+    # Derived from the vocabulary, not a literal pair: a fourth assignment type
+    # has to start being reconciled here without an edit to the phase.
+    It 'takes its reconcile scopes from the assignment vocabulary minus Indirect' {
+        $script:CsvReconciledAssignmentTypes | Should -Be @('Direct', 'Eligible')
+        Set-Csv 'Assignments.csv' @('ResourceExternalId;UserExternalId', 'r1;u1')
+        Sync-CsvAssignments
+        @($script:reconciled | ForEach-Object { $_.Scope.assignmentType }) | Should -Be $script:CsvReconciledAssignmentTypes
     }
 
     It 'never reconciles when the file yielded no rows — an empty file must not wipe a system' {
@@ -580,8 +600,8 @@ Describe 'Sync-CsvAssignments' {
         @($hr | Select-Object -Unique).Count | Should -Be 11501
         $hr[0] | Should -Be 'r0'; $hr[-1] | Should -Be 'r23000'
         $ad[0] | Should -Be 'r1'; $ad[-1] | Should -Be 'r22999'
-        # Each system reconciles once, against its own id.
-        @($script:reconciled | ForEach-Object SystemId | Sort-Object) | Should -Be @(7, 8)
+        # Each system reconciles once per owned type, against its own id.
+        @($script:reconciled | ForEach-Object SystemId | Sort-Object) | Should -Be @(7, 7, 8, 8)
     }
 
     It 'reads a header with a byte order mark, quoted cells and CRLF line endings' {
@@ -604,7 +624,7 @@ Describe 'Sync-CsvAssignments' {
         { Sync-CsvAssignments } | Should -Not -Throw
         @($script:posted[0].Body.records | ForEach-Object resourceExternalId) | Should -Be @('r1', 'r4')
         Should -Invoke Write-Host -ParameterFilter { "$Object" -like '*4 rows read, 2 sent, 2 skipped*' } -Exactly 1
-        $script:reconciled.Count | Should -Be 1               # a partly-bad file is still a full sync
+        $script:reconciled.Count | Should -Be 2               # a partly-bad file is still a full sync, of both owned types
     }
 
     It 'sends a pair held both Direct and Eligible as two assignments' {
@@ -1428,6 +1448,28 @@ Describe 'Phases with a per-file column mapping' {
         { Sync-CsvUsers } | Should -Throw '*hr_people.csv no longer has the mapped column(s): emp_no (mapped to ExternalId)*'
     }
 
+    # #1707 renames columns in the header the fast reader resolves, so the shaped
+    # records carry schema names by the time the stream's Collect hook sees them.
+    # A hook fed source-named rows would collect no holder at all and every
+    # inherited row would quietly disappear from a mapped export.
+    It 'hands the nesting collect hook mapped columns, so a mapped export still inherits (#1707)' {
+        Remove-Csv 'Assignments.csv'
+        Set-Csv 'ad_memberships.csv' @('group_dn,member_dn,how', 'CN=A,u1,Direct', 'CN=A,u2,Eligible')
+        $script:CsvFileSettings = @{ 'ad_memberships.csv' = @{
+            slot = 'assignments'; delimiter = ','
+            columns = @{ ResourceExternalId = 'group_dn'; UserExternalId = 'member_dn'; AssignmentType = 'how' }
+        } }
+        Use-StreamMocks
+        $script:CsvNesting = New-CsvNestingGraph
+        Add-CsvNestingEdges -Graph $script:CsvNesting -Records @(
+            @{ _systemId = 2; parentExternalId = 'CN=A'; childExternalId = 'CN=B'; relationshipType = 'GrantsAccessTo' }
+        )
+        Sync-CsvAssignments
+        @($script:CsvNesting.Holders.Keys) | Should -Be @('CN=A')
+        @($script:CsvNesting.Holders['CN=A']) | Should -Be @('u1')   # the mapped AssignmentType is read too
+        @($script:CsvNesting.Systems) | Should -Be @(2)
+    }
+
     It 'maps a TAB-delimited resources export through the streamed fast path' {
         Remove-Csv 'Resources.csv'
         Set-Csv 'ad_groups.csv' @("group_dn`tgroup_name", "CN=Sales`tSales")
@@ -1494,7 +1536,10 @@ Describe 'Sync-CsvAssignments with a multi-value split' {
             split = @{ field = 'UserExternalId'; delimiter = ',' }
         } }
         Sync-CsvAssignments
-        Should -Invoke Invoke-CrawlerReconcile -Exactly 1 -ParameterFilter { $Endpoint -eq 'ingest/resource-assignments' }
+        # One system, reconciled once per type step 6 owns (Direct, Eligible) —
+        # -Exactly, because -Times alone is an at-least check.
+        Should -Invoke Invoke-CrawlerReconcile -Exactly 2 -ParameterFilter { $Endpoint -eq 'ingest/resource-assignments' }
+        Should -Invoke Invoke-CrawlerReconcile -Exactly 0 -ParameterFilter { $Scope.assignmentType -eq 'Indirect' }
     }
 }
 

@@ -297,11 +297,12 @@ try {
 # ─── Nested access: GrantsAccessTo becomes Indirect membership ───
 # The one test here that runs the real crawler end to end, because the feature
 # it covers IS the whole pipeline: ResourceRelationships.csv + Assignments.csv
-# in, inherited (Indirect) rows out, and — on the second import — the inherited
-# rows AND the nesting row itself gone again. Everything up to the expansion
-# itself is unit-tested (test/unit/CSVCrawlerNesting.Tests.ps1); what cannot be
-# unit-tested is that the rows survive the ingest, the reconcile removes exactly
-# the stale ones, and a user-supplied Indirect row is not caught in the crossfire.
+# in, inherited (Indirect) rows out, unchanged by a re-import of the same files,
+# and — once the nesting row leaves the file — the inherited rows AND the nesting
+# row itself gone again. Everything up to the expansion itself is unit-tested
+# (test/unit/CSVCrawlerNesting.Tests.ps1); what cannot be unit-tested is that the
+# rows survive the ingest, the reconcile removes exactly the stale ones, and a
+# user-supplied Indirect row is not caught in the crossfire.
 #
 # Every id carries a per-run stamp, so a re-run never collides with its own
 # leftovers and the fixture can be found by search.
@@ -394,6 +395,27 @@ if (-not $ApiKey) {
             Write-Result 'CSV/NestedAccess/Relationship' $true 'the GrantsAccessTo row loaded'
         } else {
             Write-Result 'CSV/NestedAccess/Relationship' $false "expected one GrantsAccessTo parent, got: $(($parents | ForEach-Object { "$($_.parentDisplayName) ($($_.relationshipType))" }) -join ', ')"
+        }
+
+        # A SECOND IMPORT OF THE SAME FILES CHANGES NOTHING. Step 6 reconciles
+        # Direct and Eligible, and leaves the Indirect scope — which it shares
+        # with the expansion — to step 6b and its earlier bound. Reconciling it
+        # itself, step 6 removed every computed row of the previous run before
+        # step 6b had written one. (That the row is the SAME row rather than a
+        # deleted-and-re-created twin is pinned in
+        # test/unit/CSVCrawlerNesting.Tests.ps1, where the store can tell them
+        # apart; here the end state is what the ingest can be asked about.)
+        Write-NestingFixture -Relationships @(
+            "$nestStamp-A;$nestStamp-B;GrantsAccessTo"
+            "$nestStamp-C;$nestStamp-D;GrantsAccessTo"
+        )
+        Invoke-NestingCrawl
+        $holdersAgain = Get-NestingHolders -ResourceId $idB
+        $kept = @("$nestStamp u1/Indirect", "$nestStamp u2/Indirect") | Where-Object { $holdersAgain -notcontains $_ }
+        if ($kept.Count -eq 0) {
+            Write-Result 'CSV/NestedAccess/SecondSyncKeepsBoth' $true 'the computed and the supplied Indirect row both survived an unchanged re-import'
+        } else {
+            Write-Result 'CSV/NestedAccess/SecondSyncKeepsBoth' $false "an unchanged re-import lost $($kept -join ', '); holders now: $($holdersAgain -join ', ')"
         }
 
         # AC 7, first half: re-import with the A → B nesting row dropped while

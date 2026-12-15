@@ -227,6 +227,8 @@ Inherited access is materialised by the crawler (step 6b of the job log), not co
 
 The usual fail-safe still holds, and it is about the file rather than the type: a **missing** file means "not supplied" and never deletes anything, and so does one with no usable row (header-only, or every row missing an endpoint). To clear every relationship of a type, keep the file with at least one row in it — of any type — and re-import without the rows you want gone.
 
+Assignments are reconciled the same way, split between the two steps that write them. `Assignments.csv` (step 6) reconciles the `Direct` and `Eligible` rows it owns, one assignment type at a time — so an `Eligible` row that vanished from the file is removed. The `Indirect` rows are reconciled by step 6b, which is the only step that may: that one assignment type has two writers in a run — the `Indirect` rows your file supplies and the ones the expansion computes — and step 6b reconciles it against the clock read before step 6 wrote its first row, so a row either of them touched survives. **Re-importing unchanged files therefore changes nothing**: inherited access is not deleted and re-created on every sync, so its history is intact and it never briefly reads as removed. Drop the nesting row (or the supplied `Indirect` row) and only the rows that genuinely went away are removed. The fail-safe is the file's again: an `Assignments.csv` that is missing, header-only or all-skipped reconciles nothing at all, including the inherited rows.
+
 ### Minimum viable imports
 
 | Scenario | Files needed |
