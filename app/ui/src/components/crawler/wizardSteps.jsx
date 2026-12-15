@@ -25,15 +25,15 @@ export function CredentialsStep({ intro, authMethod, values, onChange, isEdit, p
   );
 }
 
-/** The last step: when to run, then save. */
-export function ScheduleSaveStep({ intro, schedules, onChange, onBack, onSave, saving, isEdit }) {
+/** The last step: when to run, then save. defaultSchedule is what + Add Schedule adds (see ScheduleList). */
+export function ScheduleSaveStep({ intro, schedules, onChange, defaultSchedule, onBack, onSave, saving, isEdit }) {
   let label = 'Add Crawler';
   if (saving) label = 'Saving…';
   else if (isEdit) label = 'Save Changes';
   return (
     <div className="space-y-4">
       <p className="text-sm text-gray-500 dark:text-gray-400">{intro}</p>
-      <ScheduleList schedules={schedules} onChange={onChange} />
+      <ScheduleList schedules={schedules} onChange={onChange} defaultSchedule={defaultSchedule} />
       <WizardNav onBack={onBack} onNext={onSave} nextDisabled={saving} nextLabel={label} nextCls={SAVE_CLS} />
     </div>
   );
