@@ -1,5 +1,13 @@
 ## Changes in this PR
 
+- The Users, Identities and Resources list pages now use the full width of the screen, so added columns fit before the table has to scroll sideways
+- A long resource description no longer widens the Description column: it is cut off at a fixed width, with the full text on hover
+- Added columns keep a minimum width, so a label such as "Applications › Accountable › Name" no longer stacks one word per line
+- The Business roles page and a context unit's details now use the full width of the screen as well, and the Systems page shows up to three system cards side by side
+- Every other page now uses the full width of the screen too: Dashboard, Admin, Crawlers, Sync log, Reports (list, report and builder), Reviews, Governance, Risk scoring, Performance, the context builder, Compare and the user, resource and other detail pages. Dialogs, notices and descriptions keep a readable width
+
+## Changes in this PR
+
 - Fixed the Orphaned Accounts context being created again on every Account Linking run: there is now one Orphaned Accounts tree, refreshed in place. Existing copies are removed on upgrade, which stops the database (and its change history) from growing by gigabytes a day on stacks that crawl often.
 - Refreshing a generated context tree no longer records a change in the history for every unit when nothing about the unit changed, so timelines show only real moves and renames.
 
