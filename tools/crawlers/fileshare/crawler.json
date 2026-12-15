@@ -1,5 +1,6 @@
 {
   "type": "fileshare",
+  "experimental": true,
   "emits": {
     "principalTypes": ["User"],
     "resourceTypes": ["FileServer", "FileShare", "Folder", "SharePermission", "NtfsPermission", "Group"],
