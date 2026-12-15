@@ -1,0 +1,177 @@
+// @ts-check
+//
+// The design tokens, read straight out of `src/index.css`.
+//
+// `index.css` is the single declaration of the token set (#1893), so neither
+// the Vitest guard (`src/__tests__/designTokens.guard.test.js`) nor the e2e
+// specs keep a second copy of the names or the values — both derive them from
+// here. Adding a token to `index.css` therefore automatically brings it under
+// the guard and under the "both themes resolve every token" e2e check; nothing
+// to remember to update.
+//
+// Not a `*.spec.js`, so Playwright's testMatch never collects it as a suite.
+
+import { readFileSync } from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const uiRoot = path.resolve(fileURLToPath(import.meta.url), '../..');   // app/ui/
+
+export const INDEX_CSS = path.join(uiRoot, 'src', 'index.css');
+export const COLORS_JS = path.join(uiRoot, 'src', 'utils', 'colors.js');
+
+/** Prefix of the raw, per-theme custom properties `@theme inline` maps from. */
+export const RAW_PREFIX = '--ia-';
+
+const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+/**
+ * The body of the first top-level `<selector> { … }` rule, brace-matched (so a
+ * nested block inside it is included rather than cutting the body short).
+ *
+ * @param {string} css
+ * @param {string} selector
+ * @returns {string}
+ */
+export function ruleBody(css, selector) {
+  const head = new RegExp(`(^|\\n)\\s*${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{`);
+  const start = css.search(head);
+  if (start === -1) throw new Error(`index.css has no "${selector}" rule`);
+  let i = css.indexOf('{', start);
+  let depth = 0;
+  for (let j = i; j < css.length; j++) {
+    if (css[j] === '{') depth++;
+    else if (css[j] === '}' && --depth === 0) return css.slice(i + 1, j);
+  }
+  throw new Error(`index.css: "${selector}" rule is never closed`);
+}
+
+/**
+ * The `property: value` declarations of a rule body, in source order (custom
+ * properties and ordinary ones alike).
+ *
+ * @param {string} body
+ * @returns {Record<string, string>}
+ */
+export function declarations(body) {
+  /** @type {Record<string, string>} */
+  const out = {};
+  for (const m of stripComments(body).matchAll(/([\w-]+)\s*:\s*([^;]+);/g)) out[m[1]] = m[2].trim();
+  return out;
+}
+
+/** Raw `--ia-*` declarations of one theme, keyed by token name (prefix stripped). */
+function rawTokens(selector) {
+  const css = readFileSync(INDEX_CSS, 'utf8');
+  /** @type {Record<string, string>} */
+  const out = {};
+  for (const [name, value] of Object.entries(declarations(ruleBody(css, selector)))) {
+    if (name.startsWith(RAW_PREFIX)) out[name.slice(RAW_PREFIX.length)] = value;
+  }
+  return out;
+}
+
+/** Light-theme token values exactly as written (a `var(…)` stays a reference). */
+export const lightTokens = () => rawTokens(':root');
+/** Dark-theme token values exactly as written. */
+export const darkTokens = () => rawTokens('.dark');
+
+/** Token names, in `:root` declaration order. */
+export const tokenNames = () => Object.keys(lightTokens());
+
+/**
+ * One theme's token values with every `var(--ia-…)` reference followed, so a
+ * derived token (light `focus-ring` → `primary`) yields its literal colour.
+ *
+ * @param {'light' | 'dark'} theme
+ * @returns {Record<string, string>}
+ */
+export function resolvedTokens(theme) {
+  const raw = theme === 'dark' ? darkTokens() : lightTokens();
+  const resolve = (value, seen) => {
+    const m = /^var\(\s*--ia-([\w-]+)\s*\)$/.exec(value);
+    if (!m) return value;
+    if (seen.has(m[1])) throw new Error(`index.css: token "${m[1]}" references itself`);
+    seen.add(m[1]);
+    // A dark token may derive from a light-only chain; fall back to light.
+    const next = raw[m[1]] ?? lightTokens()[m[1]];
+    if (next === undefined) throw new Error(`index.css: token references missing --ia-${m[1]}`);
+    return resolve(next, seen);
+  };
+  return Object.fromEntries(
+    Object.entries(raw).map(([name, value]) => [name, resolve(value, new Set([name]))]),
+  );
+}
+
+/** `@theme inline` declarations — the Tailwind-facing side of the tokens. */
+export const themeBlock = () => declarations(ruleBody(readFileSync(INDEX_CSS, 'utf8'), '@theme inline'));
+
+/** `{ '<step>': { size, lineHeight } }` from the `@theme inline` type scale. */
+export function fontSizeSteps() {
+  const theme = themeBlock();
+  /** @type {Record<string, { size: string, lineHeight: string | undefined }>} */
+  const steps = {};
+  for (const [name, value] of Object.entries(theme)) {
+    const m = /^--text-([\w-]+)$/.exec(name);
+    if (m) steps[m[1]] = { size: value, lineHeight: theme[`--text-${m[1]}--line-height`] };
+  }
+  return steps;
+}
+
+/** The global `:focus-visible` rule's declarations. */
+export const focusVisibleRule = () => declarations(ruleBody(readFileSync(INDEX_CSS, 'utf8'), ':focus-visible'));
+
+/**
+ * `_DARK_SURFACE` from `src/utils/colors.js` as a `#rrggbb` string. Parsed from
+ * the source because the constant is module-private (and deliberately stays
+ * so — the guard must not require a production change to be testable).
+ *
+ * @returns {string}
+ */
+export function darkSurfaceFromColorsJs() {
+  const src = readFileSync(COLORS_JS, 'utf8');
+  const m = /_DARK_SURFACE\s*=\s*\{\s*r:\s*(\d+),\s*g:\s*(\d+),\s*b:\s*(\d+)\s*\}/.exec(src);
+  if (!m) throw new Error('utils/colors.js: could not find the _DARK_SURFACE literal');
+  return `#${[m[1], m[2], m[3]].map(n => Number(n).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * Pin the theme before the app boots: `useTheme` reads `localStorage.themeMode`
+ * on its first render, so seeding it is a deterministic substitute for clicking
+ * the Light/Auto/Dark control (which would itself end up in a screenshot).
+ * Must be called before `page.goto`.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {'light' | 'dark'} theme
+ */
+export async function pinTheme(page, theme) {
+  await page.addInitScript((mode) => {
+    window.localStorage.setItem('themeMode', mode);
+  }, theme);
+}
+
+/**
+ * The `<html>` class a pinned theme must produce — asserting it is what stops a
+ * spec from silently measuring (or capturing) the wrong theme.
+ *
+ * @param {'light' | 'dark'} theme
+ * @returns {RegExp}
+ */
+export function htmlThemeClass(theme) {
+  return theme === 'dark' ? /(^|\s)dark(\s|$)/ : /^(?!.*\bdark\b).*$/;
+}
+
+/**
+ * A `#rgb` / `#rrggbb` token value as the `rgb(r, g, b)` string a browser
+ * reports for a resolved colour, so an e2e can compare computed styles.
+ *
+ * @param {string} hex
+ * @returns {string}
+ */
+export function hexToRgb(hex) {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) throw new Error(`not a hex colour: ${hex}`);
+  const full = m[1].length === 3 ? m[1].replace(/./g, c => c + c) : m[1];
+  const n = parseInt(full, 16);
+  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+}

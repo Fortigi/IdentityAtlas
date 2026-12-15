@@ -15,6 +15,44 @@ Identity Atlas uses **two** accent colours with distinct, non-overlapping jobs. 
 
 Rationale: green is who we *are* (it echoes the logo); blue is what you *click*. The brand green is bright, so use the darker `lime-700` for any green **text** on white to meet contrast — reserve `#65b425` for the logo and large/bold accents.
 
+### Design tokens — the source of truth
+
+Those roles are encoded as **design tokens** in [`app/ui/src/index.css`](../../app/ui/src/index.css). That file is where a colour or a type step is changed; both themes follow from it, and no component repeats a value. Each token is declared once per theme as a raw `--ia-*` custom property (`:root` = light, `.dark` = dark) and handed to Tailwind through `@theme inline`, which is what makes `bg-surface` / `text-text-muted` theme-aware without a `dark:` counterpart.
+
+| Token | Light | Dark | Replaces |
+|---|---|---|---|
+| `primary` | `#2563eb` (blue-600) | `#1d4ed8` (blue-700) | `bg-blue-600 dark:bg-blue-700` |
+| `primary-hover` | `#1d4ed8` (blue-700) | `#2563eb` (blue-600) | `hover:bg-blue-700 dark:hover:bg-blue-600` |
+| `surface` | `#ffffff` (white) | `#1f2937` (gray-800) | `bg-white dark:bg-gray-800` |
+| `surface-raised` | `#f9fafb` (gray-50) | `#374151` (gray-700) | `bg-gray-50 dark:bg-gray-700` |
+| `border` | `#e5e7eb` (gray-200) | `#374151` (gray-700) | `border-gray-200 dark:border-gray-700` |
+| `text` | `#111827` (gray-900) | `#ffffff` (white) | `text-gray-900 dark:text-white` |
+| `text-muted` | `#6b7280` (gray-500) | `#9ca3af` (gray-400) | `text-gray-500 dark:text-gray-400` |
+| `brand` | `#65b425` | `#a3e635` (lime-400) | the hardcoded brand green / `dark:text-lime-400` |
+| `success` | `#15803d` (green-700) | `#86efac` (green-300) | `text-green-700 dark:text-green-300` |
+| `warning` | `#b45309` (amber-700) | `#fcd34d` (amber-300) | `text-amber-700 dark:text-amber-300` |
+| `danger` | `#b91c1c` (red-700) | `#fca5a5` (red-300) | `text-red-700 dark:text-red-300` |
+| `info` | `#1d4ed8` (blue-700) | `#93c5fd` (blue-300) | `text-blue-700 dark:text-blue-300` |
+| `focus-ring` | *derived from* `primary` | `#60a5fa` (blue-400) | the two `:focus-visible` hexes |
+
+`focus-ring` is the one derived token: in light mode it is `var(--ia-primary)`, so recolouring the primary moves the focus ring with it. Dark mode deliberately does **not** derive — the dark primary (blue-700) on the dark surface measures ~2.2:1, below the 3:1 WCAG non-text minimum, where blue-400 clears it at ~5.8:1.
+
+**Type scale.** The same block declares the font-size steps, including a `text-2xs` (11px) step for dense table and badge text that used to reach for an arbitrary `text-[11px]`. Prefer a named step over `text-[Npx]`.
+
+**Guarded by `app/ui/src/__tests__/designTokens.guard.test.js`:** every token exists in both themes and resolves to a literal colour, every token is exposed through `@theme inline`, the light focus ring still *references* `primary` instead of repeating its hex, the dark focus ring still clears 3:1, and `_DARK_SURFACE` in `utils/colors.js` (the backdrop the tag/category pill tints are mixed against) still equals the dark `surface` token.
+
+### Visual baselines
+
+`app/ui/e2e/screenshots/` holds 14 `toHaveScreenshot` baselines — 7 pages × light/dark — that prove a refactor changed nothing visible. They are rendered in the official Playwright image pinned to the lockfile's `@playwright/test` version, which is also the **only** place they may be regenerated:
+
+```bash
+docker run --rm --network host -v "$PWD:/work" -w /work/app/ui \
+  mcr.microsoft.com/playwright:v1.65.2-noble \
+  npx playwright test --config=playwright.screenshots.config.js --update-snapshots
+```
+
+Regenerate only when a change is *meant* to be visible, and review the PNG diff. See [`app/ui/e2e/screenshots/README.md`](../../app/ui/e2e/screenshots/README.md) for what else is pinned and why.
+
 ### Status colours (semantic — keep consistent)
 | Meaning | Classes |
 |---|---|
@@ -51,7 +89,7 @@ The same hue therefore often needs *two* tokens — don't reuse a chart-line col
 - **Contrast:** coloured text on white uses the **700–800** tier (mid-tone 300–500 fail). Enforced by `local/no-low-contrast-text`.
 - **Real controls:** anything clickable is a `<button>`/`<a>` — never `<div onClick>` (no keyboard/role). Icon-only buttons need `aria-label`.
 - **Forms:** associate every `<label>` with its input (`htmlFor` + `id`), ideally via the shared `Field`.
-- **Focus & motion:** a global `:focus-visible` ring and `prefers-reduced-motion` support live in `index.css`; don't strip focus outlines. A skip-to-content link is in `App.jsx`.
+- **Focus & motion:** a global `:focus-visible` ring (painted from the `focus-ring` token) and `prefers-reduced-motion` support live in `index.css`; don't strip focus outlines. A skip-to-content link is in `App.jsx`.
 
 ## 4. Components & interaction patterns
 
@@ -77,7 +115,7 @@ Use the left column in all user-facing text. Banned terms are enforced by `local
 
 ## 6. Typography & spacing
 
-- Prefer the Tailwind type scale (`text-xs/sm/base/lg`) over arbitrary `text-[Npx]` values.
+- Prefer the type scale declared in `index.css` (`text-2xs/xs/sm/base/lg`) over arbitrary `text-[Npx]` values — `text-2xs` is the named 11px step.
 - Buttons: small `px-3 py-1.5`, default `px-4 py-2`. Cards: `rounded-lg p-4` with `ring-1`/`border` + the surface/border tokens above.
 
 ---
@@ -92,6 +130,7 @@ CI runs these on every PR (the `Lint: ESLint` + `PR Hygiene` checks in [the PR p
 | `local/no-native-dialogs` | error | `confirm()` / `alert()` / `prompt()` |
 | `local/no-legacy-jargon` | error | "SOLL", "IST", "Org Unit", "Start-FGSync" in UI strings |
 | `local/no-off-palette-action` | error | an action button in indigo / green / emerald / teal / violet (a solid `bg-{colour}-500…900` under `text-white`) instead of the blue primary. `tools/crawlers/` is outside the UI's ESLint base path, so `src/__tests__/design-system-eslint-rules.test.js` runs the same check over the crawler wizards |
+| `designTokens.guard.test.js` | error | a design token missing from a theme, not exposed to Tailwind, a light focus ring that stopped deriving from `primary`, or `_DARK_SURFACE` drifting from the dark `surface` token |
 | **PR Hygiene** | error | a UI/source change with no test, or no `changes/` changelog fragment |
 
 **Warnings fail CI too.** Both `npm run lint` scripts (UI and API) run with `--max-warnings 0`, so a rule set to `warn` blocks a PR exactly like an `error` does — there is no "yellow but green" state. A warning gets fixed, or — where a human has checked that the rule is wrong for that line — suppressed with `// eslint-disable-next-line <rule> -- <why it is safe>`. A suppression that stops matching anything is itself reported, so it can't outlive the code it was written for.
