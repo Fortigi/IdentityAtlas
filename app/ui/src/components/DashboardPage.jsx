@@ -58,7 +58,7 @@ export default function DashboardPage({ onNavigate }) {
 
   return (
     <div className="min-h-screen bg-white dark:bg-gray-900">
-      <div className="max-w-6xl mx-auto px-4 py-10">
+      <div className="px-4 py-10">
         {/* Header with big logo */}
         <div className="mb-10 flex flex-col sm:flex-row items-center sm:items-end gap-6">
           <img

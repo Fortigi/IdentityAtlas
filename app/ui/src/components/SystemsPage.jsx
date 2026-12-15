@@ -196,7 +196,8 @@ export default function SystemsPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto">
+    // Full width: a wide screen shows more system cards side by side.
+    <div>
       <div className="flex items-center gap-4 mb-6">
         <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Systems</h2>
         <span className="text-sm text-gray-500 dark:text-gray-400">{systems.length} connected</span>
@@ -210,7 +211,7 @@ export default function SystemsPage() {
           onAction={() => { window.location.hash = 'admin?sub=crawlers'; }}
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-2">
+        <div className="grid gap-4 grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
           {systems.map(sys => (
             <SystemCard
               key={sys.id}
