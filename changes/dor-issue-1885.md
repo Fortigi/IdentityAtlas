@@ -1,4 +1,0 @@
-- Closed value lists (principal, assignment, relationship and principal-relationship types, the context lists and assignment origins) now live in one editable JSON file each under `tools/crawlers/shared/vocabularies/`, so adding a value is a single edit instead of the same change in several files.
-- Crawler configuration schemas reference those lists instead of carrying their own copy, so a newly added value is accepted by the SQL, midPoint and SCIM crawler settings straight away.
-- Identity Atlas refuses to start when a vocabulary file is missing or unreadable, instead of quietly validating incoming data against an empty list.
-- A crawler whose settings reference a value list that does not exist is skipped with a warning naming the file, and every other crawler still loads — the crawler worker, the module registry and the CI checks read such a manifest unchanged.

@@ -1,5 +1,12 @@
 ## Changes in this PR
 
+- Closed value lists (principal, assignment, relationship and principal-relationship types, the context lists and assignment origins) now live in one editable JSON file each under `tools/crawlers/shared/vocabularies/`, so adding a value is a single edit instead of the same change in several files.
+- Crawler configuration schemas reference those lists instead of carrying their own copy, so a newly added value is accepted by the SQL, midPoint and SCIM crawler settings straight away.
+- Identity Atlas refuses to start when a vocabulary file is missing or unreadable, instead of quietly validating incoming data against an empty list.
+- A crawler whose settings reference a value list that does not exist is skipped with a warning naming the file, and every other crawler still loads — the crawler worker, the module registry and the CI checks read such a manifest unchanged.
+
+## Changes in this PR
+
 - CSV import now turns nested groups into real access: anyone who holds a resource **through** another one (at any depth) appears on it as an `Indirect` member, exactly as with an Entra ID import. Use `RelationshipType = GrantsAccessTo` in `ResourceRelationships.csv`, where the parent is the resource held and the child is the resource its holders gain — for an Active Directory export, parent = the member group, child = the containing group.
 - Inherited members are recomputed on every import: someone who holds a resource both directly and by inheritance is listed once (as `Direct`), eligible-only holders are not propagated, and cycles or diamonds in the nesting never double-count. Removing the nesting from the next import removes the inherited rows with it.
 - Works for any CSV source and any resource type (Active Directory and LDAP groups, SAP composite roles), not just groups — and costs nothing for an export that has no nesting rows.
