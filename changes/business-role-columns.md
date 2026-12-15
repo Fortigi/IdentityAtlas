@@ -1,0 +1,1 @@
+- The Business roles page has a Columns button, like the Users, Identities and Resources pages: hide the default columns, or add any field business roles carry (description, source system, extended attributes) and their relations (members, owners, catalogs), including one step further, such as the Accountable of a role's catalog

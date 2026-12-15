@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildColumnCatalog, defaultColumnKeys, visibleColumns, extraColumnKeys, toggleColumnKey, pickerView,
+  buildColumnCatalog, defaultColumnKeys, visibleColumns, extraColumnKeys, toggleColumnKey, pickerView, filterFieldsFromColumns,
 } from './listColumns.helpers';
 
 const TABLE = [
@@ -169,5 +169,41 @@ describe('linked fields one step further — a sub-group inside the relation', (
   it('a find text reaches the hop fields by their full label', () => {
     const view = pickerView(cat, [], null, 'accountable › email');
     expect(view.rows.map(r => r.key)).toEqual(['rel.applications.accountable.email']);
+  });
+});
+
+describe('filterFieldsFromColumns — a columns endpoint turned into labelled fields', () => {
+  const many = Array.from({ length: 501 }, (_, i) => String(i));
+
+  it('labels each field the way the list pages always did', () => {
+    const out = filterFieldsFromColumns([
+      { column: 'rel.catalogs', label: 'Catalogs', values: ['has'], fields: [{ key: 'rel.catalogs.displayName', label: 'Name' }] },
+      { column: 'rel.members', label: 'Members', values: ['has'] },
+      { column: '__system', values: ['EntraID'] },
+      { column: 'ext.costCenter', values: ['CC-1'] },
+      { column: 'externalId', values: ['x'] },
+    ], { __system: 'System' });
+    expect(out).toEqual([
+      { key: 'rel.catalogs', label: 'Catalogs', fields: [{ key: 'rel.catalogs.displayName', label: 'Name' }] },
+      { key: 'rel.members', label: 'Members' },
+      { key: '__system', label: 'System' },
+      { key: 'ext.costCenter', label: 'Cost Center (ext)' },
+      { key: 'externalId', label: 'External Id' },
+    ]);
+  });
+
+  it('leaves out a column with no values or with more than 500', () => {
+    const out = filterFieldsFromColumns([
+      { column: 'empty', values: [] },
+      { column: 'none' },
+      { column: 'wide', values: many },
+      { column: 'edge', values: many.slice(0, 500) },
+    ]);
+    expect(out.map(f => f.key)).toEqual(['edge']);
+  });
+
+  it('takes a missing list or label map', () => {
+    expect(filterFieldsFromColumns(null)).toEqual([]);
+    expect(filterFieldsFromColumns([{ column: 'city', values: ['Utrecht'] }])).toEqual([{ key: 'city', label: 'City' }]);
   });
 });

@@ -2,9 +2,10 @@ import IncludeDeletedToggle from '@ui/components/IncludeDeletedToggle';
 import { ACCESS_FILTERS, WAYS } from '@ui/components/businessRoles/accessModel';
 
 
-// Search box + how-gained-or-lost filter + "Include deleted" + "Clear all" (shown only when filtering).
+// Search box + how-gained-or-lost filter + "Include deleted" + "Clear all" (shown only when filtering);
+// on the right "Import owners" (when allowed) and the Columns button (`columnPicker`).
 export default function AccessPackagesFilterBar({
-  search, setSearch, typeFilter, setTypeFilter, includeDeleted, setIncludeDeleted, hasAnyFilter, onClearAll, onImportOwners,
+  search, setSearch, typeFilter, setTypeFilter, includeDeleted, setIncludeDeleted, hasAnyFilter, onClearAll, onImportOwners, columnPicker,
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2 mb-3 text-sm">
@@ -41,12 +42,15 @@ export default function AccessPackagesFilterBar({
           </button>
         </>
       )}
-      {onImportOwners && (
-        <button type="button" onClick={onImportOwners}
-          className="ml-auto px-2 py-1 rounded text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-300 dark:border-gray-600">
-          Import owners
-        </button>
-      )}
+      <div className="ml-auto flex items-center gap-2">
+        {onImportOwners && (
+          <button type="button" onClick={onImportOwners}
+            className="px-2 py-1 rounded text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-300 dark:border-gray-600">
+            Import owners
+          </button>
+        )}
+        {columnPicker}
+      </div>
     </div>
   );
 }

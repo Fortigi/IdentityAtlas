@@ -423,3 +423,85 @@ describe('AccessPackagesPage (mounted)', () => {
     });
   });
 });
+
+describe('AccessPackagesPage columns', () => {
+  const FIELDS = [
+    { column: 'description', values: ['Grants payroll'] },
+    { column: 'rel.members', label: 'Members', values: ['has'] },
+  ];
+
+  function columnRoutes(listUrls) {
+    return makeAuthFetch((url) => {
+      const s = String(url);
+      if (s.includes('/api/access-package-columns')) return FIELDS;
+      if (s.includes('/api/categories')) return categories;
+      if (s.includes('/api/access-packages')) {
+        listUrls.push(decodeURIComponent(s));
+        const asked = new URLSearchParams(s.split('?')[1]).get('columns');
+        return {
+          data: packages.map(p => (asked ? { ...p, columns: { description: p.id === 'ap1' ? 'Grants payroll' : null } } : p)),
+          total: packages.length,
+        };
+      }
+      return undefined;
+    });
+  }
+
+  beforeEach(() => localStorage.clear());
+
+  it('adds a business role field as a column, fetched from the API, and hides a default one', async () => {
+    const listUrls = [];
+    renderWithProviders(h(AccessPackagesPage, { onOpenDetail: () => {} }), { auth: { authFetch: columnRoutes(listUrls) } });
+    await screen.findByText('Payroll Access');
+    expect(listUrls.at(-1)).not.toContain('columns=');
+
+    fireEvent.click(screen.getByRole('button', { name: /columns/i }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Description/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Review Status/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+
+    expect(await screen.findByText('Grants payroll')).toBeInTheDocument();
+    const header = screen.getByRole('columnheader', { name: 'Description' });
+    // An added column keeps a minimum width and does not sort.
+    expect(header.className).toMatch(/\bmin-w-\[8rem\]/);
+    expect(within(header).queryByRole('button')).toBeNull();
+    // A role the API sent no value for shows a dash, not an empty cell.
+    expect(screen.getAllByText('\u2014').length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByRole('columnheader', { name: /Review Status/ })).toBeNull();
+    expect(screen.queryByText('Compliant')).toBeNull();
+    expect(listUrls.at(-1)).toContain('columns=["description"]');
+    expect(JSON.parse(localStorage.getItem('iatlas.list.businessRole.columns')))
+      .toEqual(['assignmentType', 'userCount', 'resourceCount', 'category', 'description']);
+  });
+
+  it('asks for a stored choice on the first fetch, and Reset to default brings the page back', async () => {
+    localStorage.setItem('iatlas.list.businessRole.columns', JSON.stringify(['userCount', 'description']));
+    const listUrls = [];
+    renderWithProviders(h(AccessPackagesPage, { onOpenDetail: () => {} }), { auth: { authFetch: columnRoutes(listUrls) } });
+    await screen.findByText('Payroll Access');
+    expect(listUrls[0]).toContain('columns=["description"]');
+    expect(screen.queryByRole('columnheader', { name: /Category/ })).toBeNull();
+    expect(await screen.findByRole('columnheader', { name: 'Description' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /columns/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to default' }));
+
+    await waitFor(() => expect(listUrls.at(-1)).not.toContain('columns='));
+    expect(screen.getByRole('columnheader', { name: /Category/ })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Description' })).toBeNull();
+  });
+
+  it('still lists the roles when the field list cannot be loaded', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const authFetch = makeAuthFetch((url) => {
+      const s = String(url);
+      if (s.includes('/api/access-package-columns')) throw new Error('offline');
+      if (s.includes('/api/categories')) return categories;
+      if (s.includes('/api/access-packages')) return { data: packages, total: packages.length };
+      return undefined;
+    });
+    renderWithProviders(h(AccessPackagesPage, { onOpenDetail: () => {} }), { auth: { authFetch } });
+    expect(await screen.findByText('Payroll Access')).toBeInTheDocument();
+    await waitFor(() => expect(err).toHaveBeenCalledWith('Failed to fetch business role columns:', expect.any(Error)));
+  });
+});

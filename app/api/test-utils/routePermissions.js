@@ -106,6 +106,7 @@ export const ROUTE_PERMISSIONS = Object.freeze({
   'POST /categories/:id/assign': ['data.write.categories'],
   'POST /categories/unassign': ['data.write.categories'],
   'GET /access-packages': ANY,
+  'GET /access-package-columns': ANY,
   'GET /category-assignments': ANY,
   'GET /user/:id': ANY,
   'GET /user/:id/principal-relationships': ANY,
