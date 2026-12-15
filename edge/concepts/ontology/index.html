@@ -6639,7 +6639,7 @@ to another (a column such as <code>managerId</code>).</p>
     Principal --&gt;|"PrincipalRelationships&lt;br/&gt;&lt;small&gt;Owner, Sponsor, SyncedFrom&lt;/small&gt;"| Principal
     Principal --&gt;|"ResourceAssignments"| Resource
     Identity --&gt;|"ResourceAssignments"| Resource
-    Resource --&gt;|"ResourceRelationships&lt;br/&gt;&lt;small&gt;Contains, DelegatesScope, GrantsAccessTo, HasAppOwnership, HasAppRole, HasApplicationPermission, HasOwnership&lt;/small&gt;"| Resource
+    Resource --&gt;|"ResourceRelationships&lt;br/&gt;&lt;small&gt;Contains, DelegatesScope, GrantsAccessTo, HasAppOwnership, HasAppRole, HasApplicationPermission, HasOwnership, SyncedFrom&lt;/small&gt;"| Resource
     Context -.-&gt;|"parentContextId"| Context
     Context -.-&gt;|"scopeSystemId"| System
     Identity -.-&gt;|"managerIdentityId"| Identity
@@ -6842,7 +6842,7 @@ that belong to them, linked as two variants of one unit by <code>SameUnitAs</cod
     subgraph g_LogicalApplicationContext["Logical application"]
       direction LR
       t_ContextRecipe["ContextRecipe&lt;br/&gt;&lt;small&gt;context-recipe&lt;/small&gt;"]:::Context
-      t_LogicalApplication["LogicalApplication&lt;br/&gt;&lt;small&gt;demo, mssql&lt;/small&gt;"]:::Context
+      t_LogicalApplication["LogicalApplication&lt;br/&gt;&lt;small&gt;demo, mssql, servicenow&lt;/small&gt;"]:::Context
       t_ContextRecipe ~~~ t_LogicalApplication
     end
     subgraph g_OrganizationalUnit["Organizational unit"]

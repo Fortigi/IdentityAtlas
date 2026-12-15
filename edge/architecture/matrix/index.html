@@ -7724,7 +7724,13 @@ on screen, first step; <code>{ step }</code> = that step; <code>{ fresh: true }<
 matrix (<code>wizardOpening</code> in <code>App.helpers.js</code>, <code>initialStep</code> on the wizard).</p>
 <p>With no matrix on screen the tab shows <strong>Open a matrix</strong> (<code>OpenMatrixList</code>):
 every saved matrix, one click to open, plus New matrix. The org default still
-auto-applies; the wizard is no longer thrown open on arrival.</p>
+auto-applies; the wizard is no longer thrown open on arrival. The exception is a
+default whose last health check found it past <code>MAX_AUTO_OPEN_CELLS</code> (subjects ×
+resources, <code>savedFilterHealth.js</code>): the grid draws every column, so such a
+matrix hangs the browser before anything shows (#1859). <code>GET
+/api/matrix/default-filter</code> returns its <code>health.tooLargeToOpen</code>, the tab then
+shows the list instead, and the list says why (<code>tooLargeDefaultNote</code>). It can
+still be opened from the list by hand.</p>
 <p>The list is a table (<code>SavedMatrixTable</code>, with the searching and sorting in
 <code>openMatrixListModel.js</code>) and doubles as the place saved matrices are tidied
 up. Three things ride along on <code>GET /api/matrix/saved-filters</code> for it:</p>

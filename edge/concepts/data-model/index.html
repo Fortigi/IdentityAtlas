@@ -6923,7 +6923,7 @@ Business roles are not stored in a separate table. They are <code>Resources</cod
     ResourceRelationships {
         uuid childResourceId FK
         uuid parentResourceId FK
-        string relationshipType "Contains, GrantsAccessTo, HasAppRole, DelegatesScope, HasApplicationPermission, HasOwnership, HasAppOwnership"
+        string relationshipType "Contains, GrantsAccessTo, HasAppRole, DelegatesScope, HasApplicationPermission, HasOwnership, HasAppOwnership, SyncedFrom"
         int systemId FK
     }
     Resources {

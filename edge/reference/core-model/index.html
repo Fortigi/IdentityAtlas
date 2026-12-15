@@ -7632,7 +7632,14 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
     Principal --&gt; Principal : Owner
     Context --&gt; Context : SameUnitAs
     Principal --&gt; Principal : Sponsor
-    Principal --&gt; Principal : SyncedFrom</code></pre>
+    Principal --&gt; Principal : SyncedFrom
+    Principal --&gt; Resource : SyncedFrom
+    Resource --&gt; Principal : SyncedFrom
+    Resource --&gt; Resource : SyncedFrom
+    Principal --&gt; Principal : SyncedFrom
+    Principal --&gt; Resource : SyncedFrom
+    Resource --&gt; Principal : SyncedFrom
+    Resource --&gt; Resource : SyncedFrom</code></pre>
 <!-- END GENERATED: ontology core-classes -->
 
 <h2 id="node-tables">Node tables<a class="headerlink" href="#node-tables" title="Permanent link">&para;</a></h2>
@@ -7746,7 +7753,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>ia:LogicalApplicationContext</code></td>
 <td>Logical application</td>
 <td>Resource</td>
-<td>crawlers <code>demo</code>, <code>mssql</code></td>
+<td>crawlers <code>demo</code>, <code>mssql</code>, <code>servicenow</code></td>
 <td>An application as the business knows it, grouping the technical resources (entitlements, roles, groups) that belong to it. The SQL connector's IdentityIQ preset loads these from the application list.</td>
 </tr>
 <tr>
@@ -9354,8 +9361,8 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <tr>
 <td><code>SyncedFrom</code></td>
 <td><code>ia:syncedFrom</code></td>
-<td>ia:Principal → ia:Principal</td>
-<td>The subject is a synced copy of the object: one account kept in two directories (an Entra ID account synced from Active Directory). Both stay separate principals, because each can hold permissions the other cannot see; the pair belongs to one identity. Derived after every crawl from exact anchors (onPremisesImmutableId = sourceAnchor, onPremisesSecurityIdentifier = objectSid), never from names. Distinct from two accounts of one person (a regular and an admin account), which share only the identity.</td>
+<td>ia:Principal / ia:Resource → ia:Principal / ia:Resource</td>
+<td>The subject is a synced copy of the object: one account kept in two directories (an Entra ID account synced from Active Directory). Both stay separate principals, because each can hold permissions the other cannot see; the pair belongs to one identity. Derived after every crawl from exact anchors (onPremisesImmutableId = sourceAnchor, onPremisesSecurityIdentifier = objectSid), never from names. Distinct from two accounts of one person (a regular and an admin account), which share only the identity. In ResourceRelationships the same link ties a group to the group it was provisioned from (childResourceId = the copy, e.g. a ServiceNow group; parentResourceId = the source, e.g. its Entra ID group), stated by the crawler of the target system on an exact anchor, never on names; the copy's membership is managed at the source.</td>
 </tr>
 </tbody>
 </table>
@@ -9656,6 +9663,12 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td>ia:Resource → ia:GroupOwnership / ia:ResourceOwnership</td>
 <td>An owned resource and the ownership resource whose holders are its owners (Entra groups, SQL-connector resources).</td>
 </tr>
+<tr>
+<td><code>SyncedFrom</code></td>
+<td><code>ia:syncedFrom</code></td>
+<td>ia:Principal / ia:Resource → ia:Principal / ia:Resource</td>
+<td>The subject is a synced copy of the object: one account kept in two directories (an Entra ID account synced from Active Directory). Both stay separate principals, because each can hold permissions the other cannot see; the pair belongs to one identity. Derived after every crawl from exact anchors (onPremisesImmutableId = sourceAnchor, onPremisesSecurityIdentifier = objectSid), never from names. Distinct from two accounts of one person (a regular and an admin account), which share only the identity. In ResourceRelationships the same link ties a group to the group it was provisioned from (childResourceId = the copy, e.g. a ServiceNow group; parentResourceId = the source, e.g. its Entra ID group), stated by the crawler of the target system on an exact anchor, never on names; the copy's membership is managed at the source.</td>
+</tr>
 </tbody>
 </table>
 <table>
@@ -9694,7 +9707,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>relationshipType</code></td>
 <td><code>ia:relationshipType</code></td>
 <td>text</td>
-<td><code>Contains</code>, <code>GrantsAccessTo</code>, <code>HasAppRole</code>, <code>DelegatesScope</code>, <code>HasApplicationPermission</code>, <code>HasOwnership</code>, <code>HasAppOwnership</code></td>
+<td><code>Contains</code>, <code>GrantsAccessTo</code>, <code>HasAppRole</code>, <code>DelegatesScope</code>, <code>HasApplicationPermission</code>, <code>HasOwnership</code>, <code>HasAppOwnership</code>, <code>SyncedFrom</code></td>
 <td>The relationship type: one of the ia:typeValue of the properties stored in this edge table.</td>
 </tr>
 <tr>

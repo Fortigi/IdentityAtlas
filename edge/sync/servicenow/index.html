@@ -2506,6 +2506,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#business-applications" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Business applications
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#role-assignments" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6362,6 +6373,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#business-applications" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Business applications
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#role-assignments" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6534,7 +6556,8 @@ it has had little real-world use so far. It appears in <strong>Admin → Crawler
 while <strong>Admin → Experimental → Experimental crawlers</strong> is switched on.</p>
 </div>
 <p>Identity Atlas can read a <strong>ServiceNow instance</strong>: user accounts, groups and
-roles, and who holds which role. Accounts that Entra ID provisioned into
+roles, who holds which role, and the business applications in the CMDB.
+Accounts that Entra ID provisioned into
 ServiceNow are linked to their Entra account. It needs one read account.
 Nothing is written to the instance.</p>
 <hr />
@@ -6591,6 +6614,22 @@ Nothing is written to the instance.</p>
 <td>Account provisioned from Entra ID</td>
 <td>A <code>SyncedFrom</code> link to its Entra account</td>
 </tr>
+<tr>
+<td>Business application (<code>cmdb_ci_business_app</code>)</td>
+<td>An <strong>application</strong> (a context of the Logical application template)</td>
+</tr>
+<tr>
+<td>Its business owner (<code>owned_by</code>)</td>
+<td>The application's <strong>Accountable</strong></td>
+</tr>
+<tr>
+<td>Its IT application owner, application manager and support manager</td>
+<td><strong>Responsible</strong> on the application</td>
+</tr>
+<tr>
+<td>Its tags (<code>label_entry</code>)</td>
+<td>The application's <code>tags</code> attribute</td>
+</tr>
 </tbody>
 </table>
 <h3 id="users">Users<a class="headerlink" href="#users" title="Permanent link">&para;</a></h3>
@@ -6599,6 +6638,23 @@ integration accounts. Those are marked in the account's extra attributes
 instead: <code>webServiceAccessOnly</code> for a web-service-only account, and
 <code>internalIntegrationUser</code> for an internal integration user. Filter on these to
 find the non-human accounts.</p>
+<h3 id="business-applications">Business applications<a class="headerlink" href="#business-applications" title="Permanent link">&para;</a></h3>
+<p>Each business application in the CMDB becomes an application in Identity
+Atlas, under <strong>Contexts → Applications</strong>. Its business owner is the
+Accountable, and its IT application owner, application manager and support
+manager are Responsible (once each; not the business owner again). The
+CMDB's own facts are kept as attributes: number, business criticality,
+emergency tier, data classification, install and operational status,
+application type, install type, platform, audience, department, business
+unit, vendor, support group, change control, URL, number of users, go-live
+date, yearly cost, contract end, version currency, review (attestation)
+status, date and reviewer, and the first 4,000 characters of the notes. Tags
+such as <em>Mission critical</em> or <em>NIS2</em> are kept as the list <code>tags</code>.</p>
+<p>Which groups and roles make up an application is not in the CMDB, so the
+applications start without members.</p>
+<p>When the account cannot read the business applications (the instance has no
+Application Portfolio Management tables, or the account lacks read access),
+the run says so and leaves the applications of an earlier run as they are.</p>
 <h3 id="role-assignments">Role assignments<a class="headerlink" href="#role-assignments" title="Permanent link">&para;</a></h3>
 <p>ServiceNow records each way a user holds a role. A role granted to the user is
 <code>Direct</code>. A role that came through a group or through a containing role is
@@ -6710,7 +6766,7 @@ link nothing.</p>
 <tr>
 <td><code>selectedObjects</code></td>
 <td>No</td>
-<td><code>{ users, groups, roles, groupMembers, roleAssignments, groupOwners, entraLinks }</code>, all <code>true</code> by default</td>
+<td><code>{ users, groups, roles, groupMembers, roleAssignments, groupOwners, entraLinks, businessApps }</code>, all <code>true</code> by default</td>
 </tr>
 </tbody>
 </table>
