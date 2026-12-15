@@ -7,7 +7,7 @@
 // would be noise here, so this list is built from business roles alone: the
 // Resources columns and extendedAttributes keys that have a value on one, the
 // source system, and the relations a business role has (Members, Owners,
-// Catalogs and one step further, such as a catalog's Accountable).
+// Role portfolios and one step further, such as a role portfolio's Accountable).
 //
 // Rows have the shape of the columns endpoints ({ column, values, label?,
 // fields? }), so the UI turns them into picker entries the same way.

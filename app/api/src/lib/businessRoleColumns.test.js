@@ -16,7 +16,7 @@ vi.mock('./attributeLabels.js', () => ({ withAttributeLabels: (...a) => withAttr
 
 const { businessRoleColumns, BUSINESS_ROLE_ROWS } = await import('./businessRoleColumns.js');
 
-const CATALOGS = { column: 'rel.catalogs', label: 'Catalogs', values: ['has'], fields: [{ key: 'rel.catalogs.displayName', label: 'Name' }] };
+const CATALOGS = { column: 'rel.catalogs', label: 'Role portfolios', values: ['has'], fields: [{ key: 'rel.catalogs.displayName', label: 'Name' }] };
 
 beforeEach(() => {
   discoverScopedColumnValues.mockReset().mockResolvedValue({

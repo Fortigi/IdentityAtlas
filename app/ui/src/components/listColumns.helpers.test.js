@@ -177,14 +177,14 @@ describe('filterFieldsFromColumns — a columns endpoint turned into labelled fi
 
   it('labels each field the way the list pages always did', () => {
     const out = filterFieldsFromColumns([
-      { column: 'rel.catalogs', label: 'Catalogs', values: ['has'], fields: [{ key: 'rel.catalogs.displayName', label: 'Name' }] },
+      { column: 'rel.catalogs', label: 'Role portfolios', values: ['has'], fields: [{ key: 'rel.catalogs.displayName', label: 'Name' }] },
       { column: 'rel.members', label: 'Members', values: ['has'] },
       { column: '__system', values: ['EntraID'] },
       { column: 'ext.costCenter', values: ['CC-1'] },
       { column: 'externalId', values: ['x'] },
     ], { __system: 'System' });
     expect(out).toEqual([
-      { key: 'rel.catalogs', label: 'Catalogs', fields: [{ key: 'rel.catalogs.displayName', label: 'Name' }] },
+      { key: 'rel.catalogs', label: 'Role portfolios', fields: [{ key: 'rel.catalogs.displayName', label: 'Name' }] },
       { key: 'rel.members', label: 'Members' },
       { key: '__system', label: 'System' },
       { key: 'ext.costCenter', label: 'Cost Center (ext)' },
