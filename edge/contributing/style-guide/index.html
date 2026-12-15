@@ -6635,6 +6635,8 @@
 <li><strong>No native dialogs.</strong> Never use <code>window.confirm</code> / <code>alert</code> / <code>prompt</code> — they're unstyled, not dark-mode aware, and untestable. Use an in-app confirm/toast. Enforced by <code>local/no-native-dialogs</code>.</li>
 <li><strong>Feedback:</strong> prefer inline messages / a toast over blocking dialogs. Loading/empty/error states should be explicit and, for empty states, offer a next step (<code>EmptyState</code> with a CTA).</li>
 <li><strong>Buttons:</strong> one primary style (blue). Don't hand-roll new colour/size combos.</li>
+<li><strong>Delete buttons:</strong> <code>DangerButton</code> from <code>contexts/ModalPrimitives.jsx</code> — the word "Delete" (not an icon) in red on a red outline, <code>ariaLabel</code> naming what it deletes; <code>size="md"</code> beside toolbar buttons. It always opens the in-app <code>dialog.confirm({ danger: true })</code> before anything is deleted. (A tag pill's × and a red item in a ⋯ menu are the two established exceptions.)</li>
+<li><strong>Sortable table headers:</strong> <code>SortableHeader.jsx</code> — a <code>&lt;button&gt;</code> inside the <code>&lt;th&gt;</code> (Tab + Enter/Space), <code>aria-sort</code> on the <code>&lt;th&gt;</code>, blue ▲/▼ on the sorted column and a muted ▲ on the others. Never put <code>onClick</code> on the <code>&lt;th&gt;</code> itself.</li>
 </ul>
 <h2 id="5-terminology-glossary">5. Terminology (glossary)<a class="headerlink" href="#5-terminology-glossary" title="Permanent link">&para;</a></h2>
 <p>Use the left column in all user-facing text. Banned terms are enforced by <code>local/no-legacy-jargon</code>.</p>
