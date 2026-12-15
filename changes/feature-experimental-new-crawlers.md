@@ -1,0 +1,1 @@
+- The Active Directory (LDAP), File Shares (SMB) and SharePoint Online crawlers are now marked experimental. They appear in Add Crawler only while Admin → Experimental → Experimental crawlers is switched on. Crawlers of these types you have already configured keep running.

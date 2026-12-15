@@ -1,15 +1,9 @@
 // SCIM graduated from EXPERIMENTAL to a regular crawler. Experimental status is
-// declared in TWO places, read by two different layers:
-//
-//   crawler.json      "experimental"  → the server-side gate
-//                     (crawlerManifests.isExperimentalType → a 403 from
-//                     POST /api/admin/crawler-configs)
-//   CrawlerMeta.js    experimental    → the Add-Crawler picker filter
-//                     and the Experimental badge
-//
-// Leaving either one behind half-graduates the crawler: refused by the API but
-// offered in the picker, or creatable but still badged as unproven. This pins
-// that both halves are gone, and that they agree.
+// declared once, as `"experimental": true` in crawler.json: the API reads it
+// (crawlerManifests.isExperimentalType → a 403 from POST /api/admin/crawler-configs)
+// and so does the UI (crawlerMetaRegistry → the Add-Crawler picker filter and the
+// Experimental badge). This pins that the flag is gone, and that CrawlerMeta.js
+// does not carry a stale copy of it either.
 //
 // Lives here, not in app/ui/ or app/api/src/, because it is specific to one
 // crawler type — see tools/crawlers/CLAUDE.md and the crawler-manifest CI gate.
@@ -18,18 +12,13 @@ import manifest from './crawler.json';
 import meta from './CrawlerMeta.js';
 
 describe('SCIM is a regular (non-experimental) crawler', () => {
-  it('crawler.json no longer gates it server-side', () => {
+  it('crawler.json no longer gates it', () => {
     expect(manifest.type).toBe('scim');
     expect(manifest).not.toHaveProperty('experimental');
   });
 
-  it('CrawlerMeta.js no longer hides it from the picker or badges it', () => {
+  it('CrawlerMeta.js carries no experimental copy', () => {
     expect(meta.id).toBe('scim');
     expect(meta).not.toHaveProperty('experimental');
-  });
-
-  it('agrees across both, under the same type id', () => {
-    expect(meta.id).toBe(manifest.type);
-    expect(!!meta.experimental).toBe(!!manifest.experimental);
   });
 });

@@ -1,5 +1,10 @@
 # SharePoint Online
 
+!!! warning "Experimental"
+    This crawler is [experimental](../reference/experimental-features.md): built and tested, but
+    it has had little real-world use so far. It appears in **Admin → Crawlers → Add Crawler** only
+    while **Admin → Experimental → Experimental crawlers** is switched on.
+
 The SharePoint Online crawler reads who has access to what in SharePoint: every site collection
 (Teams sites included), its subsites, the lists and document libraries that have their own
 permissions, SharePoint groups and site collection administrators.
