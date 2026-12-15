@@ -10,6 +10,7 @@
       hr.employee (grouped per person)  → Identities (the HR system is the source of persons)
       hr.department                     → Contexts (synced, Department / OrganizationalUnit, over Identities)
       employee.department_id            → ContextMembers (active employments only)
+      hr.version                        → EmploymentPeriods (a person's earlier departments, jobs and managers)
 
     No IdentityMembers are written: an HR system holds no accounts. Accounts from
     Entra ID, Active Directory and other systems are attached to these persons by
@@ -163,6 +164,59 @@ function Send-OdooDepartmentMembers {
     } catch { Add-OdooPhaseError 'DepartmentMembers' $_.Exception.Message }
 }
 
+# ─── Phase: read versions (employment history) ───────────────────
+# RETURNS @{ versions; succeeded }. Versions of archived employees are read only
+# while former employees are: their persons are not written otherwise.
+function Read-OdooVersions {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$OdooCfg)
+    Write-Host "`nEmployment history:" -ForegroundColor Cyan
+    Update-CrawlerProgress -Step 'Reading employment history' -Pct 75
+    try {
+        $wanted = @(@($script:OdooVersionFields) + @($OdooCfg.versionManagerField) | Where-Object { $_ } | Select-Object -Unique)
+        $fields = Get-OdooReadableFields -Model 'hr.version' -Wanted $wanted
+        $rows = Get-OdooRecords -Model 'hr.version' -Fields $fields -PageSize $OdooCfg.pageSize `
+            -IncludeArchived:([bool]$OdooCfg.sync.formerEmployees)
+        Write-Host "  $($rows.Count) version(s)" -ForegroundColor Green
+        return @{ versions = $rows; succeeded = $true }
+    } catch {
+        Add-OdooPhaseError 'EmploymentHistory' $_.Exception.Message
+        return @{ versions = @(); succeeded = $false }
+    }
+}
+
+# ─── Phase: versions → EmploymentPeriods ─────────────────────────
+function Send-OdooEmploymentPeriods {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][int]$SystemId, $Persons, $Versions, [hashtable]$PersonKeys, $PresentDepartmentIds = @(), [string]$ManagerField = '')
+    Update-CrawlerProgress -Step 'Writing employment history' -Pct 80
+    try {
+        $records = ConvertTo-OdooEmploymentPeriodRecords -Persons $Persons -Versions $Versions -PersonKeyByEmployeeId $PersonKeys `
+            -PresentDepartmentIds $PresentDepartmentIds -ManagerField $ManagerField
+        Send-OdooBatch -Endpoint 'ingest/employment-periods' -SystemId $SystemId -Records $records
+        Write-Host "  $($records.Count) employment period(s) written" -ForegroundColor Green
+    } catch { Add-OdooPhaseError 'EmploymentHistory' $_.Exception.Message }
+}
+
+# A person's periods name the person, and their department's context when the
+# org units are synced. So the history is written only after both were read: a
+# full sync built without the persons would reconcile every period away, and one
+# built after a failed department read would drop every department link.
+function Invoke-OdooEmploymentHistory {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][int]$SystemId, [Parameter(Mandatory)]$OdooCfg, $Emp, $Dept, [hashtable]$PersonKeys = @{})
+    if (-not ($OdooCfg.sync.employmentHistory -and $Emp)) { return }
+    if (-not $Emp.succeeded -or ($Dept -and -not $Dept.succeeded)) {
+        $Script:phaseErrors.Add('EmploymentHistory: skipped because reading employees or departments failed')
+        return
+    }
+    $read = Read-OdooVersions -OdooCfg $OdooCfg
+    if (-not $read.succeeded) { return }
+    $present = if ($Dept) { @($Dept.departments | ForEach-Object { [int]$_.id }) } else { @() }
+    Send-OdooEmploymentPeriods -SystemId $SystemId -Persons $Emp.persons -Versions $read.versions -PersonKeys $PersonKeys `
+        -PresentDepartmentIds $present -ManagerField $OdooCfg.versionManagerField
+}
+
 # ─── Orchestration: run the enabled phases in order ──────────────
 # Persons are written before the org units (a unit names its manager as a person)
 # and memberships last. A write phase whose read failed is skipped: a full-sync
@@ -182,6 +236,8 @@ function Invoke-OdooSyncPhases {
     if ($dept -and $dept.succeeded) {
         Send-OdooDepartments -SystemId $SystemId -Departments $dept.departments -PersonKeys $keys
     }
+
+    Invoke-OdooEmploymentHistory -SystemId $SystemId -OdooCfg $OdooCfg -Emp $emp -Dept $dept -PersonKeys $keys
 
     if (-not ($emp -and $dept)) { return }
     if (-not ($emp.succeeded -and $dept.succeeded)) {

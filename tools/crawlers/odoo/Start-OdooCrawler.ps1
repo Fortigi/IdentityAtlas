@@ -9,6 +9,7 @@
       hr.employee (one person, possibly several employments) → Identities
       hr.department                                          → Contexts (Department, OrganizationalUnit)
       employee.department_id                                 → ContextMembers
+      hr.version (an employee's history)                     → EmploymentPeriods
 
     The HR system is the source of PERSONS. It holds no accounts, so it writes no
     IdentityMembers: Account Linking attaches the accounts of other systems
@@ -51,6 +52,7 @@ $ApiBaseUrl = $ApiBaseUrl.TrimEnd('/')
 . (Join-Path $PSScriptRoot '..' 'shared' 'Invoke-CrawlerIngest.ps1')
 . (Join-Path $PSScriptRoot 'OdooCrawler.Functions.ps1')
 . (Join-Path $PSScriptRoot 'OdooCrawler.Transform.ps1')
+. (Join-Path $PSScriptRoot 'OdooCrawler.History.ps1')
 . (Join-Path $PSScriptRoot 'OdooCrawler.Phases.ps1')
 
 $OdooCfg = Resolve-OdooConfig -ConfigPath $ConfigPath

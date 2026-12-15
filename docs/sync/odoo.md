@@ -20,6 +20,7 @@ The crawler uses Odoo's JSON-2 API, so it needs **Odoo 19 or later**.
 | Department (`hr.department`) | **Contexts**: a department context (`contextType = Department`, template *Organizational unit*) over persons, nested like in Odoo |
 | Department manager | The department context's Accountable (moves when the manager changes in Odoo; an Accountable you set yourself is kept) |
 | Employee's department | **ContextMembers**: the person is a member of that department context (active employments only) |
+| Employee version (`hr.version`) | **EmploymentPeriods**: the person's employment history, one period per version (optional) |
 
 The HR system holds no accounts, so the crawler writes **no accounts and no
 account links**. The accounts in Entra ID, Active Directory and your other systems
@@ -45,6 +46,37 @@ the full department path, the Odoo record ids, and for a former employee the
 departure date and reason. A person employed by more than one company has their
 other employments listed under `otherEmployments`.
 
+### Employment history
+
+Odoo keeps an employee's history as **versions**: each one starts on its effective
+date and holds the department, job and contract of that period. With *Employment
+history* selected, every version of every person becomes one period in Identity
+Atlas:
+
+| Odoo version field | Period field |
+|---|---|
+| Effective date (`date_version`) | `validFrom` |
+| The next version's effective date, or the day after the contract ended or the employee left, whichever is first | `validTo`: the first day the period no longer held. Empty while it still runs |
+| Department (last level of the path) | `department`, and a link to the department context when that department is synced |
+| `job_title` (falls back to the job position) | `jobTitle` |
+| Employee type | `employeeType` |
+| Company | `companyName` |
+| Version name | `displayName` |
+
+A contract that ends in the future gives a `validTo` in the future: the period is
+current until that day. A person with two employee records has the periods of
+both, and they may overlap.
+
+**Earlier managers.** Odoo keeps only today's manager on the employee; a version
+has none. To read who managed someone in an earlier period, add a field to the
+employee version (`hr.version`) that links to an employee, fill it for each
+version, and name it under *Manager field on versions* (`x_manager_id` by
+default). Without such a field, only the newest period of each employee names a
+manager: today's.
+
+The periods are dates the HR system states. They are separate from the change
+history Identity Atlas records itself, which starts at the first crawl.
+
 ### One person, several employee records
 
 Odoo keeps one employee record per company. Someone with a second, part-time
@@ -56,15 +88,16 @@ one with the longest-running employment; its employee number is the person's key
 
 ## Set it up
 
-1. In Odoo, sign in as a user that may read Employees and Departments (an HR
-   officer, or an administrator), open **Preferences → Account Security** and
+1. In Odoo, sign in as a user that may read Employees, their versions and
+   Departments (an HR officer, or an administrator), open **Preferences → Account Security** and
    create an **API key**.
 2. In Identity Atlas open **Admin → Crawlers → Add Crawler → Odoo HR**.
 3. **Connection**: the address you open Odoo on (for example
    `https://hr.example.com`). An Odoo server on your own network needs *Allow
    private network*. Name the database only when the server hosts several.
 4. **API key**: paste the key. It is stored encrypted.
-5. **Objects**: what to sync, and which Odoo field holds the employee number.
+5. **Objects**: what to sync, which Odoo field holds the employee number, and which
+   field on a version holds the manager of that period.
 6. **Schedule**: every run is a full run.
 
 ### Replacing persons from Entra ID
@@ -79,8 +112,8 @@ number are linked to that same person as admin accounts.
 
 ## What a run changes
 
-Every run is a full run for this system: a person or department that is no longer in
-Odoo is removed from Identity Atlas, and a person who leaves (archived in Odoo) stays
+Every run is a full run for this system: a person, department or employment period
+that is no longer in Odoo is removed from Identity Atlas, and a person who leaves (archived in Odoo) stays
 as a former employee as long as *Former employees* is selected. Nothing from other
 systems is touched.
 

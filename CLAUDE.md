@@ -157,6 +157,7 @@ The data model supports importing authorization data from any system. Resources,
 - **Contexts** / **ContextMembers** — Groupings of identities, principals, resources or systems (see "Contexts" below)
 - **Identities** — Real persons aggregated from multiple accounts (account correlation)
 - **IdentityMembers** — Links identities to their principals across systems
+- **EmploymentPeriods** — A person's employment history as the HR source states it: one row per period (`validFrom` up to, not including, `validTo`; empty = still running) with the department, job title, manager and employee type of that period. Sourced dates, separate from the `_history` change log
 
 **Resource types in use:**
 

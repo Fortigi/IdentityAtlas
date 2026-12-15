@@ -156,6 +156,8 @@ Describe 'ConvertFrom-OdooConfigMap' {
         $c = ConvertFrom-OdooConfigMap -Raw @{ baseUrl = 'https://x' }
         $c.sync.employees | Should -BeTrue
         $c.sync.formerEmployees | Should -BeTrue
+        $c.sync.employmentHistory | Should -BeTrue
+        $c.versionManagerField | Should -Be 'x_manager_id'
         $c.sync.departments | Should -BeTrue
         $c.pageSize | Should -Be 500
         $c.employeeIdField | Should -Be 'barcode'
@@ -170,6 +172,12 @@ Describe 'ConvertFrom-OdooConfigMap' {
         $c.pageSize | Should -Be 50
         $c.requestedMode | Should -Be 'delta'
         (ConvertFrom-OdooConfigMap -Raw @{ pageSize = -3 }).pageSize | Should -Be 500
+        (ConvertFrom-OdooConfigMap -Raw @{ selectedObjects = @{ employmentHistory = $false } }).sync.employmentHistory | Should -BeFalse
+    }
+
+    It 'takes the configured manager field on versions, trimmed; an empty one means there is none' {
+        (ConvertFrom-OdooConfigMap -Raw @{ versionManagerField = ' x_studio_manager ' }).versionManagerField | Should -Be 'x_studio_manager'
+        (ConvertFrom-OdooConfigMap -Raw @{ versionManagerField = '' }).versionManagerField | Should -Be ''
     }
 
     It 'names the system after the override, else the crawler, else Odoo' {

@@ -203,6 +203,21 @@ export function validateStringListValue(field, { maxItems, maxLength }, val, i) 
   return [];
 }
 
+/**
+ * A calendar date (def.type 'date'): 'YYYY-MM-DD', and a day that exists. A
+ * timestamp is refused, not truncated: which day it means depends on a time
+ * zone the sender did not state.
+ */
+export function validateDateValue(field, val, i) {
+  const error = [`Record ${i}: '${field}' must be a date (YYYY-MM-DD)`];
+  if (typeof val !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(val)) return error;
+  // A day that does not exist either fails to parse (month 13) or rolls over
+  // into the next month (30 February); both differ from what was sent.
+  const parsed = new Date(`${val}T00:00:00Z`);
+  const same = !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === val;
+  return same ? [] : error;
+}
+
 export function validateFieldValue(field, def, val, i, schema, idGeneration) {
   const errors = [];
 
@@ -231,6 +246,9 @@ export function validateFieldValue(field, def, val, i, schema, idGeneration) {
   }
   if (def.stringList) {
     errors.push(...validateStringListValue(field, def.stringList, val, i));
+  }
+  if (def.type === 'date') {
+    errors.push(...validateDateValue(field, val, i));
   }
 
   return errors;
