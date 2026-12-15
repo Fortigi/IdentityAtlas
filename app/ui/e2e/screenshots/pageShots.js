@@ -122,7 +122,9 @@ export const PAGES = [
   {
     name: 'reports',
     route: async () => '#reports',
-    ready: page => page.getByRole('heading', { name: 'Reports' }),
+    // Level-scoped: the page title is an <h2>, and an unscoped 'Reports' also
+    // matches the "Standard reports" / "Custom reports" section headings.
+    ready: page => page.getByRole('heading', { name: 'Reports', level: 2 }),
   },
   {
     name: 'admin-crawlers',

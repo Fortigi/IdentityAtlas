@@ -17,7 +17,7 @@ Rationale: green is who we *are* (it echoes the logo); blue is what you *click*.
 
 ### Design tokens — the source of truth
 
-Those roles are encoded as **design tokens** in [`app/ui/src/index.css`](../../app/ui/src/index.css). That file is where a colour or a type step is changed; both themes follow from it, and no component repeats a value. Each token is declared once per theme as a raw `--ia-*` custom property (`:root` = light, `.dark` = dark) and handed to Tailwind through `@theme inline`, which is what makes `bg-surface` / `text-text-muted` theme-aware without a `dark:` counterpart.
+Those roles are encoded as **design tokens** in [`app/ui/src/index.css`](https://github.com/Fortigi/IdentityAtlas/blob/main/app/ui/src/index.css). That file is where a colour or a type step is changed; both themes follow from it, and no component repeats a value. Each token is declared once per theme as a raw `--ia-*` custom property (`:root` = light, `.dark` = dark) and handed to Tailwind through `@theme inline`, which is what makes `bg-surface` / `text-text-muted` theme-aware without a `dark:` counterpart.
 
 | Token | Light | Dark | Replaces |
 |---|---|---|---|
@@ -51,7 +51,7 @@ docker run --rm --network host -v "$PWD:/work" -w /work/app/ui \
   npx playwright test --config=playwright.screenshots.config.js --update-snapshots
 ```
 
-Regenerate only when a change is *meant* to be visible, and review the PNG diff. See [`app/ui/e2e/screenshots/README.md`](../../app/ui/e2e/screenshots/README.md) for what else is pinned and why.
+Regenerate only when a change is *meant* to be visible, and review the PNG diff. See [`app/ui/e2e/screenshots/README.md`](https://github.com/Fortigi/IdentityAtlas/blob/main/app/ui/e2e/screenshots/README.md) for what else is pinned and why.
 
 ### Status colours (semantic — keep consistent)
 | Meaning | Classes |
