@@ -162,6 +162,25 @@ Converting is one way: a unit or an application cannot be turned back into a tag
 
 The same tag row and overview are on the Resources and Identities tabs.
 
+### Choose columns on Users, Resources and Identities
+
+To find someone who can answer a question about a resource, start on **Resources**. You can show the person accountable for its application alongside the resource, even when that person is recorded on the people view of the application.
+
+1. Open **Columns**. Tick the resource name and any other fields you want to keep. Untick a default field to hide it.
+2. Open **Applications** and select the application's name. Then follow **Applications → Accountable** and select the email field. Keep both columns visible so you can see which application the address belongs to.
+3. Choose **Done**. Your choices are remembered separately for each list. To undo the changes, open **Columns → Reset to default**.
+
+You can also select extended attributes and counts. On long lists of fields, use the find box to search across linked items.
+
+| Question | List | What to select in Columns |
+|---|---|---|
+| Which department owns this resource? | Resources | Owners → Department |
+| Who manages the owner? | Resources | Owners → Manager → Name |
+| Who is two levels above this account? | Users | Manager → Manager → Name |
+| Who manages this person? | Identities | Manager → Name |
+
+Choosing columns changes what you see for each row. To narrow the list itself, use **+ Add filter**. For example, filter on the number of linked applications to find resources with none, then display their owners to see who can help classify them.
+
 ### Filtering on relationships
 
 The **+ Add filter** list holds a row's relationships next to its ordinary attributes, and they work
@@ -227,7 +246,7 @@ See [Risk scoring](../risk-scoring/overview.md) for how a score is built.
 
 ## Identities *(optional tab)*
 
-The people behind the accounts. Each identity lists the accounts that belong to the same person across
+The people behind the accounts. A person's page shows a profile photo when one is available on a linked account. Each identity lists the accounts that belong to the same person across
 systems. Accounts are linked to people by the crawler or by account linking, which an administrator
 configures under **Admin → Account Linking**. See [Account linking](../architecture/account-linking.md).
 
@@ -241,7 +260,7 @@ applications, tags. You browse and build them here, and use them to scope the ma
   <figcaption>The Contexts tab, with a synced department tree selected.</figcaption>
 </figure>
 
-See [Contexts](contexts.md).
+In **Organisation**, each unit appears once with counts for the kinds of members it holds. Drag the divider to widen the tree. Open a unit and use **This unit as** below its title to move between available views. See [Contexts](contexts.md).
 
 ## Reports
 
@@ -280,10 +299,7 @@ The Admin tab groups the administrative pages. You only see the ones your permis
 | **Updates** | Automatic updates and the version history |
 | **About** | Licence, version and the software bill of materials |
 
-<figure markdown="span">
-  ![The Admin page on the Crawlers sub-tab, with the Add Crawler type picker listing Azure Resource Manager, CSV Import, Custom Connector, Demo Data, Microsoft Graph, midPoint, SQL Database and Omada IGA](../assets/screenshots/crawlers.png)
-  <figcaption>Admin → Crawlers, with the <strong>Add Crawler</strong> type picker open.</figcaption>
-</figure>
+Open **Admin → Crawlers → Add Crawler** to choose a source. The [source comparison](../sync/overview.md) shows what each crawler reads and which directory to load first.
 
 Where these are explained:
 [Authentication](../admin/authentication.md) ·
