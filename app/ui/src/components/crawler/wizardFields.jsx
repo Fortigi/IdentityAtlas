@@ -24,7 +24,7 @@ export const WIZARD_NEXT_CLS =
 export const WIZARD_BACK_CLS =
   'px-4 py-2 bg-gray-100 text-gray-700 rounded text-sm hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300';
 
-const LABEL_CLS = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1';
+export const FIELD_LABEL_CLS = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1';
 const HINT_CLS = 'mt-1 text-xs text-gray-500 dark:text-gray-400';
 
 // One labelled wizard input. `onChange` receives the VALUE, not the event —
@@ -41,7 +41,7 @@ export function CrawlerField({ label, optional, hint, mono, type = 'text', value
   };
   return (
     <div>
-      <label htmlFor={id} className={LABEL_CLS}>
+      <label htmlFor={id} className={FIELD_LABEL_CLS}>
         {label}
         {optional && <span className="font-normal text-gray-500"> (optional)</span>}
       </label>
@@ -66,7 +66,7 @@ export function OptionList({ options, type = 'radio', name, selected, onSelect, 
   if (!label) return list;
   return (
     <div role="group" aria-labelledby={labelId}>
-      <span id={labelId} className={LABEL_CLS}>{label}</span>
+      <span id={labelId} className={FIELD_LABEL_CLS}>{label}</span>
       {list}
     </div>
   );
