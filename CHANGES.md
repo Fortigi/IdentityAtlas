@@ -1,5 +1,10 @@
 ## Changes in this PR
 
+- Fixed the Orphaned Accounts context being created again on every Account Linking run: there is now one Orphaned Accounts tree, refreshed in place. Existing copies are removed on upgrade, which stops the database (and its change history) from growing by gigabytes a day on stacks that crawl often.
+- Refreshing a generated context tree no longer records a change in the history for every unit when nothing about the unit changed, so timelines show only real moves and renames.
+
+## Changes in this PR
+
 - Added the organisation units, applications and catalogs a row belongs to as linked items in the Columns dialog of the Resources, Users and Identities lists: show their name, type or description as a column, or filter on how many a row has.
 - Added a second step to linked items in the Columns dialog: open Applications › Accountable (or Responsible) to show the name, email, department and more of whoever answers for a resource's application or a person's organisation unit, and Owners › Manager or Manager › Manager to show the manager of an owner or a manager. When the role is held on another view of the same unit (its people instead of its resources), that holder is shown.
 
