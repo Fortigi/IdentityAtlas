@@ -1,0 +1,1 @@
+- Fixed a security issue: with sign-in on, a request that was not signed in could mark a tag as "last used" in the tag overview. Only signed-in users and read API keys now count as using a tag.
