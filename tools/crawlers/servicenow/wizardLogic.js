@@ -17,6 +17,7 @@ export const OBJECT_OPTIONS = [
   { key: 'roleAssignments', label: 'Role assignments',  description: 'who holds which role: directly, or through a group or another role' },
   { key: 'groupOwners',     label: 'Group managers',    description: 'the manager of each group, as its owner' },
   { key: 'entraLinks',      label: 'Links to Entra ID', description: 'link accounts provisioned from Entra ID to their Entra account' },
+  { key: 'businessApps',    label: 'Business applications', description: 'CMDB business applications, with their owners, facts and tags' },
 ];
 
 const ANCHOR_PATTERN = /^[A-Za-z0-9_]*$/;
@@ -96,7 +97,7 @@ export function entraLinkNotice({ entraAnchorField, entraTenantId, selectedObjec
 // Memberships, role grants, managers and links all hang off users, groups or
 // roles; with those off the crawler reads nothing for them.
 export function objectSelectionWarning(selected) {
-  if (!selected.users && !selected.groups && !selected.roles) return 'Select at least one of users, groups or roles.';
+  if (!selected.users && !selected.groups && !selected.roles && !selected.businessApps) return 'Select at least one of users, groups, roles or business applications.';
   const needsUsers = ['groupMembers', 'roleAssignments', 'groupOwners', 'entraLinks'].filter(k => selected[k]);
   if (needsUsers.length && !selected.users) return 'Memberships, role assignments, managers and Entra links need users.';
   if (selected.groupMembers && !selected.groups) return 'Group members need groups.';
