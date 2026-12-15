@@ -1,5 +1,13 @@
 ## Changes in this PR
 
+- Fixed a security issue in the File Shares crawler: a folder whose name contained a `;` on a crawled share could make the crawler run extra file-transfer commands with its own account. Folder names are now passed separately and are never read as commands, and a share whose name could be read as a command is crawled without its share-level permissions (with a warning).
+- Fixed the File Shares crawler listing the share root under a folder it could not open, instead of reporting the folder as not listable.
+- The saved-matrix list no longer names a share-link recipient as the last person to open a matrix; their opens still count toward how often it was used, but who they are stays visible only to people allowed to manage shares.
+- Pressing "Check now" on the saved-matrix list while a check is already running now waits for that check instead of starting another one.
+- The monthly security review's public summary no longer hints at unfixed Medium or higher findings in its coverage notes
+
+## Changes in this PR
+
 - Screen readers now announce confirmations, Manage tags, the convert-tag wizard, the upload-a-list wizard and the other pop-up windows as dialogs, read out by their title
 - In these pop-up windows keyboard focus moves into the window when it opens, Tab stays inside it, Escape closes it (an open drop-down list inside is closed first), and focus returns to the button that opened it
 
