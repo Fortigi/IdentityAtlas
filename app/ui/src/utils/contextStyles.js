@@ -196,8 +196,17 @@ export function sourceDescription(attrs) {
 
 // The one-line subtitle under a context's name: what it is and where it came
 // from — "Department · imported from Fortigi Demo HR".
+// The column a grouping of an uploaded list groups by ("Owning department"),
+// or null for any other context (contexts/upload/levels.js on the API).
+export function groupedByOf(attrs) {
+  const g = attrs?.extendedAttributes?.groupedBy;
+  return typeof g === 'string' && g.trim() ? g.trim() : null;
+}
+
 export function contextSubtitle(attrs) {
-  const text = [contextTypeLabel(attrs?.contextType), sourceDescription(attrs)].filter(Boolean).join(' · ');
+  const groupedBy = groupedByOf(attrs);
+  const kind = groupedBy ? `group by ${groupedBy}` : contextTypeLabel(attrs?.contextType);
+  const text = [kind, sourceDescription(attrs)].filter(Boolean).join(' · ');
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 

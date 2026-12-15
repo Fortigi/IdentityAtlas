@@ -58,6 +58,13 @@ describe('ScheduleSaveStep', () => {
     expect(screen.getByRole('button', { name: 'Saving…' }).disabled).toBe(true);
   });
 
+  it('adds the crawler\'s own default schedule', async () => {
+    const onChange = vi.fn();
+    render({ onChange, defaultSchedule: { hour: 3 } });
+    await userEvent.click(screen.getByRole('button', { name: '+ Add Schedule' }));
+    expect(onChange).toHaveBeenCalledWith([{ enabled: true, syncMode: 'full', frequency: 'daily', hour: 3, minute: 0 }]);
+  });
+
   it('saves on the last button and goes back on Back', async () => {
     const onSave = vi.fn();
     const onBack = vi.fn();
