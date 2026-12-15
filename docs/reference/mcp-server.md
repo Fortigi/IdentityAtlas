@@ -31,7 +31,8 @@ parameterised SQL and runs it in a read-only transaction with a 15-second timeou
 **Questions about the past of people.** When an HR source delivers its employment history
 (see [Odoo](../sync/odoo.md)), the assistant can ask about it through the entity
 `employmentPeriod`: one row per period of a person, with the department, job title and
-manager of that period and its dates. That answers "who used to be in Finance", "who moved
+manager of that period, its dates, whether the person left the department or the manager at
+its end, and the department before and after. That answers "who used to be in Finance", "who moved
 from Development to Marketing", "who reported to Carla before". Access is reached in a
 second step: the assistant takes the persons from the first answer and asks what their
 accounts hold, as in "who left Finance last year and still has access to the finance

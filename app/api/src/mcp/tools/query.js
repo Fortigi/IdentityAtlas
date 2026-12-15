@@ -52,8 +52,10 @@ export function contextBlock() {
 // (catalog.employment.js). What it takes to use it well is said here: it is the
 // only entity about the past of PEOPLE, and it reaches access in two steps.
 const EMPLOYMENT_HOWTO = `how to use it:
-- "Who used to be in Finance": entity employmentPeriod, department eq "Finance", ended eq true. Someone can leave and come back: run it again with current eq true and leave those people out.
-- "Who moved from Development to Marketing": the people with an ended period in Development and a later or current period in Marketing — two queries, combined on person.id.
+- A new period starts whenever anything changes (a job title, a manager), so "ended" alone does not mean someone left a department: use leftDepartment (or leftManager).
+- "Who left Finance / used to be in Finance": entity employmentPeriod, department eq "Finance", leftDepartment eq true. Someone can come back later: to leave those out, run it again with current eq true and drop the people in both.
+- "Who moved from Development to Marketing": department eq "Development", nextDepartment eq "Marketing". "Who joined Marketing, and from where": department eq "Marketing", previousDepartment isNotEmpty, previousDepartment neq "Marketing".
+- "Who used to report to Carla": relation manager (displayName eq "Carla Cash") with leftManager eq true.
 - "Who left Finance and still has access to …": first the persons (column person.id) from employmentPeriod, then entity identity with id in [those ids] for their accounts, and entity user for what those accounts hold.
 - Dates: validFrom is the first day of a period; validTo the first day after it (the day they moved on), empty while it runs.
 - It holds only what the HR source recorded. An empty answer can mean "no history was delivered for these people", not "nothing happened".`;

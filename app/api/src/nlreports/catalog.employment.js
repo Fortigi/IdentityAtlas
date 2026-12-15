@@ -26,6 +26,19 @@ const one = (table, column) => (outer, inner) => ({
 const isCurrent = (t) => `(${t}."validFrom" <= CURRENT_DATE AND (${t}."validTo" IS NULL OR ${t}."validTo" > CURRENT_DATE))`;
 const hasEnded = (t) => `(${t}."validTo" IS NOT NULL AND ${t}."validTo" <= CURRENT_DATE)`;
 
+// A source cuts a new period whenever ANYTHING changes (a title, a manager), so an
+// ended period does not mean the person left the department. The neighbours say
+// what actually changed: the same person's period, in the same source, that starts
+// the day this one ends (`after`) or ends the day this one starts (`before`).
+const neighbour = (t, column, side) => {
+  const [mine, theirs] = side === 'after' ? ['validTo', 'validFrom'] : ['validFrom', 'validTo'];
+  return `(SELECT ep_n."${column}" FROM "EmploymentPeriods" ep_n
+          WHERE ep_n."identityId" = ${t}."identityId" AND ep_n."systemId" = ${t}."systemId" AND ep_n."${theirs}" = ${t}."${mine}"
+          ORDER BY ep_n."id" LIMIT 1)`;
+};
+// Ended, and what follows differs (or nothing follows: the record ends).
+const endedWithChangeOf = (column) => (t) => `(${hasEnded(t)} AND ${neighbour(t, column, 'after')} IS DISTINCT FROM ${t}."${column}")`;
+
 export const EMPLOYMENT_PERIOD = {
   label: 'Employment period',
   table: 'EmploymentPeriods',
@@ -53,6 +66,23 @@ export const EMPLOYMENT_PERIOD = {
     current: { label: 'Runs now', type: 'boolean', sql: isCurrent, description: 'true for the period the person is in today' },
     ended: { label: 'Ended', type: 'boolean', sql: hasEnded, description: 'true for a period that is over. "former", "used to", "previous" is ended = true' },
     department: { label: 'Department', type: 'text', sql: col('department'), description: 'department during the period, by name' },
+    leftDepartment: {
+      label: 'Left the department', type: 'boolean', sql: endedWithChangeOf('department'),
+      description: 'true for the period at whose end the person left this department: they moved to another one, or their record ended. '
+        + 'An ended period alone is not that — a new period also starts on a new job title or manager',
+    },
+    nextDepartment: {
+      label: 'Next department', type: 'text', sql: (t) => neighbour(t, 'department', 'after'),
+      description: 'the department of the period that follows this one; empty when nothing follows. "moved from A to B" is department A with nextDepartment B',
+    },
+    previousDepartment: {
+      label: 'Previous department', type: 'text', sql: (t) => neighbour(t, 'department', 'before'),
+      description: 'the department of the period just before this one; empty for a person\'s first period. "joined B from A" is department B with previousDepartment A',
+    },
+    leftManager: {
+      label: 'Left the manager', type: 'boolean', sql: endedWithChangeOf('managerIdentityId'),
+      description: 'true for the period at whose end the person stopped reporting to this manager',
+    },
     jobTitle: { label: 'Job title', type: 'text', sql: col('jobTitle'), description: 'job title during the period' },
     employeeType: { label: 'Employee type', type: 'text', sql: col('employeeType'), description: 'kind of employment during the period (employee, contractor, …)' },
     companyName: { label: 'Company', type: 'text', sql: col('companyName'), description: 'company or legal entity during the period' },

@@ -69,6 +69,32 @@ describe('a definition on employmentPeriod', () => {
     expect(spec.columns).toEqual(EMPLOYMENT_PERIOD.defaultColumns);
   });
 
+  it('"who moved from Development to Marketing" is one definition: the period, and the one that starts the day it ends', () => {
+    const { text, params } = compile({
+      entity: 'employmentPeriod',
+      conditions: [{ field: 'department', op: 'eq', value: 'Development' }, { field: 'nextDepartment', op: 'eq', value: 'Marketing' }],
+    });
+    // The neighbour is the same person's period in the same source, starting where this one ends.
+    expect(text).toMatch(/ep_n\."identityId" = \w+\."identityId" AND ep_n\."systemId" = \w+\."systemId" AND ep_n\."validFrom" = \w+\."validTo"/);
+    expect(params).toEqual(expect.arrayContaining(['Development', 'Marketing']));
+  });
+
+  it('previousDepartment looks the other way: the period that ends the day this one starts', () => {
+    const { text } = compile({ entity: 'employmentPeriod', conditions: [{ field: 'previousDepartment', op: 'isNotEmpty' }] });
+    expect(text).toMatch(/ep_n\."validTo" = \w+\."validFrom"/);
+    expect(text).not.toMatch(/ep_n\."validFrom" = \w+\."validTo"/);
+  });
+
+  it('leftDepartment: ended, and what follows is another department or nothing — a new manager alone is not leaving', () => {
+    const { text } = compile({ entity: 'employmentPeriod', conditions: [{ field: 'leftDepartment', op: 'eq', value: true }] });
+    expect(text).toMatch(/"validTo" IS NOT NULL AND \w+\."validTo" <= CURRENT_DATE/);
+    expect(text).toMatch(/SELECT ep_n\."department"[^]*IS DISTINCT FROM \w+\."department"/);
+    expect(text).not.toContain('ep_n."managerIdentityId"');
+    const manager = compile({ entity: 'employmentPeriod', conditions: [{ field: 'leftManager', op: 'eq', value: true }] }).text;
+    expect(manager).toMatch(/SELECT ep_n\."managerIdentityId"[^]*IS DISTINCT FROM \w+\."managerIdentityId"/);
+    expect(manager).not.toContain('ep_n."department"');
+  });
+
   it('the manager and the department are reached by their own columns', () => {
     const { text } = compile({
       entity: 'employmentPeriod',

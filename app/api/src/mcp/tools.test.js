@@ -203,7 +203,11 @@ describe('the employment history in the reference', () => {
     expect(text).toContain('- person (one → identity)');
     expect(text).toContain('- manager (one → identity)');
     expect(text).toContain('- unit (one → context)');
-    expect(text).toContain('ended eq true');
+    expect(text).toContain('- leftDepartment (boolean)');
+    expect(text).toContain('- nextDepartment (text)');
+    expect(text).toContain('leftDepartment eq true');
+    expect(text).toContain('nextDepartment eq "Marketing"');
+    expect(text).toContain('"ended" alone does not mean someone left a department');
     expect(text).toContain('column person.id');
     expect(text).toContain('no history was delivered');
   });
