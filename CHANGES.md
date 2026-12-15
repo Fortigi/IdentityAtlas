@@ -1,5 +1,9 @@
 ## Changes in this PR
 
+- The ServiceNow crawler now links groups that Entra ID provisioned into ServiceNow to their Entra group, using the same anchor field as accounts (for example `u_entra_object_id` on `sys_user_group`).
+
+## Changes in this PR
+
 - Fixed the Matrix tab hanging when the organisation's default matrix has grown too large to draw (for example after connecting more systems). A default that large is no longer opened automatically: the tab shows the list of saved matrices, with a note saying why, and the matrix can still be opened from the list.
 - A group that provisioning created in another system (for example a ServiceNow group made from an Entra ID group) can now be linked to the group it came from. The Relationships tab draws the pair like a synced account ("Synced copy"), and the list of everything an account holds says "Copy of <group> in <system>", also in the CSV export.
 - The access graph legend now says "Synced copy" instead of "Same account (synced)", since the line also joins groups.
