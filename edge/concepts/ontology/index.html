@@ -2603,6 +2603,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../sync/servicenow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ServiceNow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../sync/fileshare/" class="md-nav__link">
         
   
@@ -6661,7 +6689,7 @@ until the source, an Owner or Sponsor link, or a person settles it.</p>
       direction LR
       t_ExternalUser["ExternalUser&lt;br/&gt;&lt;small&gt;demo, omada&lt;/small&gt;"]:::Principal
       t_SharedMailbox["SharedMailbox&lt;br/&gt;&lt;small&gt;demo&lt;/small&gt;"]:::Principal
-      t_User["User&lt;br/&gt;&lt;small&gt;azure-rm, csv, demo, entra-id, fileshare, ldap, midpoint, mssql, omada, scim, sharepoint&lt;/small&gt;"]:::Principal
+      t_User["User&lt;br/&gt;&lt;small&gt;azure-rm, csv, demo, entra-id, fileshare, ldap, midpoint, mssql, omada, scim, servicenow, sharepoint&lt;/small&gt;"]:::Principal
       t_ExternalUser ~~~ t_SharedMailbox ~~~ t_User
     end
     subgraph g_Software["Software"]
@@ -6702,7 +6730,7 @@ stay two rows of the same group in the matrix, each held <code>Direct</code>, <c
     end
     subgraph g_Group["Group"]
       direction LR
-      t_Group["Group&lt;br/&gt;&lt;small&gt;demo, entra-id, fileshare, ldap, scim, sharepoint&lt;/small&gt;"]:::Resource
+      t_Group["Group&lt;br/&gt;&lt;small&gt;demo, entra-id, fileshare, ldap, scim, servicenow, sharepoint&lt;/small&gt;"]:::Resource
       t_SharePointGroup["SharePointGroup&lt;br/&gt;&lt;small&gt;sharepoint&lt;/small&gt;"]:::Resource
       t_Group ~~~ t_SharePointGroup
     end
@@ -6712,7 +6740,7 @@ stay two rows of the same group in the matrix, each held <code>Direct</code>, <c
       t_ApplicationPermission["ApplicationPermission&lt;br/&gt;&lt;small&gt;entra-id&lt;/small&gt;"]:::Resource
       t_DelegatedPermission["DelegatedPermission&lt;br/&gt;&lt;small&gt;demo, entra-id&lt;/small&gt;"]:::Resource
       t_Entitlement["Entitlement&lt;br/&gt;&lt;small&gt;midpoint, mssql&lt;/small&gt;"]:::Resource
-      t_GroupOwnership["GroupOwnership&lt;br/&gt;&lt;small&gt;demo, entra-id, ldap&lt;/small&gt;"]:::Resource
+      t_GroupOwnership["GroupOwnership&lt;br/&gt;&lt;small&gt;demo, entra-id, ldap, servicenow&lt;/small&gt;"]:::Resource
       t_NtfsPermission["NtfsPermission&lt;br/&gt;&lt;small&gt;fileshare&lt;/small&gt;"]:::Resource
       t_Resource["Resource&lt;br/&gt;&lt;small&gt;omada&lt;/small&gt;"]:::Resource
       t_ResourceOwnership["ResourceOwnership&lt;br/&gt;&lt;small&gt;mssql&lt;/small&gt;"]:::Resource
@@ -6746,9 +6774,10 @@ stay two rows of the same group in the matrix, each held <code>Direct</code>, <c
       t_CRMRole["CRMRole&lt;br/&gt;&lt;small&gt;demo&lt;/small&gt;"]:::Resource
       t_EntraDirectoryRole["EntraDirectoryRole&lt;br/&gt;&lt;small&gt;demo, entra-id&lt;/small&gt;"]:::Resource
       t_SAPRole["SAPRole&lt;br/&gt;&lt;small&gt;demo&lt;/small&gt;"]:::Resource
+      t_ServiceNowRole["ServiceNowRole&lt;br/&gt;&lt;small&gt;servicenow&lt;/small&gt;"]:::Resource
       t_SharePointRoleAssignment["SharePointRoleAssignment&lt;br/&gt;&lt;small&gt;sharepoint&lt;/small&gt;"]:::Resource
       t_AppRole ~~~ t_AzureRoleAssignment ~~~ t_CRMRole ~~~ t_EntraDirectoryRole
-      t_SAPRole ~~~ t_SharePointRoleAssignment
+      t_SAPRole ~~~ t_ServiceNowRole ~~~ t_SharePointRoleAssignment
     end
     root --&gt; g_Application
     root --&gt; g_BusinessRole

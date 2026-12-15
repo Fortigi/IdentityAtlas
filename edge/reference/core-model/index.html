@@ -2410,6 +2410,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../sync/servicenow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ServiceNow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../sync/fileshare/" class="md-nav__link">
         
   
@@ -7465,6 +7493,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
     class ScopeContext
     class Segment
     class Service
+    class ServiceNowRole
     class ServicePrincipal
     class ServicePrincipalOwnership
     class SharePermission
@@ -7545,6 +7574,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
     Segment &lt;|-- ScopeContext
     Context &lt;|-- Segment
     Application &lt;|-- Service
+    TechnicalRole &lt;|-- ServiceNowRole
     Software &lt;|-- ServicePrincipal
     ControlPermission &lt;|-- ServicePrincipalOwnership
     Permission &lt;|-- SharePermission
@@ -8277,7 +8307,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>User</code></td>
 <td><code>ia:User</code></td>
 <td>Person</td>
-<td>crawlers <code>azure-rm</code>, <code>csv</code>, <code>demo</code>, <code>entra-id</code>, <code>fileshare</code>, <code>ldap</code>, <code>midpoint</code>, <code>mssql</code>, <code>omada</code>, <code>scim</code>, <code>sharepoint</code></td>
+<td>crawlers <code>azure-rm</code>, <code>csv</code>, <code>demo</code>, <code>entra-id</code>, <code>fileshare</code>, <code>ldap</code>, <code>midpoint</code>, <code>mssql</code>, <code>omada</code>, <code>scim</code>, <code>servicenow</code>, <code>sharepoint</code></td>
 <td>An interactive human user account.</td>
 </tr>
 <tr>
@@ -8610,14 +8640,14 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>Group</code></td>
 <td><code>ia:Group</code></td>
 <td>Group</td>
-<td>crawlers <code>demo</code>, <code>entra-id</code>, <code>fileshare</code>, <code>ldap</code>, <code>scim</code>, <code>sharepoint</code></td>
+<td>crawlers <code>demo</code>, <code>entra-id</code>, <code>fileshare</code>, <code>ldap</code>, <code>scim</code>, <code>servicenow</code>, <code>sharepoint</code></td>
 <td>A security, distribution or Microsoft 365 group (Entra ID, Active Directory, SCIM). The effective-access engine expands membership through it.</td>
 </tr>
 <tr>
 <td><code>GroupOwnership</code></td>
 <td><code>ia:GroupOwnership</code></td>
 <td>Permission</td>
-<td>crawlers <code>demo</code>, <code>entra-id</code>, <code>ldap</code></td>
+<td>crawlers <code>demo</code>, <code>entra-id</code>, <code>ldap</code>, <code>servicenow</code></td>
 <td>The owners of a group: Entra group owners, or the managedBy of an Active Directory group.</td>
 </tr>
 <tr>
@@ -8654,6 +8684,13 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td>Application</td>
 <td>crawler <code>midpoint</code></td>
 <td>A service (an application or system) as midPoint models it.</td>
+</tr>
+<tr>
+<td><code>ServiceNowRole</code></td>
+<td><code>ia:ServiceNowRole</code></td>
+<td>Technical role</td>
+<td>crawler <code>servicenow</code></td>
+<td>A role in a ServiceNow instance (itil, admin, cmdb_admin, …). Held Direct, or Indirect through a group or a role that contains it.</td>
 </tr>
 <tr>
 <td><code>ServicePrincipalOwnership</code></td>

@@ -2558,6 +2558,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../servicenow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ServiceNow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../fileshare/" class="md-nav__link">
         
   
@@ -6505,6 +6533,11 @@ page helps you pick the right one. Each has its own page with the settings.</p>
 <td><a href="../ldap/">Active Directory (LDAP)</a></td>
 </tr>
 <tr>
+<td>ServiceNow</td>
+<td><strong>ServiceNow</strong></td>
+<td><a href="../servicenow/">ServiceNow</a></td>
+</tr>
+<tr>
 <td>Windows file shares (share + NTFS permissions)</td>
 <td><strong>File Shares (SMB)</strong></td>
 <td><a href="../fileshare/">File Shares (SMB)</a></td>
@@ -6605,6 +6638,14 @@ page helps you pick the right one. Each has its own page with the settings.</p>
 <td>No</td>
 </tr>
 <tr>
+<td><strong>ServiceNow</strong></td>
+<td>Users, linked to their Entra ID account when provisioned from it</td>
+<td>Groups, roles, group ownerships</td>
+<td>Direct and Indirect (through groups and roles)</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
 <td><strong>SCIM 2.0</strong></td>
 <td>Users</td>
 <td>Groups</td>
@@ -6656,7 +6697,7 @@ page helps you pick the right one. Each has its own page with the settings.</p>
 </thead>
 <tbody>
 <tr>
-<td>Microsoft Entra ID, Azure Resource Manager, Omada IGA, midPoint, SQL Database, Active Directory (LDAP), SCIM 2.0</td>
+<td>Microsoft Entra ID, Azure Resource Manager, Omada IGA, midPoint, SQL Database, Active Directory (LDAP), ServiceNow, SCIM 2.0</td>
 <td><strong>Pull</strong>: Identity Atlas connects to the source</td>
 <td>On a schedule you set, or when you start a run</td>
 </tr>
@@ -6679,7 +6720,7 @@ page helps you pick the right one. Each has its own page with the settings.</p>
 </table>
 <p>A pull crawler needs a network path from the Identity Atlas worker to the source
 and a credential that can read it. Credentials are stored encrypted. The Omada,
-midPoint, SCIM and OData crawlers refuse private network addresses and plain
+midPoint, SCIM, ServiceNow and OData crawlers refuse private network addresses and plain
 <code>http</code> unless you allow them in the crawler's settings, which you do for a
 server on your own network.</p>
 <h2 id="scheduling">Scheduling<a class="headerlink" href="#scheduling" title="Permanent link">&para;</a></h2>
