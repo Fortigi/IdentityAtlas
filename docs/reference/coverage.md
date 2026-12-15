@@ -6,7 +6,7 @@ Test quality across the project's automated suites — line/branch/method covera
 
 | Suite | Line | Branch | Method | Cyclomatic | Cognitive | Mutation | Lines covered |
 |-------|------|--------|--------|------------|-----------|----------|---------------|
-| [API (Node / Vitest — unit + contract)](../coverage/api/index.html) | 96.6% | 90.9% | 88.3% | 3.1 / 20 | 1.7 / 15 | 82.0% | 24,002 / 24,836 |
+| [API (Node / Vitest — unit + contract)](../coverage/api/index.html) | 96.6% | 90.9% | 88.3% | 3.1 / 20 | 1.7 / 15 | 82.0% | 24,008 / 24,842 |
 | [UI (React / Vitest)](../coverage/ui/index.html) | 93.7% | 85.8% | 82.2% | 2.6 / 28 | 0.9 / 15 | 80.2% | 15,101 / 16,115 |
 | [PowerShell (Pester)](../coverage/powershell/index.html) | 92.2% | — | 97.3% | 3.8 / 15 | 3.8 / 15 | 78.6% | 8,099 / 8,782 |
 
@@ -40,4 +40,4 @@ Each suite links to a full per-file, line-by-line HTML report:
 - [UI (React / Vitest)](../coverage/ui/index.html)
 - [PowerShell (Pester)](../coverage/powershell/index.html)
 
-_Generated 2026-12-15 13:53 UTC from commit `1db5d592`._
+_Generated 2026-12-15 14:13 UTC from commit `56a75ad7`._
