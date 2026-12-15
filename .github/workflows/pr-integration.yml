@@ -822,10 +822,12 @@ jobs:
       ((needs.filter.outputs.e2e == 'true' && needs.filter.outputs.only_tests != 'true') || needs.filter.result == 'failure') &&
       !contains(github.event.pull_request.labels.*.name, 'skip-e2e')
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
@@ -889,6 +891,23 @@ jobs:
       - name: Install Playwright browsers
         working-directory: app/ui
         run: npx playwright install --with-deps chromium
+
+      - name: Compare mapped documentation screenshots
+        id: screenshots
+        continue-on-error: true
+        timeout-minutes: 3
+        working-directory: app/ui
+        run: node scripts/docs-screenshots.mjs
+
+      - name: Save screenshot comparisons
+        if: always() && steps.screenshots.outcome != 'skipped'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: docs-screenshot-comparisons
+          path: app/ui/docs-comparison/*.png
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Run Playwright tests
         working-directory: app/ui
