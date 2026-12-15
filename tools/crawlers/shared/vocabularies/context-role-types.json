@@ -1,0 +1,10 @@
+{
+  "$schema": "./vocabulary.schema.json",
+  "name": "context-role-types",
+  "appliesTo": "ContextRoles.roleType",
+  "description": "Who answers for a context: at most one Accountable, any number Responsible. A context-to-person link, never access.",
+  "values": [
+    { "value": "Accountable" },
+    { "value": "Responsible" }
+  ]
+}
