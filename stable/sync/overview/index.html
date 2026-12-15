@@ -2390,6 +2390,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../sharepoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SharePoint Online
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../omada/" class="md-nav__link">
         
   
@@ -2482,6 +2510,118 @@
     
   
     SQL Server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ldap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Active Directory (LDAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../servicenow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ServiceNow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fileshare/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    File Shares (SMB)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../odoo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Odoo HR
   
 
     
@@ -2972,6 +3112,34 @@
     
   
     Security Testing Programme
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../security/review-2026-12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Review (December 2026)
   
 
     
@@ -4103,6 +4271,34 @@
     
   
     Matrix Internals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/group-grant-expansion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Group-Grant Expansion
   
 
     
@@ -6388,6 +6584,26 @@ page helps you pick the right one. Each has its own page with the settings.</p>
 <td><a href="../mssql/">SQL Server</a></td>
 </tr>
 <tr>
+<td>An on-premises Active Directory</td>
+<td><strong>Active Directory (LDAP)</strong></td>
+<td><a href="../ldap/">Active Directory (LDAP)</a></td>
+</tr>
+<tr>
+<td>ServiceNow</td>
+<td><strong>ServiceNow</strong></td>
+<td><a href="../servicenow/">ServiceNow</a></td>
+</tr>
+<tr>
+<td>Windows file shares (share + NTFS permissions)</td>
+<td><strong>File Shares (SMB)</strong></td>
+<td><a href="../fileshare/">File Shares (SMB)</a></td>
+</tr>
+<tr>
+<td>Odoo, as your HR system (who works here, the department tree)</td>
+<td><strong>Odoo HR</strong></td>
+<td><a href="../odoo/">Odoo HR</a></td>
+</tr>
+<tr>
 <td>Anything that offers a SCIM 2.0 endpoint</td>
 <td><strong>SCIM 2.0</strong></td>
 <td><a href="../scim/">SCIM 2.0</a></td>
@@ -6475,6 +6691,30 @@ page helps you pick the right one. Each has its own page with the settings.</p>
 <td>From a catalogue in the source</td>
 </tr>
 <tr>
+<td><strong>Active Directory (LDAP)</strong></td>
+<td>Users, computers, managed service accounts</td>
+<td>Groups, group ownerships</td>
+<td>Direct and Indirect (nesting)</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td><strong>Odoo HR</strong></td>
+<td>Persons (identities), including former employees</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+<td>The department tree, with managers and members</td>
+</tr>
+<tr>
+<td><strong>ServiceNow</strong></td>
+<td>Users, linked to their Entra ID account when provisioned from it</td>
+<td>Groups, roles, group ownerships</td>
+<td>Direct and Indirect (through groups and roles)</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
 <td><strong>SCIM 2.0</strong></td>
 <td>Users</td>
 <td>Groups</td>
@@ -6526,7 +6766,7 @@ page helps you pick the right one. Each has its own page with the settings.</p>
 </thead>
 <tbody>
 <tr>
-<td>Microsoft Entra ID, Azure Resource Manager, Omada IGA, midPoint, SQL Database, SCIM 2.0</td>
+<td>Microsoft Entra ID, Azure Resource Manager, Omada IGA, midPoint, SQL Database, Active Directory (LDAP), Odoo HR, ServiceNow, SCIM 2.0</td>
 <td><strong>Pull</strong>: Identity Atlas connects to the source</td>
 <td>On a schedule you set, or when you start a run</td>
 </tr>
@@ -6549,7 +6789,7 @@ page helps you pick the right one. Each has its own page with the settings.</p>
 </table>
 <p>A pull crawler needs a network path from the Identity Atlas worker to the source
 and a credential that can read it. Credentials are stored encrypted. The Omada,
-midPoint, SCIM and OData crawlers refuse private network addresses and plain
+midPoint, Odoo HR, SCIM, ServiceNow and OData crawlers refuse private network addresses and plain
 <code>http</code> unless you allow them in the crawler's settings, which you do for a
 server on your own network.</p>
 <h2 id="scheduling">Scheduling<a class="headerlink" href="#scheduling" title="Permanent link">&para;</a></h2>
@@ -6563,7 +6803,7 @@ several schedules, and each one has:</p>
 </ul>
 <p>A common pattern is frequent delta runs plus a full run at least once a day.
 What a delta covers differs per source, and some sources cannot report changes
-at all: Omada and SCIM runs are always full, whatever the schedule asks for.
+at all: Omada, Active Directory, Odoo HR and SCIM runs are always full, whatever the schedule asks for.
 The crawler's own page says what its delta leaves to the full run.</p>
 <h2 id="what-a-refresh-removes">What a refresh removes<a class="headerlink" href="#what-a-refresh-removes" title="Permanent link">&para;</a></h2>
 <p>A full run is the source's complete answer, so Identity Atlas treats it as the

@@ -16,7 +16,7 @@
         <link rel="prev" href="../sql-connector-internals/">
       
       
-        <link rel="next" href="../entity-detail-pages/">
+        <link rel="next" href="../group-grant-expansion/">
       
       
         
@@ -2242,6 +2242,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../sync/sharepoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SharePoint Online
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../sync/omada/" class="md-nav__link">
         
   
@@ -2334,6 +2362,118 @@
     
   
     SQL Server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/ldap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Active Directory (LDAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/servicenow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ServiceNow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/fileshare/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    File Shares (SMB)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/odoo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Odoo HR
   
 
     
@@ -2818,6 +2958,34 @@
     
   
     Security Testing Programme
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../security/review-2026-12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Review (December 2026)
   
 
     
@@ -4487,6 +4655,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../group-grant-expansion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Group-Grant Expansion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -7177,6 +7373,8 @@ Brand new? Start at <a href="../../start/glossary/">The words you need first</a>
 <ul>
 <li><strong>It's the same choke point as row visibility.</strong> <code>buildSubqueries</code> wraps the resource fragment, so the flat grid, roll-ups, counts, preview and nested-group expand all see the widened set. That is what lets a granting group's row expand into the role it holds under the same filter.</li>
 <li><strong>The holder is matched on <code>Resources</code>, not on <code>principalType</code>.</strong> Sources spell a group principal differently (<code>#microsoft.graph.group</code> from Entra, <code>Group</code> from Azure RM).</li>
+<li><strong>Group nesting stored as <code>Contains</code> counts as a grant too.</strong> The AD/LDAP crawler stores Domain Admins inside Administrators only as a <code>Contains</code> link between the two groups (<code>lib/groupNesting.js</code>); the walk treats the containing group as the resource and the contained group as its holder.</li>
+<li><strong>Each step is an index lookup per found row (<code>LATERAL</code>).</strong> A hash join reads the whole assignments table once per nesting level, which is cheap on a demo tenant and not at 40M rows. The planner's estimate for the lookup form is high enough that PostgreSQL JIT-compiles the query (a few hundred ms on small data); that is a database setting, not the walk's cost.</li>
 <li><strong>Both walks start from the analyst's own scope.</strong> "Down" is never run from what "up" found — that would turn "who gets this role" into "everything those groups grant".</li>
 <li><strong><code>UNION</code>, not <code>UNION ALL</code>, in the recursive terms</strong>, so a nesting cycle ends the walk.</li>
 <li><strong>Excludes and default visibility bound the widened set too.</strong> An excluded group stays out, and a business role reached through a grant stays hidden unless the matrix opted in.</li>
@@ -7184,7 +7382,7 @@ Brand new? Start at <a href="../../start/glossary/">The words you need first</a>
 <li><strong>Not for owners.</strong> A context owner's application matrix is anchored on their context; widening would reach resources outside it, so <code>auth/ownerAccess/matrixFilter.js</code> strips both flags.</li>
 <li><strong>The scope-statistics timeline does not widen.</strong> It rebuilds scope from <code>_history</code> (<code>matrix/scopeHistory.js</code>) and still counts the analyst's own scope; the live counts include the widened rows.</li>
 </ul>
-<p>This is query-time widening of which <strong>rows</strong> appear. It does not change any <strong>cell</strong>: a member of a granting group still has no cell on the role's row (the crawler stores the grant on the group), so the matrix reads as "these people are in this group, and this group holds the role".</p>
+<p>This is query-time widening of which <strong>rows</strong> appear. It does not change any <strong>cell</strong>. The cells of a granting group's members come from <a href="../group-grant-expansion/">group-grant expansion</a>: after every ingest, each member of a group that holds a grant gets a stored <code>Indirect</code> row on it, whatever the source.</p>
 <h2 id="data-source">Data source<a class="headerlink" href="#data-source" title="Permanent link">&para;</a></h2>
 <p>A single materialized view: <code>vw_ResourceUserPermissionAssignments</code>. Refreshed at end-of-sync via <code>POST /api/ingest/refresh-views</code>, and at web boot via <code>bootstrap.js → ensureMatrixViewsPopulated()</code>.</p>
 <h3 id="when-the-views-get-rebuilt-and-why-there-is-no-timer">When the views get rebuilt, and why there is no timer<a class="headerlink" href="#when-the-views-get-rebuilt-and-why-there-is-no-timer" title="Permanent link">&para;</a></h3>
@@ -7267,6 +7465,15 @@ join backs <code>GET /api/resources/:id/contexts</code>. Rows are server-sorted 
 <code>contextType</code>, then <code>displayName</code>; the cell shows the first two as chips and
 collapses the rest behind a <code>+N</code> toggle, while the flat grid's Excel export
 writes the full comma-joined list.</p>
+<p>It also returns <code>resourceParents: [{ resourceId, parents: [{ id, displayName, resourceType,
+relationshipType, appId?, distinguisher? }] }]</code>: the resource each row belongs to, so a row can
+show "in <application>" (#1783). Only the relationship types in
+<code>app/api/src/lib/childResources.js</code> count: <code>HasAppRole</code>, <code>DelegatesScope</code>,
+<code>HasApplicationPermission</code> and the two ownership links. <code>Contains</code> and <code>GrantsAccessTo</code> do
+not, because they link a resource to something it is reached through, not to what it is part
+of. When two different parents in one answer share a name, each gets a <code>distinguisher</code>: the
+first 8 characters of its appId, or of its id when it has none. A context owner's answer marks
+each parent <code>accessible</code>, as the detail endpoints do.</p>
 <p>Only <strong>Resource-targeted</strong> memberships appear — an Identity- or Principal-targeted
 context (a department, an org unit) is a property of the people in a group, not of
 the group, and never shows on a resource row. The column is display-only: filtering
@@ -7320,9 +7527,10 @@ per-resource fetch over a view that renders hundreds of rows.</p>
 <h2 id="expand-semantics">Expand semantics<a class="headerlink" href="#expand-semantics" title="Permanent link">&para;</a></h2>
 <p>A group can appear as a <em>principal</em> of other resources — that's how nested group membership and group-assigned app roles work. The matrix grid hides these rows (the column <code>INNER JOIN</code>s <code>Principals</code>, and groups live in <code>Resources</code>). The <strong>expand</strong> affordance surfaces them:</p>
 <ul>
-<li><code>GET /api/groups-with-nested</code> — returns every group ID that is itself a principal on at least one row in <code>ResourceAssignments</code> (any <code>assignmentType</code>).</li>
-<li><code>GET /api/group/:id/nested-groups</code> — returns every resource that group is a principal on, plus the user-level memberships of those resources.</li>
+<li><code>GET /api/groups-with-nested</code> — returns every group ID that is itself a principal on at least one row in <code>ResourceAssignments</code> (any <code>assignmentType</code>), or that another group <code>Contains</code>.</li>
+<li><code>GET /api/group/:id/nested-groups</code> — returns every resource that group is a principal on and every group that contains it, plus the user-level memberships of those resources.</li>
 </ul>
+<p>Group nesting is stored two ways: as the inner group being a member of the outer one (the Entra crawler) and as a <code>Contains</code> relationship between the two groups (the core model; the only form the AD/LDAP crawler writes, e.g. Domain Admins inside Administrators). Both are followed; the one definition of the second form is <code>lib/groupNesting.js</code>, shared with the access-route walk.</p>
 <p>Clicking the chevron on a group row fans out:
 1. <strong>Nested parent groups</strong> — groups this one is a member of. Members of the row's group inherit them.
 2. <strong>App roles</strong> — app roles assigned to this group. Members inherit them via the per-user <code>Indirect</code> rows (badge <code>I</code>).</p>
@@ -7544,7 +7752,31 @@ on screen, first step; <code>{ step }</code> = that step; <code>{ fresh: true }<
 matrix (<code>wizardOpening</code> in <code>App.helpers.js</code>, <code>initialStep</code> on the wizard).</p>
 <p>With no matrix on screen the tab shows <strong>Open a matrix</strong> (<code>OpenMatrixList</code>):
 every saved matrix, one click to open, plus New matrix. The org default still
-auto-applies; the wizard is no longer thrown open on arrival.</p>
+auto-applies; the wizard is no longer thrown open on arrival. The exception is a
+default whose last health check found it past <code>MAX_AUTO_OPEN_CELLS</code> (subjects ×
+resources, <code>savedFilterHealth.js</code>): the grid draws every column, so such a
+matrix hangs the browser before anything shows (#1859). <code>GET
+/api/matrix/default-filter</code> returns its <code>health.tooLargeToOpen</code>, the tab then
+shows the list instead, and the list says why (<code>tooLargeDefaultNote</code>). It can
+still be opened from the list by hand.</p>
+<p>The list is a table (<code>SavedMatrixTable</code>, with the searching and sorting in
+<code>openMatrixListModel.js</code>) and doubles as the place saved matrices are tidied
+up. Three things ride along on <code>GET /api/matrix/saved-filters</code> for it:</p>
+<ul>
+<li><code>mine</code>: whether the caller made the matrix, decided against the same actor
+  string a save is attributed to.</li>
+<li><code>lastOpenedAt</code> / <code>lastOpenedBy</code> / <code>openCount</code> / <code>openerCount</code>: read from
+  <code>SavedMatrixOpens</code> (migration 125) and <code>MatrixShareAccesses</code> together
+  (<code>savedFilterUsage.js</code>). <code>useRecordMatrixOpened</code> in <code>App.jsx</code> stamps an open
+  whenever the applied filter's <code>savedFilterId</code> changes, which covers every way
+  a saved matrix reaches the screen.</li>
+<li><code>health</code>: the outcome of the last check (<code>savedFilterHealth.js</code>, stored in
+  <code>SavedMatrixHealth</code>, migration 126). The check runs the filter through the
+  same <code>buildSubqueries</code> the grid uses, so "broken" is exactly the warnings the
+  matrix itself reports, plus a missing roll-up or sort context. It runs as the
+  last post-crawl job, after a save, and on <code>POST /api/matrix/saved-filters/check</code>.
+  A check is only current while the matrix's <code>updatedAt</code> is the one it looked at.</li>
+</ul>
 <p>It was two stacked bars, with the scope-statistics panel under them, which put
 three bars and ~240px between the tab bar and the first row of data — the
 feedback that reopened #1202 called the result "quite a mess".</p>

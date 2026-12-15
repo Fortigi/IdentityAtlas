@@ -2253,6 +2253,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../sync/sharepoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SharePoint Online
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../sync/omada/" class="md-nav__link">
         
   
@@ -2345,6 +2373,118 @@
     
   
     SQL Server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/ldap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Active Directory (LDAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/servicenow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ServiceNow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/fileshare/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    File Shares (SMB)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/odoo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Odoo HR
   
 
     
@@ -2928,6 +3068,34 @@
     
   
     Security Testing Programme
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../security/review-2026-12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Review (December 2026)
   
 
     
@@ -4059,6 +4227,34 @@
     
   
     Matrix Internals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/group-grant-expansion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Group-Grant Expansion
   
 
     
@@ -6361,7 +6557,7 @@ the clean does not do.</p>
 <li>Identities and the accounts linked to them</li>
 <li>Synced and generated contexts (org charts, departments, clusters and other plugin trees) with their members</li>
 <li>Crawler job history, the sync log and saved delta tokens, so the next crawl is a full one</li>
-<li>Computed results: risk scores, dashboard trend snapshots, and the run history of plugins, risk scoring and account linking</li>
+<li>Computed results: risk scores, dashboard trend snapshots, saved-matrix checks, and the run history of plugins, risk scoring and account linking</li>
 <li>The change history of everything removed</li>
 </ul>
 <p><strong>What it keeps:</strong></p>
@@ -6375,7 +6571,7 @@ the clean does not do.</p>
 <li>Saved matrix views, matrix shares, saved reports and report views</li>
 <li>Business-role categories and their assignments</li>
 <li>Interviews, claims, decisions, change requests, tree adjustments, workbench investigations and role proposals on contexts that are kept</li>
-<li>Audit logs: role changes, crawler audit, MCP tool calls, share access, update checks and bot conversations</li>
+<li>Audit logs: role changes, crawler audit, MCP tool calls, share access, when tags and contexts were last used, update checks and bot conversations</li>
 <li>The change history of everything kept</li>
 </ul>
 <p><strong>Work of yours that is removed anyway</strong>, because it cannot exist without the
@@ -6391,6 +6587,7 @@ data it hangs on:</p>
 <li>Members and links you added to a synced or generated context — that context is removed.</li>
 <li>Interviews, claims, decisions and workbench investigations (with their role proposals) on a synced or generated context — that context is removed.</li>
 <li>Tree adjustments on a tree tied to a crawled system — that system is removed.</li>
+<li>When a synced or generated context was last used and last changed — that context is removed.</li>
 </ul>
 <p><strong>Kept, but changed:</strong></p>
 <ul>

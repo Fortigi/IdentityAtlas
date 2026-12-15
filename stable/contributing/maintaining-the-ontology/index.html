@@ -2242,6 +2242,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../sync/sharepoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SharePoint Online
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../sync/omada/" class="md-nav__link">
         
   
@@ -2334,6 +2362,118 @@
     
   
     SQL Server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/ldap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Active Directory (LDAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/servicenow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ServiceNow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/fileshare/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    File Shares (SMB)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/odoo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Odoo HR
   
 
     
@@ -2818,6 +2958,34 @@
     
   
     Security Testing Programme
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../security/review-2026-12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Review (December 2026)
   
 
     
@@ -3969,6 +4137,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../architecture/group-grant-expansion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Group-Grant Expansion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../architecture/entity-detail-pages/" class="md-nav__link">
         
   
@@ -4722,6 +4918,17 @@
     <span class="md-ellipsis">
       
         The two commands
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-a-closed-value-list-lives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where a closed value list lives
       
     </span>
   </a>
@@ -6270,6 +6477,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#where-a-closed-value-list-lives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where a closed value list lives
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#recipes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6554,13 +6772,29 @@ every column of every core table, its type, and every <code>IN (…)</code> CHEC
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="o">(</span><span class="nb">cd</span><span class="w"> </span>app/api<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>--silent<span class="w"> </span>ontology:check<span class="o">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">exit</span><span class="w"> </span><span class="m">1</span>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="k">fi</span>
 </code></pre></div>
+<h2 id="where-a-closed-value-list-lives">Where a closed value list lives<a class="headerlink" href="#where-a-closed-value-list-lives" title="Permanent link">&para;</a></h2>
+<p>Every closed vocabulary — principal, assignment, relationship and principal-relationship types, the
+closed context lists, the assignment origins — is <strong>one hand-edited JSON file</strong> under
+<a href="https://github.com/Fortigi/IdentityAtlas/tree/main/tools/crawlers/shared/vocabularies"><code>tools/crawlers/shared/vocabularies/</code></a>,
+one per list, shaped by <code>vocabulary.schema.json</code> in the same folder (<code>value</code> required per entry; the
+presentation fields optional). <code>app/api/src/ingest/validation.js</code> reads them at startup and keeps
+exporting the same constants, and a crawler's <code>configSchema</code> references a list with a
+<code>{"$vocab": "&lt;list&gt;"}</code> marker instead of copying it, so <strong>adding a value is one JSON edit</strong> plus its
+description in <code>core.ttl</code>. The recipes below say "add it to <code>PRINCIPAL_TYPES</code>" — that now means
+adding an entry to <code>principal-types.json</code>; the export follows. Never add a second copy of a list
+anywhere (#1695).</p>
+<p><code>ontology:check</code> compares the JSON with <code>core.ttl</code> <strong>both ways</strong>: a value in the JSON that the
+ontology does not describe fails with <code>value-missing-from-ontology</code>, and a value the ontology
+describes that the JSON no longer accepts fails with <code>value-not-in-implementation</code>.</p>
 <h2 id="recipes">Recipes<a class="headerlink" href="#recipes" title="Permanent link">&para;</a></h2>
 <p>Every term needs <code>rdfs:label</code>, <code>rdfs:comment</code> and <code>rdfs:isDefinedBy &lt;https://identityatlas.io/ontology&gt;</code>.
 Copy a neighbour and change it.</p>
 <h3 id="a-new-relationship-type-resourcerelationships-or-principalrelationships">A new relationship type (<code>ResourceRelationships</code> or <code>PrincipalRelationships</code>)<a class="headerlink" href="#a-new-relationship-type-resourcerelationships-or-principalrelationships" title="Permanent link">&para;</a></h3>
 <ol>
-<li>Add the value to <code>RELATIONSHIP_TYPES</code> (or <code>PRINCIPAL_RELATIONSHIP_TYPES</code>, plus a migration that
-   widens the CHECK) in <code>app/api/src/ingest/validation.js</code>.</li>
+<li>Add the value to <code>relationship-types.json</code> (or <code>principal-relationship-types.json</code>, plus a
+   migration that widens the CHECK) in <code>tools/crawlers/shared/vocabularies/</code> — that is where
+   <code>RELATIONSHIP_TYPES</code> / <code>PRINCIPAL_RELATIONSHIP_TYPES</code> in <code>app/api/src/ingest/validation.js</code>
+   read from.</li>
 <li>Add an <code>owl:ObjectProperty</code> named lowerCamel of the value, with <code>ia:typeValue</code> (the stored
    string), <code>ia:storedIn</code> the edge class, and the classes it connects as <code>rdfs:domain</code> / <code>rdfs:range</code>.
    Domain and range must fit what the edge table connects (Resource → Resource, Principal → Principal).</li>
@@ -6576,7 +6810,9 @@ Copy a neighbour and change it.</p>
 </ol>
 <p>Skipping step 2 fails with <code>value-missing-from-ontology  resource-relationships.relationshipType</code>.</p>
 <h3 id="a-new-principal-type">A new principal type<a class="headerlink" href="#a-new-principal-type" title="Permanent link">&para;</a></h3>
-<p>Add it to <code>PRINCIPAL_TYPES</code> and add a subclass of <code>ia:Principal</code> with <code>ia:typeValue</code>.</p>
+<p>Add an entry to <code>tools/crawlers/shared/vocabularies/principal-types.json</code> (which is what
+<code>PRINCIPAL_TYPES</code> is) and add a subclass of <code>ia:Principal</code> with <code>ia:typeValue</code>. Every crawler
+schema that references the list follows on its own — no manifest edit.</p>
 <h3 id="a-resource-type-the-code-depends-on">A resource type the code depends on<a class="headerlink" href="#a-resource-type-the-code-depends-on" title="Permanent link">&para;</a></h3>
 <p><code>resourceType</code> is an open vocabulary: a crawler may send anything, and those values do not belong in
 the core. Only when <em>application code</em> starts to branch on a value — it appears in

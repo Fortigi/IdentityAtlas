@@ -2435,6 +2435,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../sync/sharepoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SharePoint Online
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../sync/omada/" class="md-nav__link">
         
   
@@ -2527,6 +2555,118 @@
     
   
     SQL Server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/ldap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Active Directory (LDAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/servicenow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ServiceNow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/fileshare/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    File Shares (SMB)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/odoo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Odoo HR
   
 
     
@@ -3011,6 +3151,34 @@
     
   
     Security Testing Programme
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../security/review-2026-12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Review (December 2026)
   
 
     
@@ -4142,6 +4310,34 @@
     
   
     Matrix Internals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/group-grant-expansion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Group-Grant Expansion
   
 
     
@@ -6468,10 +6664,10 @@ to another (a column such as <code>managerId</code>).</p>
     Context --&gt;|"ContextRoles"| Principal
     Context --&gt;|"ContextRoles"| Identity
     Identity --&gt;|"IdentityMembers"| Principal
-    Principal --&gt;|"PrincipalRelationships&lt;br/&gt;&lt;small&gt;Owner, Sponsor&lt;/small&gt;"| Principal
+    Principal --&gt;|"PrincipalRelationships&lt;br/&gt;&lt;small&gt;Owner, Sponsor, SyncedFrom&lt;/small&gt;"| Principal
     Principal --&gt;|"ResourceAssignments"| Resource
     Identity --&gt;|"ResourceAssignments"| Resource
-    Resource --&gt;|"ResourceRelationships&lt;br/&gt;&lt;small&gt;Contains, DelegatesScope, GrantsAccessTo, HasAppOwnership, HasAppRole, HasApplicationPermission, HasOwnership&lt;/small&gt;"| Resource
+    Resource --&gt;|"ResourceRelationships&lt;br/&gt;&lt;small&gt;Contains, DelegatesScope, GrantsAccessTo, HasAppOwnership, HasAppRole, HasApplicationPermission, HasOwnership, SyncedFrom&lt;/small&gt;"| Resource
     Context -.-&gt;|"parentContextId"| Context
     Context -.-&gt;|"scopeSystemId"| System
     Identity -.-&gt;|"managerIdentityId"| Identity
@@ -6549,13 +6745,13 @@ until the source, an Owner or Sponsor link, or a person settles it.</p>
       direction LR
       t_ExternalUser["ExternalUser&lt;br/&gt;&lt;small&gt;demo, omada&lt;/small&gt;"]:::Principal
       t_SharedMailbox["SharedMailbox&lt;br/&gt;&lt;small&gt;demo&lt;/small&gt;"]:::Principal
-      t_User["User&lt;br/&gt;&lt;small&gt;azure-rm, csv, demo, entra-id, midpoint, mssql, omada, scim&lt;/small&gt;"]:::Principal
+      t_User["User&lt;br/&gt;&lt;small&gt;azure-rm, csv, demo, entra-id, fileshare, ldap, midpoint, mssql, omada, scim, servicenow, sharepoint&lt;/small&gt;"]:::Principal
       t_ExternalUser ~~~ t_SharedMailbox ~~~ t_User
     end
     subgraph g_Software["Software"]
       direction LR
-      t_MachineAccount["MachineAccount"]:::Principal
-      t_ManagedIdentity["ManagedIdentity&lt;br/&gt;&lt;small&gt;demo, entra-id&lt;/small&gt;"]:::Principal
+      t_MachineAccount["MachineAccount&lt;br/&gt;&lt;small&gt;ldap&lt;/small&gt;"]:::Principal
+      t_ManagedIdentity["ManagedIdentity&lt;br/&gt;&lt;small&gt;demo, entra-id, ldap&lt;/small&gt;"]:::Principal
       t_ServicePrincipal["ServicePrincipal&lt;br/&gt;&lt;small&gt;demo, entra-id, omada&lt;/small&gt;"]:::Principal
       t_WorkloadIdentity["WorkloadIdentity"]:::Principal
       t_MachineAccount ~~~ t_ManagedIdentity ~~~ t_ServicePrincipal ~~~ t_WorkloadIdentity
@@ -6590,7 +6786,9 @@ stay two rows of the same group in the matrix, each held <code>Direct</code>, <c
     end
     subgraph g_Group["Group"]
       direction LR
-      t_Group["Group&lt;br/&gt;&lt;small&gt;demo, entra-id, scim&lt;/small&gt;"]:::Resource
+      t_Group["Group&lt;br/&gt;&lt;small&gt;demo, entra-id, fileshare, ldap, scim, servicenow, sharepoint&lt;/small&gt;"]:::Resource
+      t_SharePointGroup["SharePointGroup&lt;br/&gt;&lt;small&gt;sharepoint&lt;/small&gt;"]:::Resource
+      t_Group ~~~ t_SharePointGroup
     end
     subgraph g_Permission["Permission"]
       direction LR
@@ -6598,12 +6796,15 @@ stay two rows of the same group in the matrix, each held <code>Direct</code>, <c
       t_ApplicationPermission["ApplicationPermission&lt;br/&gt;&lt;small&gt;entra-id&lt;/small&gt;"]:::Resource
       t_DelegatedPermission["DelegatedPermission&lt;br/&gt;&lt;small&gt;demo, entra-id&lt;/small&gt;"]:::Resource
       t_Entitlement["Entitlement&lt;br/&gt;&lt;small&gt;midpoint, mssql&lt;/small&gt;"]:::Resource
-      t_GroupOwnership["GroupOwnership&lt;br/&gt;&lt;small&gt;demo, entra-id&lt;/small&gt;"]:::Resource
+      t_GroupOwnership["GroupOwnership&lt;br/&gt;&lt;small&gt;demo, entra-id, ldap, servicenow&lt;/small&gt;"]:::Resource
+      t_NtfsPermission["NtfsPermission&lt;br/&gt;&lt;small&gt;fileshare&lt;/small&gt;"]:::Resource
       t_Resource["Resource&lt;br/&gt;&lt;small&gt;omada&lt;/small&gt;"]:::Resource
       t_ResourceOwnership["ResourceOwnership&lt;br/&gt;&lt;small&gt;mssql&lt;/small&gt;"]:::Resource
       t_ServicePrincipalOwnership["ServicePrincipalOwnership&lt;br/&gt;&lt;small&gt;demo, entra-id&lt;/small&gt;"]:::Resource
+      t_SharePermission["SharePermission&lt;br/&gt;&lt;small&gt;fileshare&lt;/small&gt;"]:::Resource
       t_ApplicationOwnership ~~~ t_ApplicationPermission ~~~ t_DelegatedPermission ~~~ t_Entitlement
-      t_GroupOwnership ~~~ t_Resource ~~~ t_ResourceOwnership ~~~ t_ServicePrincipalOwnership
+      t_GroupOwnership ~~~ t_NtfsPermission ~~~ t_Resource ~~~ t_ResourceOwnership
+      t_ServicePrincipalOwnership ~~~ t_SharePermission
     end
     subgraph g_Scope["Scope"]
       direction LR
@@ -6612,7 +6813,15 @@ stay two rows of the same group in the matrix, each held <code>Direct</code>, <c
       t_AzureResourceGroup["AzureResourceGroup&lt;br/&gt;&lt;small&gt;azure-rm, demo&lt;/small&gt;"]:::Resource
       t_AzureScope["AzureScope&lt;br/&gt;&lt;small&gt;azure-rm, demo&lt;/small&gt;"]:::Resource
       t_AzureSubscription["AzureSubscription&lt;br/&gt;&lt;small&gt;azure-rm&lt;/small&gt;"]:::Resource
+      t_FileServer["FileServer&lt;br/&gt;&lt;small&gt;fileshare&lt;/small&gt;"]:::Resource
+      t_FileShare["FileShare&lt;br/&gt;&lt;small&gt;fileshare&lt;/small&gt;"]:::Resource
+      t_Folder["Folder&lt;br/&gt;&lt;small&gt;fileshare&lt;/small&gt;"]:::Resource
+      t_SharePointList["SharePointList&lt;br/&gt;&lt;small&gt;sharepoint&lt;/small&gt;"]:::Resource
+      t_SharePointSite["SharePointSite&lt;br/&gt;&lt;small&gt;sharepoint&lt;/small&gt;"]:::Resource
+      t_SharePointWeb["SharePointWeb&lt;br/&gt;&lt;small&gt;sharepoint&lt;/small&gt;"]:::Resource
       t_AzureManagementGroup ~~~ t_AzureResource ~~~ t_AzureResourceGroup ~~~ t_AzureScope
+      t_AzureSubscription ~~~ t_FileServer ~~~ t_FileShare ~~~ t_Folder
+      t_SharePointList ~~~ t_SharePointSite ~~~ t_SharePointWeb
     end
     subgraph g_TechnicalRole["Technical role"]
       direction LR
@@ -6621,7 +6830,10 @@ stay two rows of the same group in the matrix, each held <code>Direct</code>, <c
       t_CRMRole["CRMRole&lt;br/&gt;&lt;small&gt;demo&lt;/small&gt;"]:::Resource
       t_EntraDirectoryRole["EntraDirectoryRole&lt;br/&gt;&lt;small&gt;demo, entra-id&lt;/small&gt;"]:::Resource
       t_SAPRole["SAPRole&lt;br/&gt;&lt;small&gt;demo&lt;/small&gt;"]:::Resource
+      t_ServiceNowRole["ServiceNowRole&lt;br/&gt;&lt;small&gt;servicenow&lt;/small&gt;"]:::Resource
+      t_SharePointRoleAssignment["SharePointRoleAssignment&lt;br/&gt;&lt;small&gt;sharepoint&lt;/small&gt;"]:::Resource
       t_AppRole ~~~ t_AzureRoleAssignment ~~~ t_CRMRole ~~~ t_EntraDirectoryRole
+      t_SAPRole ~~~ t_ServiceNowRole ~~~ t_SharePointRoleAssignment
     end
     root --&gt; g_Application
     root --&gt; g_BusinessRole
@@ -6658,15 +6870,15 @@ that belong to them, linked as two variants of one unit by <code>SameUnitAs</cod
     subgraph g_LogicalApplicationContext["Logical application"]
       direction LR
       t_ContextRecipe["ContextRecipe&lt;br/&gt;&lt;small&gt;context-recipe&lt;/small&gt;"]:::Context
-      t_LogicalApplication["LogicalApplication&lt;br/&gt;&lt;small&gt;demo, mssql&lt;/small&gt;"]:::Context
+      t_LogicalApplication["LogicalApplication&lt;br/&gt;&lt;small&gt;demo, mssql, servicenow&lt;/small&gt;"]:::Context
       t_ContextRecipe ~~~ t_LogicalApplication
     end
     subgraph g_OrganizationalUnit["Organizational unit"]
       direction LR
       t_AdministrativeUnit["AdministrativeUnit&lt;br/&gt;&lt;small&gt;demo&lt;/small&gt;"]:::Context
       t_CostCenter["CostCenter&lt;br/&gt;&lt;small&gt;omada&lt;/small&gt;"]:::Context
-      t_Department["Department&lt;br/&gt;&lt;small&gt;department-from-principal, demo, omada&lt;/small&gt;"]:::Context
-      t_ManagerHierarchy["ManagerHierarchy&lt;br/&gt;&lt;small&gt;manager-hierarchy&lt;/small&gt;"]:::Context
+      t_Department["Department&lt;br/&gt;&lt;small&gt;department-from-principal, demo, odoo, omada&lt;/small&gt;"]:::Context
+      t_ManagerHierarchy["ManagerHierarchy&lt;br/&gt;&lt;small&gt;manager-hierarchy, person-manager-hierarchy&lt;/small&gt;"]:::Context
       t_OrgUnit["OrgUnit&lt;br/&gt;&lt;small&gt;csv, midpoint, omada&lt;/small&gt;"]:::Context
       t_OrganisationalUnit["OrganisationalUnit&lt;br/&gt;&lt;small&gt;ad-ou-from-dn&lt;/small&gt;"]:::Context
       t_Team["Team&lt;br/&gt;&lt;small&gt;demo&lt;/small&gt;"]:::Context
@@ -6903,9 +7115,9 @@ things. A few excerpts, quoted straight from <code>core.ttl</code>:</p>
 </code></pre></div>
 <p><strong>A context type</strong>, with the plugin that makes it and the kind of node it groups:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nn">ia</span><span class="p">:</span><span class="nt">ManagerHierarchyContext</span> <span class="kt">a</span> <span class="nn">owl</span><span class="p">:</span><span class="nt">Class</span> <span class="p">;</span> <span class="nn">rdfs</span><span class="p">:</span><span class="nt">subClassOf</span> <span class="nn">ia</span><span class="p">:</span><span class="nt">OrganizationalUnit</span> <span class="p">;</span> <span class="nn">ia</span><span class="p">:</span><span class="nt">typeValue</span> <span class="s">"ManagerHierarchy"</span> <span class="p">;</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="nn">ia</span><span class="p">:</span><span class="nt">producedBy</span> <span class="s">"manager-hierarchy"</span> <span class="p">;</span> <span class="nn">ia</span><span class="p">:</span><span class="nt">allowedTargetType</span> <span class="nn">ia</span><span class="p">:</span><span class="nt">EntityKind_Principal</span> <span class="p">;</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="nn">ia</span><span class="p">:</span><span class="nt">producedBy</span> <span class="s">"manager-hierarchy"</span><span class="p">,</span> <span class="s">"person-manager-hierarchy"</span> <span class="p">;</span> <span class="nn">ia</span><span class="p">:</span><span class="nt">allowedTargetType</span> <span class="nn">ia</span><span class="p">:</span><span class="nt">EntityKind_Principal</span><span class="p">,</span> <span class="nn">ia</span><span class="p">:</span><span class="nt">EntityKind_Identity</span> <span class="p">;</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="nn">rdfs</span><span class="p">:</span><span class="nt">label</span> <span class="s">"Manager hierarchy node"</span> <span class="p">;</span> <span class="nn">rdfs</span><span class="p">:</span><span class="nt">isDefinedBy</span> <span class="nv">&lt;https://identityatlas.io/ontology&gt;</span> <span class="p">;</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="nn">rdfs</span><span class="p">:</span><span class="nt">comment</span> <span class="s">"One generated context per manager of one system's accounts, plus a synthetic root (externalId 'root'). The manager is recorded only in externalId, which holds the manager's Principal id — there is no manager column or member role. Members are the manager's direct reports (Principals.managerId, overridden per account by ManagerHierarchyOverrides); the manager is a member of their own manager's node, not of their own. parentContextId is the node of the manager's own manager, else the root. Accounts with no manager that manage nobody are members of the root; a top-level manager is a member of no node. A managerId that points at no account of the system still becomes a node, named 'Unknown'. A reporting cycle, a self-reference included, leaves a node without a parent: the runner refuses the link that would close the cycle."</span> <span class="p">.</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="nn">rdfs</span><span class="p">:</span><span class="nt">comment</span> <span class="s">"One generated context per manager of one system's accounts, plus a synthetic root (externalId 'root'). The manager is recorded only in externalId, which holds the manager's Principal id — there is no manager column or member role. Members are the manager's direct reports (Principals.managerId, overridden per account by ManagerHierarchyOverrides); the manager is a member of their own manager's node, not of their own. parentContextId is the node of the manager's own manager, else the root. Accounts with no manager that manage nobody are members of the root; a top-level manager is a member of no node. A managerId that points at no account of the system still becomes a node, named 'Unknown'. A reporting cycle, a self-reference included, leaves a node without a parent: the runner refuses the link that would close the cycle. The person-manager-hierarchy plugin builds the same tree over one system's persons instead (Identities.managerIdentityId, the manager an HR source states): members are persons, and the manager is the node's Accountable."</span> <span class="p">.</span>
 </code></pre></div>
 <p><strong>A relationship type</strong> between two resources, and which classes it connects:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nn">ia</span><span class="p">:</span><span class="nt">hasAppRole</span> <span class="kt">a</span> <span class="nn">owl</span><span class="p">:</span><span class="nt">ObjectProperty</span> <span class="p">;</span> <span class="nn">ia</span><span class="p">:</span><span class="nt">typeValue</span> <span class="s">"HasAppRole"</span> <span class="p">;</span> <span class="nn">ia</span><span class="p">:</span><span class="nt">storedIn</span> <span class="nn">ia</span><span class="p">:</span><span class="nt">ResourceRelationship</span> <span class="p">;</span>

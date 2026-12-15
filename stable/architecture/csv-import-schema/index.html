@@ -2242,6 +2242,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../sync/sharepoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SharePoint Online
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../sync/omada/" class="md-nav__link">
         
   
@@ -2334,6 +2362,118 @@
     
   
     SQL Server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/ldap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Active Directory (LDAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/servicenow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ServiceNow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/fileshare/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    File Shares (SMB)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/odoo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Odoo HR
   
 
     
@@ -2818,6 +2958,34 @@
     
   
     Security Testing Programme
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../security/review-2026-12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Review (December 2026)
   
 
     
@@ -4228,6 +4396,34 @@
     
   
     Matrix Internals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../group-grant-expansion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Group-Grant Expansion
   
 
     
@@ -6842,16 +7038,49 @@
 <td><code>RelationshipType</code></td>
 <td>string</td>
 <td>no</td>
-<td><code>Contains</code> (default), <code>GrantsAccessTo</code></td>
+<td><code>Contains</code> (default) or <code>GrantsAccessTo</code> — see below. Any other value is rejected by the ingest</td>
 </tr>
 <tr>
 <td><code>SystemName</code></td>
 <td>string</td>
 <td>no</td>
-<td></td>
+<td>The system both ends of the row belong to. For <code>GrantsAccessTo</code> it also decides whose members are inherited — see below</td>
 </tr>
 </tbody>
 </table>
+<p><strong><code>GrantsAccessTo</code> means inherited access, and the import expands it.</strong> Holding the
+<strong>parent</strong> grants the <strong>child</strong>, so everyone who holds the parent — directly, or by
+inheritance further up — is loaded as an <code>Indirect</code> member of the child, at any
+depth. Use it for nested groups (and anything shaped like them: LDAP groups, SAP
+composite roles).</p>
+<p>For an Active Directory export, that means <strong>parent = the member group, child = the
+containing group</strong>: <code>DEPT-IT</code> being a member of <code>APP-FINANCE</code> is the row
+<code>ParentExternalId=DEPT-IT; ChildExternalId=APP-FINANCE; RelationshipType=GrantsAccessTo</code>,
+and everyone in <code>DEPT-IT</code> then shows on <code>APP-FINANCE</code> with the <code>I</code> badge, exactly as
+with an Entra ID import.</p>
+<p>Details worth knowing:</p>
+<ul>
+<li>Only <code>Direct</code> holders propagate. An <code>Eligible</code> (PIM-style) assignment is not active
+  access and is not inherited, and an <code>Indirect</code> row you supplied yourself never seeds
+  another hop.</li>
+<li>Someone who holds the child both directly and through the parent keeps <strong>one</strong> row,
+  the <code>Direct</code> one — it is the stronger statement.</li>
+<li>Cycles (A grants B grants A) and diamonds terminate and are never double-counted.</li>
+<li><strong>Nesting is expanded per system.</strong> One import can feed several systems, and nothing
+  stops two of them using the same <code>ExternalId</code>, so a <code>GrantsAccessTo</code> row only links
+  resources of its own <code>SystemName</code> and only inherits members from the <code>Assignments.csv</code>
+  rows of that same system. If an import covers more than one system, give the nesting
+  row and the memberships it should carry the <strong>same</strong> <code>SystemName</code> — mismatched, they
+  inherit nothing, and the job log says so (<code>N resource(s) are nested in one system but
+  hold their Direct members in another</code>).</li>
+<li>The inherited rows are re-computed on every import and reconciled like any other
+  assignment: drop the nesting row from the file and the inherited rows go with it.
+  <code>Indirect</code> rows listed in your own <code>Assignments.csv</code> are kept for as long as the file lists them,
+  and removed like any other row once it no longer does.</li>
+<li><strong><code>Contains</code> is never expanded.</strong> It also means a business role's resource grants
+  (see the governance model), and <code>ResourceType</code> is free text, so the two uses cannot
+  be told apart — use <code>GrantsAccessTo</code> for nesting.</li>
+</ul>
 <h4 id="6-contextscsv-optional">6. <code>Contexts.csv</code> (optional)<a class="headerlink" href="#6-contextscsv-optional" title="Permanent link">&para;</a></h4>
 <p>Organisational units, departments, cost centres. Every row becomes a <code>synced</code> context. If omitted, no synced contexts are created; run the <code>department-from-principal</code> context plugin to derive department contexts from <code>Users.csv → Department</code> instead.</p>
 <table>
@@ -7101,6 +7330,12 @@
 <p>Files are parsed as RFC 4180: a quoted value may contain the delimiter, a doubled quote or a line break, so distinguished names (<code>"CN=x,OU=y,DC=z"</code>) load intact from a comma-delimited file. A row that cannot be parsed fails the import with its file and line; nothing is loaded as shifted columns, and a failed run never reconciles away existing rows.</p>
 <p><strong>7. An undeclared SystemName is reported</strong></p>
 <p>A <code>SystemName</code> that <code>Systems.csv</code> does not declare still loads — into the crawler's own system — but the job log warns with the row count and the unknown names, per file. <code>ContextMembers.csv</code> ignores <code>SystemName</code>: a membership belongs to its context's system, and the file is synced as one set.</p>
+<p><strong>8. Nesting is expanded at import time, and each relationship type is synced on its own</strong></p>
+<p>Inherited access is materialised by the crawler (step 6b of the job log), not computed when the matrix is read — the same choice the Entra ID and SCIM crawlers make, and the reason an inherited member looks and filters exactly like any other <code>Indirect</code> one. The expansion is built from <code>ResourceRelationships.csv</code>'s <code>GrantsAccessTo</code> rows plus the <code>Direct</code> rows of <code>Assignments.csv</code>, without reading either file twice, so an export with no <code>GrantsAccessTo</code> row costs nothing.</p>
+<p>Each resource's inherited members are worked out <strong>once</strong>, in an order that reaches every resource after the resources that grant it, and the rows go to the ingest as they are produced. Depth therefore costs the import no more than breadth: a chain of 10,000 nested groups is one pass, not one climb of the chain per group. Only a nesting <em>cycle</em> falls back to walking, and only for the resources inside it.</p>
+<p><code>ResourceRelationships.csv</code> is synced as one full sync <strong>per <code>RelationshipType</code></strong>, which is what lets a row dropped from the file be removed: a full sync only reconciles the type it declares. Every supported type (<code>Contains</code>, <code>GrantsAccessTo</code>) gets its sync on every import of the file, including one the import has no row of — so dropping the <strong>last</strong> <code>GrantsAccessTo</code> row removes it, exactly like dropping one of several. The same applies per system: each type is reconciled for every system the file's rows name.</p>
+<p>The usual fail-safe still holds, and it is about the file rather than the type: a <strong>missing</strong> file means "not supplied" and never deletes anything, and so does one with no usable row (header-only, or every row missing an endpoint). To clear every relationship of a type, keep the file with at least one row in it — of any type — and re-import without the rows you want gone.</p>
+<p>Assignments are reconciled the same way, split between the two steps that write them. <code>Assignments.csv</code> (step 6) reconciles the <code>Direct</code> and <code>Eligible</code> rows it owns, one assignment type at a time — so an <code>Eligible</code> row that vanished from the file is removed. The <code>Indirect</code> rows are reconciled by step 6b, which is the only step that may: that one assignment type has two writers in a run — the <code>Indirect</code> rows your file supplies and the ones the expansion computes — and step 6b reconciles it against the clock read before step 6 wrote its first row, so a row either of them touched survives. <strong>Re-importing unchanged files therefore changes nothing</strong>: inherited access is not deleted and re-created on every sync, so its history is intact and it never briefly reads as removed. Drop the nesting row (or the supplied <code>Indirect</code> row) and only the rows that genuinely went away are removed. The fail-safe is the file's again: an <code>Assignments.csv</code> that is missing, header-only or all-skipped reconciles nothing at all, including the inherited rows.</p>
 <h3 id="minimum-viable-imports">Minimum viable imports<a class="headerlink" href="#minimum-viable-imports" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -7133,6 +7368,10 @@
 <tr>
 <td><strong>With role hierarchy</strong></td>
 <td>+ <code>ResourceRelationships.csv</code></td>
+</tr>
+<tr>
+<td><strong>With nested groups (AD, LDAP)</strong></td>
+<td>+ <code>ResourceRelationships.csv</code> with <code>RelationshipType = GrantsAccessTo</code> rows</td>
 </tr>
 <tr>
 <td><strong>Full model</strong></td>

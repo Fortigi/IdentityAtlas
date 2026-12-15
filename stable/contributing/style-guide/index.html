@@ -2242,6 +2242,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../sync/sharepoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SharePoint Online
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../sync/omada/" class="md-nav__link">
         
   
@@ -2334,6 +2362,118 @@
     
   
     SQL Server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/ldap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Active Directory (LDAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/servicenow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ServiceNow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/fileshare/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    File Shares (SMB)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/odoo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Odoo HR
   
 
     
@@ -2818,6 +2958,34 @@
     
   
     Security Testing Programme
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../security/review-2026-12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Review (December 2026)
   
 
     
@@ -3949,6 +4117,34 @@
     
   
     Matrix Internals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/group-grant-expansion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Group-Grant Expansion
   
 
     
@@ -6495,6 +6691,8 @@
 <li><strong>No native dialogs.</strong> Never use <code>window.confirm</code> / <code>alert</code> / <code>prompt</code> — they're unstyled, not dark-mode aware, and untestable. Use an in-app confirm/toast. Enforced by <code>local/no-native-dialogs</code>.</li>
 <li><strong>Feedback:</strong> prefer inline messages / a toast over blocking dialogs. Loading/empty/error states should be explicit and, for empty states, offer a next step (<code>EmptyState</code> with a CTA).</li>
 <li><strong>Buttons:</strong> one primary style (blue). Don't hand-roll new colour/size combos.</li>
+<li><strong>Delete buttons:</strong> <code>DangerButton</code> from <code>contexts/ModalPrimitives.jsx</code> — the word "Delete" (not an icon) in red on a red outline, <code>ariaLabel</code> naming what it deletes; <code>size="md"</code> beside toolbar buttons. It always opens the in-app <code>dialog.confirm({ danger: true })</code> before anything is deleted. (A tag pill's × and a red item in a ⋯ menu are the two established exceptions.)</li>
+<li><strong>Sortable table headers:</strong> <code>SortableHeader.jsx</code> — a <code>&lt;button&gt;</code> inside the <code>&lt;th&gt;</code> (Tab + Enter/Space), <code>aria-sort</code> on the <code>&lt;th&gt;</code>, blue ▲/▼ on the sorted column and a muted ▲ on the others. Never put <code>onClick</code> on the <code>&lt;th&gt;</code> itself.</li>
 </ul>
 <h2 id="5-terminology-glossary">5. Terminology (glossary)<a class="headerlink" href="#5-terminology-glossary" title="Permanent link">&para;</a></h2>
 <p>Use the left column in all user-facing text. Banned terms are enforced by <code>local/no-legacy-jargon</code>.</p>
@@ -6570,6 +6768,11 @@
 <td><code>local/no-legacy-jargon</code></td>
 <td>error</td>
 <td>"SOLL", "IST", "Org Unit", "Start-FGSync" in UI strings</td>
+</tr>
+<tr>
+<td><code>local/no-off-palette-action</code></td>
+<td>error</td>
+<td>an action button in indigo / green / emerald / teal / violet (a solid <code>bg-{colour}-500…900</code> under <code>text-white</code>) instead of the blue primary. <code>tools/crawlers/</code> is outside the UI's ESLint base path, so <code>src/__tests__/design-system-eslint-rules.test.js</code> runs the same check over the crawler wizards</td>
 </tr>
 <tr>
 <td><strong>PR Hygiene</strong></td>

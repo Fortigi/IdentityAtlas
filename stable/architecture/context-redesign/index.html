@@ -2242,6 +2242,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../sync/sharepoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SharePoint Online
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../sync/omada/" class="md-nav__link">
         
   
@@ -2334,6 +2362,118 @@
     
   
     SQL Server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/ldap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Active Directory (LDAP)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/servicenow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ServiceNow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/fileshare/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    File Shares (SMB)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sync/odoo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Odoo HR
   
 
     
@@ -2818,6 +2958,34 @@
     
   
     Security Testing Programme
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../security/review-2026-12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Review (December 2026)
   
 
     
@@ -3949,6 +4117,34 @@
     
   
     Matrix Internals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../group-grant-expansion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Group-Grant Expansion
   
 
     
@@ -6976,6 +7172,12 @@
 <td>Node displayName is <code>"&lt;Department&gt; (&lt;Manager name&gt;)"</code> when available. Replaces the old OrgChart logic in the Entra crawler + the <code>/api/org-chart</code> derived tree.</td>
 </tr>
 <tr>
+<td><code>person-manager-hierarchy</code></td>
+<td>Identity</td>
+<td><code>Identities.managerIdentityId</code> chain of one system's persons (the manager an HR source states)</td>
+<td>Same tree and node naming as <code>manager-hierarchy</code> (default: job title + manager name); the manager is each node's Accountable. Lets an HR source's reporting lines sit beside its department tree.</td>
+</tr>
+<tr>
 <td><code>department-from-principal</code></td>
 <td>Principal</td>
 <td><code>Principals.department</code></td>
@@ -6984,7 +7186,7 @@
 <tr>
 <td><code>ad-ou-from-dn</code></td>
 <td>Principal</td>
-<td>LDAP DN (default: <code>extendedAttributes.onPremisesDistinguishedName</code>)</td>
+<td>LDAP DN (by default <code>extendedAttributes.distinguishedName</code> — Active Directory / LDAP — else <code>extendedAttributes.onPremisesDistinguishedName</code> — Entra ID)</td>
 <td>OU components (outer-to-inner) form the tree; DC components ignored. Source field configurable via the <code>dnField</code> parameter.</td>
 </tr>
 <tr>
@@ -7165,7 +7367,7 @@ endpoint is gated to <code>ManagerHierarchy</code> trees and requires the
 <h3 id="64-ad-ou-structure-as-a-context-tree">6.4 "AD OU structure as a context tree"<a class="headerlink" href="#64-ad-ou-structure-as-a-context-tree" title="Permanent link">&para;</a></h3>
 <ol>
 <li>Admin enables the <code>ad-ou-from-dn</code> plugin (optionally pointing its <code>dnField</code> parameter at the attribute that holds the DN).</li>
-<li>Plugin reads each account's DN (default <code>extendedAttributes.onPremisesDistinguishedName</code>), parses it into OU components, builds the tree (<code>contextType='OrganisationalUnit'</code>), links the principals.</li>
+<li>Plugin reads each account's DN (by default <code>distinguishedName</code> from an Active Directory / LDAP account, else <code>onPremisesDistinguishedName</code> from an Entra ID account), parses it into OU components, builds the tree (<code>contextType='OrganisationalUnit'</code>), links the principals.</li>
 <li>Result: a Principal-targeted tree appears next to the HR tree. Both are visible in the Contexts tab.</li>
 </ol>
 <h2 id="7-tags">7. Tags<a class="headerlink" href="#7-tags" title="Permanent link">&para;</a></h2>
