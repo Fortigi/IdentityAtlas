@@ -92,7 +92,9 @@ export default function EntityListPage({
   const label = title.toLowerCase();
 
   return (
-    <div className="max-w-7xl mx-auto">
+    // Full width: the page can carry any number of added columns, and a width cap only
+    // pushes them into a sideways scroll while the screen has room to spare.
+    <div>
       {/* Header */}
       <div className="flex items-center gap-4 mb-4">
         <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{title}</h2>
@@ -296,7 +298,9 @@ function SelectionBar({ ep, label, renderSelectionActions }) {
 // (a filter field) has no sort on the API, so its header is plain text.
 function ColumnHeader({ col, ep }) {
   const base = 'text-left px-3 py-2 font-medium text-gray-700 dark:text-gray-300';
-  if (col.builtIn === false) return <th className={base}>{col.label}</th>;
+  // An added column's label is a path (Applications › Accountable › Name) over short values:
+  // without a floor the column shrinks to its values and the label stacks word by word.
+  if (col.builtIn === false) return <th className={`${base} min-w-[8rem]`}>{col.label}</th>;
   return (
     <th
       onClick={() => ep.toggleSort(col.key)}

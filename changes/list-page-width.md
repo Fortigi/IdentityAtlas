@@ -1,0 +1,3 @@
+- The Users, Identities and Resources list pages now use the full width of the screen, so added columns fit before the table has to scroll sideways
+- A long resource description no longer widens the Description column: it is cut off at a fixed width, with the full text on hover
+- Added columns keep a minimum width, so a label such as "Applications › Accountable › Name" no longer stacks one word per line

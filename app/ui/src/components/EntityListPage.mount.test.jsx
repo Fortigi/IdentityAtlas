@@ -162,6 +162,21 @@ describe('EntityListPage table wrapper (#758)', () => {
   });
 });
 
+describe('EntityListPage width', () => {
+  it('does not cap the page width, so added columns use the screen before they scroll', async () => {
+    const af = makeAuthFetch((url) => {
+      const s = String(url);
+      if (s.includes(COLUMNS) || s.includes('/api/tags')) return [];
+      if (s.includes(LIST)) return { data: [{ id: '1', displayName: 'Bob' }], total: 1 };
+      return undefined;
+    });
+    const { container } = renderPage(af);
+    await screen.findByText('Bob');
+
+    expect(container.querySelector('[class*="max-w-"]')).toBeNull();
+  });
+});
+
 describe('EntityListPage error state (audit H6)', () => {
   it('shows a distinct error panel (not the empty state) when the list fetch fails, and recovers on Retry', async () => {
     let listCalls = 0;
@@ -360,6 +375,14 @@ describe('EntityListPage columns picker', () => {
     expect(screen.queryByText('IT')).toBeNull();
     expect(decodeURIComponent(listUrls.at(-1))).toContain('columns=["city"]');
     expect(JSON.parse(localStorage.getItem('iatlas.list.user.columns'))).toEqual(['city']);
+  });
+
+  it('gives an added column header a minimum width; a default header has none', async () => {
+    localStorage.setItem('iatlas.list.user.columns', JSON.stringify(['department', 'city']));
+    renderWithColumns(af());
+    const added = await screen.findByRole('columnheader', { name: 'City' });
+    expect(added.className).toMatch(/\bmin-w-\[8rem\]/);
+    expect(screen.getByRole('columnheader', { name: /Department/ }).className).not.toMatch(/min-w/);
   });
 
   it('an added column does not sort; a default one does', async () => {
