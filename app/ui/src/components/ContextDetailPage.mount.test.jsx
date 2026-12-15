@@ -187,6 +187,29 @@ describe('ContextDetailPage — the template in the header', () => {
   });
 });
 
+describe('ContextDetailPage — a grouping of an uploaded list', () => {
+  it('lists the units under it, each with who answers for it, instead of members and roles of its own', async () => {
+    const onOpenDetail = vi.fn();
+    const authFetch = makeAuthFetch({
+      '/api/contexts/ctx-1/grouped-units': { data: [{ id: 'p-1', displayName: 'Privileged access', members: 14, accountable: ['Sara'], responsible: ['Bas'], roles: [{ name: 'Test lead', members: 2 }] }], truncated: false },
+      '/api/contexts/ctx-1/relationships': [],
+      '/api/risk-scores/contexts/ctx-1': riskData,
+      '/api/contexts/ctx-1/timeline': timeline,
+      '/api/contexts/ctx-1': { attributes: { ...generatedDetail.attributes, contextCategory: 'OrganizationalUnit', contextType: 'OrganizationalUnit', extendedAttributes: { groupedBy: 'Owning department' } }, subContexts: [] },
+    });
+    renderWithProviders(h(ContextDetailPage, { ...baseProps, onOpenDetail }), { auth: { authFetch } });
+    const list = await screen.findByTestId('grouped-units');
+    await waitFor(() => expect(list).toHaveTextContent('1 unit · 14 members'));
+    expect(list).toHaveTextContent('Sara');
+    expect(list).toHaveTextContent('Test lead 2');
+    expect(screen.getByTestId('context-subtitle')).toHaveTextContent(/^Group by Owning department/);
+    expect(screen.queryByTestId('context-people')).toBeNull();
+    expect(authFetch).not.toHaveBeenCalledWith(expect.stringContaining('/api/contexts/ctx-1/roles'));
+    await userEvent.setup().click(within(list).getByRole('button', { name: 'Privileged access' }));
+    expect(onOpenDetail).toHaveBeenCalledWith('context', 'p-1', 'Privileged access');
+  });
+});
+
 describe('ContextDetailPage — Authorization workbench', () => {
   const unit = (category) => makeAuthFetch({
     '/api/contexts/ctx-1/roles': [],

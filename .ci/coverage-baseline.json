@@ -599,7 +599,7 @@
     "app/ui/src/components/JsonViewer.jsx": 80,
     "app/ui/src/components/LinkedAccountsPanel.jsx": 99,
     "app/ui/src/components/MappingRows.jsx": 65,
-    "app/ui/src/components/MatrixView.jsx": 86,
+    "app/ui/src/components/MatrixView.jsx": 87,
     "app/ui/src/components/MembersSection.jsx": 87,
     "app/ui/src/components/NameOnlyMatchesCard.jsx": 100,
     "app/ui/src/components/NoRolePage.jsx": 99,
