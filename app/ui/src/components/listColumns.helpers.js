@@ -39,28 +39,33 @@ export function buildColumnCatalog(tableColumns, filterFields, tagFilterKey) {
     if (c.filterKey) covered.add(c.filterKey);
   }
   const builtIn = tableColumns.slice(1).map(c => ({ ...c, builtIn: true }));
-  const extra = [];
-  for (const f of filterFields || []) {
-    if (!f.fields?.length) {
-      if (covered.has(f.key)) continue;
-      extra.push({ key: f.key, label: f.label, builtIn: false });
-      continue;
-    }
-    const group = { group: f.label, groupKey: f.key, builtIn: false };
-    if (!covered.has(f.key)) extra.push({ ...group, key: f.key, label: `${f.label} (count)`, itemLabel: 'Count' });
-    for (const lf of f.fields) {
-      if (!lf.viaKey) {
-        extra.push({ ...group, key: lf.key, label: `${f.label} › ${lf.label}`, itemLabel: lf.label });
-        continue;
-      }
-      extra.push({
-        group: `${f.label} › ${lf.via}`, groupKey: `${f.key}.${lf.viaKey}`, builtIn: false,
-        parentGroup: f.label, parentGroupKey: f.key, subGroup: lf.via,
-        key: lf.key, label: `${f.label} › ${lf.via} › ${lf.label}`, itemLabel: lf.label,
-      });
-    }
-  }
+  const extra = (filterFields || []).flatMap(f => filterFieldEntries(f, covered));
   return [...builtIn, ...extra];
+}
+
+// The catalog entries one filter field adds: a plain field is one entry
+// (unless a table column already shows it); a relation is a group holding its
+// count (unless shown already) and one entry per linked field.
+function filterFieldEntries(f, covered) {
+  if (!f.fields?.length) {
+    return covered.has(f.key) ? [] : [{ key: f.key, label: f.label, builtIn: false }];
+  }
+  const group = { group: f.label, groupKey: f.key, builtIn: false };
+  const count = covered.has(f.key) ? [] : [{ ...group, key: f.key, label: `${f.label} (count)`, itemLabel: 'Count' }];
+  return [...count, ...f.fields.map(lf => linkedFieldEntry(f, lf, group))];
+}
+
+// One linked field of relation `f`: in the relation's own group, or, when it
+// is reached through a further hop (`viaKey`), in that hop's sub-group.
+function linkedFieldEntry(f, lf, group) {
+  if (!lf.viaKey) {
+    return { ...group, key: lf.key, label: `${f.label} › ${lf.label}`, itemLabel: lf.label };
+  }
+  return {
+    group: `${f.label} › ${lf.via}`, groupKey: `${f.key}.${lf.viaKey}`, builtIn: false,
+    parentGroup: f.label, parentGroupKey: f.key, subGroup: lf.via,
+    key: lf.key, label: `${f.label} › ${lf.via} › ${lf.label}`, itemLabel: lf.label,
+  };
 }
 
 /**
