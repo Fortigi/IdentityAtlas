@@ -155,3 +155,26 @@ Describe 'Get-LabLeafFiles' {
         }
     }
 }
+
+Describe 'Get-LabProjectShareMembership' {
+    BeforeAll { $script:m = Get-LabProjectShareMembership }
+
+    It 'names the three groups that give a project folder its Modify right' {
+        @($m.Keys) | Should -Be @('FS-PRJ-25026-RW', 'FS-PRJ25028-Team', 'FS-Kafka-Platform-RW')
+    }
+
+    It 'puts most of the project''s team in each group: 10 or more distinct employee ids' {
+        foreach ($g in $m.Keys) {
+            $ids = @($m[$g])
+            $ids.Count | Should -BeGreaterOrEqual 10 -Because $g
+            @($ids | Sort-Object -Unique).Count | Should -Be $ids.Count -Because "$g lists nobody twice"
+            $ids | ForEach-Object { $_ | Should -Match '^E\d{4}$' }
+        }
+    }
+
+    It 'keeps the people the lab put in the groups first' {
+        foreach ($e in 'E0312', 'E0578', 'E0445', 'E0606', 'E0405') { $m['FS-PRJ-25026-RW'] | Should -Contain $e }
+        foreach ($e in 'E0745', 'E0420', 'E0061', 'E0574') { $m['FS-PRJ25028-Team'] | Should -Contain $e }
+        foreach ($e in 'E0595', 'E0138', 'E0403', 'E0416') { $m['FS-Kafka-Platform-RW'] | Should -Contain $e }
+    }
+}

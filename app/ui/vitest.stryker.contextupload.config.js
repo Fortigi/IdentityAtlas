@@ -23,6 +23,7 @@ export default defineConfig({
     include: [
       'src/components/contexts/upload/uploadMapping.helpers.test.js',
       'src/components/contexts/upload/arrangeBy.helpers.test.js',
+      'src/components/contexts/groupedUnits.helpers.test.js',
       'src/components/contexts/upload/UploadArrangeBy.mount.test.jsx',
       'src/components/contexts/upload/UploadListFlow.mount.test.jsx',
       'src/components/contexts/upload/deleteList.helpers.test.js',

@@ -49,6 +49,8 @@ describe('arrangeUnits', () => {
       [`${LEVEL_PREFIX}Finished › IT`, 'IT', `${LEVEL_PREFIX}Finished`, 2],
     ]);
     expect(groups.every(g => g.level && g.owner === null && Object.keys(g.members).length === 0)).toBe(true);
+    // Each group says which column it groups by: a status group, then a department group.
+    expect(groups.map(g => g.attributes.groupedBy)).toEqual(['Status', 'Dept', 'Status', 'Dept']);
     expect(units.map(u => u.parentKey)).toEqual([`${LEVEL_PREFIX}Active › IT`, `${LEVEL_PREFIX}Finished › IT`, `${LEVEL_PREFIX}Active › IT`]);
   });
 
