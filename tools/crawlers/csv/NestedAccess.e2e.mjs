@@ -28,6 +28,17 @@ const CRAWLER_TYPE = 'csv';
 const STAMP = `nest-${Math.random().toString(36).slice(2, 10)}`;
 const res = (suffix) => `${STAMP}-${suffix}`;
 
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** A node on the access graph's canvas: a button named "<label>, <type …>". */
+const graphNode = (page, label) => page.getByTestId('graph-viewport')
+  .getByRole('button', { name: new RegExp(`^${escapeRe(label)},`) });
+
+/** The count on one row of the Relationships tab's HOLDERS panel. */
+const holdersCount = (page, label) => page.getByText(label, { exact: true }).locator('xpath=following-sibling::b');
+
+const HOLDERS_INDIRECT = 'Indirect (through a group or role)';
+
 /** The fixture files, with the nesting rows of this import. */
 function fixtureFiles(relationshipRows) {
   return {
@@ -120,6 +131,20 @@ export function register(test, expect) {
         return row?.id;
       }
 
+      /**
+       * Open a resource's page on its Relationships tab, with the graph drawn.
+       * The reload is deliberate: the hash does not change between calls, so
+       * without it the second call would read the graph the first one left
+       * mounted instead of the import that happened in between.
+       */
+      async function openRelationships(id) {
+        await page.goto(`${BASE}/#group:${id}`);
+        await page.reload();
+        await expect(page.getByRole('tab', { name: /Relationships/i })).toBeVisible({ timeout: 30000 });
+        await page.getByRole('tab', { name: /Relationships/i }).click({ timeout: 15000 });
+        await expect(page.getByTestId('graph-viewport')).toBeVisible({ timeout: 30000 });
+      }
+
       /** The current holders of a resource as "<user> <type>" strings. */
       async function holders(id) {
         const r = await request.get(`${API}/resources/${id}/assignments`);
@@ -149,27 +174,25 @@ export function register(test, expect) {
         // The whole point: u1 was never assigned to B by any file.
         expect(await holders(idB)).toEqual([`${res('u1')} Indirect`, `${res('u2')} Direct`]);
 
-        // And it is visible where someone reviewing B would look: B's own page
-        // lists an Indirect Members branch, and opening it names u1. The label
-        // is always drawn (count 0 or 1), so the proof is the user behind it.
-        // The page opens on Attributes; the member branches live on the
-        // Relationships tab's graph.
+        // And it is visible where someone reviewing B would look: B's own
+        // Relationships tab. Its HOLDERS panel counts the inherited row, and
+        // the account behind it is drawn in the graph — through A, never
+        // hanging off B itself, so it takes the second step to reach. The page
+        // opens on Attributes; the graph lives on the Relationships tab.
         //
-        // The graph's active nodes pulse (SVG SMIL <animate>, endlessly), so a
-        // node never passes Playwright's "stable" check and a plain click()
-        // waits out the whole test timeout. Reduced motion drops the pulse, and
-        // the click is dispatched to the label, whose node group handles it.
-        // Every action carries its own timeout so a miss fails in seconds
-        // rather than eating the job's.
-        await page.emulateMedia({ reducedMotion: 'reduce' });
-        await page.goto(`${BASE}/#group:${idB}`);
-        await page.waitForLoadState('networkidle');
-        await expect(page.getByText(res('B')).first()).toBeVisible({ timeout: 15000 });
-        await page.getByRole('tab', { name: /Relationships/i }).click({ timeout: 15000 });
-        const indirectBranch = page.getByText('Indirect Members').first();
-        await expect(indirectBranch).toBeVisible({ timeout: 15000 });
-        await indirectBranch.dispatchEvent('click', undefined, { timeout: 15000 });
-        await expect(page.getByText(res('u1')).first()).toBeVisible({ timeout: 15000 });
+        // Only role and name selectors here. The graph's active nodes pulse
+        // (SVG SMIL <animate>, endlessly), so a node never passes Playwright's
+        // "stable" check and hovering or clicking one waits out the whole test
+        // timeout; nothing below touches a node. Every action and expectation
+        // carries its own timeout so a miss fails in seconds rather than eating
+        // the job's.
+        await openRelationships(idB);
+        await expect(holdersCount(page, HOLDERS_INDIRECT)).toHaveText('1', { timeout: 15000 });
+
+        // The graph opens one step out, which reaches A but not u1 behind it.
+        await page.getByRole('group', { name: 'Depth' })
+          .getByRole('button', { name: '2 steps', exact: true }).click({ timeout: 15000 });
+        await expect(graphNode(page, res('u1'))).toBeVisible({ timeout: 30000 });
 
         // ── Second import: the A → B nesting row is gone from the file. ─────
         // The inherited row has to go with it; u2's declared row must not, and
@@ -178,6 +201,11 @@ export function register(test, expect) {
         const second = await runImport();
         expect(second.status, `re-import failed: ${second.errorMessage || ''}`).toBe('completed');
         expect(await holders(idB)).toEqual([`${res('u2')} Direct`]);
+
+        // The same panel, so the UI proof stays symmetric with the API one: the
+        // inherited holder is gone from B's page, not just from the endpoint.
+        await openRelationships(idB);
+        await expect(holdersCount(page, HOLDERS_INDIRECT)).toHaveText('0', { timeout: 15000 });
 
         /** The relationship types the resource is reached by, deduped and sorted. */
         async function parentTypes(id) {
