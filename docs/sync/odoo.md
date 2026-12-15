@@ -17,9 +17,9 @@ The crawler uses Odoo's JSON-2 API, so it needs **Odoo 19 or later**.
 | Employee (`hr.employee`) | **Identities**: one person each |
 | Several employee records of one person (one per company) | **One** Identity; the other employments are kept on it |
 | Archived employee | An Identity marked as a **former** employee (optional) |
-| Department (`hr.department`) | **Contexts**: an org unit (`contextType = Department`, template *Organizational unit*) over persons, nested like in Odoo |
-| Department manager | The org unit's Accountable (moves when the manager changes in Odoo; an Accountable you set yourself is kept) |
-| Employee's department | **ContextMembers**: the person is a member of that org unit (active employments only) |
+| Department (`hr.department`) | **Contexts**: a department context (`contextType = Department`, template *Organizational unit*) over persons, nested like in Odoo |
+| Department manager | The department context's Accountable (moves when the manager changes in Odoo; an Accountable you set yourself is kept) |
+| Employee's department | **ContextMembers**: the person is a member of that department context (active employments only) |
 
 The HR system holds no accounts, so the crawler writes **no accounts and no
 account links**. The accounts in Entra ID, Active Directory and your other systems

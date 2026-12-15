@@ -29,6 +29,7 @@ export default defineConfig({
       'src/components/ContextsPage.mount.test.jsx',
       'src/components/matrix/contextRolePicker.helpers.test.js',
       'src/components/matrix/ContextRolePicker.mount.test.jsx',
+      'src/components/contexts/ModalPrimitives.mount.test.jsx',
     ],
     exclude: ['**/node_modules/**'],
   },

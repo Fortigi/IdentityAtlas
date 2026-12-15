@@ -75,7 +75,7 @@ describe('core ontology (repository)', () => {
 
   it('fails when a plugin starts grouping a different kind of entity', () => {
     const registry = loadRegistry();
-    registry.contexts.plugins.find(p => p.name === 'manager-hierarchy').targetType = 'Identity';
+    registry.contexts.plugins.find(p => p.name === 'manager-hierarchy').targetType = 'Resource';
     expect(runCheck({ registry }).errors.map(e => `${e.code} ${e.subject}`))
       .toEqual(['context-target-type-mismatch ia:ManagerHierarchyContext']);
   });
