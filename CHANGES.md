@@ -1,5 +1,9 @@
 ## Changes in this PR
 
+- The file-share lab gives most of each project's team Modify rights on its project folder, through the project's AD group, so project teams and their folders match in the demo.
+
+## Changes in this PR
+
 - The SharePoint Online crawler wizard's site options, Back / Next buttons and schedule step now look and behave like those of the other crawler wizards; the schedule step also explains that every run reads the selected sites in full.
 
 ## Changes in this PR
