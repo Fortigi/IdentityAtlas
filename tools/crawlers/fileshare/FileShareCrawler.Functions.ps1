@@ -127,6 +127,15 @@ function Invoke-FsSmbTool {
     return @{ lines = @($out | ForEach-Object { [string]$_ }); exitCode = $LASTEXITCODE }
 }
 
+# True when a value can go inside a Samba client -c command string: no ';' (the
+# command separator), no '"' (ends the quoted argument), no line break.
+function Test-FsSafeCommandArgument {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([AllowEmptyString()][string]$Value)
+    return -not ($Value -match '[;"\r\n]')
+}
+
 function Get-FsShareList {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$HostName, [Parameter(Mandatory)][string]$AuthFile)
@@ -142,6 +151,12 @@ function Get-FsShareList {
 function Get-FsShareInfo {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$HostName, [Parameter(Mandatory)][string]$AuthFile, [Parameter(Mandatory)][string]$Share)
+    # rpcclient splits -c on ';' whatever the quoting, so a share name that could end
+    # the command is never put into it: that share is read without its share permissions.
+    if (-not (Test-FsSafeCommandArgument $Share)) {
+        Write-Warning "Share '$Share' has a name that cannot be passed to rpcclient safely; its share permissions are not read."
+        return $null
+    }
     $r = Invoke-FsSmbTool -Tool 'rpcclient' -Arguments @($HostName, '-A', $AuthFile, '-c', "netsharegetinfo `"$Share`" 502")
     if ($r.exitCode -ne 0) { return $null }
     return (ConvertFrom-RpcShareInfo -Lines $r.lines)
@@ -159,8 +174,14 @@ function Get-FsFolderAcl {
 function Get-FsSubfolders {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$HostName, [Parameter(Mandatory)][string]$AuthFile, [Parameter(Mandatory)][string]$Share, [string]$RelativePath)
-    $cmd = if ($RelativePath) { "cd `"$RelativePath`"; ls" } else { 'ls' }
-    $r = Invoke-FsSmbTool -Tool 'smbclient' -Arguments @("//$HostName/$Share", '-A', $AuthFile, '-c', $cmd)
+    # The folder is its own argument (-D), never part of the -c command string:
+    # smbclient splits -c on ';' whatever the quoting, so a folder named
+    # 'x;lcd ..;put ...' on a crawled share would otherwise run smbclient commands
+    # as the crawler account. -D also fails the call when the folder cannot be
+    # entered, where 'cd x; ls' went on and listed the share root instead.
+    $smbArgs = @("//$HostName/$Share", '-A', $AuthFile)
+    if ($RelativePath) { $smbArgs += @('-D', $RelativePath) }
+    $r = Invoke-FsSmbTool -Tool 'smbclient' -Arguments ($smbArgs + @('-c', 'ls'))
     if ($r.exitCode -ne 0) { return $null }
     return (ConvertFrom-SmbClientListing -Lines $r.lines)
 }

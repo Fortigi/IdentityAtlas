@@ -15,6 +15,7 @@ import { useAuth } from '@ui/auth/AuthGate';
 import { useFetch } from '@ui/hooks/useFetch';
 import { useIsSharedView } from '@ui/contexts/SharedViewContext';
 import { useDialog } from '@ui/components/dialogContext';
+import { DangerButton } from '@ui/components/contexts/ModalPrimitives';
 import SavedMatrixTable from './SavedMatrixTable';
 import { confirmDeleteSavedMatrix, savedMatrixLoadArgs } from './shareState';
 import { deleteSavedMatrices, sendJson } from './matrixRequests';
@@ -74,13 +75,9 @@ function ListControls({
           {checking ? 'Checking…' : 'Check now'}
         </button>
         {selectedCount > 0 && (
-          <button
-            type="button"
-            onClick={onDeleteSelected}
-            className="rounded border border-red-200 bg-red-50 px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-100 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300 dark:hover:bg-red-900/40"
-          >
+          <DangerButton size="md" onClick={onDeleteSelected}>
             Delete selected ({selectedCount})
-          </button>
+          </DangerButton>
         )}
       </div>
     </div>
