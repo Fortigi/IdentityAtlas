@@ -6427,6 +6427,12 @@
 
 
 <h1 id="file-shares-smb">File Shares (SMB)<a class="headerlink" href="#file-shares-smb" title="Permanent link">&para;</a></h1>
+<div class="admonition warning">
+<p class="admonition-title">Experimental</p>
+<p>This crawler is <a href="../../reference/experimental-features/">experimental</a>: built and tested, but
+it has had little real-world use so far. It appears in <strong>Admin → Crawlers → Add Crawler</strong> only
+while <strong>Admin → Experimental → Experimental crawlers</strong> is switched on.</p>
+</div>
 <p>Reads the shares of a Windows (or Samba) file server: every share, the folders below it, the
 <strong>share permissions</strong> and the <strong>NTFS permissions</strong>. Each permission points at the account or group
 the <a href="../ldap/">Active Directory (LDAP)</a> crawler already loaded, so the matrix, the access graph and an
