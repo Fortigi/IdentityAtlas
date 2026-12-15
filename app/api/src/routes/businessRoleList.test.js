@@ -1,7 +1,7 @@
-// Coverage tests for routes/categories.js — happy paths (create/update/delete/
-// assign/unassign), conflict (409), not-found shaping, access-packages list, and
-// error (500) paths. DB mocked. Cases here deliberately do NOT overlap with
-// categories.test.js (which covers validation 400s).
+// Unit tests for routes/businessRoleList.js — the Business roles list
+// (GET /access-packages): access model, counts, sort, soft delete, tags and the
+// tag filter. DB mocked (test-utils' manual mock); the added columns and the
+// field list are in businessRoleList.columns.test.js.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
@@ -9,20 +9,11 @@ import { mountRouter } from '../../test-utils/routeTestKit.js';
 
 process.env.USE_SQL = 'true';
 
-// All category handlers use native db.query / db.queryOne / db.tx now (#663
-// removed the shim). getPool() is only handed to the no-op ensureCategoryTables.
-const query = vi.fn();
-const queryOne = vi.fn();
-const tx = vi.fn();
-vi.mock('../db/connection.js', () => ({
-  getPool: async () => ({}),
-  query: (...a) => query(...a),
-  queryOne: (...a) => queryOne(...a),
-  tx: (...a) => tx(...a),
-}));
+vi.mock('../db/connection.js');
 vi.mock('../middleware/auth.js', () => ({ requirePermission: () => (_q, _s, next) => next() }));
 
-const { default: router } = await import('./categories.js');
+const { query, queryOne } = await import('../db/connection.js');
+const { default: router } = await import('./businessRoleList.js');
 const app = mountRouter(router);
 
 const RES = '11111111-1111-1111-1111-111111111111';
@@ -30,155 +21,6 @@ const RES = '11111111-1111-1111-1111-111111111111';
 beforeEach(() => {
   query.mockReset();
   queryOne.mockReset();
-  tx.mockReset();
-  tx.mockImplementation(async (fn) => fn({ query: (...a) => query(...a) }));
-});
-
-describe('GET /categories', () => {
-  it('200 returns rows', async () => {
-    query.mockResolvedValueOnce({ rows: [{ id: 1, name: 'Finance', color: '#3b82f6', assignmentCount: 2 }] });
-    const res = await request(app).get('/api/categories');
-    expect(res.status).toBe(200);
-    expect(res.body).toHaveLength(1);
-  });
-
-  it('500 when the query rejects', async () => {
-    query.mockRejectedValueOnce(new Error('boom'));
-    const res = await request(app).get('/api/categories');
-    expect(res.status).toBe(500);
-  });
-});
-
-// The other consumer of the shared fetchCategoryRows helper. Unlike
-// GET /categories it degrades to an empty array on error rather than a 500.
-describe('GET /category-assignments', () => {
-  it('200 returns the flat assignment list', async () => {
-    query.mockResolvedValueOnce({ rows: [{ resourceId: RES, businessRoleId: RES, categoryId: 2, categoryName: 'Finance', categoryColor: '#3b82f6' }] });
-    const res = await request(app).get('/api/category-assignments');
-    expect(res.status).toBe(200);
-    expect(res.body).toHaveLength(1);
-    expect(res.body[0]).toMatchObject({ categoryId: 2, categoryName: 'Finance' });
-  });
-
-  it('returns [] when the query rejects (defensive)', async () => {
-    query.mockRejectedValueOnce(new Error('boom'));
-    const res = await request(app).get('/api/category-assignments');
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual([]);
-  });
-});
-
-describe('POST /categories', () => {
-  it('201 creates a category (default color)', async () => {
-    query.mockResolvedValueOnce({ rows: [{ id: 5, name: 'HR', color: '#3b82f6' }] });
-    const res = await request(app).post('/api/categories').send({ name: 'HR' });
-    expect(res.status).toBe(201);
-    expect(res.body).toMatchObject({ id: 5, name: 'HR' });
-  });
-
-  it('409 on a unique-constraint violation', async () => {
-    query.mockRejectedValueOnce(new Error('duplicate key value violates UNIQUE constraint'));
-    const res = await request(app).post('/api/categories').send({ name: 'Dup' });
-    expect(res.status).toBe(409);
-  });
-
-  it('500 on an unexpected insert error', async () => {
-    query.mockRejectedValueOnce(new Error('disk full'));
-    const res = await request(app).post('/api/categories').send({ name: 'X', color: '#10b981' });
-    expect(res.status).toBe(500);
-  });
-});
-
-describe('PATCH /categories/:id', () => {
-  it('200 updates name + color', async () => {
-    query.mockResolvedValueOnce({ rows: [{ id: 3, name: 'New', color: '#ef4444' }] });
-    const res = await request(app).patch('/api/categories/3').send({ name: 'New', color: '#ef4444' });
-    expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ id: 3, name: 'New' });
-  });
-
-  it('400 when nothing to update', async () => {
-    const res = await request(app).patch('/api/categories/3').send({});
-    expect(res.status).toBe(400);
-  });
-
-  it('200 null when the row does not exist', async () => {
-    query.mockResolvedValueOnce({ rows: [] });
-    const res = await request(app).patch('/api/categories/9').send({ name: 'Ghost' });
-    expect(res.status).toBe(200);
-    expect(res.body).toBeNull();
-  });
-
-  it('500 when the update rejects', async () => {
-    query.mockRejectedValueOnce(new Error('boom'));
-    const res = await request(app).patch('/api/categories/3').send({ name: 'New' });
-    expect(res.status).toBe(500);
-  });
-});
-
-describe('DELETE /categories/:id', () => {
-  it('200 deletes the category', async () => {
-    query.mockResolvedValueOnce({ rowCount: 1 });
-    const res = await request(app).delete('/api/categories/3');
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({ ok: true });
-    // Regression guard: the table name must be double-quoted, else postgres
-    // folds it to lowercase and the DELETE 500s.
-    expect(query.mock.calls[0][0]).toContain('"GovernanceCategories"');
-  });
-
-  it('500 when the delete rejects', async () => {
-    query.mockRejectedValueOnce(new Error('boom'));
-    const res = await request(app).delete('/api/categories/3');
-    expect(res.status).toBe(500);
-  });
-});
-
-describe('POST /categories/:id/assign', () => {
-  it('200 replaces the assignment in a transaction', async () => {
-    query.mockResolvedValue({ rowCount: 1 });
-    const res = await request(app).post('/api/categories/2/assign').send({ resourceId: RES });
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({ ok: true });
-    expect(tx).toHaveBeenCalled();
-  });
-
-  it('200 accepts the legacy businessRoleId field', async () => {
-    query.mockResolvedValue({ rowCount: 1 });
-    const res = await request(app).post('/api/categories/2/assign').send({ businessRoleId: RES });
-    expect(res.status).toBe(200);
-  });
-
-  it('400 on a non-integer category id', async () => {
-    const res = await request(app).post('/api/categories/abc/assign').send({ resourceId: RES });
-    expect(res.status).toBe(400);
-  });
-
-  it('500 when the transaction rejects', async () => {
-    tx.mockRejectedValueOnce(new Error('boom'));
-    const res = await request(app).post('/api/categories/2/assign').send({ resourceId: RES });
-    expect(res.status).toBe(500);
-  });
-});
-
-describe('POST /categories/unassign', () => {
-  it('200 removes the assignment', async () => {
-    query.mockResolvedValueOnce({ rowCount: 1 });
-    const res = await request(app).post('/api/categories/unassign').send({ resourceId: RES });
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({ ok: true });
-  });
-
-  it('400 when resourceId is missing', async () => {
-    const res = await request(app).post('/api/categories/unassign').send({});
-    expect(res.status).toBe(400);
-  });
-
-  it('500 when the delete rejects', async () => {
-    query.mockRejectedValueOnce(new Error('boom'));
-    const res = await request(app).post('/api/categories/unassign').send({ businessRoleId: RES });
-    expect(res.status).toBe(500);
-  });
 });
 
 describe('GET /access-packages', () => {
@@ -189,16 +31,26 @@ describe('GET /access-packages', () => {
         rows: [{
           id: RES, displayName: 'AP1', description: 'd',
           catalogName: 'Cat', catalogId: 1, totalAssignments: 5,
-          categoryId: 2, categoryName: 'Finance', categoryColor: '#3b82f6',
+          tagString: 'aaaaaaaa-0000-4000-8000-000000000001:Finance:#3b82f6|aaaaaaaa-0000-4000-8000-000000000002:High privilege:#ef4444',
           policyCount: 1, autoAddCount: 1, autoRemoveOnlyCount: 0,
           hasReviewConfigured: true,
         }],
       })
       .mockResolvedValueOnce({ rows: [{ total: 1 }] });
-    const res = await request(app).get('/api/access-packages?search=ap&categoryId=2&sortCol=category&sortDir=desc');
+    const res = await request(app).get('/api/access-packages?search=ap&sortCol=catalog&sortDir=desc');
     expect(res.status).toBe(200);
     expect(res.body.total).toBe(1);
-    expect(res.body.data[0]).toMatchObject({ id: RES, assignmentType: 'Auto-assigned', category: { id: 2, name: 'Finance' } });
+    expect(res.body.data[0]).toMatchObject({ id: RES, assignmentType: 'Auto-assigned' });
+    expect(res.body.data[0].tags).toEqual([
+      { id: 'aaaaaaaa-0000-4000-8000-000000000001', name: 'Finance', color: '#3b82f6' },
+      { id: 'aaaaaaaa-0000-4000-8000-000000000002', name: 'High privilege', color: '#ef4444' },
+    ]);
+    expect(res.body.data[0]).not.toHaveProperty('category');
+    const sql = String(query.mock.calls[0][0]);
+    expect(sql).toMatch(/ORDER BY catalogName DESC/);
+    // The tags are the resource tags of the role, read like the Resources list reads them.
+    expect(sql).toContain(`JOIN "GraphTags" t ON ta."tagId" = t.id AND t."entityType" IN ('resource', 'group')`);
+    expect(sql).toContain('WHERE ta."entityId" = UPPER(ap.id::text)');
   });
 
   it.each([
@@ -262,25 +114,25 @@ describe('GET /access-packages', () => {
     }
   });
 
-  it('200 with review table present + uncategorized filter', async () => {
+  it('200 with review table present; a role with no tags has none', async () => {
     queryOne.mockResolvedValueOnce({ t: 'CertificationDecisions' });
     query
       .mockResolvedValueOnce({
         rows: [{
           id: RES, displayName: 'AP2', description: null,
           catalogName: null, catalogId: null, totalAssignments: 0,
-          categoryId: null, categoryName: null, categoryColor: null,
+          tagString: null,
           policyCount: 0, autoAddCount: 0, autoRemoveOnlyCount: 0,
           hasReviewConfigured: false,
           complianceStatus: 'In Progress', daysOverdue: 0,
         }],
       })
       .mockResolvedValueOnce({ rows: [{ total: 1 }] });
-    const res = await request(app).get('/api/access-packages?uncategorized=true');
+    const res = await request(app).get('/api/access-packages');
     expect(res.status).toBe(200);
     // totalAssignments=0 + In Progress => complianceStatus suppressed to null
     expect(res.body.data[0].complianceStatus).toBeNull();
-    expect(res.body.data[0].category).toBeNull();
+    expect(res.body.data[0].tags).toEqual([]);
   });
 
   it('200 derives Request-based assignmentType', async () => {
@@ -328,6 +180,38 @@ describe('GET /access-packages', () => {
     // Live-assignment counting does not depend on the toggle.
     expect(query.mock.calls[0][0]).toMatch(/ra\."deletedAt" IS NULL/);
     expect(res.body.data[0].deletedAt).toBe('2026-10-01T00:00:00.000Z');
+  });
+
+  it('?tagId= keeps the roles carrying that tag, in the list and in the count', async () => {
+    const TAG = 'AAAAAAAA-0000-4000-8000-000000000001';
+    queryOne.mockResolvedValueOnce({ t: null });
+    query.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [{ total: 0 }] });
+    await request(app).get(`/api/access-packages?tagId=${TAG}&search=pay`);
+    const [dataSql, dataParams] = query.mock.calls[0];
+    const [countSql, countParams] = query.mock.calls[1];
+    const filter = 'EXISTS (SELECT 1 FROM "ContextMembers" tm WHERE tm."contextId" = $2::uuid AND tm."memberId" = ap.id)';
+    expect(dataSql).toContain(filter);
+    expect(countSql).toContain(filter);
+    expect(dataParams[1]).toBe(TAG.toLowerCase());
+    expect(countParams).toEqual(['%pay%', TAG.toLowerCase()]);
+  });
+
+  it('?tagId= that is not a uuid matches nothing instead of being ignored', async () => {
+    queryOne.mockResolvedValueOnce({ t: null });
+    query.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [{ total: 0 }] });
+    await request(app).get("/api/access-packages?tagId=1' OR '1'='1");
+    const [dataSql, dataParams] = query.mock.calls[0];
+    expect(dataSql).toMatch(/AND FALSE/);
+    expect(dataSql).not.toContain('ContextMembers" tm');
+    expect(dataParams.some(p => String(p).includes('OR'))).toBe(false);
+  });
+
+  it('reads no category table any more (migration 132 turned them into tags)', async () => {
+    queryOne.mockResolvedValueOnce({ t: null });
+    query.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [{ total: 0 }] });
+    await request(app).get('/api/access-packages?categoryId=2&uncategorized=true&sortCol=category');
+    for (const [sql] of query.mock.calls) expect(sql).not.toMatch(/GovernanceCategor/);
+    expect(String(query.mock.calls[0][0])).toMatch(/ORDER BY ap."displayName" ASC/);
   });
 
   it('500 when the data query rejects', async () => {

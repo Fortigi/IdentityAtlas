@@ -5,14 +5,11 @@ import GovernancePage from './GovernancePage';
 import { renderWithProviders, makeAuthFetch, jsonResponse, screen, userEvent } from '@ui/test-utils/renderWithProviders';
 
 const summary = { totalAPs: 10, compliant: 6, overdue: 2, reviewedLate: 1, inProgress: 1 };
-const categories = [{ id: 'c1', name: 'Finance' }];
 const complianceRows = [
   {
     accessPackageId: 'ap1',
     accessPackageName: 'Payroll Access',
     catalogName: 'HR Catalog',
-    categoryName: 'Finance',
-    categoryColor: '#ff0000',
     complianceStatus: 'Overdue',
     deadline: '2026-01-01T00:00:00Z',
     daysOverdue: 30,
@@ -25,7 +22,6 @@ const complianceRows = [
 function routes(overrides = {}) {
   return makeAuthFetch({
     'governance/summary': summary,
-    'governance/categories': categories,
     'governance/review-compliance': complianceRows,
     ...overrides,
   });
@@ -39,8 +35,9 @@ describe('GovernancePage (mounted)', () => {
     expect(screen.getByText('Business Roles')).toBeInTheDocument();
     // compliantPct = 60% on time
     expect(screen.getByText('60% on time')).toBeInTheDocument();
-    // category filter built from the categories fetch
-    expect(screen.getByRole('option', { name: 'Finance' })).toBeInTheDocument();
+    // Business roles have tags now, not categories: no category filter.
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByText(/categor/i)).not.toBeInTheDocument();
   });
 
   it('shows an error panel when the summary fetch fails', async () => {
@@ -62,18 +59,7 @@ describe('GovernancePage (mounted)', () => {
     expect(await screen.findByText('Payroll Access')).toBeInTheDocument();
     expect(screen.getByText('HR Catalog')).toBeInTheDocument();
     expect(screen.getByText('30d')).toBeInTheDocument();
-    expect(authFetch).toHaveBeenCalledWith(expect.stringContaining('filter=overdue'));
-  });
-
-  it('re-queries the drilldown when the category filter changes', async () => {
-    const authFetch = routes();
-    renderWithProviders(h(GovernancePage), { auth: { authFetch } });
-    const user = userEvent.setup();
-
-    await user.click(await screen.findByRole('button', { name: /deadline passed/i }));
-    await screen.findByText('Payroll Access');
-
-    await user.selectOptions(screen.getByRole('combobox'), 'c1');
-    expect(authFetch).toHaveBeenCalledWith(expect.stringContaining('category=c1'));
+    expect(authFetch).toHaveBeenCalledWith('/api/governance/review-compliance?filter=overdue');
+    expect(authFetch).not.toHaveBeenCalledWith(expect.stringContaining('categor'));
   });
 });

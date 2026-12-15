@@ -21,8 +21,8 @@ function makeUsers() {
 }
 
 const accessPackages = [
-  { id: 'ap1', displayName: 'Package One', catalogName: 'Cat', categoryName: 'Alpha' },
-  { id: 'ap2', displayName: 'Package Two', catalogName: 'Cat', categoryName: 'Beta' },
+  { id: 'ap1', displayName: 'Package One', catalogName: 'Cat' },
+  { id: 'ap2', displayName: 'Package Two', catalogName: 'Cat' },
 ];
 
 function renderRich(overrides = {}) {

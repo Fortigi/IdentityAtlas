@@ -16,7 +16,7 @@ vi.mock('../db/columnCache.js', () => ({ getResourceColumns: (...a) => getResour
 vi.mock('../lib/businessRoleColumns.js', () => ({ businessRoleColumns: (...a) => businessRoleColumns(...a) }));
 
 const { query, queryOne } = await import('../db/connection.js');
-const { default: router } = await import('./categories.js');
+const { default: router } = await import('./businessRoleList.js');
 const app = mountRouter(router);
 
 const RES = '11111111-1111-1111-1111-111111111111';

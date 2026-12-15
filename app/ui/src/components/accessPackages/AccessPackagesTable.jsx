@@ -9,10 +9,10 @@ const TH = 'px-3 py-2 font-medium text-gray-700 dark:text-gray-300';
 // row.columns and keeps a minimum width, so a label such as
 // "Role portfolios › Accountable › Name" does not stack word by word.
 export default function AccessPackagesTable({
-  packages, columns, categories, selected, allOnPageSelected, sortCol, sortDir, busy, isDark,
-  onToggleSelectAll, onToggleSort, onToggleSelect, onOpenDetail, onAssignCategoryToOne,
+  packages, columns, selected, allOnPageSelected, sortCol, sortDir, isDark,
+  onToggleSelectAll, onToggleSort, onToggleSelect, onOpenDetail,
 }) {
-  const ctx = { categories, busy, isDark, onAssignCategoryToOne };
+  const ctx = { isDark };
   return (
     <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-x-auto">
       <table className="w-full text-sm">
@@ -34,7 +34,7 @@ export default function AccessPackagesTable({
               onSort={() => onToggleSort('displayName')}
               className={TH}
             />
-            {columns.map(col => (col.builtIn
+            {columns.map(col => (col.builtIn && col.sortKey
               ? (
                 <SortableHeader
                   key={col.key}
@@ -46,7 +46,7 @@ export default function AccessPackagesTable({
                   className={TH}
                 />
               )
-              : <th key={col.key} scope="col" className={`${TH} text-left min-w-[8rem]`}>{col.label}</th>
+              : <th key={col.key} scope="col" className={`${TH} text-left${col.builtIn ? '' : ' min-w-[8rem]'}`}>{col.label}</th>
             ))}
           </tr>
         </thead>

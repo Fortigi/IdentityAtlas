@@ -273,7 +273,7 @@ function Get-SmokeEndpoint {
     @(
         '/version', '/features', '/auth-config', '/admin/status', '/systems',
         '/users?limit=1', '/resources?limit=1', '/permissions?userLimit=1',
-        '/sync-log', '/categories', '/tags', '/access-packages', '/openapi.json'
+        '/sync-log', '/tags', '/access-packages', '/access-package-columns', '/openapi.json'
     )
 }
 

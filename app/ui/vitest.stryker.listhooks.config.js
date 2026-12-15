@@ -28,6 +28,7 @@ export default defineConfig({
       'src/components/ColumnPicker.mount.test.jsx',
       'src/components/SortableHeader.mount.test.jsx',
       'src/components/AccessPackagesPage.mount.test.jsx',
+      'src/hooks/useListTags.test.jsx',
     ],
     exclude: ['**/node_modules/**'],
   },

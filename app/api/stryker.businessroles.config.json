@@ -33,10 +33,13 @@
     "src/routes/details/businessRoleOwnerImport.js",
     "src/routes/ingest/businessRoleOwners.js",
     "src/lib/businessRoleCatalog.js",
-    "src/lib/businessRoleColumns.js"
+    "src/lib/businessRoleColumns.js",
+    "src/routes/businessRoleList.js"
   ],
   "tests_comment": [
-    "An explicit list, as in the sibling configs: Stryker runs in a sandbox copy of app/api, so a test that reads a file outside it would fail the dry run."
+    "An explicit list, as in the sibling configs: Stryker runs in a sandbox copy of app/api, so a test that reads a file outside it would fail the dry run.",
+    "",
+    "src/routes/businessRoleList.test.js + businessRoleList.columns.test.js: the Business roles list (/api/access-packages) and its field list (/api/access-package-columns), which replaced routes/categories.js when business-role categories became tags. A wrong WHERE here silently shows another set of roles: the tests pin the tag filter (a valid id, an invalid one), include-deleted, the sort-key fallback, the user and resource counts and the tags per row."
   ],
   "tests": [
     "src/lib/businessRoleAccessModel.test.js",
@@ -59,7 +62,9 @@
     "src/routes/details/businessRoleOwnerImport.test.js",
     "src/routes/ingest/businessRoleOwners.test.js",
     "src/lib/businessRoleCatalog.test.js",
-    "src/lib/businessRoleColumns.test.js"
+    "src/lib/businessRoleColumns.test.js",
+    "src/routes/businessRoleList.test.js",
+    "src/routes/businessRoleList.columns.test.js"
   ],
   "testExclusions": {
     "src/lib/businessRoleAccessModel.guard.test.js": "Compares the vocabulary with ontology/core.ttl, a file outside the Stryker sandbox."

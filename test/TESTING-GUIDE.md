@@ -349,7 +349,7 @@ Playwright automatically starts the mock backend (`USE_SQL=false`) and Vite dev 
 | `tags.spec.js` | Full tag lifecycle via API: create → appears in list → assign to resource → filter resources by tag → matrix `__groupTag` filter → delete |
 | `users-page.spec.js` | User table, search debounce, tag flow, pagination, click-to-detail |
 | `groups-page.spec.js` | Resource table (formerly Groups), search, tag management, click-to-detail |
-| `access-packages.spec.js` | Business Roles table, category creation, assignment type badges, pagination |
+| `access-packages.spec.js` | Business Roles table, tag bar and tag creation, assignment type badges, pagination |
 | `sync-log.spec.js` | Table or empty state, column headers, status badge colors |
 | `risk-scoring.spec.js` | Page renders, tier badges, score bars, no unhandled errors |
 | `org-chart.spec.js` | Page renders, search input, no crashes |
@@ -370,7 +370,7 @@ cd app/ui
 BASE_URL=http://localhost:3001 npx playwright test
 ```
 
-Note: Tag/category creation tests will create real data in SQL when running against the Docker stack.
+Note: Tag creation tests will create real data in SQL when running against the Docker stack.
 
 ---
 
@@ -389,7 +389,7 @@ Open the UI URL in a browser and test each page. Use this checklist:
 - [ ] **Drag-and-drop**: Drag a row to reorder. Reload page — order persists
 - [ ] **AP coloring**: Managed cells have colored backgrounds matching their access package
 - [ ] **Multi-AP indicator**: If a cell is in multiple APs, a count badge appears
-- [ ] **Category boundaries**: Thick borders and colored stripes between AP category groups
+- [ ] **Proposed roles**: With "+ Proposed roles" on, the drafts come after every real business role, behind a dashed gap
 - [ ] **Excel export**: Click Export → opens an .xlsx file with AP-colored cells and badges
 - [ ] **Share link**: Click Share → paste URL in new tab → same filters/limit/toggle are applied
 - [ ] **Filter pills**: Click "+ Add filter" → select "Department" → select a value → matrix filters
@@ -418,10 +418,9 @@ Open the UI URL in a browser and test each page. Use this checklist:
 
 - [ ] Access packages load with catalog name and assignment count
 - [ ] **Assignment type**: Column shows "Admin", "Request", or "Auto" badges
-- [ ] **Category management**: Click "Manage Categories" → create a category with color
-- [ ] **Category assignment**: Select APs → assign category (or use inline dropdown)
-- [ ] **Filter by category**: Click a category pill → table filters to that category
-- [ ] **Uncategorized filter**: Click "Uncategorized" → shows only APs without a category
+- [ ] **Tags**: Click "+ New Tag" → create a tag with a colour; it is a resource tag, so it also shows on the Resources page
+- [ ] **Tag assignment**: Select business roles → pick a tag → Assign Tag; the Tags column shows the pill
+- [ ] **Filter by tag**: Click a tag pill → table filters to the roles with that tag; click again to clear
 - [ ] **Click AP name**: Opens detail tab with assignments, policies, last review
 
 ### Sync Log Page
