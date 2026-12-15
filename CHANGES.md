@@ -1,5 +1,23 @@
 ## Changes in this PR
 
+- The access graph now opens one step out on every page, and keeps the depth you pick when you centre it on another object.
+- The access graph always shows both who has something and what it gives; the "Who has it / Both / What it gives" choice is gone.
+- Fixed "No route found" on indirect access through nested groups stored by the Active Directory (LDAP) crawler: the route now shows the group it comes through, for example Administrators via Domain Admins
+- The matrix can now expand a group that sits inside another group in Active Directory, such as Domain Admins inside Administrators, and shows the groups it passes access on to
+- The matrix option "Also show the groups that grant this access" (and "what these groups grant") now follows Active Directory group nesting, so a folder granted to Administrators also lists Domain Admins and Enterprise Admins
+- Fixed the crawler setup wizards (Active Directory (LDAP), file shares, SharePoint Online, SQL database and the other wizards built on the shared fields) so screen readers announce every field by its label and read its help text.
+- The "Connection security" and "Network access" option lists are now announced as named groups.
+- The SharePoint site picker's filter box and its per-site Include / Exclude buttons now say which site they apply to and whether they are switched on.
+- Delete buttons now look the same everywhere: the word "Delete" in red on a red outline in Open a matrix (per row and "Delete selected") and in Manage tags, and each one still asks for confirmation in the app before anything is deleted
+- Sortable column headers now look and behave the same in every table (Open a matrix, Manage tags, the Users / Resources / Identities lists, Business Roles, and the list under an entity's relationship graph): a blue arrow on the sorted column, a muted arrow on the others
+- Sortable column headers on the Users / Resources / Identities lists, Business Roles and the relationship-graph list can now be sorted from the keyboard and tell screen readers which column is sorted and in which direction
+- Fixed the "Through" column in the list of everything an account holds staying empty for ServiceNow roles (and other access that one resource grants to another, as from the CSV and SQL connectors): it now names the chain from what the account holds directly, e.g. "Cloud Platform Operations → itil".
+- Added an experimental ServiceNow crawler (offered in Add Crawler while Admin → Experimental → Experimental crawlers is on): reads users, groups, roles, group memberships, role grants (direct and inherited) and group managers from a ServiceNow instance over its REST API, with basic auth or OAuth2 client credentials.
+- ServiceNow accounts that Entra ID provisioned are linked to their Entra account, so one person's access across Entra ID and ServiceNow shows up together.
+- Roles that ServiceNow hides from a read account without admin rights, such as the admin role itself, are still shown with everyone who holds them.
+
+## Changes in this PR
+
 - The Organisation pane shows one tree per unit: an uploaded list's people, accounts and resources trees appear as a single tree, and each row counts every kind of member, each with its own icon. The Show: People / Accounts / Resources switch is gone.
 - A unit that is also held as other kinds of member says so at the top of its page, under the title ("This unit as: People · Resources"), with the same icons and colours as the access graph.
 
