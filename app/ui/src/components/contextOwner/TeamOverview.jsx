@@ -1,6 +1,6 @@
 // The team at a glance, for the person who answers for a unit: business roles
 // down with their type and last review (as on the Business Roles list; the type
-// belongs to the role, not to a holder), direct team members across with a tick
+// belongs to the role, not to a holder), the members of the unit across with a tick
 // where someone holds a role, what no role covers per person (click for the
 // list), and who joined, left or changed role lately. The grid leaves out what is inside a role;
 // a role's name opens its own page, which shows that.
@@ -133,9 +133,9 @@ export default function TeamOverview({ contextId, overview, onOpenDetail }) {
   const [ungovernedOf, setUngovernedOf] = useState(null);
   return (
     <>
-      <section aria-label="Your team" className={CARD}>
-        <h2 className={HEADING}>Your team <span className="ml-1 text-sm font-normal text-gray-600 dark:text-gray-400">{totalPeople} {totalPeople === 1 ? 'person' : 'people'}</span></h2>
-        <p className={NOTE}>Which business roles your direct team members hold, what kind of role each is, and how its last review went.</p>
+      <section aria-label="Team" className={CARD}>
+        <h2 className={HEADING}>Team <span className="ml-1 text-sm font-normal text-gray-600 dark:text-gray-400">{totalPeople} {totalPeople === 1 ? 'person' : 'people'}</span></h2>
+        <p className={NOTE}>Which business roles the members of this unit hold, what kind of role each is, and how its last review went.</p>
         {people.length === 0
           ? <p className={`${NOTE} mt-4`}>Nobody is in this team right now.</p>
           : <RoleMatrix people={people} roles={roles} onOpenDetail={onOpenDetail} onOpenUngoverned={setUngovernedOf} />}
