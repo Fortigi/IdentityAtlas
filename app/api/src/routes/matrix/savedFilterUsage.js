@@ -10,7 +10,12 @@
 
 // LATERAL join for the saved-matrix list; expects the matrix row as `f`.
 //
-//   lastOpenedAt / lastOpenedBy — the most recent open, and whose it was
+//   lastOpenedAt / lastOpenedBy — the most recent open, and whose it was. The
+//                                 name is only given when that open was an
+//                                 analyst's: who opened a share link is
+//                                 `data.share` information (GET /matrix/shares),
+//                                 and this list needs only a read role. A
+//                                 recipient's open is counted, never named.
 //   openCount                   — opens in total
 //   openerCount                 — distinct people behind them
 //
@@ -23,15 +28,15 @@ export const USAGE_COLUMNS = `
 export const USAGE_JOIN = `
         LEFT JOIN LATERAL (
           SELECT MAX(u."at") AS "lastOpenedAt",
-                 (ARRAY_AGG(u."userKey" ORDER BY u."at" DESC))[1] AS "lastOpenedBy",
+                 (ARRAY_AGG(CASE WHEN u."src" = 'open' THEN u."userKey" END ORDER BY u."at" DESC))[1] AS "lastOpenedBy",
                  SUM(u."n") AS "openCount",
                  COUNT(DISTINCT u."userKey") AS "openerCount"
             FROM (
-              SELECT o."userKey", o."lastOpenedAt" AS "at", o."openCount" AS "n"
+              SELECT 'open' AS "src", o."userKey", o."lastOpenedAt" AS "at", o."openCount" AS "n"
                 FROM "SavedMatrixOpens" o
                WHERE o."savedFilterId" = f.id
               UNION ALL
-              SELECT a."userKey", a."lastAccessAt" AS "at", a."accessCount" AS "n"
+              SELECT 'share' AS "src", a."userKey", a."lastAccessAt" AS "at", a."accessCount" AS "n"
                 FROM "MatrixShareAccesses" a
                 JOIN "MatrixShares" s ON s.id = a."shareId"
                WHERE s."savedFilterId" = f.id

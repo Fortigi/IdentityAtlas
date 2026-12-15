@@ -40,7 +40,8 @@ test.describe('Groups Page', () => {
   });
 
   test('clicking group name opens detail tab', async ({ page }) => {
-    const groupLinks = page.locator('table a, table button').filter({
+    // Body rows only: the column headers are sort buttons too.
+    const groupLinks = page.locator('table tbody a, table tbody button').filter({
       hasText: /SG-|APP-|PAG-|RES-/
     });
 
