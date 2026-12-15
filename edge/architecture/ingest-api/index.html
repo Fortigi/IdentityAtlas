@@ -2466,6 +2466,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../sync/odoo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Odoo HR
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../sync/scim/" class="md-nav__link">
         
   
@@ -7240,6 +7268,7 @@
 </table>
 <p>Envelope <code>{ systemId, records }</code> (at most 5,000 records); the response is <code>{ inserted, skipped }</code>. One malformed record fails the whole batch with <code>400</code>, before anything is written. The demo dataset uses both.</p>
 <p><code>context-roles</code> also takes a <strong>reconciling</strong> mode: add <code>syncMode: 'full'</code> and <code>scope: { contextType }</code> to the envelope. The source then states every role it knows for its synced contexts of that <code>contextType</code>, so a role it wrote before (<code>addedBy='sync'</code>) and no longer states is removed first, in the same transaction. Only the system's own synced contexts of that one type are touched, and only <code>sync</code> rows: an analyst's role, or an Accountable the owner reconcile wrote, always stays. The response adds <code>removed</code>: <code>{ inserted, skipped, removed }</code>. A full sync without <code>scope.contextType</code> is rejected with <code>400</code>. The Entra ID crawler uses it for its catalogs' owners and managers.</p>
+<p>A source that loads its contexts and persons with deterministic ids does not know those ids. It can name each role by its own keys instead: <code>contextExternalId</code> for the context and <code>identityExternalId</code> (or <code>principalExternalId</code>) for the holder. It also sends the <code>idPrefix</code> it would give this endpoint (<code>&lt;system prefix&gt;-context-roles</code>). The ingest resolves the keys to the same ids the <code>contexts</code> and <code>identities</code> loads created; an id the record names itself wins. The Odoo HR crawler uses this to make each department's manager its Accountable.</p>
 <h3 id="sync-modes">Sync Modes<a class="headerlink" href="#sync-modes" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
