@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  holdingsUrl, whatOf, whatLabel, holdingFacets, filterHoldings, holdingsSummary, cardFilter, holdingsCsv, ALL_HOLDINGS,
+  holdingsUrl, whatOf, whatLabel, holdingFacets, filterHoldings, holdingsSummary, cardFilter, holdingsCsv, syncedNote, ALL_HOLDINGS,
 } from './accessGraphHoldings';
 
 const h = (label, type, how, through = []) => ({ id: label.toLowerCase(), label, type, system: 'Entra ID', how, through });
@@ -101,15 +101,30 @@ describe('holdingsCsv', () => {
   it('a header and one line per row, what it comes through joined, every cell quoted', () => {
     const csv = holdingsCsv([HOLDINGS[3], h('Lone', null, 'weird')]);
     expect(csv.split('\r\n')).toEqual([
-      'Name,Type,System,How,Through',
-      '"Miro","Group","Entra ID","Via a business role","Role B; Role A"',
-      '"Lone","","Entra ID","weird",""',
+      'Name,Type,System,How,Through,Synced from',
+      '"Miro","Group","Entra ID","Via a business role","Role B; Role A",""',
+      '"Lone","","Entra ID","weird","",""',
     ]);
   });
   it('a name that starts like a formula is defused, and quotes are doubled', () => {
     const csv = holdingsCsv([h('=cmd|x', 'Group', 'direct'), { ...h('Say "hi"', 'Group', 'direct'), system: null }]);
     expect(csv).not.toContain('"=cmd');
-    expect(csv).toContain('"Say ""hi""","Group","","Direct",""');
+    expect(csv).toContain('"Say ""hi""","Group","","Direct","",""');
   });
 });
 
+describe('syncedNote — a group another system provisioned', () => {
+  const copy = { ...h('APP-Requester', 'Group', 'direct'), syncedFrom: { id: 'eg', label: 'APP-Requester', system: 'EntraID' } };
+  it('names the source group and its system', () => {
+    expect(syncedNote(copy)).toBe('Copy of APP-Requester in EntraID');
+  });
+  it('without a system, only the group', () => {
+    expect(syncedNote({ ...copy, syncedFrom: { id: 'eg', label: 'APP-Requester', system: null } })).toBe('Copy of APP-Requester');
+  });
+  it('nothing for a group that is no copy', () => {
+    expect(syncedNote(h('Sales', 'Group', 'direct'))).toBe('');
+  });
+  it('goes into the CSV', () => {
+    expect(holdingsCsv([copy]).split('\r\n')[1]).toBe('"APP-Requester","Group","Entra ID","Direct","","Copy of APP-Requester in EntraID"');
+  });
+});

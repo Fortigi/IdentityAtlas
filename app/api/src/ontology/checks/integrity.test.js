@@ -116,6 +116,11 @@ describe('checkIntegrity', () => {
       expect(findings(ttl)).toEqual(['stored-in-not-typed-edge ia:contains']);
     });
 
+    it('may be stored in several edge tables, each of which must have a type column', () => {
+      const ttl = edit(MINI_TTL, 'ia:typeValue "Contains" ; ia:storedIn ia:ResourceRelationship', 'ia:typeValue "Contains" ; ia:storedIn ia:ResourceRelationship, ia:ResourceAssignment');
+      expect(findings(ttl)).toEqual(['stored-in-not-typed-edge ia:contains']);
+    });
+
     it('needs a domain and a range', () => {
       const ttl = edit(MINI_TTL, 'rdfs:domain ia:Resource ; rdfs:range ia:Resource ; rdfs:label "contains"', 'rdfs:domain ia:Resource ; rdfs:label "contains"');
       expect(findings(ttl)).toEqual(['missing-domain ia:contains']);
