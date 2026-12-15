@@ -1,5 +1,21 @@
 ## Changes in this PR
 
+- A group made by "Arrange the units by" (for example *Active › Quality Assurance*) now reads as a group: its page lists the units in it, each with its number of members, who is Accountable and Responsible for it, and the roles its members have, and the line under its name says what it groups by. It no longer shows an empty team or "Nobody is accountable yet".
+
+## Changes in this PR
+
+- The file-share lab gives most of each project's team Modify rights on its project folder, through the project's AD group, so project teams and their folders match in the demo.
+
+## Changes in this PR
+
+- The SharePoint Online crawler wizard's site options, Back / Next buttons and schedule step now look and behave like those of the other crawler wizards; the schedule step also explains that every run reads the selected sites in full.
+
+## Changes in this PR
+
+- Fixed keyboard navigation in a matrix of identities: Indirect badges that cannot show where the access comes from are no longer keyboard stops, so Tab no longer passes through hundreds of badges that did nothing on Enter. Badges that do explain the access (group routes in a matrix of accounts, scope-inherited access) still open on Enter.
+
+## Changes in this PR
+
 - Fixed a security issue: with sign-in on, a request that was not signed in could mark a tag as "last used" in the tag overview. Only signed-in users and read API keys now count as using a tag.
 
 ## Changes in this PR
