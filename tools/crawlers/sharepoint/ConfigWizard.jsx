@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import ScheduleEditor from '@ui/components/ScheduleEditor';
 import WizardShell from '@ui/components/WizardShell';
+import { CrawlerField, WizardNav } from '@ui/components/crawler/wizardFields';
 import useCrawlerSave from '@ui/components/crawler/useCrawlerSave';
 import useCrawlerDiscovery from '@ui/components/crawler/useCrawlerDiscovery';
 import { SECRET_PLACEHOLDER } from '@ui/utils/crawlerCredentials';
@@ -10,7 +11,6 @@ import {
 import SiteScopeTree from './SiteScopeTree.jsx';
 
 const labelCls = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1';
-const inputCls = 'w-full border border-gray-200 rounded px-3 py-2 text-sm bg-white dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200';
 const btnPrimary = 'px-4 py-2 bg-indigo-600 text-white rounded text-sm hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed';
 const btnBack = 'px-4 py-2 bg-gray-100 text-gray-700 rounded text-sm hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300';
 
@@ -20,16 +20,6 @@ const CERT_HINT = {
   'pem-incomplete': 'The PEM text needs both the CERTIFICATE and the PRIVATE KEY block.',
   unknown: 'Paste PEM text or a base64-encoded PFX.',
 };
-
-function Field({ label, children, hint }) {
-  return (
-    <div>
-      <label className={labelCls}>{label}</label>
-      {children}
-      {hint && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{hint}</p>}
-    </div>
-  );
-}
 
 function Toggle({ checked, onChange, title, detail }) {
   return (
@@ -63,22 +53,17 @@ function AppStep({ form, set, isEdit, onNext }) {
         granted the SharePoint application permission <strong>Sites.FullControl.All</strong> — reading who has access needs it —
         and the Microsoft Graph application permissions <strong>Sites.Read.All</strong> and <strong>User.Read.All</strong>. The crawler only reads.
       </p>
-      <Field label="Crawler Name"><input value={form.displayName} onChange={(e) => set('displayName', e.target.value)} className={inputCls} /></Field>
-      <Field label="Tenant ID"><input value={form.tenantId} onChange={(e) => set('tenantId', e.target.value)} className={`${inputCls} font-mono`} placeholder="00000000-0000-0000-0000-000000000000" /></Field>
-      <Field label="SharePoint tenant" hint="contoso, contoso.sharepoint.com or its URL">
-        <input value={form.tenantName} onChange={(e) => set('tenantName', e.target.value)} className={`${inputCls} font-mono`} placeholder="contoso" />
-      </Field>
-      <Field label="Client ID"><input value={form.clientId} onChange={(e) => set('clientId', e.target.value)} className={`${inputCls} font-mono`} placeholder="application (client) ID" /></Field>
-      <Field label="Certificate with private key" hint={kind ? CERT_HINT[kind] : (isEdit ? 'Leave blank to keep the stored certificate.' : CERT_HINT.unknown)}>
-        <textarea rows={4} value={form.certificate} onChange={(e) => set('certificate', e.target.value)} className={`${inputCls} font-mono text-xs`}
-          placeholder={isEdit ? SECRET_PLACEHOLDER : '-----BEGIN CERTIFICATE-----'} />
-      </Field>
-      <Field label="Certificate password" hint="Only for a PFX or an encrypted private key.">
-        <input type="password" value={form.password} onChange={(e) => set('password', e.target.value)} className={inputCls} placeholder={isEdit ? SECRET_PLACEHOLDER : ''} />
-      </Field>
-      <div className="flex justify-end">
-        <button onClick={onNext} disabled={!canSubmitSharePointCredentials(form, isEdit)} className={btnPrimary}>Next →</button>
-      </div>
+      <CrawlerField label="Crawler Name" value={form.displayName} onChange={(v) => set('displayName', v)} />
+      <CrawlerField label="Tenant ID" mono value={form.tenantId} onChange={(v) => set('tenantId', v)} placeholder="00000000-0000-0000-0000-000000000000" />
+      <CrawlerField label="SharePoint tenant" mono hint="contoso, contoso.sharepoint.com or its URL"
+        value={form.tenantName} onChange={(v) => set('tenantName', v)} placeholder="contoso" />
+      <CrawlerField label="Client ID" mono value={form.clientId} onChange={(v) => set('clientId', v)} placeholder="application (client) ID" />
+      <CrawlerField label="Certificate with private key" mono rows={4}
+        hint={kind ? CERT_HINT[kind] : (isEdit ? 'Leave blank to keep the stored certificate.' : CERT_HINT.unknown)}
+        value={form.certificate} onChange={(v) => set('certificate', v)} placeholder={isEdit ? SECRET_PLACEHOLDER : '-----BEGIN CERTIFICATE-----'} />
+      <CrawlerField label="Certificate password" type="password" hint="Only for a PFX or an encrypted private key."
+        value={form.password} onChange={(v) => set('password', v)} placeholder={isEdit ? SECRET_PLACEHOLDER : ''} />
+      <WizardNav onNext={onNext} nextDisabled={!canSubmitSharePointCredentials(form, isEdit)} />
     </div>
   );
 }
@@ -86,12 +71,11 @@ function AppStep({ form, set, isEdit, onNext }) {
 function ManualScope({ form, set }) {
   return (
     <>
-      <Field label="Only these sites" hint="One URL per line: a site collection or a subsite; a URL also covers the subsites below it. Empty = every site collection, Teams sites included. OneDrive is never read.">
-        <textarea rows={3} value={form.siteUrls} onChange={(e) => set('siteUrls', e.target.value)} className={`${inputCls} font-mono text-xs`} placeholder="https://contoso.sharepoint.com/sites/finance" />
-      </Field>
-      <Field label="Leave out" hint="One URL per line: a site collection or a subsite, with the subsites below it.">
-        <textarea rows={2} value={form.excludeUrls} onChange={(e) => set('excludeUrls', e.target.value)} className={`${inputCls} font-mono text-xs`} />
-      </Field>
+      <CrawlerField label="Only these sites" mono rows={3} value={form.siteUrls} onChange={(v) => set('siteUrls', v)}
+        placeholder="https://contoso.sharepoint.com/sites/finance"
+        hint="One URL per line: a site collection or a subsite; a URL also covers the subsites below it. Empty = every site collection, Teams sites included. OneDrive is never read." />
+      <CrawlerField label="Leave out" mono rows={2} value={form.excludeUrls} onChange={(v) => set('excludeUrls', v)}
+        hint="One URL per line: a site collection or a subsite, with the subsites below it." />
     </>
   );
 }

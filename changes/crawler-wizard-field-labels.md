@@ -1,0 +1,3 @@
+- Fixed the crawler setup wizards (Active Directory (LDAP), file shares, SharePoint Online, SQL database and the other wizards built on the shared fields) so screen readers announce every field by its label and read its help text.
+- The "Connection security" and "Network access" option lists are now announced as named groups.
+- The SharePoint site picker's filter box and its per-site Include / Exclude buttons now say which site they apply to and whether they are switched on.
