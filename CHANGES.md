@@ -1,5 +1,12 @@
 ## Changes in this PR
 
+- In the access graph a context shows what its members are: a small badge on its icon (a person, an account or a resource, in the colours those have in the graph) and "people", "accounts" or "resources" under its name. The two halves of a project (its people and its resources) now read apart at a glance.
+- The crawler wizards (LDAP, SharePoint, file share, Azure RM, midPoint, Omada, SCIM, SQL Server) use the app's blue primary for Next, Save and Add Crawler again, with a dark-mode pair, instead of indigo and green; their "Advanced" links and selected options are blue too
+- Other action buttons that had drifted to indigo, green or emerald (the "Configure a crawler" and "Open Matrix" buttons, the welcome "Add crawler" button, Reload after sign-in, Assign Tag, Set Category, Export business roles, and the role workbench's Add buttons) are now blue as well
+- A design-system lint check now stops action buttons in colours outside the palette, including in the crawler wizards
+
+## Changes in this PR
+
 - The Users, Identities and Resources list pages now use the full width of the screen, so added columns fit before the table has to scroll sideways
 - A long resource description no longer widens the Description column: it is cut off at a fixed width, with the full text on hover
 - Added columns keep a minimum width, so a label such as "Applications › Accountable › Name" no longer stacks one word per line
