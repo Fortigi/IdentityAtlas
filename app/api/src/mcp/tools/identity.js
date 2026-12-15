@@ -33,8 +33,9 @@ export const whoAmI = {
   },
 };
 
-// Entities a name can be looked up in. `change` has no name.
-export const SEARCHABLE = Object.keys(ENTITIES).filter(e => e !== 'change');
+// Entities a name can be looked up in: those with a page of their own. A change and an
+// employment period are facts about a record, with no name to look up.
+export const SEARCHABLE = Object.keys(ENTITIES).filter(e => ENTITIES[e].detailKind);
 const DEFAULT_KINDS = ['identity', 'account', 'resource'];
 
 export const search = {

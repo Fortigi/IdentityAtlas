@@ -384,6 +384,49 @@ describe('changes over time', () => {
   });
 });
 
+// The employment history is a fact about a person: an owner reads the periods of
+// the people they may open, and of nobody else — whatever the period says about
+// a department or a manager.
+describe('employment history', () => {
+  const outsider = randomUUID();
+  const periods = { definition: { entity: 'employmentPeriod', conditions: [], columns: ['person.displayName', 'department', 'validFrom'] }, maxRows: 500 };
+  const fixtureRows = (result) => data(result).rows.filter(r => String(r.department).startsWith(FIXTURE_PREFIX));
+
+  beforeAll(async () => {
+    await pool.query(`INSERT INTO "Identities" ("id","displayName") VALUES ($1,$2)`, [outsider, `${FIXTURE_PREFIX} Olga the person`]);
+    await pool.query(`INSERT INTO "IdentityMembers" ("identityId","principalId") VALUES ($1,$2)`, [outsider, fx.id.olga]);
+    const period = (identityId, department, from, to) => pool.query(
+      `INSERT INTO "EmploymentPeriods" ("systemId","identityId","validFrom","validTo",department,"managerIdentityId") VALUES ($1,$2,$3,$4,$5,$6)`,
+      [fx.systemId, identityId, from, to, `${FIXTURE_PREFIX} ${department}`, outsider]);
+    await period(fx.id.annPerson, 'Old unit', '2020-01-01', '2022-01-01');
+    await period(fx.id.annPerson, 'New unit', '2022-01-01', null);
+    await period(outsider, 'Secret unit', '2020-01-01', null);
+  });
+
+  afterAll(async () => {
+    await pool?.query(`DELETE FROM "Identities" WHERE "id" = $1`, [outsider]);
+  });
+
+  it('an administrator reads every period', async () => {
+    const rows = fixtureRows(await tool('admin', 'run_query', periods));
+    expect(rows.map(r => r.department).sort()).toEqual(['New unit', 'Old unit', 'Secret unit'].map(d => `${FIXTURE_PREFIX} ${d}`));
+  });
+
+  it('an owner reads only the periods of the people in scope', async () => {
+    const result = await tool('carla', 'run_query', periods);
+    expect(fixtureRows(result).map(r => r.department).sort()).toEqual(['New unit', 'Old unit'].map(d => `${FIXTURE_PREFIX} ${d}`));
+    expect(JSON.stringify(data(result).rows)).not.toContain('Secret unit');
+  });
+
+  it('a filter cannot reach a period outside the scope, and neither can a count', async () => {
+    const secret = { definition: { entity: 'employmentPeriod', conditions: [{ field: 'department', op: 'contains', value: 'Secret unit' }], columns: ['department'] } };
+    expect(data(await tool('carla', 'run_query', secret)).rows).toEqual([]);
+    expect(data(await tool('admin', 'run_query', secret)).rows).toHaveLength(1);
+    const grouped = { definition: { entity: 'employmentPeriod', conditions: [{ field: 'department', op: 'startsWith', value: FIXTURE_PREFIX }], columns: [], groupBy: 'department' } };
+    expect(JSON.stringify(data(await tool('carla', 'run_query', grouped)))).not.toContain('Secret unit');
+  });
+});
+
 describe('reports', () => {
   it('an owner is offered only the two reports of their own contexts', async () => {
     const list = data(await tool('carla', 'list_reports'));

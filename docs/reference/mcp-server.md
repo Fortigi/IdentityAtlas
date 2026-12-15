@@ -19,7 +19,7 @@ Everything is read-only.
 | `list_reports` | The ready-made reports (built-in and saved), with their parameters | Read all data |
 | `run_report` | Run one of them | Read all data |
 | `search` | Find people, accounts, groups, roles, applications or contexts by name | Read all data |
-| `describe_data_model` | The vocabulary for free-form questions: entities (contexts included), fields, relations, rules, examples, and the values that exist in this deployment. The deployment's own extra attributes are listed on request, per entity | Ask questions in plain language |
+| `describe_data_model` | The vocabulary for free-form questions: entities (contexts and employment history included), fields, relations, rules, examples, and the values that exist in this deployment. The deployment's own extra attributes are listed on request, per entity | Ask questions in plain language |
 | `run_query` | Answer a free-form question with a report definition | Ask questions in plain language |
 | `get_photos` | Profile photos of up to 10 accounts, as images and as data URIs (for an org chart or a card) | Read all data |
 
@@ -27,6 +27,16 @@ Everything is read-only.
 definition, never SQL; the server validates it against the catalog, compiles it to
 parameterised SQL and runs it in a read-only transaction with a 15-second timeout. "My" /
 "I" work: the server substitutes the signed-in user's own account.
+
+**Questions about the past of people.** When an HR source delivers its employment history
+(see [Odoo](../sync/odoo.md)), the assistant can ask about it through the entity
+`employmentPeriod`: one row per period of a person, with the department, job title and
+manager of that period and its dates. That answers "who used to be in Finance", "who moved
+from Development to Marketing", "who reported to Carla before". Access is reached in a
+second step: the assistant takes the persons from the first answer and asks what their
+accounts hold, as in "who left Finance last year and still has access to the finance
+groups". The entity is not offered to the built-in model behind **Reports → Ask**; it is
+in the definition editor and in what an assistant reads through `describe_data_model`.
 
 Answers are capped at 100 rows by default (the assistant may ask for up to 500). A capped
 answer says `"truncated": true` and gives the full count as `total` (or `totalAtLeast`
@@ -78,6 +88,7 @@ That needs **Sign in & view** on the same row. Only the contexts such a row cove
 business roles are not part of the MCP scope. They then see exactly what they see in the
 app, enforced by the same code:
 
+- an employment period is listed only when the person it is about is one they may open;
 - every `run_query` lists only the records they may open — their contexts' members,
   what those members hold (or, for an application, who holds it), and their sub-units where
   their row also has **Sub-units** ticked. For those records, member lists and counts are
