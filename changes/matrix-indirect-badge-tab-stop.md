@@ -1,1 +1,0 @@
-- Fixed keyboard navigation in a matrix of identities: Indirect badges that cannot show where the access comes from are no longer keyboard stops, so Tab no longer passes through hundreds of badges that did nothing on Enter. Badges that do explain the access (group routes in a matrix of accounts, scope-inherited access) still open on Enter.
