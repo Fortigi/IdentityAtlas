@@ -73,7 +73,7 @@ export default function ReportsPage({ onOpenDetail }) {
   const showCustom = canBuild || custom.length > 0;
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Reports</h2>
       <p className="mb-6 mt-1 text-sm text-gray-600 dark:text-gray-400">
         Open a report to run it against the latest data in its own tab, where it can be refreshed

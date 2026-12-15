@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { coerceValue, normalizeRecords } from './normalization.js';
+import { coerceValue, normalizeRecords, deterministicGuid } from './normalization.js';
 import { extendedAttributesBoundsError, EXT_ATTR_MAX_KEYS, EXT_ATTR_MAX_CHARS } from './normalization.js';
 
 describe('coerceValue', () => {
@@ -679,5 +679,13 @@ describe('normalizeRecords — person-level manager source marker', () => {
     const r = one({ externalId: 'ou-1', displayName: 'Ops', managerIdentityExternalId: 'boss' }, ctxCols);
     expect(r.managerIdentityId).toBeDefined();
     expect(r).not.toHaveProperty('managerIdentitySource');
+  });
+});
+
+// Golden vector shared with test/unit/IngestDeterministicId.Tests.ps1 (Get-IngestDeterministicId):
+// a crawler that names a row by id computes it in PowerShell, so both must agree.
+describe('deterministicGuid — cross-language golden vector', () => {
+  it('gives the id a ServiceNow account was written under', () => {
+    expect(deterministicGuid('servicenow-sys10922-principals', '00312886c3c91310693d9e1d0501313d')).toBe('e075a9ed-f860-794b-26c4-eae2d76f13c8');
   });
 });

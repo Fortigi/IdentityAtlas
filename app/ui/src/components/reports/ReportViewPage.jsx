@@ -98,7 +98,7 @@ export default function ReportViewPage({ reportName, onClose, onOpenDetail, onCa
   const hasParameters = Object.keys(schema?.properties || {}).length > 0;
 
   return (
-    <section className="mx-auto max-w-6xl" aria-label={report.displayName}>
+    <section aria-label={report.displayName}>
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
         <ReportHeading report={report} loading={loading} onLoadAll={() => setAllRows(true)} />
 

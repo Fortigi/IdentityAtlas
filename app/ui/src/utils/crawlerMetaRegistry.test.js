@@ -7,7 +7,44 @@
 // is pinned in its own folder (tools/crawlers/<type>/), which is also what the
 // crawler-manifest CI gate requires of anything under app/ui/.
 import { describe, it, expect } from 'vitest';
-import { CRAWLER_TYPES, experimentalCrawlerTypes, selectableCrawlerTypes, crawlerMetaFor } from './crawlerMetaRegistry.js';
+import { CRAWLER_TYPES, buildCrawlerTypes, experimentalCrawlerTypes, selectableCrawlerTypes, crawlerMetaFor } from './crawlerMetaRegistry.js';
+
+describe('buildCrawlerTypes — experimental comes from crawler.json only', () => {
+  const meta = (id, extra = {}) => ({ default: { id, name: id, description: id, ...extra } });
+  const types = buildCrawlerTypes(
+    {
+      '../t/flagged/CrawlerMeta.js': meta('flagged'),
+      '../t/plain/CrawlerMeta.js': meta('plain'),
+      '../t/meta-only/CrawlerMeta.js': meta('meta-only', { experimental: true }),
+      '../t/no-manifest/CrawlerMeta.js': meta('no-manifest'),
+      '../t/truthy/CrawlerMeta.js': meta('truthy'),
+    },
+    {
+      '../t/flagged/crawler.json': { type: 'flagged', experimental: true },
+      '../t/plain/crawler.json': { type: 'plain' },
+      '../t/meta-only/crawler.json': { type: 'meta-only', experimental: false },
+      '../t/truthy/crawler.json': { type: 'truthy', experimental: 'yes' },
+    },
+  );
+  const byId = Object.fromEntries(types.map(t => [t.id, t]));
+
+  it('marks a type experimental when its own crawler.json says true', () => {
+    expect(byId.flagged.experimental).toBe(true);
+  });
+  it('leaves a type without the manifest flag regular', () => {
+    expect(byId.plain.experimental).toBe(false);
+  });
+  it('ignores a CrawlerMeta.js experimental flag the manifest does not back — the API would allow it', () => {
+    expect(byId['meta-only'].experimental).toBe(false);
+  });
+  it('treats a type with no crawler.json as regular, and only a literal true counts', () => {
+    expect(byId['no-manifest'].experimental).toBe(false);
+    expect(byId.truthy.experimental).toBe(false);
+  });
+  it('keeps the CrawlerMeta.js fields and marks every type available', () => {
+    expect(byId.flagged).toEqual({ id: 'flagged', name: 'flagged', description: 'flagged', available: true, experimental: true });
+  });
+});
 
 const FIXTURES = [
   { id: 'stable-one', name: 'Stable One' },
@@ -58,7 +95,7 @@ describe('the real discovered registry', () => {
     }
   });
 
-  // A build may ship zero experimental types (it does today), so this asserts
+  // A build may ship zero experimental types, so this asserts
   // only what holds either way. The flag's filtering is covered on FIXTURES above.
   it('every experimental type it reports is one of the discovered types, flagged', () => {
     const experimental = experimentalCrawlerTypes();
@@ -67,6 +104,14 @@ describe('the real discovered registry', () => {
       expect(t.experimental, t.id).toBe(true);
     }
     expect(experimental).toHaveLength(CRAWLER_TYPES.filter(t => t.experimental).length);
+  });
+
+  // crawler.json is the only place experimental status is declared; a copy in
+  // CrawlerMeta.js would be ignored and could silently disagree with the API gate.
+  it('no CrawlerMeta.js declares experimental — crawler.json is the only source', () => {
+    const metas = import.meta.glob('../../../../tools/crawlers/*/CrawlerMeta.js', { eager: true });
+    const offenders = Object.entries(metas).filter(([, m]) => 'experimental' in m.default).map(([p]) => p);
+    expect(offenders).toEqual([]);
   });
 
   it('drops exactly the experimental types from the picker when the flag is off', () => {
