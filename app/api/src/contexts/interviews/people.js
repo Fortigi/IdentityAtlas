@@ -18,7 +18,9 @@
 //   cameBack      the source lists them and a source says they left once and came back
 //   notConfirmed  a source says they are in it, but the member list does not list them
 //   leftDecided   the source still lists them, but a decision marked them former
-//   left          a source says they left, and the list does not list them (any more)
+//   left          a source says they left, and the list does not list them (any more):
+//                 an added source (a claim), or the HR record's employment history
+//                 (contexts/employmentHistory.js — every stint of theirs here has ended)
 //
 // Current, came back and not confirmed are the Current filter; left (decided) and
 // left the Former filter. A context whose members are not people (an application:
@@ -80,13 +82,13 @@ export function groupClaimsByPerson(claimRows, col) {
 }
 
 /** Where a person stands, in the one vocabulary (STATUSES). Pure. */
-export function personStatus({ listed = false, overridden = false, claims = [], canList = true }) {
+export function personStatus({ listed = false, overridden = false, claims = [], canList = true, employmentEnded = false }) {
   if (listed) {
     if (overridden) return 'leftDecided';
     return rejoinOf(claims) ? 'cameBack' : 'current';
   }
   // Decided former, and the source no longer lists them: the correction landed.
-  if (overridden || leftOf(claims)) return 'left';
+  if (overridden || leftOf(claims) || employmentEnded) return 'left';
   if (!canList) return rejoinOf(claims) ? 'cameBack' : 'current';
   return 'notConfirmed';
 }
@@ -105,11 +107,13 @@ export function claimFact(c) {
 }
 
 // Which sources say something about the person: the member list when it lists
-// them, then each kind of added source, in a fixed order.
-const SOURCE_ORDER = ['list', 'interview', 'file', 'text'];
-export function sourcesOf(listed, claims) {
+// them, the HR record when its employment history says they were in it, then each
+// kind of added source, in a fixed order.
+const SOURCE_ORDER = ['list', 'hr', 'interview', 'file', 'text'];
+export function sourcesOf(listed, claims, employment = null) {
   const kinds = new Set(claims.map(c => c.sourceKind ?? 'interview'));
   if (listed) kinds.add('list');
+  if (employment) kinds.add('hr');
   return SOURCE_ORDER.filter(k => kinds.has(k));
 }
 
@@ -144,13 +148,14 @@ function identity(member, group) {
  * identityId, displayName, … , listed, override columns }) or null; `group`: their
  * claims (groupClaimsByPerson) or null; `roles`: the context's roles; `counts`:
  * Map(key → { liveEntitlements, linkedEntitlements }); `open`: the open
- * contradictions; `canList`: the context's members are people. Pure.
+ * contradictions; `canList`: the context's members are people; `employment`: what
+ * the HR record says of a former member ({ from, to, stints, jobTitle, next }) or null. Pure.
  */
-export function buildPerson({ key, member = null, group = null, roles = [], open = [], canList = true }) {
+export function buildPerson({ key, member = null, group = null, roles = [], open = [], canList = true, employment = null }) {
   const claims = group?.claims ?? [];
   const listed = !!member?.listed;
   const decision = decisionOf(member);
-  const status = personStatus({ listed, overridden: !!decision, claims, canList });
+  const status = personStatus({ listed, overridden: !!decision, claims, canList, employmentEnded: !!employment });
   const who = identity(member, group);
   return {
     key, status, former: FORMER.has(status), ...who,
@@ -161,7 +166,8 @@ export function buildPerson({ key, member = null, group = null, roles = [], open
     rejoined: status === 'cameBack' ? rejoinOf(claims) : null,
     left: leftOf(claims),
     decision, stillListed: listed && !!decision,
-    sources: sourcesOf(listed, claims),
+    employment,
+    sources: sourcesOf(listed, claims, employment),
     claims: claims.map(claimFact),
     contradictions: contradictionsOf(open, claims),
     liveEntitlements: null,

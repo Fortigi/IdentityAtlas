@@ -39,16 +39,54 @@ export function statusTitle(person) {
   }
   if (person.status === 'cameBack' && person.rejoined) return rejoinedTitle(person.rejoined);
   if (person.status === 'left' && person.left) return factTitle(person.left);
+  if (person.status === 'left' && person.employment) return `The HR record: here ${employmentPeriodText(person.employment)}`;
   return undefined;
 }
 
-// Where what we know about a person comes from: the member list, an interview, a file, pasted notes.
-export const SOURCE_CHIP_LABELS = { list: 'list', interview: 'interview', file: 'file', text: 'notes' };
+// Where what we know about a person comes from: the member list, the HR record's
+// employment history, an interview, a file, pasted notes.
+export const SOURCE_CHIP_LABELS = { list: 'list', hr: 'HR record', interview: 'interview', file: 'file', text: 'notes' };
 
 /** The tooltip of a source chip; the list one names the list. Pure. */
 export function sourceChipTitle(kind, listName) {
   if (kind === 'list') return `Listed by ${listName || 'the member list'}`;
-  return { interview: 'Said in an interview', file: 'In a file someone added', text: 'In notes someone added' }[kind];
+  return {
+    hr: 'In the employment history of the HR source',
+    interview: 'Said in an interview', file: 'In a file someone added', text: 'In notes someone added',
+  }[kind];
+}
+
+// ─── What the HR record says of a former member (person.employment) ──────
+// { from, to, stints, jobTitle, next }: the last stint here ('YYYY-MM-DD'; `to` is
+// the first day they were no longer in it), how many stints there were, what
+// they did then, and where the record takes them next (null: it ends here).
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** '2021-06-01' → 'Jun 2021'; '' for anything that is not such a date. Pure. */
+export function monthText(day) {
+  const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(day ?? ''));
+  const name = m ? MONTHS[Number(m[2]) - 1] : null;
+  return name ? `${name} ${m[1]}` : '';
+}
+
+/** 'Jun 2021 – Dec 2026', with '(2 periods)' when they were here more than once. Pure. */
+export function employmentPeriodText(employment) {
+  const span = `${monthText(employment.from)} – ${monthText(employment.to)}`;
+  return employment.stints > 1 ? `${span} (${employment.stints} periods)` : span;
+}
+
+/**
+ * Where they went: 'now reports to Noa Next' on a manager's team, 'moved to
+ * Sales' on any other unit, 'left the organisation' when the record ends. Falls
+ * back to the other fact when the fitting one is missing; '' when neither is known. Pure.
+ */
+export function employmentNextText(employment, contextType) {
+  const next = employment.next;
+  if (!next) return 'left the organisation';
+  const manager = next.managerName ? `now reports to ${next.managerName}` : '';
+  const department = next.department ? `moved to ${next.department}` : '';
+  return contextType === 'ManagerHierarchy' ? manager || department : department || manager;
 }
 
 // The claim icons on a person's row: one per kind of claim.

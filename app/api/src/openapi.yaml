@@ -3725,7 +3725,10 @@ paths:
         still hold. Sorted: the current members the source lists by name, then the people a source
         says are in it, the not confirmed, the left (decided) and the left, each by name. Paged
         (100 by default); `counts` holds the count of every filter. Set-based: a fixed number of
-        statements whatever the size of the unit. A reader without `data.write.contexts` (a context
+        statements whatever the size of the unit. For a unit of persons whose HR source delivers an
+        employment history, the people that history says have left are listed as left too, each
+        with `employment` (`from`, `to`, `stints`, `jobTitle`, `next`) and the source `hr`.
+        A reader without `data.write.contexts` (a context
         owner too) is answered from confirmed claims only. Organizational units and logical
         applications only.
       security:

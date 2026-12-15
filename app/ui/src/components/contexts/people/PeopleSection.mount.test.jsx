@@ -213,3 +213,37 @@ describe('Edit members, on a unit created here', () => {
     expect(onMembersChanged).toHaveBeenCalledTimes(1);
   });
 });
+
+// A former member the HR source's employment history states (person.employment):
+// no claim, no decision — the record says what they did here, when, and where they went.
+describe('a former member from the HR record', () => {
+  const MOVED = person({ key: 'identityId:i-ann', status: 'left', former: true, identityId: 'i-ann', displayName: 'Ann Moved', sources: ['hr'], liveEntitlements: 9, linkedEntitlements: 2,
+    employment: { from: '2021-06-01', to: '2026-12-10', stints: 2, jobTitle: 'Support Engineer', next: { department: 'Sales', managerName: 'Noa Next' } } });
+  const GONE = person({ key: 'identityId:i-ben', status: 'left', former: true, identityId: 'i-ben', displayName: 'Ben Gone', sources: ['hr'],
+    employment: { from: '2019-01-01', to: '2023-01-01', stints: 1, jobTitle: null, next: null } });
+  const former = (props) => mount({ people: () => [MOVED, GONE], counts: { current: 0, former: 2, all: 2, decide: 0 }, props });
+
+  it('a department: the title then, the period, where they moved to, and the access they still hold here', async () => {
+    former();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    expect(rows().map(cells)).toEqual([
+      ['Ann MovedLeft', 'Left', 'Support Engineer · Jun 2021 – Dec 2026 (2 periods) · moved to Sales', 'HR record', '92 here', ''],
+      ['Ben GoneLeft', 'Left', 'Jan 2019 – Jan 2023 · left the organisation', 'HR record', '0', ''],
+    ]);
+    expect(within(row('Ann Moved')).getAllByTestId('person-status')[1]).toHaveAttribute('title', 'The HR record: here Jun 2021 – Dec 2026 (2 periods)');
+    expect(within(row('Ann Moved')).getByText('HR record')).toHaveAttribute('title', 'In the employment history of the HR source');
+    expect(within(row('Ann Moved')).getByTestId('person-employment')).toHaveAttribute('title', 'From the employment history of the HR source');
+  });
+
+  it('a manager\'s team says who they report to now', async () => {
+    former({ attrs: { ...UNIT, contextType: 'ManagerHierarchy' } });
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    expect(within(row('Ann Moved')).getByTestId('person-employment')).toHaveTextContent('Support Engineer · Jun 2021 – Dec 2026 (2 periods) · now reports to Noa Next');
+  });
+
+  it('a row without the record has no such line', async () => {
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(screen.queryByTestId('person-employment')).toBeNull();
+  });
+});

@@ -10,7 +10,8 @@ import { PEOPLE_FILTERS, countsLine } from './people.helpers';
 // ─── People — everyone in a unit, and everyone who was, once each ────────
 // One list for the members the source lists and what the added sources say about
 // people (GET /api/contexts/:id/people): a row per person, with one status
-// (Current · Came back · Not confirmed · Left (decided) · Left), their role here,
+// (Current · Came back · Not confirmed · Left (decided) · Left), their role here
+// (for someone the HR record says left: what they did, when, and where they went),
 // where it comes from, what they still hold, and the claims about them as icons.
 // Filters: Current · Former · All, each with its count; "To decide" (the open
 // contradictions about people) when there are any. Current first, by name. The
@@ -114,7 +115,7 @@ export default function PeopleSection({ id, attrs, filter, onFilterChange, versi
         </div>
       )}
       <div className="mt-3">
-        <Body list={list} listName={attrs.scopeSystemName} linkedResources={list.linkedResources} contextId={attrs.id} targetType={attrs.targetType} onOpenDetail={onOpenDetail} onRemove={editMode ? remove : undefined} />
+        <Body list={list} listName={attrs.scopeSystemName} linkedResources={list.linkedResources} contextId={attrs.id} targetType={attrs.targetType} contextType={attrs.contextType} onOpenDetail={onOpenDetail} onRemove={editMode ? remove : undefined} />
       </div>
       {list.pages > 1 && <MembersPagination memberPage={list.page} totalPages={list.pages} onMemberPageChange={list.setPage} />}
     </section>
