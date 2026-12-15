@@ -127,6 +127,27 @@ describe('App — the matrix tab with no matrix on screen', () => {
     await userEvent.setup().click(row);
     await waitFor(() => expect(opens()).toEqual(['/api/matrix/saved-filters/sf-1/opened']));
   });
+
+  it('shows the list, saying why, instead of opening a default too large to draw (#1859)', async () => {
+    window.location.hash = '#matrix';
+    const health = { status: 'ok', problems: [], subjectCount: 4956, resourceCount: 5386, tooLargeToOpen: true };
+    const tooLarge = { id: 'df-big', name: 'Everything', isDefault: true, filter: { rowType: 'principal' }, health };
+    const authFetch = makeAuthFetch({
+      '/api/preferences': { visibleTabs: [] },
+      '/api/admin/dashboard-stats': { hasData: true },
+      '/api/matrix/default-filter': tooLarge,
+      '/api/matrix/saved-filters': [tooLarge],
+      '/api/matrix/columns': [],
+      '/api/matrix/data': { data: [], rowType: 'principal' },
+    });
+    renderWithProviders(h(App), { auth: { authFetch } });
+
+    expect(await screen.findByRole('heading', { name: 'Open a matrix' }, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByText(/The default matrix "Everything" was not opened automatically/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Everything' })).toBeInTheDocument();
+    // The default was never loaded behind the list.
+    expect(authFetch.mock.calls.filter(([url]) => String(url).includes('/api/matrix/data'))).toEqual([]);
+  });
 });
 
 // The matrix keeps its filter in the URL, so a matrix can be bookmarked and

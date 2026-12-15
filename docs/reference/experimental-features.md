@@ -40,12 +40,19 @@ stored in the database, so it survives container restarts and redeployments.
 It controls whether crawler types marked
 experimental are offered in **Admin → Crawlers → Add Crawler**.
 
-This build ships **no experimental crawlers**, so the switch currently has no
-effect. The [SCIM 2.0](../sync/scim.md) crawler started out here and has since
-graduated to a regular crawler: it is always offered in Add Crawler.
+This build ships these experimental crawlers:
 
-New connectors may arrive this way in future. They all sit under this one switch
-rather than getting a switch each.
+- [Active Directory (LDAP)](../sync/ldap.md)
+- [File Shares (SMB)](../sync/fileshare.md)
+- [SharePoint Online](../sync/sharepoint.md)
+
+**Admin → Experimental** always shows the exact list for the build you are running.
+
+The [SCIM 2.0](../sync/scim.md) crawler started out here and has since graduated
+to a regular crawler: it is always offered in Add Crawler.
+
+New connectors arrive this way. They all sit under this one switch rather than
+getting a switch each.
 
 ### What the switch does, precisely
 

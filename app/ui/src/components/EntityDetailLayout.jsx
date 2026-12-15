@@ -11,7 +11,7 @@ import { renderAttributeValue } from '@ui/utils/renderAttribute';
 
 export default function EntityDetailLayout({ left, right, children }) {
   return (
-    <div className="max-w-7xl mx-auto">
+    <div>
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         <div className="lg:col-span-2 min-w-0">{left}</div>
         <div className="lg:col-span-3 min-w-0">{right}</div>

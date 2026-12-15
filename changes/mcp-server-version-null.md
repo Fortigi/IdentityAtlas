@@ -1,0 +1,1 @@
+- Fixed AI assistants (Claude, ChatGPT) being unable to connect to the MCP server on an installation whose build carries no version number: the server now always reports a version when a client connects.

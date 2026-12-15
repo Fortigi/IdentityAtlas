@@ -7,6 +7,7 @@
 // single-responsibility units.
 
 import { formatCompactNumber as formatNumber, formatRelativeTime } from '@ui/utils/formatters';
+import { WIZARD_NEXT_CLS } from '@ui/components/crawler/wizardFields';
 
 export default function StatsPanel({ stats, loading, error, hasData, reload, onNavigate }) {
   return (
@@ -115,7 +116,7 @@ function NoDataState({ onNavigate }) {
       </div>
       <button
         onClick={() => onNavigate?.('admin')}
-        className="px-4 py-2 bg-indigo-600 text-white rounded text-sm hover:bg-indigo-700"
+        className={WIZARD_NEXT_CLS}
       >
         Configure a crawler →
       </button>

@@ -244,7 +244,7 @@ export default function MidpointConfigWizard({ onComplete, onCancel, initialConf
           </div>
 
           <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
-            <button onClick={() => setShowAdvanced(a => !a)} className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline">
+            <button onClick={() => setShowAdvanced(a => !a)} className="text-sm text-blue-700 dark:text-blue-400 hover:underline">
               {showAdvanced ? '▲ Hide' : '▶ Advanced type mappings (orgs, users)'}
             </button>
             {showAdvanced && (
@@ -317,7 +317,6 @@ export default function MidpointConfigWizard({ onComplete, onCancel, initialConf
           <WizardNav
             onBack={() => setStep(3)} onNext={handleSave} nextDisabled={saving}
             nextLabel={saving ? 'Saving…' : isEdit ? 'Save Changes' : 'Add Crawler'}
-            nextCls="px-4 py-2 bg-green-600 text-white rounded text-sm hover:bg-green-700 disabled:opacity-50"
           />
         </div>
       )}

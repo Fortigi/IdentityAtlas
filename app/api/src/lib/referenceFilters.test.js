@@ -164,7 +164,8 @@ describe('discoverReferenceFields — the probe the planner can flatten', () => 
     const c = conn({});
     await discoverReferenceFields('principals', {}, c);
     expect(c.query).toHaveBeenCalledTimes(1);
-    expect(c.query.mock.calls[0][0].match(/EXISTS\(/g)).toHaveLength(5);
+    // owners, sponsors, manager, ownsAgents, directReports + the three context templates
+    expect(c.query.mock.calls[0][0].match(/EXISTS\(/g)).toHaveLength(8);
   });
 
   it('single-valued relations probe the column directly, with no second table', async () => {
@@ -193,8 +194,15 @@ describe('discoverReferenceFields — the probe the planner can flatten', () => 
     ]);
     // Each relation carries the linked account's fields as column keys.
     expect(fields[0].fields).toContainEqual({ key: 'rel.manager.department', label: 'Department' });
-    expect(fields[1].fields.map(f => f.key)).toEqual([...LINKED_ACCOUNT_FIELDS.map(f => `rel.directReports.${f.field}`), 'rel.directReports.ext.costCenter']);
-    expect(fields[1].fields.at(-1).label).toBe('Cost center');
+    // The account's own fields first, then one step further: the reports' managers.
+    expect(fields[1].fields.map(f => f.key)).toEqual([
+      ...LINKED_ACCOUNT_FIELDS.map(f => `rel.directReports.${f.field}`), 'rel.directReports.ext.costCenter',
+      ...LINKED_ACCOUNT_FIELDS.map(f => `rel.directReports.manager.${f.field}`),
+    ]);
+    expect(fields[1].fields.find(f => f.key === 'rel.directReports.ext.costCenter').label).toBe('Cost center');
+    expect(fields[1].fields.at(-1)).toEqual({
+      key: 'rel.directReports.manager.accountEnabled', label: 'Enabled', via: 'Manager', viaKey: 'manager',
+    });
   });
 
   it('drives the resource probes from the assignment side too', async () => {
@@ -375,11 +383,12 @@ describe('relationValuesSql — an attribute of the linked account', () => {
 describe('identity relations', () => {
   const conn = (row) => ({ query: vi.fn(async () => ({ rows: [row] })) });
 
-  it('probes the three person relations in one round trip, with no soft-delete or sub-tab scope', async () => {
+  it('probes the person relations in one round trip, with no soft-delete or sub-tab scope', async () => {
     const c = conn({});
     await discoverReferenceFields('identities', { principalType: 'User' }, c);
     const [sql, params] = c.query.mock.calls[0];
-    expect(sql.match(/EXISTS\(/g)).toHaveLength(3);
+    // accounts, manager, directReports + the three context templates
+    expect(sql.match(/EXISTS\(/g)).toHaveLength(6);
     expect(params).toEqual([]);
     expect(sql).not.toContain('X."deletedAt"');
     expect(sql).toContain('FROM "Identities" X, "IdentityMembers" im');
@@ -397,9 +406,11 @@ describe('identity relations', () => {
     const keys = (i) => fields[i].fields.map(f => f.key);
     expect(keys(0)).toContain('rel.accounts.principalType');
     expect(keys(0)).toContain('rel.accounts.ext.costCenter');
+    const PERSON = ['displayName', 'email', 'department', 'jobTitle', 'companyName', 'employeeId'];
     expect(keys(1)).toEqual([
-      'rel.manager.displayName', 'rel.manager.email', 'rel.manager.department', 'rel.manager.jobTitle',
-      'rel.manager.companyName', 'rel.manager.employeeId', 'rel.manager.ext.hrGrade',
+      ...PERSON.map(f => `rel.manager.${f}`), 'rel.manager.ext.hrGrade',
+      // the manager's manager: core person fields only
+      ...PERSON.map(f => `rel.manager.manager.${f}`),
     ]);
     expect(keys(2)).not.toContain('rel.directReports.accountEnabled');
   });

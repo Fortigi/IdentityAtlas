@@ -10,7 +10,7 @@ import {
 } from './wizardLogic.js';
 
 const TENANT = '72f988bf-86f1-41af-91ab-2d7cd011db47';
-const allOn = { users: true, groups: true, roles: true, groupMembers: true, roleAssignments: true, groupOwners: true, entraLinks: true };
+const allOn = { users: true, groups: true, roles: true, groupMembers: true, roleAssignments: true, groupOwners: true, entraLinks: true, businessApps: true };
 const basic = { username: 'svc-ia', password: 'pw', clientId: '', clientSecret: '' };
 const oauth = { username: '', password: '', clientId: 'abc', clientSecret: 's3cret' };
 
@@ -116,6 +116,8 @@ describe('objectSelectionWarning / canSubmitObjects', () => {
     expect(objectSelectionWarning(none)).toMatch(/^Select/);
     expect(canSubmitObjects(none)).toBe(false);
     expect(canSubmitObjects({ ...none, roles: true })).toBe(true);
+    expect(canSubmitObjects({ ...none, businessApps: true })).toBe(true);
+    expect(objectSelectionWarning({ ...none, businessApps: true })).toBeNull();
   });
 
   it('warns, without blocking, about links whose ends are not read', () => {

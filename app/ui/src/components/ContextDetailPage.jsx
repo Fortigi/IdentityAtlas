@@ -6,6 +6,8 @@ import ContextDetails from './contexts/ContextDetails';
 import ContextPeople from './contexts/ContextPeople';
 import UploadProvenance from './contexts/UploadProvenance';
 import UnitFacts from './contexts/UnitFacts';
+import GroupedUnits from './contexts/GroupedUnits';
+import { groupedByOf } from '@ui/utils/contextStyles';
 import ContextEditModal from './contexts/ContextEditModal';
 import ContextRelationshipsTab from './ContextRelationshipsTab';
 import ProfileBody from './contexts/page/ProfileBody';
@@ -105,7 +107,8 @@ export default function ContextDetailPage({ contextId, onCacheData, onClose, onO
 
   return (
     <WithClaims contextId={contextId} profile={profile} onDecided={afterDecision}>
-      <div className="max-w-7xl mx-auto space-y-4">
+      {/* No width cap: beside the tree the pane is narrow already, and on its own the page uses the screen. */}
+      <div className="space-y-4">
         <ContextDetailHeader attrs={attrs} onOpenDetail={openEntity} openContext={openContext} addInformation={!!profile && analyst}
           onOpenWorkbench={workbenchOpener({ analyst, knowledge, attrs, openEntity })} proposedCount={proposalCount(investigations)}
           {...headerActions({ analyst, editable, embedded: embedded && !sharedView, attrs, onClose: close, onOpenAsPage, onEdit: () => setEditing(true), onAddSubUnit })}>
@@ -144,17 +147,19 @@ function shownSubUnits(detail, treeBeside) {
 // the profile's words); nothing for any other context.
 // Who answers for a unit, an application or a catalog; role suggestions only
 // where the page has a profile (they come with its claims).
+// A grouping of an uploaded list has nobody of its own: its units have.
 function WhoAnswers({ profile, attrs, onOpenDetail, onRolesChanged }) {
   const words = roleWordsFor(attrs.contextCategory);
-  if (!words) return null;
+  if (!words || groupedByOf(attrs)) return null;
   return (
     <ContextPeople attrs={attrs} onOpenDetail={onOpenDetail} heading={null} accountableLabel={words.accountableLabel}
       noun={words.noun} suggest={!!profile} onRolesChanged={onRolesChanged} />
   );
 }
 
-// A unit's or an application's sections, or the generic page's.
+// A grouping's units, a unit's or an application's sections, or the generic page's.
 function PageBody({ profile, ...props }) {
+  if (groupedByOf(props.attrs)) return <GroupedUnits contextId={props.contextId} openContext={props.openContext} />;
   if (profile) return <ProfileBody profile={profile} {...props} />;
   return <GenericBody attrs={props.attrs} analyst={props.analyst} subContexts={props.subContexts} members={props.members} openContext={props.openContext} />;
 }
