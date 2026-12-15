@@ -1,0 +1,1 @@
+- A group made by "Arrange the units by" (for example *Active › Quality Assurance*) now reads as a group: its page lists the units in it, each with its number of members, who is Accountable and Responsible for it, and the roles its members have, and the line under its name says what it groups by. It no longer shows an empty team or "Nobody is accountable yet".
