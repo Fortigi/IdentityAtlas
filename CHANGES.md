@@ -1,5 +1,9 @@
 ## Changes in this PR
 
+- A group made by "Arrange the units by" (for example *Active › Quality Assurance*) now reads as a group: its page lists the units in it, each with its number of members, who is Accountable and Responsible for it, and the roles its members have, and the line under its name says what it groups by. It no longer shows an empty team or "Nobody is accountable yet".
+
+## Changes in this PR
+
 - The file-share lab gives most of each project's team Modify rights on its project folder, through the project's AD group, so project teams and their folders match in the demo.
 
 ## Changes in this PR
