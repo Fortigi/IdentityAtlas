@@ -117,6 +117,14 @@ export default function MatrixView({
     }
   }, [inheritedByCell, authFetch, pinRoutes]);
   const explainHandler = onExplainInherited;
+  // Which Indirect badges answer a click / Enter: every one where the routes
+  // card works, else only the scope-inherited ones. The rest stay plain swatches,
+  // so a matrix of identities is not hundreds of tab stops that do nothing.
+  const routesEnabled = accessRoutes.enabled;
+  const canExplainInherited = useCallback(
+    (cellKey) => routesEnabled || inheritedByCell.has(cellKey),
+    [routesEnabled, inheritedByCell],
+  );
 
 
   // ─── Identity column expansion (show per-account sub-columns) ────
@@ -635,6 +643,7 @@ export default function MatrixView({
               managedFilter={managedFilter}
               onOpenDetail={onOpenDetail}
               onExplainInherited={explainHandler}
+              canExplainInherited={canExplainInherited}
               groupsWithNested={groupsWithNested}
               expandedGroups={expandedGroups}
               onToggleExpand={toggleExpand}
@@ -665,6 +674,7 @@ export default function MatrixView({
                     managedFilter={managedFilter}
                     onOpenDetail={onOpenDetail}
                     onExplainInherited={explainHandler}
+                    canExplainInherited={canExplainInherited}
                     groupsWithNested={groupsWithNested}
                     expandedGroups={expandedGroups}
                     onToggleExpand={toggleExpand}

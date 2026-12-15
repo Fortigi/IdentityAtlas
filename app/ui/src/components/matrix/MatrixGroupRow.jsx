@@ -1,4 +1,5 @@
 import MatrixCell from './MatrixCell';
+import { explainerForCell } from './accessRoutes.helpers';
 import { BUSINESS_ROLE_CHIP_CLASS } from './MatrixBadges';
 import CellMarkerStrip from './CellMarkerStrip';
 import MatrixContextsCell from './MatrixContextsCell';
@@ -220,6 +221,8 @@ export default function MatrixGroupRow({
   managedFilter,
   onOpenDetail,
   onExplainInherited,
+  // (cellKey) => whether that cell's Indirect badge can be explained; none: all can.
+  canExplainInherited,
   // Nested group expansion props
   groupsWithNested,
   expandedGroups,
@@ -373,7 +376,7 @@ export default function MatrixGroupRow({
             heldOutsideCount={heldOutside.count}
             heldOutsideNames={group.roleGrantedBy}
             heldOutsideHoldsRole={heldOutside.holdsGrantingRole}
-            onExplainInherited={onExplainInherited}
+            onExplainInherited={explainerForCell(cellKey, onExplainInherited, canExplainInherited)}
           />
         );
       })}
