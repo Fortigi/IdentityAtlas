@@ -56,6 +56,36 @@ describe('CrawlerField', () => {
     expect(box).toHaveAttribute('rows', '3');
   });
 
+  it('names the input by its visible label, so a screen reader announces it', () => {
+    render({ label: 'Base URL', placeholder: 'https://x' });
+    const input = screen.getByLabelText('Base URL');
+    expect(input.tagName).toBe('INPUT');
+    expect(screen.getByRole('textbox', { name: 'Base URL' })).toBe(input);
+  });
+
+  it('includes the optional marker in the name and labels a textarea the same way', () => {
+    render({ label: 'Notes', optional: true, rows: 2 });
+    expect(screen.getByLabelText('Notes (optional)').tagName).toBe('TEXTAREA');
+  });
+
+  it('gives two fields with the same label their own ids', () => {
+    renderWithProviders(h('div', null,
+      h(CrawlerField, { label: 'Name', value: 'a', onChange: vi.fn() }),
+      h(CrawlerField, { label: 'Name', value: 'b', onChange: vi.fn() })));
+    const [a, b] = screen.getAllByLabelText('Name');
+    expect(a).toHaveValue('a');
+    expect(b).toHaveValue('b');
+    expect(a.id).not.toBe(b.id);
+  });
+
+  it('describes the control with its hint, and adds no description without one', () => {
+    const { unmount } = render({ label: 'Port', hint: 'Blank = 636' });
+    expect(screen.getByLabelText('Port')).toHaveAccessibleDescription('Blank = 636');
+    unmount();
+    render({ label: 'Port' });
+    expect(screen.getByLabelText('Port')).not.toHaveAttribute('aria-describedby');
+  });
+
   it('renders extra content passed as children, under the control', () => {
     render({ label: 'Cookie String', rows: 3, children: h('button', null, 'How do I get this?') });
     expect(screen.getByRole('button', { name: 'How do I get this?' })).toBeInTheDocument();
@@ -97,11 +127,24 @@ describe('OptionList', () => {
     await userEvent.click(boxes[1]);
     expect(onSelect).toHaveBeenCalledWith('groups', true);
   });
+
+  it('names the whole list as a group when given a label', () => {
+    renderWithProviders(h(OptionList, { options: OPTIONS, name: 'x', selected: 'a', onSelect: vi.fn(), label: 'Connection security' }));
+    const group = screen.getByRole('group', { name: 'Connection security' });
+    expect(group).toContainElement(screen.getByRole('radio', { name: /Alpha/ }));
+    expect(group).toContainElement(screen.getByRole('radio', { name: /Beta/ }));
+  });
+
+  it('renders no group without a label', () => {
+    renderWithProviders(h(OptionList, { options: OPTIONS, name: 'x', selected: 'a', onSelect: vi.fn() }));
+    expect(screen.queryByRole('group')).toBeNull();
+  });
 });
 
 describe('NetworkAccessOptions', () => {
   it('renders both opt-ins as checkboxes reflecting the current value', () => {
     renderWithProviders(h(NetworkAccessOptions, { value: { allowPrivateNetwork: true, allowInsecureHttp: false }, onChange: vi.fn() }));
+    expect(screen.getByRole('group', { name: 'Network access' })).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: /Allow private network/ })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: /Allow insecure HTTP/ })).not.toBeChecked();
   });

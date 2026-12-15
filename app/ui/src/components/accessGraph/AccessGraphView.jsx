@@ -13,8 +13,8 @@ import { AccessGraphNotices, GraphBox } from './AccessGraphNotices';
 import { viewOf } from './accessGraphViewModel';
 import { API_KIND, detailTarget, accessGraphUrl } from './accessGraphPresentation';
 
-// A context opens one step out (its members, sub-units and people); anything else two.
-const depthFor = (kind) => (kind === 'context' ? 1 : 2);
+// Every graph opens one step out, both ways (who has it and what it gives); the toolbar goes further.
+const START = { depth: 1, persons: false };
 
 const toggle = (set, value) => {
   const next = new Set(set);
@@ -49,7 +49,7 @@ export default function AccessGraphView({ entityKind, entityId, entityName, auth
   const isDark = useIsDark();
   const home = useMemo(() => ({ kind: API_KIND[entityKind], id: entityId, label: entityName }), [entityKind, entityId, entityName]);
   const [focus, setFocus] = useState(home);
-  const [opts, setOpts] = useState(() => ({ depth: depthFor(home.kind), direction: 'both', persons: false }));
+  const [opts, setOpts] = useState(START);
   const [selected, setSelected] = useState(null);
   const [hover, setHover] = useState(null);
   const [hidden, setHidden] = useState(() => new Set());
@@ -60,7 +60,6 @@ export default function AccessGraphView({ entityKind, entityId, entityName, auth
 
   const reset = (next) => {
     setSelected(null); setHover(null); setOpen(new Set());
-    if ((next.kind === 'context') !== (focus.kind === 'context')) setOpts(o => ({ ...o, depth: depthFor(next.kind) }));
     setFocus(next);
   };
   const setOpt = (key) => (value) => { setSelected(null); setOpts(o => ({ ...o, [key]: value })); };
@@ -73,7 +72,7 @@ export default function AccessGraphView({ entityKind, entityId, entityName, auth
   return (
     <div className="flex flex-col gap-4">
       <AccessGraphToolbar {...opts} rels={view?.rels || []} hidden={hidden} isDark={isDark}
-        onDirection={setOpt('direction')} onDepth={setOpt('depth')} onPersons={setOpt('persons')}
+        onDepth={setOpt('depth')} onPersons={setOpt('persons')}
         onToggleRel={(rel) => setHidden(h => toggle(h, rel))} />
       <AccessGraphNotices focus={focus} home={home} atHome={atHome} owned={view?.owned}
         truncated={Boolean(view && data.truncated)} onBack={() => reset(home)} />
