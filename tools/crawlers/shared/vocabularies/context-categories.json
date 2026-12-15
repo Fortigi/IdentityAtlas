@@ -1,0 +1,13 @@
+{
+  "$schema": "./vocabulary.schema.json",
+  "name": "context-categories",
+  "appliesTo": "Contexts.contextCategory",
+  "description": "The template a context falls under (the ia:template classes below ia:Context). Nullable in the database: a synced value nobody has placed yet shows as \"Other\".",
+  "values": [
+    { "value": "OrganizationalUnit" },
+    { "value": "LogicalApplication" },
+    { "value": "Tag" },
+    { "value": "Segment" },
+    { "value": "Catalog" }
+  ]
+}

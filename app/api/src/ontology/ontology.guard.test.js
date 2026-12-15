@@ -51,6 +51,32 @@ describe('core ontology (repository)', () => {
       .toEqual(['value-missing-from-ontology resource-relationships.relationshipType']);
   });
 
+  // The other direction: the ontology may not describe a value the closed
+  // vocabulary no longer accepts. With the lists sourced from
+  // tools/crawlers/shared/vocabularies/, these two cases are what makes
+  // `ontology:check` a both-ways comparison of the JSON against core.ttl.
+  it('fails for a value the ontology defines that the vocabulary dropped', () => {
+    const registry = loadRegistry();
+    const principals = registry.ingest.principals;
+    registry.ingest.principals = {
+      ...principals,
+      fields: { ...principals.fields, principalType: { ...principals.fields.principalType, enum: PRINCIPAL_TYPES.filter(t => t !== 'MachineAccount') } },
+    };
+    expect(runCheck({ registry }).errors.map(e => `${e.code} ${e.subject}`))
+      .toEqual(['value-not-in-implementation principals.principalType']);
+  });
+
+  it('fails for a value added to a vocabulary and not to the ontology', () => {
+    const registry = loadRegistry();
+    const assignments = registry.ingest['resource-assignments'];
+    registry.ingest['resource-assignments'] = {
+      ...assignments,
+      fields: { ...assignments.fields, assignmentType: { ...assignments.fields.assignmentType, enum: [...ASSIGNMENT_TYPES, 'Owner'] } },
+    };
+    expect(runCheck({ registry }).errors.map(e => `${e.code} ${e.subject}`))
+      .toEqual(['value-missing-from-ontology resource-assignments.assignmentType']);
+  });
+
   it('reads the context plugins from the plugin registry', () => {
     const { plugins } = loadRegistry().contexts;
     expect(plugins.map(p => p.name)).toEqual(REGISTERED_PLUGINS.map(p => p.name));

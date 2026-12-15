@@ -7,17 +7,15 @@
  */
 import { readdirSync, readFileSync } from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import Ajv from 'ajv';
 import { vaultedConfigFields, CONFIG_SECRET_FIELDS } from './secrets/crawlerSecrets.js';
+import { vocabulary } from './ingest/vocabularies.js';
+import { CRAWLER_MANIFESTS_DIR } from './lib/crawlerDir.js';
 
-// In Docker: manifests are at /app/crawlers/ (COPY'd from tools/crawlers/).
-// In local dev: resolve relative to the repo root via IA_APP_ROOT or __dirname.
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const CRAWLER_MANIFESTS_DIR = process.env.CRAWLER_MANIFESTS_DIR ||
-  (process.env.IA_APP_ROOT
-    ? path.join(process.env.IA_APP_ROOT, 'crawlers')
-    : path.resolve(__dirname, '../../../tools/crawlers'));
+// Where the manifests live (Docker /app/crawlers, node launcher, repo checkout)
+// is resolved by lib/crawlerDir.js, which the vocabulary loader shares.
+// Re-exported for routes/jobs.js and routes/crawlerFiles.js.
+export { CRAWLER_MANIFESTS_DIR };
 
 const _ajv = new Ajv({ allErrors: true });
 // Null-prototype maps: lookups are keyed by request-supplied type names, and an
@@ -25,12 +23,31 @@ const _ajv = new Ajv({ allErrors: true });
 export const _crawlerManifests = Object.create(null);   // type → manifest object
 const _configValidators = Object.create(null);          // type → compiled ajv validator (or null)
 
+// A `{"$vocab": "<list>"}` marker stands for the whole of a closed vocabulary
+// (tools/crawlers/shared/vocabularies/), so a crawler's configSchema references
+// a list instead of carrying a hand-kept copy of it. Expanded HERE and nowhere
+// else (#1695 D1/D6), before ajv compiles the schema, in canonical list order.
+// A marker naming no list throws, which the per-manifest catch below turns into
+// a skipped manifest and a warning — the existing path for a broken manifest.
+export function expandVocabularyMarkers(node) {
+  if (Array.isArray(node)) return node.map(expandVocabularyMarkers);
+  if (!node || typeof node !== 'object') return node;
+  if ('$vocab' in node) {
+    const keys = Object.keys(node);
+    if (keys.length !== 1 || typeof node.$vocab !== 'string') {
+      throw new Error(`a $vocab marker must be exactly {"$vocab": "<list>"}, got ${JSON.stringify(node)}`);
+    }
+    return [...vocabulary(node.$vocab)];
+  }
+  return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, expandVocabularyMarkers(v)]));
+}
+
 try {
   for (const dir of readdirSync(CRAWLER_MANIFESTS_DIR, { withFileTypes: true })) {
     if (!dir.isDirectory()) continue;
     const mPath = path.join(CRAWLER_MANIFESTS_DIR, dir.name, 'crawler.json');
     try {
-      const manifest = JSON.parse(readFileSync(mPath, 'utf8'));
+      const manifest = expandVocabularyMarkers(JSON.parse(readFileSync(mPath, 'utf8')));
       _crawlerManifests[manifest.type] = manifest;
       _configValidators[manifest.type] = manifest.configSchema
         ? _ajv.compile(manifest.configSchema) : null;

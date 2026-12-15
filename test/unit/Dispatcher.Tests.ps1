@@ -166,6 +166,22 @@ Describe 'Get-CrawlerRegistry — live crawler manifests' {
         }
     }
 
+    # Tolerance (#1885): a configSchema may reference a closed vocabulary with a
+    # {"$vocab": "<list>"} marker. The registry does not expand markers — only
+    # the API does — so a marker-bearing manifest has to register exactly as
+    # before, entry point and all.
+    It 'registers manifests that carry a $vocab marker, entry point intact' {
+        $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+        $marked = Get-ChildItem -Path (Join-Path $repoRoot 'tools' 'crawlers') -Filter 'crawler.json' -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { (Get-Content $_.FullName -Raw) -match '"\$vocab"' } |
+            ForEach-Object { (Get-Content $_.FullName -Raw | ConvertFrom-Json).type }
+        @($marked).Count | Should -BeGreaterThan 0
+        foreach ($type in $marked) {
+            $script:registry.ContainsKey($type) | Should -BeTrue -Because "$type must still register with a marker in its schema"
+            $script:registry[$type].Manifest['entryPoint'] | Should -Not -BeNullOrEmpty
+        }
+    }
+
     It 'each crawler.json has required fields: type, entryPoint' {
         foreach ($key in $script:registry.Keys) {
             $m = $script:registry[$key].Manifest

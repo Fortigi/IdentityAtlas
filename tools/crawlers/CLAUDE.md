@@ -213,6 +213,37 @@ Core API code must never branch on a crawler-type string (`if (jobType === 'demo
 
 To add a new type-specific behaviour, add a flag + a helper here — never a `=== '<type>'` check in a route.
 
+### Closed vocabularies in a `configSchema` — the `$vocab` marker
+
+A config field whose values are a **closed vocabulary** of the data model (principal types,
+assignment types, the context target types, …) must not list them in the manifest. Reference the
+vocabulary instead — the property's `enum` **value** becomes a marker:
+
+```json
+"principalType": {
+  "type": "string",
+  "enum": { "$vocab": "principal-types" },
+  "default": "User",
+  "description": "principals: default principalType when the row has no principalType column."
+}
+```
+
+The lists live one per file in [`shared/vocabularies/`](shared/vocabularies/) (`principal-types`,
+`assignment-types`, `assignment-origins`, `relationship-types`, `principal-relationship-types`,
+`context-variants`, `context-target-types`, `context-member-added-by`, `context-categories`,
+`context-role-types`, `context-relationship-types`), shaped by `vocabulary.schema.json` beside them.
+`app/api/src/crawlerManifests.js` expands the marker — and is the **only** place that does — while
+loading the manifest, before ajv compiles the schema, so every other reader (the PowerShell
+dispatcher, `Get-CrawlerRegistry`, the ontology checks, the CI scripts) just sees ordinary JSON. A
+marker naming no list makes that one manifest be skipped with a warning, as any broken manifest is.
+
+Keep an enum literal when it is **not** a full copy of a list: a deliberate subset (`mssql`'s
+`relationshipType` is only `Contains` + `GrantsAccessTo` — the two the crawler writes), an open
+vocabulary (`resourceType`), or a list that is not a vocabulary at all (`authMethod`, `target`,
+`sourceFormat`). Adding a value to a closed list is then one edit in its JSON file plus its
+description in `ontology/core.ttl` (`npm run ontology:check` compares the two both ways) — never a
+second copy in a manifest. See `docs/contributing/maintaining-the-ontology.md`.
+
 ## Rules
 
 - Every `.ps1` file must have `[CmdletBinding()]` — the Pester quality gate enforces this.
