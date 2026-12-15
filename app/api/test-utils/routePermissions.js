@@ -239,6 +239,7 @@ export const ROUTE_PERMISSIONS = Object.freeze({
   'GET /contexts/:id/role-names': ANY,
   'GET /contexts/:id/people': ANY,
   'GET /contexts/:id/team-overview': ANY,
+  'GET /contexts/:id/resource-links': ANY,
   'GET /contexts/:id/team-overview/:memberId/ungoverned': ANY,
   'POST /contexts': ['data.write.contexts', 'admin.context-plugins'],
   'PATCH /contexts/:id': ['data.write.contexts', 'admin.context-plugins'],

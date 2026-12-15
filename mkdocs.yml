@@ -203,6 +203,7 @@ nav:
           - Template UI: architecture/template-ui.md
           - Context Upload: architecture/context-upload.md
           - Context Interviews: architecture/context-interviews.md
+          - Resource Links of a Context: architecture/context-resource-links.md
           - Change Requests: architecture/change-requests.md
           - Ownership and Manager Surveys (spec): architecture/ownership-survey.md
           - Adjust Tree (design): architecture/adjust-tree.md
