@@ -238,7 +238,7 @@ export default function GovernancePage() {
   const compliantPct = totalAPs > 0 ? Math.round((compliant / totalAPs) * 1000) / 10 : 0;
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div>
       <div className="mb-6">
         <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Certification Compliance</h2>
         <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">

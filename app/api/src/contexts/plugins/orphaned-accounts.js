@@ -27,6 +27,9 @@ export default {
   contextCategory: 'Segment',
   contextTypes: ['OrphanedAccounts'],
   parametersSchema: { type: 'object', required: [], properties: {} },
+  // Account Linking fires this after every run without naming a tree: it must
+  // refresh the one Orphaned Accounts tree, not add another each time.
+  singleton: true,
 
   async run(params, ctx) {
     const rules = await loadActiveLinkingRules();

@@ -33,6 +33,13 @@ async function loadPlugin(rows) {
 describe('orphaned-accounts plugin', () => {
   beforeEach(() => vi.restoreAllMocks());
 
+  // Account Linking fires it with no tree named after every run; without this
+  // flag each run built one more full Orphaned Accounts tree.
+  it('is a singleton, so a run with no tree named refreshes the existing tree', async () => {
+    const plugin = await loadPlugin([]);
+    expect(plugin.singleton).toBe(true);
+  });
+
   it('emits only the root context when there are no orphans', async () => {
     const plugin = await loadPlugin([]);
     const out = await plugin.run({}, {});

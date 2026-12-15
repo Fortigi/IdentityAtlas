@@ -176,6 +176,9 @@ function nodeFromRow(kind, row) {
   if (row.photo) node.photo = row.photo;
   // A context's template (Catalog, OrganizationalUnit, …): the app names some by it.
   if (row.category) node.category = row.category;
+  // What a context's members are (its targetType): the graph badges it, so the
+  // people and the resources of one unit read apart.
+  if (row.holds) node.holds = row.holds;
   return node;
 }
 

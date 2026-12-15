@@ -148,7 +148,7 @@ export default function AdminPage({ onNavigate, onRefresh, onRiskScoresRefresh, 
   const LazyTab = lazyTabComponent[shown];
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div>
       <div className="flex items-center justify-between mb-3 px-2">
         <div>
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Admin</h2>

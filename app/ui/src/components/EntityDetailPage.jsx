@@ -265,7 +265,7 @@ export default function EntityDetailPage({
   const shownTab = tabs.some(t => t && t.key === activeTab) ? activeTab : 'attributes';
 
   return (
-    <div className="max-w-7xl mx-auto">
+    <div>
       <DetailHeader headerCard={headerCard} renderHeader={renderHeader} data={data} onClose={onClose} />
 
       <TabBar tabs={tabs} active={shownTab} onChange={setActiveTab} />

@@ -266,7 +266,8 @@ export default function AccessPackagesPage({ onOpenDetail }) {
   const hasAnyFilter = categoryFilter !== null || typeFilter !== null || debouncedSearch;
 
   return (
-    <div className="max-w-7xl mx-auto">
+    // Full width, like the other list pages: a wide screen shows the table without a sideways scroll.
+    <div>
       <AccessPackagesHeader
         total={total}
         canExport={canExport}

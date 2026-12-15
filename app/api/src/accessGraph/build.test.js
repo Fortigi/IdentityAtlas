@@ -78,7 +78,7 @@ function tenant(over = {}) {
       resource: resource.filter(id => id !== (over.missing || '')).map(id => ({ id, label: labels[id] || id, type: 'Group', system: 'Entra ID' })),
       principal: principal.map(id => ({ id, label: `User ${id}`, type: 'User', system: 'Entra ID', ...(id === 'u1' ? { photo: 'data:image/jpeg;base64,AAA' } : {}) })),
       identity: identity.map(id => ({ id, label: labels[id] || id, ...(id === 'i1' ? { photo: 'data:image/jpeg;base64,III' } : {}) })),
-      context: (over.noContextRows ? [] : context).map(id => ({ id, label: `Context ${id}`, type: 'Department', ...(id === 'c1' ? { category: 'OrganizationalUnit' } : {}) })),
+      context: (over.noContextRows ? [] : context).map(id => ({ id, label: `Context ${id}`, type: 'Department', ...(id === 'c1' ? { category: 'OrganizationalUnit' } : {}), ...(id === 'orgres' ? { holds: 'Resource' } : {}) })),
     }),
   };
   return { loaders, calls };
@@ -470,6 +470,11 @@ describe('one unit held as two kinds of member', () => {
     const g = await buildAccessGraph({ focus: 'context:org', depth: 1 }, tenant().loaders);
     expect(g.edges.filter(e => e.rel === 'same')).toHaveLength(1);
     expect(keys(g)).not.toContain('resource:p');
+  });
+  it('says what each context holds, where the row names it', async () => {
+    const g = await buildAccessGraph({ focus: 'context:org', depth: 1 }, tenant().loaders);
+    expect(g.nodes.find(n => n.key === 'context:orgres').holds).toBe('Resource');
+    expect(g.nodes.find(n => n.key === 'context:org')).not.toHaveProperty('holds');
   });
   it('a context with no twin draws no same-unit line', async () => {
     const g = await buildAccessGraph({ focus: 'context:org', depth: 2 }, tenant({ sameUnits: [] }).loaders);

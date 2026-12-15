@@ -1,5 +1,39 @@
 ## Changes in this PR
 
+- The Users, Identities and Resources list pages now use the full width of the screen, so added columns fit before the table has to scroll sideways
+- A long resource description no longer widens the Description column: it is cut off at a fixed width, with the full text on hover
+- Added columns keep a minimum width, so a label such as "Applications › Accountable › Name" no longer stacks one word per line
+- The Business roles page and a context unit's details now use the full width of the screen as well, and the Systems page shows up to three system cards side by side
+- Every other page now uses the full width of the screen too: Dashboard, Admin, Crawlers, Sync log, Reports (list, report and builder), Reviews, Governance, Risk scoring, Performance, the context builder, Compare and the user, resource and other detail pages. Dialogs, notices and descriptions keep a readable width
+
+## Changes in this PR
+
+- Fixed the Orphaned Accounts context being created again on every Account Linking run: there is now one Orphaned Accounts tree, refreshed in place. Existing copies are removed on upgrade, which stops the database (and its change history) from growing by gigabytes a day on stacks that crawl often.
+- Refreshing a generated context tree no longer records a change in the history for every unit when nothing about the unit changed, so timelines show only real moves and renames.
+
+## Changes in this PR
+
+- Added the organisation units, applications and catalogs a row belongs to as linked items in the Columns dialog of the Resources, Users and Identities lists: show their name, type or description as a column, or filter on how many a row has.
+- Added a second step to linked items in the Columns dialog: open Applications › Accountable (or Responsible) to show the name, email, department and more of whoever answers for a resource's application or a person's organisation unit, and Owners › Manager or Manager › Manager to show the manager of an owner or a manager. When the role is held on another view of the same unit (its people instead of its resources), that holder is shown.
+
+## Changes in this PR
+
+- A group made by "Arrange the units by" (for example *Active › Quality Assurance*) now reads as a group: its page lists the units in it, each with its number of members, who is Accountable and Responsible for it, and the roles its members have, and the line under its name says what it groups by. It no longer shows an empty team or "Nobody is accountable yet".
+
+## Changes in this PR
+
+- The file-share lab gives most of each project's team Modify rights on its project folder, through the project's AD group, so project teams and their folders match in the demo.
+
+## Changes in this PR
+
+- The SharePoint Online crawler wizard's site options, Back / Next buttons and schedule step now look and behave like those of the other crawler wizards; the schedule step also explains that every run reads the selected sites in full.
+
+## Changes in this PR
+
+- Fixed keyboard navigation in a matrix of identities: Indirect badges that cannot show where the access comes from are no longer keyboard stops, so Tab no longer passes through hundreds of badges that did nothing on Enter. Badges that do explain the access (group routes in a matrix of accounts, scope-inherited access) still open on Enter.
+
+## Changes in this PR
+
 - Fixed a security issue: with sign-in on, a request that was not signed in could mark a tag as "last used" in the tag overview. Only signed-in users and read API keys now count as using a tag.
 
 ## Changes in this PR
