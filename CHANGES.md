@@ -1,5 +1,10 @@
 ## Changes in this PR
 
+- Screen readers now announce confirmations, Manage tags, the convert-tag wizard, the upload-a-list wizard and the other pop-up windows as dialogs, read out by their title
+- In these pop-up windows keyboard focus moves into the window when it opens, Tab stays inside it, Escape closes it (an open drop-down list inside is closed first), and focus returns to the button that opened it
+
+## Changes in this PR
+
 - The access graph now opens one step out on every page, and keeps the depth you pick when you centre it on another object.
 - The access graph always shows both who has something and what it gives; the "Who has it / Both / What it gives" choice is gone.
 - Fixed "No route found" on indirect access through nested groups stored by the Active Directory (LDAP) crawler: the route now shows the group it comes through, for example Administrators via Domain Admins
