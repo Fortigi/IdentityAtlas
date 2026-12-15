@@ -46,6 +46,7 @@ classDiagram
     class DelegatedPermission
     class DepartmentContext
     class DutyContext
+    class EmploymentPeriod
     class Entitlement
     class EntraDirectoryRole
     class EntraGroupCategoryContext
@@ -273,6 +274,32 @@ Other values arrive from the source data or configuration of: `csv`, `custom-con
 | `userRenamed` | `ia:userRenamed` | boolean |  | An analyst renamed this generated context; re-runs keep the name. |
 | `userReparented` | `ia:userReparented` | boolean |  | An analyst moved this generated context; re-runs keep the placement. |
 | `variant` | `ia:variant` | text | `synced`, `generated`, `manual` | How the context came to exist. |
+
+### EmploymentPeriods
+
+`ia:EmploymentPeriod` · Node table · One period of a person's employment, as the HR source states it: from validFrom up to, but not including, validTo the person had this department, job title, manager and employee type. validTo empty is the period that still runs. A person with two employments at once has overlapping periods, told apart by companyName. Sourced history: the dates are the source's own, not the moment a change was noticed (that is the change history). department keeps the name even when the department no longer exists; contextId and managerIdentityId link to the department's context and to the manager when those are known.
+
+Written by the ingest API as `employment-periods`.
+
+Identifier: `id` (uuid) — the instance IRI, not a property.
+
+| Column | Property | SQL type | Values / references | Description |
+|---|---|---|---|---|
+| `companyName` | `ia:companyName` | text |  | Company name. |
+| `contextId` | `ia:contextId` | uuid | → Contexts | The context. Ingest alias: `contextExternalId`. |
+| `createdAt` | `ia:createdAt` | timestamp with time zone |  | When the context row was created. |
+| `department` | `ia:department` | text |  | Department name as a plain attribute (organisational placement itself is a Context). |
+| `displayName` | `ia:displayName` | text |  | Human-readable name. On IdentityMembers a copy of the account name. |
+| `employeeType` | `ia:employeeType` | text |  | The kind of employment in this period, in the source's words (Employee, Contractor, Intern …). |
+| `extendedAttributes` | `ia:extendedAttributes` | jsonb |  | Source-specific attributes that have no column of their own. |
+| `externalId` | `ia:externalId` | text |  | The object's id in its source system. |
+| `identityId` | `ia:identityId` | uuid | → Identities | The person. On ResourceAssignments set instead of principalId for person-level assignments; on ContextInterviews the interviewee, on ContextClaims the person the claim is about, when that is a person. Ingest alias: `identityExternalId`. |
+| `jobTitle` | `ia:jobTitle` | text |  | Job title. |
+| `managerIdentityId` | `ia:managerIdentityId` | uuid | → Identities | The manager as a PERSON. Ingest alias: `managerIdentityExternalId`. |
+| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
+| `updatedAt` | `ia:updatedAt` | timestamp with time zone |  | When the row was last written by the ingest (full-sync reconcile cutoff). |
+| `validFrom` | `ia:validFrom` | date |  | The first day of the period, as the source states it. |
+| `validTo` | `ia:validTo` | date |  | The day the period ended: the first day it no longer held. Empty while the period still runs. |
 
 ### Identities
 

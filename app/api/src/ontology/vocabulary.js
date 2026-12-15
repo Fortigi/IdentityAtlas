@@ -48,6 +48,7 @@ export const INGEST_TO_SQL = {
   json: ['jsonb'],
   number: ['integer'],
   base64: ['bytea'],
+  date: ['date'],
 };
 
 /** Local name of an ia: IRI, or null for an IRI outside the namespace. */

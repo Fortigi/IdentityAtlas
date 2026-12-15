@@ -1,0 +1,3 @@
+- The Odoo HR crawler now reads each person's employment history: earlier departments, job titles, employee types and managers, with the dates the HR system states. Turn it off under Objects → Employment history.
+- Earlier managers are read from a field you add to the Odoo employee version and name in the crawler (x_manager_id by default); Odoo itself keeps only today's manager.
+- New ingest endpoint `POST /api/ingest/employment-periods` for sources that hold employment history. The history is stored; pages that show it follow.

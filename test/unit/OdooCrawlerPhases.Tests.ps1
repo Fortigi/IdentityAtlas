@@ -20,6 +20,7 @@ BeforeAll {
     $script:odooDir  = Join-Path $script:repoRoot 'tools' 'crawlers' 'odoo'
     . (Join-Path $script:repoRoot 'tools' 'crawlers' 'shared' 'Invoke-CrawlerIngest.ps1')
     . (Join-Path $script:odooDir 'OdooCrawler.Transform.ps1')
+    . (Join-Path $script:odooDir 'OdooCrawler.History.ps1')
     . (Join-Path $script:odooDir 'OdooCrawler.Functions.ps1')
     . (Join-Path $script:odooDir 'OdooCrawler.Phases.ps1')
 
@@ -40,6 +41,18 @@ BeforeAll {
         [pscustomobject]@{ id = 10; name = 'Management'; complete_name = 'Management'; parent_id = $false; manager_id = @(1, 'Alice'); company_id = $false }
     )
 
+    # Tessa moved from Management to IT on 2025-01-01; her first version names its manager, the newest does not.
+    $script:versions = @(
+        [pscustomobject]@{ id = 100; employee_id = @(1, 'Alice Heron'); name = 'Founder'; date_version = '2014-03-01'; department_id = @(10, 'Management')
+            job_title = 'CEO'; contract_date_end = $false; departure_date = $false; x_manager_id = $false }
+        [pscustomobject]@{ id = 201; employee_id = @(2, 'Tessa Hoekstra'); name = 'Transfer'; date_version = '2025-01-01'; department_id = @(11, 'Management / IT')
+            job_title = 'IAM Engineer'; contract_date_end = $false; departure_date = $false; x_manager_id = $false }
+        [pscustomobject]@{ id = 200; employee_id = @(2, 'Tessa Hoekstra'); name = 'Hired'; date_version = '2023-09-01'; department_id = @(10, 'Management')
+            job_title = 'Trainee'; contract_date_end = $false; departure_date = $false; x_manager_id = @(1, 'Alice Heron') }
+        [pscustomobject]@{ id = 300; employee_id = @(3, 'Priya Willems'); name = 'Hired'; date_version = '2022-12-01'; department_id = @(11, 'Management / IT')
+            job_title = 'Analyst'; contract_date_end = $false; departure_date = '2026-09-29'; x_manager_id = @(1, 'Alice Heron') }
+    )
+
     function Initialize-OdooPhaseTest {
         $script:phaseErrors = [System.Collections.Generic.List[string]]::new()
         $script:batches     = [System.Collections.Generic.List[object]]::new()
@@ -56,7 +69,7 @@ BeforeAll {
         Mock -CommandName Invoke-OdooRequest -MockWith { @{ id = @{}; name = @{}; barcode = @{}; work_email = @{}; active = @{}; department_id = @{}; parent_id = @{} } }
         Mock -CommandName Get-OdooRecords -MockWith {
             $script:reads.Add([pscustomobject]@{ model = $Model; fields = $Fields; archived = [bool]$IncludeArchived })
-            if ($Model -eq 'hr.employee') { $script:employees } else { $script:departments }
+            switch ($Model) { 'hr.employee' { $script:employees } 'hr.version' { $script:versions } default { $script:departments } }
         }
     }
 
@@ -98,8 +111,8 @@ Describe 'Invoke-OdooSyncPhases' {
     It 'writes persons, then org units and their Accountables, then memberships, all scoped to the system' {
         Invoke-OdooSyncPhases -SystemId 7 -OdooCfg (New-OdooCfg) 6>$null
         ($script:phaseErrors -join " ; ") | Should -Be ""
-        $script:batches.endpoint | Should -Be @('ingest/identities', 'ingest/contexts', 'ingest/context-roles', 'ingest/context-members')
-        $script:batches.systemId | Should -Be @(7, 7, 7, 7)
+        $script:batches.endpoint | Should -Be @('ingest/identities', 'ingest/contexts', 'ingest/context-roles', 'ingest/employment-periods', 'ingest/context-members')
+        $script:batches.systemId | Should -Be @(7, 7, 7, 7, 7)
         $script:phaseErrors.Count | Should -Be 0
     }
 
@@ -173,7 +186,7 @@ Describe 'Invoke-OdooSyncPhases' {
 
     It 'with departments off, writes persons only and no memberships' {
         Invoke-OdooSyncPhases -SystemId 7 -OdooCfg (New-OdooCfg -Selected @{ departments = $false }) 6>$null
-        $script:batches.endpoint | Should -Be @('ingest/identities')
+        $script:batches.endpoint | Should -Be @('ingest/identities', 'ingest/employment-periods')
         $script:phaseErrors.Count | Should -Be 0
     }
 
@@ -207,6 +220,95 @@ Describe 'Invoke-OdooSyncPhases' {
         Invoke-OdooSyncPhases -SystemId 7 -OdooCfg (New-OdooCfg) 6>$null
         $script:phaseErrors | Should -Contain 'Identities: ingest down'
         $script:batches.endpoint | Should -Contain 'ingest/contexts'
+    }
+}
+
+Describe 'Invoke-OdooSyncPhases — employment history' {
+    BeforeEach { Initialize-OdooPhaseTest }
+
+    It 'sends every version of the persons read as a period, oldest first per employee, named by external ids' {
+        Invoke-OdooSyncPhases -SystemId 7 -OdooCfg (New-OdooCfg) 6>$null
+        $p = (Get-Batch 'ingest/employment-periods').records
+        ($p | ForEach-Object { "$($_.externalId)|$($_.identityExternalId)|$($_.validFrom)|$($_.validTo)|$($_.department)|$($_.contextExternalId)" }) | Should -Be @(
+            'version:100|E0001|2014-03-01||Management|department:10'
+            'version:200|E0880|2023-09-01|2025-01-01|Management|department:10'
+            'version:201|E0880|2025-01-01||IT|department:11'
+            'version:300|E1527|2022-12-01|2026-09-30|IT|department:11')
+    }
+
+    It 'names the manager from the version''s own field, and today''s manager on the newest version without one' {
+        Invoke-OdooSyncPhases -SystemId 7 -OdooCfg (New-OdooCfg) 6>$null
+        $p = (Get-Batch 'ingest/employment-periods').records
+        ($p | Where-Object externalId -eq 'version:200').managerIdentityExternalId | Should -Be 'E0001'
+        ($p | Where-Object externalId -eq 'version:201').managerIdentityExternalId | Should -Be 'E0001'
+        ($p | Where-Object externalId -eq 'version:100').Contains('managerIdentityExternalId') | Should -BeFalse
+    }
+
+    It 'asks Odoo for the configured manager field, and for archived versions only while former employees are selected' {
+        Mock -CommandName Invoke-OdooRequest -MockWith { @{ id = @{}; date_version = @{}; employee_id = @{}; manager_then = @{}; x_manager_id = @{} } }
+        Invoke-OdooSyncPhases -SystemId 7 -OdooCfg (ConvertFrom-OdooConfigMap -Raw @{ baseUrl = 'https://hr.example.com'; versionManagerField = 'manager_then' }) 6>$null
+        $read = $script:reads | Where-Object model -eq 'hr.version'
+        $read.fields | Should -Be @('id', 'employee_id', 'date_version', 'manager_then')
+        $read.archived | Should -BeTrue
+        $script:reads.Clear()
+        Invoke-OdooSyncPhases -SystemId 7 -OdooCfg (New-OdooCfg -Selected @{ formerEmployees = $false }) 6>$null
+        ($script:reads | Where-Object model -eq 'hr.version').archived | Should -BeFalse
+    }
+
+    It 'with employment history off, reads no versions and writes no periods' {
+        Invoke-OdooSyncPhases -SystemId 7 -OdooCfg (New-OdooCfg -Selected @{ employmentHistory = $false }) 6>$null
+        $script:reads.model | Should -Not -Contain 'hr.version'
+        $script:batches.endpoint | Should -Be @('ingest/identities', 'ingest/contexts', 'ingest/context-roles', 'ingest/context-members')
+    }
+
+    It 'with employees off, reads no versions, writes no periods and records no error' {
+        Invoke-OdooSyncPhases -SystemId 7 -OdooCfg (New-OdooCfg -Selected @{ employees = $false }) 6>$null
+        $script:reads.model | Should -Not -Contain 'hr.version'
+        $script:batches.endpoint | Should -Not -Contain 'ingest/employment-periods'
+        $script:phaseErrors.Count | Should -Be 0
+    }
+
+    It 'with departments off, keeps the department names but links no context' {
+        Invoke-OdooSyncPhases -SystemId 7 -OdooCfg (New-OdooCfg -Selected @{ departments = $false }) 6>$null
+        $p = (Get-Batch 'ingest/employment-periods').records
+        $p.department | Should -Be @('Management', 'Management', 'IT', 'IT')
+        ($p | Where-Object { $_.Contains('contextExternalId') }).Count | Should -Be 0
+    }
+
+    It 'when reading employees or departments fails, writes no periods and says it skipped them' -ForEach @(
+        @{ Failing = 'hr.employee' }, @{ Failing = 'hr.department' }
+    ) {
+        Mock -CommandName Get-OdooRecords -MockWith {
+            $script:reads.Add([pscustomobject]@{ model = $Model })
+            if ($Model -eq $Failing) { throw 'boom' }
+            switch ($Model) { 'hr.employee' { $script:employees } default { $script:departments } }
+        }
+        Invoke-OdooSyncPhases -SystemId 7 -OdooCfg (New-OdooCfg) 6>$null
+        $script:reads.model | Should -Not -Contain 'hr.version'
+        $script:batches.endpoint | Should -Not -Contain 'ingest/employment-periods'
+        $script:phaseErrors | Should -Contain 'EmploymentHistory: skipped because reading employees or departments failed'
+    }
+
+    It 'when reading versions fails, writes no periods (an empty full sync would remove them all) and records the error' {
+        Mock -CommandName Get-OdooRecords -MockWith {
+            if ($Model -eq 'hr.version') { throw 'Odoo request failed (HTTP 404) for hr.version.search_read' }
+            switch ($Model) { 'hr.employee' { $script:employees } default { $script:departments } }
+        }
+        Invoke-OdooSyncPhases -SystemId 7 -OdooCfg (New-OdooCfg) 6>$null
+        $script:batches.endpoint | Should -Not -Contain 'ingest/employment-periods'
+        $script:phaseErrors | Should -Contain 'EmploymentHistory: Odoo request failed (HTTP 404) for hr.version.search_read'
+        $script:batches.endpoint | Should -Contain 'ingest/context-members'
+    }
+
+    It 'records a failed write of the periods and still writes the memberships' {
+        Mock -CommandName Invoke-CrawlerIngestBatch -MockWith {
+            $script:batches.Add([pscustomobject]@{ endpoint = $Endpoint })
+            if ($Endpoint -eq 'ingest/employment-periods') { throw 'ingest down' }
+            @{}
+        }
+        Invoke-OdooSyncPhases -SystemId 7 -OdooCfg (New-OdooCfg) 6>$null
+        $script:phaseErrors | Should -Contain 'EmploymentHistory: ingest down'
+        $script:batches.endpoint | Should -Contain 'ingest/context-members'
     }
 }
 

@@ -119,6 +119,7 @@ const INTENTIONALLY_UNDOCUMENTED = {
   'POST /ingest/business-role-owners': 'internal-ingest',
   'POST /ingest/matrix-default-filter': 'internal-ingest',
   'POST /ingest/principal-activity': 'internal-ingest',
+  'POST /ingest/employment-periods': 'internal-ingest',
   'POST /ingest/principals-presence': 'internal-ingest',
   'POST /ingest/directory-sids': 'internal-ingest',
   'POST /ingest/principal-relationships': 'internal-ingest',

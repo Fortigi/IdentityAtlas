@@ -18,31 +18,37 @@ const SYNC_OPTIONS = [
   { key: 'employees',       label: 'Employees',        description: 'Employees → persons (the HR source of who works here)' },
   { key: 'formerEmployees', label: 'Former employees', description: 'Archived employees → persons marked as former' },
   { key: 'departments',     label: 'Departments',      description: 'The department tree → contexts, with their members and managers' },
+  { key: 'employmentHistory', label: 'Employment history', description: 'Earlier departments, job titles and managers of each person, with their dates' },
 ];
 
 // ─── Pure logic (exported for unit tests) ────────────────────────────────────
 
 // A crawler that syncs nothing would run, report success and quietly delete every
 // row it previously wrote, so employees or departments has to be on. Former
-// employees alone is not enough: it only widens the employees read.
+// employees alone is not enough: it only widens the employees read. Neither is
+// employment history: it is the history of the employees that are read.
 export function canSubmitObjects(selectedObjects) {
   return !!(selectedObjects && (selectedObjects.employees || selectedObjects.departments));
 }
 
 // Build the saved config blob. The API key is merged in by the caller via
 // buildCredentialFields so a blank key keeps the stored value on edit.
-export function buildOdooConfig({ baseUrl, database, systemName, employeeIdField, pageSize, selectedObjects, schedules, network }) {
+export function buildOdooConfig({ baseUrl, database, systemName, employeeIdField, versionManagerField, pageSize, selectedObjects, schedules, network }) {
   const config = {
     baseUrl: (baseUrl || '').trim().replace(/\/+$/, ''),
     // Connector-URL opt-ins — always written, so turning one off on edit sticks.
     allowPrivateNetwork: network?.allowPrivateNetwork === true,
     allowInsecureHttp: network?.allowInsecureHttp === true,
     employeeIdField: (employeeIdField || '').trim() || 'barcode',
+    // Always written: a blank field means "this Odoo has no such field", which
+    // is different from the default name.
+    versionManagerField: (versionManagerField ?? 'x_manager_id').trim(),
     pageSize: parseInt(pageSize, 10) || 500,
     selectedObjects: {
       employees: !!selectedObjects?.employees,
       formerEmployees: !!selectedObjects?.employees && !!selectedObjects?.formerEmployees,
       departments: !!selectedObjects?.departments,
+      employmentHistory: !!selectedObjects?.employees && !!selectedObjects?.employmentHistory,
     },
   };
   if (database && database.trim()) config.database = database.trim();
@@ -62,11 +68,12 @@ export default function OdooConfigWizard({ onComplete, onCancel, initialConfig, 
   const [database, setDatabase]       = useState(initialConfig?.database || '');
   const [systemName, setSystemName]   = useState(initialConfig?.systemName || '');
   const [employeeIdField, setEmployeeIdField] = useState(initialConfig?.employeeIdField || 'barcode');
+  const [versionManagerField, setVersionManagerField] = useState(initialConfig?.versionManagerField ?? 'x_manager_id');
   const [pageSize, setPageSize]       = useState(initialConfig?.pageSize || 500);
   const { creds, setCred } = useCredentialFields(initialConfig);
   const { network, setNetworkFlag } = useNetworkAccess(initialConfig);
   const [selectedObjects, setSelectedObjects] = useState({
-    employees: true, formerEmployees: true, departments: true, ...(initialConfig?.selectedObjects || {}),
+    employees: true, formerEmployees: true, departments: true, employmentHistory: true, ...(initialConfig?.selectedObjects || {}),
   });
   const [schedules, setSchedules] = useState(initialConfig?.schedules || []);
   const { save, saving, error } = useCrawlerSave({
@@ -78,7 +85,7 @@ export default function OdooConfigWizard({ onComplete, onCancel, initialConfig, 
   const canStep3 = canSubmitObjects(selectedObjects);
 
   const handleSave = async () => {
-    const configPayload = buildOdooConfig({ baseUrl, database, systemName, employeeIdField, pageSize, selectedObjects, schedules, network });
+    const configPayload = buildOdooConfig({ baseUrl, database, systemName, employeeIdField, versionManagerField, pageSize, selectedObjects, schedules, network });
     Object.assign(configPayload, buildCredentialFields(AUTH_METHOD, creds));
     await save(displayName, configPayload);
   };
@@ -151,6 +158,12 @@ export default function OdooConfigWizard({ onComplete, onCancel, initialConfig, 
             label="Employee number field" mono value={employeeIdField} onChange={setEmployeeIdField} placeholder="barcode"
             hint="The Odoo employee field that holds the employee number your other systems store as employeeId. Badge ID (barcode) by default."
           />
+          {selectedObjects.employmentHistory && (
+            <CrawlerField
+              label="Manager field on versions" mono value={versionManagerField} onChange={setVersionManagerField} placeholder="x_manager_id"
+              hint="Odoo keeps only today's manager. To read earlier managers, add a field on the employee version (hr.version) that links to the manager of that period, and name it here. Leave empty if there is none."
+            />
+          )}
           <div className="flex items-center gap-2">
             <label className="text-sm text-gray-700 dark:text-gray-300">Page size</label>
             <input type="number" min="1" value={pageSize} onChange={e => setPageSize(e.target.value)}

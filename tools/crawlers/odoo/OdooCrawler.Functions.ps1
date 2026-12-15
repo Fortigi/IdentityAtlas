@@ -157,7 +157,7 @@ function Resolve-OdooConfig {
 function Get-OdooSyncToggles {
     [CmdletBinding()]
     param($Raw)
-    $defaults = @{ employees = $true; departments = $true; formerEmployees = $true }
+    $defaults = @{ employees = $true; departments = $true; formerEmployees = $true; employmentHistory = $true }
     $selected = $Raw['selectedObjects']
     $sync     = @{}
     foreach ($k in $defaults.Keys) {
@@ -180,6 +180,8 @@ function ConvertFrom-OdooConfigMap {
         requestedMode   = if ($raw['_syncMode']) { [string]$raw['_syncMode'] } else { 'full' }
         pageSize        = $pageSize
         employeeIdField = $idField
+        # The custom hr.version field that holds the manager of that period.
+        versionManagerField = if ($null -ne $raw['versionManagerField']) { ([string]$raw['versionManagerField']).Trim() } else { 'x_manager_id' }
         systemName      = Get-CrawlerSystemName -TypeDefault 'Odoo' `
             -SystemName ([string]$raw['systemName']) -ConfigName ([string]$raw['_configName'])
     }

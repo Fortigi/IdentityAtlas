@@ -148,6 +148,14 @@ erDiagram
         string targetType "Identity, Resource, Principal, System"
         string variant "synced, generated, manual"
     }
+    EmploymentPeriods {
+        uuid id PK
+        uuid contextId FK
+        string displayName
+        uuid identityId FK
+        uuid managerIdentityId FK
+        int systemId FK
+    }
     Identities {
         uuid id PK
         string displayName
@@ -259,6 +267,10 @@ erDiagram
     ContextClaims |o--o{ ContextRoles : "sourceClaimId"
     Contexts |o--o{ Contexts : "parentContextId"
     Systems |o--o{ Contexts : "scopeSystemId"
+    Contexts |o--o{ EmploymentPeriods : "contextId"
+    Identities |o--o{ EmploymentPeriods : "identityId"
+    Identities |o--o{ EmploymentPeriods : "managerIdentityId"
+    Systems |o--o{ EmploymentPeriods : "systemId"
     Identities |o--o{ Identities : "managerIdentityId"
     Principals |o--o{ Identities : "primaryPrincipalId"
     Systems |o--o{ Identities : "systemId"

@@ -14,6 +14,7 @@ describe('canSubmitObjects', () => {
   });
   it('refuses former employees alone, nothing at all, and no selection', () => {
     expect(canSubmitObjects({ formerEmployees: true })).toBe(false);
+    expect(canSubmitObjects({ employmentHistory: true })).toBe(false);
     expect(canSubmitObjects({})).toBe(false);
     expect(canSubmitObjects(null)).toBe(false);
   });
@@ -42,7 +43,20 @@ describe('buildOdooConfig', () => {
 
   it('keeps former employees off when employees are off — they only widen the employee read', () => {
     const c = buildOdooConfig({ ...base, selectedObjects: { employees: false, formerEmployees: true, departments: true } });
-    expect(c.selectedObjects).toEqual({ employees: false, formerEmployees: false, departments: true });
+    expect(c.selectedObjects).toEqual({ employees: false, formerEmployees: false, departments: true, employmentHistory: false });
+  });
+
+  it('keeps employment history only with employees: it is their history', () => {
+    const on = { employees: true, formerEmployees: false, departments: false, employmentHistory: true };
+    expect(buildOdooConfig({ ...base, selectedObjects: on }).selectedObjects.employmentHistory).toBe(true);
+    expect(buildOdooConfig({ ...base, selectedObjects: { ...on, employees: false } }).selectedObjects.employmentHistory).toBe(false);
+    expect(buildOdooConfig({ ...base, selectedObjects: { ...on, employmentHistory: false } }).selectedObjects.employmentHistory).toBe(false);
+  });
+
+  it('names the manager field on versions: the default when not given, the trimmed name, or none when blanked', () => {
+    expect(buildOdooConfig(base).versionManagerField).toBe('x_manager_id');
+    expect(buildOdooConfig({ ...base, versionManagerField: ' x_studio_manager ' }).versionManagerField).toBe('x_studio_manager');
+    expect(buildOdooConfig({ ...base, versionManagerField: '  ' }).versionManagerField).toBe('');
   });
 
   it('writes the optional settings when given', () => {

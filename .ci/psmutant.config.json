@@ -176,6 +176,7 @@
     "tools/crawlers/servicenow/ServiceNowCrawler.Functions.ps1",
     "tools/crawlers/servicenow/ServiceNowCrawler.Phases.ps1",
     "tools/crawlers/odoo/OdooCrawler.Transform.ps1",
+    "tools/crawlers/odoo/OdooCrawler.History.ps1",
     "tools/crawlers/odoo/OdooCrawler.Functions.ps1",
     "tools/crawlers/odoo/OdooCrawler.Phases.ps1"
   ],
@@ -693,6 +694,9 @@
     ],
     "tools/crawlers/odoo/OdooCrawler.Transform.ps1": [
       "test/unit/OdooCrawlerTransform.Tests.ps1"
+    ],
+    "tools/crawlers/odoo/OdooCrawler.History.ps1": [
+      "test/unit/OdooCrawlerHistory.Tests.ps1"
     ],
     "tools/crawlers/odoo/OdooCrawler.Functions.ps1": [
       "test/unit/OdooCrawlerFunctions.Tests.ps1"

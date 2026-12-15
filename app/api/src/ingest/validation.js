@@ -261,6 +261,32 @@ export const SCHEMAS = {
       extendedAttributes: { type: 'json' },
     },
   },
+  // One period of a person's employment, with the dates the SOURCE states
+  // (migration 131). validTo is exclusive; absent or null = the period still runs.
+  'employment-periods': {
+    required: ['validFrom'],
+    requiredOneOf: [
+      { fields: ['identityId', 'identityExternalId'] },
+    ],
+    idField: 'id',
+    fields: {
+      id: { type: 'uuid' },
+      identityId: { type: 'uuid' },
+      identityExternalId: { type: 'string', maxLength: 500 },
+      displayName: { type: 'string', maxLength: 500 },
+      validFrom: { type: 'date' },
+      validTo: { type: 'date' },
+      department: { type: 'string', maxLength: 255 },
+      contextId: { type: 'uuid' },
+      contextExternalId: { type: 'string', maxLength: 500 },
+      jobTitle: { type: 'string', maxLength: 255 },
+      managerIdentityId: { type: 'uuid' },
+      managerIdentityExternalId: { type: 'string', maxLength: 500 },
+      employeeType: { type: 'string', maxLength: 255 },
+      companyName: { type: 'string', maxLength: 255 },
+      extendedAttributes: { type: 'json' },
+    },
+  },
   'identity-members': {
     required: [],
     requiredOneOf: [
@@ -425,6 +451,7 @@ export const ENTITY_TABLE_MAP = {
   'principal-relationships': 'PrincipalRelationships',
   'identities': 'Identities',
   'identity-members': 'IdentityMembers',
+  'employment-periods': 'EmploymentPeriods',
   'contexts': 'Contexts',
   'context-members': 'ContextMembers',
   'governance/policies': 'AssignmentPolicies',
@@ -444,6 +471,7 @@ export const ENTITY_KEY_MAP = {
   'principal-relationships': ['principalId', 'relatedPrincipalId', 'relationshipType'],
   'identities': ['id'],
   'identity-members': ['identityId', 'principalId'],
+  'employment-periods': ['id'],
   'contexts': ['id'],
   'context-members': ['contextId', 'memberId'],
   'governance/policies': ['id'],

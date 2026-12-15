@@ -37,6 +37,7 @@ to another (a column such as `managerId`).
 ```mermaid
 flowchart LR
     Context["Context<br/><small>Contexts</small>"]:::Context
+    EmploymentPeriod["Employment period<br/><small>EmploymentPeriods</small>"]:::EmploymentPeriod
     Identity["Identity<br/><small>Identities</small>"]:::Identity
     Principal["Principal<br/><small>Principals</small>"]:::Principal
     Resource["Resource<br/><small>Resources</small>"]:::Resource
@@ -55,6 +56,10 @@ flowchart LR
     Resource -->|"ResourceRelationships<br/><small>Contains, DelegatesScope, GrantsAccessTo, HasAppOwnership, HasAppRole, HasApplicationPermission, HasOwnership</small>"| Resource
     Context -.->|"parentContextId"| Context
     Context -.->|"scopeSystemId"| System
+    EmploymentPeriod -.->|"contextId"| Context
+    EmploymentPeriod -.->|"identityId"| Identity
+    EmploymentPeriod -.->|"managerIdentityId"| Identity
+    EmploymentPeriod -.->|"systemId"| System
     Identity -.->|"managerIdentityId"| Identity
     Identity -.->|"primaryPrincipalId"| Principal
     Identity -.->|"systemId"| System
