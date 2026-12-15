@@ -1,5 +1,9 @@
 ## Changes in this PR
 
+- Fixed a security issue: with sign-in on, a request that was not signed in could mark a tag as "last used" in the tag overview. Only signed-in users and read API keys now count as using a tag.
+
+## Changes in this PR
+
 - Fixed a security issue in the File Shares crawler: a folder whose name contained a `;` on a crawled share could make the crawler run extra file-transfer commands with its own account. Folder names are now passed separately and are never read as commands, and a share whose name could be read as a command is crawled without its share-level permissions (with a warning).
 - Fixed the File Shares crawler listing the share root under a folder it could not open, instead of reporting the folder as not listable.
 - The saved-matrix list no longer names a share-link recipient as the last person to open a matrix; their opens still count toward how often it was used, but who they are stays visible only to people allowed to manage shares.
