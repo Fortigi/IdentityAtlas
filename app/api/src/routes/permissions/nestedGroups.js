@@ -1,9 +1,14 @@
 // Matrix nested-group expand endpoints — /api/groups-with-nested and
 // /api/group/:groupId/nested-groups.
 //
-// Extracted verbatim from routes/permissions.js (audit finding C1). Mounted by
+// Extracted from routes/permissions.js (audit finding C1). Mounted by
 // routes/permissions.js via router.use(), so the public paths are unchanged.
-// No behaviour change — pure code move.
+//
+// A group passes its members' access on along both forms of group nesting
+// (lib/groupNesting.js): the resources it is a principal on, and the groups
+// that contain it. AD nesting from the LDAP crawler is only the second form
+// (Domain Admins inside Administrators), so following assignments alone left
+// such a group with no expand at all.
 
 import { Router } from 'express';
 import { timedQuery } from '../../perf/sqlTimer.js';
@@ -13,8 +18,25 @@ import { useSql, db } from './shared.js';
 import { parseFilter, buildSubqueries } from '../matrix/shared.js';
 import { GROUP_PRINCIPAL_TYPE } from '../../lib/principalTypes.js';
 import { PARENTS_WITH_CHILDREN_SQL, expandChildren } from './childExpand.js';
+import { groupContainsLinksSql } from '../../lib/groupNesting.js';
 
 const router = Router();
+
+// The resources group `ph` passes access on to: those it is a principal on
+// (membership, app role, any future group-as-principal type, deliberately not
+// filtered by assignmentType) and the groups that contain it. A UNION, so a
+// nesting the Entra crawler states both ways counts once.
+function parentsOfGroupSql(ph) {
+  return `(
+        SELECT ra."resourceId"
+          FROM "ResourceAssignments" ra
+         WHERE ra."principalId"::text = ${ph}
+           AND ra."principalType" ILIKE '%group%'
+           AND ra."deletedAt" IS NULL
+        UNION
+        SELECT rr."parentResourceId"${groupContainsLinksSql()}
+           AND rr."childResourceId"::text = ${ph})`;
+}
 
 // Turn an optional matrix filter (in the request body) into the resource-scope
 // SQL fragment + bindings the nesting queries constrain nested resources by.
@@ -48,6 +70,7 @@ router.get('/groups-with-nested', async (req, res) => {
     //     Azure RM, DevOps, FileShares, SharePoint all qualify with no per-source code.
     //  3. A resource with parts (an application's app roles and permissions, an
     //     ownership row) — expands to those parts (childExpand.js).
+    //  4. A group contained in another group (AD nesting) — expands UP like 1.
     // All are current-state only: a soft-deleted ("deletedAt") assignment or
     // resource is history and must not offer an expand affordance.
     const result = await timedQuery(p, 'groups-with-nested', res, `
@@ -67,6 +90,8 @@ router.get('/groups-with-nested', async (req, res) => {
               AND rr."parentResourceId"::text = r."targetNodeId"
               AND COALESCE((rr."extendedAttributes"->>'propagates')::boolean, true) = true
          )
+      UNION
+      SELECT DISTINCT rr."childResourceId"::text AS "groupId"${groupContainsLinksSql()}
       UNION
       ${PARENTS_WITH_CHILDREN_SQL}
     `, []);
@@ -108,29 +133,24 @@ async function nestedGroupsHandler(req, res) {
     // reusing the exact subquery /matrix/data builds for the top-level grid.
     const built = await resourceScopeFromBody(req.body);
 
-    // Any resource where this group is the principal. We deliberately do NOT
-    // filter by assignmentType so future group-as-principal types
-    // (AppRole, directory roles, etc.) flow through automatically — but we DO
-    // honour the matrix's resource-type filter so the nesting matches the grid,
-    // and only follow live (not soft-deleted) assignments to live resources.
-    // Each query renders the resource fragment through its own binder.
+    // Every resource the group passes access on to, honouring the matrix's
+    // resource-type filter so the nesting matches the grid, and only live (not
+    // soft-deleted) links to live resources. Each query renders the resource
+    // fragment through its own binder.
     const gp = createParams();
     const gChildPh = gp.bind(req.params.groupId);
     const gResourceSql = built ? built.resource(gp.bind).sql : null;
-    const groupsResClause = gResourceSql ? `AND ra."resourceId" IN ${gResourceSql}` : '';
+    const groupsResClause = gResourceSql ? `AND r.id IN ${gResourceSql}` : '';
     const groupsResult = await timedQuery(p, 'nested-groups-data', res, `
       SELECT DISTINCT
-        ra."resourceId" AS "groupId",
-        ra."resourceId" AS "resourceId",
+        r.id AS "groupId",
+        r.id AS "resourceId",
         r."displayName",
         r."resourceType",
         r."resourceType" AS "groupTypeCalculated",
         r."description"
-        FROM "ResourceAssignments" ra
-        LEFT JOIN "Resources" r ON ra."resourceId" = r.id
-       WHERE ra."principalId"::text = ${gChildPh}
-         AND ra."principalType" ILIKE '%group%'
-         AND ra."deletedAt" IS NULL
+        FROM "Resources" r
+       WHERE r.id IN ${parentsOfGroupSql(gChildPh)}
          AND r."deletedAt" IS NULL
          ${groupsResClause}
     `, gp.params);
@@ -138,7 +158,7 @@ async function nestedGroupsHandler(req, res) {
     const mp = createParams();
     const mChildPh = mp.bind(req.params.groupId);
     const mResourceSql = built ? built.resource(mp.bind).sql : null;
-    const membersResClause = mResourceSql ? `AND ra2."resourceId" IN ${mResourceSql}` : '';
+    const membersResClause = mResourceSql ? `AND p."resourceId" IN ${mResourceSql}` : '';
     const membersResult = await timedQuery(p, 'nested-groups-members', res, `
       SELECT
         p."resourceId",
@@ -146,14 +166,8 @@ async function nestedGroupsHandler(req, res) {
         p."principalId" AS "memberId",
         p."membershipType"
         FROM "vw_ResourceUserPermissionAssignments" p
-       WHERE p."resourceId" IN (
-         SELECT ra2."resourceId"
-           FROM "ResourceAssignments" ra2
-          WHERE ra2."principalId"::text = ${mChildPh}
-            AND ra2."principalType" ILIKE '%group%'
-            AND ra2."deletedAt" IS NULL
-            ${membersResClause}
-       )
+       WHERE p."resourceId" IN ${parentsOfGroupSql(mChildPh)}
+       ${membersResClause}
        AND (p."principalType" IS NULL OR p."principalType" != '${GROUP_PRINCIPAL_TYPE}')
     `, mp.params);
 
