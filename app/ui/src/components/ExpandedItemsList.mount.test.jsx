@@ -2,7 +2,7 @@
 // History rows (deleted in the source) must never read as current access: they
 // are folded away by default, labelled once shown, and kept out of the count.
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { renderWithProviders, screen, fireEvent, cleanup } from '@ui/test-utils/renderWithProviders';
+import { renderWithProviders, screen, fireEvent, cleanup, within } from '@ui/test-utils/renderWithProviders';
 import ExpandedItemsList from '@ui/components/ExpandedItemsList';
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -17,6 +17,27 @@ function renderList(items, onOpenDetail = vi.fn()) {
   renderWithProviders(<ExpandedItemsList label="Business Roles" items={items} loading={false} onOpenDetail={onOpenDetail} />);
   return onOpenDetail;
 }
+
+describe('ExpandedItemsList — sorting', () => {
+  it('sorts from a header button reached with the keyboard, and says so in aria-sort', () => {
+    renderWithProviders(<ExpandedItemsList label="Direct" loading={false} items={[
+      { key: 'a', label: 'Alpha', kind: 'item', entityKind: 'resource', entityId: 'a', resourceType: 'Group' },
+      { key: 'b', label: 'Bravo', kind: 'item', entityKind: 'resource', entityId: 'b', resourceType: 'AppRole' },
+    ]} />);
+    const name = screen.getByRole('columnheader', { name: 'Name' });
+    expect(name).toHaveAttribute('aria-sort', 'ascending');
+    const button = within(name).getByRole('button', { name: 'Name' });
+    button.focus();
+    expect(button).toHaveFocus();
+    fireEvent.click(button);
+    expect(name).toHaveAttribute('aria-sort', 'descending');
+    const labels = () => screen.getAllByRole('button', { name: /Alpha|Bravo/ }).map(b => b.textContent);
+    expect(labels()).toEqual(['Bravo', 'Alpha']);
+    fireEvent.click(within(screen.getByRole('columnheader', { name: 'Type' })).getByRole('button'));
+    expect(screen.getByRole('columnheader', { name: 'Type' })).toHaveAttribute('aria-sort', 'ascending');
+    expect(name).toHaveAttribute('aria-sort', 'none');
+  });
+});
 
 describe('ExpandedItemsList — historical rows', () => {
   it('hides history by default and counts only current rows', () => {

@@ -17,6 +17,9 @@
 //   Nest  holds App          (what Nest grants)
 //   Other                     unrelated group
 //
+//   Folder ← held by group Adm; Adm Contains Dom         (AD nesting, stored only as
+//   BR (a business role) Contains Dom                   a Contains link: lib/groupNesting.js)
+//
 // and one user holding each, so every resource has a row to render.
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
@@ -24,6 +27,7 @@ import { bootContractApp } from '../test-utils/contractApp.js';
 import { closeSystemContract } from '../test-utils/systemScopedCleanup.js';
 
 const ROLE_TYPE = 'ContractRelatedAccessRole';
+const FOLDER_TYPE = 'ContractRelatedAccessFolder';
 
 let agent;
 let pool;
@@ -60,6 +64,10 @@ beforeAll(async () => {
   await newResource('nest', 'RA Cloud Admins Nested', 'Group');
   await newResource('app', 'RA App Role', 'AppRole');
   await newResource('other', 'RA Unrelated', 'Group');
+  await newResource('folder', 'RA Share Folder', FOLDER_TYPE);
+  await newResource('adm', 'RA Administrators', 'Group');
+  await newResource('dom', 'RA Domain Admins', 'Group');
+  await newResource('br', 'RA Business Role', 'BusinessRole');
 
   const grant = (resourceId, principalId, principalType) => pool.query(
     `INSERT INTO "ResourceAssignments" ("resourceId", "principalId", "assignmentType", "systemId", "principalType")
@@ -70,9 +78,16 @@ beforeAll(async () => {
   await grant(ids.grp, ids.nest, '#microsoft.graph.group');    // Entra nesting
   await grant(ids.nest, ids.grp, '#microsoft.graph.group');    // …and back: a cycle
   await grant(ids.app, ids.nest, '#microsoft.graph.group');
+  await grant(ids.folder, ids.adm, 'Group');                   // an NTFS grant to a group
+
+  const contains = (parent, child) => pool.query(
+    `INSERT INTO "ResourceRelationships" ("parentResourceId", "childResourceId", "relationshipType", "systemId")
+     VALUES ($1, $2, 'Contains', $3)`, [parent, child, systemId]);
+  await contains(ids.adm, ids.dom);                            // AD: Domain Admins inside Administrators
+  await contains(ids.br, ids.dom);                             // not a group: never a nesting hop
 
   // One user on each resource, so each one renders a row.
-  for (const key of ['role', 'grp', 'nest', 'app', 'other']) {
+  for (const key of ['role', 'grp', 'nest', 'app', 'other', 'folder', 'adm', 'dom', 'br']) {
     const p = await pool.query(
       `INSERT INTO "Principals" ("systemId", "displayName", "principalType") VALUES ($1, $2, 'User') RETURNING "id"`,
       [systemId, `RA user ${key}`]);
@@ -108,6 +123,18 @@ describe('POST /matrix/data — related access', () => {
     const rows = await rowIds({ ...scope([attr('displayName', 'RA Cloud Admins Nested')]), includeGrantedResources: true });
     // Nest itself, App (held by Nest), Grp (Nest is a member), Role (held by Grp).
     expect(rows).toEqual(new Set([ids.nest, ids.app, ids.grp, ids.role]));
+  });
+
+  it('adds the groups that grant a folder through AD nesting stored as Contains', async () => {
+    const rows = await rowIds({ ...scope([attr('resourceType', FOLDER_TYPE)]), includeGrantingGroups: true });
+    expect(rows).toEqual(new Set([ids.folder, ids.adm, ids.dom]));
+  });
+
+  it('adds what a group grants through the groups that contain it, and only groups', async () => {
+    const rows = await rowIds({ ...scope([attr('displayName', 'RA Domain Admins')]), includeGrantedResources: true });
+    // Dom itself, Adm (contains Dom), Folder (held by Adm). Not BR: a business
+    // role containing a group is not a group the group is nested in.
+    expect(rows).toEqual(new Set([ids.dom, ids.adm, ids.folder]));
   });
 
   it('keeps an excluded group out of the widened set', async () => {
