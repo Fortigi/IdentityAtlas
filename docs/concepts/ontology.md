@@ -52,7 +52,7 @@ flowchart LR
     Principal -->|"PrincipalRelationships<br/><small>Owner, Sponsor, SyncedFrom</small>"| Principal
     Principal -->|"ResourceAssignments"| Resource
     Identity -->|"ResourceAssignments"| Resource
-    Resource -->|"ResourceRelationships<br/><small>Contains, DelegatesScope, GrantsAccessTo, HasAppOwnership, HasAppRole, HasApplicationPermission, HasOwnership</small>"| Resource
+    Resource -->|"ResourceRelationships<br/><small>Contains, DelegatesScope, GrantsAccessTo, HasAppOwnership, HasAppRole, HasApplicationPermission, HasOwnership, SyncedFrom</small>"| Resource
     Context -.->|"parentContextId"| Context
     Context -.->|"scopeSystemId"| System
     Identity -.->|"managerIdentityId"| Identity
@@ -251,7 +251,7 @@ flowchart LR
     subgraph g_LogicalApplicationContext["Logical application"]
       direction LR
       t_ContextRecipe["ContextRecipe<br/><small>context-recipe</small>"]:::Context
-      t_LogicalApplication["LogicalApplication<br/><small>demo, mssql</small>"]:::Context
+      t_LogicalApplication["LogicalApplication<br/><small>demo, mssql, servicenow</small>"]:::Context
       t_ContextRecipe ~~~ t_LogicalApplication
     end
     subgraph g_OrganizationalUnit["Organizational unit"]

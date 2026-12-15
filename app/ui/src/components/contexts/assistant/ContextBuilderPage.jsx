@@ -87,7 +87,7 @@ export default function ContextBuilderPage({ builderId, onClose, onOpenDetail, o
   const memberCount = evaluation?.memberCount ?? 0;
 
   return (
-    <section className="mx-auto max-w-6xl space-y-4" aria-labelledby="ctx-builder-heading">
+    <section className="space-y-4" aria-labelledby="ctx-builder-heading">
       <BuilderHeader
         contextId={saving.contextId} memberCount={memberCount} evaluating={evaluating}
         blocker={saveBlocker(recipe, memberCount)} saving={saving.saving} message={saving.message}

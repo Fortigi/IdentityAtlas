@@ -279,6 +279,9 @@ describe('GET /api/access-graph — other focuses', () => {
         const lines = g.edges.filter(e => e.rel === 'same');
         expect(lines).toHaveLength(1);
         expect(lines[0].source).toBe(`context:${people}`);
+        // Each half says what its members are: people or resources.
+        expect(g.nodes.find(n => n.key === `context:${people}`).holds).toBe('Identity');
+        expect(g.nodes.find(n => n.key === `context:${things}`).holds).toBe('Resource');
         expect(g.nodes.find(n => n.key === `context:${centre === people ? things : people}`)).toBeTruthy();
       }
     } finally {
@@ -327,6 +330,24 @@ describe('GET /api/access-graph — other focuses', () => {
       await pool.query(`DELETE FROM "ResourceAssignments" WHERE "principalId" = $1 AND "resourceId" = ANY($2::uuid[])`,
         [id.mia, [id.ops, id.itil, id.cmdb, id.inner]]);
       await pool.query(`DELETE FROM "ResourceRelationships" WHERE "relationshipType" = 'GrantsAccessTo' AND "systemId" = $1`, [systemId]);
+    }
+  });
+
+  it('a group provisioned from another group: the holding names its source, and the graph pairs the two', async () => {
+    await resource('snGroup', 'Requester', 'Group');
+    await resource('entraGroup', 'Requester', 'Group');
+    await relate('entraGroup', 'snGroup', 'SyncedFrom');
+    await assign('mia', 'snGroup');
+    try {
+      const mia = (await agent.get(`/api/access-graph/principal/${id.mia}/holdings`)).body;
+      const copy = mia.holdings.find(h => h.id === id.snGroup);
+      expect(copy.syncedFrom).toEqual({ id: id.entraGroup, label: 'Requester', system: 'contract-access-graph' });
+      expect('syncedFrom' in mia.holdings.find(h => h.label === 'Outer')).toBe(false);
+      const g = (await agent.get(`/api/access-graph/principal/${id.mia}?depth=2&direction=down`)).body;
+      expect(g.edges.find(e => e.rel === 'synced' && e.from === k('resource', 'snGroup'))).toMatchObject({ to: k('resource', 'entraGroup'), source: k('resource', 'entraGroup') });
+    } finally {
+      await pool.query(`DELETE FROM "ResourceAssignments" WHERE "principalId" = $1 AND "resourceId" = $2`, [id.mia, id.snGroup]);
+      await pool.query(`DELETE FROM "ResourceRelationships" WHERE "relationshipType" = 'SyncedFrom' AND "systemId" = $1`, [systemId]);
     }
   });
 

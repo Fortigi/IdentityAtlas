@@ -1,5 +1,10 @@
 # Syncing from Active Directory (LDAP)
 
+!!! warning "Experimental"
+    This crawler is [experimental](../reference/experimental-features.md): built and tested, but
+    it has had little real-world use so far. It appears in **Admin → Crawlers → Add Crawler** only
+    while **Admin → Experimental → Experimental crawlers** is switched on.
+
 Identity Atlas can read an **on-premises Active Directory** over LDAPS: user
 accounts, computers, managed service accounts and groups, with their memberships,
 nesting, group owners and managers. It needs one read-only account. Nothing is

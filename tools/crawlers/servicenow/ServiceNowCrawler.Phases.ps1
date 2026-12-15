@@ -152,6 +152,11 @@ function Invoke-ServiceNowSyncPhases {
     $model = Build-ServiceNowModel -Data $data -AnchorField $Settings.anchorField
     Send-ServiceNowModel -SystemId $SystemId -Model $model -Sync $Settings.sync
     if ($Settings.sync.entraLinks -and $Settings.sync.users) { Send-ServiceNowEntraLinks -SystemId $SystemId -Model $model -Settings $Settings }
+    if ($Settings.sync.businessApps) {
+        $cmdb = Read-ServiceNowCmdb -Session $Session -Settings $Settings
+        $userIds = @{}; foreach ($p in @($model.principals)) { $userIds[$p.externalId] = $true }
+        if ($cmdb) { Send-ServiceNowCmdb -SystemId $SystemId -Cmdb $cmdb -UserIds $userIds -UsersRead ([bool]$Settings.sync.users) }
+    }
     return $model
 }
 

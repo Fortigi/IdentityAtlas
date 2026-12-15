@@ -37,7 +37,8 @@ export const ALL_OPTIONAL_TABS = [
  *     behaviour on the API is asserted by routes/accessGraph.test.js (404 while
  *     the flag is off).
  * `experimentalCrawlers` used to be listed because the SCIM wizard specs needed
- * it, but SCIM is no longer experimental and no other crawler is. Add it back
+ * it, but SCIM is no longer experimental. The experimental ldap, fileshare and
+ * sharepoint crawlers have no wizard specs. Add it back
  * when a new experimental crawler ships with wizard specs (its OFF behaviour:
  * CrawlersPage.SelectType.test.jsx and jobs.experimentalGate.test.js).
  */
