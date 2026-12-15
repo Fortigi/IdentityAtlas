@@ -6932,6 +6932,10 @@ by" turns such columns into the tree (<code>contexts/upload/levels.js</code>):</
   list, keyed by their path: <code>__level__:Finished › Platform</code>. A re-import
   finds them again; a unit that changes group keeps its own id and only moves.
   A key in the file cannot start with <code>__level__:</code>.</li>
+<li>A group carries the column it groups by in <code>extendedAttributes.groupedBy</code>.
+  It has no members of its own, so its page lists the units under it
+  (<code>GET /api/contexts/:id/grouped-units</code>): each with its member count, who is
+  Accountable and Responsible for it, and the role names of its members.</li>
 <li>Only units at the top of the list's own hierarchy are arranged; a unit with a
   parent in the list stays under it. A level cannot be the parent column.</li>
 <li>A group no unit is in any more is not kept, whatever "remove units not in the
