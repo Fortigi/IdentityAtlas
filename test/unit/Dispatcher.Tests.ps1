@@ -22,13 +22,16 @@ BeforeAll {
     $dispatcherPath = Join-Path $script:repoRoot 'setup\docker\Invoke-CrawlerJob.ps1'
     $dispatcherContent = Get-Content $dispatcherPath -Raw
 
-    # Extract and load only the Resolve-CrawlerDependencies function
-    $fnMatch = [regex]::Match($dispatcherContent, 'function Resolve-CrawlerDependencies \{[\s\S]+?\n\}')
-    if ($fnMatch.Success) {
-        $fnBlock = [scriptblock]::Create($fnMatch.Value)
-        . $fnBlock
-    } else {
-        throw "Could not extract Resolve-CrawlerDependencies from dispatcher"
+    # Extract and load only the functions under test (Resolve-CrawlerDependencies,
+    # and Resolve-CrawlerEntryPoint — the dispatcher's own manifest reader).
+    foreach ($fnName in 'Resolve-CrawlerDependencies', 'Resolve-CrawlerEntryPoint') {
+        $fnMatch = [regex]::Match($dispatcherContent, "function $fnName \{[\s\S]+?\n\}")
+        if ($fnMatch.Success) {
+            $fnBlock = [scriptblock]::Create($fnMatch.Value)
+            . $fnBlock
+        } else {
+            throw "Could not extract $fnName from dispatcher"
+        }
     }
 
     # Extract the loading loop body so tests can reproduce it exactly.
@@ -134,6 +137,17 @@ Describe 'Get-CrawlerRegistry — live crawler manifests' {
         $script:modulePath = Join-Path $script:repoRoot 'setup\IdentityAtlas.psd1'
         Import-Module $script:modulePath -Force -ErrorAction Stop
         $script:registry = Get-CrawlerRegistry
+
+        # The manifests that reference a closed vocabulary instead of copying it
+        # (#1885), read straight off disk — every `{"$vocab": "<list>"}` site.
+        $script:markedSites = Get-ChildItem -Path (Join-Path $script:repoRoot 'tools' 'crawlers') -Filter 'crawler.json' -Recurse -ErrorAction SilentlyContinue |
+            ForEach-Object {
+                $text = Get-Content $_.FullName -Raw
+                foreach ($m in [regex]::Matches($text, '"\$vocab"\s*:\s*"([^"]+)"')) {
+                    [pscustomobject]@{ Type = ($text | ConvertFrom-Json).type; List = $m.Groups[1].Value }
+                }
+            }
+        $script:markedTypes = @($script:markedSites.Type | Sort-Object -Unique)
     }
 
     It 'registry is not empty' {
@@ -171,14 +185,43 @@ Describe 'Get-CrawlerRegistry — live crawler manifests' {
     # the API does — so a marker-bearing manifest has to register exactly as
     # before, entry point and all.
     It 'registers manifests that carry a $vocab marker, entry point intact' {
-        $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-        $marked = Get-ChildItem -Path (Join-Path $repoRoot 'tools' 'crawlers') -Filter 'crawler.json' -Recurse -ErrorAction SilentlyContinue |
-            Where-Object { (Get-Content $_.FullName -Raw) -match '"\$vocab"' } |
-            ForEach-Object { (Get-Content $_.FullName -Raw | ConvertFrom-Json).type }
-        @($marked).Count | Should -BeGreaterThan 0
-        foreach ($type in $marked) {
+        @($script:markedTypes).Count | Should -BeGreaterThan 0
+        foreach ($type in $script:markedTypes) {
             $script:registry.ContainsKey($type) | Should -BeTrue -Because "$type must still register with a marker in its schema"
             $script:registry[$type].Manifest['entryPoint'] | Should -Not -BeNullOrEmpty
+        }
+    }
+
+    # Get-CrawlerRegistry hands the manifest on as plain parsed JSON: the marker
+    # must arrive in the registry UNexpanded (a hashtable with one '$vocab' key),
+    # because nothing in PowerShell knows what a vocabulary is — and must not
+    # make the parse fail or the hashtable lose the rest of the schema.
+    It 'passes a $vocab marker through unexpanded, with the rest of the schema intact' {
+        foreach ($type in $script:markedTypes) {
+            $schema = $script:registry[$type].Manifest['configSchema']
+            $schema['properties'].Keys.Count | Should -BeGreaterThan 0 -Because "$type must keep its config properties"
+            $markers = $script:markedSites | Where-Object { $_.Type -eq $type }
+            foreach ($site in $markers) {
+                $site.List | Should -Match '^[a-z][a-z0-9-]*$'
+                Join-Path $script:repoRoot 'tools' 'crawlers' 'shared' 'vocabularies' "$($site.List).json" | Should -Exist
+            }
+            (ConvertTo-Json $schema -Depth 20) | Should -Match '\$vocab' -Because 'the SDK is not the expander'
+        }
+    }
+
+    # The dispatcher's own reader: Resolve-CrawlerEntryPoint takes the registry
+    # entry, reads entryPoint out of the manifest and checks the file is there.
+    # It is what setup/docker/Invoke-CrawlerJob.ps1 runs before every job, so a
+    # marker that upset the manifest hashtable would fail the job, not a test.
+    It 'Resolve-CrawlerEntryPoint resolves a marked manifest to a runnable script' {
+        foreach ($type in $script:markedTypes) {
+            $info = Resolve-CrawlerEntryPoint -Registry $script:registry -JobType $type
+            $info.EntryPointPath | Should -Exist
+            $info.Manifest['type'] | Should -Be $type
+            # What the dispatcher reads off the manifest after resolution.
+            $display = if ($info.Manifest['displayName']) { $info.Manifest['displayName'] } else { $type }
+            $display | Should -Not -BeNullOrEmpty
+            { Resolve-CrawlerDependencies -Type $type -Registry $script:registry } | Should -Not -Throw
         }
     }
 

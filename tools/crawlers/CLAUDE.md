@@ -237,6 +237,15 @@ loading the manifest, before ajv compiles the schema, so every other reader (the
 dispatcher, `Get-CrawlerRegistry`, the ontology checks, the CI scripts) just sees ordinary JSON. A
 marker naming no list makes that one manifest be skipped with a warning, as any broken manifest is.
 
+That "every other reader just sees JSON" is asserted, not assumed — one test per reader, so a new
+reader can copy the nearest one: `app/api/src/crawlerManifests.readers.test.js` (the ontology crawler
+check and the `crawler-manifest` gate's `require()` read), `test/unit/Dispatcher.Tests.ps1`
+(`Get-CrawlerRegistry` in `setup/IdentityAtlas.psm1`, and `Resolve-CrawlerEntryPoint` in
+`setup/docker/Invoke-CrawlerJob.ps1`), `test/unit/CrawlerManifest.Tests.ps1` (`ConvertFrom-Json`,
+with and without `-AsHashtable`), `test/unit/PesterShards.Tests.ps1` (the coverage sweep, which the
+vocabulary folder must not change) and `test/ci-scripts/test-crawler-scope.sh` (a vocabulary edit
+widens the integration scope to the full run, as the rest of `shared/` does).
+
 Keep an enum literal when it is **not** a full copy of a list: a deliberate subset (`mssql`'s
 `relationshipType` is only `Contains` + `GrantsAccessTo` — the two the crawler writes), an open
 vocabulary (`resourceType`), or a list that is not a vocabulary at all (`authMethod`, `target`,

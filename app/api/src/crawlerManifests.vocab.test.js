@@ -58,11 +58,30 @@ describe('expandVocabularyMarkers', () => {
   });
 
   it('hands back a manifest with no markers unchanged', () => {
-    const manifest = JSON.parse(readFileSync(path.join(CRAWLER_MANIFESTS_DIR, 'entra-id', 'crawler.json'), 'utf8'));
-    expect(expandVocabularyMarkers(manifest)).toEqual(manifest);
     // Scalars, nulls and empty containers pass through untouched.
     expect(expandVocabularyMarkers({ a: null, b: 0, c: false, d: [], e: {}, f: 'x' }))
       .toEqual({ a: null, b: 0, c: false, d: [], e: {}, f: 'x' });
+  });
+
+  // The majority of the manifests carry no marker at all, and this change must
+  // be a no-op for every one of them — not merely "deep-equal", which cannot see
+  // a reordered object. Re-serializing the walked manifest has to give back the
+  // SAME BYTES the file's own JSON round-trip gives, so key order, numeric
+  // formatting and empty containers are all pinned.
+  it('loads a manifest without markers byte-identically', () => {
+    const unmarked = manifestPaths()
+      .map(p => ({ p, parsed: JSON.parse(readFileSync(p, 'utf8')) }))
+      .filter(({ parsed }) => !JSON.stringify(parsed).includes('$vocab'));
+    expect(unmarked.length, 'the manifests that were left alone').toBeGreaterThan(0);
+    for (const { p, parsed } of unmarked) {
+      expect(JSON.stringify(expandVocabularyMarkers(parsed)), p).toBe(JSON.stringify(parsed));
+    }
+  });
+
+  it('keeps the key order of a marked manifest, replacing only the marker', () => {
+    const manifest = { type: 't', configSchema: { properties: { p: { type: 'string', enum: { $vocab: 'context-role-types' }, default: 'Responsible' } } }, emits: { open: [] } };
+    expect(JSON.stringify(expandVocabularyMarkers(manifest)))
+      .toBe(JSON.stringify(manifest).replace('{"$vocab":"context-role-types"}', '["Accountable","Responsible"]'));
   });
 
   it('copies rather than aliases the list, so one manifest cannot mutate the vocabulary', () => {

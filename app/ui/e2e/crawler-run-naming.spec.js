@@ -18,9 +18,11 @@
  * another run.
  *
  * Deliberately type-agnostic. The crawler type is discovered from the manifests
- * on disk (./crawlerManifestFixtures.js) — the same source of truth
- * crawler-wizard-discovery.spec.js reads — and never named here: a hardcoded crawler-type string under app/ui/ fails the
- * crawler-manifest CI job and belongs in that crawler's own folder anyway. How
+ * on disk — the same source of truth crawler-wizard-discovery.spec.js reads —
+ * and never named here: a hardcoded crawler-type string under app/ui/ fails the
+ * crawler-manifest CI job and belongs in that crawler's own folder anyway. The
+ * sampling itself lives in ./crawlerManifestFixtures.js, moved there verbatim so
+ * closed-vocabularies.spec.js samples the same way rather than copying it. How
  * one particular crawler then *uses* `_configName` to name the system it
  * registers is covered where that crawler lives: its ConfigWizard.e2e.mjs walks
  * the wizard, and its Test-<Type>Crawler.ps1 asserts the name the registered
