@@ -9,6 +9,7 @@ import { readFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import pg from 'pg';
+import { inRollback as inRollbackOn } from './rollback.js';
 
 const MIGRATION_105 = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'db', 'migrations', '105_context_repairs.sql'), 'utf8');
@@ -17,16 +18,7 @@ let pool;
 beforeAll(() => { pool = new pg.Pool({ connectionString: process.env.CONTRACT_DB_URL }); });
 afterAll(async () => { await pool.end(); });
 
-async function inRollback(fn) {
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    return await fn(client);
-  } finally {
-    await client.query('ROLLBACK');
-    client.release();
-  }
-}
+const inRollback = (fn) => inRollbackOn(pool, fn);
 
 async function seed(client) {
   const sys = (await client.query(

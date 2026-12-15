@@ -1,0 +1,3 @@
+- Added CI guards that fail when a hand-kept copy of a closed vocabulary (principal types, assignment types, relationship types) drifts from its source, naming the file to fix — a copy the guard cannot read fails just as loudly instead of being skipped.
+- Added a contract test that holds the database's value constraints to the same vocabularies, saying which migration has to be written when one disagrees.
+- Corrected two drifted type lists in the developer documentation: the principal types now include `MachineAccount`, and the account-to-account relationship types now include `SyncedFrom`.

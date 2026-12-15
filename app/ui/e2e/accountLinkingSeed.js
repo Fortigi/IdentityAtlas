@@ -17,9 +17,9 @@
 
 import { expect } from '@playwright/test';
 import { randomUUID } from 'crypto';
-import { BASE, API, openIngestSession, closeIngestSession } from './ingestSeed.js';
+import { BASE, API, openIngestSession, closeIngestSession, principalAttributes } from './ingestSeed.js';
 
-export { BASE, API, openIngestSession, closeIngestSession };
+export { BASE, API, openIngestSession, closeIngestSession, principalAttributes };
 
 /**
  * A per-run name token made of LETTERS only, which every spec that seeds surname

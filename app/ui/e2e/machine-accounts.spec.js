@@ -36,7 +36,7 @@
 
 import { test, expect } from '@playwright/test';
 import {
-  BASE, API, openIngestSession, closeIngestSession,
+  BASE, openIngestSession, closeIngestSession, principalAttributes,
   linkingRules, linkedPrincipalIds, orphanReport, runAccountLinkingFromAdmin,
 } from './accountLinkingSeed';
 
@@ -170,13 +170,6 @@ test.beforeEach(() => {
   test.skip(!!unavailable, String(unavailable));
 });
 
-/** One account as the API serves it to the detail page. */
-async function principal(id) {
-  const res = await fetch(`${API}/user/${encodeURIComponent(id)}`);
-  expect(res.ok, `GET /api/user/${id} returned ${res.status}`).toBe(true);
-  return (await res.json())?.attributes ?? {};
-}
-
 /** The Principals page, on one principalType sub-tab. */
 async function openPrincipalsTab(page, type) {
   await page.goto(`${BASE}/#principals?type=${type}`);
@@ -198,8 +191,8 @@ test.describe('#1683 — a computer account is a principal of its own', () => {
 
   test('the ingest stores MachineAccount verbatim and refuses the other spellings', async () => {
     // Stored as sent — not coerced to User, which is what the fallback used to do.
-    expect((await principal(FILE_SERVER.id)).principalType).toBe('MachineAccount');
-    expect((await principal(SQL_SERVER.id)).principalType).toBe('MachineAccount');
+    expect((await principalAttributes(FILE_SERVER.id)).principalType).toBe('MachineAccount');
+    expect((await principalAttributes(SQL_SERVER.id)).principalType).toBe('MachineAccount');
 
     // The discriminating half: the near-misses a source might reach for are
     // still rejected, so the type cannot drift into free text.

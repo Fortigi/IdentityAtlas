@@ -55,7 +55,8 @@ Skipping step 2 fails with `value-missing-from-ontology  resource-relationships.
 
 ### A new principal type
 
-Add it to `PRINCIPAL_TYPES` and add a subclass of `ia:Principal` with `ia:typeValue`.
+Add it to `PRINCIPAL_TYPES` and add a subclass of `ia:Principal` with `ia:typeValue`. Then expect a
+failure per unconverted copy of the list — see [The copies of a closed list](#the-copies-of-a-closed-list).
 
 ### A resource type the code depends on
 
@@ -153,6 +154,32 @@ Any `erDiagram` or `classDiagram` needs one of these on the line before its fenc
 or it can be generated: put `<!-- BEGIN GENERATED: ontology core-erd -->` and
 `<!-- END GENERATED: ontology core-erd -->` around it and run `ontology:generate`. Generators live in
 `app/api/src/ontology/mermaid.js`.
+
+## The copies of a closed list
+
+A closed list is declared once, in `app/api/src/ingest/validation.js`, and described once, in
+`ontology/core.ttl`. Until [#1695](https://github.com/Fortigi/IdentityAtlas/issues/1695) finishes
+converting them, hand-kept **copies** of those lists still sit in crawlers, wizards, SQL fragments,
+JSON Schema enums, database CHECK constraints and developer documentation. Adding a value is
+therefore not one edit — and the guards tell you which others to make:
+
+| Guard | What it fails on |
+|---|---|
+| `src/ontology/vocabularyCopies.guard.test.js` | A copy in code that no longer equals the vocabulary (a full copy) or is no longer contained in it (a deliberate subset). One failing case per site, named after its file. |
+| `src/ontology/vocabularyDocs.guard.test.js` | A hand-written type table or bullet in `CLAUDE.md` / `tools/crawlers/CLAUDE.md` that disagrees. |
+| `contract-tests/vocabularyChecks.contract.test.js` | A `col IN (…)` CHECK in a migrated database that disagrees. Its message names the migration you have to write — a code change alone cannot widen a deployed constraint. |
+
+All three read the register in `src/ontology/vocabularyCopies.js`, which classifies every site and
+names the slice that will convert it. Three rules when you work with it:
+
+- **A site that cannot be read is red**, with "could not parse" and the file's name. A copy the
+  extractor silently skips is a copy nobody is guarding, so reshaping a literal means updating its
+  marker in the register (or deleting the entry, if the site now derives the vocabulary).
+- **Converting a site deletes its entry.** The copy guard fails on an empty register: the slice that
+  empties it deletes the test file instead of leaving it passing vacuously.
+- **No new CHECK constraints.** A column with no CHECK is a legal state — the ingest is the gate.
+  `UNCHECKED_COLUMNS` records the ones that deliberately have none, and the contract test asserts
+  they still do not.
 
 ## When the check finds a real inconsistency
 

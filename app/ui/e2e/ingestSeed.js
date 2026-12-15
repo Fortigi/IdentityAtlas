@@ -12,6 +12,8 @@
 //
 // Not a `*.spec.js`, so Playwright's testMatch never collects it as a suite.
 
+import { expect } from '@playwright/test';
+
 export const BASE = process.env.E2E_BASE_URL || 'http://localhost:3001';
 export const API = `${BASE}/api`;
 
@@ -130,4 +132,17 @@ export async function closeIngestSession(
       body: JSON.stringify({ permanent: true }),
     }).catch(() => {});
   }
+}
+
+/**
+ * One seeded account read back as the API serves it to its detail page — the
+ * attributes bag, so a spec can assert what the ingest actually stored.
+ *
+ * Fails rather than returning an empty bag when the account is not there: a
+ * missing row and a row with no attributes must not look the same.
+ */
+export async function principalAttributes(id) {
+  const res = await fetch(`${API}/user/${encodeURIComponent(id)}`);
+  expect(res.ok, `GET /api/user/${id} returned ${res.status}`).toBe(true);
+  return (await res.json())?.attributes ?? {};
 }
