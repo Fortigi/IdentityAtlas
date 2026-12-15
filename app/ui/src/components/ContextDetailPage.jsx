@@ -105,7 +105,8 @@ export default function ContextDetailPage({ contextId, onCacheData, onClose, onO
 
   return (
     <WithClaims contextId={contextId} profile={profile} onDecided={afterDecision}>
-      <div className="max-w-7xl mx-auto space-y-4">
+      {/* No width cap: beside the tree the pane is narrow already, and on its own the page uses the screen. */}
+      <div className="space-y-4">
         <ContextDetailHeader attrs={attrs} onOpenDetail={openEntity} openContext={openContext} addInformation={!!profile && analyst}
           onOpenWorkbench={workbenchOpener({ analyst, knowledge, attrs, openEntity })} proposedCount={proposalCount(investigations)}
           {...headerActions({ analyst, editable, embedded: embedded && !sharedView, attrs, onClose: close, onOpenAsPage, onEdit: () => setEditing(true), onAddSubUnit })}>

@@ -84,6 +84,12 @@ describe('ContextDetailPage — no owner chip; who answers for it is the Account
     expect(screen.queryByTestId('unmatched-owner')).toBeNull();
   });
 
+  it('does not cap its width, beside the tree or as a page of its own', async () => {
+    const { container } = renderWithProviders(h(ContextDetailPage, baseProps), { auth: { authFetch: unitWithOwner({}) } });
+    await screen.findByText(generatedDetail.attributes.displayName);
+    expect([...container.querySelectorAll('[class]')].some(el => /\bmax-w-(5xl|6xl|7xl)\b/.test(el.getAttribute('class')))).toBe(false);
+  });
+
   it('says the source names an owner nobody matches, while no Accountable is set', async () => {
     const authFetch = unitWithOwner({ ownerUserId: '10000737', ownerPrincipalId: null, ownerDisplayName: null });
     renderWithProviders(h(ContextDetailPage, baseProps), { auth: { authFetch } });
