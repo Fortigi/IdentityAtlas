@@ -31,26 +31,46 @@ export const LINKED_ACCOUNT_FIELDS = [
 const SAFE_ALIAS_RE = /^[a-z][a-z0-9]*$/;
 
 // What sits at the other end of a relationship: an ACCOUNT (a Principals row —
-// a group's owners, a person's accounts) or a PERSON (an Identities row — a
-// person's manager or direct reports). A person has the account fields the
-// Identities table also carries, plus its own extendedAttributes.
+// a group's owners, a person's accounts), a PERSON (an Identities row — a
+// person's manager or direct reports), a CONTEXT (a Contexts row — the
+// application or organisation unit a resource belongs to) or a role HOLDER
+// (whoever answers for a context: an account or a person, read as one row with
+// the fields both carry — lib/linkedHops.js builds that row). A person has the
+// account fields the Identities table also carries, plus its own
+// extendedAttributes; a context and a holder offer only their core fields.
 const PERSON_FIELD_NAMES = new Set(['displayName', 'email', 'department', 'jobTitle', 'companyName', 'employeeId']);
+export const LINKED_PERSON_FIELDS = LINKED_ACCOUNT_FIELDS.filter((f) => PERSON_FIELD_NAMES.has(f.field));
+export const LINKED_CONTEXT_FIELDS = [
+  { field: 'displayName', label: 'Name' },
+  { field: 'contextType', label: 'Type' },
+  { field: 'description', label: 'Description' },
+];
 const TARGETS = {
   account: { table: 'Principals', labels: 'principal', core: LINKED_ACCOUNT_FIELDS },
-  person: { table: 'Identities', labels: 'identity', core: LINKED_ACCOUNT_FIELDS.filter((f) => PERSON_FIELD_NAMES.has(f.field)) },
+  person: { table: 'Identities', labels: 'identity', core: LINKED_PERSON_FIELDS },
+  context: { core: LINKED_CONTEXT_FIELDS },
+  holder: { core: LINKED_PERSON_FIELDS },
 };
 const targetOf = (target) => (Object.hasOwn(TARGETS, target) ? TARGETS[target] : null);
 
+/** The core fields of a target ('account', 'person', 'context', 'holder'), without discovered attributes. */
+export function linkedCoreFields(target = 'account') {
+  return targetOf(target)?.core ?? [];
+}
+
 /**
  * The list entry for a field name, or null when it is not a linked field. An
- * `ext.<key>` name is one when extKeys accepts the key; its label is the key.
- * `target` is 'account' (default) or 'person'; an unknown target has no fields.
+ * `ext.<key>` name is one when extKeys accepts the key and the target has a
+ * table of its own to discover attributes in; its label is the key. `target`
+ * is 'account' (default), 'person', 'context' or 'holder'; an unknown target
+ * has no fields.
  */
 export function linkedFieldOf(name, target = 'account') {
   const t = targetOf(target);
   if (!t) return null;
   const core = t.core.find((f) => f.field === name);
   if (core) return core;
+  if (!t.table) return null;
   const key = extKeyOf(name);
   return key === null ? null : { field: name, label: stripExtensionPrefix(key), extKey: key };
 }
@@ -124,12 +144,14 @@ export function linkedAccountFieldList() {
 }
 
 /**
- * The same for either target: 'account' (Principals) or 'person' (Identities,
- * labelled the way the Identities list labels its attributes).
+ * The same for any target: 'account' (Principals), 'person' (Identities,
+ * labelled the way the Identities list labels its attributes), or 'context' /
+ * 'holder', which have no attributes to discover and give their core fields.
  */
 export async function linkedFieldList(target = 'account') {
   const t = targetOf(target);
   if (!t) return [];
+  if (!t.table) return t.core;
   const hit = extCache.get(target);
   if (hit && Date.now() - hit.at <= EXT_CACHE_MS) return [...t.core, ...hit.ext];
   try {

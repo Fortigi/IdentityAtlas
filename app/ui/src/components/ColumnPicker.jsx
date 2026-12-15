@@ -10,9 +10,11 @@ const FIND_THRESHOLD = 12;
  * "Columns" button + dialog for an entity list page: check a column to show
  * it, uncheck to hide it. Changes apply immediately.
  *
- * A linked object (Owners, Members, Manager) is a row with an arrow: opening
- * it lists that account's fields — Owners › Department, Manager › Email. The
- * find box searches all of them at once, so nobody has to know the tree.
+ * A linked object (Owners, Members, Manager, Applications) is a row with an
+ * arrow: opening it lists that object's fields — Owners › Department, Manager ›
+ * Email — and, one step further, the objects linked to it: Applications ›
+ * Accountable › Name. The find box searches all of them at once, so nobody has
+ * to know the tree.
  *
  * Props:
  *   catalog      [{key, label, builtIn, group?, groupKey?, itemLabel?}] — every
@@ -23,7 +25,7 @@ const FIND_THRESHOLD = 12;
  *   buttonLabel, title, subtitle — optional wording, for a picker of report
  *                fields or pivot axes rather than of a list's columns
  */
-const SUBTITLE = 'Pick the columns to show. Open a linked item (Owners, Members, Manager) to show its name, email, department and more.';
+const SUBTITLE = 'Pick the columns to show. Open a linked item (Owners, Members, Manager, Applications) to show its name, email, department, and who is accountable for it.';
 
 export default function ColumnPicker({
   catalog, chosenKeys, onToggle, onReset, buttonLabel = 'Columns', title = 'Columns', subtitle = SUBTITLE,
@@ -33,7 +35,6 @@ export default function ColumnPicker({
   const [openGroup, setOpenGroup] = useState(null);
   const chosen = new Set(chosenKeys);
   const view = pickerView(catalog, chosenKeys, openGroup, find);
-  const groupLabel = openGroup && catalog.find(c => c.groupKey === openGroup)?.group;
   const close = () => { setOpen(false); setFind(''); setOpenGroup(null); };
 
   return (
@@ -66,13 +67,23 @@ export default function ColumnPicker({
               className="w-full mb-2 px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-xs bg-white dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500"
             />
           )}
-          {openGroup && !find.trim() && (
+          {view.trail.length > 0 && (
             <nav aria-label="Column group" className="flex items-center gap-1 mb-2 text-xs">
               <button type="button" onClick={() => setOpenGroup(null)} className="text-blue-600 dark:text-blue-400 hover:underline">
                 All columns
               </button>
-              <span className="text-gray-500" aria-hidden="true">›</span>
-              <span className="font-medium text-gray-800 dark:text-gray-200">{groupLabel}</span>
+              {view.trail.map((step, i) => (
+                <span key={step.key} className="flex items-center gap-1">
+                  <span className="text-gray-500" aria-hidden="true">›</span>
+                  {i < view.trail.length - 1 ? (
+                    <button type="button" onClick={() => setOpenGroup(step.key)} className="text-blue-600 dark:text-blue-400 hover:underline">
+                      {step.label}
+                    </button>
+                  ) : (
+                    <span className="font-medium text-gray-800 dark:text-gray-200">{step.label}</span>
+                  )}
+                </span>
+              ))}
             </nav>
           )}
           <ul className="max-h-80 overflow-auto divide-y divide-gray-100 dark:divide-gray-700 border border-gray-200 dark:border-gray-700 rounded">
