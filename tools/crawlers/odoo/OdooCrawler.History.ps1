@@ -138,6 +138,31 @@ function ConvertTo-OdooEmploymentPeriodRecord {
     return $rec
 }
 
+# The periods of ONE employee, from their versions oldest first. A version that
+# ends on or before its own start is left out.
+function ConvertTo-OdooEmployeePeriodRecords {
+    [CmdletBinding()]
+    param(
+        $VersionList, $Employee, [string]$PersonExternalId,
+        [hashtable]$PersonKeyByEmployeeId = @{},
+        $PresentDepartmentIds = @(),
+        [string]$ManagerField = 'x_manager_id'
+    )
+    $list = @($VersionList)
+    $out  = [System.Collections.Generic.List[object]]::new()
+    for ($i = 0; $i -lt $list.Count; $i++) {
+        $version  = $list[$i]
+        $isNewest = ($i -eq $list.Count - 1)
+        $next     = if ($isNewest) { $null } else { $list[$i + 1] }
+        $validTo  = Get-OdooPeriodEnd -Version $version -Next $next
+        if ($validTo -and $validTo -le (Get-OdooString $version.date_version)) { continue }
+        $managerId = Get-OdooVersionManagerId -Version $version -ManagerField $ManagerField -Employee $Employee -IsNewest $isNewest
+        $out.Add((ConvertTo-OdooEmploymentPeriodRecord -Version $version -PersonExternalId $PersonExternalId `
+            -ValidTo $validTo -ManagerEmployeeId $managerId -PersonKeyByEmployeeId $PersonKeyByEmployeeId -PresentDepartmentIds $PresentDepartmentIds))
+    }
+    return , $out.ToArray()
+}
+
 # Every version of every person read → employment-period records. Versions of an
 # employee record that is not one of the persons (an archived employee while
 # former employees are off) are left out: their person is not written either.
@@ -157,17 +182,10 @@ function ConvertTo-OdooEmploymentPeriodRecords {
     $out = [System.Collections.Generic.List[object]]::new()
     foreach ($employeeId in ($grouped.Keys | Sort-Object)) {
         if (-not $PersonKeyByEmployeeId.ContainsKey($employeeId)) { continue }
-        $list = $grouped[$employeeId]
-        for ($i = 0; $i -lt $list.Count; $i++) {
-            $version  = $list[$i]
-            $isNewest = ($i -eq $list.Count - 1)
-            $next     = if ($isNewest) { $null } else { $list[$i + 1] }
-            $validTo  = Get-OdooPeriodEnd -Version $version -Next $next
-            if ($validTo -and $validTo -le (Get-OdooString $version.date_version)) { continue }
-            $managerId = Get-OdooVersionManagerId -Version $version -ManagerField $ManagerField -Employee $employeeById[$employeeId] -IsNewest $isNewest
-            $out.Add((ConvertTo-OdooEmploymentPeriodRecord -Version $version -PersonExternalId $PersonKeyByEmployeeId[$employeeId] `
-                -ValidTo $validTo -ManagerEmployeeId $managerId -PersonKeyByEmployeeId $PersonKeyByEmployeeId -PresentDepartmentIds $PresentDepartmentIds))
-        }
+        $records = ConvertTo-OdooEmployeePeriodRecords -VersionList $grouped[$employeeId] -Employee $employeeById[$employeeId] `
+            -PersonExternalId $PersonKeyByEmployeeId[$employeeId] -PersonKeyByEmployeeId $PersonKeyByEmployeeId `
+            -PresentDepartmentIds $PresentDepartmentIds -ManagerField $ManagerField
+        foreach ($r in $records) { $out.Add($r) }
     }
     return , $out.ToArray()
 }
