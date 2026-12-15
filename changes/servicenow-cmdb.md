@@ -1,1 +1,0 @@
-- The ServiceNow crawler reads the CMDB: each business application becomes an application in Identity Atlas, with its business owner as Accountable, its IT owner and support manager as Responsible, and its criticality, data classification, support group, cost, contract end, review status and tags (such as Mission critical or NIS2).

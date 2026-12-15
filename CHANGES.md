@@ -1,5 +1,11 @@
 ## Changes in this PR
 
+- The Active Directory (LDAP), File Shares (SMB) and SharePoint Online crawlers are now marked experimental. They appear in Add Crawler only while Admin → Experimental → Experimental crawlers is switched on. Crawlers of these types you have already configured keep running.
+- Fixed AI assistants (Claude, ChatGPT) being unable to connect to the MCP server on an installation whose build carries no version number: the server now always reports a version when a client connects.
+- The ServiceNow crawler reads the CMDB: each business application becomes an application in Identity Atlas, with its business owner as Accountable, its IT owner and support manager as Responsible, and its criticality, data classification, support group, cost, contract end, review status and tags (such as Mission critical or NIS2).
+
+## Changes in this PR
+
 - In the access graph a context shows what its members are: a small badge on its icon (a person, an account or a resource, in the colours those have in the graph) and "people", "accounts" or "resources" under its name. The two halves of a project (its people and its resources) now read apart at a glance.
 - The crawler wizards (LDAP, SharePoint, file share, Azure RM, midPoint, Omada, SCIM, SQL Server) use the app's blue primary for Next, Save and Add Crawler again, with a dark-mode pair, instead of indigo and green; their "Advanced" links and selected options are blue too
 - Other action buttons that had drifted to indigo, green or emerald (the "Configure a crawler" and "Open Matrix" buttons, the welcome "Add crawler" button, Reload after sign-in, Assign Tag, Set Category, Export business roles, and the role workbench's Add buttons) are now blue as well
