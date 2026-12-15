@@ -1,5 +1,9 @@
 ## Changes in this PR
 
+- Fixed keyboard navigation in a matrix of identities: Indirect badges that cannot show where the access comes from are no longer keyboard stops, so Tab no longer passes through hundreds of badges that did nothing on Enter. Badges that do explain the access (group routes in a matrix of accounts, scope-inherited access) still open on Enter.
+
+## Changes in this PR
+
 - Fixed a security issue: with sign-in on, a request that was not signed in could mark a tag as "last used" in the tag overview. Only signed-in users and read API keys now count as using a tag.
 
 ## Changes in this PR
