@@ -99,6 +99,17 @@ function resourceLook(type = '') {
   return { icon: ICONS.cube, chip: CHIPS.gray };
 }
 
+// What a context's members are, from its targetType: the word under its name
+// and the small badge on its folder, in the look the members themselves have in
+// the graph. A unit held as people and as resources (a project) is two contexts
+// with one name; this is how the two read apart.
+const HOLDS = {
+  Identity: { word: 'people', look: { icon: ICONS.person, chip: CHIPS.navy } },
+  Principal: { word: 'accounts', look: { icon: ICONS.account, chip: CHIPS.blue } },
+  Resource: { word: 'resources', look: { icon: ICONS.cube, chip: CHIPS.gray } },
+};
+export const holdsOf = (node) => (node?.kind === 'context' ? HOLDS[node.holds] ?? null : null);
+
 // The words under a node's name: its kind, and the system when it is not obvious.
 export function typeLabel(node) {
   if (node.kind === 'identity') return 'Person';
@@ -106,9 +117,16 @@ export function typeLabel(node) {
   // A catalog is a Role portfolio in the app, whatever the source calls it
   // (AccessPackageCatalog). Other contexts keep their type: "Department" or
   // "Manager Hierarchy" says more than their template.
-  if (node.kind === 'context') return node.category === 'Catalog' ? CATEGORY_META.Catalog.label : friendlyLabel(node.type || 'Context');
+  if (node.kind === 'context') return contextLabel(node);
   if (node.kind === 'principal' && (!node.type || node.type === 'User')) return 'Account';
   return friendlyLabel(node.type || 'Resource');
+}
+
+// "Org Unit · people": a context's type, and what its members are.
+function contextLabel(node) {
+  const kind = node.category === 'Catalog' ? CATEGORY_META.Catalog.label : friendlyLabel(node.type || 'Context');
+  const holds = holdsOf(node);
+  return holds ? `${kind} · ${holds.word}` : kind;
 }
 
 /** Icon path, chip classes and type label for a node. */
