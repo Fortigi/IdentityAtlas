@@ -1,0 +1,1 @@
+- Fixed the Matrix tab hanging when the organisation's default matrix has grown too large to draw (for example after connecting more systems). A default that large is no longer opened automatically: the tab shows the list of saved matrices, with a note saying why, and the matrix can still be opened from the list.
