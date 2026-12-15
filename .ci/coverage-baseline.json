@@ -97,6 +97,7 @@
     "app/api/src/contexts/plugins/manager-hierarchy.options.js": 99,
     "app/api/src/contexts/plugins/manager-hierarchy.population.js": 99,
     "app/api/src/contexts/plugins/orphaned-accounts.js": 99,
+    "app/api/src/contexts/plugins/person-manager-hierarchy.js": 99,
     "app/api/src/contexts/plugins/principal-type-tree.js": 92,
     "app/api/src/contexts/plugins/registry.js": 99,
     "app/api/src/contexts/plugins/resource-cluster/index.js": 99,
