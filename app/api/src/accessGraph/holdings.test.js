@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { holdingRow, accountHoldings, HOLDINGS_MAX } from './holdings.js';
+import { holdingRow, accountHoldings, grantPaths, HOLDINGS_MAX } from './holdings.js';
 
 const row = (over) => ({ id: 'r1', label: 'Sales', type: 'Group', system: 'Entra ID', assignmentType: 'Direct', governed: false, roles: null, through: null, owned: null, ...over });
 
@@ -40,7 +40,7 @@ describe('holdingRow — how she has it', () => {
 
 describe('accountHoldings', () => {
   it('reads the rows of the account asked for and shapes each', async () => {
-    const load = vi.fn(async () => [row(), row({ id: 'r2', assignmentType: 'Eligible' })]);
+    const load = vi.fn(async () => ({ rows: [row(), row({ id: 'r2', assignmentType: 'Eligible' })] }));
     const out = await accountHoldings('p1', load);
     expect(load).toHaveBeenCalledWith('p1');
     expect(out.holdings.map(h => h.how)).toEqual(['direct', 'eligible']);
@@ -48,12 +48,66 @@ describe('accountHoldings', () => {
   });
   it('keeps HOLDINGS_MAX rows and says the rest were cut', async () => {
     const rows = Array.from({ length: HOLDINGS_MAX + 1 }, (_, i) => row({ id: `r${i}` }));
-    const out = await accountHoldings('p1', async () => rows);
+    const out = await accountHoldings('p1', async () => ({ rows }));
     expect(out.holdings).toHaveLength(HOLDINGS_MAX);
     expect(out.truncated).toBe(true);
   });
   it('exactly HOLDINGS_MAX rows is not cut', async () => {
     const rows = Array.from({ length: HOLDINGS_MAX }, (_, i) => row({ id: `r${i}` }));
-    expect((await accountHoldings('p1', async () => rows)).truncated).toBe(false);
+    expect((await accountHoldings('p1', async () => ({ rows }))).truncated).toBe(false);
+  });
+});
+
+// ServiceNow-shaped: a group grants a role, the role contains roles.
+const link = (parent, child, parentLabel = parent.toUpperCase()) => ({ parent, child, parentLabel });
+
+describe('grantPaths — the GrantsAccessTo chain from what she holds directly', () => {
+  it('names every step before the holding, root first', () => {
+    const paths = grantPaths([link('ops', 'itil'), link('itil', 'cmdb')], ['ops']);
+    expect(paths.get('itil')).toEqual(['OPS']);
+    expect(paths.get('cmdb')).toEqual(['OPS → ITIL']);
+  });
+  it('keeps the shortest chain from a root when there are two', () => {
+    const paths = grantPaths([link('ops', 'itil'), link('itil', 'cmdb'), link('ops', 'cmdb')], ['ops']);
+    expect(paths.get('cmdb')).toEqual(['OPS']);
+  });
+  it('one chain per root that reaches it', () => {
+    const paths = grantPaths([link('ops', 'cmdb'), link('dev', 'cmdb')], ['ops', 'dev']);
+    expect(paths.get('cmdb').sort()).toEqual(['DEV', 'OPS']);
+  });
+  it('stops at a loop and gives the root no chain to itself', () => {
+    const paths = grantPaths([link('ops', 'itil'), link('itil', 'ops')], ['ops']);
+    expect(paths.get('itil')).toEqual(['OPS']);
+    expect(paths.has('ops')).toBe(false);
+  });
+  it('starts only at a root: links from something she does not hold directly are not a chain', () => {
+    expect(grantPaths([link('other', 'cmdb')], ['ops']).size).toBe(0);
+  });
+  it('a parent without a name is named by its id', () => {
+    expect(grantPaths([{ parent: 'ops', child: 'itil', parentLabel: null }], ['ops']).get('itil')).toEqual(['ops']);
+  });
+});
+
+describe('holdingRow — chains through GrantsAccessTo', () => {
+  it('an Indirect one lists its groups and its chains together, once each, sorted', () => {
+    expect(holdingRow(row({ assignmentType: 'Indirect', through: ['Team Z'] }), ['Ops → itil', 'Team Z', 'Admins']).through)
+      .toEqual(['Admins', 'Ops → itil', 'Team Z']);
+  });
+  it('a Direct one is direct, whatever chain also reaches it', () => {
+    expect(holdingRow(row(), ['Ops'])).toMatchObject({ how: 'direct', through: [] });
+  });
+});
+
+describe('accountHoldings — chains', () => {
+  const ops = row({ id: 'ops', label: 'Ops' });
+  const cmdb = row({ id: 'cmdb', label: 'cmdb_read', type: 'ServiceNowRole', assignmentType: 'Indirect' });
+  it('an Indirect holding comes through the chain from a group she holds directly', async () => {
+    const out = await accountHoldings('p1', async () => ({ rows: [ops, cmdb], links: [link('ops', 'itil', 'Ops'), link('itil', 'cmdb', 'itil')] }));
+    expect(out.holdings.find(h => h.id === 'cmdb').through).toEqual(['Ops → itil']);
+  });
+  it('an Eligible holding or an ownership record is no start of a chain', async () => {
+    const rows = [row({ id: 'pim', assignmentType: 'Eligible' }), row({ id: 'rec', type: 'GroupOwnership' }), cmdb];
+    const out = await accountHoldings('p1', async () => ({ rows, links: [link('pim', 'cmdb'), link('rec', 'cmdb')] }));
+    expect(out.holdings.find(h => h.id === 'cmdb').through).toEqual([]);
   });
 });

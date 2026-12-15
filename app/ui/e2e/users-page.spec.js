@@ -84,7 +84,8 @@ test.describe('Principals Page', () => {
 
   test('clicking user name opens detail tab', async ({ page }) => {
     // Click first user link in the table
-    const userLinks = page.locator('table a, table button').filter({
+    // Body rows only: the column headers are sort buttons too ("Display Name").
+    const userLinks = page.locator('table tbody a, table tbody button').filter({
       hasText: /[A-Z][a-z]+ [A-Z][a-z]+/  // Pattern: "First Last"
     });
 
