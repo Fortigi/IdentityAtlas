@@ -60,6 +60,8 @@ Rules:
 
 - **It's the same choke point as row visibility.** `buildSubqueries` wraps the resource fragment, so the flat grid, roll-ups, counts, preview and nested-group expand all see the widened set. That is what lets a granting group's row expand into the role it holds under the same filter.
 - **The holder is matched on `Resources`, not on `principalType`.** Sources spell a group principal differently (`#microsoft.graph.group` from Entra, `Group` from Azure RM).
+- **Group nesting stored as `Contains` counts as a grant too.** The AD/LDAP crawler stores Domain Admins inside Administrators only as a `Contains` link between the two groups (`lib/groupNesting.js`); the walk treats the containing group as the resource and the contained group as its holder.
+- **Each step is an index lookup per found row (`LATERAL`).** A hash join reads the whole assignments table once per nesting level, which is cheap on a demo tenant and not at 40M rows. The planner's estimate for the lookup form is high enough that PostgreSQL JIT-compiles the query (a few hundred ms on small data); that is a database setting, not the walk's cost.
 - **Both walks start from the analyst's own scope.** "Down" is never run from what "up" found — that would turn "who gets this role" into "everything those groups grant".
 - **`UNION`, not `UNION ALL`, in the recursive terms**, so a nesting cycle ends the walk.
 - **Excludes and default visibility bound the widened set too.** An excluded group stays out, and a business role reached through a grant stays hidden unless the matrix opted in.
@@ -173,8 +175,10 @@ The three-letter alphabet was chosen for an explicit reason: **`E` (Eligible) is
 
 A group can appear as a *principal* of other resources — that's how nested group membership and group-assigned app roles work. The matrix grid hides these rows (the column `INNER JOIN`s `Principals`, and groups live in `Resources`). The **expand** affordance surfaces them:
 
-- `GET /api/groups-with-nested` — returns every group ID that is itself a principal on at least one row in `ResourceAssignments` (any `assignmentType`).
-- `GET /api/group/:id/nested-groups` — returns every resource that group is a principal on, plus the user-level memberships of those resources.
+- `GET /api/groups-with-nested` — returns every group ID that is itself a principal on at least one row in `ResourceAssignments` (any `assignmentType`), or that another group `Contains`.
+- `GET /api/group/:id/nested-groups` — returns every resource that group is a principal on and every group that contains it, plus the user-level memberships of those resources.
+
+Group nesting is stored two ways: as the inner group being a member of the outer one (the Entra crawler) and as a `Contains` relationship between the two groups (the core model; the only form the AD/LDAP crawler writes, e.g. Domain Admins inside Administrators). Both are followed; the one definition of the second form is `lib/groupNesting.js`, shared with the access-route walk.
 
 Clicking the chevron on a group row fans out:
 1. **Nested parent groups** — groups this one is a member of. Members of the row's group inherit them.

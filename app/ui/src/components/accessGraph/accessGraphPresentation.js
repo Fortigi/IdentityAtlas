@@ -178,8 +178,9 @@ export function howLine(paths, side) {
 }
 
 // The request for one graph: the API kind and id, and the view's options.
-export function accessGraphUrl({ kind, id }, { depth, direction, persons }) {
-  return `/api/access-graph/${kind}/${encodeURIComponent(id)}?depth=${depth}&direction=${direction}&persons=${persons}`;
+// Always both directions (who has it and what it gives), the API's default.
+export function accessGraphUrl({ kind, id }, { depth, persons }) {
+  return `/api/access-graph/${kind}/${encodeURIComponent(id)}?depth=${depth}&persons=${persons}`;
 }
 
 // The full list behind a stacked card: its request, its title and its rows
