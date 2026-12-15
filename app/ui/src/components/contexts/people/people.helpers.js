@@ -57,9 +57,10 @@ export function sourceChipTitle(kind, listName) {
 }
 
 // ─── What the HR record says of a former member (person.employment) ──────
-// { from, to, stints, jobTitle, next }: the last stint here ('YYYY-MM-DD'; `to` is
+// { from, to, stints, jobTitle, by, next }: the last stint here ('YYYY-MM-DD'; `to` is
 // the first day they were no longer in it), how many stints there were, what
-// they did then, and where the record takes them next (null: it ends here).
+// they did then, which rule made them a member (`by`: 'unit' — the period's
+// department — or 'manager'), and where the record takes them next (null: it ends here).
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -81,12 +82,12 @@ export function employmentPeriodText(employment) {
  * Sales' on any other unit, 'left the organisation' when the record ends. Falls
  * back to the other fact when the fitting one is missing; '' when neither is known. Pure.
  */
-export function employmentNextText(employment, contextType) {
+export function employmentNextText(employment) {
   const next = employment.next;
   if (!next) return 'left the organisation';
   const manager = next.managerName ? `now reports to ${next.managerName}` : '';
   const department = next.department ? `moved to ${next.department}` : '';
-  return contextType === 'ManagerHierarchy' ? manager || department : department || manager;
+  return employment.by === 'manager' ? manager || department : department || manager;
 }
 
 // The claim icons on a person's row: one per kind of claim.

@@ -60,8 +60,8 @@ function OwnerName({ person, open, onToggle, onOpenDetail }) {
 }
 
 // A former member the HR record states: what they did here, when, and where they went.
-function EmploymentLine({ employment, contextType }) {
-  const parts = [employment.jobTitle, employmentPeriodText(employment), employmentNextText(employment, contextType)].filter(Boolean);
+function EmploymentLine({ employment }) {
+  const parts = [employment.jobTitle, employmentPeriodText(employment), employmentNextText(employment)].filter(Boolean);
   return (
     <span className="block text-xs text-gray-600 dark:text-gray-400" title="From the employment history of the HR source" data-testid="person-employment">
       {parts.join(' · ')}
@@ -72,7 +72,7 @@ function EmploymentLine({ employment, contextType }) {
 // The role: what the member list says they do here ("Project manager · Team
 // member"), and the role an interview gave, each when there is one; for a former
 // member the HR record states, what it says of their time here.
-function RoleCell({ person, contextType }) {
+function RoleCell({ person }) {
   const earlier = person.status === 'cameBack' ? earlierRolesText(person.rejoined) : '';
   const named = person.roleNames || [];
   return (
@@ -82,7 +82,7 @@ function RoleCell({ person, contextType }) {
       )}
       {person.role && <span className={`text-gray-700 dark:text-gray-300 ${factClass(person.role.status)}`}>{person.role.value}</span>}
       {earlier && <span className="block text-xs text-gray-600 dark:text-gray-400">earlier: {earlier}</span>}
-      {person.employment && <EmploymentLine employment={person.employment} contextType={contextType} />}
+      {person.employment && <EmploymentLine employment={person.employment} />}
     </>
   );
 }
@@ -108,7 +108,7 @@ function Access({ person, linkedResources }) {
   );
 }
 
-export default function PersonRow({ person, listName, linkedResources, onOpenDetail, onRemove, contextId, targetType, contextType }) {
+export default function PersonRow({ person, listName, linkedResources, onOpenDetail, onRemove, contextId, targetType }) {
   const [open, setOpen] = useState(false);
   const memberId = useContextOwnerScope() ? listedMemberId(person, targetType) : null;
   return (
@@ -125,7 +125,7 @@ export default function PersonRow({ person, listName, linkedResources, onOpenDet
           </span>
         </td>
         <td className={`hidden sm:table-cell ${CELL}`}><StatusChip person={person} /></td>
-        <td className={CELL}><RoleCell person={person} contextType={contextType} /></td>
+        <td className={CELL}><RoleCell person={person} /></td>
         <td className={CELL}><Sources sources={person.sources || []} listName={listName} /></td>
         <td className={`${CELL} sm:text-right`}><Access person={person} linkedResources={linkedResources} /></td>
         <td className={CELL}><PersonClaims person={person} /></td>

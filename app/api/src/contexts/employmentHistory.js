@@ -10,12 +10,15 @@
 //   a synced unit (a department)     the period's contextId is the context
 //   a reporting-lines node (persons) the period's manager is the node's manager —
 //                                    person-manager-hierarchy names a node by its
-//                                    manager's id (externalId), in the HR system
+//                                    manager's id (externalId), in the HR system.
+//                                    Keyed to the plugin that built the node, not
+//                                    to its contextType (an open vocabulary)
 //
 // Periods that touch are one stint. A person is FORMER here when every stint of
 // theirs has ended and the context does not list them now. The row says when the
 // last stint ran, what they did then, how many stints there were, and where the
-// record takes them next (`next`: null when it ends — they left the organisation).
+// record takes them next (`next`: null when it ends — they left the organisation),
+// and which of the two rules made them a member (`by`: 'unit' or 'manager').
 //
 // Only contexts of persons (targetType Identity): the history is the person's, not
 // an account's. A unit the person could not have belonged to under these rules (a
@@ -24,16 +27,19 @@
 //
 // Dates are 'YYYY-MM-DD' text; `to` is the first day the person was no longer in it.
 
+import { PERSON_MANAGER_HIERARCHY_ALGORITHM } from './plugins/manager-hierarchy.helpers.js';
+
 /** Persons whose record ended longest ago are cut off beyond this many. */
 export const FORMER_EMPLOYMENT_LIMIT = 5000;
 
 export const FORMER_EMPLOYMENT_SQL = `
     WITH ctx AS (
       SELECT c.id, c."scopeSystemId",
-             CASE WHEN c."contextType" = 'ManagerHierarchy'
+             CASE WHEN a.name = $2
                    AND c."externalId" ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
                   THEN c."externalId"::uuid END AS "managerId"
         FROM "Contexts" c
+        LEFT JOIN "ContextAlgorithms" a ON a.id = c."sourceAlgorithmId"
        WHERE c.id = $1 AND c."targetType" = 'Identity'
     ),
     here AS (
@@ -74,7 +80,8 @@ export const FORMER_EMPLOYMENT_SQL = `
            f."stints", f."jobTitle",
            nx.department AS "nextDepartment", nx."contextId" AS "nextContextId",
            nx."managerIdentityId" AS "nextManagerIdentityId", mgr."displayName" AS "nextManagerName",
-           (nx."identityId" IS NOT NULL) AS "hasNext"
+           (nx."identityId" IS NOT NULL) AS "hasNext",
+           ((SELECT "managerId" FROM ctx) IS NOT NULL) AS "byManager"
       FROM former f
       JOIN "Identities" i ON i.id = f."identityId"
       LEFT JOIN LATERAL (
@@ -110,7 +117,10 @@ export function formerEmploymentRow(r) {
     email: r.email ?? null,
     jobTitle: r.currentJobTitle ?? null,
     department: r.currentDepartment ?? null,
-    employment: { from: r.from, to: r.to, stints: r.stints, jobTitle: r.jobTitle ?? null, next: nextOf(r) },
+    employment: {
+      from: r.from, to: r.to, stints: r.stints, jobTitle: r.jobTitle ?? null,
+      by: r.byManager ? 'manager' : 'unit', next: nextOf(r),
+    },
   };
 }
 
@@ -121,6 +131,6 @@ export function formerEmploymentRow(r) {
  */
 export async function loadFormerEmployment(db, context) {
   if (context.targetType !== 'Identity') return new Map();
-  const { rows } = await db.query(FORMER_EMPLOYMENT_SQL, [context.id]);
+  const { rows } = await db.query(FORMER_EMPLOYMENT_SQL, [context.id, PERSON_MANAGER_HIERARCHY_ALGORITHM]);
   return new Map(rows.map(r => [employmentKey(r.identityId), formerEmploymentRow(r)]));
 }

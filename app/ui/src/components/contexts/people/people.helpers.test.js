@@ -53,7 +53,7 @@ describe('sourceChipTitle', () => {
 });
 
 describe('what the HR record says of a former member', () => {
-  const employment = (over) => ({ from: '2021-06-01', to: '2026-12-10', stints: 1, jobTitle: 'Support Engineer', next: null, ...over });
+  const employment = (over) => ({ from: '2021-06-01', to: '2026-12-10', stints: 1, jobTitle: 'Support Engineer', by: 'unit', next: null, ...over });
 
   it('sourceChipTitle names the HR source', () => {
     expect(sourceChipTitle('hr')).toBe('In the employment history of the HR source');
@@ -72,16 +72,16 @@ describe('what the HR record says of a former member', () => {
 
   it('where they went: the manager on a manager\'s team, the department elsewhere, each falling back to the other', () => {
     const next = { department: 'Sales', managerName: 'Noa Next' };
-    expect(employmentNextText(employment({ next }), 'ManagerHierarchy')).toBe('now reports to Noa Next');
-    expect(employmentNextText(employment({ next }), 'Department')).toBe('moved to Sales');
-    expect(employmentNextText(employment({ next: { department: 'Sales', managerName: null } }), 'ManagerHierarchy')).toBe('moved to Sales');
-    expect(employmentNextText(employment({ next: { department: null, managerName: 'Noa Next' } }), 'Department')).toBe('now reports to Noa Next');
-    expect(employmentNextText(employment({ next: { department: null, managerName: null } }), 'Department')).toBe('');
+    expect(employmentNextText(employment({ next, by: 'manager' }))).toBe('now reports to Noa Next');
+    expect(employmentNextText(employment({ next }))).toBe('moved to Sales');
+    expect(employmentNextText(employment({ next: { department: 'Sales', managerName: null }, by: 'manager' }))).toBe('moved to Sales');
+    expect(employmentNextText(employment({ next: { department: null, managerName: 'Noa Next' } }))).toBe('now reports to Noa Next');
+    expect(employmentNextText(employment({ next: { department: null, managerName: null } }))).toBe('');
   });
 
   it('the record ends here: they left the organisation', () => {
-    expect(employmentNextText(employment(), 'Department')).toBe('left the organisation');
-    expect(employmentNextText(employment(), 'ManagerHierarchy')).toBe('left the organisation');
+    expect(employmentNextText(employment())).toBe('left the organisation');
+    expect(employmentNextText(employment({ by: 'manager' }))).toBe('left the organisation');
   });
 });
 

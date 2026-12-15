@@ -19,7 +19,7 @@ describe('formerEmploymentRow', () => {
     expect(formerEmploymentRow(row())).toEqual({
       identityId: ANN, displayName: 'Ann Moved', email: 'ann@example.test', jobTitle: 'Account Manager', department: 'Sales',
       employment: {
-        from: '2020-01-01', to: '2024-01-01', stints: 2, jobTitle: 'Support Engineer',
+        from: '2020-01-01', to: '2024-01-01', stints: 2, jobTitle: 'Support Engineer', by: 'unit',
         next: { department: 'Sales', contextId: 'cccccccc-0000-4000-8000-000000000009', managerIdentityId: 'bbbbbbbb-0000-4000-8000-000000000002', managerName: 'Noa Next' },
       },
     });
@@ -28,6 +28,11 @@ describe('formerEmploymentRow', () => {
   it('next is null when the record ends here, whatever the empty next columns hold', () => {
     const r = formerEmploymentRow(row({ hasNext: false, nextDepartment: null, nextContextId: null, nextManagerIdentityId: null, nextManagerName: null }));
     expect(r.employment.next).toBeNull();
+  });
+
+  it('says which rule made them a member: the period\'s unit, or its manager', () => {
+    expect(formerEmploymentRow(row({ byManager: true })).employment.by).toBe('manager');
+    expect(formerEmploymentRow(row({ byManager: false })).employment.by).toBe('unit');
   });
 
   it('a next period without department or manager is still a next period', () => {
@@ -47,7 +52,7 @@ describe('loadFormerEmployment', () => {
     const db = { query: vi.fn(async () => ({ rows: [row(), row({ identityId: 'aaaaaaaa-0000-4000-8000-000000000002', displayName: 'Ben Twice' })] })) };
     const out = await loadFormerEmployment(db, { id: 'ctx-1', targetType: 'Identity' });
     expect(db.query).toHaveBeenCalledTimes(1);
-    expect(db.query).toHaveBeenCalledWith(FORMER_EMPLOYMENT_SQL, ['ctx-1']);
+    expect(db.query).toHaveBeenCalledWith(FORMER_EMPLOYMENT_SQL, ['ctx-1', 'person-manager-hierarchy']);
     expect([...out.keys()]).toEqual([`identityId:${ANN}`, 'identityId:aaaaaaaa-0000-4000-8000-000000000002']);
     expect(out.get(employmentKey(ANN)).employment.stints).toBe(2);
   });
@@ -65,5 +70,8 @@ describe('FORMER_EMPLOYMENT_SQL', () => {
     expect(FORMER_EMPLOYMENT_SQL).toContain(`LIMIT ${FORMER_EMPLOYMENT_LIMIT}`);
     expect(FORMER_EMPLOYMENT_SQL).toMatch(/NOT EXISTS \(SELECT 1 FROM "ContextMembers" cm WHERE cm."contextId" = \$1/);
     expect(FORMER_EMPLOYMENT_LIMIT).toBe(5000);
+    // The manager rule is keyed to the plugin that built the node (a bind), never to a contextType literal.
+    expect(FORMER_EMPLOYMENT_SQL).toContain('a.name = $2');
+    expect(FORMER_EMPLOYMENT_SQL).not.toMatch(/"contextType"/);
   });
 });

@@ -312,7 +312,8 @@ the name as said. Every row carries one **status**:
 [Odoo](../sync/odoo.md)), the overview also lists the people that history says have left,
 without anyone having to say so (`contexts/employmentHistory.js`). A person was in a unit
 while a period of theirs points at it: a synced department by the period's department, a
-node of the persons' reporting lines by the period's manager. Periods that touch are one
+node of the persons' reporting lines by the period's manager (keyed to the plugin that built
+the node, not to its type). Periods that touch are one
 stint; a person is former when every stint here has ended and the unit does not list them
 now. The row shows what they did then, the last stint (*Jun 2021 – Dec 2026*, with
 *(2 periods)* when they were here more than once) and where the record takes them next:
