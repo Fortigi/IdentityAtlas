@@ -6,7 +6,7 @@ Test quality across the project's automated suites — line/branch/method covera
 
 | Suite | Line | Branch | Method | Cyclomatic | Cognitive | Mutation | Lines covered |
 |-------|------|--------|--------|------------|-----------|----------|---------------|
-| [API (Node / Vitest — unit + contract)](../coverage/api/index.html) | 51.7% | 36.1% | 46.1% | 3.1 / 20 | 1.7 / 15 | 82.0% | 12,821 / 24,787 |
+| [API (Node / Vitest — unit + contract)](../coverage/api/index.html) | 51.8% | 36.2% | 46.3% | 3.1 / 20 | 1.7 / 15 | 82.0% | 12,843 / 24,787 |
 | [UI (React / Vitest)](../coverage/ui/index.html) | 93.6% | 85.8% | 82.1% | 2.6 / 28 | 0.9 / 15 | 80.2% | 15,067 / 16,081 |
 | [PowerShell (Pester)](../coverage/powershell/index.html) | 92.2% | — | 97.3% | 3.8 / 15 | 3.8 / 15 | 78.6% | 8,099 / 8,782 |
 
@@ -19,7 +19,7 @@ Every figure above is scoped to what its tool actually measured. The notes below
 ### API (Node / Vitest — unit + contract)
 
 - **Mutation is scoped.** Mutation testing covers 255 file(s) of 541 — 46% of the suite's coverable lines. It describes that subset — not the suite — and is not comparable with the suite-wide line figure on the same row. **The score itself is older than that scope:** it was measured over 235 file(s), before the current list was committed. Mutation runs are regenerated on their own schedule, so the percentage catches up on the next run.
-- **method coverage (46.1%) sits below line coverage (51.7%)** — roughly a third of functions are never invoked, while the ones that are get exercised well. Typically components rendered but not interacted with: the untested part is event handlers, callbacks and conditional render paths.
+- **method coverage (46.3%) sits below line coverage (51.8%)** — roughly a third of functions are never invoked, while the ones that are get exercised well. Typically components rendered but not interacted with: the untested part is event handlers, callbacks and conditional render paths.
 - **The most complex code is the least branch-covered.** `app/api/src/nlreports/assistantHttp.js` (Function 'parseInterpretRequest', cyclomatic 20, 0.0% branch), `app/api/src/routes/updates.js` (Async arrow function, cyclomatic 20, 0.0% branch), `app/api/src/lib/reviewCampaigns.js` (Function 'parseCampaignBody', cyclomatic 19, 0.0% branch) — each below this suite's own branch average, so the aggregate percentage overstates how well the hard parts are tested.
 
 ### UI (React / Vitest)
@@ -41,4 +41,4 @@ Each suite links to a full per-file, line-by-line HTML report:
 - [UI (React / Vitest)](../coverage/ui/index.html)
 - [PowerShell (Pester)](../coverage/powershell/index.html)
 
-_Generated 2026-12-15 13:01 UTC from commit `6531f23f`._
+_Generated 2026-12-15 13:10 UTC from commit `5567edc9`._
