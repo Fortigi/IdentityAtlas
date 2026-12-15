@@ -38,6 +38,7 @@
     "src/routes/permissions/childExpand.js",
     "src/lib/childResources.js",
     "src/lib/groupResourceTypes.js",
+    "src/lib/groupNesting.js",
     "src/routes/matrix/savedFilterHealth.js"
   ],
   "tests_comment": [
@@ -132,7 +133,8 @@
     "src/routes/identities.coverage.test.js",
     "src/routes/permissions.coverage.test.js",
     "src/lib/childResources.guard.test.js",
-    "src/lib/groupResourceTypes.test.js"
+    "src/lib/groupResourceTypes.test.js",
+    "src/lib/groupNesting.test.js"
   ],
   "mutator": {
     "excludedMutations": [

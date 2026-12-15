@@ -45,8 +45,8 @@ const lastUrl = (authFetch) => String(authFetch.mock.calls.at(-1)[0]);
 
 describe('accessGraphUrl', () => {
   it('asks for the kind, id and every option', () => {
-    expect(accessGraphUrl({ kind: 'principal', id: 'a b' }, { depth: 4, direction: 'up', persons: true }))
-      .toBe('/api/access-graph/principal/a%20b?depth=4&direction=up&persons=true');
+    expect(accessGraphUrl({ kind: 'principal', id: 'a b' }, { depth: 4, persons: true }))
+      .toBe('/api/access-graph/principal/a%20b?depth=4&persons=true');
   });
 });
 
@@ -103,11 +103,13 @@ describe('AccessGraphView', () => {
     expect(await nodeButton('110 more accounts')).toBeInTheDocument();
   });
 
-  it('the options are asked of the API', async () => {
+  it('opens one step out, both ways, with no direction to pick; the options are asked of the API', async () => {
     const { authFetch } = mount();
     await nodeButton('Ines Varga');
-    await userEvent.click(screen.getByRole('button', { name: 'Who has it' }));
-    await waitFor(() => expect(lastUrl(authFetch)).toContain('direction=up'));
+    expect(String(authFetch.mock.calls[0][0])).toBe('/api/access-graph/resource/ff?depth=1&persons=false');
+    expect(screen.getByRole('button', { name: '1 step' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('group', { name: 'Show' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Who has it' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'All' }));
     await waitFor(() => expect(lastUrl(authFetch)).toContain('depth=4'));
     await userEvent.click(screen.getByRole('button', { name: 'Persons behind accounts' }));
@@ -191,7 +193,10 @@ describe('AccessGraphView', () => {
     expect(await screen.findByText('Who has Team-ServiceDesk — Direct')).toBeInTheDocument();
     expect(authFetch.mock.calls.some(([u]) => String(u) === '/api/access-graph/resource/sd/cluster?side=up&rel=direct&kind=principal')).toBe(true);
     const table = screen.getByRole('table');
-    const names = within(table).getAllByRole('button').map(b => b.textContent);
+    // The header row holds the sort buttons; the names are the body rows' links.
+    const [head, body] = within(table).getAllByRole('rowgroup');
+    expect(within(head).getByRole('columnheader', { name: 'Name' })).toHaveAttribute('aria-sort', 'ascending');
+    const names = within(body).getAllByRole('button').map(b => b.textContent);
     expect(names).toEqual(['Aiko Tanaka', 'Bo Berg']);
     expect(within(table).getByText('Service Principal')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Export CSV' })).toBeInTheDocument();
@@ -233,12 +238,12 @@ describe('AccessGraphView', () => {
     const box = (name) => screen.getByRole('button', { name: new RegExp(`^${name},`) }).style;
     expect(parseFloat(box('Bo Boss').left)).toBeLessThan(parseFloat(box('Ines Varga').left));
     expect(parseFloat(box('Ines Varga').top) - parseFloat(box('Bo Boss').top)).toBe(54);
-    // Centred on the context, the graph goes one step out; back on the account, two again.
+    // Centred on the context, and back on the account, the graph stays one step out.
     await userEvent.click(await nodeButton('Finance'));
     await userEvent.click(screen.getByRole('button', { name: 'Centre the graph here' }));
     await waitFor(() => expect(authFetch.mock.calls.map(([u]) => String(u)).filter(u => !u.includes('/holdings')).at(-1)).toContain('/context/fin?depth=1&'));
     await userEvent.click(screen.getByRole('button', { name: /^Back to/ }));
-    await waitFor(() => expect(authFetch.mock.calls.map(([u]) => String(u)).filter(u => !u.includes('/holdings')).at(-1)).toContain('/principal/ines?depth=2&'));
+    await waitFor(() => expect(authFetch.mock.calls.map(([u]) => String(u)).filter(u => !u.includes('/holdings')).at(-1)).toContain('/principal/ines?depth=1&'));
   });
 
   it('a context at the centre: who answers above, where it sits left, sub-units below, members right; one step', async () => {
