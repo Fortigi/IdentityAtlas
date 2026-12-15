@@ -3665,6 +3665,85 @@ paths:
           description: Not a unit of people, or an invalid id
         '404':
           description: No such context
+  /contexts/{id}/resource-links:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Contexts]
+      summary: Which resources belong to a unit of people
+      operationId: getContextResourceLinks
+      description: >
+        For a context of persons or accounts: the resources its members (those of the contexts
+        under it included) hold far more often than everyone else in the same tree. Per resource:
+        how many members and how many others hold it, both shares, how many times more common it
+        is among the members (`lift`) and a cautious link `strength` between 0 and 1 (the lower
+        bound of the members' share minus the upper bound of the others' share), with a `level`.
+        Effective access counts (direct and through a group); ownership does not. Strongest first.
+        Computed on request from today's data, under a statement timeout.
+      security:
+        - EntraIdBearer: []
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+        - name: minShare
+          in: query
+          schema: { type: number, minimum: 0, maximum: 1, default: 0.1 }
+          description: The least share of the members that must hold a resource before it is compared (never fewer than 3 members)
+      responses:
+        '200':
+          description: The resource links
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  context:
+                    type: object
+                    nullable: true
+                    properties:
+                      id: { type: string, format: uuid }
+                      displayName: { type: string }
+                      targetType: { type: string, enum: [Identity, Principal] }
+                  tree:
+                    type: object
+                    nullable: true
+                    description: The root of the tree whose other members the context is compared with
+                    properties:
+                      id: { type: string, format: uuid }
+                      displayName: { type: string }
+                  members: { type: integer }
+                  others: { type: integer, description: The other people in the same tree }
+                  minShare: { type: number }
+                  minHolders: { type: integer }
+                  total: { type: integer, description: Links found before the limit }
+                  truncated: { type: boolean }
+                  candidatesTruncated: { type: boolean, description: More resources qualified than could be compared }
+                  links:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        resourceId: { type: string, format: uuid }
+                        displayName: { type: string }
+                        resourceType: { type: string }
+                        system: { type: string, nullable: true }
+                        holders: { type: integer }
+                        otherHolders: { type: integer }
+                        share: { type: number }
+                        otherShare: { type: number, nullable: true }
+                        lift: { type: number, nullable: true }
+                        strength: { type: number, nullable: true }
+                        level: { type: string, nullable: true, enum: [strong, moderate, weak] }
+        '400':
+          description: The id is not a uuid, or the context's members are not people
+        '404':
+          description: Context not found
+        '503':
+          description: The comparison took too long
   /contexts/{id}/team-overview/{memberId}/ungoverned:
     parameters:
       - name: id
