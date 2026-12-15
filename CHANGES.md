@@ -1,5 +1,10 @@
 ## Changes in this PR
 
+- A context owner who answers for a project held as its people and as its resources now sees it as one tree in their pane, as an admin does on the Contexts page; "This unit as" switches between the two.
+- The team section on a unit's page is now headed "Team" (it was "Your team") and describes the members of that unit, so it reads right on every unit, not only on the owner's own.
+
+## Changes in this PR
+
 - The ServiceNow crawler now links groups that Entra ID provisioned into ServiceNow to their Entra group, using the same anchor field as accounts (for example `u_entra_object_id` on `sys_user_group`).
 
 ## Changes in this PR
