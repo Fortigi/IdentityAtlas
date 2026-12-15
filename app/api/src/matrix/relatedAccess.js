@@ -18,14 +18,19 @@
 // that resource's id (a group as the principal). The holder is matched on the
 // Resources row rather than on principalType, because sources spell a group
 // principal differently ('#microsoft.graph.group' from Entra, 'Group' from
-// Azure RM). UNION in the recursive terms makes cycles in group nesting safe:
-// a row already found is never produced again, so the walk ends.
+// Azure RM). Group nesting stored as a 'Contains' link between two groups (the
+// AD/LDAP crawler's only form, lib/groupNesting.js) is an edge too: the parent
+// group is the resource, the contained group its holder. UNION in the
+// recursive terms makes cycles in group nesting safe: a row already found is
+// never produced again, so the walk ends.
 //
 // Both directions start from the analyst's own scope only — "down" is not run
 // from what "up" found, which would pull in every other grant of every holder
 // group. Excludes are applied to the widened set as well, so excluding a group
 // still removes it after it was reached, and the default-hidden resource types
 // stay hidden.
+
+import { groupContainsLinksSql } from '../lib/groupNesting.js';
 
 const LIVE = '"deletedAt" IS NULL';
 
@@ -44,22 +49,38 @@ export function wantsRelatedAccess(filter) {
   return up || down;
 }
 
+// The Contains column that plays each assignment column's part: the parent
+// group is the resource, the contained group its holder.
+const CONTAINS_COLUMN = { resourceId: 'parentResourceId', principalId: 'childResourceId' };
+
+// One step from the rows of `ref`: the live grant edges whose `from` end is a
+// row already found, as e.id = their `to` end. An edge is a group-as-principal
+// assignment or a Contains link between two groups. LATERAL, so each found row
+// is looked up through the index; a plain join on a UNION ALL of both edge
+// kinds made the planner scan the whole assignments table (530 ms on demo2's
+// 1.5k people, against 30-55 ms). `requireHolderResource` keeps only principals
+// that are resources themselves (groups): every user who holds the resource is
+// a principal too, and must not be mistaken for a row.
+function stepSql(ref, { from, to, requireHolderResource }) {
+  const holder = requireHolderResource
+    ? `JOIN "Resources" h ON h.id = ra."principalId" AND h.${LIVE}`
+    : '';
+  return `CROSS JOIN LATERAL (
+          SELECT ra."${to}" AS id FROM "ResourceAssignments" ra ${holder}
+           WHERE ra.${LIVE} AND ra."${from}" = ${ref}.id
+          UNION ALL
+          SELECT rr."${CONTAINS_COLUMN[to]}"${groupContainsLinksSql()}
+             AND rr."${CONTAINS_COLUMN[from]}" = ${ref}.id
+        ) e`;
+}
+
 // The recursive walk for one direction. `from` is the column of the edge row
 // that points at a resource already in the set, `to` the one that is added.
-// `requireHolderResource` keeps only principals that are resources themselves
-// (groups) — every user who holds the resource is a principal too, and must not
-// be mistaken for a row.
-function walkCte(name, { from, to, requireHolderResource }) {
-  const holder = requireHolderResource
-    ? `JOIN "Resources" h ON h.id = ra."${to}" AND h.${LIVE}`
-    : '';
+function walkCte(name, edge) {
   return `${name}(id) AS (
-      SELECT ra."${to}" FROM "ResourceAssignments" ra ${holder}
-       WHERE ra.${LIVE} AND ra."${from}" IN (SELECT id FROM base)
+      SELECT e.id FROM base b ${stepSql('b', edge)}
       UNION
-      SELECT ra."${to}" FROM "ResourceAssignments" ra ${holder}
-        JOIN ${name} w ON ra."${from}" = w.id
-       WHERE ra.${LIVE}
+      SELECT e.id FROM ${name} w ${stepSql('w', edge)}
     )`;
 }
 
