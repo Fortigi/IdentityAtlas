@@ -106,6 +106,9 @@ export function buildManagerIds(rows, byId, excludeRegexes, overrides) {
 /** contextType of every node the manager-hierarchy plugin emits, root included. */
 export const MANAGER_HIERARCHY_CONTEXT_TYPE = 'ManagerHierarchy';
 
+/** Name of the plugin that builds the reporting lines of PERSONS (person-manager-hierarchy.js). */
+export const PERSON_MANAGER_HIERARCHY_ALGORITHM = 'person-manager-hierarchy';
+
 // One context per manager. parentExternalId = the manager's own managerId (if
 // that person is also a manager node); otherwise root.
 export function buildManagerContexts(managerIds, byId, rootExt, naming) {

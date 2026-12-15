@@ -10,6 +10,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { loadPeople, loadListedPeople } from './peopleLoad.js';
 import * as store from './store.js';
+import { FORMER_EMPLOYMENT_SQL } from '../employmentHistory.js';
 import { CONTRADICTION_CONTEXT_SQL, CONTRADICTION_MEMBERS_SQL } from './contradictions.js';
 
 const CTX = 'dddddddd-0000-4000-8000-000000000001';
@@ -197,5 +198,67 @@ describe('loadListedPeople — organisation knowledge switched off', () => {
       expect(r.total).toBe(0);
       expect(deps.loadMembers.mock.calls[0][2]).toMatchObject({ limit: 0, withTotal: true });
     }
+  });
+});
+// A unit of persons whose HR source keeps an employment history: Hal and Ida left
+// (the record says so, nobody said anything); Jo left too, and an interview says
+// she is in it (the record decides: left, with her claim on the row).
+describe('former members from the employment history', () => {
+  const [HAL, IDA, JO, KIM] = [1, 2, 3, 4].map(i => `bbbbbbbb-0000-4000-8000-00000000000${i}`);
+  const personContext = { id: CTX, targetType: 'Identity', contextCategory: 'OrganizationalUnit' };
+  const former = (identityId, displayName, to) => ({
+    identityId, displayName, email: null, currentJobTitle: null, currentDepartment: null,
+    from: '2020-01-01', to, stints: 1, jobTitle: 'Support Engineer', hasNext: false,
+  });
+  function hrUnit({ claims = [] } = {}) {
+    const db = {
+      query: vi.fn(async (sql) => {
+        if (sql === FORMER_EMPLOYMENT_SQL) return { rows: [former(IDA, 'Ida Gone', '2025-01-01'), former(HAL, 'Hal Gone', '2024-01-01'), former(JO, 'Jo Said', '2023-01-01')] };
+        if (sql === store.personClaimsSql('Identity')) return { rows: claims };
+        if (sql === CONTRADICTION_CONTEXT_SQL) return { rows: [{ targetType: 'Identity', variant: 'synced', systemName: 'HR' }] };
+        if (sql === store.holderRowsSql('Identity')) return { rows: claims.map(c => ({ id: c.identityId, identityId: c.identityId, displayName: c.subjectName, listed: false })) };
+        if (sql === store.ENTITLEMENT_COUNTS_SQL) return { rows: [{ col: 'identityId', id: HAL, liveEntitlements: 7, linkedEntitlements: 2 }] };
+        if (sql === store.LINKED_RESOURCE_COUNT_SQL) return { rows: [{ n: 3 }] };
+        return { rows: [] };
+      }),
+    };
+    const loadMembers = vi.fn(async (_id, _type, { limit }) => ({ rows: [{ id: KIM, displayName: 'Kim Here' }].slice(0, limit), total: 1 }));
+    return { db, loadMembers, loadRoles: vi.fn(async () => []) };
+  }
+
+  it('knowledge off: the former filter lists them by name, with the record and what they still hold', async () => {
+    const r = await loadListedPeople(hrUnit(), personContext, { filter: 'former' });
+    expect(brief(r)).toEqual([['Hal Gone', 'left'], ['Ida Gone', 'left'], ['Jo Said', 'left']]);
+    expect(r.counts).toEqual({ current: 1, former: 3, all: 4, decide: 0 });
+    expect(r.total).toBe(3);
+    expect(r.data[0]).toMatchObject({
+      identityId: HAL, principalId: null, sources: ['hr'], liveEntitlements: 7, linkedEntitlements: 2,
+      employment: { from: '2020-01-01', to: '2024-01-01', stints: 1, jobTitle: 'Support Engineer', next: null },
+    });
+    expect(r.data[1]).toMatchObject({ liveEntitlements: 0, linkedEntitlements: 0 });
+  });
+
+  it('knowledge off: all = the listed first, then the former; the search narrows both', async () => {
+    const all = await loadListedPeople(hrUnit(), personContext, { filter: 'all' });
+    expect(brief(all)).toEqual([['Kim Here', 'current'], ['Hal Gone', 'left'], ['Ida Gone', 'left'], ['Jo Said', 'left']]);
+    const found = await loadListedPeople(hrUnit(), personContext, { filter: 'former', search: 'ida' });
+    expect(brief(found)).toEqual([['Ida Gone', 'left']]);
+    expect(found.counts.former).toBe(1);
+  });
+
+  it('knowledge on: a person the record and an interview both name is one row — left, with both sources', async () => {
+    const said = claim(null, 'Jo Said', { principalId: null, identityId: JO, holderId: JO, status: 'confirmed' });
+    const r = await loadPeople(hrUnit({ claims: [said] }), personContext, { filter: 'former' }, ['confirmed']);
+    expect(brief(r)).toEqual([['Hal Gone', 'left'], ['Ida Gone', 'left'], ['Jo Said', 'left']]);
+    expect(r.data[2]).toMatchObject({ sources: ['hr', 'interview'], employment: { to: '2023-01-01' } });
+    expect(r.data[2].claims).toHaveLength(1);
+    expect(r.counts).toMatchObject({ current: 1, former: 3 });
+  });
+
+  it('a unit of accounts never reads the employment history', async () => {
+    const deps = unit();
+    await loadListedPeople(deps, context, { filter: 'former' });
+    await people(deps, { filter: 'former' });
+    expect(deps.db.query.mock.calls.map(c => c[0])).not.toContain(FORMER_EMPLOYMENT_SQL);
   });
 });

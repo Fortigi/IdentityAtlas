@@ -90,6 +90,33 @@ describe('sourcesOf', () => {
     expect(sourcesOf(false, [claim({ sourceKind: 'file' }), claim({ sourceKind: undefined })])).toEqual(['interview', 'file']);
     expect(sourcesOf(true, [])).toEqual(['list']);
   });
+
+  it('the HR record, when its employment history has them, comes after the list and before what was said', () => {
+    const employment = { from: '2020-01-01', to: '2024-01-01', stints: 1, jobTitle: null, next: null };
+    expect(sourcesOf(false, [], employment)).toEqual(['hr']);
+    expect(sourcesOf(false, [claim({})], employment)).toEqual(['hr', 'interview']);
+    expect(sourcesOf(false, [claim({})], null)).toEqual(['interview']);
+  });
+});
+
+describe('a former member the HR record states', () => {
+  const employment = { from: '2020-01-01', to: '2024-01-01', stints: 1, jobTitle: 'Support Engineer', next: null };
+
+  it('not listed and the employment ended: left, whatever a source said about being in it', () => {
+    expect(personStatus({ listed: false, employmentEnded: true })).toBe('left');
+    expect(personStatus({ listed: false, employmentEnded: true, claims: [claim({ attribute: 'current' })] })).toBe('left');
+    expect(personStatus({ listed: false, employmentEnded: false })).toBe('notConfirmed');
+  });
+
+  it('the member list wins over the record: a listed person stays current', () => {
+    expect(personStatus({ listed: true, employmentEnded: true })).toBe('current');
+  });
+
+  it('the row carries the record and names it as a source; without one the field is null', () => {
+    const row = buildPerson({ key: 'identityId:p1', member: { identityId: 'p1', displayName: 'Ann Moved' }, employment });
+    expect(row).toMatchObject({ status: 'left', former: true, identityId: 'p1', employment, sources: ['hr'], left: null, claims: [] });
+    expect(buildPerson({ key: 'identityId:p1', member: { identityId: 'p1', displayName: 'Ann Moved', listed: true } }).employment).toBeNull();
+  });
 });
 
 describe('buildPerson', () => {

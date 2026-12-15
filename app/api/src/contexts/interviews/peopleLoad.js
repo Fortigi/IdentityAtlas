@@ -8,19 +8,23 @@
 //      among them — the same rules the claims endpoint uses     contradictions.loadContradictions)
 //   1  the holders those claims name and the former-marked     (store.holderRows)
 //   1  the context's roles                                     (deps.loadRoles)
+//   1  the former members the HR record's employment history   (employmentHistory.loadFormerEmployment)
+//      states (a context of persons only)
 //   2  one page of the current members the source lists, and   (deps.loadMembers — the members
 //      how many there are                                        endpoint's own read)
 //   2  what the people on the page still hold                  (store.entitlementCounts)
 //
 // The listed current members are the only group read a page at a time: a unit
 // can hold 100k of them. Everyone else on the overview — not confirmed, came back
-// where the context cannot list people, left, left (decided) — comes from claims
-// and decisions, which are few, and is merged in memory.
+// where the context cannot list people, left, left (decided) — comes from claims,
+// decisions and the employment history (capped: FORMER_EMPLOYMENT_LIMIT), and is
+// merged in memory.
 // `statuses`: the claim statuses the reader may see (a reader without
 // data.write.contexts: confirmed only — the route decides).
 
 import * as store from './store.js';
 import { loadContradictions } from './contradictions.js';
+import { loadFormerEmployment } from '../employmentHistory.js';
 import { MEMBER_COLUMN } from './memberOverrides.js';
 import { decisionOf } from './overrideRows.js';
 import {
@@ -29,14 +33,16 @@ import {
 } from './people.js';
 
 // Everyone the claims and decisions are about, each built once (the unit report reads it too).
-export function knownPeople({ groups, holders, roles, open, col }) {
-  const keys = new Set([...groups.keys(), ...holders.keys()]);
+// `former`: the former members the HR record states (employmentHistory.js), by key.
+export function knownPeople({ groups, holders, roles, open, col, former = new Map() }) {
+  const keys = new Set([...groups.keys(), ...holders.keys(), ...former.keys()]);
   const known = [];
   for (const key of keys) {
-    const member = holders.get(key) ?? null;
+    const sourced = former.get(key) ?? null;
+    const member = holders.get(key) ?? sourced;
     // A holder read only for their decision is not on the overview without claims or the mark.
-    if (!groups.has(key) && !decisionOf(member)) continue;
-    known.push(buildPerson({ key, member, group: groups.get(key) ?? null, roles, open, canList: !!col }));
+    if (!groups.has(key) && !decisionOf(member) && !sourced) continue;
+    known.push(buildPerson({ key, member, group: groups.get(key) ?? null, roles, open, canList: !!col, employment: sourced?.employment ?? null }));
   }
   return known;
 }
@@ -73,20 +79,24 @@ async function withHoldings(db, contextId, rows, col) {
 
 /**
  * The overview while organisation knowledge is off (featureFlags.js orgKnowledge):
- * the members the source lists, with their roles here and what they hold —
- * nothing from claims or decisions, so nobody is former and nothing is to decide.
+ * the members the source lists, with their roles here and what they hold, and the
+ * former members the HR record's employment history states — nothing from claims
+ * or decisions, so nothing is to decide.
  * `deps.loadMembers` must list every member (the route passes the plain read).
  */
 export async function loadListedPeople({ db, loadMembers, loadRoles }, context, query) {
   const q = parsePeopleQuery(query);
   const col = MEMBER_COLUMN[context.targetType] ?? null;
-  const roles = await loadRoles(context.id);
+  const [roles, former] = await Promise.all([loadRoles(context.id), loadFormerEmployment(db, context)]);
+  const known = knownPeople({ groups: new Map(), holders: new Map(), roles, open: [], col, former }).filter(p => matchesSearch(p, q.search));
+  const mem = memoryGroups(known);
   const listed = await listedPage(loadMembers, context, q, !!FILTER_GROUPS[q.filter]?.includes('listed'));
-  const rows = listed.rows.map(row => buildPerson({
+  const buildListed = (row) => buildPerson({
     key: holderKey(col, row.id), member: { ...row, [col]: row.id, listed: true }, group: null, roles, open: [],
-  }));
+  });
+  const rows = pageRows({ q, listed, mem, decide: [], buildListed });
   const { data, linkedResources } = await withHoldings(db, context.id, rows, col);
-  const all = { current: listed.total, former: 0, all: listed.total, decide: 0 };
+  const all = counts(listed.total, mem, 0);
   return { data, total: all[q.filter], counts: all, filter: q.filter, limit: q.limit, offset: q.offset, linkedResources };
 }
 
@@ -99,18 +109,19 @@ export async function loadListedPeople({ db, loadMembers, loadRoles }, context, 
 export async function loadPeople({ db, loadMembers, loadRoles }, context, query, statuses) {
   const q = parsePeopleQuery(query);
   const col = MEMBER_COLUMN[context.targetType] ?? null;
-  const [claimRows, allClaims, accountable, roles] = await Promise.all([
+  const [claimRows, allClaims, accountable, roles, former] = await Promise.all([
     store.personClaims(db, context.id, context.targetType, statuses),
     store.listClaims(db, context.id, statuses),
     store.currentAccountable(db, context.id),
     loadRoles(context.id),
+    loadFormerEmployment(db, context),
   ]);
   const open = (await loadContradictions(db, context.id, allClaims, accountable)).filter(c => c.status === 'open');
   const groups = groupClaimsByPerson(claimRows, col);
   const holderIds = [...new Set([...groups.values()].map(g => g.holderId).filter(Boolean))];
   const holders = new Map((await store.holderRows(db, context.id, context.targetType, holderIds)).map(h => [holderKey(col, h.id), h]));
 
-  const known = knownPeople({ groups, holders, roles, open, col }).filter(p => matchesSearch(p, q.search));
+  const known = knownPeople({ groups, holders, roles, open, col, former }).filter(p => matchesSearch(p, q.search));
   // The listed current members come from the SQL page, not from memory.
   const mem = memoryGroups(known.filter(p => !(col && (p.status === 'current' || p.status === 'cameBack'))));
   const decide = known.filter(p => p.contradictions.length > 0).sort((a, b) => a.displayName.localeCompare(b.displayName));

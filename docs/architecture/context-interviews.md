@@ -305,11 +305,28 @@ the name as said. Every row carries one **status**:
 | Came back | the source lists them, and a source says they left once and came back (`rejoinOf`); the row says *"earlier: Junior developer"* |
 | Not confirmed | a source says they are in it, but the member list does not list them |
 | Left (decided) | the source still lists them, but a decision marked them former (below) |
-| Left | a source says they left, and the list does not list them (any more) |
+| Left | a source says they left, and the list does not list them (any more) — an added source, or the HR record's employment history (below) |
+
+**Former members from the HR record.** When an HR source delivers its employment history
+(`EmploymentPeriods`: per person, the department and the manager of each period — see
+[Odoo](../sync/odoo.md)), the overview also lists the people that history says have left,
+without anyone having to say so (`contexts/employmentHistory.js`). A person was in a unit
+while a period of theirs points at it: a synced department by the period's department, a
+node of the persons' reporting lines by the period's manager (keyed to the plugin that built
+the node, not to its type). Periods that touch are one
+stint; a person is former when every stint here has ended and the unit does not list them
+now. The row shows what they did then, the last stint (*Jun 2021 – Dec 2026*, with
+*(2 periods)* when they were here more than once) and where the record takes them next:
+*moved to Sales*, *now reports to …* on a manager's team, or *left the organisation* when
+the record ends. Its source chip is *HR record*. This works with organisation knowledge
+switched off too, and only for units of persons: the history belongs to the person, not
+to an account. Not covered yet: a unit that no longer exists (a dissolved department, a
+manager who has no reports now) has no page to show its former members on, and the list
+is cut off at the 5,000 most recent leavers.
 
 Accountable and Responsible are badges on the row (from `ContextRoles`). The columns are
 compact: the name (opening their page), the status, their latest role here, where it comes
-from (*list*, *interview*, *file*, *notes*), what they still hold (live entitlements — a
+from (*list*, *HR record*, *interview*, *file*, *notes*), what they still hold (live entitlements — a
 person's own and their accounts' — and how many of those are on this context's resources,
 *"3 here"*), and the claims about them as **icons**, one per kind (role, membership,
 history): outlined and dashed while a claim of that kind is proposed, solid once confirmed.

@@ -21,6 +21,7 @@ import {
   buildMemberRows,
   buildManagerRoles,
   MANAGER_HIERARCHY_CONTEXT_TYPE,
+  PERSON_MANAGER_HIERARCHY_ALGORITHM,
 } from './manager-hierarchy.helpers.js';
 import { resolvePopulation, withPopulationFields, applyPopulation } from './manager-hierarchy.population.js';
 import { LAYOUT_PARAMETERS } from './manager-hierarchy.options.js';
@@ -51,7 +52,7 @@ export async function identityExtendedKeys(systemId) {
 
 /** @type {import('./types.js').ContextPlugin} */
 export default {
-  name: 'person-manager-hierarchy',
+  name: PERSON_MANAGER_HIERARCHY_ALGORITHM,
   displayName: 'Reporting lines (persons)',
   description:
     'Builds a tree of persons from the manager their HR source states (Identities.managerIdentityId). One node per ' +

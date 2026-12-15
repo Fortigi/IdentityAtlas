@@ -6,7 +6,10 @@ import { listedMemberId } from '@ui/components/contexts/memberReferences.helpers
 import { factClass, earlierRolesText } from '@ui/components/contexts/interviews/memberInterview.helpers';
 import PersonClaims from './PersonClaims';
 import EntityLink, { OpenDetailsButton } from '@ui/components/EntityLink';
-import { STATUS_CHIP, STATUS_LABELS, SOURCE_CHIP_LABELS, accessText, personLink, sourceChipTitle, statusTitle } from './people.helpers';
+import {
+  STATUS_CHIP, STATUS_LABELS, SOURCE_CHIP_LABELS, accessText, personLink, sourceChipTitle, statusTitle,
+  employmentPeriodText, employmentNextText,
+} from './people.helpers';
 
 // ─── One person on the People overview ───────────────────────────────────
 // A table row on a wide screen; on a narrow one a two-line card: the name, the
@@ -56,8 +59,19 @@ function OwnerName({ person, open, onToggle, onOpenDetail }) {
   );
 }
 
+// A former member the HR record states: what they did here, when, and where they went.
+function EmploymentLine({ employment }) {
+  const parts = [employment.jobTitle, employmentPeriodText(employment), employmentNextText(employment)].filter(Boolean);
+  return (
+    <span className="block text-xs text-gray-600 dark:text-gray-400" title="From the employment history of the HR source" data-testid="person-employment">
+      {parts.join(' · ')}
+    </span>
+  );
+}
+
 // The role: what the member list says they do here ("Project manager · Team
-// member"), and the role an interview gave, each when there is one.
+// member"), and the role an interview gave, each when there is one; for a former
+// member the HR record states, what it says of their time here.
 function RoleCell({ person }) {
   const earlier = person.status === 'cameBack' ? earlierRolesText(person.rejoined) : '';
   const named = person.roleNames || [];
@@ -68,6 +82,7 @@ function RoleCell({ person }) {
       )}
       {person.role && <span className={`text-gray-700 dark:text-gray-300 ${factClass(person.role.status)}`}>{person.role.value}</span>}
       {earlier && <span className="block text-xs text-gray-600 dark:text-gray-400">earlier: {earlier}</span>}
+      {person.employment && <EmploymentLine employment={person.employment} />}
     </>
   );
 }
