@@ -8,7 +8,7 @@ export default function AccessPackagesHeader({ total, canExport, exportStatus, o
         <button
           onClick={onExport}
           disabled={!!exportStatus}
-          className="ml-auto px-3 py-1 rounded text-xs text-white bg-green-700 hover:bg-green-800 border border-green-800 font-medium disabled:opacity-50"
+          className="ml-auto px-3 py-1 rounded text-xs text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 font-medium disabled:opacity-50"
           title="Export business roles to Excel (.xlsx)"
         >
           {exportStatus ? exportStatus : 'Export Excel'}
