@@ -1,5 +1,10 @@
 # Syncing from ServiceNow
 
+!!! warning "Experimental"
+    This crawler is [experimental](../reference/experimental-features.md): built and tested, but
+    it has had little real-world use so far. It appears in **Admin → Crawlers → Add Crawler** only
+    while **Admin → Experimental → Experimental crawlers** is switched on.
+
 Identity Atlas can read a **ServiceNow instance**: user accounts, groups and
 roles, and who holds which role. Accounts that Entra ID provisioned into
 ServiceNow are linked to their Entra account. It needs one read account.

@@ -1,5 +1,6 @@
 {
   "type": "servicenow",
+  "experimental": true,
   "emits": {
     "principalTypes": ["User"],
     "resourceTypes": ["Group", "ServiceNowRole", "GroupOwnership"],
