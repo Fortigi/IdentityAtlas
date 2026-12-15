@@ -162,10 +162,18 @@ router.delete('/matrix/saved-filters/:id', async (req, res) => {
 // Check every saved matrix now, and answer with the tally once done. The same
 // check runs by itself after each crawl and when a matrix is saved; this is for
 // the analyst who has just deleted a context and wants to see what that broke.
+// A check runs two COUNTs per saved matrix, so a request that comes in while one
+// is running waits for that run and gets its tally instead of starting another.
+let runningCheck = null;
+export function checkAllOnce() {
+  runningCheck ??= checkSavedMatrices().finally(() => { runningCheck = null; });
+  return runningCheck;
+}
+
 router.post('/matrix/saved-filters/check', async (req, res) => {
   if (!useSql) return res.json({ checked: 0, broken: 0, empty: 0 });
   try {
-    res.json(await checkSavedMatrices());
+    res.json(await checkAllOnce());
   } catch (err) {
     console.error('POST matrix/saved-filters/check failed:', err.message);
     res.status(500).json({ error: 'Failed to check the saved matrices' });
