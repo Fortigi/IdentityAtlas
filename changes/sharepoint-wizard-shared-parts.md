@@ -1,1 +1,0 @@
-- The SharePoint Online crawler wizard's site options, Back / Next buttons and schedule step now look and behave like those of the other crawler wizards; the schedule step also explains that every run reads the selected sites in full.

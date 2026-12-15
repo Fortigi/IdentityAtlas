@@ -1,5 +1,9 @@
 ## Changes in this PR
 
+- The SharePoint Online crawler wizard's site options, Back / Next buttons and schedule step now look and behave like those of the other crawler wizards; the schedule step also explains that every run reads the selected sites in full.
+
+## Changes in this PR
+
 - Fixed keyboard navigation in a matrix of identities: Indirect badges that cannot show where the access comes from are no longer keyboard stops, so Tab no longer passes through hundreds of badges that did nothing on Enter. Badges that do explain the access (group routes in a matrix of accounts, scope-inherited access) still open on Enter.
 
 ## Changes in this PR
