@@ -15,6 +15,7 @@ import { useIsDark } from '@ui/contexts/ThemeContext';
 import usePersistedState from '@ui/hooks/usePersistedState';
 import { formatValue } from '@ui/utils/formatters';
 import ColumnPicker from './ColumnPicker';
+import SortableHeader from './SortableHeader';
 import {
   buildColumnCatalog, defaultColumnKeys, visibleColumns, extraColumnKeys, toggleColumnKey,
 } from './listColumns.helpers';
@@ -297,21 +298,7 @@ function SelectionBar({ ep, label, renderSelectionActions }) {
 function ColumnHeader({ col, ep }) {
   const base = 'text-left px-3 py-2 font-medium text-gray-700 dark:text-gray-300';
   if (col.builtIn === false) return <th className={base}>{col.label}</th>;
-  return (
-    <th
-      onClick={() => ep.toggleSort(col.key)}
-      className={`${base} cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-700`}
-    >
-      <span className="inline-flex items-center gap-1">
-        {col.label}
-        {ep.sortCol === col.key ? (
-          <span className="text-blue-600 text-[10px]">{ep.sortDir === 'asc' ? '▲' : '▼'}</span>
-        ) : (
-          <span className="text-gray-500 dark:text-gray-500 text-[10px]">{'▴'}</span>
-        )}
-      </span>
-    </th>
-  );
+  return <SortableHeader label={col.label} active={ep.sortCol === col.key} dir={ep.sortDir} onSort={() => ep.toggleSort(col.key)} className={base} />;
 }
 
 // The list body's four states (loading / error / empty / table) are their
