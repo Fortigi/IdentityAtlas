@@ -1,5 +1,11 @@
 ## Changes in this PR
 
+- Fixed the Matrix tab hanging when the organisation's default matrix has grown too large to draw (for example after connecting more systems). A default that large is no longer opened automatically: the tab shows the list of saved matrices, with a note saying why, and the matrix can still be opened from the list.
+- A group that provisioning created in another system (for example a ServiceNow group made from an Entra ID group) can now be linked to the group it came from. The Relationships tab draws the pair like a synced account ("Synced copy"), and the list of everything an account holds says "Copy of <group> in <system>", also in the CSV export.
+- The access graph legend now says "Synced copy" instead of "Same account (synced)", since the line also joins groups.
+
+## Changes in this PR
+
 - The Active Directory (LDAP), File Shares (SMB) and SharePoint Online crawlers are now marked experimental. They appear in Add Crawler only while Admin → Experimental → Experimental crawlers is switched on. Crawlers of these types you have already configured keep running.
 - Fixed AI assistants (Claude, ChatGPT) being unable to connect to the MCP server on an installation whose build carries no version number: the server now always reports a version when a client connects.
 - The ServiceNow crawler reads the CMDB: each business application becomes an application in Identity Atlas, with its business owner as Accountable, its IT owner and support manager as Responsible, and its criticality, data classification, support group, cost, contract end, review status and tags (such as Mission critical or NIS2).
