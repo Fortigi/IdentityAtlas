@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Modal } from '@ui/components/contexts/ModalPrimitives';
+import { Modal, DangerButton } from '@ui/components/contexts/ModalPrimitives';
+import SortableHeader from '@ui/components/SortableHeader';
 import { tagPillStyle } from '@ui/utils/colors';
 import { useIsDark } from '@ui/contexts/ThemeContext';
 import { formatDate, formatDateOnly, formatRelativeTime } from '@ui/utils/formatters';
@@ -56,14 +57,7 @@ function TagRow({ tag, onDelete, onConvert, busy }) {
             Convert
           </button>
         )}
-        <button
-          onClick={() => onDelete(tag.id)}
-          disabled={busy}
-          aria-label={`Delete tag ${tag.name}`}
-          className="px-2 py-0.5 rounded text-xs text-red-700 dark:text-red-400 border border-red-200 dark:border-red-700 hover:bg-red-50 dark:hover:bg-red-900/30 disabled:opacity-50"
-        >
-          Delete
-        </button>
+        <DangerButton onClick={() => onDelete(tag.id)} disabled={busy} ariaLabel={`Delete tag ${tag.name}`}>Delete</DangerButton>
       </td>
     </tr>
   );
@@ -122,12 +116,7 @@ export default function TagManager({ tags, label, busy, onDelete, onConvert, onC
             <thead>
               <tr className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700">
                 {COLUMNS.map(c => (
-                  <th key={c.key} className="text-left px-3 py-2 font-medium" aria-sort={sort.col === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                    <button onClick={() => toggleSort(c.key)} className="inline-flex items-center gap-1 font-medium">
-                      {c.label}
-                      {sort.col === c.key && <span className="text-blue-600 dark:text-blue-400 text-[10px]">{sort.dir === 'asc' ? '▲' : '▼'}</span>}
-                    </button>
-                  </th>
+                  <SortableHeader key={c.key} label={c.label} active={sort.col === c.key} dir={sort.dir} onSort={() => toggleSort(c.key)} className="px-3 py-2 font-medium" />
                 ))}
                 <th className="px-3 py-2"><span className="sr-only">Actions</span></th>
               </tr>
