@@ -305,6 +305,31 @@ describe('GET /api/access-graph — other focuses', () => {
     }
   });
 
+  it('an account holdings: a role reached by GrantsAccessTo names the chain from what she holds; Contains is not followed', async () => {
+    // ServiceNow-shaped: group Ops grants role itil, itil contains role cmdb_read.
+    await resource('ops', 'Ops', 'Group');
+    await resource('itil', 'itil', 'ServiceNowRole');
+    await resource('cmdb', 'cmdb_read', 'ServiceNowRole');
+    await relate('ops', 'itil', 'GrantsAccessTo');
+    await relate('itil', 'cmdb', 'GrantsAccessTo');
+    await assign('mia', 'ops');
+    await assign('mia', 'itil', { type: 'Indirect' });
+    await assign('mia', 'cmdb', { type: 'Indirect' });
+    // Outer Contains Inner (a nested group): holding Outer gives nothing of Inner.
+    await assign('mia', 'inner', { type: 'Indirect' });
+    try {
+      const mia = (await agent.get(`/api/access-graph/principal/${id.mia}/holdings`)).body;
+      const through = Object.fromEntries(mia.holdings.map(h => [h.label, h.through]));
+      expect(through.itil).toEqual(['Ops']);
+      expect(through.cmdb_read).toEqual(['Ops → itil']);
+      expect(through.Inner).toEqual([]);
+    } finally {
+      await pool.query(`DELETE FROM "ResourceAssignments" WHERE "principalId" = $1 AND "resourceId" = ANY($2::uuid[])`,
+        [id.mia, [id.ops, id.itil, id.cmdb, id.inner]]);
+      await pool.query(`DELETE FROM "ResourceRelationships" WHERE "relationshipType" = 'GrantsAccessTo' AND "systemId" = $1`, [systemId]);
+    }
+  });
+
   it('an account holdings: a membership a business role delivers, through that role', async () => {
     await assign('bea', 'outer');
     await pool.query(`REFRESH MATERIALIZED VIEW "vw_UserPermissionAssignmentViaBusinessRole"`);
