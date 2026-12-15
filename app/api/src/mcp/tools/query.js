@@ -48,6 +48,22 @@ export function contextBlock() {
   return `# Contexts (also an entity for run_query)\n${describeEntity('context', ENTITIES.context)}`;
 }
 
+// The employment history is kept out of the local model's prompt the same way
+// (catalog.employment.js). What it takes to use it well is said here: it is the
+// only entity about the past of PEOPLE, and it reaches access in two steps.
+const EMPLOYMENT_HOWTO = `how to use it:
+- A new period starts whenever anything changes (a job title, a manager), so "ended" alone does not mean someone left a department: use leftDepartment (or leftManager).
+- "Who left Finance / used to be in Finance": entity employmentPeriod, department eq "Finance", leftDepartment eq true. Someone can come back later: to leave those out, run it again with current eq true and drop the people in both.
+- "Who moved from Development to Marketing": department eq "Development", nextDepartment eq "Marketing". "Who joined Marketing, and from where": department eq "Marketing", previousDepartment isNotEmpty, previousDepartment neq "Marketing".
+- "Who used to report to Carla": relation manager (displayName eq "Carla Cash") with leftManager eq true.
+- "Who left Finance and still has access to …": first the persons (column person.id) from employmentPeriod, then entity identity with id in [those ids] for their accounts, and entity user for what those accounts hold.
+- Dates: validFrom is the first day of a period; validTo the first day after it (the day they moved on), empty while it runs.
+- It holds only what the HR source recorded. An empty answer can mean "no history was delivered for these people", not "nothing happened".`;
+
+export function employmentBlock() {
+  return `# Employment history (also an entity for run_query)\n${describeEntity('employmentPeriod', ENTITIES.employmentPeriod)}\n${EMPLOYMENT_HOWTO}`;
+}
+
 /** The deployment's own attributes, for the entities asked for. */
 export function attributesBlock(extFields, entities) {
   const lines = [];
@@ -77,7 +93,7 @@ export const describeDataModel = {
   title: 'Describe the data model',
   description:
     'Get the reference for writing a run_query definition: the entities (users, persons, groups, resources, '
-    + 'accounts, changes, contexts), their fields and relations, the values that exist in this deployment, rules '
+    + 'accounts, changes, contexts, employment history), their fields and relations, the values that exist in this deployment, rules '
     + 'and worked examples. Call this once before your first run_query. With "attributes" (entity names) it '
     + 'returns only the deployment\'s own extra attributes of those entities.',
   permission: 'data.read.reports',
@@ -104,7 +120,7 @@ export const describeDataModel = {
     }
     const [values, extFields] = await Promise.all([loadValues(), loadExtFields()]);
     const ownerPreface = rowScopeOf(ctx) ? OWNER_PREFACE : '';
-    const guide = [ownerPreface, PREFACE, buildSystemPrompt(), contextBlock(), buildValuesBlock(values), attributesSummary(extFields)]
+    const guide = [ownerPreface, PREFACE, buildSystemPrompt(), contextBlock(), employmentBlock(), buildValuesBlock(values), attributesSummary(extFields)]
       .filter(Boolean).join('\n\n');
     return { content: [{ type: 'text', text: guide }], rowCount: null };
   },
@@ -129,7 +145,8 @@ export const runQuery = {
   name: 'run_query',
   title: 'Answer a question with a query',
   description:
-    'Answer a question about accounts, persons, groups, roles, applications, access, owners, contexts or changes by '
+    'Answer a question about accounts, persons, groups, roles, applications, access, owners, contexts, changes or '
+    + 'people\'s employment history (former departments, managers and job titles) by '
     + 'running a report definition (see describe_data_model for the format — it is JSON, never SQL). Read-only. Returns '
     + `the rows (capped at maxRows, default ${DEFAULT_ROWS}, max ${MAX_ROWS}) each with its id and link, the columns, a `
     + 'plain-language explanation of what was run, and "truncated": true with the full "total" when there are more rows.',

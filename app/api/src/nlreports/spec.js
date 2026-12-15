@@ -66,6 +66,8 @@ const ENTITY_ALIASES = {
   change: 'change', changes: 'change', event: 'change', events: 'change',
   wijziging: 'change', wijzigingen: 'change',
   context: 'context', contexts: 'context',
+  employmentperiod: 'employmentPeriod', employmentperiods: 'employmentPeriod',
+  'employment period': 'employmentPeriod', 'employment history': 'employmentPeriod',
 };
 
 // Object.hasOwn, like every other lookup here: an entity called "constructor" or

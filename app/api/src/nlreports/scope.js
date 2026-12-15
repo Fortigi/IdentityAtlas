@@ -37,7 +37,10 @@ const KIND_OF_TABLE = Object.freeze({
 const CHANGE_TABLE = 'AssignmentChanges';
 
 /** The tables a scope can restrict — every table the catalog reads a record from. */
-export const SCOPED_TABLES = Object.freeze([...Object.keys(KIND_OF_TABLE), CHANGE_TABLE]);
+// An employment period is a fact about one person: visible when that person opens.
+const EMPLOYMENT_TABLE = 'EmploymentPeriods';
+
+export const SCOPED_TABLES = Object.freeze([...Object.keys(KIND_OF_TABLE), CHANGE_TABLE, EMPLOYMENT_TABLE]);
 
 /**
  * The predicate restricting `alias` (a row of `table`) to the scope.
@@ -47,6 +50,7 @@ export function scopePredicate(table, alias, scopeRef) {
   if (table === CHANGE_TABLE) {
     return `(${OPENABLE_SQL.principal(`${alias}."principalId"`, scopeRef)} OR ${OPENABLE_SQL.resource(`${alias}."resourceId"`, scopeRef)})`;
   }
+  if (table === EMPLOYMENT_TABLE) return OPENABLE_SQL.identity(`${alias}."identityId"`, scopeRef);
   const kind = Object.hasOwn(KIND_OF_TABLE, table) ? KIND_OF_TABLE[table] : null;
   if (!kind) throw new Error(`no row scope is defined for table ${table}`);
   return OPENABLE_SQL[kind](`${alias}."id"`, scopeRef);

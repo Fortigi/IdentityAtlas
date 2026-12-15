@@ -18,7 +18,7 @@ vi.mock('../nlreports/references.js', () => ({ searchNames: vi.fn() }));
 import { query } from '../db/connection.js';
 import { runSpec } from '../nlreports/service.js';
 import { searchNames } from '../nlreports/references.js';
-import { describeDataModel, runQuery, lazyCaller, attributesBlock, attributesSummary, contextBlock } from './tools/query.js';
+import { describeDataModel, runQuery, lazyCaller, attributesBlock, attributesSummary, contextBlock, employmentBlock } from './tools/query.js';
 import { search, whoAmI } from './tools/identity.js';
 import { asQueryParams, runReportTool, listReports } from './tools/reports.js';
 import { rowLimit, cleanRow, tableResult, errorResult, DEFAULT_ROWS, MAX_ROWS } from './result.js';
@@ -158,6 +158,10 @@ describe('describe_data_model', () => {
     expect(text.indexOf('How to use this with Identity Atlas over MCP')).toBe(0);
     expect(text).toContain('# Entities');
     expect(text).toContain('# Contexts (also an entity for run_query)');
+    // The employment history comes after the contexts and before the deployment's values.
+    const at = (part) => text.indexOf(part);
+    expect(at('# Employment history (also an entity for run_query)')).toBeGreaterThan(at('# Contexts (also an entity for run_query)'));
+    expect(at('User | ServicePrincipal')).toBeGreaterThan(at('# Employment history (also an entity for run_query)'));
     expect(text).toContain('User | ServicePrincipal');
     // The attribute names themselves only on request.
     expect(text).not.toContain('ext.costCenter');
@@ -187,6 +191,31 @@ describe('describe_data_model', () => {
     expect(text).toContain('## context');
     expect(text).toContain('- contextType (enum)');
     expect(text).toContain('- resources (many → resource)');
+  });
+});
+
+describe('the employment history in the reference', () => {
+  it('describes the entity from the catalog and says how to reach the past, and access, with it', () => {
+    const text = employmentBlock();
+    expect(text).toContain('## employmentPeriod');
+    expect(text).toContain('- validTo (date)');
+    expect(text).toContain('- ended (boolean)');
+    expect(text).toContain('- person (one → identity)');
+    expect(text).toContain('- manager (one → identity)');
+    expect(text).toContain('- unit (one → context)');
+    expect(text).toContain('- leftDepartment (boolean)');
+    expect(text).toContain('- nextDepartment (text)');
+    expect(text).toContain('leftDepartment eq true');
+    expect(text).toContain('nextDepartment eq "Marketing"');
+    expect(text).toContain('"ended" alone does not mean someone left a department');
+    expect(text).toContain('column person.id');
+    expect(text).toContain('no history was delivered');
+  });
+
+  it('both tools name it, so an assistant knows the past of people can be asked', () => {
+    expect(describeDataModel.description).toContain('employment history');
+    expect(runQuery.description).toContain('employment history (former departments, managers and job titles)');
+    expect(describeDataModel.inputSchema.properties.attributes.items.enum).toContain('employmentPeriod');
   });
 });
 

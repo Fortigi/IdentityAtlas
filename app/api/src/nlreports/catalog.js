@@ -12,6 +12,7 @@
 import { aggregateRowWhere, lastSignInExpr } from '../lib/principalActivity.js';
 import { measurementCte } from '../reports/activityWindow.js';
 import { OWNERSHIP_TYPES_SQL, OWNERSHIP_RELATIONSHIP_TYPES_SQL } from '../lib/ownershipTypes.js';
+import { EMPLOYMENT_PERIOD } from './catalog.employment.js';
 
 const notDeleted = (t) => `${t}."deletedAt" IS NULL`;
 
@@ -724,6 +725,7 @@ export const ENTITIES = {
   resource: BASE.resource,
   change: CHANGE,
   context: CONTEXT,
+  employmentPeriod: EMPLOYMENT_PERIOD,
 };
 
 // The entities the language model is told about and may name in a reply. An

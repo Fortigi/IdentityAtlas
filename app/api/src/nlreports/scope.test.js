@@ -37,6 +37,13 @@ describe('scopePredicate', () => {
     );
   });
 
+  it('lets an employment period through when its person opens — not its manager, not its department', () => {
+    const sql = scopePredicate('EmploymentPeriods', 't0', REF);
+    expect(sql).toBe(OPENABLE_SQL.identity('t0."identityId"', REF));
+    expect(sql).not.toContain('managerIdentityId');
+    expect(sql).not.toContain('t0."contextId"');
+  });
+
   it('refuses a table it has no rule for, instead of leaving it unscoped', () => {
     expect(() => scopePredicate('Systems', 't0', REF)).toThrow(/no row scope is defined for table Systems/);
     expect(() => scopePredicate('__proto__', 't0', REF)).toThrow(/no row scope/);

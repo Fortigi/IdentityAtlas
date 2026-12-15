@@ -681,7 +681,21 @@ describe('entities kept away from the language model', () => {
     expect(Object.keys(ENTITIES)).toContain('context');
     expect(Object.keys(MODEL_ENTITIES)).not.toContain('context');
     // Everything else is still offered: the filter removes one entity, not the list.
-    expect(Object.keys(MODEL_ENTITIES)).toEqual(Object.keys(ENTITIES).filter(n => n !== 'context'));
+    expect(Object.keys(MODEL_ENTITIES)).toEqual(Object.keys(ENTITIES).filter(n => n !== 'context' && n !== 'employmentPeriod'));
+  });
+
+  it('offers the employment history to the editor but not to the model, nor through a relation of a model entity', () => {
+    expect(Object.keys(ENTITIES)).toContain('employmentPeriod');
+    expect(Object.keys(MODEL_ENTITIES)).not.toContain('employmentPeriod');
+    const prompt = buildSystemPrompt();
+    const grammar = JSON.stringify(buildReplySchemas([]));
+    for (const word of ['employmentPeriod', 'validFrom', 'validTo', 'Employment period']) {
+      expect(prompt, word).not.toContain(word);
+      expect(grammar, word).not.toContain(word);
+    }
+    for (const [name, entity] of Object.entries(MODEL_ENTITIES)) {
+      expect(Object.values(entity.relations).map(r => r.target), name).not.toContain('employmentPeriod');
+    }
   });
 
   it('leaves the system prompt and the reply grammar without it', () => {
