@@ -76,6 +76,23 @@ the table.
 
 ### Relationships
 
+The view depends on the [Access graph setting](../reference/experimental-features.md#access-graph) under **Admin → Experimental**. If you see circles, skip to [Reading the circles](#reading-the-circles).
+
+#### Trace a grant in the access graph
+
+Suppose you want to know why someone can use a ServiceNow role.
+
+1. Open the role and choose **Relationships**. The graph starts one step out. Look left for who holds the role and right for what the role grants. Both sides are always visible.
+2. If a group holds the role, increase the depth to follow its members. Hover over a member to highlight the path. Click the member to see all paths or centre the graph there. The depth stays the same.
+3. If several accounts share a stacked card, click it to list them below the graph. You can export that list as CSV.
+4. On the account's page, look below the graph for the role. **Through** names the intervening groups or roles. Follow that chain to see where the grant came from.
+
+Drag the background to pan. Use the zoom buttons or hold **Ctrl** (**⌘** on Mac) while scrolling to zoom around the pointer. Use **Fit** to bring the whole graph back into view.
+
+A [synced account](../sync/ldap.md#accounts-synced-to-entra-id) appears in one column, with the AD source above its Entra copy. A **Same unit** line on a context page has a different meaning. It connects two views of one unit, such as a project's people and its resources.
+
+#### Reading the circles
+
 A diagram with the item in the middle and one circle around it for every kind of connection.
 The number in a circle is how many there are; a circle with **0** is greyed out.
 
@@ -226,6 +243,8 @@ and reviewer of the **Last Certification** when there has been one.
 | **Role portfolio** | The role portfolio (catalog) the role is part of |
 
 ### An identity
+
+The header shows a profile photo when one is available on the person's accounts. Identity Atlas checks the primary account first.
 
 **Header:** the person's name, how many accounts they have, the context they belong to (a
 link), and their job title when the HR source supplies one.

@@ -46,11 +46,11 @@ security groups, their distinguished name, `sAMAccountName`, SID and *managed by
 
 ### Accounts that are also in Entra ID
 
-An account synced to Entra ID by Entra Connect or Cloud Sync shows up twice: once
-from this crawler and once from the Entra ID crawler. Both carry the same
-employee id and usually the same email, so account correlation can put them under
-one identity. The AD account's *source anchor* and *SID* are kept, and they match
-the Entra account's `onPremisesImmutableId` and `onPremisesSecurityIdentifier`.
+## Accounts synced to Entra ID
+
+Entra Connect or Cloud Sync can copy an AD account into Entra ID. After both crawlers have run, Identity Atlas compares the AD source anchor with `onPremisesImmutableId` first, then the SID with `onPremisesSecurityIdentifier`. Only an exact match establishes a **SyncedFrom** link from the copy to the source. A shared email address or display name alone cannot establish that link.
+
+Both records keep their own access. For example, the AD account can belong to a file-share group while the Entra copy holds a cloud role. The [access graph](../ui/detail-pages.md#trace-a-grant-in-the-access-graph) shows them together. A person's separate administrator and everyday accounts can belong to the same identity without being synced copies.
 
 ---
 
