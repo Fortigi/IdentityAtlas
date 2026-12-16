@@ -148,7 +148,7 @@ describe('pruneAuditLog', () => {
       .mockResolvedValueOnce({ rowCount: 3 });
     expect(await pruneAuditLog()).toBe(3);
     expect(query.mock.calls[1][1]).toEqual([45]);
-    expect(console.log).toHaveBeenCalledWith('Audit log prune: deleted 3 event(s) older than 45 days');
+    expect(console.log).toHaveBeenCalledWith('Audit log prune: deleted 3 event(s) older than the retention');
   });
 
   it('says nothing when nothing was old enough', async () => {

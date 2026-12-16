@@ -81,11 +81,11 @@ export function redact(value, depth = 0) {
   if (value == null || typeof value !== 'object') return value;
   if (depth >= MAX_DEPTH) return '[nested too deep]';
   if (Array.isArray(value)) return value.map(v => redact(v, depth + 1));
-  const out = {};
-  for (const [key, v] of Object.entries(value)) {
-    out[key] = SECRET_KEY.test(key) && v != null && v !== '' ? REDACTED : redact(v, depth + 1);
-  }
-  return out;
+  // fromEntries, not assignment into {}: a key named __proto__ in a request body stays a plain key.
+  return Object.fromEntries(Object.entries(value).map(([key, v]) => [
+    key,
+    SECRET_KEY.test(key) && v != null && v !== '' ? REDACTED : redact(v, depth + 1),
+  ]));
 }
 
 const filled = (o) => o && typeof o === 'object' && Object.keys(o).length > 0;

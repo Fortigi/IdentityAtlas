@@ -51,6 +51,7 @@ describe('AuditLogPage timeline', () => {
     expect(within(rows[0]).getByText('OK')).toBeInTheDocument();
     expect(within(rows[1]).getByText('Deleted tags')).toBeInTheDocument();
     expect(within(rows[1]).getByText('Refused (403)')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('Changed')).toBeInTheDocument();             // the badge
     expect(within(rows[2]).getAllByText('Signed in')).toHaveLength(2); // the badge and the description
   });
 
@@ -89,6 +90,7 @@ describe('AuditLogPage timeline', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Show older' }));
     expect(await screen.findByText('cy@example.com')).toBeInTheDocument();
     expect(screen.getByText('Viewed users')).toBeInTheDocument();
+    expect(screen.getByText('Viewed')).toBeInTheDocument();
     expect(screen.getAllByRole('row')).toHaveLength(5);
     expect(screen.queryByRole('button', { name: 'Show older' })).toBeNull();
     expect(urls(authFetch, 'before=10')).toEqual(['/api/admin/audit-log?before=10&limit=100']);
@@ -156,6 +158,9 @@ describe('AuditLogPage settings', () => {
     const level = await screen.findByLabelText('Record');
     await waitFor(() => expect(level).toHaveValue('writes'));
     expect(screen.getByLabelText('Keep for (days)')).toHaveValue(180);
+    expect(within(level).getAllByRole('option').map(o => o.textContent))
+      .toEqual(['Nothing', 'Sign-ins and changes', 'Sign-ins, changes and everything people view']);
+    expect(screen.getByText(/Who signed in, and everything that creates/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
 
     await userEvent.selectOptions(level, 'all');

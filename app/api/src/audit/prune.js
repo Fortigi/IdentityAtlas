@@ -10,7 +10,7 @@ export async function pruneAuditLog() {
   try {
     const { retentionDays } = await readSettings();
     const deleted = await pruneEvents(retentionDays);
-    if (deleted > 0) console.log(`Audit log prune: deleted ${deleted} event(s) older than ${retentionDays} days`);
+    if (deleted > 0) console.log(`Audit log prune: deleted ${Number(deleted)} event(s) older than the retention`);
     return deleted;
   } catch (err) {
     console.error('Audit log prune failed (will retry next interval):', err.message);

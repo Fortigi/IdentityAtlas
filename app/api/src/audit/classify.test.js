@@ -140,6 +140,13 @@ describe('redact', () => {
   it('keeps an empty credential field empty, so the log shows nothing was sent', () => {
     expect(redact({ password: '', token: null })).toEqual({ password: '', token: null });
   });
+  it('keeps a __proto__ key as a plain key instead of changing the prototype', () => {
+    const out = redact(JSON.parse('{"__proto__":{"polluted":true},"a":1}'));
+    expect(Object.getPrototypeOf(out)).toBe(Object.prototype);
+    expect(out.polluted).toBeUndefined();
+    expect(Object.keys(out)).toEqual(['__proto__', 'a']);
+  });
+
   it('passes scalars through', () => {
     expect(redact('x')).toBe('x');
     expect(redact(null)).toBeNull();

@@ -39,7 +39,7 @@ export function describeEvent(event) {
 
 /** How a request ended: 'ok', 'refused' (not allowed) or 'failed'. */
 export function outcomeOf(statusCode) {
-  if (statusCode == null || statusCode < 400) return 'ok';
+  if (!(statusCode >= 400)) return 'ok'; // also no status at all
   return statusCode === 401 || statusCode === 403 ? 'refused' : 'failed';
 }
 
