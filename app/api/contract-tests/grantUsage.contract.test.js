@@ -2,8 +2,8 @@
 // (src/usage/grantUsage.js).
 //
 // What only a database can show:
-//   * activity in a folder counts for a permission set on the share above it, and
-//     a cycle in the Contains edges ends;
+//   * activity in a folder counts for a permission set on the share above it, but
+//     not in a folder that stopped inheriting; a cycle in the Contains edges ends;
 //   * activity the permission does not allow does not make it used;
 //   * a refusal is not use, and another account's activity is not this account's;
 //   * absence counts only inside coverage that counted events and names the actor:
@@ -32,6 +32,7 @@ const INVOICES = 'eeeeeeee-0000-0000-0000-0000000000b2';   // in SHARE
 const CONTRACTS = 'eeeeeeee-0000-0000-0000-0000000000b3';  // in SHARE
 const ARCHIVE = 'eeeeeeee-0000-0000-0000-0000000000b4';    // in INVOICES, and (a cycle) contains SHARE
 const ELSEWHERE = 'eeeeeeee-0000-0000-0000-0000000000b5';  // another system, nothing measured
+const SEALED = 'eeeeeeee-0000-0000-0000-0000000000b6';     // in SHARE, inheritance broken
 const P_SHARE = 'eeeeeeee-0000-0000-0000-0000000000c1';      // Read Write Delete Execute @ SHARE
 const P_CONTRACTS = 'eeeeeeee-0000-0000-0000-0000000000c2';  // Read @ CONTRACTS
 const P_ELSEWHERE = 'eeeeeeee-0000-0000-0000-0000000000c3';  // Read @ ELSEWHERE
@@ -93,6 +94,10 @@ beforeAll(async () => {
   await resource(CONTRACTS, sysA, 'Contracts', 'Folder');
   await resource(ARCHIVE, sysA, 'Archive', 'Folder');
   await resource(ELSEWHERE, sysB, 'Elsewhere', 'Folder');
+  await resource(SEALED, sysA, 'Sealed', 'Folder');
+  await pool.query(
+    `INSERT INTO "ResourceRelationships" ("parentResourceId", "childResourceId", "relationshipType", "systemId", "extendedAttributes")
+     VALUES ($1, $2, 'Contains', $3, '{"propagates": false}')`, [SHARE, SEALED, sysA]);
   for (const [parent, child] of [[SHARE, INVOICES], [SHARE, CONTRACTS], [INVOICES, ARCHIVE], [ARCHIVE, SHARE]]) {
     await pool.query(
       `INSERT INTO "ResourceRelationships" ("parentResourceId", "childResourceId", "relationshipType", "systemId")
@@ -115,6 +120,8 @@ beforeAll(async () => {
   await observe({ resourceId: ARCHIVE, eventCount: 3 });
   await observe({ resourceId: CONTRACTS, activityType: 'Write', observationKind: 'LastKnown', lastObservedAt: WRITE_AT });
   await observe({ resourceId: INVOICES, activityType: 'Delete', outcome: 'Failure' });
+  // Joshua reads in the folder that stopped inheriting: not through the share's permission.
+  await observe({ principalId: JOSHUA, resourceId: SEALED, eventCount: 5 });
 
   // The share counts reads, writes and runs with names. Deletes: a latest-moment
   // declaration on the share and a nameless one for the system, neither of which
@@ -169,6 +176,15 @@ describe('whether a grant is used', () => {
   it('does not count one account\'s activity for another holder of the same permission', async () => {
     const v = (await loadGrantUsage(JOSHUA)).get(P_SHARE);
     expect(v).toMatchObject({ status: 'notUsed', usedTypes: [], idleTypes: ['Execute', 'Read', 'Write'], since: DAY2, unmeasuredTypes: ['Delete'] });
+  });
+
+  it('does not count activity past an inheritance break for a permission set above it', async () => {
+    // Joshua's only activity is in Sealed; the fixture above expects the share's
+    // permission unused for him. Here: that the reading itself is on record.
+    const r = await pool.query(
+      `SELECT "eventCount"::int AS "eventCount" FROM "ActivityObservations" WHERE "principalId" = $1 AND "resourceId" = $2`, [JOSHUA, SEALED]);
+    expect(r.rows).toEqual([{ eventCount: 5 }]);
+    expect((await loadGrantUsage(JOSHUA)).get(P_SHARE).status).toBe('notUsed');
   });
 
   it('is empty for an account that holds nothing', async () => {

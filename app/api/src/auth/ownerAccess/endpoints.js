@@ -73,6 +73,10 @@ const RESOURCE = [
   [`resources/${UUID}/contexts`, CONTEXT_LIST],
   [`resources/${UUID}/members`, [at('', 'principal', 'memberId')]],
   [`resources/${UUID}/access-routes`, [at('', 'principal', 'principalId'), at('routes.groups', 'resource', 'id')]],
+  // Who holds access here and whether they use it: the conclusion per grant, which is
+  // what an owner decides from. The activity behind it (routes/details/activity.js) stays closed.
+  [`resources/${UUID}/holder-usage`, [at('place', 'resource', 'id'), at('holders', 'principal', 'principalId'),
+    at('holders', 'resource', 'grantId', 'grantAccessible'), at('holders', 'resource', 'setOnId', 'setOnAccessible')]],
   [`resources/${UUID}/history`, []],
   [`(?:resources|access-package)/${UUID}/(?:timeline|recent-changes)`, EVENTS],
   [`(?:resources|access-package)/${UUID}/diff`, DIFF],

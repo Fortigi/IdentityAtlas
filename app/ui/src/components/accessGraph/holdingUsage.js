@@ -23,6 +23,12 @@ function times(events) {
   return Number(events) === 1 ? ' · once' : ` · ${events} times`;
 }
 
+/** The whole answer as one line, for a CSV cell: "Last seen 14 Dec 2026; read · 3 times; Nothing seen of delete, measured since …". */
+export function usageLine(usage) {
+  const text = usageText(usage);
+  return text ? [text.main, text.detail, text.also].filter(Boolean).join('; ') : '';
+}
+
 /**
  * The answer in words: { key, main, detail, also }, or null without an answer.
  *   main    what was seen ("Last seen 14 Dec 2026", "Nothing seen", "Not measured");

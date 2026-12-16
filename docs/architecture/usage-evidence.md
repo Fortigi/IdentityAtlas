@@ -320,6 +320,9 @@ What keeps "not used" honest:
 - Only coverage with `actorsKnown` counts: without a name, activity cannot be laid next to
   one account's grant.
 - A refused attempt is not use.
+- Activity past an inheritance break is not use of a permission set above it. The crawlers
+  put `propagates = false` on the `Contains` edge to a folder, site or list that stopped
+  inheriting; a permission from higher up does not reach there.
 - "Since" is the latest start among the kinds of activity that were measured: the day from
   which the absence holds for all of them.
 
@@ -329,14 +332,45 @@ What this form does not do yet, and D will:
   explain it reads as used, so two overlapping grants both read "Used" (D calls the second
   one redundant).
 - It reads today's access (`Current`), not the access of the day of the activity.
-- A folder that stopped inheriting from its parent is not told apart: activity there still
-  counts for a permission set higher up.
 - Sign-ins to applications are not laid next to app roles yet.
 - A group's own row (a group holding a permission) has no answer; the answer is on the
   account's row, also when it holds the permission through a group.
 
 This is the one piece of usage a context owner sees: the conclusion per grant, on a list
 they may already read. No activity of a colleague is shown with it.
+
+### Who holds access here
+
+The same answer from the other end (`app/api/src/usage/holderUsage.js`,
+`GET /api/resources/:id/holder-usage`), shown on a resource's **Activity** tab between
+"What is measured here" and "Who was active". One tab, because both lists answer one
+question: who can get in here, and what was seen. "Who was active" also shows people
+without a grant here (activity found through a group not loaded, or a name the source
+logged without an account).
+
+- On a **place** (a share, a folder, a site, a list): one row per account and permission
+  that applies there. That is every permission set on the place itself and every one it
+  inherits from above, with "Set on <where>" for an inherited one. Inheritance follows what
+  the crawlers recorded: it stops at a `Contains` edge with `propagates = false`, and a
+  grant with `propagationScope = 'self'` does not reach below the place it is set on.
+- On a **permission**'s own page: its holders only, at the place it is set on.
+
+The answer is **relative to the place**: "seen" means seen at this place or below it. A
+permission set on a share reads "Last seen …" on the share for somebody who only ever opens
+one folder, and "Nothing seen" on every other folder.
+
+Only accounts are listed. A group that holds a permission is on the permission's page as
+its holder; the group's members are listed here with "Through a group", because the
+crawlers store what a member holds through a group as that member's own (`Indirect`) row.
+Coverage is the nearest declaration above the place and, unlike access, does not stop at an
+inheritance break: it is about what the source measured, not about who may get in.
+
+The list is by name, not by answer, and nothing is coloured: it states what was seen and
+draws no conclusion. It can be filtered on the answer, searched and exported. It stops at
+1,000 rows (by name) and says so. A context owner who may open the resource gets the
+Activity tab with this list only; the two other parts are the activity of named colleagues
+and stay closed. The answer per row is built by the same function as on the account's
+list, so the two cannot disagree.
 
 ## Privacy
 
