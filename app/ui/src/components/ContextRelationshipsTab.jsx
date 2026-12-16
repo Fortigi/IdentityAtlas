@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import ContextMemberPicker from './contexts/ContextMemberPicker';
 import MemberReferences from './contexts/MemberReferences';
 import { NoAccessName, OpenDetailsButton } from './EntityLink';
@@ -90,12 +90,23 @@ export function MembersPanel({
   members, memberTotal, membersLoading, membersError,
   memberPage, onMemberPageChange, pageSize,
   authFetch, onMembersChanged, onOpenDetail,
+  extraColumns = [], onExtraColumnsChange,
 }) {
   const [editing, setEditing] = useState(false);
   const totalPages = Math.ceil(memberTotal / pageSize);
   const editMode = canEditMembers && editing;
   const hasSubUnitMembers = attrs.totalMemberCount > (attrs.directMemberCount || 0);
-  const columnChoice = useMemberColumns(attrs.targetType, members);
+  const columnChoice = useMemberColumns(attrs.targetType, members, authFetch);
+  // The picked fields and linked items travel with the members request (?columns=):
+  // tell the page's reader when they differ from what it last asked for. Only
+  // once members are here — before that the column set is not known yet.
+  const wantedExtras = columnChoice.extraKeys.join('\n');
+  const askedExtras = extraColumns.join('\n');
+  useEffect(() => {
+    if (onExtraColumnsChange && members.length > 0 && wantedExtras !== askedExtras) {
+      onExtraColumnsChange(wantedExtras ? wantedExtras.split('\n') : []);
+    }
+  }, [onExtraColumnsChange, members.length, wantedExtras, askedExtras]);
 
   async function removeMember(memberId) {
     if (await removeContextMember(authFetch, contextId, memberId)) onMembersChanged();
@@ -127,7 +138,7 @@ export function MembersPanel({
             <ColumnPicker
               catalog={columnChoice.catalog} chosenKeys={columnChoice.chosenKeys}
               onToggle={columnChoice.onToggle} onReset={columnChoice.onReset}
-              subtitle="Pick the columns to show for these members. Your choice is kept for every list like this one."
+              subtitle="Pick the columns to show for these members, also fields of linked items (owners, manager). Your choice is kept for every list like this one."
             />
           )}
           {canEditMembers && (
@@ -147,7 +158,7 @@ export function MembersPanel({
 
       <MembersBody
         loading={membersLoading} error={membersError} members={members} attrs={attrs} editMode={editMode} contextId={contextId}
-        chosenColumnKeys={columnChoice.chosenKeys}
+        chosenColumnKeys={columnChoice.chosenKeys} columnCatalog={columnChoice.catalog}
         includeDescendants={includeDescendants} onOpenDetail={onOpenDetail} onRemove={removeMember}
       />
       {!membersLoading && members.length > 0 && totalPages > 1 && (
@@ -166,8 +177,8 @@ function MembersBody({ loading, error, members, ...tableProps }) {
 
 // The table reads as a two-line card per member on a narrow screen: the name
 // on the first line, the other columns wrapping under it.
-function MembersTable({ members, attrs, editMode, includeDescendants, onOpenDetail, onRemove, contextId, chosenColumnKeys }) {
-  const columns = visibleMemberColumns(attrs.targetType, members, chosenColumnKeys);
+function MembersTable({ members, attrs, editMode, includeDescendants, onOpenDetail, onRemove, contextId, chosenColumnKeys, columnCatalog }) {
+  const columns = visibleMemberColumns(attrs.targetType, members, chosenColumnKeys, columnCatalog);
   // A context owner can open a member's references — of this unit's own
   // members, so not while sub-units are included (the API checks membership).
   const withReferences = !!useContextOwnerScope() && !includeDescendants && !editMode;

@@ -14,6 +14,8 @@ import { useSql, UUID_RE, TARGET_TYPES } from './shared.js';
 import { loadContextRoles } from './roles.js';
 import { OWNER_PRINCIPAL_ORDER } from '../../ingest/contextOwners.js';
 import { withResourceMemberFacts } from '../../contexts/resourceMemberFacts.js';
+import { memberListColumns } from '../../contexts/memberListColumns.js';
+import { parseColumnsParam, attachListColumns } from '../../lib/listColumns.js';
 import { UPLOAD_SYSTEM_TYPE, uploadProvenance } from '../../contexts/upload/lists.js';
 import { withSameUnit } from '../../contexts/sameUnit.js';
 import { loadPeople, loadListedPeople } from '../../contexts/interviews/peopleLoad.js';
@@ -307,8 +309,11 @@ router.get('/contexts/:id/members', async (req, res) => {
     const knowledge = await orgKnowledgeEnabled();
     const includeOverridden = req.query.includeOverridden === 'true' || !knowledge;
 
+    // ?columns= — extra fields and linked items, as on the entity lists (not for a context owner).
+    const columns = parseColumnsParam(req.query);
     const { rows, total, overriddenCount } = await loadMembers(req.params.id, ctx.targetType, {
       limit, offset, search, withTotal: true, includeDescendants, includeOverridden,
+      columns, contextOwner: !!req.user?.contextOwner,
     });
     if (!knowledge) return res.json({ data: plainMembers(rows), total, overriddenCount: 0 });
     res.json({ data: rows, total, overriddenCount });
@@ -408,7 +413,10 @@ async function countMembers(from, countExpr, params, includeOverridden) {
   return { total: (counts?.current || 0) + (includeOverridden ? overriddenCount : 0), overriddenCount };
 }
 
-export async function loadMembers(contextId, targetType, { limit = 100, offset = 0, search = '', withTotal = false, includeDescendants = false, includeOverridden = false } = {}) {
+export async function loadMembers(contextId, targetType, {
+  limit = 100, offset = 0, search = '', withTotal = false, includeDescendants = false, includeOverridden = false,
+  columns = [], contextOwner = false,
+} = {}) {
   const table = MEMBER_TABLE[targetType];
   if (!table) return withTotal ? { rows: [], total: 0, overriddenCount: 0 } : [];
 
@@ -428,14 +436,16 @@ export async function loadMembers(contextId, targetType, { limit = 100, offset =
        ${searchClause}`;
 
 
+  // Extra columns the reader picked (row.columns[<key>]), as the entity lists show them.
+  const listCols = await memberListColumns(targetType, columns, { contextOwner });
   const dataSql = `
     SELECT ${distinct} m.id, m."displayName", ${MEMBER_COLUMNS[targetType]},
-           cm."addedBy", cm."addedAt", cm."roleNames", ${OVERRIDE_COLUMNS}
+           cm."addedBy", cm."addedAt", cm."roleNames", ${OVERRIDE_COLUMNS}${listCols.selectSql}
       ${from} ${includeOverridden ? '' : 'AND o.id IS NULL'}
      ORDER BY ${orderPrefix}m."displayName"
      LIMIT ${parseInt(limit, 10)} OFFSET ${parseInt(offset, 10)}
   `;
-  const page = (await db.query(dataSql, params)).rows.map(withOverride);
+  const page = (await db.query(dataSql, params)).rows.map(r => attachListColumns(withOverride(r), listCols.keys));
   const rows = targetType === 'Resource' ? await withResourceMemberFacts(page) : page;
   if (!withTotal) return rows;
   return { rows, ...(await countMembers(from, countExpr, params, includeOverridden)) };

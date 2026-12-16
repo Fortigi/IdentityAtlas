@@ -103,6 +103,7 @@ export default function ContextDetailPage({ contextId, onCacheData, onClose, onO
     includeDescendants: m.includeDescendants, onIncludeDescendantsChange: m.setIncludeDescendants,
     memberSearch: m.memberSearch, onMemberSearchChange: m.setMemberSearch, members: m.members, memberTotal: m.memberTotal,
     membersLoading: m.membersLoading, membersError: m.membersError, memberPage: m.memberPage, onMemberPageChange: m.setMemberPage,
+    extraColumns: m.extraColumns, onExtraColumnsChange: m.setExtraColumns,
   };
 
   return (

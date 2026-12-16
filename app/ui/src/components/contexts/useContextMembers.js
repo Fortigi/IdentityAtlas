@@ -5,7 +5,9 @@ import { useCallback, useEffect, useReducer, useState } from 'react';
 // ?include=descendants — the members as their source lists them. Re-reads when
 // the page, the search, the scope or `refreshKey` changes; a new search or
 // scope starts again at page 0. `enabled` false reads nothing (a unit of people
-// shows its People overview instead).
+// shows its People overview instead). `extraColumns` — the fields and linked
+// items the reader picked in the table's Columns dialog — go along as ?columns=
+// and come back as row.columns[<key>].
 
 export const MEMBER_PAGE_SIZE = 50;
 
@@ -13,6 +15,10 @@ export function useContextMembers(authFetch, contextId, refreshKey, { enabled = 
   const [memberPage, setMemberPage] = useState(0);
   const [memberSearch, setMemberSearch] = useState('');
   const [includeDescendants, setIncludeDescendants] = useState(false);
+  const [extraColumns, setExtraColumnsState] = useState([]);
+  // Same keys again is no change, so no new read.
+  const setExtraColumns = useCallback((keys) => setExtraColumnsState(prev => (
+    prev.length === keys.length && prev.every((k, i) => k === keys[i]) ? prev : keys)), []);
   const [members, setMembers] = useState([]);
   const [memberTotal, setMemberTotal] = useState(0);
   // Flipped synchronously inside the fetch effect; a reducer dispatch keeps
@@ -31,6 +37,7 @@ export function useContextMembers(authFetch, contextId, refreshKey, { enabled = 
     });
     if (memberSearch) params.set('search', memberSearch);
     if (includeDescendants) params.set('include', 'descendants');
+    if (extraColumns.length) params.set('columns', JSON.stringify(extraColumns));
     return authFetch(`/api/contexts/${contextId}/members?${params}`)
       .then(async (res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -43,7 +50,7 @@ export function useContextMembers(authFetch, contextId, refreshKey, { enabled = 
         setMembersError(err.message || 'Failed to load members');
       })
       .finally(() => setMembersLoading(false));
-  }, [authFetch, contextId, memberPage, memberSearch, includeDescendants, enabled]);
+  }, [authFetch, contextId, memberPage, memberSearch, includeDescendants, extraColumns, enabled]);
 
   useEffect(() => { fetchMembers(); }, [fetchMembers, refreshKey]);
 
@@ -59,5 +66,6 @@ export function useContextMembers(authFetch, contextId, refreshKey, { enabled = 
   return {
     members, memberTotal, membersLoading, membersError, fetchMembers,
     memberPage, setMemberPage, memberSearch, setMemberSearch, includeDescendants, setIncludeDescendants,
+    extraColumns, setExtraColumns,
   };
 }
