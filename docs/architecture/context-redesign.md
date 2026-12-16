@@ -204,6 +204,7 @@ The registry ships **thirteen** plugins (`app/api/src/contexts/plugins/registry.
 | Plugin | Target | Source | Notes |
 |---|---|---|---|
 | `manager-hierarchy` | Principal | `Principals.managerId` chain | Node displayName is `"<Department> (<Manager name>)"` when available. Replaces the old OrgChart logic in the Entra crawler + the `/api/org-chart` derived tree. |
+| `person-manager-hierarchy` | Identity | `Identities.managerIdentityId` chain of one system's persons (the manager an HR source states) | Same tree and node naming as `manager-hierarchy` (default: job title + manager name); the manager is each node's Accountable. Lets an HR source's reporting lines sit beside its department tree. |
 | `department-from-principal` | Principal | `Principals.department` | One node per department value, scoped by system. Replaces the former `refresh-contexts` derived OrgUnit tree. |
 | `ad-ou-from-dn` | Principal | LDAP DN (by default `extendedAttributes.distinguishedName` — Active Directory / LDAP — else `extendedAttributes.onPremisesDistinguishedName` — Entra ID) | OU components (outer-to-inner) form the tree; DC components ignored. Source field configurable via the `dnField` parameter. |
 | `principal-type-tree` | Principal | `principalType` (or another column / `extendedAttributes` key) | One bucket per distinct principal type. |

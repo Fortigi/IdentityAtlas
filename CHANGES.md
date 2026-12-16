@@ -1,5 +1,40 @@
 ## Changes in this PR
 
+- Closed value lists (principal, assignment, relationship and principal-relationship types, the context lists and assignment origins) now live in one editable JSON file each under `tools/crawlers/shared/vocabularies/`, so adding a value is a single edit instead of the same change in several files.
+- Crawler configuration schemas reference those lists instead of carrying their own copy, so a newly added value is accepted by the SQL, midPoint and SCIM crawler settings straight away.
+- Identity Atlas refuses to start when a vocabulary file is missing or unreadable, instead of quietly validating incoming data against an empty list.
+- A crawler whose settings reference a value list that does not exist is skipped with a warning naming the file, and every other crawler still loads — the crawler worker, the module registry and the CI checks read such a manifest unchanged.
+
+## Changes in this PR
+
+- CSV import now turns nested groups into real access: anyone who holds a resource **through** another one (at any depth) appears on it as an `Indirect` member, exactly as with an Entra ID import. Use `RelationshipType = GrantsAccessTo` in `ResourceRelationships.csv`, where the parent is the resource held and the child is the resource its holders gain — for an Active Directory export, parent = the member group, child = the containing group.
+- Inherited members are recomputed on every import: someone who holds a resource both directly and by inheritance is listed once (as `Direct`), eligible-only holders are not propagated, and cycles or diamonds in the nesting never double-count. Removing the nesting from the next import removes the inherited rows with it.
+- Works for any CSV source and any resource type (Active Directory and LDAP groups, SAP composite roles), not just groups — and costs nothing for an export that has no nesting rows.
+- An import that feeds several systems keeps them apart: a `GrantsAccessTo` row nests resources of its own `SystemName` only, inherits members from that system's assignments only, and the rows it produces belong to the system of the resource they grant. Two systems that happen to use the same `ExternalId` no longer hand each other's users access. If a nesting row and the memberships it should carry name different systems — nothing to inherit — the job log now says so instead of silently importing no inherited access.
+- Deeply nested exports import quickly: each resource's inherited members are worked out once rather than by re-walking the whole chain above it for every resource, so a long nesting chain (thousands of groups deep) no longer takes an import from seconds to hours. The inherited rows are also sent to the database as they are produced instead of being collected in memory first.
+- Fixed: a relationship row removed from `ResourceRelationships.csv` could stay behind. Each relationship type is now reconciled on its own, so dropping a `GrantsAccessTo` row removes it instead of leaving it in place — including the last row of a type: re-importing the file with no `GrantsAccessTo` rows left now removes all of them, for every system the file covers. A missing file, or one with no usable rows, still deletes nothing.
+- `Indirect` rows you list yourself in `Assignments.csv` are kept alongside the computed ones, and a row you drop from the file is now removed on the next import instead of staying behind.
+- Re-importing unchanged CSV files no longer deletes and re-creates every inherited assignment. A full sync now reconciles each assignment type separately — `Assignments.csv` covers the `Direct` and `Eligible` rows it supplies, and the inherited-access step covers `Indirect` — so inherited access keeps its history, produces no change noise, and never briefly reads as removed. A `Direct` or `Eligible` row that really did vanish from the file is still removed.
+
+## Changes in this PR
+
+- Added an Odoo HR crawler: persons come from your HR system (Odoo 19 or later), including former employees, with their manager, company and employments
+- The Odoo department tree is synced as org units with their managers and members, so you no longer have to build the org structure from account data
+- Accounts in Entra ID, Active Directory and other systems are attached to the Odoo persons by employee number through Account Linking
+- The manager of each Odoo department is shown as the Accountable of that org unit, and moves along when the manager changes in Odoo
+- Added a "Reporting lines (persons)" tree: one unit per manager with the people who report to them, built from the managers in your HR system, so it can sit next to the department tree
+
+## Changes in this PR
+
+- Fixed a unit owner being able to see the role names (and how many members hold each) of sub-units outside their scope, when asking for a unit's role names including its sub-units.
+
+## Changes in this PR
+
+- A context owner who answers for a project held as its people and as its resources now sees it as one tree in their pane, as an admin does on the Contexts page; "This unit as" switches between the two.
+- The team section on a unit's page is now headed "Team" (it was "Your team") and describes the members of that unit, so it reads right on every unit, not only on the owner's own.
+
+## Changes in this PR
+
 - The ServiceNow crawler now links groups that Entra ID provisioned into ServiceNow to their Entra group, using the same anchor field as accounts (for example `u_entra_object_id` on `sys_user_group`).
 
 ## Changes in this PR

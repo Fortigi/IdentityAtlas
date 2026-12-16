@@ -37,11 +37,17 @@ export function resolveNameFields(nameFields, validCols, validExtKeys) {
   return resolved;
 }
 
+// The manager columns a tree can be walked by: an account's manager account, or
+// a person's manager person. Read as "managerId" either way.
+const MANAGER_COLUMNS = new Set(['managerId', 'managerIdentityId']);
+
 // Build the SELECT column list + params. Real columns inline (whitelisted);
 // extended keys via a parameterized ->> aliased to the key name so each value
 // is read by name. Returns { selectParts, queryParams }.
-export function buildSelectParts(resolved, scopeSystemId) {
-  const selectParts = ['id', '"displayName"', '"managerId"'];
+export function buildSelectParts(resolved, scopeSystemId, managerColumn = 'managerId') {
+  if (!MANAGER_COLUMNS.has(managerColumn)) throw new Error(`buildSelectParts: unsupported manager column ${managerColumn}`);
+  const manager = managerColumn === 'managerId' ? '"managerId"' : `"${managerColumn}" AS "managerId"`;
+  const selectParts = ['id', '"displayName"', manager];
   const queryParams = [scopeSystemId];
   for (const r of resolved) {
     if (r.real) {
@@ -118,15 +124,17 @@ export function buildManagerContexts(managerIds, byId, rootExt, naming) {
 }
 
 // The manager answers for their node: one Accountable role per manager that is
-// an account of the system (a ghost manager has no row to point at). A unit
-// split off a manager's people ("<managerId>::<value>") is theirs too.
-export function buildManagerRoles(managerIds, byId, contexts = []) {
-  const roles = [...managerIds].filter(id => byId.has(id)).map(id => ({ contextExternalId: id, principalId: id, role: 'Accountable' }));
+// a row of the walk (a ghost manager has no row to point at). A unit split off a
+// manager's people ("<managerId>::<value>") is theirs too. holderKey says what
+// the manager is: an account ('principalId') or a person ('identityId').
+const ROLE_HOLDERS = new Set(['principalId', 'identityId']);
+export function buildManagerRoles(managerIds, byId, contexts = [], holderKey = 'principalId') {
+  if (!ROLE_HOLDERS.has(holderKey)) throw new Error(`buildManagerRoles: unsupported holder ${holderKey}`);
+  const role = (contextExternalId, id) => ({ contextExternalId, [holderKey]: id, role: 'Accountable' });
+  const roles = [...managerIds].filter(id => byId.has(id)).map(id => role(id, id));
   for (const c of contexts) {
     const [managerId, value] = String(c.externalId).split('::');
-    if (value !== undefined && managerIds.has(managerId) && byId.has(managerId)) {
-      roles.push({ contextExternalId: c.externalId, principalId: managerId, role: 'Accountable' });
-    }
+    if (value !== undefined && managerIds.has(managerId) && byId.has(managerId)) roles.push(role(c.externalId, managerId));
   }
   return roles;
 }

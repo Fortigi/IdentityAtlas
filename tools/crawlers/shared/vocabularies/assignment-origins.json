@@ -1,0 +1,11 @@
+{
+  "$schema": "./vocabulary.schema.json",
+  "name": "assignment-origins",
+  "appliesTo": "ResourceAssignments.origin",
+  "description": "Where a grant came from, as the source records it — separate from how it is held. Optional: a source that does not say leaves it out, which is not the same as Discovered. The source's own word travels beside it in originDetail.",
+  "values": [
+    { "value": "Automatic" },
+    { "value": "Requested" },
+    { "value": "Discovered" }
+  ]
+}

@@ -55,6 +55,7 @@
     "tools/crawlers/azure-rm/AzureRMCrawler.Phases.ps1",
     "tools/crawlers/csv/CSVCrawler.Phases.ps1",
     "tools/crawlers/csv/CSVCrawler.Mapping.ps1",
+    "tools/crawlers/csv/CSVCrawler.Nesting.ps1",
     "tools/powershell-sdk/helpers/Confirm-FGAccessPackage.ps1",
     "tools/powershell-sdk/helpers/Confirm-FGAccessPackagePolicy.ps1",
     "tools/powershell-sdk/helpers/Confirm-FGAccessPackageResource.ps1",
@@ -175,6 +176,9 @@
     "tools/crawlers/servicenow/ServiceNowCrawler.Transform.ps1",
     "tools/crawlers/servicenow/ServiceNowCrawler.Functions.ps1",
     "tools/crawlers/servicenow/ServiceNowCrawler.Phases.ps1",
+    "tools/crawlers/odoo/OdooCrawler.Transform.ps1",
+    "tools/crawlers/odoo/OdooCrawler.Functions.ps1",
+    "tools/crawlers/odoo/OdooCrawler.Phases.ps1",
     "tools/crawlers/servicenow/ServiceNowCrawler.Cmdb.ps1",
     "tools/crawlers/shared/Get-IngestDeterministicId.ps1"
   ],
@@ -344,6 +348,9 @@
     "tools/crawlers/csv/CSVCrawler.Mapping.ps1": [
       "test/unit/CSVCrawlerMapping.Tests.ps1",
       "test/unit/CSVCrawlerPhases.Tests.ps1"
+    ],
+    "tools/crawlers/csv/CSVCrawler.Nesting.ps1": [
+      "test/unit/CSVCrawlerNesting.Tests.ps1"
     ],
     "tools/powershell-sdk/helpers/Confirm-FGAccessPackage.ps1": [
       "test/unit/SdkHelpers.Tests.ps1"
@@ -689,6 +696,15 @@
     ],
     "tools/crawlers/servicenow/ServiceNowCrawler.Phases.ps1": [
       "test/unit/ServiceNowCrawlerPhases.Tests.ps1"
+    ],
+    "tools/crawlers/odoo/OdooCrawler.Transform.ps1": [
+      "test/unit/OdooCrawlerTransform.Tests.ps1"
+    ],
+    "tools/crawlers/odoo/OdooCrawler.Functions.ps1": [
+      "test/unit/OdooCrawlerFunctions.Tests.ps1"
+    ],
+    "tools/crawlers/odoo/OdooCrawler.Phases.ps1": [
+      "test/unit/OdooCrawlerPhases.Tests.ps1"
     ],
     "tools/crawlers/servicenow/ServiceNowCrawler.Cmdb.ps1": [
       "test/unit/ServiceNowCrawlerCmdb.Tests.ps1"

@@ -28,6 +28,23 @@ if git diff --cached --name-only | grep -qE '^(ontology/|app/api/src/ingest/vali
 fi
 ```
 
+## Where a closed value list lives
+
+Every closed vocabulary — principal, assignment, relationship and principal-relationship types, the
+closed context lists, the assignment origins — is **one hand-edited JSON file** under
+[`tools/crawlers/shared/vocabularies/`](https://github.com/Fortigi/IdentityAtlas/tree/main/tools/crawlers/shared/vocabularies),
+one per list, shaped by `vocabulary.schema.json` in the same folder (`value` required per entry; the
+presentation fields optional). `app/api/src/ingest/validation.js` reads them at startup and keeps
+exporting the same constants, and a crawler's `configSchema` references a list with a
+`{"$vocab": "<list>"}` marker instead of copying it, so **adding a value is one JSON edit** plus its
+description in `core.ttl`. The recipes below say "add it to `PRINCIPAL_TYPES`" — that now means
+adding an entry to `principal-types.json`; the export follows. Never add a second copy of a list
+anywhere (#1695).
+
+`ontology:check` compares the JSON with `core.ttl` **both ways**: a value in the JSON that the
+ontology does not describe fails with `value-missing-from-ontology`, and a value the ontology
+describes that the JSON no longer accepts fails with `value-not-in-implementation`.
+
 ## Recipes
 
 Every term needs `rdfs:label`, `rdfs:comment` and `rdfs:isDefinedBy <https://identityatlas.io/ontology>`.
@@ -35,8 +52,10 @@ Copy a neighbour and change it.
 
 ### A new relationship type (`ResourceRelationships` or `PrincipalRelationships`)
 
-1. Add the value to `RELATIONSHIP_TYPES` (or `PRINCIPAL_RELATIONSHIP_TYPES`, plus a migration that
-   widens the CHECK) in `app/api/src/ingest/validation.js`.
+1. Add the value to `relationship-types.json` (or `principal-relationship-types.json`, plus a
+   migration that widens the CHECK) in `tools/crawlers/shared/vocabularies/` — that is where
+   `RELATIONSHIP_TYPES` / `PRINCIPAL_RELATIONSHIP_TYPES` in `app/api/src/ingest/validation.js`
+   read from.
 2. Add an `owl:ObjectProperty` named lowerCamel of the value, with `ia:typeValue` (the stored
    string), `ia:storedIn` the edge class, and the classes it connects as `rdfs:domain` / `rdfs:range`.
    Domain and range must fit what the edge table connects (Resource → Resource, Principal → Principal).
@@ -55,7 +74,9 @@ Skipping step 2 fails with `value-missing-from-ontology  resource-relationships.
 
 ### A new principal type
 
-Add it to `PRINCIPAL_TYPES` and add a subclass of `ia:Principal` with `ia:typeValue`.
+Add an entry to `tools/crawlers/shared/vocabularies/principal-types.json` (which is what
+`PRINCIPAL_TYPES` is) and add a subclass of `ia:Principal` with `ia:typeValue`. Every crawler
+schema that references the list follows on its own — no manifest edit.
 
 ### A resource type the code depends on
 
