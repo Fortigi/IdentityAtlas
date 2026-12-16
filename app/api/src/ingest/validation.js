@@ -173,7 +173,8 @@ export const SCHEMAS = {
       origin: { type: 'string', enum: ASSIGNMENT_ORIGINS },
       originDetail: { type: 'string', maxLength: 100 },
       complianceState: { type: 'string', maxLength: 50 },
-      policyId: { type: 'string', maxLength: 255 },
+      // The AssignmentPolicies row behind a governed assignment: a uuid column.
+      policyId: { type: 'uuid' },
       state: { type: 'string', maxLength: 50 },
       assignmentStatus: { type: 'string', maxLength: 50 },
       expirationDateTime: { type: 'string' },
@@ -198,7 +199,7 @@ export const SCHEMAS = {
       originDetail:        { type: 'string', maxLength: 100 },
       principalType:       { type: 'string', maxLength: 50 },
       complianceState:     { type: 'string', maxLength: 50 },
-      policyId:            { type: 'string', maxLength: 255 },
+      policyId:            { type: 'uuid' },
       state:               { type: 'string', maxLength: 50 },
       assignmentStatus:    { type: 'string', maxLength: 50 },
       expirationDateTime:  { type: 'string' },
