@@ -234,8 +234,8 @@ describe('who holds access at a place and whether they use it', () => {
   it('stops inheriting at a break, while coverage still comes from above it and from the system', async () => {
     const out = await fetchHolderUsage(PAYROLL);
     expect(brief(out)).toEqual([
-      ['Tessa', 'Admin @ Payroll', 'notUsed'],
       ['Joshua', 'Admin @ Payroll', 'used'],
+      ['Tessa', 'Admin @ Payroll', 'notUsed'],
     ]);
     // Reads: the share's named coverage (day 1), not the system's nameless one.
     // Administering: only the system declares it (day 3).

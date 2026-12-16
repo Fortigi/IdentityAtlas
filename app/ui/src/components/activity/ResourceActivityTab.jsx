@@ -1,5 +1,11 @@
-// The Activity tab of a resource: what the source was able to see here, and who
-// was active on the resource and on what it contains.
+// The Activity tab of a resource, in three parts:
+//   - what the source was able to see here;
+//   - who holds access here, and what was seen of them (usage/HolderUsageSection);
+//   - who was active on the resource and on what it contains, also without access.
+//
+// A context owner gets the middle part only: the API refuses the other two, which
+// are the activity of named colleagues. The page decides whether the tab is offered
+// (ResourceDetailPage.jsx) and hands over the holder list it already asked for.
 //
 // Coverage comes first on purpose. A list of activity means nothing until the
 // reader knows what was measured: an empty list on a measured resource is "not
@@ -10,6 +16,8 @@ import EntityLink from '@ui/components/EntityLink';
 import ActivityTable, { TruncatedNote } from './ActivityTable';
 import { actorOf, coverageText, emptyResourceText } from './activity.helpers';
 import useActivity from './useActivity';
+import HolderUsageSection from '@ui/components/usage/HolderUsageSection';
+import { holdersOf } from '@ui/components/usage/holderUsage.helpers';
 
 const EMPTY = { actors: [], coverage: [], truncated: false };
 
@@ -60,16 +68,18 @@ function Coverage({ coverage }) {
   );
 }
 
-export default function ResourceActivityTab({ resourceId, authFetch, onOpenDetail }) {
-  const data = useActivity(authFetch, `/api/resources/${encodeURIComponent(resourceId)}/activity`, EMPTY);
+export default function ResourceActivityTab({ resourceId, authFetch, onOpenDetail, holders = null, ownerScope = false }) {
+  const data = useActivity(authFetch, ownerScope ? null : `/api/resources/${encodeURIComponent(resourceId)}/activity`, EMPTY);
   if (!data) return null;
   // An answer without the lists (an older server, a proxy's error page) reads as none.
   const actors = data.actors || [];
   const coverage = data.coverage || [];
+  const withHolders = holdersOf(holders).length > 0;
   return (
     <div className="space-y-4">
-      <Coverage coverage={coverage} />
-      <Section title="Who was active" count={actors.length || undefined}>
+      {!ownerScope && <Coverage coverage={coverage} />}
+      {withHolders && <HolderUsageSection data={holders} onOpenDetail={onOpenDetail} />}
+      {!ownerScope && <Section title="Who was active" count={actors.length || undefined}>
         {actors.length === 0 ? (
           <p className="text-sm text-gray-600 dark:text-gray-400">{emptyResourceText(coverage)}</p>
         ) : (
@@ -79,7 +89,7 @@ export default function ResourceActivityTab({ resourceId, authFetch, onOpenDetai
             <TruncatedNote truncated={data.truncated} />
           </>
         )}
-      </Section>
+      </Section>}
     </div>
   );
 }

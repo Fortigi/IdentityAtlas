@@ -1,5 +1,6 @@
-// The "Use of access" tab of a resource: who holds access here and whether they
-// use it. What nobody uses comes first: it is the list an owner decides from.
+// "Who holds access" on a resource's Activity tab: everyone who holds access here
+// and what was seen of them. Facts only: no verdict, no colour, sorted by name.
+// It is the one part of that tab a context owner may read.
 //
 // On a place (a share, a folder, a site, a list) it lists every permission that
 // applies there, with where an inherited one is set; on a permission's own page,
@@ -42,7 +43,7 @@ function Row({ h, withPermission, onOpenDetail }) {
   );
 }
 
-export default function HolderUsageTab({ data, onOpenDetail }) {
+export default function HolderUsageSection({ data, onOpenDetail }) {
   const [use, setUse] = useState('any');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
@@ -54,9 +55,14 @@ export default function HolderUsageTab({ data, onOpenDetail }) {
   const at = Math.min(page, pages - 1);
   const name = data?.place?.displayName || 'resource';
   return (
-    <section aria-label="Use of access" className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
+    <section aria-label="Who holds access" className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
       <div className="flex flex-wrap items-start justify-between gap-3 p-4">
-        <p className="text-sm text-gray-700 dark:text-gray-300 max-w-2xl">{introText(data)}</p>
+        <div className="max-w-2xl">
+          <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
+            Who holds access <span className="text-xs font-normal text-gray-600 dark:text-gray-500">({holders.length})</span>
+          </h3>
+          <p className="text-sm text-gray-700 dark:text-gray-300">{introText(data)}</p>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <input type="search" aria-label="Search who holds access" placeholder="Name" value={search} onChange={e => { setPage(0); setSearch(e.target.value); }}
             className="w-44 px-2 py-1 text-sm rounded border border-gray-300 bg-white dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500" />

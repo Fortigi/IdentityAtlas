@@ -20,7 +20,7 @@ describe('usageKey', () => {
 describe('usageLine', () => {
   it('joins the verdict, its detail and what else was not seen into one line', () => {
     const u = { ...base, status: 'used', lastSeen: LAST, events: 2, usedTypes: ['Read'], idleTypes: ['Delete'], since: SINCE };
-    expect(usageLine(u)).toBe(`Used; read, last ${formatDateOnly(LAST)} · 2 times; Not seen since ${formatDateOnly(SINCE)}: delete`);
+    expect(usageLine(u)).toBe(`Last seen ${formatDateOnly(LAST)}; read · 2 times; Nothing seen of delete, measured since ${formatDateOnly(SINCE)}`);
   });
 
   it('is the verdict alone when there is nothing to add, and empty without an answer', () => {

@@ -1,10 +1,12 @@
-// Who holds access here, and do they use it?
-// (docs/architecture/usage-evidence.md, "Who holds it and does not use it")
+// Who holds access here, and what was seen of them?
+// (docs/architecture/usage-evidence.md, "Who holds access here")
 //
 // The resource side of grantUsage.js. That file answers for one account, per
 // permission it holds; this one answers for one PLACE (a share, a folder, a site,
-// a list), per account that holds a permission there. It is the list an owner
-// decides from: these people can get in, these of them did.
+// a list), per account that holds a permission there: these people can get in,
+// and this is what was seen of each. It states facts and ranks nothing: the list is
+// by name, so nothing is pushed forward as "unused". Some access is rightly used a
+// few times a year, and measuring may have started yesterday.
 //
 // The page it is asked for is either
 //   - a place:       every permission that applies there is listed, the ones set
@@ -38,10 +40,6 @@ import { MAX_DEPTH, NOT_MEASURED, NOT_USED, USED, absenceCoverage, grantVerdict,
 
 /** Most holder rows one answer carries. One more is fetched to know whether there were more. */
 export const HOLDER_LIMIT = 1000;
-
-// What somebody deciding looks at first: access nobody uses, then access nobody
-// can say anything about, then the access that is in use.
-const STATUS_ORDER = [NOT_USED, NOT_MEASURED, USED];
 
 export const NO_HOLDER_USAGE = {
   place: null, forPermission: false, holders: [], truncated: false,
@@ -98,14 +96,14 @@ export function holderUsageSql() {
          AND ($2::uuid IS NULL OR r.id = $2::uuid)
     ),
     pairs AS (
-      SELECT ra."principalId", g.id AS "grantId", bool_or(ra."assignmentType" = 'Direct') AS direct
+      SELECT ra."principalId", g.id AS "grantId", pr."displayName" AS name, bool_or(ra."assignmentType" = 'Direct') AS direct
         FROM grants g
         JOIN "ResourceAssignments" ra ON ra."resourceId" = g.id AND ra."deletedAt" IS NULL
          AND (g.depth = 0 OR ra."propagationScope" <> 'self')
         JOIN "Principals" pr ON pr.id = ra."principalId" AND pr."deletedAt" IS NULL
-       GROUP BY ra."principalId", g.id
+       GROUP BY ra."principalId", g.id, pr."displayName"
     ),
-    picked AS (SELECT * FROM pairs ORDER BY "principalId", "grantId" LIMIT $3),
+    picked AS (SELECT * FROM pairs ORDER BY name, "principalId", "grantId" LIMIT $3),
     seen AS (
       SELECT ao."principalId", ao."activityType",
              MAX(ao."lastObservedAt") AS "lastSeen",
@@ -144,15 +142,15 @@ export function holderUsageSql() {
      CROSS JOIN LATERAL jsonb_array_elements_text(g."enabledActivities") AS t(type)
       LEFT JOIN seen s ON s."principalId" = pk."principalId" AND s."activityType" = t.type
       LEFT JOIN cov c ON c."activityType" = t.type
-     ORDER BY pk."principalId", pk."grantId", t.type`;
+     ORDER BY pk.name, pk."principalId", pk."grantId", t.type`;
 }
 
 const byName = (a, b) => (a.displayName || '').localeCompare(b.displayName || '')
   || (a.grantName || '').localeCompare(b.grantName || '');
 
 /**
- * Rows of holderUsageSql() → one entry per account and permission, the unused
- * first. At most `limit` entries; `truncated` says there were more.
+ * Rows of holderUsageSql() → one entry per account and permission, by name and
+ * then permission. At most `limit` entries; `truncated` says there were more.
  */
 export function holderRows(rows, limit = HOLDER_LIMIT) {
   const pairs = new Map();
@@ -177,14 +175,14 @@ export function holderRows(rows, limit = HOLDER_LIMIT) {
       usage: grantVerdict(list),
     };
   });
-  holders.sort((a, b) => STATUS_ORDER.indexOf(a.usage.status) - STATUS_ORDER.indexOf(b.usage.status) || byName(a, b));
+  holders.sort(byName);
   const counts = { ...NO_HOLDER_USAGE.counts };
   for (const h of holders) counts[h.usage.status] += 1;
   return { holders, counts, truncated: pairs.size > limit };
 }
 
 /**
- * Who holds access at the place a resource page is about, and whether they use it.
+ * Who holds access at the place a resource page is about, and what was seen of them.
  *
  * @returns {{place: {id, displayName, resourceType}|null, forPermission: boolean,
  *   holders: object[], counts: object, truncated: boolean}}

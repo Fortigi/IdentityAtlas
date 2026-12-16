@@ -1,5 +1,5 @@
 // Who holds access at a place and whether they use it: which place a page is about,
-// one entry per account and permission, the unused first, and the cut-off.
+// one entry per account and permission, by name (never by answer), and the cut-off.
 // The statement itself runs on PostgreSQL in contract-tests/holderUsage.contract.test.js.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -42,12 +42,12 @@ describe('holderRows', () => {
       row('p2', 'g1', 'Read'),
     ]);
     expect(out.holders.map(h => [h.principalId, h.grantId, h.usage.status])).toEqual([
-      ['p1', 'g2', 'notUsed'], ['p2', 'g1', 'notMeasured'], ['p1', 'g1', 'used'],
+      ['p1', 'g1', 'used'], ['p1', 'g2', 'notUsed'], ['p2', 'g1', 'notMeasured'],
     ]);
     expect(out.counts).toEqual({ used: 1, notUsed: 1, notMeasured: 1 });
   });
 
-  it('lists the unused first, then the unmeasured, then the used; by name, then permission, inside each', () => {
+  it('lists by name, then permission, whatever the answer: nothing is pushed forward as unused', () => {
     const out = holderRows([
       row('a', 'g1', 'Read', { lastSeen: SEEN, displayName: 'Anna' }),
       row('b', 'g2', 'Read', { coveredFrom: COVERED, displayName: 'Zoe', grantName: 'B' }),
@@ -56,7 +56,7 @@ describe('holderRows', () => {
       row('d', 'g1', 'Read', { displayName: null }),
     ]);
     expect(out.holders.map(h => `${h.displayName}/${h.grantName}`)).toEqual([
-      'Bob/grant g1', 'Zoe/A', 'Zoe/B', 'null/grant g1', 'Anna/grant g1',
+      'null/grant g1', 'Anna/grant g1', 'Bob/grant g1', 'Zoe/A', 'Zoe/B',
     ]);
   });
 

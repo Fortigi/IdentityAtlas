@@ -1,5 +1,5 @@
-// Who holds access at a resource and whether they use it — the pure part of the
-// "Use of access" tab.
+// Who holds access at a resource and what was seen of them — the pure part of the
+// "Who holds access" part of a resource's Activity tab.
 //
 // The API (GET /api/resources/:id/holder-usage, app/api/src/usage/holderUsage.js)
 // returns { place, forPermission, holders, counts, truncated }; a holder is
@@ -9,14 +9,11 @@
 // (accessGraph/holdingUsage.js), relative to the place.
 
 import { safeCell } from '@ui/utils/excelHelpers';
-import { USAGE_LABELS, usageLine } from '@ui/components/accessGraph/holdingUsage';
+import { USAGE_LABELS, USAGE_ORDER, usageLine } from '@ui/components/accessGraph/holdingUsage';
 
 export const holderUsageUrl = (resourceId) => `/api/resources/${encodeURIComponent(resourceId)}/holder-usage`;
 
 export const NO_HOLDERS = { place: null, forPermission: false, holders: [], truncated: false };
-
-// The order somebody deciding reads in: what nobody uses first.
-const USE_FIRST = ['notUsed', 'notMeasured', 'used'];
 
 /** The list of an answer; none for a body without one (an older server, a proxy's error page). */
 export const holdersOf = (data) => (Array.isArray(data?.holders) ? data.holders : []);
@@ -27,7 +24,7 @@ export const howHeld = (h) => (h.direct ? 'Direct' : 'Through a group');
 /** The Use filter: All, then each answer that occurs, with how many rows it keeps. */
 export function holderFacets(holders) {
   const options = [{ key: 'any', label: 'All', count: holders.length }];
-  for (const key of USE_FIRST) {
+  for (const key of USAGE_ORDER) {
     const count = holders.filter(h => h.usage?.status === key).length;
     if (count) options.push({ key, label: USAGE_LABELS[key], count });
   }
@@ -45,9 +42,9 @@ export function filterHolders(holders, { use = 'any', search = '' } = {}) {
 export function introText(data) {
   const place = data?.place?.displayName || 'this resource';
   if (data?.forPermission) {
-    return `Who holds this permission, and whether they used it at ${place} or in anything below it.`;
+    return `Everyone who holds this permission, and what was seen of them at ${place} or in anything below it.`;
   }
-  return `Who can get into ${place}, and whether they did. Use is what was seen here or in anything below it.`;
+  return `Everyone who can get into ${place}, and what was seen of them here or in anything below it.`;
 }
 
 /** The rows as CSV: every cell through the spreadsheet-formula guard. */

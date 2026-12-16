@@ -1,10 +1,10 @@
-// GET /api/resources/:id/holder-usage — who holds access at this resource and
-// whether they use it (docs/architecture/usage-evidence.md, "Who holds it and does
-// not use it"; the query is ../../usage/holderUsage.js).
+// GET /api/resources/:id/holder-usage — who holds access at this resource and what
+// was seen of them (docs/architecture/usage-evidence.md, "Who holds access here";
+// the query is ../../usage/holderUsage.js).
 //
 // Unlike the Activity tab's endpoints (./activity.js) this one IS in
-// auth/ownerAccess/endpoints.js: it says per holder whether the access is used,
-// which is what an owner decides from, and lists nothing of what a person did where.
+// auth/ownerAccess/endpoints.js: it says per holder what was seen of the grant,
+// which an owner needs to review it, and lists nothing of what a person did where.
 
 import { Router } from 'express';
 import { fetchHolderUsage, NO_HOLDER_USAGE } from '../../usage/holderUsage.js';

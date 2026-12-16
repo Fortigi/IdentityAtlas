@@ -40,12 +40,12 @@ describe('howHeld', () => {
 });
 
 describe('holderFacets', () => {
-  it('offers All and each answer that occurs, the unused first, with its count', () => {
+  it('offers All and each answer that occurs, in the fixed order, with its count', () => {
     expect(holderFacets(LIST)).toEqual([
       { key: 'any', label: 'All', count: 4 },
-      { key: 'notUsed', label: 'Not used', count: 2 },
+      { key: 'used', label: 'Seen', count: 1 },
+      { key: 'notUsed', label: 'Nothing seen', count: 2 },
       { key: 'notMeasured', label: 'Not measured', count: 1 },
-      { key: 'used', label: 'Used', count: 1 },
     ]);
   });
 
@@ -85,16 +85,16 @@ describe('filterHolders', () => {
 describe('introText', () => {
   it('names the place and says use is counted there and below', () => {
     expect(introText({ place: { displayName: 'Finance' }, forPermission: false }))
-      .toBe('Who can get into Finance, and whether they did. Use is what was seen here or in anything below it.');
+      .toBe('Everyone who can get into Finance, and what was seen of them here or in anything below it.');
   });
 
   it('reads differently on a permission\'s own page', () => {
     expect(introText({ place: { displayName: 'Finance' }, forPermission: true }))
-      .toBe('Who holds this permission, and whether they used it at Finance or in anything below it.');
+      .toBe('Everyone who holds this permission, and what was seen of them at Finance or in anything below it.');
   });
 
   it('does without a name', () => {
-    expect(introText(null)).toMatch(/^Who can get into this resource,/);
+    expect(introText(null)).toMatch(/^Everyone who can get into this resource,/);
     expect(introText({ place: null, forPermission: true })).toMatch(/at this resource or in anything below it\.$/);
   });
 });
@@ -107,8 +107,8 @@ describe('holdersCsv', () => {
     ];
     expect(holdersCsv(rows).split('\r\n')).toEqual([
       'Account,Permission,Set on,How it is held,Use',
-      `"Tessa","Modify","Finance","Direct","Used; read, last ${formatDateOnly(LAST)} · 3 times"`,
-      `"Joshua","Modify","","Through a group","Not used since ${formatDateOnly(SINCE)}"`,
+      `"Tessa","Modify","Finance","Direct","Last seen ${formatDateOnly(LAST)}; read · 3 times"`,
+      `"Joshua","Modify","","Through a group","Nothing seen; Measured since ${formatDateOnly(SINCE)}"`,
     ]);
   });
 

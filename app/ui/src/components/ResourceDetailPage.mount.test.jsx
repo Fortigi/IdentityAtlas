@@ -199,14 +199,14 @@ describe('ResourceDetailPage activity tab', () => {
     expect(seen).toContain('/api/resources/r1/activity');
   });
 
-  it('is not offered to a context owner', async () => {
+  it('is not offered to a context owner where nobody holds access', async () => {
     renderPage({ ownerScope: { contextId: 'c1' } });
     expect(await screen.findByRole('tab', { name: /^Timeline$/ })).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: /^Activity$/ })).not.toBeInTheDocument();
   });
 });
 
-describe('ResourceDetailPage use of access tab', () => {
+describe('ResourceDetailPage who holds access, on the Activity tab', () => {
   const usage = { status: 'notUsed', lastSeen: null, events: null, usedTypes: [], idleTypes: ['Read'], since: '2026-12-01T00:00:00Z', unmeasuredTypes: [] };
   const HOLDERS = {
     place: { id: 'r1', displayName: 'Invoices', resourceType: 'Folder' }, forPermission: false, truncated: false,
@@ -215,31 +215,40 @@ describe('ResourceDetailPage use of access tab', () => {
       { principalId: 'p2', displayName: 'Tessa', grantId: 'g1', grantName: 'Modify @ Invoices', setOnId: null, setOnName: null, direct: false, usage },
     ],
   };
+  const tabNames = () => screen.getAllByRole('tab').map(t => t.textContent);
 
-  it('asks with the page and offers the tab, with the count, where somebody holds access', async () => {
+  it('is one tab: what is measured, who holds access, then who was active', async () => {
     const { seen } = renderPage({ holderUsage: HOLDERS });
-    const tab = await screen.findByRole('tab', { name: /^Use of access/ });
-    expect(tab.textContent).toContain('2');
+    fireEvent.click(await screen.findByRole('tab', { name: /^Activity$/ }));
+    expect(await screen.findByRole('region', { name: 'Who holds access' })).toBeInTheDocument();
+    expect(tabNames().filter(t => /Use of access/.test(t))).toEqual([]);
     expect(seen).toContain('/api/resources/r1/holder-usage');
-    fireEvent.click(tab);
-    expect(await screen.findByRole('region', { name: 'Use of access' })).toBeInTheDocument();
+    expect(seen).toContain('/api/resources/r1/activity');
+    expect(screen.getAllByRole('heading').map(h => h.textContent.replace(/\s*\(\d+\)$/, ''))
+      .filter(t => ['What is measured here', 'Who holds access', 'Who was active'].includes(t)))
+      .toEqual(['What is measured here', 'Who holds access', 'Who was active']);
     expect(screen.getByText('Joshua')).toBeInTheDocument();
     expect(screen.getByText('Tessa')).toBeInTheDocument();
   });
 
-  it('is offered to a context owner too: it is the list an owner decides from', async () => {
-    renderPage({ holderUsage: HOLDERS, ownerScope: { contextId: 'c1' } });
-    expect(await screen.findByRole('tab', { name: /^Use of access/ })).toBeInTheDocument();
+  it('gives a context owner the tab where somebody holds access, with that list only', async () => {
+    const { seen } = renderPage({ holderUsage: HOLDERS, ownerScope: { contextId: 'c1' } });
+    fireEvent.click(await screen.findByRole('tab', { name: /^Activity$/ }));
+    expect(await screen.findByRole('region', { name: 'Who holds access' })).toBeInTheDocument();
+    expect(screen.queryByText('What is measured here')).toBeNull();
+    expect(screen.queryByText('Who was active')).toBeNull();
+    expect(seen).not.toContain('/api/resources/r1/activity');
   });
 
   it.each([
     ['nobody holds access there', { ...HOLDERS, holders: [] }],
     ['the request is refused', null],
     ['the answer has no list (an older server)', { attributes: {} }],
-  ])('is not offered when %s', async (_why, holderUsage) => {
+  ])('leaves the list out when %s', async (_why, holderUsage) => {
     renderPage({ holderUsage });
-    expect(await screen.findByRole('tab', { name: /^Timeline$/ })).toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: /^Use of access/ })).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('tab', { name: /^Activity$/ }));
+    expect(await screen.findByText('What is measured here')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Who holds access' })).toBeNull();
   });
 });
 

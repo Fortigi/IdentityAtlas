@@ -6,7 +6,6 @@ import useFeatures from '@ui/hooks/useFeatures';
 import { useContextOwnerScope } from '@ui/contexts/ContextOwnerScopeContext';
 import ResourceActivityTab from './activity/ResourceActivityTab';
 import useActivity from './activity/useActivity';
-import HolderUsageTab from './usage/HolderUsageTab';
 import { NO_HOLDERS, holderUsageUrl, holdersOf } from './usage/holderUsage.helpers';
 import EntityDetailPage from './EntityDetailPage';
 import RiskScoreSection from './RiskScoreSection';
@@ -120,28 +119,28 @@ function ResourceHeader({ data, onOpenDetail }) {
   );
 }
 
-// The two tabs this page adds to the shared ones; it is asked for no other key.
-const customTab = (key, { resourceId, authFetch, onOpenDetail, holderUsage }) => (key === 'use'
-  ? <HolderUsageTab data={holderUsage} onOpenDetail={onOpenDetail} />
-  : <ResourceActivityTab resourceId={resourceId} authFetch={authFetch} onOpenDetail={onOpenDetail} />);
+// The one tab this page adds to the shared ones (Activity); it is asked for no other key.
+const customTab = (_key, { resourceId, authFetch, onOpenDetail, holderUsage, ownerScope }) => (
+  <ResourceActivityTab resourceId={resourceId} authFetch={authFetch} onOpenDetail={onOpenDetail} holders={holderUsage} ownerScope={Boolean(ownerScope)} />
+);
 
 export default function ResourceDetailPage({ resourceId, cachedData, onCacheData, onClose, onOpenDetail }) {
   const { authFetch } = useAuth();
   const features = useFeatures();
   const ownerScope = useContextOwnerScope();
 
-  // Who holds access here and whether they use it. Asked with the page, not with the
-  // tab: the tab is only offered where there is such a list (a permission, or a place
-  // permissions are set on), and that is what the answer says.
+  // Who holds access here and what was seen of them, for the Activity tab. Asked with
+  // the page, not with the tab: for a context owner the tab is offered only where
+  // there is such a list (a permission, or a place permissions are set on).
   const holderUsage = useActivity(authFetch, holderUsageUrl(resourceId), NO_HOLDERS);
   const holderCount = holdersOf(holderUsage).length;
 
   const getTabs = useCallback((data, entries) => [
     { key: 'attributes', label: 'Attributes', count: entries.length },
     { key: 'relationships', label: 'Relationships' },
-    holderCount > 0 && { key: 'use', label: 'Use of access', count: holderCount },
-    // Not for a context owner: who did what here is not theirs to read (the API refuses it).
-    !ownerScope && { key: 'activity', label: 'Activity' },
+    // A context owner gets it only where somebody holds access here: who did what is
+    // not theirs to read (the API refuses it), what was seen per holder is.
+    (!ownerScope || holderCount > 0) && { key: 'activity', label: 'Activity' },
     { key: 'timeline', label: 'Timeline' },
     { key: 'diff', label: 'Diff' },
     (features.riskScoring && data.attributes.riskScore != null) && { key: 'risk', label: 'Risk' },
@@ -163,7 +162,7 @@ export default function ResourceDetailPage({ resourceId, cachedData, onCacheData
       renderRisk={(data) => (
         <RiskScoreSection attributes={data.attributes} entityType="group" entityId={resourceId} authFetch={authFetch} />
       )}
-      renderCustomTab={(key) => customTab(key, { resourceId, authFetch, onOpenDetail, holderUsage })}
+      renderCustomTab={(key) => customTab(key, { resourceId, authFetch, onOpenDetail, holderUsage, ownerScope })}
       entityLabel="resource"
       onClose={onClose}
       onOpenDetail={onOpenDetail}
