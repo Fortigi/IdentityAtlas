@@ -345,9 +345,9 @@ on, and each is absent from the standard slice:
 - **Names collide.** 31 people share one first name and 15 full names occur more than once, so
   pinning a name to a person genuinely needs asking — while the pool is walked without repeats so
   duplicates stay the exception rather than the rule.
-- **Sign-ins spread** from today to over a year ago, including accounts that never signed in (a row
-  with no timestamp) and accounts with no row at all. Those are different facts and the reports tell
-  them apart.
+- **Sign-ins spread** from today to over a year ago, including accounts that never signed in: no sign-in
+  row, in a system whose sign-ins are measured. That is a different fact from a system whose sign-ins
+  are not collected at all, and the reports tell them apart.
 - **Admin accounts under two login conventions, one of which gives nothing away.** About 30 people
   have the `adm-<email local part>` account the slice always had (`adm-femke.hogenbirk@…`), stamped
   with their employee id and linked to them by the seed. Another ~20 have an
@@ -552,7 +552,7 @@ The dataset is a single JSON file that maps directly to the Ingest API endpoints
       "contextMembers": 74,
       "assignmentPolicies": 4,
       "certificationDecisions": 3,
-      "principalActivity": 17,
+      "activityObservations": 16,
       "contextRoles": 7,
       "contextRelationships": 1
     }
@@ -568,7 +568,7 @@ The dataset is a single JSON file that maps directly to the Ingest API endpoints
   "identityMembers": [ ... ],
   "assignmentPolicies": [ ... ],
   "certificationDecisions": [ ... ],
-  "principalActivity": [ ... ],
+  "activityObservations": [ ... ],
   "contextRoles": [ ... ],
   "contextRelationships": [ ... ]
 }

@@ -19,7 +19,6 @@ import { ENTITIES, OPERATORS, OPERATORS_BY_TYPE } from '../src/nlreports/catalog
 import { validateSpec, availableColumns, MAX_COLUMNS } from '../src/nlreports/spec.js';
 import { compileSpec } from '../src/nlreports/compile.js';
 import { manyRelationsOf, MEASURES } from '../src/nlreports/compare.js';
-import { AGG_RESOURCE_ID } from '../src/lib/principalActivity.js';
 
 const PREFIX = 'CR-catalog-';
 
@@ -52,10 +51,14 @@ async function insertUser(id, systemId, name) {
 
 async function insertSignIn(principalId, { interactive = null, nonInteractive = null, successful = null }) {
   await pool.query(
-    `INSERT INTO "PrincipalActivity" ("principalId", "resourceId", "activityType",
-       "lastSignInDateTime", "lastNonInteractiveSignInDateTime", "lastSuccessfulSignInDateTime", "updatedAt")
-     VALUES ($1, $2, 'SignIn', $3, $4, $5, $6)`,
-    [principalId, AGG_RESOURCE_ID, interactive, nonInteractive, successful, MEASURED],
+    `INSERT INTO "ActivityObservations" ("id", "systemId", "principalId", "activityType", "observationKind",
+       "lastObservedAt", "measuredAt", "activityDetail")
+     SELECT gen_random_uuid(), p."systemId", p."id", 'SignIn', 'LastKnown',
+            GREATEST($2::timestamptz, $3::timestamptz, $4::timestamptz), $5,
+            jsonb_strip_nulls(jsonb_build_object('lastSignInDateTime', $2::timestamptz,
+              'lastNonInteractiveSignInDateTime', $3::timestamptz, 'lastSuccessfulSignInDateTime', $4::timestamptz))
+       FROM "Principals" p WHERE p."id" = $1`,
+    [principalId, interactive, nonInteractive, successful, MEASURED],
   );
 }
 
@@ -108,7 +111,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   const principals = [ids.recent, ids.stale, ids.never, ids.uncollected];
-  await pool.query(`DELETE FROM "PrincipalActivity" WHERE "principalId" = ANY($1::uuid[])`, [principals]);
+  await pool.query(`DELETE FROM "ActivityObservations" WHERE "principalId" = ANY($1::uuid[])`, [principals]);
   await pool.query(`DELETE FROM "Contexts" WHERE "id" = $1`, [ids.context]);   // its members cascade
   await pool.query(`DELETE FROM "Identities" WHERE "id" = $1`, [ids.identity]);
   await pool.query(`DELETE FROM "ResourceRelationships" WHERE "parentResourceId" = $1`, [ids.role]);

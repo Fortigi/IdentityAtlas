@@ -22,7 +22,7 @@ const rows = (over = {}) => ({
   delegated: [{ spId: 'SP-1', scope: 'Mail.Send', apiAppId: GRAPH, adminConsented: true, userCount: '3' }],
   owners: [{ spId: 'sp-1', ownerId: 'u1', principalType: 'User', accountEnabled: false, deleted: false, userType: 'Guest' }],
   ownershipCrawled: true,
-  activity: [{ spId: 'sp-1', lastSignInDateTime: '2026-01-01T00:00:00Z', lastNonInteractiveSignInDateTime: null, ext: { lastApplicationAuthSignInDateTime: '2026-03-01T00:00:00Z' } }],
+  activity: [{ spId: 'sp-1', lastSignIn: '2026-03-01T00:00:00Z' }],
   tenantIds: [OWN_TENANT],
   ...over,
 });
@@ -69,11 +69,14 @@ describe('ownerTenantOf', () => {
 });
 
 describe('latestSignIn', () => {
-  it('takes the latest of all four timestamps, wherever it sits', () => {
-    expect(latestSignIn({ lastSignInDateTime: '2026-01-01T00:00:00Z', lastNonInteractiveSignInDateTime: '2026-05-01T00:00:00Z',
-      ext: { lastDelegatedClientSignInDateTime: '2026-02-01T00:00:00Z' } }).toISOString()).toBe('2026-05-01T00:00:00.000Z');
-    expect(latestSignIn({ ext: { lastDelegatedClientSignInDateTime: '2026-02-01T00:00:00Z' } }).toISOString()).toBe('2026-02-01T00:00:00.000Z');
-    expect(latestSignIn({ lastSignInDateTime: 'garbage', ext: null })).toBeNull();
+  it('gives the moment as a Date, whether the driver sent text or a Date', () => {
+    expect(latestSignIn({ lastSignIn: '2026-05-01T00:00:00Z' }).toISOString()).toBe('2026-05-01T00:00:00.000Z');
+    expect(latestSignIn({ lastSignIn: new Date('2026-02-01T00:00:00Z') }).toISOString()).toBe('2026-02-01T00:00:00.000Z');
+  });
+
+  it('is null for no moment and for one that is no date', () => {
+    expect(latestSignIn({ lastSignIn: 'garbage' })).toBeNull();
+    expect(latestSignIn({ lastSignIn: null })).toBeNull();
     expect(latestSignIn({})).toBeNull();
   });
 });
@@ -102,7 +105,9 @@ describe('loadAppRiskRows', () => {
     expect(sql).toContain(`ap."resourceType" = 'ApplicationPermission'`);
     expect(sql).toContain(`dp."resourceType" = 'DelegatedPermission'`);
     expect(sql).toContain(`own."resourceType" IN ('ServicePrincipalOwnership', 'ApplicationOwnership')`);
-    expect(sql).toContain(`"activityType" = 'ServicePrincipalSignIn'`);
+    // An app's own sign-ins only: users' rows are joined away, sign-ins TO an app are not its own.
+    expect(sql).toMatch(/FROM "ActivityObservations" ao\s+JOIN "Principals" p ON p\.id = ao\."principalId"\s+AND p\."principalType" IN \('ServicePrincipal', 'ManagedIdentity', 'AIAgent'\)/);
+    expect(sql).toContain('ao."resourceId" IS NULL');
     expect(sql).toContain(`"systemType" = 'EntraID'`);
     // A deleted owner is what we look for, so the owner's row is NOT filtered on deletedAt.
     expect(sql).toMatch(/LEFT JOIN "Principals" o ON o\.id = ra\."principalId"\n/);

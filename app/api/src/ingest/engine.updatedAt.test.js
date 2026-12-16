@@ -2,11 +2,9 @@
 //
 // The update set of an upsert is built from the PAYLOAD's columns, and no
 // crawler sends `updatedAt`. So before this stamp, re-ingesting a row left the
-// column at its first-insert value — invisible for most tables and wrong for
-// `PrincipalActivity`, where `updatedAt` IS the measurement moment every
-// activity report counts back from. A daily sync would have left every "measured
-// on" pinned to the day the account was first seen, and every staleness window
-// anchored to it.
+// column at its first-insert value. Wrong wherever the column is read as "last
+// seen in the source": POST /ingest/reconcile removes the rows a chunked full sync
+// did not touch, and compares exactly this column (migration 072).
 //
 // The real ingest() is driven here with only db/connection mocked, so the SQL
 // asserted on is the SQL the engine actually emits.
@@ -69,12 +67,12 @@ describe('updatedAtStamp', () => {
 
 describe('ingest() — the updatedAt stamp on a delta upsert', () => {
   it('advances updatedAt when the same activity record is ingested again', async () => {
-    stageTable('PrincipalActivity', PA_COLUMNS);
+    stageTable('IdentityMembers', PA_COLUMNS);
 
-    const res = await ingest(null, 'PrincipalActivity', PA_KEYS, [PA_RECORD], { syncMode: 'delta' });
+    const res = await ingest(null, 'IdentityMembers', PA_KEYS, [PA_RECORD], { syncMode: 'delta' });
 
     expect(res).toMatchObject({ updated: 1 });
-    const sql = upsertSql('PrincipalActivity');
+    const sql = upsertSql('IdentityMembers');
     expect(sql).toContain('DO UPDATE SET');
     expect(sql).toContain('"updatedAt" = now()');
   });
@@ -82,37 +80,37 @@ describe('ingest() — the updatedAt stamp on a delta upsert', () => {
   it('keeps the COALESCE semantics of a delta upsert for the payload columns', async () => {
     // The stamp must be an ADDITION to the delta rules, not a replacement:
     // a partial delta record still must not null out what it omits.
-    stageTable('PrincipalActivity', PA_COLUMNS);
-    await ingest(null, 'PrincipalActivity', PA_KEYS, [PA_RECORD], { syncMode: 'delta' });
+    stageTable('IdentityMembers', PA_COLUMNS);
+    await ingest(null, 'IdentityMembers', PA_KEYS, [PA_RECORD], { syncMode: 'delta' });
 
-    const sql = upsertSql('PrincipalActivity');
+    const sql = upsertSql('IdentityMembers');
     expect(sql).toContain('"lastSignInDateTime" = COALESCE(EXCLUDED."lastSignInDateTime"');
     expect(sql).toContain('"updatedAt" = now()');
   });
 
   it('stamps on a full sync too', async () => {
-    stageTable('PrincipalActivity', PA_COLUMNS);
-    await ingest(null, 'PrincipalActivity', PA_KEYS, [PA_RECORD], { syncMode: 'full' });
-    expect(upsertSql('PrincipalActivity')).toContain('"updatedAt" = now()');
+    stageTable('IdentityMembers', PA_COLUMNS);
+    await ingest(null, 'IdentityMembers', PA_KEYS, [PA_RECORD], { syncMode: 'full' });
+    expect(upsertSql('IdentityMembers')).toContain('"updatedAt" = now()');
   });
 
   it('does not list updatedAt among the inserted columns — the default covers insert', async () => {
-    stageTable('PrincipalActivity', PA_COLUMNS);
-    await ingest(null, 'PrincipalActivity', PA_KEYS, [PA_RECORD], { syncMode: 'delta' });
+    stageTable('IdentityMembers', PA_COLUMNS);
+    await ingest(null, 'IdentityMembers', PA_KEYS, [PA_RECORD], { syncMode: 'delta' });
 
     // An INSERT naming "updatedAt" would need a value per row; the column's
     // DEFAULT now() is what fills it, so the insert list must stay payload-only.
-    const sql = upsertSql('PrincipalActivity');
-    const insertList = /INSERT INTO "PrincipalActivity" \(([^)]*)\)/.exec(sql)[1];
+    const sql = upsertSql('IdentityMembers');
+    const insertList = /INSERT INTO "IdentityMembers" \(([^)]*)\)/.exec(sql)[1];
     expect(insertList).not.toContain('updatedAt');
   });
 
   it('honours an updatedAt the payload DOES carry instead of overriding it', async () => {
-    stageTable('PrincipalActivity', PA_COLUMNS);
-    await ingest(null, 'PrincipalActivity', PA_KEYS,
+    stageTable('IdentityMembers', PA_COLUMNS);
+    await ingest(null, 'IdentityMembers', PA_KEYS,
       [{ ...PA_RECORD, updatedAt: '2026-01-01T00:00:00.000Z' }], { syncMode: 'full' });
 
-    const sql = upsertSql('PrincipalActivity');
+    const sql = upsertSql('IdentityMembers');
     expect(sql).toContain('"updatedAt" = EXCLUDED."updatedAt"');
     expect(sql).not.toContain('"updatedAt" = now()');
   });

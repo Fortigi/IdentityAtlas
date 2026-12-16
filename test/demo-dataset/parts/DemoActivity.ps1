@@ -10,9 +10,9 @@
     each standard report is meant to surface, so no report is empty on the demo
     data and an empty one is therefore a real failure.
 
-    ACTIVITY IS A SNAPSHOT WITH A MEASUREMENT MOMENT. PrincipalActivity rows
-    carry the timestamps a crawler last read, and `updatedAt` says when it read
-    them. The demo cannot hardcode an absolute date without going stale, so
+    ACTIVITY IS A SNAPSHOT WITH A MEASUREMENT MOMENT. A sign-in observation
+    carries the moment a crawler last read, and `measuredAt` says when it read
+    it. The demo cannot hardcode an absolute date without going stale, so
     every timestamp is generated relative to the generation moment, and the
     measurement moment is "just now" — which is also what makes the reports'
     freshness warning quiet on a freshly loaded demo and noisy on a stale one.
@@ -24,8 +24,8 @@
                               other parts, which is the second half of the
                               finding.
       Never signed in       — Zara Intern (the existing zero-access new hire)
-                              gets an activity row with no timestamps at all,
-                              so "never" is a real row rather than a missing one.
+                              has no sign-in row in a system whose sign-ins
+                              ARE measured, which is what "never" is.
       Guests                — one stale guest and one whose invitation was never
                               accepted.
       Disabled with access  — the existing leaver Alex Former is given the
@@ -42,10 +42,6 @@
 #>
 
 Set-StrictMode -Version Latest
-
-# The aggregate-row sentinel from migration 017. Real activity rows use a target
-# resource id; the per-principal summary uses this.
-$script:DemoAggResourceId = '00000000-0000-0000-0000-000000000000'
 
 # Employees whose accounts went quiet, and how many days ago. Chosen to straddle
 # the reports' default thresholds: 120 and 200 are stale at 90 days, 400 is stale
@@ -70,35 +66,63 @@ $script:DemoRecentSignIns = @(
 function New-DemoActivityRecord {
     <#
     .SYNOPSIS
-        One PrincipalActivity record. A $null DaysAgo means "never signed in" —
-        the row exists, every timestamp is absent, which is exactly the state
-        the never-signed-in report looks for.
+        One sign-in as an activity observation (ingest/activity-observations), the
+        way the Entra crawler writes it: the latest moment, with the source's
+        separate timestamps under activityDetail. Without -ResourceId it is the
+        account's own latest sign-in; with one it is the last sign-in TO that
+        application. A $null DaysAgo means "never signed in": no row at all, as in
+        a real tenant.
     #>
     param(
         [Parameter(Mandatory)][string]$PrincipalId,
         [Parameter(Mandatory)][datetime]$MeasuredAt,
         [object]$DaysAgo,
-        [string]$ActivityType = 'SignIn',
-        [string]$ResourceId = $script:DemoAggResourceId,
+        [string]$Source = 'signInActivity',
+        [string]$ResourceId,
         [int]$NonInteractiveOffsetDays = 0,
-        [object]$SignInCount,
         [hashtable]$Extended
     )
+    if ($null -eq $DaysAgo) { return $null }
+    $last = $MeasuredAt.AddDays(-[int]$DaysAgo)
     $rec = @{
-        principalId  = $PrincipalId
-        resourceId   = $ResourceId
-        activityType = $ActivityType
+        principalId     = $PrincipalId
+        activityType    = 'SignIn'
+        observationKind = 'LastKnown'
+        lastObservedAt  = $last.ToString('o')
+        measuredAt      = $MeasuredAt.ToString('o')
     }
-    if ($null -ne $DaysAgo) {
-        $last = $MeasuredAt.AddDays(-[int]$DaysAgo)
-        $rec['lastSignInDateTime']           = $last.ToString('o')
-        $rec['lastSuccessfulSignInDateTime'] = $last.ToString('o')
-        $rec['lastNonInteractiveSignInDateTime'] =
-            $last.AddDays(-$NonInteractiveOffsetDays).ToString('o')
+    if ($ResourceId) {
+        $rec['resourceId']     = $ResourceId
+        $rec['outcome']        = 'Success'
+        $rec['activityDetail'] = @{ source = 'signInLogs' }
+        return $rec
     }
-    if ($null -ne $SignInCount) { $rec['signInCount']        = [int]$SignInCount }
-    if ($Extended)              { $rec['extendedAttributes'] = $Extended }
+    $detail = @{
+        source                           = $Source
+        lastSignInDateTime               = $last.ToString('o')
+        lastSuccessfulSignInDateTime     = $last.ToString('o')
+        lastNonInteractiveSignInDateTime = $last.AddDays(-$NonInteractiveOffsetDays).ToString('o')
+    }
+    if ($Extended) { foreach ($key in $Extended.Keys) { $detail[$key] = $Extended[$key] } }
+    $rec['activityDetail'] = $detail
     return $rec
+}
+
+# Adds one sign-in to the dataset; an account that never signed in adds nothing.
+function Add-DemoSignIn {
+    param(
+        [Parameter(Mandatory)]$State,
+        [Parameter(Mandatory)][string]$PrincipalId,
+        [Parameter(Mandatory)][datetime]$MeasuredAt,
+        [object]$DaysAgo,
+        [string]$Source = 'signInActivity',
+        [string]$ResourceId,
+        [int]$NonInteractiveOffsetDays = 0,
+        [hashtable]$Extended
+    )
+    $null = $PSBoundParameters.Remove('State')
+    $rec = New-DemoActivityRecord @PSBoundParameters
+    if ($rec) { $State.ActivityObservations.Add($rec) }
 }
 
 function Add-DemoActivity {
@@ -110,41 +134,39 @@ function Add-DemoActivity {
     $State['ActivityMeasuredAt'] = $measuredAt
 
     foreach ($entry in ($script:DemoRecentSignIns + $script:DemoStaleSignIns)) {
-        $State.PrincipalActivity.Add((New-DemoActivityRecord `
+        Add-DemoSignIn -State $State `
             -PrincipalId (Get-DemoPrincipalId $entry.Emp) -MeasuredAt $measuredAt `
-            -DaysAgo $entry.DaysAgo -NonInteractiveOffsetDays 0 -SignInCount (40 - $entry.DaysAgo % 37)))
+            -DaysAgo $entry.DaysAgo -NonInteractiveOffsetDays 0
     }
 
-    # The new hire who was provisioned and never logged in: a row with no
-    # timestamps, which is a different fact from having no row at all.
-    $State.PrincipalActivity.Add((New-DemoActivityRecord `
-        -PrincipalId (Get-DemoPrincipalId 'E0031') -MeasuredAt $measuredAt -DaysAgo $null))
+    # The new hire who was provisioned and never logged in (E0031) gets nothing
+    # here: in a system whose sign-ins are measured, no row is "never signed in".
 
     Add-DemoServicePrincipalActivity $State $measuredAt
     Add-DemoPerAppActivity           $State $measuredAt
     Add-DemoAuditCast                $State $measuredAt
 }
 
-# The service-principal aggregate: the report behind it reports four flavours,
-# two of which have no column of their own and ride in extendedAttributes. The
-# detail page renders whatever it finds there, so this is what proves it.
+# An application's own sign-ins: the report behind them has four flavours, two
+# of which only applications have. The detail page renders whatever it finds in
+# the row's detail, so this is what proves it.
 function Add-DemoServicePrincipalActivity {
     param([Parameter(Mandatory)]$State, [Parameter(Mandatory)][datetime]$MeasuredAt)
 
-    $State.PrincipalActivity.Add((New-DemoActivityRecord `
+    Add-DemoSignIn -State $State `
         -PrincipalId $State.EdgeCaseIds.SvcPrinc -MeasuredAt $MeasuredAt -DaysAgo 1 `
-        -ActivityType 'ServicePrincipalSignIn' -SignInCount 4210 -Extended @{
-            lastSignInDateTime_applicationAuthentication = $MeasuredAt.AddDays(-1).ToString('o')
-            lastSignInDateTime_delegatedClient           = $MeasuredAt.AddDays(-9).ToString('o')
-        }))
+        -Source 'servicePrincipalSignInActivities' -Extended @{
+            lastApplicationAuthSignInDateTime = $MeasuredAt.AddDays(-1).ToString('o')
+            lastDelegatedClientSignInDateTime = $MeasuredAt.AddDays(-9).ToString('o')
+        }
 
     # The AI agent is the quiet one — a non-human account nobody notices going
     # unused, which is the whole reason activity is worth showing for them.
-    $State.PrincipalActivity.Add((New-DemoActivityRecord `
+    Add-DemoSignIn -State $State `
         -PrincipalId $State.EdgeCaseIds.AIAgent -MeasuredAt $MeasuredAt -DaysAgo 150 `
-        -ActivityType 'ServicePrincipalSignIn' -SignInCount 12 -Extended @{
-            lastSignInDateTime_applicationAuthentication = $MeasuredAt.AddDays(-150).ToString('o')
-        }))
+        -Source 'servicePrincipalSignInActivities' -Extended @{
+            lastApplicationAuthSignInDateTime = $MeasuredAt.AddDays(-150).ToString('o')
+        }
 }
 
 # "Last used per app" — only collected when the optional sign-in-logs phase runs,
@@ -153,14 +175,13 @@ function Add-DemoPerAppActivity {
     param([Parameter(Mandatory)]$State, [Parameter(Mandatory)][datetime]$MeasuredAt)
 
     foreach ($use in @(
-        @{ Emp = 'E0032'; App = $State.EdgeCaseIds.SvcPrinc; DaysAgo = 3;   Count = 88 }
-        @{ Emp = 'E0032'; App = $State.EdgeCaseIds.AIAgent;  DaysAgo = 21;  Count = 4 }
-        @{ Emp = 'E0002'; App = $State.EdgeCaseIds.SvcPrinc; DaysAgo = 1;   Count = 310 }
+        @{ Emp = 'E0032'; App = $State.EdgeCaseIds.SvcPrinc; DaysAgo = 3 }
+        @{ Emp = 'E0032'; App = $State.EdgeCaseIds.AIAgent;  DaysAgo = 21 }
+        @{ Emp = 'E0002'; App = $State.EdgeCaseIds.SvcPrinc; DaysAgo = 1 }
     )) {
-        $State.PrincipalActivity.Add((New-DemoActivityRecord `
+        Add-DemoSignIn -State $State `
             -PrincipalId (Get-DemoPrincipalId $use.Emp) -MeasuredAt $MeasuredAt `
-            -DaysAgo $use.DaysAgo -ActivityType 'SignInPerApp' -ResourceId $use.App `
-            -SignInCount $use.Count))
+            -DaysAgo $use.DaysAgo -ResourceId $use.App
     }
 }
 
@@ -193,8 +214,8 @@ function Add-DemoAuditCast {
     # The stale guest signed in once, long ago, and still holds a group. The
     # pending one never signed in at all — no activity row, because an
     # invitation that was never accepted never produced one.
-    $State.PrincipalActivity.Add((New-DemoActivityRecord `
-        -PrincipalId $guestStale -MeasuredAt $MeasuredAt -DaysAgo 240 -SignInCount 3))
+    Add-DemoSignIn -State $State `
+        -PrincipalId $guestStale -MeasuredAt $MeasuredAt -DaysAgo 240
     Add-DemoAssignment $State -ResourceId $res.AllEmp -PrincipalId $guestStale -AssignmentType 'Direct'
 
     # ── Disabled, but still entitled ─────────────────────────────────────────
@@ -240,6 +261,6 @@ function Add-DemoPrivilegedCast {
 
     Add-DemoAssignment $State -ResourceId $State.Res.SPAdmin -PrincipalId $adminAlt -AssignmentType 'Eligible'
 
-    $State.PrincipalActivity.Add((New-DemoActivityRecord `
-        -PrincipalId $adminAlt -MeasuredAt $MeasuredAt -DaysAgo 95 -SignInCount 6))
+    Add-DemoSignIn -State $State `
+        -PrincipalId $adminAlt -MeasuredAt $MeasuredAt -DaysAgo 95
 }

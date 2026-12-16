@@ -254,7 +254,6 @@ router.post('/ingest/context-members',          createIngestHandler('context-mem
 router.post('/ingest/governance/policies',      createIngestHandler('governance/policies'));
 router.post('/ingest/governance/requests',      createIngestHandler('governance/requests'));
 router.post('/ingest/governance/certifications', createIngestHandler('governance/certifications'));
-router.post('/ingest/principal-activity',       createIngestHandler('principal-activity'));
 router.post('/ingest/activity-observations',    createIngestHandler('activity-observations'));
 router.post('/ingest/activity-coverage',        createIngestHandler('activity-coverage'));
 

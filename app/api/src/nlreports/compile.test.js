@@ -116,10 +116,10 @@ describe('compileSpec — sign-in activity', () => {
     expect(predicate).not.toMatch(/now\(\)/);
   });
 
-  it('reads last sign-in the way the activity reports do: newest of the three timestamps, aggregate rows only', () => {
+  it('reads last sign-in the way the activity reports do: the newest moment of the account\'s own sign-in rows', () => {
     const { text } = compile({ entity: 'account', conditions: [{ field: 'lastSignIn', op: 'isEmpty', value: null }] });
-    expect(text).toMatch(/GREATEST\(pa\."lastSignInDateTime", pa\."lastNonInteractiveSignInDateTime", pa\."lastSuccessfulSignInDateTime"\)/);
-    expect(text).toMatch(/pa\."resourceId" = '00000000-0000-0000-0000-000000000000'::uuid/);
+    expect(text).toMatch(/SELECT MAX\(ao\."lastObservedAt"\) FROM "ActivityObservations" ao/);
+    expect(text).toMatch(/ao\."principalId" = t0\."id" AND ao\."activityType" = 'SignIn'[^)]* AND ao\."resourceId" IS NULL\)/);
     // Last sign-in alone needs no measurement moment, so no CTE is added for it.
     expect(text).not.toMatch(/signin_measurement/);
   });

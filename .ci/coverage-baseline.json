@@ -239,7 +239,7 @@
     "app/api/src/lib/orgKnowledge.js": 99,
     "app/api/src/lib/ownedResources.js": 99,
     "app/api/src/lib/ownershipTypes.js": 99,
-    "app/api/src/lib/principalActivity.js": 99,
+    "app/api/src/lib/signInActivity.js": 99,
     "app/api/src/lib/principalTypes.js": 99,
     "app/api/src/lib/referenceFilters.js": 99,
     "app/api/src/lib/repoRoot.js": 99,

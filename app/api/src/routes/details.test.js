@@ -346,11 +346,14 @@ describe('GET /user/:id/activity', () => {
     dbQuery.mockImplementation((sql) => Promise.resolve({
       rows: /LEFT JOIN "Principals" sp/.test(sql)
         ? [{ resourceId: VALID_ID, appDisplayName: 'App', measuredAt: '2026-09-16' }]
-        : [{ activityType: 'SignIn', extendedAttributes: null, measuredAt: '2026-09-16' }],
+        : [{ systemId: 4, lastObservedAt: '2026-09-10', activityDetail: null, measuredAt: '2026-09-16' }],
     }));
     const res = await request(app).get(route);
     expect(res.status).toBe(200);
-    expect(res.body.aggregates).toEqual([{ activityType: 'SignIn', extendedAttributes: null, measuredAt: '2026-09-16' }]);
+    expect(res.body.aggregates).toEqual([{
+      activityType: 'SignIn', systemId: 4, lastSignInDateTime: '2026-09-10', lastNonInteractiveSignInDateTime: null,
+      lastSuccessfulSignInDateTime: null, extendedAttributes: null, measuredAt: '2026-09-16',
+    }]);
     expect(res.body.perApp).toEqual([{ resourceId: VALID_ID, appDisplayName: 'App', measuredAt: '2026-09-16' }]);
   });
 

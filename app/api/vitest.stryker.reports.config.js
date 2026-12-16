@@ -51,7 +51,7 @@ export default defineConfig({
       'src/contexts/plugins/orphaned-accounts.test.js',
       'src/lib/dateOnly.test.js',
       'src/lib/lastSignInFilter.test.js',
-      'src/lib/principalActivity.test.js',
+      'src/lib/signInActivity.test.js',
       'src/reports/activityWindow.test.js',
       'src/reports/templates/activityReports.test.js',
       'src/reports/templates/structuralReports.test.js',

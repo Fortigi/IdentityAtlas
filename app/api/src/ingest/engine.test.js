@@ -227,7 +227,7 @@ describe('reconcileBounds / reconcileAllowed', () => {
   });
 
   it('keeps the whole-table reconcile of a table with no systemId column for an UNRESTRICTED key only', () => {
-    // The built-in worker's crawlers full-sync IdentityMembers / PrincipalActivity
+    // The built-in worker's crawlers full-sync IdentityMembers
     // without a scope and rely on that reconcile; a restricted key may not.
     expect(reconcileAllowed('IdentityMembers', [], null)).toBe(true);
     expect(reconcileAllowed('IdentityMembers', [], [7])).toBe(false);

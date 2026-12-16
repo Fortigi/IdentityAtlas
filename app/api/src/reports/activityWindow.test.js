@@ -22,21 +22,25 @@ describe('measurementCte', () => {
   const sql = measurementCte();
 
   it('takes the LATEST ingest moment per system', () => {
-    expect(sql).toContain('MAX(pa."updatedAt") AS "measuredAt"');
+    expect(sql).toContain('MAX(ao."measuredAt") AS "measuredAt"');
     expect(sql).toContain('GROUP BY p."systemId"');
   });
 
   it('derives the moment from the data, not from crawler job history', () => {
     // Reading CrawlerJobs would couple every report to the job subsystem and
     // break for any principal ingested outside a job.
-    expect(sql).toContain('"PrincipalActivity"');
+    expect(sql).toContain('FROM "ActivityObservations" ao');
     expect(sql).not.toMatch(/CrawlerJobs|GraphSyncLog/);
   });
 
-  it('counts only aggregate rows — a per-app row is not a measurement of the account', () => {
-    expect(sql).toContain("'00000000-0000-0000-0000-000000000000'::uuid");
-    expect(sql).toContain("IN ('SignIn', 'ServicePrincipalSignIn')");
-    expect(sql).not.toContain('SignInPerApp');
+  it('counts only the account\'s own sign-in rows: a sign-in to an app is not a measurement of the account', () => {
+    expect(sql).toContain(`ao."activityType" = 'SignIn'`);
+    expect(sql).toContain('ao."resourceId" IS NULL');
+  });
+
+  it('groups on the account\'s system, not on the system that saw the sign-in', () => {
+    expect(sql).toContain('JOIN "Principals" p ON p.id = ao."principalId"');
+    expect(sql).not.toContain('ao."systemId"');
   });
 
   it('binds nothing, so a caller keeps its own $n numbering', () => {
@@ -143,7 +147,7 @@ describe('activityNotices', () => {
   });
 
   it('with NOTHING measured anywhere, says so instead of implying a clean result', () => {
-    // The disappointment case: an empty PrincipalActivity must not read as
+    // The disappointment case: an empty activity table must not read as
     // "no account is stale". This is the only notice, and it is a warning.
     const notices = activityNotices([{ systemName: 'Entra ID', measuredAt: null }], NOW);
 

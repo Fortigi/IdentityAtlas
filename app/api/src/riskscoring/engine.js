@@ -56,6 +56,7 @@ import RE2 from 're2';
 import { tierFor } from './tiers.js';
 import { riskScoringEnabled } from '../featureFlags.js';
 import { OWNERSHIP_TYPES_SQL, OWNERSHIP_RELATIONSHIP_TYPES_SQL } from '../lib/ownershipTypes.js';
+import { lastSignInRowWhere, narrowSignInColumns } from '../lib/signInActivity.js';
 import {
   indexDirectReports, indexMemberships, indexOwnerships, countSubtree,
   scoreBroadAccess, scoreHighRiskMembership, scoreHierarchySignals,
@@ -309,28 +310,25 @@ export async function loadScoringData(classifierId, updateRun) {
   );
 
   // ── Load per-principal activity aggregates ──
-  // PrincipalActivity supersedes the old extendedAttributes.signInActivity.
-  // We only need the aggregate rows (resourceId = AGG_RESOURCE_ID) and
-  // only the latest-sign-in timestamp for stale-account detection. The
-  // engine keeps a backwards-compat fallback for ext-attr data until
-  // the first full re-crawl lands. Missing table (migration not yet
-  // applied) is tolerated — the query catches and returns an empty map.
+  // Sign-in observations supersede the old extendedAttributes.signInActivity.
+  // We only need each account's own latest sign-in row, and of that only the
+  // two timestamps stale-account detection reads (lib/signInActivity.js says
+  // why not the row's newest moment). The engine keeps a backwards-compat
+  // fallback for ext-attr data. A missing table (migration not yet applied)
+  // is tolerated: the query catches and returns an empty map.
   const principalActivity = new Map();
   try {
     const act = await db.query(
-      `SELECT "principalId",
-              "lastSignInDateTime",
-              "lastNonInteractiveSignInDateTime",
-              "lastSuccessfulSignInDateTime"
-         FROM "PrincipalActivity"
-        WHERE "resourceId" = '00000000-0000-0000-0000-000000000000'
-          AND "activityType" IN ('SignIn', 'ServicePrincipalSignIn')`
+      `SELECT ao."principalId",
+              ${narrowSignInColumns('ao')}
+         FROM "ActivityObservations" ao
+        WHERE ${lastSignInRowWhere('ao')}`
     );
     for (const row of act.rows) {
       principalActivity.set(String(row.principalId), row);
     }
   } catch (err) {
-    console.warn('PrincipalActivity not available (pre-017 DB?):', err.message);
+    console.warn('Sign-in observations not available (pre-131 DB?):', err.message);
   }
 
   // Build manager → direct reports index for hierarchy analysis.
@@ -520,7 +518,7 @@ export function scoreResourceStructural(r) {
 }
 
 // Resolve a principal's most recent sign-in timestamp, preferring the
-// PrincipalActivity aggregate and falling back to the legacy
+// account's sign-in observation and falling back to the legacy
 // extendedAttributes.signInActivity path. Returns null-ish when unknown.
 export function resolveLastSignIn(actRow, pext) {
   return (actRow && (actRow.lastSignInDateTime || actRow.lastSuccessfulSignInDateTime)) ||
@@ -605,7 +603,7 @@ export function scorePrincipalEntity(p, ctx) {
     structuralScore += 5;
     structuralReasons.push('External guest account — higher risk for data exfiltration [+5]');
   }
-  // Stale sign-in. Primary source is PrincipalActivity (populated by the Entra
+  // Stale sign-in. Primary source is the sign-in observations (populated by the Entra
   // crawler); falls back to the legacy extendedAttributes.signInActivity path.
   const lastSignIn = resolveLastSignIn(principalActivity.get(String(p.id)), pext);
   if (lastSignIn) {

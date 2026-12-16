@@ -9,7 +9,7 @@
 // the root entity and inside a relation subquery without alias collisions. Every
 // template is a constant — no user or model input is ever interpolated into SQL.
 
-import { aggregateRowWhere, lastSignInExpr } from '../lib/principalActivity.js';
+import { lastSignInSubquery } from '../lib/signInActivity.js';
 import { measurementCte } from '../reports/activityWindow.js';
 import { OWNERSHIP_TYPES_SQL, OWNERSHIP_RELATIONSHIP_TYPES_SQL } from '../lib/ownershipTypes.js';
 
@@ -40,8 +40,7 @@ const contextsOf = (memberType, noun) => ({
 // what "days since" counts back from — not today — so a missed sync does not
 // make everyone stale. It is computed once per query, as a CTE.
 const SIGNIN_MEASUREMENT = { name: 'signin_measurement', sql: measurementCte() };
-const lastSignIn = (t) => `(SELECT MAX(${lastSignInExpr('pa')}) FROM "PrincipalActivity" pa
-          WHERE pa."principalId" = ${t}."id" AND ${aggregateRowWhere('pa')})`;
+const lastSignIn = lastSignInSubquery;
 const signInMeasuredAt = (t) =>
   `(SELECT sm."measuredAt" FROM ${SIGNIN_MEASUREMENT.name} sm WHERE sm."systemId" = ${t}."systemId")`;
 // `extKey` on the returned template records WHICH extendedAttributes key a field

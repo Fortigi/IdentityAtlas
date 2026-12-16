@@ -262,41 +262,41 @@ function Invoke-AuditReportCastChecks {
     Write-Host "`n--- Audit report cast ---" -ForegroundColor Yellow
 
     Assert-Count 'Activity-AggregateRows' -Min 10 -Query @'
-SELECT COUNT(*) FROM "PrincipalActivity"
-WHERE "resourceId" = '00000000-0000-0000-0000-000000000000'
-  AND "activityType" IN ('SignIn', 'ServicePrincipalSignIn')
+SELECT COUNT(*) FROM "ActivityObservations"
+WHERE "activityType" = 'SignIn' AND "observationKind" = 'LastKnown' AND "resourceId" IS NULL
 '@
 
     Assert-Count 'Activity-PerAppRows' -Min 3 -Query @'
-SELECT COUNT(*) FROM "PrincipalActivity" WHERE "activityType" = 'SignInPerApp'
+SELECT COUNT(*) FROM "ActivityObservations" WHERE "activityType" = 'SignIn' AND "resourceId" IS NOT NULL
 '@
 
-    # The SP report's extra timestamp flavours have no column of their own; the
-    # detail page reads them out of extendedAttributes.
+    # The SP report's extra timestamp flavours; the detail page reads them out of
+    # the row's detail.
     Assert-Count 'Activity-ServicePrincipalVariants' -Min 1 -Query @'
-SELECT COUNT(*) FROM "PrincipalActivity"
-WHERE "activityType" = 'ServicePrincipalSignIn'
-  AND "extendedAttributes" ? 'lastSignInDateTime_applicationAuthentication'
+SELECT COUNT(*) FROM "ActivityObservations"
+WHERE "activityType" = 'SignIn' AND "activityDetail" ? 'lastApplicationAuthSignInDateTime'
 '@
 
     # Stale: enabled, holds access, quiet for over 90 days.
     Assert-Count 'Report-StaleAccounts' -Min 3 -Query @'
 SELECT COUNT(*) FROM "Principals" p
-JOIN "PrincipalActivity" a ON a."principalId" = p."id"
- AND a."resourceId" = '00000000-0000-0000-0000-000000000000' AND a."activityType" = 'SignIn'
+JOIN "ActivityObservations" a ON a."principalId" = p."id"
+ AND a."resourceId" IS NULL AND a."activityType" = 'SignIn' AND a."observationKind" = 'LastKnown'
 WHERE p."accountEnabled" = true AND p."deletedAt" IS NULL
-  AND a."lastSignInDateTime" < now() - interval '90 days'
+  AND a."lastObservedAt" < now() - interval '90 days'
   AND EXISTS (SELECT 1 FROM "ResourceAssignments" ra
                WHERE ra."principalId" = p."id" AND ra."deletedAt" IS NULL)
 '@
 
-    # Never signed in: the row exists, every timestamp is absent.
+    # Never signed in: an enabled user without a sign-in row, in a system whose
+    # sign-ins ARE measured (some other account of it has one).
     Assert-Count 'Report-NeverSignedIn' -Min 1 -Query @'
-SELECT COUNT(*) FROM "PrincipalActivity"
-WHERE "resourceId" = '00000000-0000-0000-0000-000000000000' AND "activityType" = 'SignIn'
-  AND "lastSignInDateTime" IS NULL
-  AND "lastNonInteractiveSignInDateTime" IS NULL
-  AND "lastSuccessfulSignInDateTime" IS NULL
+SELECT COUNT(*) FROM "Principals" p
+WHERE p."principalType" = 'User' AND p."accountEnabled" = true AND p."deletedAt" IS NULL
+  AND NOT EXISTS (SELECT 1 FROM "ActivityObservations" a
+                   WHERE a."principalId" = p."id" AND a."activityType" = 'SignIn' AND a."resourceId" IS NULL)
+  AND EXISTS (SELECT 1 FROM "ActivityObservations" a JOIN "Principals" o ON o."id" = a."principalId"
+               WHERE o."systemId" = p."systemId" AND a."activityType" = 'SignIn' AND a."resourceId" IS NULL)
 '@
 
     Assert-Count 'Report-GuestsExist' -Min 2 -Query @'

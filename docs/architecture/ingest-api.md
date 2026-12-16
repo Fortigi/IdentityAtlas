@@ -146,7 +146,6 @@ Response — `201 Created`:
 | `POST /api/ingest/identity-members` | IdentityMembers | `(identityId, principalId)` | — |
 | `POST /api/ingest/contexts` | Contexts | `id` (GUID) | `variant`, `contextType`, `scopeSystemId`, `sourceAlgorithmId` |
 | `POST /api/ingest/context-members` | ContextMembers | `(contextId, memberId)` | `contextId` |
-| `POST /api/ingest/principal-activity` | PrincipalActivity | `(principalId, resourceId, activityType)` | — |
 | `POST /api/ingest/activity-observations` | ActivityObservations | `id`, derived by the server (never sent) | `observationKind`, `periodStart`, `activityType` |
 | `POST /api/ingest/activity-coverage` | ActivityCoverage | `id`, derived by the server (never sent) | `observationKind` |
 | `POST /api/ingest/governance/policies` | AssignmentPolicies | `id` (GUID) | — |
@@ -488,16 +487,15 @@ the next time it sends it. Removing a system leaves its people in place, unclaim
 Before this column existed, a full identities sync compared the whole table against its
 batch: an Entra ID full sync deleted every uploaded, CSV or HR identity, and a CSV run with
 identities in two systems deleted its own first batch. `identitiesReconcileOwnership.integration.test.js`
-pins the bound against real PostgreSQL. `identity-members` and `principal-activity` still
-have no `systemId` of their own.
+pins the bound against real PostgreSQL. `identity-members` still has no `systemId` of its own.
 
 ### Keys restricted to specific systems
 
 A crawler key with `systemIds` set can only read and write data of those systems. On top of the envelope `systemId` check, every batch from such a key is refused (`403`) when:
 
 - a record carries a `systemId` (or a context's `scopeSystemId`) outside the key's systems;
-- the batch would update an existing row owned by another system — ownership is the row's `systemId`; for tables without one it is derived: a synced context's `scopeSystemId`, a context member's context, an identity member's or activity row's principal. An identity is owned when it is linked only to principals of the key's systems;
-- it is a `full` sync of `identity-members`, `contexts`, `context-members` or `principal-activity` without a `scope`. (A full sync of `identities` is allowed: it is bounded by its own `systemId` and by that ownership.)
+- the batch would update an existing row owned by another system — ownership is the row's `systemId`; for tables without one it is derived: a synced context's `scopeSystemId`, a context member's context, an identity member's principal. An identity is owned when it is linked only to principals of the key's systems;
+- it is a `full` sync of `identity-members`, `contexts` or `context-members` without a `scope`. (A full sync of `identities` is allowed: it is bounded by its own `systemId` and by that ownership.)
 
 `deletedIds`, `deletedKeys` and the full-sync reconcile only reach rows the key's systems own. Unrestricted keys (`systemIds` null, such as the built-in worker) are not subject to these checks. Columns the server or analysts own (`deletedAt`, `riskScore`, `riskTier`, `linkConfidence`, `analystOverride`, `createdAt`, `updatedAt` and similar) are never written from a crawler record; a field with such a name is kept in `extendedAttributes` like any other attribute.
 

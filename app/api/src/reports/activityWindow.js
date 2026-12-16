@@ -1,8 +1,8 @@
 // The measurement moment: what every activity-based report counts back from.
 //
-// Sign-in activity is a SNAPSHOT, not a stream. `PrincipalActivity` holds the
-// timestamps a crawler last read out of the source system, and `updatedAt` says
-// when it read them. Counting "stale for 90 days" back from *today* therefore
+// Sign-in activity is a SNAPSHOT, not a stream. `ActivityObservations` holds the
+// sign-in moments a crawler last read out of the source system, and `measuredAt`
+// says when it read them. Counting "stale for 90 days" back from *today* therefore
 // answers the wrong question the moment a sync is missed: everyone silently
 // ages into staleness because the data stopped moving, not because the people
 // did. So the window is anchored to the data's own measurement moment, per
@@ -10,12 +10,12 @@
 //
 // Shared by every template whose finding is "not used since …", so the anchor,
 // the SQL and the wording can't drift between them. The table-reading
-// primitives themselves live in lib/principalActivity.js, which the list and
+// primitives themselves live in lib/signInActivity.js, which the list and
 // detail surfaces share.
 
 import * as db from '../db/connection.js';
 import { toDateOnly } from '../lib/dateOnly.js';
-import { AGG_RESOURCE_ID, AGGREGATE_ACTIVITY_TYPES, aggregateActivityLateral } from '../lib/principalActivity.js';
+import { aggregateActivityLateral, lastSignInRowWhere } from '../lib/signInActivity.js';
 
 /** Older than this and the measurement itself is the finding. */
 export const MEASUREMENT_WARNING_DAYS = 2;
@@ -29,17 +29,18 @@ const MS_PER_DAY = 86400000;
  * simply drops out of the join instead of having all its accounts declared
  * stale.
  *
- * Constant-folded rather than parameterised: both values are engine constants,
+ * The system is the ACCOUNT's, not the one that saw the sign-in: the reports ask
+ * "do we know anything about sign-ins of the accounts in this system".
+ *
+ * Constant-folded rather than parameterised: every value is an engine constant,
  * so there is no user input to bind and callers keep their own `$n` numbering.
  */
 export function measurementCte() {
-  const types = AGGREGATE_ACTIVITY_TYPES.map(t => `'${t}'`).join(', ');
   return `
-    SELECT p."systemId", MAX(pa."updatedAt") AS "measuredAt"
-      FROM "PrincipalActivity" pa
-      JOIN "Principals" p ON p.id = pa."principalId"
-     WHERE pa."resourceId" = '${AGG_RESOURCE_ID}'::uuid
-       AND pa."activityType" IN (${types})
+    SELECT p."systemId", MAX(ao."measuredAt") AS "measuredAt"
+      FROM "ActivityObservations" ao
+      JOIN "Principals" p ON p.id = ao."principalId"
+     WHERE ${lastSignInRowWhere('ao')}
        AND p."systemId" IS NOT NULL
      GROUP BY p."systemId"`;
 }

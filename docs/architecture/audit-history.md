@@ -32,7 +32,7 @@ A generic PostgreSQL trigger function (`fg_record_history`) fires on INSERT, UPD
 | `IdentityMembers` | Yes | composite `identityId\|principalId` |
 | `AssignmentPolicies` | Yes | surrogate `id` |
 | `Systems` | Yes | surrogate `id` |
-| `PrincipalActivity` | **No** — upsert-based; daily sign-in timestamps would generate excessive audit noise |
+| `ActivityObservations`, `ActivityCoverage` | **No** — rewritten by every crawl; sign-in moments alone would generate excessive audit noise, and the rows are their own time series |
 | `RiskScores` | **No** — recalculated on each scoring run |
 
 !!! note "Composite-key tables (migration 018)"
