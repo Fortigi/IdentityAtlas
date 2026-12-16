@@ -116,7 +116,7 @@ $state = [pscustomobject]@{ lastRecordId = $last; auditingSince = $state.auditin
 $state | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $statePath -Encoding UTF8
 [pscustomobject]@{
   server = $env:COMPUTERNAME; auditingSince = $state.auditingSince; exportedThrough = $state.exportedThrough
-  shares = @($sharePaths.Keys | Sort-Object); excludedSids = $ExcludeSids; gaps = $gaps
+  shares = @($sharePaths.Keys | Sort-Object); activities = $script:FsUsageActivities; excludedSids = $ExcludeSids; gaps = $gaps
   note = 'Counts of file reads, writes, deletes and permission changes per account and folder, from Windows file auditing. Adding a file counts as a write in its folder. Folder listings and local system activity are not counted; a read of an empty file leaves no trace.'
 } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $OutDir 'coverage.json') -Encoding UTF8
 "$($events.Count) events read, $(@($rowsByDay.Keys).Count) day file(s) updated."

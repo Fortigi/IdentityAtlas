@@ -39,6 +39,8 @@ tools.
 | Folder depth | Levels below each share (default 4; 0 = share roots only) |
 | Folder limit | Safety cap (default 5,000). A server with more folders fails the run instead of loading half of it |
 | Ignore these accounts | SIDs left out, typically the read account |
+| Usage share (`usageShare`) | Share that holds the file server's exported usage, e.g. `IAUsage$`. Blank = no usage is read. See [Usage](#usage) |
+| Usage days (`usageDays`) | How many days of exported usage to read each run (default 35) |
 
 ## What you see
 
@@ -69,6 +71,32 @@ Files are counted but not loaded: access is managed on folders.
 
 Every run is a full read. There is no delta.
 
+## Usage
+
+Who has access is on the folders. Who uses that access is in the file server's Security
+log, and that log cannot be read over SMB. So the server does the counting itself: a
+scheduled task turns its file audit events into small files on a share, and the crawler
+reads that share.
+
+What the server has to provide, on a share only the crawler's account can read:
+
+| File | Holds |
+|---|---|
+| `usage-<yyyy-MM-dd>.csv` | One row per day, account, folder, activity and outcome: `date, sid, account, share, folder, activity, outcome, count, first, last`. Activity is `Read`, `Write`, `Delete`, `Execute` or `Administer`; outcome is `Success` or `Failure` (a refused attempt) |
+| `coverage.json` | Since when auditing is on (`auditingSince`), up to when the log was exported (`exportedThrough`), which `shares` and `activities` are counted, any `gaps`, and a `note` |
+
+The lab's version of that task is `tools/crawlers/fileshare/dev/Export-FileShareUsage.ps1`;
+use it as the example for your own server. File names are never exported, only folders.
+
+In Identity Atlas each row becomes an activity observation on the folder (or on the nearest
+folder above it that was read, when it lies deeper than the folder depth), for the account
+with that SID in Active Directory. An account the directory does not know is kept by the
+name the server logged. Each run reads the last days again, so a day that was still
+growing is brought up to date; older days stay stored.
+
+Without `coverage.json` the usage is stored, but Identity Atlas cannot tell "not used" from
+"not measured", and the run says so.
+
 ## Troubleshooting
 
 | Message | Cause |
@@ -77,3 +105,4 @@ Every run is a full read. There is no delta.
 | `share permissions not readable` | The account is not a local administrator (Server Operators on a DC). NTFS permissions are still read. |
 | `not linked to an Active Directory system` | Run the Active Directory crawler first, or set *Active Directory* to the base DN that crawler uses. |
 | `More than maxFolders` | Raise the folder limit or narrow the shares or the depth. |
+| `The usage share … cannot be read` | The share named in Usage share does not exist or the read account may not read it. Fix that, or clear the setting. |

@@ -78,6 +78,9 @@ function ConvertTo-FsAuditEvent {
   }
 }
 
+# Every activity type ConvertTo-FsUsageActivity can give: what the export says it counts.
+$script:FsUsageActivities = @('Read', 'Write', 'Execute', 'Delete', 'Administer')
+
 # The activity types of the usage model that a file access mask stands for. A mask can carry
 # several rights; rights that say nothing about use (read attributes, synchronize) give none.
 function ConvertTo-FsUsageActivity {

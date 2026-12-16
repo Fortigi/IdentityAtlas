@@ -47,6 +47,12 @@ Describe 'ConvertTo-FsUsageActivity' {
     }
 }
 
+Describe 'the activities the export says it counts' {
+    It 'are exactly the ones an access mask can give' {
+        @(ConvertTo-FsUsageActivity -AccessMask 0xFFFFFFFF) | Should -Be $script:FsUsageActivities
+    }
+}
+
 Describe 'Split-FsUsagePath' {
     It 'gives the share and the folder below it, without the file name' {
         $p = Split-FsUsagePath -ObjectName 'C:\Shares\Finance\Budgets\2026\Budget.xlsx' -SharePaths $script:shares

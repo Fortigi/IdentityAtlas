@@ -16,6 +16,7 @@ User-facing docs: [`docs/sync/fileshare.md`](../../../docs/sync/fileshare.md).
 | `FileShareCrawler.Transform.ps1` | Pure: access mask → level, ACE flags → propagationScope, node / capability / grant records, trustee stubs |
 | `FileShareCrawler.Functions.ps1` | Settings, the SMB boundary (`Invoke-FsSmbTool`, the only I/O), system registration, SID lookup, batch writer |
 | `FileShareCrawler.Phases.ps1` | Walk (read everything) → resolve SIDs → build → write |
+| `FileShareCrawler.Activity.ps1` | Usage (setting `usageShare`): the server's exported, counted file audit events → activity observations (`Events`, one full sync per day) and coverage |
 | `Test-FileShareFixtures.ps1` | A canned file server: tool output in the real formats |
 | `Test-FileShareCrawler.ps1` | Integration test: fixture server into the live API, twice (reconcile) |
 | `ConfigWizard.jsx` / `wizardLogic.js` / `Summary.jsx` | UI |
