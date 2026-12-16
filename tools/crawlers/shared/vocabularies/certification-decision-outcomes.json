@@ -1,0 +1,20 @@
+{
+  "$schema": "./vocabulary.schema.json",
+  "name": "certification-decision-outcomes",
+  "appliesTo": "CertificationDecisions.decision",
+  "description": "What came out of reviewing one item in an access review, in the same four words for every source. The source's own word sits beside it in decisionDetail. Empty when the source's word is not one a crawler knows.",
+  "values": [
+    {
+      "value": "Approve"
+    },
+    {
+      "value": "Deny"
+    },
+    {
+      "value": "DontKnow"
+    },
+    {
+      "value": "NotReviewed"
+    }
+  ]
+}
