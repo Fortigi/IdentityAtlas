@@ -21,7 +21,7 @@
 //   - Systems                        → the row's own id
 //   - Contexts                       → a synced context scoped to the system
 //   - ContextMembers                 → its context is owned
-//   - IdentityMembers / PrincipalActivity → the linked principal's systemId
+//   - IdentityMembers                → the linked principal's systemId
 //   - Identities                     → linked to at least one principal of the
 //                                      caller's systems and to none outside them
 
@@ -33,7 +33,7 @@ import * as db from '../db/connection.js';
 // bounded to the sender's own people like Principals are. For a restricted key
 // its ownership below stays the stricter "linked only to the caller's accounts".)
 export const NO_SYSTEM_COLUMN_TABLES = new Set([
-  'IdentityMembers', 'Contexts', 'ContextMembers', 'PrincipalActivity',
+  'IdentityMembers', 'Contexts', 'ContextMembers',
 ]);
 
 // Columns the server (or an analyst) owns. A crawler record never writes them:
@@ -76,7 +76,6 @@ export function ownedRowPredicate(tableName, alias, ref) {
     case 'ContextMembers':
       return `EXISTS (SELECT 1 FROM "Contexts" oc WHERE oc."id" = ${alias}."contextId" AND ${OWNED_CONTEXT('oc', ref)})`;
     case 'IdentityMembers':
-    case 'PrincipalActivity':
       return `EXISTS (SELECT 1 FROM "Principals" op WHERE op."id" = ${alias}."principalId" AND op."systemId" = ANY(${ref}::int[]))`;
     case 'Identities':
       return `(EXISTS (SELECT 1 FROM "IdentityMembers" oim JOIN "Principals" op ON op."id" = oim."principalId"
@@ -92,7 +91,7 @@ export function ownedRowPredicate(tableName, alias, ref) {
 // Tables whose rows take their owner from a parent row named in their key, so the
 // incoming records are checked directly: a new link to another system's principal
 // (or context) is refused as well as an update of one.
-const PARENT_KEY = { IdentityMembers: 'principalId', PrincipalActivity: 'principalId', ContextMembers: 'contextId' };
+const PARENT_KEY = { IdentityMembers: 'principalId', ContextMembers: 'contextId' };
 
 function isAllowed(value, allowed) {
   return allowed.includes(Number(value));

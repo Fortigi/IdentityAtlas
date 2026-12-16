@@ -10,6 +10,7 @@
   "mutate": [
     "tools/crawlers/entra-id/EntraIDCrawler.Photos.ps1",
     "tools/crawlers/entra-id/EntraIDCrawler.Transform.ps1",
+    "tools/crawlers/entra-id/EntraIDCrawler.SignIns.ps1",
     "tools/crawlers/entra-id/EntraIDCrawler.AppOwners.ps1",
     "tools/crawlers/entra-id/EntraIDCrawler.AppPermissions.ps1",
     "tools/crawlers/entra-id/EntraIDCrawler.AppSecurity.ps1",
@@ -235,6 +236,9 @@
     ],
     "tools/crawlers/entra-id/EntraIDCrawler.Transform.ps1": [
       "test/unit/EntraIDCrawlerTransform.Tests.ps1"
+    ],
+    "tools/crawlers/entra-id/EntraIDCrawler.SignIns.ps1": [
+      "test/unit/EntraIDCrawlerSignIns.Tests.ps1"
     ],
     "tools/crawlers/entra-id/EntraIDCrawler.Photos.ps1": [
       "test/unit/EntraIDCrawlerPhotos.Tests.ps1"

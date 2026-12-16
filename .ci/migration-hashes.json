@@ -128,6 +128,7 @@
     "129_context_member_role_names.sql": "20abca005d560e54ca323c94d51d7ec04e766a74890183da96e18572a699670d",
     "130_orphaned_accounts_one_tree.sql": "5951f7b0680485471ca0b793ab0d5871e5896eff2a69f5b3dbbbed7793325b9e",
     "131_activity_observations.sql": "fd16175a379d85a12470e19375c1e28da739e56ddb3d6e5ac1b11f79c6acf6f5",
-    "132_resource_enabled_activities.sql": "6bfeca65727ce6be874ee21254d05ef747acdfd6078357c2e37cdc7c57c279b1"
+    "132_resource_enabled_activities.sql": "6bfeca65727ce6be874ee21254d05ef747acdfd6078357c2e37cdc7c57c279b1",
+    "133_sign_ins_as_observations.sql": "9401c76a3a978781b25246ae66aab9bb2ba1f3be3c5b95e9606862c0dcac082c"
   }
 }

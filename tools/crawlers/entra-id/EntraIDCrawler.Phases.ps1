@@ -880,14 +880,13 @@ function Send-EntraServicePrincipalBatches {
 
 # ─── Service Principals: sign-in activity (aggregate per SP) ──────
 # Graph's per-appId last-activity report joined by appId to the SPs we synced,
-# so each PrincipalActivity row is keyed on the SP object id. Soft-fails (WARN)
+# so each sign-in observation is keyed on the SP object id. Soft-fails (WARN)
 # if the report endpoint 403s. Verbatim from the inline activity sub-block.
 function Sync-EntraSpActivity {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)] [int]$SystemId,
-        $Sps,
-        [string]$AggregateResourceId
+        $Sps
     )
     try {
         Update-CrawlerProgress -Step 'Fetching SP sign-in activity report' -Pct 20 -Detail '/reports/servicePrincipalSignInActivities'
@@ -903,13 +902,14 @@ function Sync-EntraSpActivity {
             $activityByAppId[$a.appId] = $a
         }
 
+        $measuredAt = Get-EntraMeasurementMoment
         $spActivityRecords = @($Sps | ForEach-Object {
-            ConvertTo-EntraSpActivityRecord -ServicePrincipal $_ -Activity $activityByAppId[$_.appId] -AggregateResourceId $AggregateResourceId
+            ConvertTo-EntraSpActivityRecord -ServicePrincipal $_ -Activity $activityByAppId[$_.appId] -MeasuredAt $measuredAt
         } | Where-Object { $_ })
 
         if ($spActivityRecords.Count -gt 0) {
             Update-CrawlerProgress -Detail "Uploading $($spActivityRecords.Count) SP sign-in activity records..."
-            Send-IngestBatch -Endpoint 'ingest/principal-activity' -SystemId $SystemId -SyncMode 'delta' `
+            Send-IngestBatch -Endpoint 'ingest/activity-observations' -SystemId $SystemId -SyncMode 'delta' `
                 -Records $spActivityRecords
         } else {
             Write-Host '  No SP sign-in activity to upload (report empty or no matches)' -ForegroundColor Gray
@@ -934,7 +934,6 @@ function Sync-EntraServicePrincipals {
         [Parameter(Mandatory)] [int]$SystemId,
         [string]$SyncMode = 'delta',
         [string[]]$AINamePatterns = @(),
-        [string]$AggregateResourceId,
         $Timings
     )
     $__phaseSW = [Diagnostics.Stopwatch]::StartNew()
@@ -954,7 +953,7 @@ function Sync-EntraServicePrincipals {
             Set-FGDeltaToken -SystemId $SystemId -Endpoint 'servicePrincipals/delta' -Token $data.newSpsToken -RecordsLastSeen @($sps).Count
         }
 
-        Sync-EntraSpActivity -SystemId $SystemId -Sps $sps -AggregateResourceId $AggregateResourceId | Out-Null
+        Sync-EntraSpActivity -SystemId $SystemId -Sps $sps | Out-Null
     } catch {
         $script:phaseErrors.Add("ServicePrincipals: $($_.Exception.Message)")
         Write-Host "  ServicePrincipals phase failed: $($_.Exception.Message)" -ForegroundColor Red
@@ -1059,11 +1058,11 @@ function Sync-EntraSignInLogs {
             Write-Host "  Skipped $skipped events (missing userId/appId, or app not synced yet)" -ForegroundColor Gray
         }
 
-        $records = @($agg.Values)
-        Write-Host "  Aggregated to $($records.Count) (user, app) pairs" -ForegroundColor Cyan
+        $records = ConvertTo-EntraAppSignInRecords -Aggregate $agg -MeasuredAt (Get-EntraMeasurementMoment)
+        Write-Host "  Aggregated to $($records.Count) last sign-ins per user, app and outcome" -ForegroundColor Cyan
         if ($records.Count -gt 0) {
             Update-CrawlerProgress -Detail "Uploading $($records.Count) per-app activity rows..."
-            Send-IngestBatch -Endpoint 'ingest/principal-activity' -SystemId $SystemId -SyncMode 'delta' `
+            Send-IngestBatch -Endpoint 'ingest/activity-observations' -SystemId $SystemId -SyncMode 'delta' `
                 -Records $records
         }
     } catch {
@@ -1435,12 +1434,13 @@ function Sync-EntraPrincipals {
             Set-FGDeltaToken -SystemId $SystemId -Endpoint $script:EntraUsersDeltaEndpoint -Token $data.newUsersToken -RecordsLastSeen $records.Count
         }
 
-        # Per-user aggregate sign-in activity (the four signInActivity timestamps
-        # from the same /users call), keyed on the AGG_RESOURCE_ID sentinel.
-        $activityRecords = @($users | ForEach-Object { ConvertTo-EntraSignInActivityRecord -User $_ } | Where-Object { $_ })
+        # Each user's own latest sign-in (the signInActivity timestamps from the same
+        # /users call), as an activity observation without a target.
+        $measuredAt = Get-EntraMeasurementMoment
+        $activityRecords = @($users | ForEach-Object { ConvertTo-EntraSignInActivityRecord -User $_ -MeasuredAt $measuredAt } | Where-Object { $_ })
         if ($activityRecords.Count -gt 0) {
             Update-CrawlerProgress -Detail "Uploading $($activityRecords.Count) user sign-in activity records..."
-            Send-IngestBatch -Endpoint 'ingest/principal-activity' -SystemId $SystemId -SyncMode 'delta' -Records $activityRecords
+            Send-IngestBatch -Endpoint 'ingest/activity-observations' -SystemId $SystemId -SyncMode 'delta' -Records $activityRecords
         }
 
         if ($IdentityFilter.Count -gt 0 -and $IdentityFilter['attribute']) {

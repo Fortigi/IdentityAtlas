@@ -118,7 +118,6 @@ const INTENTIONALLY_UNDOCUMENTED = {
   // Business role owners from a crawler (ingest/businessRoleOwners.js).
   'POST /ingest/business-role-owners': 'internal-ingest',
   'POST /ingest/matrix-default-filter': 'internal-ingest',
-  'POST /ingest/principal-activity': 'internal-ingest',
   'POST /ingest/activity-observations': 'internal-ingest',
   'POST /ingest/activity-coverage': 'internal-ingest',
   'POST /ingest/principals-presence': 'internal-ingest',

@@ -32,9 +32,10 @@ The first two need **activity**: who did what to which resource, and when. The t
 
 ## What exists
 
-- `PrincipalActivity` (migration 017) holds sign-ins only: one row per account, or per
-  account and application, with the latest timestamps. Only the Entra ID crawler fills it.
-  It is declared out of scope in `ontology/validation.json`.
+- Before this design, `PrincipalActivity` (migration 017) held sign-ins only: one row per
+  account, or per account and application, with the latest timestamps. Only the Entra ID
+  crawler filled it, and it was declared out of scope in `ontology/validation.json`. It is
+  gone: sign-ins are observations now (see [Sign-ins](#sign-ins)).
 - Nothing records activity **on a resource** (a file changed, a site visited), nothing
   records **what kind** of activity it was (read or write), and nothing records **what a
   source could see**, so "no activity" and "not measured" look the same.
@@ -233,7 +234,7 @@ ia:GraphBasis_Current a owl:NamedIndividual, ia:GraphBasis ; ia:typeValue "Curre
 | SharePoint: site usage report | site: `Read`, `Write` | `Summary` | no | Graph `Reports.Read.All`; two days behind. |
 | File share: folder and file timestamps | folder: `Write` | `LastKnown` | no | Nothing extra. Never used for `Read`: access times are unreliable. |
 | File share: security log (5145 share access, 4663 object access) | account on folder: `Read`, `Write`, `Delete` | `Events` | yes | Auditing switched on per share, and a way to read the log (see below). |
-| Entra ID: sign-in activity and sign-in log (today's `PrincipalActivity`) | account: `SignIn`; account on application: `SignIn` | `LastKnown`, `Events` | yes | As today. |
+| Entra ID: sign-in activity and sign-in log | account: `SignIn`; account on application: `SignIn` | `LastKnown` | yes | `AuditLog.Read.All`. |
 | Azure RM: activity log | account on scope: `Execute`, `Administer` | `Events` | yes, and often `Observed` attribution | Later. |
 
 **Reading a file server's security log.** The file-share crawler runs on Linux and reads
@@ -242,11 +243,30 @@ script on the file server that counts 5145 / 4663 events per account, folder and
 CSV in a hidden share, which the crawler reads like any other file. It keeps the crawler's
 single way in (SMB, one read account) and leaves the raw events on the server.
 
-**`PrincipalActivity` moves in, in a second step.** Its rows are observations of type
-`SignIn` (per account: no target; per application: the application as target). First the
-new tables are built beside it and filled by SharePoint and file shares; then
-`PrincipalActivity` is migrated and kept as a view so its readers
-(`app/api/src/lib/principalActivity.js`) do not change.
+### Sign-ins
+
+Sign-ins are observations of type `SignIn`; the separate `PrincipalActivity` table is gone
+(migration 133 copied its rows). There are two shapes, both of kind `LastKnown`:
+
+| Row | Target | Outcome | `lastObservedAt` | `activityDetail` |
+|---|---|---|---|---|
+| The account's own latest sign-in | none | `Success` | The newest moment the source reports, whichever way the account signed in. | `source`, plus the source's separate timestamps under fixed names: `lastSignInDateTime` (interactive), `lastNonInteractiveSignInDateTime`, `lastSuccessfulSignInDateTime`, and for an application `lastApplicationAuthSignInDateTime` and `lastDelegatedClientSignInDateTime`. |
+| The last sign-in of an account **to** an application | the application's service principal | one row for `Success`, one for `Failure` | The last such sign-in the crawler saw in the sign-in log. | `source`. |
+
+The separate timestamps are kept because readers differ on purpose. Lists and reports read
+"last sign-in" as `lastObservedAt`: an account that only signs in non-interactively is in
+use. The risk engine reads the interactive (or else the successful) timestamp only, as it
+always did; widening that would move risk scores that are already stored. One module holds
+every such reading: `app/api/src/lib/signInActivity.js`.
+
+Two things changed with the move. An application that only signs in as itself (application
+authentication) now has a last sign-in in lists and reports; before, only its interactive
+and non-interactive sign-ins counted there. And the count of sign-ins per application is no
+longer kept: it was a total over a moving window on a row that outlives the window, and
+nothing read it.
+
+Sign-ins per day (kind `Events`, from the same sign-in log) are a later step. They multiply
+the number of rows by the days kept, so they need a retention rule first.
 
 ## Privacy
 
@@ -315,6 +335,6 @@ attribution starts on `Current`.
 5. C: `enabledActivities` from both crawlers.
 6. D: attribution on `Current`, for these two sources; "used / not used since / not
    measured" on the assignment in the access graph and in a report.
-7. Fold `PrincipalActivity` in; Entra application sign-ins become the third attribution
-   source (#1876's own example).
+7. Fold `PrincipalActivity` in (done: see [Sign-ins](#sign-ins)); Entra application sign-ins
+   become the third attribution source (#1876's own example).
 8. `AtEventTime`, when history lands.

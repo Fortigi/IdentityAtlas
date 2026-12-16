@@ -113,7 +113,7 @@ All permissions below are **Application** permissions (not Delegated). They are 
 | `AccessReview.Read.All` | Read access review instances and decisions |
 | `Application.Read.All` | Read service principals and application role assignments |
 | `PrivilegedEligibilitySchedule.Read.AzureADGroup` | Read PIM-eligible group memberships |
-| `AuditLog.Read.All` | Read sign-in logs and audit events (required for `PrincipalActivity` and `AppRoleActivity` sync) |
+| `AuditLog.Read.All` | Read sign-in logs and audit events (required for sign-in activity) |
 
 !!! warning "Admin consent required"
     All of these are Application permissions that require tenant-wide admin consent. The in-browser Crawlers wizard validates these permissions when you configure a new Entra ID crawler. Grant consent in the Azure Portal under App Registrations > API Permissions.

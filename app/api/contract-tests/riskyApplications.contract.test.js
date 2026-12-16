@@ -82,12 +82,12 @@ beforeAll(async () => {
 
   // Signed in today, so it is not "unused".
   await pool.query(
-    `INSERT INTO "PrincipalActivity" ("principalId", "resourceId", "activityType", "lastSignInDateTime")
-     VALUES ($1, '00000000-0000-0000-0000-000000000000', 'ServicePrincipalSignIn', now())`, [ids.app]);
+    `INSERT INTO "ActivityObservations" ("id", "systemId", "principalId", "activityType", "observationKind", "lastObservedAt", "measuredAt")
+     VALUES (gen_random_uuid(), $2, $1, 'SignIn', 'LastKnown', now(), now())`, [ids.app, systemId]);
 });
 
 afterAll(async () => {
-  await pool.query(`DELETE FROM "PrincipalActivity" WHERE "principalId" = $1`, [ids.app]);
+  await pool.query(`DELETE FROM "ActivityObservations" WHERE "principalId" = $1`, [ids.app]);
   await pool.query(`DELETE FROM "ResourceAssignments" WHERE "systemId" = $1`, [systemId]);
   await pool.query(`DELETE FROM "ResourceRelationships" WHERE "systemId" = $1`, [systemId]);
   await pool.query(`DELETE FROM "Resources" WHERE "systemId" = $1`, [systemId]);

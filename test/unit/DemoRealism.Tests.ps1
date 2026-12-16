@@ -56,10 +56,10 @@ BeforeAll {
         $script:holdingsOf[$a.principalId].Add($a)
     }
 
-    # Sign-in rows, by principal, for the aggregate resource the reports read.
+    # Each account's own latest sign-in (no target), which is what the reports read.
     $script:activityOf = @{}
-    foreach ($act in $script:data.principalActivity) {
-        if ($act.resourceId -eq '00000000-0000-0000-0000-000000000000' -and $act.activityType -eq 'SignIn') {
+    foreach ($act in $script:data.activityObservations) {
+        if (-not $act.resourceId -and $act.activityType -eq 'SignIn') {
             $script:activityOf[$act.principalId] = $act
         }
     }
@@ -143,8 +143,8 @@ Describe 'the realism slice is opt-in' {
         $second = (Get-Content $again -Raw) -replace '"generatedAt": "[^"]+"', ''
         # The sign-in dates are relative to the moment of generation, so compare
         # the sections that carry no clock: principals, resources, assignments.
-        $a = ($first -split '"principalActivity"')[0]
-        $b = ($second -split '"principalActivity"')[0]
+        $a = ($first -split '"activityObservations"')[0]
+        $b = ($second -split '"activityObservations"')[0]
         $a | Should -Be $b
     }
 }
@@ -204,9 +204,10 @@ Describe 'people — the questions about who somebody is' {
     }
 
     It 'spreads sign-ins from today to over a year ago, with never-signed-in accounts among them' {
-        $withDate = @($script:activityOf.Values | Where-Object { $_.lastSignInDateTime })
-        $never = @($script:activityOf.Values | Where-Object { -not $_.lastSignInDateTime })
-        $oldest = ($withDate | ForEach-Object { [datetime]$_.lastSignInDateTime } | Sort-Object)[0]
+        $oldest = ($script:activityOf.Values | ForEach-Object { [datetime]$_.lastObservedAt } | Sort-Object)[0]
+        # Never signed in: a staff account without a sign-in row, in the system whose sign-ins are measured.
+        $never = @($script:data.principals | Where-Object {
+            $_.employeeId -like 'R*' -and $_.systemId -eq 1 -and -not $script:activityOf.ContainsKey($_.id) })
         ((Get-Date) - $oldest).TotalDays | Should -BeGreaterThan 360
         $never.Count | Should -BeGreaterThan 10 -Because '"never signed in" is a different fact from "signed in long ago"'
     }
@@ -222,8 +223,8 @@ Describe 'people — the questions about who somebody is' {
         $guests.Count | Should -BeGreaterThan 30
         @($guests | Where-Object { $_.principalType -ne 'User' }).Count | Should -Be 0 -Because 'the report catalog finds guests through the user entity'
         $stale = @($guests | Where-Object {
-            $script:activityOf.ContainsKey($_.id) -and $script:activityOf[$_.id].lastSignInDateTime -and
-            ([datetime]$script:activityOf[$_.id].lastSignInDateTime) -lt (Get-Date).AddDays(-90) })
+            $script:activityOf.ContainsKey($_.id) -and
+            ([datetime]$script:activityOf[$_.id].lastObservedAt) -lt (Get-Date).AddDays(-90) })
         $stale.Count | Should -BeGreaterThan 5
         @($guests | Where-Object { $_.extendedAttributes.externalUserState -eq 'PendingAcceptance' }).Count | Should -BeGreaterThan 3
     }

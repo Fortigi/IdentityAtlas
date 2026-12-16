@@ -117,9 +117,9 @@ describe('checkImplementation', () => {
   describe('entity coverage', () => {
     it('fails on an ingest entity type no class claims and nothing declares out of scope', () => {
       const registry = miniRegistry();
-      registry.ingest['principal-activity'] = { table: 'PrincipalActivity', fields: {} };
-      expect(run({ registry })).toEqual(['ingest-entity-unclassified principal-activity']);
-      expect(run({ registry, config: { outOfScopeIngestEntities: { 'principal-activity': 'satellite' } } })).toEqual([]);
+      registry.ingest['job-notes'] = { table: 'JobNotes', fields: {} };
+      expect(run({ registry })).toEqual(['ingest-entity-unclassified job-notes']);
+      expect(run({ registry, config: { outOfScopeIngestEntities: { 'job-notes': 'satellite' } } })).toEqual([]);
     });
 
     it('fails on an out-of-scope entry that no longer exists', () => {

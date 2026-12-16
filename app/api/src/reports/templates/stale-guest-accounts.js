@@ -9,7 +9,7 @@
 
 import * as db from '../../db/connection.js';
 import { toDateOnly } from '../../lib/dateOnly.js';
-import { aggregateActivityLateral } from '../../lib/principalActivity.js';
+import { aggregateActivityLateral } from '../../lib/signInActivity.js';
 import {
   activityNotices, daysBetween, fetchMeasurementMoments, measurementCte,
   parseDays, daysParameterSchema,

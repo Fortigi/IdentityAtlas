@@ -50,8 +50,6 @@ export async function seedEverything(q) {
   exp('ResourceRelationships', '"parentResourceId" = $1', [X.R1], 'removed');
   await q(`INSERT INTO "PrincipalRelationships" ("principalId","relatedPrincipalId","relationshipType","systemId") VALUES ($1,$2,'Owner',$3)`, [X.P1, X.P2, sCrawl]);
   exp('PrincipalRelationships', '"principalId" = $1', [X.P1], 'removed');
-  await q(`INSERT INTO "PrincipalActivity" ("principalId","activityType") VALUES ($1,'SignIn')`, [X.P1]);
-  exp('PrincipalActivity', '"principalId" = $1', [X.P1], 'removed');
   await q(`INSERT INTO "ActivityObservations" (id,"systemId","principalId","resourceId","activityType","observationKind","lastObservedAt","measuredAt") VALUES (gen_random_uuid(),$3,$1,$2,'Read','LastKnown',now(),now())`, [X.P1, X.R2, sCrawl]);
   exp('ActivityObservations', '"principalId" = $1', [X.P1], 'removed');
   await q(`INSERT INTO "ActivityCoverage" (id,"systemId","resourceId","activityType","observationKind","coveredFrom","coveredTo") VALUES (gen_random_uuid(),$2,$1,'Read','LastKnown',now(),now())`, [X.R2, sCrawl]);

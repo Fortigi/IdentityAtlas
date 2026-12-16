@@ -37,6 +37,7 @@ BeforeAll {
     . (Join-Path $script:entraDir 'EntraIDCrawler.Functions.ps1')
     # ConvertTo-*/New-* pure record shapers the phases call.
     . (Join-Path $script:entraDir 'EntraIDCrawler.Transform.ps1')
+    . (Join-Path $script:entraDir 'EntraIDCrawler.SignIns.ps1')
     . (Join-Path $script:entraDir 'EntraIDCrawler.GovernanceOrigin.ps1')
     . (Join-Path $script:entraDir 'EntraIDCrawler.GovernanceParticipants.ps1')
     . (Join-Path $script:entraDir 'EntraIDCrawler.GovernanceRequests.ps1')
@@ -1253,7 +1254,7 @@ Describe 'Sync-EntraServicePrincipals' {
         Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'servicePrincipalSignInActivities' } -MockWith { @() }
 
         $timings = [ordered]@{}
-        $returned = Sync-EntraServicePrincipals -SystemId 5 -SyncMode 'full' -AINamePatterns @() -AggregateResourceId '00000000-0000-0000-0000-000000000000' -Timings $timings
+        $returned = Sync-EntraServicePrincipals -SystemId 5 -SyncMode 'full' -AINamePatterns @() -Timings $timings
 
         (Get-Sent { $_.Scope.principalType -eq 'ServicePrincipal' })[0].Records.Count | Should -Be 1
         (Get-Sent { $_.Scope.principalType -eq 'ManagedIdentity' })[0].Records.Count | Should -Be 1
@@ -1279,9 +1280,14 @@ Describe 'Sync-EntraServicePrincipals' {
             @([pscustomobject]@{ appId = 'a1'; lastSignInActivity = [pscustomobject]@{ lastSignInDateTime = '2026-06-01T00:00:00Z' } })
         }
 
-        Sync-EntraServicePrincipals -SystemId 1 -SyncMode 'full' -AggregateResourceId '00000000-0000-0000-0000-000000000000' -Timings ([ordered]@{})
+        Sync-EntraServicePrincipals -SystemId 1 -SyncMode 'full' -Timings ([ordered]@{})
 
-        (Get-Sent { $_.Endpoint -eq 'ingest/principal-activity' }).Count | Should -BeGreaterThan 0
+        $act = Get-Sent { $_.Endpoint -eq 'ingest/activity-observations' }
+        $act | Should -HaveCount 1
+        $act[0].SyncMode | Should -Be 'delta'
+        $act[0].Records[0].principalId    | Should -Be 'sp1'
+        $act[0].Records[0].lastObservedAt | Should -Be '2026-06-01T00:00:00.000Z'
+        $act[0].Records[0].measuredAt     | Should -Not -BeNullOrEmpty
         $script:phaseErrors.Count | Should -Be 0
     }
 
@@ -1291,7 +1297,7 @@ Describe 'Sync-EntraServicePrincipals' {
         }
         Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'servicePrincipalSignInActivities' } -MockWith { throw 'HTTP 403' }
 
-        Sync-EntraServicePrincipals -SystemId 1 -SyncMode 'full' -AggregateResourceId 'x' -Timings ([ordered]@{})
+        Sync-EntraServicePrincipals -SystemId 1 -SyncMode 'full' -Timings ([ordered]@{})
 
         # SP records still landed; the activity 403 is swallowed, not a phase error.
         (Get-Sent { $_.Scope.principalType -eq 'ServicePrincipal' }).Count | Should -Be 1
@@ -1301,7 +1307,7 @@ Describe 'Sync-EntraServicePrincipals' {
     It 'records a phase failure and returns empty when the SP fetch throws' {
         Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'servicePrincipals\?\$select' } -MockWith { throw 'Graph 500' }
 
-        $returned = Sync-EntraServicePrincipals -SystemId 1 -SyncMode 'full' -AggregateResourceId 'x' -Timings ([ordered]@{})
+        $returned = Sync-EntraServicePrincipals -SystemId 1 -SyncMode 'full' -Timings ([ordered]@{})
 
         @($returned).Count | Should -Be 0
         $script:phaseErrors | Should -HaveCount 1
@@ -1406,9 +1412,13 @@ Describe 'Sync-EntraSignInLogs' {
         $timings = [ordered]@{}
         Sync-EntraSignInLogs -SystemId 6 -Sps $sps -SignInLogsDays 1 -Timings $timings
 
-        $act = Get-Sent { $_.Endpoint -eq 'ingest/principal-activity' }
+        $act = Get-Sent { $_.Endpoint -eq 'ingest/activity-observations' }
         $act[0].Records.Count | Should -Be 2   # (u1,sp1) collapsed from 2 events + (u2,sp1)
-        ($act[0].Records | Where-Object { $_.principalId -eq 'u1' }).signInCount | Should -Be 2
+        $u1 = $act[0].Records | Where-Object { $_.principalId -eq 'u1' }
+        $u1.lastObservedAt  | Should -Be '2026-06-02T10:00:00.000Z'
+        $u1.resourceId      | Should -Be 'sp1'
+        $u1.observationKind | Should -Be 'LastKnown'
+        $u1.measuredAt      | Should -Not -BeNullOrEmpty
         $timings.Contains('SignInLogs') | Should -BeTrue
         $script:phaseErrors.Count | Should -Be 0
     }
@@ -1419,7 +1429,7 @@ Describe 'Sync-EntraSignInLogs' {
         }
         Sync-EntraSignInLogs -SystemId 1 -Sps @([pscustomobject]@{ id = 'sp1'; appId = 'a1' }) -SignInLogsDays 1 -Timings ([ordered]@{})
 
-        (Get-Sent { $_.Endpoint -eq 'ingest/principal-activity' }).Count | Should -Be 0
+        (Get-Sent { $_.Endpoint -eq 'ingest/activity-observations' }).Count | Should -Be 0
         $script:phaseErrors.Count | Should -Be 0
     }
 
@@ -1465,7 +1475,7 @@ Describe 'Sync-EntraSignInLogs' {
 
         ($script:said -join "`n") | Should -Match 'Skipped 1 events'
         # ...and the two that DID aggregate are uploaded, as two distinct (user, app) pairs.
-        (Get-Sent { $_.Endpoint -eq 'ingest/principal-activity' })[0].Records.Count | Should -Be 2
+        (Get-Sent { $_.Endpoint -eq 'ingest/activity-observations' })[0].Records.Count | Should -Be 2
     }
 
     It 'records a PARTIAL slice failure and still uploads the slice that worked' {
@@ -1490,7 +1500,7 @@ Describe 'Sync-EntraSignInLogs' {
         # 'day 1' is the difference between reporting the day that failed and
         # reporting a neighbour.
         $script:phaseErrors[0] | Should -BeLike 'SignInLogs: 1 of 2 day slice*day 1:*'
-        $act = Get-Sent { $_.Endpoint -eq 'ingest/principal-activity' }
+        $act = Get-Sent { $_.Endpoint -eq 'ingest/activity-observations' }
         $act | Should -HaveCount 1
         $act[0].Records.Count | Should -Be 1
         $act[0].Records[0].principalId | Should -Be 'u1'
@@ -1871,10 +1881,12 @@ Describe 'Sync-EntraPrincipals' {
 
         Sync-EntraPrincipals -SystemId 5 -SyncMode 'full' -Timings ([ordered]@{})
 
-        $act = Get-Sent { $_.Endpoint -eq 'ingest/principal-activity' }
+        $act = Get-Sent { $_.Endpoint -eq 'ingest/activity-observations' }
         $act | Should -HaveCount 1
         $act[0].Records.Count | Should -Be 1
-        $act[0].Records[0].principalId | Should -Be 'u1'
+        $act[0].Records[0].principalId    | Should -Be 'u1'
+        $act[0].Records[0].lastObservedAt | Should -Be '2026-06-01T10:00:00.000Z'
+        $act[0].Records[0].measuredAt     | Should -Not -BeNullOrEmpty
     }
 
     It 'sends no activity batch when nobody has signed in' {
@@ -1885,7 +1897,7 @@ Describe 'Sync-EntraPrincipals' {
 
         Sync-EntraPrincipals -SystemId 5 -SyncMode 'full' -Timings ([ordered]@{})
 
-        (Get-Sent { $_.Endpoint -eq 'ingest/principal-activity' }) | Should -HaveCount 0
+        (Get-Sent { $_.Endpoint -eq 'ingest/activity-observations' }) | Should -HaveCount 0
     }
 
     It 'derives identities only when the filter names an attribute' {

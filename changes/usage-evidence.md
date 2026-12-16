@@ -5,3 +5,6 @@
 - The SharePoint Online crawler can collect usage (new setting "includeActivity", off by default): per list or library, who last modified items and when. It shows which lists are in use and who writes in them.
 - Permissions from the SharePoint Online and file share crawlers now say what holding them allows (read, write, delete, execute, administer), so usage can later be matched to the access that explains it
 - The file share crawler can collect usage (new setting "usageShare", off by default): it reads the usage a file server exports from its file audit log and stores, per day, who read, changed, deleted or was refused in which folder, together with what the export covers
+- Sign-ins are now stored with all other usage, in the activity observations table; the separate sign-in table is gone and existing sign-in data is carried over. The user page, the account list, the activity reports, the application risk report, custom reports and risk scoring read the same sign-in data as before
+- An application that only signs in as itself (application authentication) now shows a last sign-in in lists and reports
+- Removed the ingest endpoint "principal-activity"; a custom crawler that sent sign-ins there sends them to "activity-observations" instead

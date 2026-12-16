@@ -17,7 +17,7 @@ import { useSql, db, ensureTagTables, buildFilterWhere, UUID_RE, parseTags } fro
 import { extractRelFilters, buildRelationshipWhere, discoverReferenceFields } from '../../lib/referenceFilters.js';
 import { withAttributeLabels } from '../../lib/attributeLabels.js';
 import { addSystemColumn, extractSystemFilter, systemFilterWhere } from '../../lib/systemFilter.js';
-import { aggregateActivityLateral } from '../../lib/principalActivity.js';
+import { aggregateActivityLateral } from '../../lib/signInActivity.js';
 import { parseColumnsParam, buildListColumns, attachListColumns } from '../../lib/listColumns.js';
 import {
   addLastSignInColumn, extractLastSignInFilter, lastSignInFilterWhere,
@@ -185,7 +185,7 @@ router.get('/users', async (req, res) => {
     where += buildRelationshipWhere(relFilters, 'principals', 'u');
 
     // Sign-in activity rides along as a lateral rather than as columns on
-    // Principals: PrincipalActivity is deliberately the only home for it (it
+    // Principals: the activity table is deliberately the only home for it (it
     // sits outside the _history triggers), and the same join feeds the UI table,
     // the sort, the bucket filter and the Excel export from this one endpoint.
     const activityJoin = aggregateActivityLateral('u', 'act');
