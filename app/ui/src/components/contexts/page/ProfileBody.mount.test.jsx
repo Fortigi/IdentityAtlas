@@ -25,11 +25,12 @@ const CLAIMS = [
 ];
 const REQUEST = { id: 'r-1', status: 'open', summary: 'Remove Bob Sample from Harbour Office', targetName: 'The list', raisedBy: 'unknown', raisedAt: '2026-10-23T09:00:00Z' };
 
-function mount({ attrs = UNIT, analyst = true, contradictions = [PERSON_CON, UNIT_CON], auth = {}, people = [] } = {}) {
+function mount({ attrs = UNIT, analyst = true, contradictions = [PERSON_CON, UNIT_CON], auth = {}, people = [], routes = {} } = {}) {
   const urls = [];
   const authFetch = makeAuthFetch((url) => {
     const u = String(url);
     urls.push(u);
+    if (routes[u] !== undefined) return routes[u];
     if (u === `/api/contexts/${attrs.id}/claims`) return { data: CLAIMS, contradictions, accountableDoubt: null };
     if (u === `/api/contexts/${attrs.id}/interviews`) return { data: [{ id: 'iv-1', ...SRC, sourceKind: 'interview', extractionStatus: 'done', proposed: 2, confirmed: 0 }] };
     if (u.startsWith(`/api/contexts/${attrs.id}/people`)) return { data: people, total: people.length, counts: { current: people.length, former: 0, all: people.length, decide: 1 }, linkedResources: 0 };
@@ -117,5 +118,47 @@ describe('an application', () => {
     expect(await screen.findByRole('region', { name: 'Resources' })).toHaveTextContent('SG-Planner');
     await waitFor(() => expect(urls.some(u => u.startsWith('/api/contexts/c-app/people'))).toBe(true));
     expect(screen.queryByRole('region', { name: 'People' })).toBeNull();
+  });
+});
+
+describe('a project (a work unit)', () => {
+  const PROJECT = { ...UNIT, id: 'c-proj', displayName: 'Harbour Move', contextType: 'Project', unitFamily: 'work' };
+  const ACCESS = {
+    resourceContexts: [{ id: 'c-proj-r', displayName: 'Harbour Move · Resources' }],
+    people: [{ id: 'i-1', kind: 'identity', displayName: 'Dana Said', roleNames: ['Accountable'] }],
+    resources: [{ id: 'r-1', displayName: 'SG-Harbour', resourceType: 'Group', system: 'Entra ID' }],
+    holdings: { 'i-1': { 'r-1': { how: 'Direct', governed: false } } },
+    others: { 'r-1': 3 },
+    truncated: false,
+  };
+
+  it('opens on what its people hold of its resources, with People folded under it, and asks no team overview', async () => {
+    const { urls } = mount({ attrs: PROJECT, contradictions: [], routes: { '/api/contexts/c-proj/unit-access': ACCESS } });
+    expect(await screen.findByRole('region', { name: 'Project access' })).toHaveTextContent('Dana Said');
+    expect(screen.getByRole('button', { name: /People details/ })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: 'People' })).toBeNull();
+    expect(urls.some(u => u.includes('/team-overview'))).toBe(false);
+  });
+
+  it('opens People when asked, and folds it again', async () => {
+    const { user } = mount({ attrs: PROJECT, contradictions: [], routes: { '/api/contexts/c-proj/unit-access': ACCESS } });
+    await user.click(await screen.findByRole('button', { name: /People details/ }));
+    expect(screen.getByRole('button', { name: /People details/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('region', { name: 'People' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /People details/ }));
+    expect(screen.getByRole('button', { name: /People details/ })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: 'People' })).toBeNull();
+  });
+
+  it('without a resource half it gets the team overview, as any unit', async () => {
+    const { urls } = mount({ attrs: PROJECT, contradictions: [], routes: { '/api/contexts/c-proj/unit-access': { ...ACCESS, resourceContexts: [] } } });
+    await waitFor(() => expect(urls.some(u => u.includes('/team-overview'))).toBe(true));
+    expect(screen.queryByRole('region', { name: 'Project access' })).toBeNull();
+  });
+
+  it('a formal unit never asks for the project overview', async () => {
+    const { urls } = mount({ attrs: { ...UNIT, unitFamily: 'formal' }, contradictions: [] });
+    await waitFor(() => expect(urls.some(u => u.includes('/team-overview'))).toBe(true));
+    expect(urls.some(u => u.includes('/unit-access'))).toBe(false);
   });
 });

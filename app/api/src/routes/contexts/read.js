@@ -22,6 +22,7 @@ import { PROFILED_CATEGORIES } from '../../lib/contextCategories.js';
 import { overriddenMemberCount } from '../../contexts/interviews/memberOverrides.js';
 import { OVERRIDE_COLUMNS, OVERRIDE_JOIN, withOverride } from '../../contexts/interviews/overrideRows.js';
 import { orgKnowledgeEnabled } from '../../featureFlags.js';
+import { unitFamilyOf } from '../../contexts/unitKinds.js';
 import { SOFT_DELETE_TABLES } from '../../ingest/engine.js';
 
 const router = Router();
@@ -257,6 +258,8 @@ router.get('/contexts/:id', async (req, res) => {
     `, [req.params.id]);
 
     if (!attr) return res.status(404).json({ error: 'Context not found' });
+    // Formal structure or temporary work (contexts/unitKinds.js): how the page reads it.
+    attr.unitFamily = unitFamilyOf(attr);
 
     // A context of an uploaded list says where it came from: its first and latest upload.
     if (attr.scopeSystemType === UPLOAD_SYSTEM_TYPE) Object.assign(attr, await uploadProvenance(db, attr.scopeSystemId));

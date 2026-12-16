@@ -88,13 +88,25 @@ const RESOURCE = [
   [`access-package/${UUID}/participants`, [at('', 'principal', 'principalId'), at('', 'resource', 'groupId', 'groupAccessible'), at('', 'context', 'contextId', 'contextAccessible')]],
 ];
 
+// The access graph centred on one object (routes/accessGraph.js): opens when the
+// centre does; every node it draws — and every member of a stacked card, and
+// everything an account holds — is marked, so the graph names them all but only
+// opens or re-centres on the ones the owner may open.
+const ANY_KIND = { at: '', kindKey: 'kind', key: 'id' };
+const accessGraph = (kind) => [
+  [`access-graph/${kind}/${UUID}`, [{ ...ANY_KIND, at: 'nodes' }, { ...ANY_KIND, at: 'nodes.sample' }]],
+  [`access-graph/${kind}/${UUID}/cluster`, [{ ...ANY_KIND, at: 'members' }]],
+];
+const ACCOUNT_HOLDINGS = [`access-graph/principal/${UUID}/holdings`, [at('holdings', 'resource', 'id')]];
+
 // eslint-disable-next-line security/detect-non-literal-regexp -- the suffixes are this file's own literals, never request input
 const compile = (kind) => ([suffix, refs]) => ({ re: new RegExp(`^/api/${suffix}$`), kind, refs });
 
 export const ENTITY_ENDPOINTS = [
-  ...USER.map(compile('principal')),
-  ...IDENTITY.map(compile('identity')),
-  ...RESOURCE.map(compile('resource')),
+  ...[...USER, ...accessGraph('principal'), ACCOUNT_HOLDINGS].map(compile('principal')),
+  ...[...IDENTITY, ...accessGraph('identity')].map(compile('identity')),
+  ...[...RESOURCE, ...accessGraph('resource')].map(compile('resource')),
+  ...accessGraph('context').map(compile('context')),
 ];
 
 // The risk panel of an openable object: read-only (the override PUT/DELETE
@@ -124,6 +136,11 @@ const CONTEXT_REFS = [
     { at: 'changes', kindKey: 'personKind', key: 'personId' },
   ]],
   [new RegExp(`^/api/contexts/${UUID}/team-overview/${UUID}/ungoverned$`), [at('items', 'resource', 'id')]],
+  [new RegExp(`^/api/contexts/${UUID}/unit-access$`), [
+    { at: 'people', kindKey: 'kind', key: 'id' },
+    at('resources', 'resource', 'id'),
+    at('resourceContexts', 'context', 'id'),
+  ]],
   [new RegExp(`^/api/contexts/${UUID}/roles$`), HOLDERS('')],
   [new RegExp(`^/api/contexts/${UUID}/timeline$`), EVENTS],
 ];

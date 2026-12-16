@@ -37,14 +37,22 @@ export function rootName(listName, kind, index) {
   return index === 0 ? listName : `${listName} · ${KIND_LABEL[kind]}`;
 }
 
-function contextRecord({ id, key, name, parentId, kind, mapping, systemId, owner = null, attributes = null }) {
+// A unit of a list of organisational units has the kind the analyst chose
+// (mapping.unitKind: Project, Department …); the list's root and the groups
+// "Arrange the units by" makes are not units of that kind, and stay OrgUnit.
+function contextTypeOf(mapping, unit) {
+  if (mapping.template !== 'OrganizationalUnit' || !unit || unit.level) return CONTEXT_TYPE[mapping.template];
+  return mapping.unitKind || CONTEXT_TYPE[mapping.template];
+}
+
+function contextRecord({ id, key, name, parentId, kind, mapping, systemId, owner = null, attributes = null, unit = null }) {
   return {
     id,
     externalId: key,
     displayName: name.slice(0, 500),
     variant: 'synced',
     targetType: kind,
-    contextType: CONTEXT_TYPE[mapping.template],
+    contextType: contextTypeOf(mapping, unit),
     scopeSystemId: systemId,
     parentContextId: parentId,
     ownerUserId: owner,
@@ -62,7 +70,7 @@ export function buildContextRecords(units, mapping, systemId) {
       const parentId = u.parentKey ? contextIdFor(systemId, kind, u.parentKey) : rootId;
       records.push(contextRecord({
         id: contextIdFor(systemId, kind, u.key), key: u.key, name: u.name, parentId, kind, mapping, systemId,
-        owner: u.owner, attributes: u.attributes,
+        owner: u.owner, attributes: u.attributes, unit: u,
       }));
     }
   });

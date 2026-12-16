@@ -1,4 +1,5 @@
 import { findPaths } from './accessGraphLayout';
+import { NO_ACCESS_HINT } from '@ui/components/entityLink.helpers';
 import { nodeLook, relStyle, edgeText, clusterLabel, detailTarget, howLine, canCentre } from './accessGraphPresentation';
 
 const btnPrimary = 'px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600';
@@ -77,6 +78,8 @@ function Selected({ node, graph, layout, isDark, onFocus, onOpen, onToggleCluste
   const look = nodeLook(node);
   const name = node.kind === 'cluster' ? clusterLabel(node) : node.label;
   const focusName = byKey.get(graph.focus)?.label || '';
+  // A context owner's graph marks the nodes they may not open (accessible: false): named, never opened or centred on.
+  const opens = node.accessible !== false;
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-2">
@@ -107,10 +110,11 @@ function Selected({ node, graph, layout, isDark, onFocus, onOpen, onToggleCluste
             {node.opened ? 'Fold back' : `Show ${node.sample.length} in the graph`}
           </button>
         )}
-        {canCentre(node) && side !== 'focus' && (
+        {!opens && <p className="text-sm text-gray-600 dark:text-gray-400">{NO_ACCESS_HINT}.</p>}
+        {opens && canCentre(node) && side !== 'focus' && (
           <button type="button" className={btnPrimary} onClick={() => onFocus(node)}>Centre the graph here</button>
         )}
-        {detailTarget(node) && (
+        {opens && detailTarget(node) && (
           <button type="button" className={btnSecondary} onClick={() => onOpen(node)}>Open its page</button>
         )}
       </div>
