@@ -60,6 +60,7 @@
     "src/contexts/contextLinks.js",
     "src/contexts/moverSignals.js",
     "src/contexts/movers.js",
+    "src/contexts/reevaluation.js",
     "src/history/accessPeriods.js",
     "src/history/personHistory.js"
   ],
@@ -85,6 +86,7 @@
     "src/contexts/contextLinks.test.js",
     "src/contexts/moverSignals.test.js",
     "src/contexts/movers.test.js",
+    "src/contexts/reevaluation.test.js",
     "src/history/accessPeriods.test.js",
     "src/history/personHistory.test.js"
   ],

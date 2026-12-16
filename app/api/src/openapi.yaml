@@ -3912,6 +3912,114 @@ paths:
           description: Context (or the other context) not found
         '503':
           description: The read took too long
+  /contexts/{id}/reevaluation:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Contexts]
+      summary: What former members of a unit still hold that belongs to the unit
+      operationId: getContextReevaluation
+      description: >
+        Access to re-evaluate, for a context of persons. A holding is flagged when the resource is
+        linked to the unit (its members hold it far more often than the rest of the tree, as in
+        `/contexts/{id}/resource-links`), the person has left the unit according to the HR source's
+        employment history, the grace period since they left has passed, and the person sits in no
+        context, in any tree, that explains the resource (as in `/resources/{id}/context-links`,
+        from a moderate link up; a unit under this one counts). Each flag carries its evidence and
+        an `explanation` in words. A signal for a reviewer: nothing is stored or changed. Computed
+        on request; at most 50 linked resources are examined, the strongest links first.
+      security:
+        - EntraIdBearer: []
+      parameters:
+        - name: grace
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 365, default: 30 }
+          description: Days after leaving before a holding is flagged
+        - name: level
+          in: query
+          schema: { type: string, enum: [strong, moderate], default: strong }
+          description: Which links make a holding suspect; moderate includes strong
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      responses:
+        '200':
+          description: The flags
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  context:
+                    type: object
+                    properties:
+                      id: { type: string, format: uuid }
+                      displayName: { type: string }
+                  tree:
+                    type: object
+                    nullable: true
+                    description: The root of the tree the unit's links were measured in
+                    properties:
+                      id: { type: string, format: uuid }
+                      displayName: { type: string }
+                  grace: { type: integer }
+                  level: { type: string, enum: [strong, moderate] }
+                  since: { type: string, format: date, description: Who left on or before this day is considered }
+                  former:
+                    type: object
+                    properties:
+                      total: { type: integer }
+                      inGrace: { type: integer, description: Left too recently to be considered }
+                      considered: { type: integer }
+                  linked: { type: integer, description: Resources linked to the unit at the asked level }
+                  resources: { type: integer, description: Linked resources a considered former member still holds, as examined }
+                  resourcesTruncated: { type: boolean }
+                  explained: { type: integer, description: Holdings left out because another context explains them }
+                  total: { type: integer, description: Flags before the limit }
+                  truncated: { type: boolean }
+                  flags:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        identityId: { type: string, format: uuid }
+                        displayName: { type: string }
+                        left: { type: string, format: date }
+                        daysSince: { type: integer }
+                        next: { $ref: '#/components/schemas/ContextMoverPlace' }
+                        resource:
+                          type: object
+                          properties:
+                            id: { type: string, format: uuid }
+                            displayName: { type: string }
+                            resourceType: { type: string }
+                            system: { type: string, nullable: true }
+                        link:
+                          type: object
+                          properties:
+                            strength: { type: number }
+                            level: { type: string, enum: [strong, moderate] }
+                            holders: { type: integer }
+                            members: { type: integer }
+                            share: { type: number }
+                            otherShare: { type: number, nullable: true }
+                        accounts:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              principalId: { type: string, format: uuid }
+                              assignmentType: { type: string, enum: [Direct, Indirect] }
+                        explanation: { type: string }
+        '400':
+          description: The id is not a uuid, the context is not of persons, or `level` is not strong or moderate
+        '404':
+          description: Context not found
+        '503':
+          description: A read took too long
   /contexts/{id}/team-overview/{memberId}/ungoverned:
     parameters:
       - name: id

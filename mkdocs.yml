@@ -205,6 +205,7 @@ nav:
           - Context Interviews: architecture/context-interviews.md
           - Resource Links of a Context: architecture/context-resource-links.md
           - Movers of a Context: architecture/context-movers.md
+          - Access to Re-evaluate: architecture/context-reevaluation.md
           - History of a Person: architecture/person-history.md
           - Change Requests: architecture/change-requests.md
           - Ownership and Manager Surveys (spec): architecture/ownership-survey.md

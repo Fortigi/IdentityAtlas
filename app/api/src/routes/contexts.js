@@ -18,6 +18,7 @@
 //   contexts/teamOverview.js — GET /contexts/:id/team-overview: business roles per person and recent changes
 //   contexts/resourceLinks.js — GET /contexts/:id/resource-links: which resources belong to a unit
 //   contexts/movers.js — GET /contexts/:id/movers: who joined and left a unit, and what they gained and lost
+//   contexts/reevaluation.js — GET /contexts/:id/reevaluation: what former members still hold that belongs to the unit
 //   contexts/contextLinks.js — GET /resources/:id/context-links: which contexts explain a resource
 //   contexts/shared.js  — useSql / UUID_RE / TARGET_TYPES + the writeContexts gate
 //
@@ -42,6 +43,7 @@ import referencesRouter from './contexts/references.js';
 import teamOverviewRouter from './contexts/teamOverview.js';
 import resourceLinksRouter from './contexts/resourceLinks.js';
 import moversRouter from './contexts/movers.js';
+import reevaluationRouter from './contexts/reevaluation.js';
 import contextLinksRouter from './contexts/contextLinks.js';
 import roleNamesRouter from './contexts/roleNames.js';
 
@@ -63,6 +65,7 @@ router.use(referencesRouter);
 router.use(teamOverviewRouter);
 router.use(resourceLinksRouter);
 router.use(moversRouter);
+router.use(reevaluationRouter);
 router.use(contextLinksRouter);
 router.use(roleNamesRouter);
 
