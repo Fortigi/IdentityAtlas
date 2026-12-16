@@ -64,6 +64,7 @@ const t = (table, label, group, reason, extra = {}) => Object.freeze({ table, la
 export const TABLE_CLASSIFICATION = Object.freeze([
   // ── Removed: crawler data, children first ───────────────────────────────────
   t('ResourceAssignments', 'crawler', 'source', 'Who has access to what, as the sources report it.'),
+  t('AssignmentEvents', 'crawler', 'source', 'Dated changes to who holds what, read from a source\'s audit log: added to or removed from a resource, when and by whom.'),
   t('ResourceRelationships', 'crawler', 'source', 'Resource-to-resource links from the sources.'),
   t('PrincipalRelationships', 'crawler', 'source', 'Owner / sponsor links between accounts, from the sources.'),
   t('PrincipalActivity', 'crawler', 'source', 'Latest sign-in activity per account, rewritten by every crawl.'),

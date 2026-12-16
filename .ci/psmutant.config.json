@@ -9,6 +9,7 @@
   "workers": 0,
   "mutate": [
     "tools/crawlers/entra-id/EntraIDCrawler.Photos.ps1",
+    "tools/crawlers/entra-id/EntraIDCrawler.AssignmentHistory.ps1",
     "tools/crawlers/entra-id/EntraIDCrawler.Transform.ps1",
     "tools/crawlers/entra-id/EntraIDCrawler.AppOwners.ps1",
     "tools/crawlers/entra-id/EntraIDCrawler.AppPermissions.ps1",
@@ -234,6 +235,9 @@
     ],
     "tools/crawlers/entra-id/EntraIDCrawler.Photos.ps1": [
       "test/unit/EntraIDCrawlerPhotos.Tests.ps1"
+    ],
+    "tools/crawlers/entra-id/EntraIDCrawler.AssignmentHistory.ps1": [
+      "test/unit/EntraIDCrawlerAssignmentHistory.Tests.ps1"
     ],
     "tools/crawlers/entra-id/EntraIDCrawler.AccessReviews.ps1": [
       "test/unit/EntraIDCrawlerAccessReviews.Tests.ps1"

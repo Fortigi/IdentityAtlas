@@ -46,6 +46,8 @@ export async function seedEverything(q) {
   exp('Resources', 'id = $1', [X.R1], 'removed');
   await q(`INSERT INTO "ResourceAssignments" ("resourceId","principalId","assignmentType","systemId") VALUES ($1,$2,'Direct',$3)`, [X.R2, X.P1, sCrawl]);
   exp('ResourceAssignments', '"resourceId" = $1', [X.R2], 'removed');
+  await q(`INSERT INTO "AssignmentEvents" ("systemId","resourceId","principalId","eventType","occurredAt") VALUES ($3,$1,$2,'Added','2026-11-20T10:00:00Z')`, [X.R2, X.P1, sCrawl]);
+  exp('AssignmentEvents', '"resourceId" = $1', [X.R2], 'removed');
   await q(`INSERT INTO "ResourceRelationships" ("parentResourceId","childResourceId","relationshipType","systemId") VALUES ($1,$2,'Contains',$3)`, [X.R1, X.R2, sCrawl]);
   exp('ResourceRelationships', '"parentResourceId" = $1', [X.R1], 'removed');
   await q(`INSERT INTO "PrincipalRelationships" ("principalId","relatedPrincipalId","relationshipType","systemId") VALUES ($1,$2,'Owner',$3)`, [X.P1, X.P2, sCrawl]);

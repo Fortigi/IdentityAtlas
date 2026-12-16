@@ -68,6 +68,14 @@ The diagram below is **generated from the [core ontology](../reference/core-mode
 <!-- BEGIN GENERATED: ontology core-erd -->
 ```mermaid
 erDiagram
+    AssignmentEvents {
+        uuid id PK
+        string assignmentType "Direct, Indirect, Eligible"
+        string eventType "Added, Removed"
+        uuid principalId FK
+        uuid resourceId FK
+        int systemId FK
+    }
     BusinessRoleCompositionReviewSteps {
         uuid id PK
         uuid reviewId FK
@@ -230,6 +238,9 @@ erDiagram
         string displayName
     }
 
+    Principals |o--o{ AssignmentEvents : "principalId"
+    Resources |o--o{ AssignmentEvents : "resourceId"
+    Systems |o--o{ AssignmentEvents : "systemId"
     BusinessRoleCompositionReviews |o--o{ BusinessRoleCompositionReviewSteps : "reviewId"
     Resources |o--o{ BusinessRoleCompositionReviews : "resourceId"
     ContextClaims |o--o{ ChangeRequests : "basisClaimId"

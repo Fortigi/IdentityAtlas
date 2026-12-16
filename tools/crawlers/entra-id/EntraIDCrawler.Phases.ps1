@@ -1476,7 +1476,7 @@ function Resolve-EntraSyncConfig {
         SyncAssignments       = $true
         SyncGovernance        = $true
         SyncPim               = $false
-        SyncSignInLogs        = $false
+        SyncSignInLogs        = $false; SyncAssignmentHistory = $false
         SyncOAuth2Grants      = $false
         SyncAppRoles          = $false
         SyncPrincipalRelationships = $false; SyncDirectoryRoles = $false
@@ -1500,7 +1500,7 @@ function Resolve-EntraSyncConfig {
     if ($objects) {
         Set-EntraTogglesFrom -Cfg $cfg -Source $objects -Map ([ordered]@{
             identity = 'SyncPrincipals'; servicePrincipals = 'SyncServicePrincipals'
-            identityGovernance = 'SyncGovernance'; pim = 'SyncPim'; signInLogs = 'SyncSignInLogs'
+            identityGovernance = 'SyncGovernance'; pim = 'SyncPim'; signInLogs = 'SyncSignInLogs'; assignmentHistory = 'SyncAssignmentHistory'
             oauth2Grants = 'SyncOAuth2Grants'; appsAppRoles = 'SyncAppRoles'; appOwners = 'SyncAppOwners'; appPermissions = 'SyncAppPermissions'; appRegistrations = 'SyncAppRegistrations'; principalRelationships = 'SyncPrincipalRelationships'; directoryRoles = 'SyncDirectoryRoles'
             profilePhotos = 'SyncProfilePhotos'
         })

@@ -36,6 +36,7 @@ to another (a column such as `managerId`).
 <!-- BEGIN GENERATED: ontology core-overview -->
 ```mermaid
 flowchart LR
+    AssignmentEvent["Assignment event<br/><small>AssignmentEvents</small>"]:::AssignmentEvent
     Context["Context<br/><small>Contexts</small>"]:::Context
     EmploymentPeriod["Employment period<br/><small>EmploymentPeriods</small>"]:::EmploymentPeriod
     Identity["Identity<br/><small>Identities</small>"]:::Identity
@@ -54,6 +55,9 @@ flowchart LR
     Principal -->|"ResourceAssignments"| Resource
     Identity -->|"ResourceAssignments"| Resource
     Resource -->|"ResourceRelationships<br/><small>Contains, DelegatesScope, GrantsAccessTo, HasAppOwnership, HasAppRole, HasApplicationPermission, HasOwnership</small>"| Resource
+    AssignmentEvent -.->|"principalId"| Principal
+    AssignmentEvent -.->|"resourceId"| Resource
+    AssignmentEvent -.->|"systemId"| System
     Context -.->|"parentContextId"| Context
     Context -.->|"scopeSystemId"| System
     EmploymentPeriod -.->|"contextId"| Context

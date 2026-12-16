@@ -33,7 +33,7 @@ BeforeAll {
                 usersGroupsMembers = $true; servicePrincipals = $true; identityGovernance = $true
                 pim = $true; signInLogs = $true; oauth2Grants = $true; appsAppRoles = $true
                 appOwners = $true; appPermissions = $true; principalRelationships = $true
-                directoryRoles = $true; profilePhotos = $true
+                directoryRoles = $true; profilePhotos = $true; assignmentHistory = $true
             }
         }
     }

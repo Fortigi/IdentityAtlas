@@ -1,0 +1,1 @@
+- Added "Membership History (audit log)" to the Entra ID crawler: it reads from the Entra audit log when each group membership started or ended and who changed it, including PIM-eligible memberships. Entra keeps 30 days; Identity Atlas keeps every change it has read from then on.
