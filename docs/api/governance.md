@@ -184,6 +184,7 @@ List all tags, optionally filtered by entity type, with who made each one and wh
 | Parameter | Type | Description |
 |---|---|---|
 | `entityType` | string | `user`, `group`, `resource` or `identity`. Omit to return all tags. |
+| `resourceType` | string | Only the tags on at least one live resource of this `resourceType`, plus tags on nothing yet (so a new tag is listed); `assignmentCount` then counts resources of that type only. The Business roles page sends `BusinessRole`. |
 
 **Response** — an array, ordered by name:
 

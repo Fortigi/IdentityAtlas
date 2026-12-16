@@ -95,10 +95,12 @@ export default function AccessPackagesPage({ onOpenDetail }) {
 
   useEffect(() => { fetchPackages(); }, [fetchPackages]);
 
-  // Business roles are resources, so they share the resource tags.
+  // Business roles are resources, so they carry resource tags; the page shows
+  // the ones on business roles (and new, unused ones), not every group's tag.
   const tagState = useListTags({
     authFetch,
     entityType: 'resource',
+    resourceType: 'BusinessRole',
     selected,
     onTagGone: (tag) => setTagFilter(f => (f === tag.id ? null : f)),
     refresh: fetchPackages,

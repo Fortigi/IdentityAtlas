@@ -10,13 +10,13 @@ const TAGS = [
   { id: 't2', name: 'SOX', color: '#445566', assignmentCount: 0, mine: true },
 ];
 
-function setup({ handler, selected = new Set(['a', 'b']) } = {}) {
+function setup({ handler, selected = new Set(['a', 'b']), resourceType } = {}) {
   const af = makeAuthFetch(handler || { '/api/tags': TAGS });
   const refresh = vi.fn(async () => {});
   const onTagGone = vi.fn();
   const { wrapper } = makeWrapper({ auth: { authFetch: af } });
   const { result } = renderHook(
-    () => useListTags({ authFetch: af, entityType: 'resource', selected, onTagGone, refresh }),
+    () => useListTags({ authFetch: af, entityType: 'resource', resourceType, selected, onTagGone, refresh }),
     { wrapper },
   );
   return { result, af, refresh, onTagGone };
@@ -29,6 +29,12 @@ describe('useListTags', () => {
     const { result, af } = setup();
     await waitFor(() => expect(result.current.tags).toEqual(TAGS));
     expect(af).toHaveBeenCalledWith('/api/tags?entityType=resource');
+  });
+
+  it('asks for one kind of resource tags when given one', async () => {
+    const { result, af } = setup({ resourceType: 'Business Role' });
+    await waitFor(() => expect(result.current.tags).toEqual(TAGS));
+    expect(af).toHaveBeenCalledWith('/api/tags?entityType=resource&resourceType=Business%20Role');
   });
 
   it('keeps no tags when the tag list cannot be loaded', async () => {
