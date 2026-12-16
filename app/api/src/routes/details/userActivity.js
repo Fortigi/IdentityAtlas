@@ -12,6 +12,7 @@
 // reads as untouched for weeks if the last crawl was weeks ago.
 
 import * as db from '../../db/connection.js';
+import { isMissingSchema } from '../../db/schemaErrors.js';
 import { parseJsonbColumn } from '../../lib/jsonb.js';
 import {
   SIGN_IN, SIGN_IN_DETAIL_TIMESTAMPS, appSignInRowWhere, lastSignInRowWhere,
@@ -42,6 +43,26 @@ export function toAggregate(row) {
     extendedAttributes: extra.length ? Object.fromEntries(extra) : null,
     measuredAt: row.measuredAt,
   };
+}
+
+/**
+ * The one line the account's header shows: its newest sign-in and when that was
+ * measured, or null when none is recorded (or the tables are not there yet).
+ *
+ * @returns {Promise<{lastActivityDateTime: Date, measuredAt: Date} | null>}
+ */
+export async function fetchLastSignIn(principalId) {
+  try {
+    const r = await db.query(`
+      SELECT MAX(ao."lastObservedAt") AS "lastActivityDateTime", MAX(ao."measuredAt") AS "measuredAt"
+        FROM "ActivityObservations" ao
+       WHERE ao."principalId"::text = $1 AND ${lastSignInRowWhere('ao')}`, [principalId]);
+    const row = r.rows[0];
+    return row?.lastActivityDateTime ? row : null;
+  } catch (err) {
+    if (isMissingSchema(err)) return null;
+    throw err;
+  }
 }
 
 /**

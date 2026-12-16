@@ -8,6 +8,7 @@ import {
   fireEvent,
 } from '@ui/test-utils/renderWithProviders';
 import ResourceDetailPage from '@ui/components/ResourceDetailPage';
+import { ContextOwnerScopeContext } from '@ui/contexts/ContextOwnerScopeContext';
 
 // useFeatures reads /api/features through the global fetch, not authFetch.
 beforeEach(() => {
@@ -28,11 +29,12 @@ const resource = (over = {}) => ({
 });
 
 // Serves /api/resources/:id, and optionally 404s it so the /api/group/:id fallback is exercised.
-function renderPage({ body = resource(), resourcesOk = true, groupBody = null, onOpenDetail = () => {} } = {}) {
+function renderPage({ body = resource(), resourcesOk = true, groupBody = null, onOpenDetail = () => {}, ownerScope = null } = {}) {
   const seen = [];
   const authFetch = makeAuthFetch((url) => {
     const s = String(url);
     seen.push(s);
+    if (s.endsWith('/activity')) return { actors: [], coverage: [], truncated: false };
     if (s.includes('/api/resources/')) {
       return resourcesOk ? body : jsonResponse({ error: 'gone' }, { ok: false, status: 404 });
     }
@@ -42,7 +44,9 @@ function renderPage({ body = resource(), resourcesOk = true, groupBody = null, o
     return undefined;
   });
   const r = renderWithProviders(
-    <ResourceDetailPage resourceId="r1" onClose={() => {}} onOpenDetail={onOpenDetail} />,
+    <ContextOwnerScopeContext.Provider value={ownerScope}>
+      <ResourceDetailPage resourceId="r1" onClose={() => {}} onOpenDetail={onOpenDetail} />
+    </ContextOwnerScopeContext.Provider>,
     { auth: { authFetch } },
   );
   return { ...r, seen };
@@ -179,5 +183,22 @@ describe('ResourceDetailPage owner', () => {
     renderPage({ body: withOwners([{ principalId: 'p1', displayName: 'Ada Lovelace', via: 'link' }]) });
     fireEvent.click(await screen.findByRole('tab', { name: /Relationships/i }));
     expect(await screen.findByText('Owners')).toBeInTheDocument();
+  });
+});
+
+describe('ResourceDetailPage activity tab', () => {
+  it('loads who was active only when the tab is opened', async () => {
+    const { seen } = renderPage();
+    const tab = await screen.findByRole('tab', { name: /^Activity$/ });
+    expect(seen).not.toContain('/api/resources/r1/activity');
+    fireEvent.click(tab);
+    expect(await screen.findByText('What is measured here')).toBeInTheDocument();
+    expect(seen).toContain('/api/resources/r1/activity');
+  });
+
+  it('is not offered to a context owner', async () => {
+    renderPage({ ownerScope: { contextId: 'c1' } });
+    expect(await screen.findByRole('tab', { name: /^Timeline$/ })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /^Activity$/ })).not.toBeInTheDocument();
   });
 });
