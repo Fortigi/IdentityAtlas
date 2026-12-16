@@ -8,37 +8,74 @@
 
 $script:FsUsageVerbs = @('read', 'edit', 'create')
 
+# What is wrong with a persona as such: no trustee spec, listed twice, or idle and yet acting.
+function Test-FsUsagePersona {
+  [CmdletBinding()]
+  param([Parameter(Mandatory)][string]$Who, [int]$ActionCount, [Parameter(Mandatory)][hashtable]$Seen, [string[]]$Idle = @())
+  if ($Who -notmatch '^(head|dept|contractor|emp):.+') { "${Who}: not a trustee spec (head: dept: contractor: emp:)" }
+  if ($Seen.ContainsKey($Who)) { "$Who is listed twice" }
+  $Seen[$Who] = $true
+  if ($Idle -contains $Who -and $ActionCount -gt 0) { "$Who is idle but has actions" }
+}
+
+# What is wrong with one action: its verb, its share, an idle place, its chance.
+function Test-FsUsageAction {
+  [CmdletBinding()]
+  param([Parameter(Mandatory)][string]$Who, [Parameter(Mandatory)]$Action, [string[]]$Idle = @())
+  $place = (@($Action.share, $Action.folder) | Where-Object { $_ }) -join '\'
+  $at = "$Who $($Action.do) $place"
+  if ($script:FsUsageVerbs -notcontains $Action.do) { return "${at}: unknown action '$($Action.do)'" }
+  if (-not $Action.share) { return "${at}: no share" }
+  foreach ($quiet in $Idle) {
+    if ($place -eq $quiet -or $place.StartsWith("$quiet\", [System.StringComparison]::OrdinalIgnoreCase)) { "${at}: '$quiet' is listed as idle" }
+  }
+  $chanceGiven = $null -ne $Action.chance
+  if ($chanceGiven -and ([double]$Action.chance -le 0 -or [double]$Action.chance -gt 1)) { "${at}: chance must be above 0 and at most 1" }
+}
+
+# What is wrong with one actor of the plan (a persona, or 'everyone'): itself and its actions.
+function Test-FsUsageActor {
+  [CmdletBinding()]
+  param([Parameter(Mandatory)][string]$Who, $Actions, [Parameter(Mandatory)][hashtable]$Seen, [string[]]$Idle = @())
+  $own = @($Actions | Where-Object { $_ })
+  if ($Who -ne 'everyone') { Test-FsUsagePersona -Who $Who -ActionCount $own.Count -Seen $Seen -Idle $Idle }
+  foreach ($action in $own) { Test-FsUsageAction -Who $Who -Action $action -Idle $Idle }
+}
+
 # What is wrong with a usage plan. Empty = fine. An idle entry is a promise ("nobody uses
 # this"), so an action by or inside one is an error.
 function Test-FsUsagePlan {
   [CmdletBinding()]
   param([Parameter(Mandatory)]$Plan)
-  $errors = New-Object System.Collections.Generic.List[string]
-  $idle = @(@($Plan.idle) | Where-Object { $_ } | ForEach-Object { $_.what })
+  [string[]]$idle = @(@($Plan.idle) | Where-Object { $_ } | ForEach-Object { $_.what })
   $seen = @{}
   $sets = @(@($Plan.personas) | Where-Object { $_ } | ForEach-Object { , @($_.who, $_.actions) })
   if ($Plan.everyone) { $sets += , @('everyone', $Plan.everyone.actions) }
-  foreach ($set in $sets) {
-    $who = $set[0]
-    $actions = @($set[1] | Where-Object { $_ })
-    if ($who -ne 'everyone') {
-      if ($who -notmatch '^(head|dept|contractor|emp):.+') { $errors.Add("${who}: not a trustee spec (head: dept: contractor: emp:)") }
-      if ($seen.ContainsKey($who)) { $errors.Add("$who is listed twice") }
-      $seen[$who] = $true
-      if ($idle -contains $who -and $actions.Count -gt 0) { $errors.Add("$who is idle but has actions") }
-    }
-    foreach ($action in $actions) {
-      $place = (@($action.share, $action.folder) | Where-Object { $_ }) -join '\'
-      $at = "$who $($action.do) $place"
-      if ($script:FsUsageVerbs -notcontains $action.do) { $errors.Add("${at}: unknown action '$($action.do)'"); continue }
-      if (-not $action.share) { $errors.Add("${at}: no share"); continue }
-      foreach ($quiet in $idle) {
-        if ($place -eq $quiet -or $place.StartsWith("$quiet\", [System.StringComparison]::OrdinalIgnoreCase)) { $errors.Add("${at}: '$quiet' is listed as idle") }
-      }
-      if ($null -ne $action.chance -and ([double]$action.chance -le 0 -or [double]$action.chance -gt 1)) { $errors.Add("${at}: chance must be above 0 and at most 1") }
-    }
+  [string[]]$errors = @(foreach ($set in $sets) { Test-FsUsageActor -Who $set[0] -Actions $set[1] -Seen $seen -Idle $idle })
+  return $errors
+}
+
+# Whether the Security log lost events between two runs: its oldest record is newer than the
+# one right after the last record read. A first run (nothing read yet) has lost nothing.
+function Test-FsUsageLogGap {
+  [CmdletBinding()]
+  param([long]$LastRecordId, [long]$OldestRecordId)
+  return ($LastRecordId -gt 0 -and $OldestRecordId -gt ($LastRecordId + 1))
+}
+
+# One audit record, as plain values, -> the event ConvertTo-FsUsageRows takes, or nothing:
+# a 4656 that is not a refusal (a handle was merely opened) and anything that is not a file
+# say nothing about use.
+function ConvertTo-FsAuditEvent {
+  [CmdletBinding()]
+  param([int]$EventId, [bool]$Failure, [datetime]$Time, [Parameter(Mandatory)][hashtable]$Data, [bool]$IsFolder)
+  if ($EventId -eq 4656 -and -not $Failure) { return $null }
+  if ($Data['ObjectType'] -ne 'File') { return $null }
+  return [pscustomobject]@{
+    Time = $Time; Sid = $Data['SubjectUserSid']; Account = $Data['SubjectUserName']
+    ObjectName = $Data['ObjectName']; AccessMask = [Convert]::ToInt64([string]$Data['AccessMask'], 16); Failure = $Failure
+    IsFolder = $IsFolder
   }
-  return $errors.ToArray()
 }
 
 # The activity types of the usage model that a file access mask stands for. A mask can carry

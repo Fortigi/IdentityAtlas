@@ -29,61 +29,88 @@ trap { "$([datetime]::UtcNow.ToString('o')) $_ | $($_.ScriptStackTrace)" | Add-C
 . (Join-Path $PSScriptRoot 'FileShareUsage.Functions.ps1')
 
 # File System auditing, by its fixed GUID (the name is localised). A domain controller's
-# policy refresh can switch it off again, so every run switches it back on.
-$null = & auditpol.exe /set /subcategory:'{0CCE921D-69AE-11D9-BED3-505054503030}' /success:enable /failure:enable
-# Handle Manipulation, failures only: without it a refused access (4656) is not logged at all.
-$null = & auditpol.exe /set /subcategory:'{0CCE9223-69AE-11D9-BED3-505054503030}' /failure:enable
+# policy refresh can switch it off again, so every run switches it back on. Handle
+# Manipulation, failures only: without it a refused access (4656) is not logged at all.
+function Enable-FsAuditPolicy {
+  $null = & auditpol.exe /set /subcategory:'{0CCE921D-69AE-11D9-BED3-505054503030}' /success:enable /failure:enable
+  $null = & auditpol.exe /set /subcategory:'{0CCE9223-69AE-11D9-BED3-505054503030}' /failure:enable
+}
 
+# What the last run left behind, or a fresh start: nothing read yet, auditing since now.
+function Read-FsUsageState([string]$Path, [datetime]$Now) {
+  $state = if (Test-Path -LiteralPath $Path) { Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json } else { $null }
+  if ($state) { return $state }
+  return [pscustomobject]@{ lastRecordId = 0; auditingSince = $Now.ToString('o'); exportedThrough = $Now.ToString('o'); gaps = @() }
+}
+
+# Share name -> folder, for the shares below the lab's share root.
+function Get-FsSharePaths([string]$Root) {
+  $paths = @{}
+  foreach ($s in (Get-SmbShare | Where-Object { $_.Path -and $_.Path.StartsWith("$Root\", [System.StringComparison]::OrdinalIgnoreCase) })) { $paths[$s.Name] = $s.Path }
+  return $paths
+}
+
+# The stretches the log lost, with a new one when its oldest record is newer than the one
+# after the last we read.
+function Get-FsUsageGaps($State) {
+  $gaps = @($State.gaps | Where-Object { $_ })
+  $oldest = Get-WinEvent -LogName Security -MaxEvents 1 -Oldest
+  if (Test-FsUsageLogGap -LastRecordId ([long]$State.lastRecordId) -OldestRecordId $oldest.RecordId) {
+    $gaps += [pscustomobject]@{ from = $State.exportedThrough; to = $oldest.TimeCreated.ToUniversalTime().ToString('o'); reason = 'the Security log overwrote events before they were exported' }
+  }
+  return $gaps
+}
+
+# The file audit events after one record id. No match is an empty list, not an error.
+function Read-FsAuditEvents([long]$After) {
+  $xpath = "*[System[(EventID=4663 or EventID=4656) and EventRecordID > $After]]"
+  try { return @(Get-WinEvent -LogName Security -FilterXPath $xpath -Oldest -ErrorAction Stop) }
+  catch { if ($_.FullyQualifiedErrorId -notlike 'NoMatchingEventsFound*') { throw } }
+  return @()
+}
+
+# One log record -> what the usage rows are made of, or nothing when it is not about a file.
+# $Folders remembers which object names are folders, so each is looked up once.
+function ConvertFrom-FsLogRecord($Record, [hashtable]$Folders) {
+  $data = @{}
+  foreach ($d in ([xml]$Record.ToXml()).Event.EventData.Data) { $data[$d.Name] = $d.'#text' }
+  $name = [string]$data['ObjectName']
+  if ($name -and -not $Folders.ContainsKey($name)) { $Folders[$name] = [System.IO.Directory]::Exists($name) }
+  $failure = [bool]($Record.Keywords -band 0x10000000000000)   # the audit-failure keyword
+  return ConvertTo-FsAuditEvent -EventId $Record.Id -Failure $failure -Time $Record.TimeCreated.ToUniversalTime() -Data $data -IsFolder ([bool]($name -and $Folders[$name]))
+}
+
+# Add each day's new rows to that day's file.
+function Save-FsUsageDays([string]$Dir, [hashtable]$RowsByDay) {
+  foreach ($day in $RowsByDay.Keys) {
+    $file = Join-Path $Dir "usage-$day.csv"
+    $existing = if (Test-Path -LiteralPath $file) { @(Import-Csv -LiteralPath $file) } else { @() }
+    Merge-FsUsageRows -Existing $existing -New $RowsByDay[$day].ToArray() | Export-Csv -LiteralPath $file -NoTypeInformation -Encoding UTF8
+  }
+}
+
+Enable-FsAuditPolicy
 $null = New-Item -ItemType Directory -Force -Path $OutDir
 $statePath = Join-Path $OutDir 'state.json'
 $now = [datetime]::UtcNow
-$state = if (Test-Path -LiteralPath $statePath) { Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json } else { $null }
-if (-not $state) { $state = [pscustomobject]@{ lastRecordId = 0; auditingSince = $now.ToString('o'); exportedThrough = $now.ToString('o'); gaps = @() } }
-$gaps = @($state.gaps | Where-Object { $_ })
+$state = Read-FsUsageState -Path $statePath -Now $now
+$sharePaths = Get-FsSharePaths -Root $ShareRoot
+$gaps = Get-FsUsageGaps -State $state
+$events = Read-FsAuditEvents -After ([long]$state.lastRecordId)
 
-$sharePaths = @{}
-foreach ($s in (Get-SmbShare | Where-Object { $_.Path -and $_.Path.StartsWith("$ShareRoot\", [System.StringComparison]::OrdinalIgnoreCase) })) { $sharePaths[$s.Name] = $s.Path }
-
-# The log lost events when its oldest record is newer than the one after the last we read.
-$oldest = Get-WinEvent -LogName Security -MaxEvents 1 -Oldest
-if ([long]$state.lastRecordId -gt 0 -and $oldest.RecordId -gt ([long]$state.lastRecordId + 1)) {
-  $gaps += [pscustomobject]@{ from = $state.exportedThrough; to = $oldest.TimeCreated.ToUniversalTime().ToString('o'); reason = 'the Security log overwrote events before they were exported' }
-}
-
-$xpath = "*[System[(EventID=4663 or EventID=4656) and EventRecordID > $([long]$state.lastRecordId)]]"
-$events = @()
-try { $events = @(Get-WinEvent -LogName Security -FilterXPath $xpath -Oldest -ErrorAction Stop) }
-catch { if ($_.FullyQualifiedErrorId -notlike 'NoMatchingEventsFound*') { throw } }
-
-$auditFailure = 0x10000000000000
 $rowsByDay = @{}
 $folders = @{}
 $last = [long]$state.lastRecordId
 foreach ($e in $events) {
   if ($e.RecordId -gt $last) { $last = $e.RecordId }
-  $failure = [bool]($e.Keywords -band $auditFailure)
-  if ($e.Id -eq 4656 -and -not $failure) { continue }
-  $data = @{}
-  foreach ($d in ([xml]$e.ToXml()).Event.EventData.Data) { $data[$d.Name] = $d.'#text' }
-  if ($data['ObjectType'] -ne 'File') { continue }
-  $name = [string]$data['ObjectName']
-  if ($name -and -not $folders.ContainsKey($name)) { $folders[$name] = [System.IO.Directory]::Exists($name) }
-  $audit = [pscustomobject]@{
-    Time = $e.TimeCreated.ToUniversalTime(); Sid = $data['SubjectUserSid']; Account = $data['SubjectUserName']
-    ObjectName = $data['ObjectName']; AccessMask = [Convert]::ToInt64($data['AccessMask'], 16); Failure = $failure
-    IsFolder = [bool]($name -and $folders[$name])
-  }
+  $audit = ConvertFrom-FsLogRecord -Record $e -Folders $folders
+  if (-not $audit) { continue }
   foreach ($row in (ConvertTo-FsUsageRows -AuditEvent $audit -SharePaths $sharePaths -ExcludeSids $ExcludeSids)) {
     if (-not $rowsByDay.ContainsKey($row.date)) { $rowsByDay[$row.date] = New-Object System.Collections.Generic.List[object] }
     $rowsByDay[$row.date].Add($row)
   }
 }
-
-foreach ($day in $rowsByDay.Keys) {
-  $file = Join-Path $OutDir "usage-$day.csv"
-  $existing = if (Test-Path -LiteralPath $file) { @(Import-Csv -LiteralPath $file) } else { @() }
-  Merge-FsUsageRows -Existing $existing -New $rowsByDay[$day].ToArray() | Export-Csv -LiteralPath $file -NoTypeInformation -Encoding UTF8
-}
+Save-FsUsageDays -Dir $OutDir -RowsByDay $rowsByDay
 
 $state = [pscustomobject]@{ lastRecordId = $last; auditingSince = $state.auditingSince; exportedThrough = $now.ToString('o'); gaps = $gaps }
 $state | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $statePath -Encoding UTF8

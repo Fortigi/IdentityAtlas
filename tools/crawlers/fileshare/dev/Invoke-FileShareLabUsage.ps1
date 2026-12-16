@@ -64,7 +64,10 @@ function Disconnect-Server {
 # The files a persona touches on a day: a stable pick, so the same day touches the same files.
 function Select-DayFiles {
     param([string]$Folder, [string]$Who, [string]$Key, [int]$Count)
-    $files = @(Get-ChildItem -LiteralPath $Folder -File | Sort-Object { Get-LabUsageRoll -Date $Date -Upn $Who -ActionKey "$Key|$($_.Name)" } | Select-Object -First $Count)
+    $rolled = foreach ($file in @(Get-ChildItem -LiteralPath $Folder -File)) {
+        [pscustomobject]@{ file = $file; roll = Get-LabUsageRoll -Date $Date -Upn $Who -ActionKey "$Key|$($file.Name)" }
+    }
+    $files = @($rolled | Sort-Object roll | Select-Object -First $Count | ForEach-Object { $_.file })
     # Nothing to read or change is a plan that no longer fits the share, not a quiet success.
     if ($files.Count -eq 0) { throw "no files in $Folder" }
     return $files
@@ -101,29 +104,36 @@ function Invoke-ShareAction {
     }
 }
 
+# One action as one persona: connect to its share, act, and file the result under done or failed.
+# An action the plan marks as denied is done when it was refused, and failed when it was not.
+function Invoke-PersonaAction {
+    param([string]$Who, [string]$Account, $Action)
+    $a = $Action.action
+    $entry = [ordered]@{ at = [datetime]::UtcNow.ToString('o'); who = $Who; account = $Account; do = $Action.do; share = $a.share; folder = $a.folder }
+    try {
+        # One connection per share: a persona may have no right to connect to another one.
+        Disconnect-Server
+        $null = New-SmbMapping -RemotePath "\\$Server\$($a.share)" -UserName $Account -Password $password
+        $entry.touched = @(Invoke-ShareAction -Action $Action -Account $Account)
+        if (-not $a.denied) { $done.Add([pscustomobject]$entry); return }
+        $entry.error = 'was expected to be refused, but succeeded'
+    }
+    catch {
+        $refused = $_.Exception.GetBaseException() -is [System.UnauthorizedAccessException] -or "$($_.Exception.Message)" -match 'denied'
+        if ($a.denied -and $refused) { $entry.refused = $true; $done.Add([pscustomobject]$entry); return }
+        $entry.error = "$($_.Exception.Message)"
+    }
+    $failed.Add([pscustomobject]$entry)
+    Write-Warning "$Who $($Action.do) $($a.share)\$($a.folder) failed: $($entry.error)"
+}
+
 Disconnect-Server
 try {
     foreach ($group in ($actions | Group-Object upn)) {
         $who = $group.Name
         $account = $accounts[$who]
         if (-not $account) { $failed.Add([pscustomobject]@{ who = $who; do = 'sign-in'; error = 'no enabled account for this persona in fileshare-personas.json' }); continue }
-        foreach ($action in $group.Group) {
-            $a = $action.action
-            $entry = [ordered]@{ at = [datetime]::UtcNow.ToString('o'); who = $who; account = $account; do = $action.do; share = $a.share; folder = $a.folder }
-            try {
-                # One connection per share: a persona may have no right to connect to another one.
-                Disconnect-Server
-                $null = New-SmbMapping -RemotePath "\\$Server\$($a.share)" -UserName $account -Password $password
-                $entry.touched = @(Invoke-ShareAction -Action $action -Account $account)
-                if ($a.denied) { $entry.error = 'was expected to be refused, but succeeded'; $failed.Add([pscustomobject]$entry); Write-Warning "$who $($action.do) $($a.share)\$($a.folder) was not refused." }
-                else { $done.Add([pscustomobject]$entry) }
-            }
-            catch {
-                $refused = $_.Exception.GetBaseException() -is [System.UnauthorizedAccessException] -or "$($_.Exception.Message)" -match 'Access is denied|denied'
-                if ($a.denied -and $refused) { $entry.refused = $true; $done.Add([pscustomobject]$entry) }
-                else { $entry.error = "$($_.Exception.Message)"; $failed.Add([pscustomobject]$entry); Write-Warning "$who $($action.do) $($a.share)\$($a.folder) failed: $($_.Exception.Message)" }
-            }
-        }
+        foreach ($action in $group.Group) { Invoke-PersonaAction -Who $who -Account $account -Action $action }
     }
 }
 finally { Disconnect-Server }

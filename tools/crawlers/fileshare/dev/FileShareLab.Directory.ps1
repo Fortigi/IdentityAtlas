@@ -6,7 +6,7 @@
   same account by 'dept:FIN:5'.
 
   Dot-sourced on the domain controller (Windows PowerShell 5.1, ActiveDirectory module) by a
-  script that has set $dn (the domain DN) and $root (the IIDemos OU) and defines Say.
+  script that has set $dn (the domain DN) and defines Say.
 #>
 
 function Dep($code) { Get-ADGroup -Filter "SamAccountName -eq 'DEP-$code'" -Properties managedBy -ErrorAction SilentlyContinue }
@@ -24,11 +24,13 @@ function Emp($id) {
   $u
 }
 
-function Contractors { @(Get-ADUser -SearchBase "OU=Contractors,$root" -Filter * | Sort-Object SamAccountName) }
+function Contractors { @(Get-ADUser -SearchBase "OU=Contractors,OU=IIDemos,$dn" -Filter * | Sort-Object SamAccountName) }
 
 # The one account a person spec stands for, or $null:
 #   emp:<employeeID>  head:<DEP code>  dept:<code>:<n>  contractor:<n>
-function Get-LabPerson([string]$spec) {
+function Get-LabPerson {
+  [CmdletBinding()]
+  param([string]$spec)
   $kind, $rest = $spec.Split(':', 2)
   switch ($kind) {
     'emp' { return Emp $rest }

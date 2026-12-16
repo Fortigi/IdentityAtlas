@@ -58,9 +58,9 @@ $done = [System.Collections.Generic.List[object]]::new()
 $failed = [System.Collections.Generic.List[object]]::new()
 
 function Get-PersonaToken {
-    param([string]$Upn)
+    param([string]$Tenant, [string]$Upn)
     $body = @{ grant_type = 'password'; client_id = $ClientId; scope = "$root/AllSites.Write"; username = $Upn; password = $password }
-    return (Invoke-RestMethod -Method POST -Uri "https://login.microsoftonline.com/$TenantId/oauth2/v2.0/token" -Body $body).access_token
+    return (Invoke-RestMethod -Method POST -Uri "https://login.microsoftonline.com/$Tenant/oauth2/v2.0/token" -Body $body).access_token
 }
 
 function Invoke-Spo {
@@ -103,7 +103,10 @@ function Write-SpoFile {
 # The files a persona touches on a day: a stable pick, so the same day touches the same files.
 function Select-DayFiles {
     param([object[]]$Files, [string]$Upn, [string]$Key, [int]$Count)
-    return @($Files | Sort-Object { Get-LabUsageRoll -Date $Date -Upn $Upn -ActionKey "$Key|$($_.FileRef)" } | Select-Object -First $Count)
+    $rolled = foreach ($file in @($Files)) {
+        [pscustomobject]@{ file = $file; roll = Get-LabUsageRoll -Date $Date -Upn $Upn -ActionKey "$Key|$($file.FileRef)" }
+    }
+    return @($rolled | Sort-Object roll | Select-Object -First $Count | ForEach-Object { $_.file })
 }
 
 function Invoke-UsageAction {
@@ -160,25 +163,28 @@ function Invoke-UsageAction {
     }
 }
 
-foreach ($group in ($actions | Group-Object upn)) {
-    $upn = $group.Name
-    try { $token = Get-PersonaToken -Upn $upn }
+# One persona's day: sign in, then each action, filed under done or failed.
+function Invoke-PersonaDay {
+    param([string]$Tenant, [string]$Upn, [object[]]$Actions)
+    try { $token = Get-PersonaToken -Tenant $Tenant -Upn $Upn }
     catch {
-        $failed.Add([pscustomobject]@{ upn = $upn; do = 'sign-in'; error = "$($_.ErrorDetails.Message ?? $_.Exception.Message)" })
-        Write-Warning "$upn could not sign in; skipped."
-        continue
+        $failed.Add([pscustomobject]@{ upn = $Upn; do = 'sign-in'; error = "$($_.ErrorDetails.Message ?? $_.Exception.Message)" })
+        Write-Warning "$Upn could not sign in; skipped."
+        return
     }
-    foreach ($action in $group.Group) {
+    foreach ($action in $Actions) {
         try {
             $touched = @(Invoke-UsageAction -Token $token -Action $action)
-            $done.Add([pscustomobject]@{ at = [datetime]::UtcNow.ToString('o'); upn = $upn; do = $action.do; site = $action.site; list = $action.list; touched = $touched })
+            $done.Add([pscustomobject]@{ at = [datetime]::UtcNow.ToString('o'); upn = $Upn; do = $action.do; site = $action.site; list = $action.list; touched = $touched })
         }
         catch {
-            $failed.Add([pscustomobject]@{ upn = $upn; do = $action.do; site = $action.site; list = $action.list; error = "$($_.ErrorDetails.Message ?? $_.Exception.Message)" })
-            Write-Warning "$upn $($action.do) $($action.site) $($action.list) failed: $($_.Exception.Message)"
+            $failed.Add([pscustomobject]@{ upn = $Upn; do = $action.do; site = $action.site; list = $action.list; error = "$($_.ErrorDetails.Message ?? $_.Exception.Message)" })
+            Write-Warning "$Upn $($action.do) $($action.site) $($action.list) failed: $($_.Exception.Message)"
         }
     }
 }
+
+foreach ($group in ($actions | Group-Object upn)) { Invoke-PersonaDay -Tenant $TenantId -Upn $group.Name -Actions $group.Group }
 
 $runs = Join-Path $StatePath 'runs'
 $null = New-Item -ItemType Directory -Force -Path $runs
