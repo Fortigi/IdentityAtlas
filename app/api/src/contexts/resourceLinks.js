@@ -147,7 +147,7 @@ const HELD_BY = Object.freeze({
 export const PEOPLE_TARGETS = Object.freeze(Object.keys(HELD_BY));
 
 // The context's tree, its members (sub-contexts included) and the other people in the tree. $1 the context.
-const peopleCtes = targetType => `
+export const peopleCtes = targetType => `
     WITH RECURSIVE up AS (
       SELECT c.id, c."parentContextId" FROM "Contexts" c WHERE c.id = $1
       UNION ALL

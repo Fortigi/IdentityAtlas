@@ -73,5 +73,5 @@ The tab is left out of a shared view and for a context owner, whom the API refus
 
 ## What it does not do yet
 
-- It does not set the two parts side by side ("gained within two weeks of joining Marketing"). That is the timing signal of the correlation API, which uses the same pairing.
+- It does not set the two parts side by side ("gained within two weeks of joining Marketing"). That is the timing signal: see [Movers of a Context](context-movers.md).
 - Role assignments and app role assignments are not in `AssignmentEvents` yet; only group membership is.

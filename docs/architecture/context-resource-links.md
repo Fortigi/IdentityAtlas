@@ -2,7 +2,7 @@
 
 Which resources belong to a unit? `GET /api/contexts/{id}/resource-links` answers that for one context of persons or accounts: the resources its members hold far more often than everyone else in the same tree, each with a cautious link strength.
 
-It is the first part of the correlation API: the **holding** signal. It reads today's data only. Who gained a resource shortly after joining the unit (the timing signal) is a later step and will read the employment history.
+It is the first part of the correlation API: the **holding** signal. It reads today's data only. Who gained a resource shortly after joining the unit is the timing signal: see [Movers of a Context](context-movers.md).
 
 ## What it compares
 

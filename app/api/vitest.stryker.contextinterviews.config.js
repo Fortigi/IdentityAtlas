@@ -28,6 +28,8 @@ export default defineConfig({
       'src/contexts/employmentHistory.test.js',
       'src/contexts/resourceLinks.test.js',
       'src/contexts/contextLinks.test.js',
+      'src/contexts/moverSignals.test.js',
+      'src/contexts/movers.test.js',
       'src/history/accessPeriods.test.js',
       'src/history/personHistory.test.js',
     ],
