@@ -829,19 +829,19 @@ ia:CatalogContext a owl:Class ; rdfs:subClassOf ia:Context ; ia:typeValue "Catal
 
 # --8<-- [start:manager-hierarchy]
 ia:ManagerHierarchyContext a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ; ia:typeValue "ManagerHierarchy" ;
-    ia:producedBy "manager-hierarchy" ; ia:allowedTargetType ia:EntityKind_Principal ;
+    ia:producedBy "manager-hierarchy", "person-manager-hierarchy" ; ia:allowedTargetType ia:EntityKind_Principal, ia:EntityKind_Identity ;
     rdfs:label "Manager hierarchy node" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "One generated context per manager of one system's accounts, plus a synthetic root (externalId 'root'). The manager is recorded only in externalId, which holds the manager's Principal id — there is no manager column or member role. Members are the manager's direct reports (Principals.managerId, overridden per account by ManagerHierarchyOverrides); the manager is a member of their own manager's node, not of their own. parentContextId is the node of the manager's own manager, else the root. Accounts with no manager that manage nobody are members of the root; a top-level manager is a member of no node. A managerId that points at no account of the system still becomes a node, named 'Unknown'. A reporting cycle, a self-reference included, leaves a node without a parent: the runner refuses the link that would close the cycle." .
+    rdfs:comment "One generated context per manager of one system's accounts, plus a synthetic root (externalId 'root'). The manager is recorded only in externalId, which holds the manager's Principal id — there is no manager column or member role. Members are the manager's direct reports (Principals.managerId, overridden per account by ManagerHierarchyOverrides); the manager is a member of their own manager's node, not of their own. parentContextId is the node of the manager's own manager, else the root. Accounts with no manager that manage nobody are members of the root; a top-level manager is a member of no node. A managerId that points at no account of the system still becomes a node, named 'Unknown'. A reporting cycle, a self-reference included, leaves a node without a parent: the runner refuses the link that would close the cycle. The person-manager-hierarchy plugin builds the same tree over one system's persons instead (Identities.managerIdentityId, the manager an HR source states): members are persons, and the manager is the node's Accountable." .
 # --8<-- [end:manager-hierarchy]
 ia:OrganisationalUnitContext a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ; ia:typeValue "OrganisationalUnit" ;
     ia:producedBy "ad-ou-from-dn" ; ia:allowedTargetType ia:EntityKind_Principal ;
     rdfs:label "Organisational unit (from DN)" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "An Active Directory OU derived from the accounts' distinguished names, nested like the directory. Crawlers that sync org units (Omada, CSV, midPoint) store 'OrgUnit' instead — a different value the ontology does not define." .
 ia:DepartmentContext a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ; ia:typeValue "Department" ;
-    ia:emittedBy "demo", "omada" ;
+    ia:emittedBy "demo", "odoo", "omada" ;
     ia:producedBy "department-from-principal" ; ia:allowedTargetType ia:EntityKind_Identity, ia:EntityKind_Principal ;
     rdfs:label "Department" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "One flat context per distinct Principals.department value (externalId 'dept:<value>'), without hierarchy. The Omada crawler syncs departments of persons under the same value, and the demo dataset writes a department tree of accounts." .
+    rdfs:comment "One flat context per distinct Principals.department value (externalId 'dept:<value>'), without hierarchy. The Omada crawler syncs departments of persons under the same value, the Odoo HR crawler syncs its department tree of persons (externalId 'department:<odoo id>', with parent and manager), and the demo dataset writes a department tree of accounts." .
 ia:OrphanedAccountsContext a owl:Class ; rdfs:subClassOf ia:Segment ; ia:typeValue "OrphanedAccounts" ;
     ia:producedBy "orphaned-accounts" ; ia:allowedTargetType ia:EntityKind_Principal ;
     rdfs:label "Orphaned accounts" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
@@ -927,7 +927,7 @@ ia:CostCenterContext a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ; ia:ty
     rdfs:comment "A cost center synced from Omada, grouping persons: an org dimension a manager recognises, so an organizational unit." .
 ia:LogicalApplicationContext a owl:Class ; rdfs:subClassOf ia:Context ; ia:typeValue "LogicalApplication" ;
     ia:template true ;
-    ia:emittedBy "demo", "mssql" ;
+    ia:emittedBy "demo", "mssql", "servicenow" ;
     ia:allowedTargetType ia:EntityKind_Resource ;
     rdfs:label "Logical application" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "An application as the business knows it, grouping the technical resources (entitlements, roles, groups) that belong to it. The SQL connector's IdentityIQ preset loads these from the application list." .
@@ -997,10 +997,10 @@ ia:sponsor a owl:ObjectProperty ; ia:typeValue "Sponsor" ; ia:storedIn ia:Princi
     rdfs:domain ia:Principal ; rdfs:range ia:Principal ;
     rdfs:label "sponsor" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The object is a sponsor of the subject (typically of a guest account)." .
-ia:syncedFrom a owl:ObjectProperty ; ia:typeValue "SyncedFrom" ; ia:storedIn ia:PrincipalRelationship ;
-    rdfs:domain ia:Principal ; rdfs:range ia:Principal ;
+ia:syncedFrom a owl:ObjectProperty ; ia:typeValue "SyncedFrom" ; ia:storedIn ia:PrincipalRelationship, ia:ResourceRelationship ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Principal ia:Resource ) ] ; rdfs:range [ a owl:Class ; owl:unionOf ( ia:Principal ia:Resource ) ] ;
     rdfs:label "synced from" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "The subject is a synced copy of the object: one account kept in two directories (an Entra ID account synced from Active Directory). Both stay separate principals, because each can hold permissions the other cannot see; the pair belongs to one identity. Derived after every crawl from exact anchors (onPremisesImmutableId = sourceAnchor, onPremisesSecurityIdentifier = objectSid), never from names. Distinct from two accounts of one person (a regular and an admin account), which share only the identity." .
+    rdfs:comment "The subject is a synced copy of the object: one account kept in two directories (an Entra ID account synced from Active Directory). Both stay separate principals, because each can hold permissions the other cannot see; the pair belongs to one identity. Derived after every crawl from exact anchors (onPremisesImmutableId = sourceAnchor, onPremisesSecurityIdentifier = objectSid), never from names. Distinct from two accounts of one person (a regular and an admin account), which share only the identity. In ResourceRelationships the same link ties a group to the group it was provisioned from (childResourceId = the copy, e.g. a ServiceNow group; parentResourceId = the source, e.g. its Entra ID group), stated by the crawler of the target system on an exact anchor, never on names; the copy's membership is managed at the source." .
 
 # ─── Columns ──────────────────────────────────────────────────────────────────
 # One property per column name, named exactly like the column. rdfs:domain lists

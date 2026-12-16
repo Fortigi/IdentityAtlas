@@ -46,7 +46,7 @@ describe('buildModel', () => {
   });
 
   it('reads relationship-type and value-scheme annotations as local names', () => {
-    expect(model.properties.get('contains')).toMatchObject({ typeValue: 'Contains', storedIn: 'ResourceRelationship', sqlType: undefined });
+    expect(model.properties.get('contains')).toMatchObject({ typeValue: 'Contains', storedIn: 'ResourceRelationship', storedInAll: ['ResourceRelationship'], sqlType: undefined });
     expect(model.properties.get('assignmentType').valueScheme).toBe('AssignmentType');
     expect(model.properties.get('principalId').ingestAliases).toEqual(['principalExternalId']);
   });
@@ -84,6 +84,13 @@ describe('model helpers', () => {
     expect(relationshipTypesOf(model, 'ResourceRelationship').map(p => p.typeValue)).toEqual(['Contains', 'HasOwnership']);
     expect(schemeMembers(model, 'AssignmentType').map(i => i.typeValue)).toEqual(['Direct', 'Eligible']);
     expect(typedSubclasses(model, 'Resource').map(c => c.typeValue)).toEqual(['Group', 'GroupOwnership']);
+  });
+
+  it('a relationship type stored in two edge tables is a relationship type of both', () => {
+    const two = modelOf(MINI_TTL.replace('ia:typeValue "Contains" ; ia:storedIn ia:ResourceRelationship', 'ia:typeValue "Contains" ; ia:storedIn ia:ResourceRelationship, ia:ResourceAssignment'));
+    expect(two.properties.get('contains').storedInAll).toEqual(['ResourceAssignment', 'ResourceRelationship']);
+    expect(relationshipTypesOf(two, 'ResourceAssignment').map(p => p.typeValue)).toEqual(['Contains']);
+    expect(two.multiValued).toEqual([]);
   });
 
   describe('valueSetFor', () => {

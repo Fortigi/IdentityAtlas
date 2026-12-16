@@ -86,3 +86,31 @@ describe('ColumnPicker — linked items', () => {
     expect(screen.queryByRole('button', { name: /Owners/ })).toBeNull();
   });
 });
+
+describe('ColumnPicker — a linked item one step further', () => {
+  const CAT = [
+    { key: 'department', label: 'Department', builtIn: true },
+    { key: 'rel.applications.displayName', label: 'Applications › Name', builtIn: false, group: 'Applications', groupKey: 'rel.applications', itemLabel: 'Name' },
+    {
+      key: 'rel.applications.accountable.displayName', label: 'Applications › Accountable › Name', builtIn: false,
+      group: 'Applications › Accountable', groupKey: 'rel.applications.accountable',
+      parentGroup: 'Applications', parentGroupKey: 'rel.applications', subGroup: 'Accountable', itemLabel: 'Name',
+    },
+  ];
+
+  it('opens the relation, then its Accountable, toggles a field, and climbs back by the breadcrumb', () => {
+    const { onToggle } = open({ catalog: CAT, chosenKeys: ['rel.applications.accountable.displayName'] });
+    fireEvent.click(screen.getByRole('button', { name: /Applications.*1 shown/ }));
+    expect(screen.getByRole('checkbox', { name: 'Name' })).not.toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: /Accountable.*1 shown/ }));
+    expect(screen.getByRole('checkbox', { name: 'Name' })).toBeChecked();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Name' }));
+    expect(onToggle).toHaveBeenCalledWith('rel.applications.accountable.displayName');
+    const crumbs = screen.getByRole('navigation', { name: 'Column group' });
+    expect(crumbs).toHaveTextContent('All columns›Applications›Accountable');
+    fireEvent.click(screen.getByRole('button', { name: 'Applications' }));
+    expect(screen.getByRole('button', { name: /Accountable/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'All columns' }));
+    expect(screen.queryByRole('navigation', { name: 'Column group' })).toBeNull();
+  });
+});

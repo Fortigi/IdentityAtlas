@@ -104,7 +104,7 @@ export default function ReportBuilderPage({ builderId, onClose, onOpenDetail, on
   if (blocker) return blocker;
 
   return (
-    <section className="mx-auto max-w-6xl space-y-4" aria-labelledby="builder-heading">
+    <section className="space-y-4" aria-labelledby="builder-heading">
       <BuilderHeader
         isNew={isNew} name={name} message={actions.message} saving={actions.saving}
         onOpenReport={() => onOpenDetail?.('report', `custom-${builderId}`, name)}

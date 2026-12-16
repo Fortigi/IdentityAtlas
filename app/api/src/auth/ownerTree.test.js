@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { buildOwnerForest, loadOwnerTree, withAncestors, OWNER_ANCESTORS_SQL, OWNER_TREE_SQL } from './ownerTree.js';
+import { SAME_UNIT_SQL } from '../contexts/sameUnit.js';
 
 const row = (id, parentContextId = null, over = {}) => ({ id, displayName: id, parentContextId, contextCategory: 'OrganizationalUnit', ...over });
 const shape = n => ({ [n.id]: n.children.map(shape) });
@@ -61,14 +62,19 @@ describe('withAncestors', () => {
 
 describe('loadOwnerTree', () => {
   it('reads exactly the owner\'s scope, then only what is above its roots', async () => {
-    const db = { query: vi.fn(async sql => (sql === OWNER_TREE_SQL
-      ? { rows: [row('cto'), row('dev', 'cto')] }
-      : { rows: [{ rootId: 'cto', displayName: 'Management', depth: 1 }] })) };
+    const db = { query: vi.fn(async (sql) => {
+      if (sql === OWNER_TREE_SQL) return { rows: [row('cto'), row('dev', 'cto')] };
+      if (sql === SAME_UNIT_SQL) return { rows: [{ of: 'cto', id: 'cto-res', targetType: 'Resource', displayName: 'CTO', totalMemberCount: 4 }] };
+      return { rows: [{ rootId: 'cto', displayName: 'Management', depth: 1 }] };
+    }) };
     const out = await loadOwnerTree(db, { contextIds: new Set(['cto', 'dev']), contexts: [{ id: 'cto', role: 'Accountable' }] });
     expect(db.query).toHaveBeenNthCalledWith(1, OWNER_TREE_SQL, [['cto', 'dev']]);
     expect(db.query).toHaveBeenNthCalledWith(2, OWNER_ANCESTORS_SQL, [['cto']]);
     expect(out[0].id).toBe('cto');
     expect(out[0].ancestors).toEqual(['Management']);
+    // Each root says which contexts are the same unit, so the pane draws one tree per unit.
+    expect(db.query).toHaveBeenNthCalledWith(3, SAME_UNIT_SQL, [['cto']]);
+    expect(out[0].sameUnitAs).toEqual([{ id: 'cto-res', targetType: 'Resource', displayName: 'CTO', totalMemberCount: 4 }]);
   });
 
   it('asks for no ancestors when there is no tree', async () => {

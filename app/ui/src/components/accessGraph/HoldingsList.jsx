@@ -4,7 +4,7 @@ import { friendlyLabel } from '@ui/utils/formatters';
 import { triggerDownload } from '@ui/utils/download';
 import EntityLink from '@ui/components/EntityLink';
 import { detailTarget } from './accessGraphPresentation';
-import { holdingFacets, filterHoldings, holdingsCsv, HOW_LABELS } from './accessGraphHoldings';
+import { holdingFacets, filterHoldings, holdingsCsv, syncedNote, HOW_LABELS } from './accessGraphHoldings';
 
 const PAGE = 25;
 const HOW_CHIP = {
@@ -33,11 +33,13 @@ function Pills({ label, options, value, onChange }) {
 
 function Row({ h, onOpenDetail }) {
   const target = detailTarget({ kind: 'resource', type: h.type });
+  const copyOf = syncedNote(h);
   return (
     <tr className="border-t border-gray-200 dark:border-gray-700">
       <td className={cell}>
         <EntityLink kind={target} id={h.id} label={h.label} accessible={h.accessible} onOpenDetail={onOpenDetail}
           className="text-left text-blue-700 hover:underline dark:text-blue-300" />
+        {copyOf && <span className="block text-xs text-gray-600 dark:text-gray-400">{copyOf}</span>}
       </td>
       <td className={cell}>{friendlyLabel(h.type || '')}</td>
       <td className={cell}><span className={`inline-block px-2 rounded-full text-xs font-medium ${HOW_CHIP[h.how] || HOW_CHIP.direct}`}>{HOW_LABELS[h.how] || h.how}</span></td>

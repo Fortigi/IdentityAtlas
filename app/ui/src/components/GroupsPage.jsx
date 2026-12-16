@@ -24,7 +24,13 @@ const TABLE_COLUMNS = [
   { key: 'resourceType', label: 'Type',
     renderCell: (g) => <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs">{g.resourceType || g.groupTypeCalculated || ''}</td> },
   { key: 'description',  label: 'Description',
-    renderCell: (g) => <td className="px-3 py-2 text-gray-500 dark:text-gray-400 text-xs max-w-xs truncate" title={g.description || ''}>{g.description || ''}</td> },
+    // The cut-off sits on a block inside the cell: a table cell ignores max-width, so on the
+    // cell itself one long description would set the whole column's width.
+    renderCell: (g) => (
+      <td className="px-3 py-2 text-gray-500 dark:text-gray-400 text-xs">
+        <div className="max-w-xs truncate" title={g.description || ''}>{g.description || ''}</div>
+      </td>
+    ) },
 ];
 
 // Exported as both ResourcesPage (new) and GroupsPage (backward compat)

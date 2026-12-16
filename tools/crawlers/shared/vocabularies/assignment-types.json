@@ -1,0 +1,11 @@
+{
+  "$schema": "./vocabulary.schema.json",
+  "name": "assignment-types",
+  "appliesTo": "ResourceAssignments.assignmentType",
+  "description": "How a principal holds a resource — the three universal \"how\" values, and the only accepted ones. Ownership is a Direct membership on an ownership resource, governance is the `governed` flag, and the retired source-attribute types collapse to these three plus resourceType.",
+  "values": [
+    { "value": "Direct" },
+    { "value": "Indirect" },
+    { "value": "Eligible" }
+  ]
+}

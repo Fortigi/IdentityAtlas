@@ -1,0 +1,16 @@
+{
+  "$schema": "./vocabulary.schema.json",
+  "name": "principal-types",
+  "appliesTo": "Principals.principalType",
+  "description": "What kind of account a principal is. Every value is a typed subclass of ia:Principal in ontology/core.ttl, which says what each one means.",
+  "values": [
+    { "value": "User" },
+    { "value": "ServicePrincipal" },
+    { "value": "ManagedIdentity" },
+    { "value": "WorkloadIdentity" },
+    { "value": "AIAgent" },
+    { "value": "ExternalUser" },
+    { "value": "SharedMailbox" },
+    { "value": "MachineAccount" }
+  ]
+}

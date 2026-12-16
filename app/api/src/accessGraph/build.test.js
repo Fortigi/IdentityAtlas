@@ -25,6 +25,7 @@ function tenant(over = {}) {
     // The nesting is stored twice in Entra: as an assignment AND as Contains.
     { parentResourceId: 'f', childResourceId: 'n', relationshipType: 'Contains', parentType: 'Group', parentGovernance: false, childType: 'Group' },
     { parentResourceId: 'a', childResourceId: 'ar', relationshipType: 'HasAppRole', parentType: 'Application', parentGovernance: false, childType: 'AppRole' },
+    ...(over.relationships || []),
   ];
   const accounts = [{ identityId: 'i1', principalId: 'u1' }, { identityId: 'i1', principalId: 'u9' }, ...(over.accounts || [])];
   // Synced pairs: copy (principalId) → its source in another directory.
@@ -78,7 +79,7 @@ function tenant(over = {}) {
       resource: resource.filter(id => id !== (over.missing || '')).map(id => ({ id, label: labels[id] || id, type: 'Group', system: 'Entra ID' })),
       principal: principal.map(id => ({ id, label: `User ${id}`, type: 'User', system: 'Entra ID', ...(id === 'u1' ? { photo: 'data:image/jpeg;base64,AAA' } : {}) })),
       identity: identity.map(id => ({ id, label: labels[id] || id, ...(id === 'i1' ? { photo: 'data:image/jpeg;base64,III' } : {}) })),
-      context: (over.noContextRows ? [] : context).map(id => ({ id, label: `Context ${id}`, type: 'Department', ...(id === 'c1' ? { category: 'OrganizationalUnit' } : {}) })),
+      context: (over.noContextRows ? [] : context).map(id => ({ id, label: `Context ${id}`, type: 'Department', ...(id === 'c1' ? { category: 'OrganizationalUnit' } : {}), ...(id === 'orgres' ? { holds: 'Resource' } : {}) })),
     }),
   };
   return { loaders, calls };
@@ -472,6 +473,11 @@ describe('one unit held as two kinds of member', () => {
     expect(g.edges.filter(e => e.rel === 'same')).toHaveLength(1);
     expect(keys(g)).not.toContain('resource:p');
   });
+  it('says what each context holds, where the row names it', async () => {
+    const g = await buildAccessGraph({ focus: 'context:org', depth: 1 }, tenant().loaders);
+    expect(g.nodes.find(n => n.key === 'context:orgres').holds).toBe('Resource');
+    expect(g.nodes.find(n => n.key === 'context:org')).not.toHaveProperty('holds');
+  });
   it('a context with no twin draws no same-unit line', async () => {
     const g = await buildAccessGraph({ focus: 'context:org', depth: 2 }, tenant({ sameUnits: [] }).loaders);
     expect(g.edges.filter(e => e.rel === 'same')).toEqual([]);
@@ -520,5 +526,36 @@ describe('an account kept in two directories', () => {
     const g = await buildAccessGraph({ focus: 'resource:f', depth: 2, direction: 'up' }, loaders);
     expect(g.edges.some(e => e.rel === 'synced')).toBe(false);
     expect(calls.filter(c => c[0] === 'synced')).toEqual([]);
+  });
+});
+
+describe('a group provisioned into another system', () => {
+  // ServiceNow group sng is a copy of Entra group eg; u1 is in sng; eg gives app role ar2.
+  const pair = {
+    relationships: [{ parentResourceId: 'eg', childResourceId: 'sng', relationshipType: 'SyncedFrom', parentType: 'Group', parentGovernance: false, childType: 'Group' }],
+    assignments: [
+      { principalId: 'u1', resourceId: 'sng', assignmentType: 'Direct', governed: false, holderKind: 'principal' },
+      { principalId: 'eg', resourceId: 'ar2', assignmentType: 'Direct', governed: false, holderKind: 'resource' },
+    ],
+  };
+
+  it('from the account, the copy pairs with its source group, and the source shows what it gives', async () => {
+    const { loaders } = tenant(pair);
+    const g = await buildAccessGraph({ focus: 'principal:u1', depth: 3, direction: 'down' }, loaders);
+    expect(edge(g, 'principal:u1', 'resource:sng')?.rel).toBe('direct');
+    expect(edge(g, 'resource:sng', 'resource:eg')).toEqual({ from: 'resource:sng', to: 'resource:eg', rel: 'synced', source: 'resource:eg' });
+    expect(edge(g, 'resource:eg', 'resource:ar2')?.rel).toBe('direct');
+  });
+
+  it('from the source group, the line runs to the copy', async () => {
+    const { loaders } = tenant(pair);
+    const g = await buildAccessGraph({ focus: 'resource:eg', depth: 1, direction: 'down' }, loaders);
+    expect(edge(g, 'resource:eg', 'resource:sng')).toMatchObject({ rel: 'synced', source: 'resource:eg' });
+  });
+
+  it('is not drawn on the left: the copy is not a way of getting the source', async () => {
+    const { loaders } = tenant(pair);
+    const g = await buildAccessGraph({ focus: 'resource:eg', depth: 2, direction: 'up' }, loaders);
+    expect(g.edges.some(e => e.rel === 'synced')).toBe(false);
   });
 });

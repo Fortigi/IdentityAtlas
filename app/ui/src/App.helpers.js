@@ -113,6 +113,14 @@ export function wizardOpening(options) {
   };
 }
 
+// Whether the Matrix tab may open the org default on arrival. Not when its last
+// check found it too large to render (the API decides that, #1859): the tab
+// shows the "Open a matrix" list instead, which says why, so the user is never
+// stuck behind a matrix the browser cannot draw.
+export function shouldAutoOpenDefault(defaultFilter) {
+  return Boolean(defaultFilter) && defaultFilter.health?.tooLargeToOpen !== true;
+}
+
 // Update the open detail tabs from a detail page's freshly loaded payload
 // (onCacheData): a tab opened by URL gets its real name in place of the id it
 // was labelled with, and a context tab learns its template (`category`), so

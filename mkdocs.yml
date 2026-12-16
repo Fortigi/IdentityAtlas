@@ -154,6 +154,7 @@ nav:
           - Active Directory (LDAP): sync/ldap.md
           - ServiceNow: sync/servicenow.md
           - File Shares (SMB): sync/fileshare.md
+          - Odoo HR: sync/odoo.md
           - SCIM 2.0: sync/scim.md
           - CSV Import: sync/csv-import.md
           - Custom Connector (Push API): sync/custom-connector.md

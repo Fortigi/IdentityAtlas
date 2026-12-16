@@ -186,7 +186,7 @@ The data model supports importing authorization data from any system. Resources,
 
 See [`docs/architecture/matrix.md`](docs/architecture/matrix.md) for the badge-display rules.
 
-**Relationship types in use:** `Contains` (BusinessRole → group), `HasAppRole` (Application → AppRole), `DelegatesScope` (Application → DelegatedPermission), `HasApplicationPermission` (Application → ApplicationPermission), `HasOwnership` (group → GroupOwnership, SQL-connector resource → ResourceOwnership), `HasAppOwnership` (Application → Application/ServicePrincipal ownership), `GrantsAccessTo` (holding the parent implies access to the child; emitted by the CSV and SQL connectors and the demo dataset, no built-in crawler). All live in `ResourceRelationships`; account-to-account `Owner` / `Sponsor` links live in `PrincipalRelationships`.
+**Relationship types in use:** `Contains` (BusinessRole → group), `HasAppRole` (Application → AppRole), `DelegatesScope` (Application → DelegatedPermission), `HasApplicationPermission` (Application → ApplicationPermission), `HasOwnership` (group → GroupOwnership, SQL-connector resource → ResourceOwnership), `HasAppOwnership` (Application → Application/ServicePrincipal ownership), `GrantsAccessTo` (holding the parent implies access to the child; emitted by the CSV and SQL connectors and the demo dataset, no built-in crawler), `SyncedFrom` (the child is a copy of the parent group in another system, made by provisioning: a ServiceNow group from its Entra ID group; stated by the target system's crawler on an exact anchor). All live in `ResourceRelationships`; account-to-account `Owner` / `Sponsor` / `SyncedFrom` links live in `PrincipalRelationships`.
 
 **Core + JSON pattern:** Frequently-queried attributes are real SQL columns; system-specific attributes live in `extendedAttributes` JSON.
 
@@ -198,7 +198,7 @@ See [`docs/architecture/matrix.md`](docs/architecture/matrix.md) for the badge-d
 
 Contexts are a unified data surface. Single `Contexts` table with three variants (synced / generated / manual) and four target types (Identity / Resource / Principal / System). Membership lives in `ContextMembers`.
 
-Legacy tables — `OrgUnits`, `GraphResourceClusters`, `GraphResourceClusterMembers`, `Identities.contextId`, `GraphTags`, `GraphTagAssignments` — are gone. Tags are now `contextType='Tag'` manual Contexts (with backward-compat `GraphTags` / `GraphTagAssignments` views). Clustering, org-chart (manager-hierarchy) derivation, departments, AD OUs and the other derived trees are context-algorithm plugins (13, in `app/api/src/contexts/plugins/registry.js`) that register at startup and emit generated Contexts. Contexts carry no manager, `department` or `memberCount` columns — a manager-hierarchy node records its manager only as its `externalId`.
+Legacy tables — `OrgUnits`, `GraphResourceClusters`, `GraphResourceClusterMembers`, `Identities.contextId`, `GraphTags`, `GraphTagAssignments` — are gone. Tags are now `contextType='Tag'` manual Contexts (with backward-compat `GraphTags` / `GraphTagAssignments` views). Clustering, org-chart (manager-hierarchy) derivation, departments, AD OUs and the other derived trees are context-algorithm plugins (14, in `app/api/src/contexts/plugins/registry.js`) that register at startup and emit generated Contexts. Contexts carry no manager, `department` or `memberCount` columns — a manager-hierarchy node records its manager only as its `externalId`.
 
 See `docs/architecture/context-redesign.md` for the design.
 

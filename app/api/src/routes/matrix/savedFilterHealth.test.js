@@ -10,7 +10,7 @@ vi.mock('./shared.js', async (importOriginal) => ({ ...(await importOriginal()),
 const { query } = await import('../../db/connection.js');
 const { buildSubqueries } = await import('./shared.js');
 const {
-  HEALTH, withHealth, inspectSavedMatrix, checkSavedMatrices, checkSavedMatrixSoon,
+  HEALTH, withHealth, isTooLargeToOpen, MAX_AUTO_OPEN_CELLS, inspectSavedMatrix, checkSavedMatrices, checkSavedMatrixSoon,
   SELECT_FOR_CHECK_SQL, STORE_CHECK_SQL, EXISTING_CONTEXTS_SQL,
 } = await import('./savedFilterHealth.js');
 
@@ -44,6 +44,18 @@ const countCall = table => query.mock.calls.find(([text]) => text.startsWith(`SE
 
 beforeEach(() => { query.mockReset(); buildSubqueries.mockReset(); });
 
+describe('isTooLargeToOpen', () => {
+  it('compares the cell count against the limit', () => {
+    expect(isTooLargeToOpen(4956, 5386)).toBe(true);
+    expect(isTooLargeToOpen(1900, 1900)).toBe(false);
+  });
+
+  it('does not guess when an axis was not counted', () => {
+    expect(isTooLargeToOpen(null, 5386)).toBe(false);
+    expect(isTooLargeToOpen(4956, undefined)).toBe(false);
+  });
+});
+
 describe('withHealth', () => {
   const row = (health) => ({ id: 'm', name: 'M', ...health });
   const checked = { healthCheckedAt: '2026-12-01T10:00:00Z', healthCurrent: true, healthProblems: [], healthSubjectCount: 5, healthResourceCount: 7 };
@@ -51,18 +63,18 @@ describe('withHealth', () => {
   it('reads a clean, current check with matches on both axes as ok', () => {
     expect(withHealth(row(checked))).toEqual({
       id: 'm', name: 'M',
-      health: { status: HEALTH.OK, problems: [], subjectCount: 5, resourceCount: 7, checkedAt: '2026-12-01T10:00:00Z' },
+      health: { status: HEALTH.OK, problems: [], subjectCount: 5, resourceCount: 7, checkedAt: '2026-12-01T10:00:00Z', tooLargeToOpen: false },
     });
   });
 
   it('reads a matrix that was never checked as unchecked, with nothing vouched for', () => {
     const never = { healthCheckedAt: null, healthCurrent: false, healthProblems: null, healthSubjectCount: null, healthResourceCount: null };
-    expect(withHealth(row(never)).health).toEqual({ status: HEALTH.UNCHECKED, problems: [], subjectCount: null, resourceCount: null, checkedAt: null });
+    expect(withHealth(row(never)).health).toEqual({ status: HEALTH.UNCHECKED, problems: [], subjectCount: null, resourceCount: null, checkedAt: null, tooLargeToOpen: false });
   });
 
   it('reads a check older than the matrix as unchecked, whatever it had found', () => {
     const stale = { ...checked, healthCurrent: false, healthProblems: ['context gone'] };
-    expect(withHealth(row(stale)).health).toEqual({ status: HEALTH.UNCHECKED, problems: [], subjectCount: null, resourceCount: null, checkedAt: null });
+    expect(withHealth(row(stale)).health).toEqual({ status: HEALTH.UNCHECKED, problems: [], subjectCount: null, resourceCount: null, checkedAt: null, tooLargeToOpen: false });
   });
 
   it('reads any problem as broken, even when the matrix also matches nothing', () => {
@@ -70,6 +82,26 @@ describe('withHealth', () => {
     expect(health.status).toBe(HEALTH.BROKEN);
     expect(health.problems).toEqual(['context x not found — dropped']);
     expect(health.subjectCount).toBe(0);
+  });
+
+  it('marks a current check past the cell limit as too large to open, and one at the limit as fine', () => {
+    // 2,000 × 5,000 is exactly the limit: still opens. One more resource tips it.
+    expect(MAX_AUTO_OPEN_CELLS).toBe(10_000_000);
+    expect(withHealth(row({ ...checked, healthSubjectCount: 2000, healthResourceCount: 5000 })).health.tooLargeToOpen).toBe(false);
+    const big = withHealth(row({ ...checked, healthSubjectCount: 2000, healthResourceCount: 5001 })).health;
+    expect(big.tooLargeToOpen).toBe(true);
+    expect(big.status).toBe(HEALTH.OK); // size is not a fault of the matrix
+  });
+
+  it('keeps the size verdict on a broken matrix too', () => {
+    const health = withHealth(row({ ...checked, healthProblems: ['context gone'], healthSubjectCount: 4956, healthResourceCount: 5386 })).health;
+    expect(health.status).toBe(HEALTH.BROKEN);
+    expect(health.tooLargeToOpen).toBe(true);
+  });
+
+  it('never calls a matrix too large on a stale check', () => {
+    const stale = { ...checked, healthCurrent: false, healthSubjectCount: 4956, healthResourceCount: 5386 };
+    expect(withHealth(row(stale)).health.tooLargeToOpen).toBe(false);
   });
 
   it('reads no subjects, or no resources, as empty', () => {

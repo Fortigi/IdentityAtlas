@@ -111,6 +111,12 @@ describe('AccessPackagesPage (mounted)', () => {
     expect(wrapper.className).not.toMatch(/overflow-hidden/);
   });
 
+  it('does not cap the page width, so a wide screen shows the table without a sideways scroll', async () => {
+    const { container } = renderWithProviders(h(AccessPackagesPage), { auth: { authFetch: routes() } });
+    await screen.findByText('Payroll Access');
+    expect([...container.querySelectorAll('[class]')].some(el => /\bmax-w-(5xl|6xl|7xl)\b/.test(el.getAttribute('class')))).toBe(false);
+  });
+
   it('renders the empty state when no packages are returned', async () => {
     renderWithProviders(h(AccessPackagesPage), {
       auth: { authFetch: routes({ '/api/access-packages': { data: [], total: 0 } }) },

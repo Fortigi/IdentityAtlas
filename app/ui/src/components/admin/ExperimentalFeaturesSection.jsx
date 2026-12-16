@@ -2,8 +2,8 @@
 //
 // One tab for everything that is built and tested but has not yet had much
 // exposure to real-world data, each behind its own flag:
-//   • Experimental crawlers — whether crawler types marked `experimental: true`
-//     in their CrawlerMeta.js / crawler.json are offered in Add Crawler.
+//   • Experimental crawlers — whether crawler types marked `"experimental": true`
+//     in their crawler.json are offered in Add Crawler.
 //   • Matrix sharing (#1166) — whether analysts can share a matrix with named
 //     colleagues, and whether links already sent still open.
 //   • Custom reports — whether analysts can build, save and run their own reports,

@@ -12,7 +12,7 @@
 
 import {
   assignmentEdge, ownerEdge, relationshipEdge, accountEdge, contextEdge, managerEdge,
-  contextMemberEdge, childContextEdge, contextRoleEdge, syncedEdges, sameUnitEdges, dedupeEdges, nodeKey, REL,
+  contextMemberEdge, childContextEdge, contextRoleEdge, syncedEdges, syncedResourceEdges, sameUnitEdges, dedupeEdges, nodeKey, REL,
 } from './edges.js';
 
 export const LIMITS = {
@@ -65,6 +65,7 @@ async function readRing(frontier, side, persons, loaders, last) {
     ...ctx.children.map(childContextEdge),
     ...ctx.roles.map(contextRoleEdge),
     ...synced.flatMap(r => syncedEdges(r, atFrontier)),
+    ...(side === 'down' ? relationships.flatMap(r => syncedResourceEdges(r, atFrontier)) : []),
     ...(ctx.same ?? []).flatMap(r => sameUnitEdges(r, atFrontier)),
   ];
   return dedupeEdges(edges).filter(e => atFrontier.has(near(e)));
@@ -176,6 +177,9 @@ function nodeFromRow(kind, row) {
   if (row.photo) node.photo = row.photo;
   // A context's template (Catalog, OrganizationalUnit, …): the app names some by it.
   if (row.category) node.category = row.category;
+  // What a context's members are (its targetType): the graph badges it, so the
+  // people and the resources of one unit read apart.
+  if (row.holds) node.holds = row.holds;
   return node;
 }
 

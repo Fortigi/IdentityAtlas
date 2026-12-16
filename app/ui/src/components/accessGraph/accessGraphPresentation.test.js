@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { accessGraphFindings } from './accessGraphFindings';
 import { layoutGraph } from './accessGraphLayout';
 import {
-  REL_STYLES, relStyle, relText, edgeText, SYNC_ROLE_TEXT, nodeLook, typeLabel, clusterLabel, detailTarget, isNonHumanAccount, API_KIND, howLine,
+  REL_STYLES, relStyle, relText, edgeText, SYNC_ROLE_TEXT, nodeLook, typeLabel, clusterLabel, detailTarget, isNonHumanAccount, API_KIND, howLine, holdsOf,
   clusterListUrl, clusterListTitle, clusterListItems, canCentre, sideCaptions,
 } from './accessGraphPresentation';
 import { contrastRatio } from '@ui/utils/colors';
@@ -28,9 +28,9 @@ describe('relation styles', () => {
     const byKey = new Map([['principal:ad', { system: 'Active Directory' }], ['principal:x', {}]]);
     expect(edgeText({ rel: 'synced', source: 'principal:ad' }, byKey)).toBe('Synced from Active Directory');
     // Without a system name, or without a source, it falls back to the relation.
-    expect(edgeText({ rel: 'synced', source: 'principal:x' }, byKey)).toBe('Same account (synced)');
+    expect(edgeText({ rel: 'synced', source: 'principal:x' }, byKey)).toBe('Synced copy');
     expect(edgeText({ rel: 'same', source: 'context:ppl' }, byKey)).toBe('Same unit');
-    expect(edgeText({ rel: 'synced' }, byKey)).toBe('Same account (synced)');
+    expect(edgeText({ rel: 'synced' }, byKey)).toBe('Synced copy');
     expect(edgeText({ rel: 'account', source: 'principal:ad' }, byKey)).toBe('Has account');
     expect(SYNC_ROLE_TEXT).toEqual({ source: 'Source', copy: 'Synced copy' });
   });
@@ -160,6 +160,17 @@ describe('where the centre belongs', () => {
     expect(typeLabel({ kind: 'context', type: 'AccessPackageCatalog', category: 'Catalog' })).toBe('Role portfolio');
     expect(nodeLook({ kind: 'context', type: 'AccessPackageCatalog', category: 'Catalog' }).type).toBe('Role portfolio');
     expect(typeLabel({ kind: 'context', type: 'Department', category: 'OrganizationalUnit' })).toBe('Department');
+    // What its members are reads apart the two halves of one unit (a project's people and its resources).
+    expect(typeLabel({ kind: 'context', type: 'OrgUnit', holds: 'Identity' })).toBe('Org Unit · people');
+    expect(typeLabel({ kind: 'context', type: 'OrgUnit', holds: 'Principal' })).toBe('Org Unit · accounts');
+    expect(typeLabel({ kind: 'context', type: 'OrgUnit', holds: 'Resource' })).toBe('Org Unit · resources');
+    expect(typeLabel({ kind: 'context', type: 'Department', holds: 'System' })).toBe('Department');
+    const person = nodeLook({ kind: 'identity' });
+    expect(holdsOf({ kind: 'context', holds: 'Identity' }).look).toEqual({ icon: person.icon, chip: person.chip });
+    expect(holdsOf({ kind: 'context', holds: 'Resource' }).look.icon).toBe(nodeLook({ kind: 'resource', type: 'Folder' }).icon);
+    expect(holdsOf({ kind: 'resource', holds: 'Identity' })).toBeNull();
+    expect(holdsOf({ kind: 'context' })).toBeNull();
+    expect(holdsOf(null)).toBeNull();
     expect(nodeLook(ctx).icon).not.toBe(nodeLook({ kind: 'resource' }).icon);
     expect(detailTarget(ctx)).toBe('context');
     expect(['resource', 'principal', 'identity', 'context'].every(kind => canCentre({ kind }))).toBe(true);
@@ -214,8 +225,8 @@ describe('a context at the centre', () => {
 
 describe('a synced pair', () => {
   it('reads as the same account, in a style of its own', () => {
-    expect(relText('synced')).toBe('Same account (synced)');
-    expect(howLine([[{ rel: 'synced' }]], 'down')).toBe('Same account (synced) — one step');
+    expect(relText('synced')).toBe('Synced copy');
+    expect(howLine([[{ rel: 'synced' }]], 'down')).toBe('Synced copy — one step');
     expect(REL_STYLES.synced.belongs).toBeUndefined();
     const others = Object.entries(REL_STYLES).filter(([k]) => k !== 'synced').map(([, s]) => `${s.light}|${s.dash}`);
     expect(others).not.toContain(`${REL_STYLES.synced.light}|${REL_STYLES.synced.dash}`);

@@ -1,5 +1,6 @@
 {
   "type": "ldap",
+  "experimental": true,
   "emits": {
     "principalTypes": ["User", "MachineAccount", "ManagedIdentity"],
     "resourceTypes": ["Group", "GroupOwnership"],

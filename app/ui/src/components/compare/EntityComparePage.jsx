@@ -80,7 +80,7 @@ export default function EntityComparePage({ compareId, onOpenDetail, onReplaceRo
   const onPick = (people) => onReplaceRoute?.(compareRouteId(people.map(p => p.userKey)));
 
   return (
-    <div className="max-w-7xl mx-auto space-y-4">
+    <div className="space-y-4">
       <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-3 space-y-3">
         <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Compare users</h2>
         <PeoplePicker

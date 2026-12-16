@@ -207,11 +207,51 @@ Core API code must never branch on a crawler-type string (`if (jobType === 'demo
 | `"singletonJob": true` | `isSingletonJob(type)` | Only one queued/running job of this type at a time — a second concurrent run is rejected with 409. Used by the demo dataset. |
 | `"pushMode": true` | `isPushModeType(type)`, `getPushModeType()` | Data arrives via the Ingest API, not a pull job. Registered via `POST /admin/crawlers` (API-key `Crawlers` row paired with a `CrawlerConfigs` card); see "Push-mode crawler types" above. Used by the Custom Connector. |
 
-| `"experimental": true` | `isExperimentalType(type)` | The type is built and tested but has had little real-world exposure. It is hidden from the Add Crawler picker and `POST /admin/crawler-configs` refuses it with 403, unless the `experimentalCrawlers` feature flag is on (Admin → Experimental). Nothing else is gated: an already-configured instance keeps its schedule, keeps running, and can still be edited and deleted with the flag off. Set the SAME flag in `CrawlerMeta.js` (`experimental: true`) — `crawler.json` is the server-side gate, `CrawlerMeta.js` drives the picker filter and the badge. No crawler uses it today — SCIM 2.0 started here and graduated (both flags removed; `tools/crawlers/scim/experimentalFlag.test.js` pins that). |
+| `"experimental": true` | `isExperimentalType(type)` | The type is built and tested but has had little real-world exposure. It is hidden from the Add Crawler picker and `POST /admin/crawler-configs` refuses it with 403, unless the `experimentalCrawlers` feature flag is on (Admin → Experimental). Nothing else is gated: an already-configured instance keeps its schedule, keeps running, and can still be edited and deleted with the flag off. Declare it **only** here: the UI's `app/ui/src/utils/crawlerMetaRegistry.js` reads it from `crawler.json` for the picker filter and the badge, and ignores an `experimental` key in `CrawlerMeta.js` (`crawlerMetaRegistry.test.js` fails if one is there). Used today by `ldap`, `fileshare` and `sharepoint`. SCIM 2.0 started here and graduated (`tools/crawlers/scim/experimentalFlag.test.js` pins that). To graduate a type, delete the line from its `crawler.json` and the warning at the top of its `docs/sync/<type>.md`. |
 
 | `"urlFields": ["baseUrl", "tokenEndpoint"]` | `getUrlFields(type)` | Config fields holding a URL the crawler sends a credential to. `routes/jobs/urlPolicy.js` runs the SSRF guard over them on config save/patch and job creation: https + public address only, unless the config sets `allowPrivateNetwork` / `allowInsecureHttp` (link-local / cloud-metadata always refused). The worker re-checks with `shared/Assert-FGPublicUrl.ps1`. Used by omada, odata, midPoint, SCIM (SEC-2026-09 M-03). |
 
 To add a new type-specific behaviour, add a flag + a helper here — never a `=== '<type>'` check in a route.
+
+### Closed vocabularies in a `configSchema` — the `$vocab` marker
+
+A config field whose values are a **closed vocabulary** of the data model (principal types,
+assignment types, the context target types, …) must not list them in the manifest. Reference the
+vocabulary instead — the property's `enum` **value** becomes a marker:
+
+```json
+"principalType": {
+  "type": "string",
+  "enum": { "$vocab": "principal-types" },
+  "default": "User",
+  "description": "principals: default principalType when the row has no principalType column."
+}
+```
+
+The lists live one per file in [`shared/vocabularies/`](shared/vocabularies/) (`principal-types`,
+`assignment-types`, `assignment-origins`, `relationship-types`, `principal-relationship-types`,
+`context-variants`, `context-target-types`, `context-member-added-by`, `context-categories`,
+`context-role-types`, `context-relationship-types`), shaped by `vocabulary.schema.json` beside them.
+`app/api/src/crawlerManifests.js` expands the marker — and is the **only** place that does — while
+loading the manifest, before ajv compiles the schema, so every other reader (the PowerShell
+dispatcher, `Get-CrawlerRegistry`, the ontology checks, the CI scripts) just sees ordinary JSON. A
+marker naming no list makes that one manifest be skipped with a warning, as any broken manifest is.
+
+That "every other reader just sees JSON" is asserted, not assumed — one test per reader, so a new
+reader can copy the nearest one: `app/api/src/crawlerManifests.readers.test.js` (the ontology crawler
+check and the `crawler-manifest` gate's `require()` read), `test/unit/Dispatcher.Tests.ps1`
+(`Get-CrawlerRegistry` in `setup/IdentityAtlas.psm1`, and `Resolve-CrawlerEntryPoint` in
+`setup/docker/Invoke-CrawlerJob.ps1`), `test/unit/CrawlerManifest.Tests.ps1` (`ConvertFrom-Json`,
+with and without `-AsHashtable`), `test/unit/PesterShards.Tests.ps1` (the coverage sweep, which the
+vocabulary folder must not change) and `test/ci-scripts/test-crawler-scope.sh` (a vocabulary edit
+widens the integration scope to the full run, as the rest of `shared/` does).
+
+Keep an enum literal when it is **not** a full copy of a list: a deliberate subset (`mssql`'s
+`relationshipType` is only `Contains` + `GrantsAccessTo` — the two the crawler writes), an open
+vocabulary (`resourceType`), or a list that is not a vocabulary at all (`authMethod`, `target`,
+`sourceFormat`). Adding a value to a closed list is then one edit in its JSON file plus its
+description in `ontology/core.ttl` (`npm run ontology:check` compares the two both ways) — never a
+second copy in a manifest. See `docs/contributing/maintaining-the-ontology.md`.
 
 ## Rules
 
