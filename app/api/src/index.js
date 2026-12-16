@@ -13,7 +13,7 @@ import './config/loadFileSecrets.js';
 import { createApp } from './app.js';
 import { enable as enablePerf, isEnabled as isPerfEnabled } from './perf/collector.js';
 import { loadAuthConfig, isAuthEnabled } from './config/authConfig.js';
-import { bootstrapWorker, migrateDatabase } from './bootstrap.js';
+import { bootstrapWorker, migrateDatabase, reapStaleJobs } from './bootstrap.js';
 import { armStartupGate, markSchemaReady, markSchemaFailed } from './startupState.js';
 
 const port       = process.env.PORT || 3001;
@@ -76,6 +76,9 @@ const MIGRATION_RETRY_MS = [5_000, 15_000, 30_000, 60_000];
 async function startSchemaAndWorker(attempt = 0) {
   try {
     await migrateDatabase();
+    // Before the gate opens: once it does, a caller can queue a job, and the
+    // reap would fail it (#1918).
+    await reapStaleJobs();
     markSchemaReady();
     console.log('Schema ready — worker (crawler) endpoints enabled');
     // Auto-create built-in worker crawler + infrastructure tables.
