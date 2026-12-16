@@ -1,1 +1,1 @@
-- With the experimental access graph turned on, the dashboard's overview is drawn the way the access graph draws a detail page: the same cards, lines, captions and zoom controls. Hovering a card names the relations on its way to Principals, and clicking a card opens its list.
+- With the experimental access graph turned on, the dashboard's overview is drawn the way the access graph draws a detail page: the same cards, lines and zoom controls. Hovering a card names the relations on its way to Principals, and clicking a card opens its list.
