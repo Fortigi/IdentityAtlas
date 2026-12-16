@@ -625,11 +625,13 @@ Describe 'roles, eligibility and attestation' {
     }
 
     It 'has two attestation campaigns, one finished and one still running' {
-        $certs = @($script:data.certificationDecisions | Where-Object { $_.reviewInstanceStatus })
+        $rounds = @{}
+        foreach ($c in @($script:data.certificationCampaigns | Where-Object { $_.seriesId -eq 'toegangsreview' })) { $rounds[$c.id] = $c.campaignStatus }
+        $certs = @($script:data.certificationDecisions | Where-Object { $rounds.ContainsKey($_.certificationCampaignId) })
         $certs.Count | Should -BeGreaterThan 100
-        $statuses = @($certs | Group-Object reviewInstanceStatus | ForEach-Object { $_.Name })
-        $statuses | Should -Contain 'Completed'
-        $statuses | Should -Contain 'InProgress'
+        # The round's status is on the campaign, and only there.
+        @($certs | Where-Object { $null -ne $_.reviewInstanceStatus }).Count | Should -Be 0
+        @($rounds.Values | Sort-Object) | Should -Be @('Completed', 'InProgress')
         @($certs | Where-Object { $_.decision -eq 'Deny' }).Count | Should -BeGreaterThan 5
         @($certs | Where-Object { $_.decision -eq 'NotReviewed' }).Count | Should -BeGreaterThan 5 -Because 'an unfinished review has rows nobody decided'
     }
@@ -641,10 +643,8 @@ Describe 'roles, eligibility and attestation' {
         foreach ($round in $rounds) {
             $decisions = @($script:data.certificationDecisions | Where-Object { $_.certificationCampaignId -eq $round.id })
             $decisions.Count | Should -BeGreaterThan 20
-            # The campaign carries what its decisions say about the round.
-            @($decisions.reviewInstanceStatus | Sort-Object -Unique) | Should -Be @($round.campaignStatus)
-            @($decisions.reviewInstanceStartDateTime | Sort-Object -Unique) | Should -Be @($round.startDateTime)
-            @($decisions.reviewInstanceEndDateTime | Sort-Object -Unique) | Should -Be @($round.endDateTime)
+            # The round's dates are on the campaign: it ends after it starts.
+            [datetime]$round.endDateTime | Should -BeGreaterThan ([datetime]$round.startDateTime)
             # One reviewer row per person named on a decision: no more, no fewer, no doubles.
             $asked = @($script:data.certificationReviewers | Where-Object { $_.certificationCampaignId -eq $round.id } | ForEach-Object { $_.principalId })
             @($asked | Sort-Object) | Should -Be @($decisions.reviewedBy | Sort-Object -Unique)

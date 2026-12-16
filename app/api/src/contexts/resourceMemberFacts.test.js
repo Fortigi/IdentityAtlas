@@ -15,7 +15,7 @@ const REFERENCE_SQL = 'unnest($1::text[])';
 const ROLES_SQL = 'br."governanceResource"';
 const ROLE_COUNTS_SQL = 'AS "resourceCount"';
 const ROLE_CONTROL = '"policyCount"';
-const ROLE_REVIEW = '"LatestInstance"';
+const ROLE_REVIEW = '"LatestCampaign"';
 const P1 = '11111111-1111-4111-8111-111111111111';
 const P9 = '99999999-9999-4999-8999-999999999999';
 

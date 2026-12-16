@@ -100,9 +100,22 @@ erDiagram
         string justification
         guid reviewedBy
         datetime reviewedDateTime
-        guid reviewDefinitionId
-        guid reviewInstanceId
-        string reviewInstanceStatus
+        guid certificationCampaignId FK
+    }
+    CertificationCampaigns {
+        guid id PK
+        string displayName
+        string campaignType
+        string campaignStatus
+        datetime startDateTime
+        datetime endDateTime
+        string seriesId
+    }
+    CertificationReviewers {
+        guid certificationCampaignId PK
+        guid principalId PK
+        guid actingPrincipalId
+        string redirectReason
     }
 
     Contexts ||--o{ ContextMembers : "contextCategory=Catalog"
@@ -112,6 +125,8 @@ erDiagram
     Resources |o--o{ AssignmentPolicies : "governed by"
     Resources |o--o{ AssignmentRequests : "requested via"
     Resources |o--o{ CertificationDecisions : "reviewed via"
+    CertificationCampaigns |o--o{ CertificationDecisions : "taken in"
+    CertificationCampaigns ||--o{ CertificationReviewers : "asked"
 ```
 
 ---
@@ -290,8 +305,7 @@ A review round becomes a campaign once it has items to review. A round without a
 
 **Reviews stored before campaigns existed.** An upgrade gives every stored decision its campaign from what the decision already says: the round it names (Entra ID) or the campaign in its attributes (midPoint). For Entra ID the reviewers come along too, from the contacted reviewers kept on each decision. This matters for Entra ID, where a finished round is never read again. midPoint's reviewers arrive with the next crawl.
 
-!!! note "Being moved over"
-    The crawlers write the campaign and the reviewers, and still repeat the round on each decision row (`reviewInstance*` columns and `extendedAttributes`), because the screens and reports read it there until they are moved to the campaign.
+**One place for the round.** A decision says which campaign it was taken in (`certificationCampaignId`) and nothing else about the round. The campaign's name, status, start, deadline and settings are on the campaign; who was asked is in the reviewers. Every screen, report and export reads them there. "When was this role last reviewed" means: the campaign with the latest deadline among the campaigns that have a decision on the role.
 
 ---
 

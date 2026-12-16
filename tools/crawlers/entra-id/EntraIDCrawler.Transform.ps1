@@ -836,23 +836,20 @@ function ConvertTo-EntraIdentityRecord {
 
 # Shape one access-review decision into a CertificationDecisions ingest record.
 #
-# extendedAttributes carries what tells a PERSON's decision from the platform's
-# (the Access Review Adoption reports read it): the definition's
-# "if reviewers don't respond" setting, who applied the decision and when, and
-# the reviewers this round contacted — the only record of who SHOULD have
-# decided when nobody did.
+# The round it was taken in (name, status, dates, the "if reviewers don't
+# respond" setting) is on the campaign record, and who was asked is in the
+# reviewer records: the decision only names its campaign. extendedAttributes
+# carries what belongs to this one decision and tells a PERSON's decision from
+# the platform's: who applied it, when, and with what result.
 function ConvertTo-EntraCertificationDecisionRecord {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)] $Decision,
-        [Parameter(Mandatory)] $Definition,
         [Parameter(Mandatory)] $Instance,
-        [string]$ApId,
-        [object[]]$ContactedReviewers = @()
+        [string]$ApId
     )
-    $d = $Decision
-    $rec = New-EntraCertificationDecisionCore -Decision $d -Definition $Definition -Instance $Instance -ApId $ApId
-    $rec['extendedAttributes'] = ConvertTo-EntraReviewDecisionExtras -Decision $d -Definition $Definition -ContactedReviewers $ContactedReviewers
+    $rec = New-EntraCertificationDecisionCore -Decision $Decision -Instance $Instance -ApId $ApId
+    $rec['extendedAttributes'] = ConvertTo-EntraReviewDecisionExtras -Decision $Decision
     return $rec
 }
 
@@ -877,19 +874,14 @@ function ConvertTo-EntraContactedReviewerList {
 # The extendedAttributes of one decision record. Pure.
 function ConvertTo-EntraReviewDecisionExtras {
     [CmdletBinding()]
-    param($Decision, $Definition, [object[]]$ContactedReviewers = @())
-    $ext = [ordered]@{ reviewName = $Definition.displayName }
-    $default = Get-EntraReviewDefaultDecision -Settings $Definition.settings
-    if ($default) { $ext['defaultDecision'] = $default }
-    if ($null -ne $Definition.settings.autoApplyDecisionsEnabled) { $ext['autoApplyDecisions'] = [bool]$Definition.settings.autoApplyDecisionsEnabled }
+    param($Decision)
+    $ext = [ordered]@{}
     if ($Decision.appliedBy) {
         $ext['appliedBy'] = $Decision.appliedBy.id
         $ext['appliedByDisplayName'] = $Decision.appliedBy.displayName
     }
     if ($Decision.appliedDateTime) { $ext['appliedDateTime'] = $Decision.appliedDateTime }
     if ($Decision.applyResult) { $ext['applyResult'] = $Decision.applyResult }
-    $contacted = ConvertTo-EntraContactedReviewerList -Reviewers $ContactedReviewers
-    if ($contacted.Count -gt 0) { $ext['contactedReviewers'] = $contacted }
     return $ext
 }
 
@@ -929,11 +921,10 @@ function ConvertTo-EntraCertificationReviewerRecords {
     })
 }
 
-# The core columns of one decision record. Verbatim from the inline
-# `$certRecords += @{ ... }` block.
+# The core columns of one decision record.
 function New-EntraCertificationDecisionCore {
     [CmdletBinding()]
-    param($Decision, $Definition, $Instance, [string]$ApId)
+    param($Decision, $Instance, [string]$ApId)
     $d = $Decision
     return @{
         id                          = $d.id
@@ -946,12 +937,7 @@ function New-EntraCertificationDecisionCore {
         reviewedBy                  = if ($d.reviewedBy) { $d.reviewedBy.id } else { $null }
         reviewedByDisplayName       = if ($d.reviewedBy) { $d.reviewedBy.displayName } else { $null }
         reviewedDateTime            = $d.reviewedDateTime
-        reviewDefinitionId          = $Definition.id
-        reviewInstanceId            = $Instance.id
         certificationCampaignId     = $Instance.id
-        reviewInstanceStatus        = $Instance.status
-        reviewInstanceStartDateTime = $Instance.startDateTime
-        reviewInstanceEndDateTime   = $Instance.endDateTime
     }
 }
 
