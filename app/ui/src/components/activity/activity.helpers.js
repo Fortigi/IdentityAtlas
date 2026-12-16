@@ -17,6 +17,21 @@ export const ACTIVITY_LABELS = {
   Administer: 'Managed access',
 };
 
+/** Each activity type as something a permission allows ("can read, change"). */
+export const ACTIVITY_VERBS = {
+  SignIn: 'sign in',
+  Read: 'read',
+  Write: 'change',
+  Delete: 'delete',
+  Execute: 'run',
+  Administer: 'manage access',
+};
+
+/** "read, change, delete" for a list of activity types; an unknown type reads as itself, in lower case. */
+export function activityVerbs(types) {
+  return (types || []).map(t => ACTIVITY_VERBS[t] || String(t).toLowerCase()).join(', ');
+}
+
 /** The label of an activity type; a type this build does not know reads as itself. */
 export function activityLabel(type) {
   return ACTIVITY_LABELS[type] || type || '';

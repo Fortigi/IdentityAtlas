@@ -27,6 +27,7 @@ import { buildAccessGraph, clusterMembers, DIRECTIONS } from '../accessGraph/bui
 import { nodeKey, REL_TYPES } from '../accessGraph/edges.js';
 import { sqlLoaders, loadHoldingRows } from '../accessGraph/queries.js';
 import { accountHoldings } from '../accessGraph/holdings.js';
+import { loadGrantUsage } from '../usage/grantUsage.js';
 import { fetchMemberBreakdown } from './resources/detail.js';
 
 const router = Router();
@@ -99,11 +100,13 @@ router.get('/access-graph/:kind/:id/cluster', requireFeature('accessGraph'), asy
 // GET /api/access-graph/principal/:id/holdings
 // Everything one account holds, each with how she has it (direct, via a
 // business role, through a nested group, eligible, owner) and through what:
-// the list, its filters and the CSV export under the graph.
+// the list, its filters and the CSV export under the graph. A permission also
+// says whether it is used (usage/grantUsage.js): the one piece of usage a context
+// owner may see, the conclusion per grant and not a colleague's activity.
 router.get('/access-graph/principal/:id/holdings', requireFeature('accessGraph'), async (req, res) => {
   if (!UUID_RE.test(req.params.id)) return res.status(400).json({ error: 'Invalid ID format' });
   try {
-    res.json(await accountHoldings(req.params.id, loadHoldingRows));
+    res.json(await accountHoldings(req.params.id, loadHoldingRows, loadGrantUsage));
   } catch (err) {
     console.error('GET /access-graph holdings failed:', err.message);
     res.status(500).json({ error: 'Failed to list what the account holds' });

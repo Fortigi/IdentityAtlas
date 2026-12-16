@@ -297,6 +297,44 @@ added / removed / changed counts. A context owner never gets them.
 A context owner gets the sign-ins only. The two new endpoints are not in the owner access
 list (`auth/ownerAccess/endpoints.js`), so they answer 403 there, and the pages do not ask.
 
+## Used, not used, not measured
+
+The first, small form of attribution (D), worked out when the list is read and not stored
+(`app/api/src/usage/grantUsage.js`). On the list of everything an account holds
+(`GET /api/access-graph/principal/:id/holdings`), each permission that says where it applies
+(`targetNodeId`) and what it allows (`enabledActivities`) carries `usage`:
+
+| Answer | When | Shown as |
+|---|---|---|
+| `used` | The account was seen doing something the permission allows, at the place it applies to or below it (`Contains`). | "Used", for what, when last, how often where counted. What it allows on top, was measured and was not seen follows as "Not seen since …": a candidate to lower. |
+| `notUsed` | Nothing seen, and the source would have seen it. | "Not used since <day measuring started>"; what could not be measured is named as such. |
+| `notMeasured` | Nothing seen and nothing says the source could have seen it. | "Not measured". |
+
+What keeps "not used" honest:
+
+- Only coverage of kind `Events` can show absence. A `LastKnown` source knows the latest
+  writer of a library, not that nobody else wrote before.
+- Only coverage with `actorsKnown` counts: without a name, activity cannot be laid next to
+  one account's grant.
+- A refused attempt is not use.
+- "Since" is the latest start among the kinds of activity that were measured: the day from
+  which the absence holds for all of them.
+
+What this form does not do yet, and D will:
+
+- It does not tell which of several grants allowed an activity. Every grant that could
+  explain it reads as used, so two overlapping grants both read "Used" (D calls the second
+  one redundant).
+- It reads today's access (`Current`), not the access of the day of the activity.
+- A folder that stopped inheriting from its parent is not told apart: activity there still
+  counts for a permission set higher up.
+- Sign-ins to applications are not laid next to app roles yet.
+- A group's own row (a group holding a permission) has no answer; the answer is on the
+  account's row, also when it holds the permission through a group.
+
+This is the one piece of usage a context owner sees: the conclusion per grant, on a list
+they may already read. No activity of a colleague is shown with it.
+
 ## Privacy
 
 Activity is behaviour of named people, a heavier kind of personal data than a list of

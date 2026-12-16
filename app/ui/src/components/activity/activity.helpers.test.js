@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  ACTIVITY_LABELS, activityLabel, countText, actorOf, rowKey, coverageText, emptyResourceText,
+  ACTIVITY_LABELS, ACTIVITY_VERBS, activityVerbs, activityLabel, countText, actorOf, rowKey, coverageText, emptyResourceText,
 } from './activity.helpers';
 import { formatDateOnly } from '@ui/utils/formatters';
 import activityTypes from '../../../../../tools/crawlers/shared/vocabularies/activity-types.json';
@@ -11,6 +11,16 @@ describe('activityLabel', () => {
   it('has wording for every activity type of the model, and for nothing else', () => {
     const types = activityTypes.values.map(v => v.value).sort();
     expect(Object.keys(ACTIVITY_LABELS).sort()).toEqual(types);
+  });
+
+  it('has a verb for every activity type of the model, and for nothing else', () => {
+    expect(Object.keys(ACTIVITY_VERBS).sort()).toEqual(activityTypes.values.map(v => v.value).sort());
+  });
+
+  it('lists what a permission allows as verbs', () => {
+    expect(activityVerbs(['Read', 'Write', 'Administer'])).toBe('read, change, manage access');
+    expect(activityVerbs(['Teleport'])).toBe('teleport');
+    expect(activityVerbs(undefined)).toBe('');
   });
 
   it('reads a known type as its wording and an unknown one as itself', () => {

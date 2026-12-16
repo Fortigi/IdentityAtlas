@@ -179,21 +179,50 @@ describe('GET /api/access-graph/principal/:id/holdings', () => {
     db.query.mockReset();
   });
 
+  // The three reads of the list, told apart by what they read (they run side by side).
+  const HOLDING_ROWS = [
+    { id: 'g1', label: 'Sales', type: 'Group', system: 'Entra ID', assignmentType: 'Direct', roles: ['Role A'] },
+    { id: 'a1', label: 'Reader', type: 'AppRole', system: 'Entra ID', assignmentType: 'Indirect', through: ['Sales'] },
+  ];
+  const LINK_ROWS = [
+    { parent: 'g1', child: 'x1', parentLabel: 'Sales' },
+    { parent: 'x1', child: 'a1', parentLabel: 'itil' },
+  ];
+  function serve({ usage = [], usageFails = false } = {}) {
+    db.query.mockImplementation(async (sql) => {
+      if (/"ActivityObservations"/.test(sql)) { if (usageFails) throw new Error('no such table'); return { rows: usage }; }
+      if (/WITH RECURSIVE held/.test(sql)) return { rows: LINK_ROWS };
+      return { rows: HOLDING_ROWS };
+    });
+  }
+
   it('lists what the account holds, shaped, for the account asked for', async () => {
-    db.query.mockResolvedValueOnce({ rows: [
-      { id: 'g1', label: 'Sales', type: 'Group', system: 'Entra ID', assignmentType: 'Direct', roles: ['Role A'] },
-      { id: 'a1', label: 'Reader', type: 'AppRole', system: 'Entra ID', assignmentType: 'Indirect', through: ['Sales'] },
-    ] }).mockResolvedValueOnce({ rows: [
-      { parent: 'g1', child: 'x1', parentLabel: 'Sales' },
-      { parent: 'x1', child: 'a1', parentLabel: 'itil' },
-    ] });
+    serve();
     const res = await request(app).get(url);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ truncated: false, holdings: [
       { id: 'g1', label: 'Sales', type: 'Group', system: 'Entra ID', how: 'role', through: ['Role A'] },
       { id: 'a1', label: 'Reader', type: 'AppRole', system: 'Entra ID', how: 'nested', through: ['Sales', 'Sales → itil'] },
     ] });
-    expect(db.query.mock.calls.map(c => c[1])).toEqual([[ID], [ID]]);
+    expect(db.query.mock.calls.map(c => c[1])).toEqual([[ID], [ID], [ID]]);
+  });
+
+  it('says whether a permission is used, on the row of that permission only', async () => {
+    serve({ usage: [{ grantId: 'a1', activityType: 'Read', lastSeen: '2026-12-14T10:00:00.000Z', events: 3, coveredFrom: '2026-11-12T00:00:00.000Z' }] });
+    const res = await request(app).get(url);
+    expect(res.body.holdings.map(h => [h.id, h.usage?.status])).toEqual([['g1', undefined], ['a1', 'used']]);
+    expect(res.body.holdings[1].usage).toMatchObject({ lastSeen: '2026-12-14T10:00:00.000Z', events: 3, usedTypes: ['Read'] });
+  });
+
+  it('still lists everything when usage cannot be read', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    serve({ usageFails: true });
+    const res = await request(app).get(url);
+    expect(res.status).toBe(200);
+    expect(res.body.holdings.map(h => h.id)).toEqual(['g1', 'a1']);
+    expect(res.body.holdings.some(h => 'usage' in h)).toBe(false);
+    expect(quiet).toHaveBeenCalledWith('holdings: usage per grant failed:', 'no such table');
+    quiet.mockRestore();
   });
 
   it('400 for a bad id, before anything is read', async () => {

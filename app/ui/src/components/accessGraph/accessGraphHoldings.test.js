@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { formatDateOnly } from '@ui/utils/formatters';
 import {
-  holdingsUrl, whatOf, whatLabel, holdingFacets, filterHoldings, holdingsSummary, cardFilter, holdingsCsv, syncedNote, ALL_HOLDINGS,
+  holdingsUrl, whatOf, whatLabel, holdingFacets, filterHoldings, holdingsSummary, cardFilter, holdingsCsv, syncedNote, hasUsage, ALL_HOLDINGS,
 } from './accessGraphHoldings';
 
 const h = (label, type, how, through = []) => ({ id: label.toLowerCase(), label, type, system: 'Entra ID', how, through });
@@ -101,15 +102,15 @@ describe('holdingsCsv', () => {
   it('a header and one line per row, what it comes through joined, every cell quoted', () => {
     const csv = holdingsCsv([HOLDINGS[3], h('Lone', null, 'weird')]);
     expect(csv.split('\r\n')).toEqual([
-      'Name,Type,System,How,Through,Synced from',
-      '"Miro","Group","Entra ID","Via a business role","Role B; Role A",""',
-      '"Lone","","Entra ID","weird","",""',
+      'Name,Type,System,How,Through,Synced from,Use',
+      '"Miro","Group","Entra ID","Via a business role","Role B; Role A","",""',
+      '"Lone","","Entra ID","weird","","",""',
     ]);
   });
   it('a name that starts like a formula is defused, and quotes are doubled', () => {
     const csv = holdingsCsv([h('=cmd|x', 'Group', 'direct'), { ...h('Say "hi"', 'Group', 'direct'), system: null }]);
     expect(csv).not.toContain('"=cmd');
-    expect(csv).toContain('"Say ""hi""","Group","","Direct","",""');
+    expect(csv).toContain('"Say ""hi""","Group","","Direct","","",""');
   });
 });
 
@@ -125,6 +126,49 @@ describe('syncedNote — a group another system provisioned', () => {
     expect(syncedNote(h('Sales', 'Group', 'direct'))).toBe('');
   });
   it('goes into the CSV', () => {
-    expect(holdingsCsv([copy]).split('\r\n')[1]).toBe('"APP-Requester","Group","Entra ID","Direct","","Copy of APP-Requester in EntraID"');
+    expect(holdingsCsv([copy]).split('\r\n')[1]).toBe('"APP-Requester","Group","Entra ID","Direct","","Copy of APP-Requester in EntraID",""');
+  });
+});
+
+describe('whether a permission is used', () => {
+  const used = { status: 'used', lastSeen: '2026-12-14T10:00:00Z', events: 3, usedTypes: ['Read'], idleTypes: [], since: null, unmeasuredTypes: [] };
+  const idle = { status: 'notUsed', lastSeen: null, events: null, usedTypes: [], idleTypes: ['Read'], since: '2026-11-12T00:00:00Z', unmeasuredTypes: [] };
+  const blind = { status: 'notMeasured', lastSeen: null, events: null, usedTypes: [], idleTypes: [], since: null, unmeasuredTypes: ['Read'] };
+  const LIST = [
+    { ...h('Invoices', 'NtfsPermission', 'nested', ['Finance']), usage: used },
+    { ...h('Archive', 'NtfsPermission', 'nested', ['Finance']), usage: idle },
+    { ...h('Vault', 'NtfsPermission', 'direct'), usage: idle },
+    { ...h('Policies', 'SharePointRoleAssignment', 'direct'), usage: blind },
+    h('Finance', 'Group', 'direct'),
+  ];
+
+  it('knows whether any row has an answer', () => {
+    expect(hasUsage(LIST)).toBe(true);
+    expect(hasUsage(HOLDINGS)).toBe(false);
+  });
+
+  it('counts the answers within the chosen What and How, in a fixed order, leaving out what has none', () => {
+    expect(holdingFacets(LIST, ALL_HOLDINGS).use).toEqual([
+      { key: 'any', label: 'Any', count: 5 },
+      { key: 'used', label: 'Used', count: 1 },
+      { key: 'notUsed', label: 'Not used', count: 2 },
+      { key: 'notMeasured', label: 'Not measured', count: 1 },
+    ]);
+    expect(holdingFacets(LIST, { what: 'NtfsPermission', how: 'direct' }).use).toEqual([
+      { key: 'any', label: 'Any', count: 1 },
+      { key: 'notUsed', label: 'Not used', count: 1 },
+    ]);
+  });
+
+  it('keeps the rows with the chosen answer; a filter without a choice keeps all', () => {
+    expect(filterHoldings(LIST, { ...ALL_HOLDINGS, use: 'notUsed' }).map(x => x.label)).toEqual(['Archive', 'Vault']);
+    expect(filterHoldings(LIST, { ...ALL_HOLDINGS, use: 'any' })).toHaveLength(5);
+    expect(filterHoldings(LIST, ALL_HOLDINGS)).toHaveLength(5);
+  });
+
+  it('exports the answer as one cell, empty for a row without one', () => {
+    const lines = holdingsCsv([LIST[1], LIST[4]]).split('\r\n');
+    expect(lines[1].endsWith(`,"Not used since ${formatDateOnly(idle.since)}"`)).toBe(true);
+    expect(lines[2].endsWith(',""')).toBe(true);
   });
 });
