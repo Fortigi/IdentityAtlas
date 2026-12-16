@@ -8,6 +8,8 @@ import {
   fireEvent,
 } from '@ui/test-utils/renderWithProviders';
 import ResourceDetailPage from '@ui/components/ResourceDetailPage';
+import { SharedViewContext } from '@ui/contexts/SharedViewContext';
+import { ContextOwnerScopeContext } from '@ui/contexts/ContextOwnerScopeContext';
 
 // useFeatures reads /api/features through the global fetch, not authFetch.
 beforeEach(() => {
@@ -179,5 +181,49 @@ describe('ResourceDetailPage owner', () => {
     renderPage({ body: withOwners([{ principalId: 'p1', displayName: 'Ada Lovelace', via: 'link' }]) });
     fireEvent.click(await screen.findByRole('tab', { name: /Relationships/i }));
     expect(await screen.findByText('Owners')).toBeInTheDocument();
+  });
+});
+
+describe('ResourceDetailPage explained by', () => {
+  const LINKS = { resource: { id: 'r1' }, holders: { persons: 4, accounts: 0 }, total: 1, truncated: false, candidatesTruncated: false,
+    links: [{ contextId: 'c1', displayName: 'Finance', contextType: 'Department', tree: { id: 't', displayName: 'Contoso' }, members: 5, others: 90,
+      holders: 4, otherHolders: 0, share: 0.8, otherShare: 0, strength: 0.6, level: 'strong', coverage: 1, bestInTree: true }] };
+
+  function mount(wrap = (ui) => ui) {
+    const onOpenDetail = vi.fn();
+    const authFetch = makeAuthFetch((url) => {
+      if (String(url) === '/api/resources/r1/context-links?limit=200') return LINKS;
+      if (String(url) === '/api/resources/r1') return resource();
+      return undefined;
+    });
+    renderWithProviders(wrap(<ResourceDetailPage resourceId="r1" onClose={() => {}} onOpenDetail={onOpenDetail} />), { auth: { authFetch } });
+    return { onOpenDetail, authFetch };
+  }
+
+  it('lists the contexts that explain the resource on its own tab, read when opened', async () => {
+    const { onOpenDetail, authFetch } = mount();
+    const tab = await screen.findByRole('tab', { name: 'Explained by' });
+    expect(authFetch.mock.calls.some(([url]) => String(url).includes('context-links'))).toBe(false);
+    fireEvent.click(tab);
+    fireEvent.click(await screen.findByRole('button', { name: 'Finance' }));
+    expect(onOpenDetail).toHaveBeenCalledWith('context', 'c1', 'Finance');
+    expect(screen.getByText(/^Held by 4 persons\. /)).toBeInTheDocument();
+  });
+
+  it('leaves the tab out of a shared view', async () => {
+    mount((ui) => <SharedViewContext.Provider value={true}>{ui}</SharedViewContext.Provider>);
+    expect(await screen.findByRole('tab', { name: /Attributes/ })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Explained by' })).toBeNull();
+  });
+
+  it('leaves the tab out for a context owner, whom the API refuses', async () => {
+    mount((ui) => (
+      <SharedViewContext.Provider value={true}>
+        <ContextOwnerScopeContext.Provider value={{ contextId: 'own' }}>{ui}</ContextOwnerScopeContext.Provider>
+      </SharedViewContext.Provider>
+    ));
+    // An owner keeps the other tabs (their view is not narrowed), but not this one.
+    expect(await screen.findByRole('tab', { name: 'Timeline' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Explained by' })).toBeNull();
   });
 });
