@@ -37,28 +37,17 @@ function Truncation({ data, listed }) {
   );
 }
 
-export default function LinksTable({ url, authFetch, columns, rowKey, intro, empty, caption }) {
-  const { data, loading, error, reload } = useFetch(url, { authFetch });
+/**
+ * The rows of an answer: the strong and moderate ones as a table, the weak ones
+ * behind a button. Shared with the movers overview, which reads two lists at once.
+ *   links, columns [{ key, label, render(link), align? }], rowKey, caption, empty
+ */
+export function LinkRows({ links, columns: cols, rowKey, caption, empty }) {
   const [showWeak, setShowWeak] = useState(false);
-
-  if (loading) return <p className="text-sm text-gray-600 dark:text-gray-400">Comparing…</p>;
-  if (error) {
-    return (
-      <p role="alert" className="text-sm text-red-700 dark:text-red-300">
-        {errorText(error)}{' '}
-        <button type="button" onClick={reload} className="underline hover:text-red-900 dark:hover:text-red-200">Retry</button>
-      </p>
-    );
-  }
-  if (!data) return null;
-
-  const links = data.links || [];
   const { shown, weak } = splitByLevel(links);
   const rows = showWeak ? [...shown, ...weak] : shown;
-  const cols = columns(data);
   return (
-    <div className="space-y-3">
-      {intro?.(data)}
+    <>
       {links.length === 0 && <p className="text-sm text-gray-600 dark:text-gray-400">{empty}</p>}
       {links.length > 0 && shown.length === 0 && !showWeak && (
         <p className="text-sm text-gray-600 dark:text-gray-400">Nothing stands out: every link is weak.</p>
@@ -86,6 +75,32 @@ export default function LinksTable({ url, authFetch, columns, rowKey, intro, emp
           {showWeak ? 'Hide the weak links' : `Show ${weak.length} weak ${weak.length === 1 ? 'link' : 'links'}`}
         </button>
       )}
+    </>
+  );
+}
+
+/** A failed read of a comparison, with Retry. */
+export function LinksError({ error, reload }) {
+  return (
+    <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+      {errorText(error)}{' '}
+      <button type="button" onClick={reload} className="underline hover:text-red-900 dark:hover:text-red-200">Retry</button>
+    </p>
+  );
+}
+
+export default function LinksTable({ url, authFetch, columns, rowKey, intro, empty, caption }) {
+  const { data, loading, error, reload } = useFetch(url, { authFetch });
+
+  if (loading) return <p className="text-sm text-gray-600 dark:text-gray-400">Comparing…</p>;
+  if (error) return <LinksError error={error} reload={reload} />;
+  if (!data) return null;
+
+  const links = data.links || [];
+  return (
+    <div className="space-y-3">
+      {intro?.(data)}
+      <LinkRows links={links} columns={columns(data)} rowKey={rowKey} caption={caption} empty={empty} />
       <Truncation data={data} listed={links.length} />
     </div>
   );

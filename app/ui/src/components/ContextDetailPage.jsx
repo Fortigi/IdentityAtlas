@@ -9,7 +9,7 @@ import UnitFacts from './contexts/UnitFacts';
 import ContextEditModal from './contexts/ContextEditModal';
 import ContextRelationshipsTab from './ContextRelationshipsTab';
 import ProfileBody from './contexts/page/ProfileBody';
-import { TimelineSection, DiffSection, RiskSection, AccessGraphSection, TypicalAccessSection } from './contexts/page/PageSections';
+import { TimelineSection, DiffSection, RiskSection, AccessGraphSection, TypicalAccessSection, MoversSection } from './contexts/page/PageSections';
 import useFeatures from '@ui/hooks/useFeatures';
 import { useHasPermission } from '@ui/auth/usePermissions';
 import { useIsSharedView } from '@ui/contexts/SharedViewContext';
@@ -167,6 +167,7 @@ function AnalystFoot({ analyst, contextId, name, targetType, authFetch, onOpenDe
     <>
       <AccessGraphSection contextId={contextId} name={name} authFetch={authFetch} onOpenDetail={onOpenDetail} />
       <TypicalAccessSection contextId={contextId} targetType={targetType} authFetch={authFetch} onOpenDetail={onOpenDetail} />
+      <MoversSection contextId={contextId} targetType={targetType} authFetch={authFetch} onOpenDetail={onOpenDetail} />
       <TimelineSection contextId={contextId} authFetch={authFetch} onOpenDetail={onOpenDetail} />
       <DiffSection contextId={contextId} authFetch={authFetch} onOpenDetail={onOpenDetail} />
       <RiskSection contextId={contextId} riskData={riskData} authFetch={authFetch} />

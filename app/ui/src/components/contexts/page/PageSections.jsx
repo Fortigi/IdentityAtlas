@@ -7,6 +7,7 @@ import { useFeatureFlags } from '@ui/contexts/FeaturesContext';
 import RiskScoreSection from '@ui/components/RiskScoreSection';
 import FoldSection from '@ui/components/contexts/FoldSection';
 import ContextResourceLinks from '@ui/components/links/ContextResourceLinks';
+import ContextMovers from '@ui/components/movers/ContextMovers';
 import { isPeopleTree } from '@ui/components/adjustTree/adjustTree.helpers';
 
 // The sections every context page ends with, for the analyst: the Timeline
@@ -50,6 +51,17 @@ export function TypicalAccessSection({ contextId, targetType, authFetch, onOpenD
   return (
     <FoldSection title="Typical access" testId="typical-access" summary="What its members hold far more often than the rest of the tree">
       <ContextResourceLinks contextId={contextId} authFetch={authFetch} onOpenDetail={onOpenDetail} />
+    </FoldSection>
+  );
+}
+
+// Who joined and left a unit of persons, and what they gained and lost after: the
+// timing signal. Read on opening. Persons only: the employment history is a person's.
+export function MoversSection({ contextId, targetType, authFetch, onOpenDetail }) {
+  if (targetType !== 'Identity') return null;
+  return (
+    <FoldSection title="Movers" testId="movers" summary="Who joined and left, and what they gained and lost after">
+      <ContextMovers contextId={contextId} authFetch={authFetch} onOpenDetail={onOpenDetail} />
     </FoldSection>
   );
 }

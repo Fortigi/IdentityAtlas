@@ -729,6 +729,37 @@ describe('ContextDetailPage — a unit of an uploaded list', () => {
     expect(onOpenDetail).toHaveBeenCalledWith('resource', 'r-1', 'SG-Engineering');
   });
 
+  it('has a folded Movers section for a unit of persons, read when it is opened', async () => {
+    const base = routes();
+    const side = { total: 0, measured: 0, truncated: false, people: [] };
+    const none = { total: 0, truncated: false, others: 0, patterns: [] };
+    const movers = { context: { id: 'ctx-1' }, tree: null, other: null, window: { days: 90, since: 365, logSince: null }, joiners: side, leavers: side, gained: none, lost: none };
+    const authFetch = vi.fn((url, opts) => (String(url).endsWith('/movers') ? Promise.resolve(jsonResponse(movers)) : base(url, opts)));
+    renderWithProviders(h(ContextDetailPage, baseProps), { auth: { authFetch } });
+    const fold = await screen.findByRole('region', { name: 'Movers' });
+    // After the typical access, before the Timeline; nothing is read while it is folded.
+    expect(screen.getByRole('region', { name: 'Typical access' }).compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(fold.compareDocumentPosition(screen.getByRole('region', { name: 'Timeline' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const read = () => authFetch.mock.calls.filter(([url]) => String(url).endsWith('/movers'));
+    expect(read()).toHaveLength(0);
+    await userEvent.setup().click(within(fold).getByRole('button', { name: /Movers/ }));
+    expect(await within(fold).findByText(/^Nobody joined or left in the last 365 days/)).toBeInTheDocument();
+    expect(read().map(([url]) => url)).toEqual(['/api/contexts/ctx-1/movers']);
+  });
+
+  it('has no Movers section for a context of accounts or resources, nor for a reader', async () => {
+    for (const targetType of ['Principal', 'Resource']) {
+      const authFetch = routes({ '/api/contexts/ctx-1': { ...generatedDetail, attributes: { ...generatedDetail.attributes, targetType } } });
+      const { unmount } = renderWithProviders(h(ContextDetailPage, baseProps), { auth: { authFetch } });
+      await screen.findByRole('region', { name: 'Timeline' });
+      expect(screen.queryByRole('region', { name: 'Movers' })).toBeNull();
+      unmount();
+    }
+    renderWithProviders(h(ContextDetailPage, baseProps), { auth: { authFetch: routes(), hasWildcard: false, permissions: new Set(['data.read']) } });
+    await screen.findByText('Engineering Cluster');
+    expect(screen.queryByRole('region', { name: 'Movers' })).toBeNull();
+  });
+
   it('has no typical access for a context of resources, nor for a reader', async () => {
     const ofResources = routes({ '/api/contexts/ctx-1': { ...generatedDetail, attributes: { ...generatedDetail.attributes, targetType: 'Resource' } } });
     const { unmount } = renderWithProviders(h(ContextDetailPage, baseProps), { auth: { authFetch: ofResources } });

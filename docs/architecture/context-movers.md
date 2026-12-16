@@ -69,6 +69,17 @@ Per resource, the movers who differ from the pattern, at most 50 by name:
 
 `medianDays` is the typical number of days between the move and the change. Patterns come strongest first; `limit` (50, at most 200) cuts each direction.
 
+## Where it shows in the UI
+
+The page of a context of persons has a folded section **Movers**, after Typical access (`app/ui/src/components/movers/ContextMovers.jsx`). It is read when the section is opened.
+
+- One sentence says how many people joined and left, and how many of those moves the log of access changes reaches.
+- **Who joined** and **Who left** open a list of names, each with the day and where the person came from or went.
+- **What joiners gained** and **What leavers lost** are tables: the resource, how many movers against how many others, the typical delay, the pattern's strength, and the exceptions by name (five, then a count). Weak patterns wait behind a button, as on Typical access.
+- Without a log of access changes the movers are listed and no comparison is shown.
+
+The section is for analysts; a context of accounts or resources does not have it.
+
 ## Limits
 
 - **Only events on the resource itself.** A person who gains access through a group they were already in has no event on the resource, so it is not a gain here. Group nesting is not followed yet.
