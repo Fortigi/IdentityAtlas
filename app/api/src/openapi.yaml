@@ -3975,7 +3975,7 @@ paths:
                       inGrace: { type: integer, description: Left too recently to be considered }
                       considered: { type: integer }
                   linked: { type: integer, description: Resources linked to the unit at the asked level }
-                  resources: { type: integer, description: Linked resources a considered former member still holds, as examined }
+                  resources: { type: integer, description: Linked resources that a considered former member still holds and that were examined }
                   resourcesTruncated: { type: boolean }
                   explained: { type: integer, description: Holdings left out because another context explains them }
                   total: { type: integer, description: Flags before the limit }
