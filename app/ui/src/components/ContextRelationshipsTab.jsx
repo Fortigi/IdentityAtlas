@@ -9,6 +9,7 @@ import { memberKindNoun } from '@ui/utils/contextStyles';
 import { visibleMemberColumns, memberRowAction } from './ContextRelationshipsTab.helpers';
 import { removeContextMember } from './contexts/memberEdits';
 import ColumnPicker from './ColumnPicker';
+import SortableHeader from './SortableHeader';
 import useMemberColumns from '@ui/hooks/useMemberColumns';
 
 // ─── Sub-units and members ─────────────────────────────────────────────────
@@ -90,7 +91,7 @@ export function MembersPanel({
   members, memberTotal, membersLoading, membersError,
   memberPage, onMemberPageChange, pageSize,
   authFetch, onMembersChanged, onOpenDetail,
-  extraColumns = [], onExtraColumnsChange,
+  extraColumns = [], onExtraColumnsChange, memberSort = null, onMemberSortChange,
 }) {
   const [editing, setEditing] = useState(false);
   const totalPages = Math.ceil(memberTotal / pageSize);
@@ -159,6 +160,7 @@ export function MembersPanel({
       <MembersBody
         loading={membersLoading} error={membersError} members={members} attrs={attrs} editMode={editMode} contextId={contextId}
         chosenColumnKeys={columnChoice.chosenKeys} columnCatalog={columnChoice.catalog}
+        sort={memberSort} onSort={onMemberSortChange}
         includeDescendants={includeDescendants} onOpenDetail={onOpenDetail} onRemove={removeMember}
       />
       {!membersLoading && members.length > 0 && totalPages > 1 && (
@@ -175,9 +177,21 @@ function MembersBody({ loading, error, members, ...tableProps }) {
   return <MembersTable members={members} {...tableProps} />;
 }
 
+// A member table header: a column the API can sort on (`sortKey`) sorts the
+// whole list when pressed, when the page passes `onSort`; any other is its label.
+function MemberHeader({ col, className, sort, onSort, onOpenDetail }) {
+  if (col.sortKey && onSort) {
+    return (
+      <SortableHeader label={col.label} active={sort?.key === col.sortKey} dir={sort?.dir}
+        onSort={() => onSort(col.sortKey)} align={col.align} className={className} />
+    );
+  }
+  return <th className={className}>{col.header ? col.header({ onOpenDetail }) : col.label}</th>;
+}
+
 // The table reads as a two-line card per member on a narrow screen: the name
 // on the first line, the other columns wrapping under it.
-function MembersTable({ members, attrs, editMode, includeDescendants, onOpenDetail, onRemove, contextId, chosenColumnKeys, columnCatalog }) {
+function MembersTable({ members, attrs, editMode, includeDescendants, onOpenDetail, onRemove, contextId, chosenColumnKeys, columnCatalog, sort, onSort }) {
   const columns = visibleMemberColumns(attrs.targetType, members, chosenColumnKeys, columnCatalog);
   // A context owner can open a member's references — of this unit's own
   // members, so not while sub-units are included (the API checks membership).
@@ -196,11 +210,10 @@ function MembersTable({ members, attrs, editMode, includeDescendants, onOpenDeta
       <table className="w-full text-sm">
         <thead className="hidden sm:table-header-group">
           <tr className="text-left text-xs text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-gray-700">
-            <th className={`pb-2 pr-3 align-bottom font-medium ${stickyName}`}>Name</th>
+            <MemberHeader col={{ label: 'Name', sortKey: 'displayName' }} className={`pb-2 pr-3 align-bottom font-medium ${stickyName}`} sort={sort} onSort={onSort} />
             {columns.map(c => (
-              <th key={c.key || c.label} className={`pb-2 pr-3 align-bottom font-medium${c.align === 'right' ? ' text-right' : ''}${c.matrix ? ' px-1 text-center' : ''}`}>
-                {c.header ? c.header({ onOpenDetail }) : c.label}
-              </th>
+              <MemberHeader key={c.key || c.label} col={c} sort={sort} onSort={onSort} onOpenDetail={onOpenDetail}
+                className={`pb-2 pr-3 align-bottom font-medium${c.align === 'right' ? ' text-right' : ''}${c.matrix ? ' px-1 text-center' : ''}`} />
             ))}
             {editMode && <th className="pb-2 font-medium"><span className="sr-only">Actions</span></th>}
           </tr>

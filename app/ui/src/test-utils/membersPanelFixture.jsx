@@ -11,10 +11,12 @@ import { renderWithProviders } from './renderWithProviders';
 /**
  * Renders the members of a `targetType` context; `onOpenDetail` defaults to a
  * spy. `authFetch` answers the field catalogue the Columns dialog reads;
- * `extraColumns` / `onExtraColumnsChange` stand in for the page's members read.
+ * `extraColumns` / `onExtraColumnsChange` and `memberSort` / `onMemberSortChange`
+ * stand in for the page's members read.
  */
 export function renderMembersPanel(members, {
   targetType = 'Resource', onOpenDetail = vi.fn(), authFetch = vi.fn(), extraColumns, onExtraColumnsChange,
+  memberSort, onMemberSortChange,
 } = {}) {
   return renderWithProviders(
     <MembersPanel
@@ -24,6 +26,7 @@ export function renderMembersPanel(members, {
       membersLoading={false} membersError={null} memberPage={0} onMemberPageChange={() => {}} pageSize={50}
       authFetch={authFetch} onMembersChanged={() => {}} onOpenDetail={onOpenDetail}
       extraColumns={extraColumns} onExtraColumnsChange={onExtraColumnsChange}
+      memberSort={memberSort} onMemberSortChange={onMemberSortChange}
     />,
   );
 }

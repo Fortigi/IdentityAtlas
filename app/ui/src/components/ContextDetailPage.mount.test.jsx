@@ -550,7 +550,7 @@ describe('ContextDetailPage (mounted)', () => {
     renderWithProviders(h(ContextDetailPage, baseProps), { auth: { authFetch } });
     const row = (await screen.findByText('Alice Engineer')).closest('tr');
     expect([...row.cells].map(c => c.textContent).slice(0, 4)).toEqual(['Alice Engineer', 'alice@example.com', 'Staff Engineer', 'R&D']);
-    const headers = [...row.closest('table').querySelectorAll('th')].map(t => t.textContent);
+    const headers = [...row.closest('table').querySelectorAll('th')].map(t => t.textContent.replace(/[▲▼]/g, ''));
     expect(headers.slice(0, 4)).toEqual(['Name', 'Email', 'Job title', 'Department']);
   });
 
@@ -564,7 +564,7 @@ describe('ContextDetailPage (mounted)', () => {
     renderWithProviders(h(ContextDetailPage, baseProps), { auth: { authFetch } });
     const row = (await screen.findByText('SG-Finance')).closest('tr');
     expect([...row.cells].map(c => c.textContent).slice(0, 4)).toEqual(['SG-Finance', 'Group', 'Finance team', 'Disabled']);
-    const headers = [...row.closest('table').querySelectorAll('th')].map(t => t.textContent);
+    const headers = [...row.closest('table').querySelectorAll('th')].map(t => t.textContent.replace(/[▲▼]/g, ''));
     expect(headers).not.toContain('Email');
     // A page whose rows carry no holder count or owner shows neither column.
     expect(headers).not.toContain('Users');
@@ -585,7 +585,7 @@ describe('ContextDetailPage (mounted)', () => {
     const row = (await screen.findByText('ENT_LEDGER')).closest('tr');
     const headers = [...row.closest('table').querySelectorAll('th')];
     // Owner before Users, so the left-aligned name and the right-aligned count don't touch.
-    expect(headers.map(t => t.textContent).slice(0, 4)).toEqual(['Name', 'Type', 'Owner', 'Users']);
+    expect(headers.map(t => t.textContent.replace(/[▲▼]/g, '')).slice(0, 4)).toEqual(['Name', 'Type', 'Owner', 'Users']);
     expect(headers[3].className).toContain('text-right');
     expect([...row.cells].map(c => c.textContent).slice(0, 4)).toEqual(['ENT_LEDGER', 'Entitlement', 'Grace Hopper', '45,210']);
     expect(row.cells[3].className).toContain('sm:text-right');

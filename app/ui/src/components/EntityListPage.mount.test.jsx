@@ -424,23 +424,25 @@ describe('EntityListPage columns picker', () => {
     expect(screen.getByRole('columnheader', { name: /Department/ }).className).not.toMatch(/min-w/);
   });
 
-  it('an added column does not sort; a default one does', async () => {
+  it('an added column sorts on the server like a default one, and twice turns it round', async () => {
     localStorage.setItem('iatlas.list.user.columns', JSON.stringify(['department', 'city']));
     renderWithColumns(af());
     // The stored choice is sent on the first fetch, before the fields load.
     await waitFor(() => expect(listUrls.length).toBeGreaterThan(0));
     expect(decodeURIComponent(listUrls[0])).toContain('columns=["city"]');
-    // An added column is plain text: no button to press, no aria-sort.
     const city = await screen.findByRole('columnheader', { name: 'City' });
-    expect(city).not.toHaveAttribute('aria-sort');
-    expect(within(city).queryByRole('button')).toBeNull();
-    fireEvent.click(city);
-    expect(listUrls.some(u => u.includes('sort=city'))).toBe(false);
+    expect(city).toHaveAttribute('aria-sort', 'none');
+    fireEvent.click(within(city).getByRole('button', { name: 'City' }));
+    await waitFor(() => expect(listUrls.at(-1)).toMatch(/sort=city&dir=asc/));
+    expect(screen.getByRole('columnheader', { name: 'City' })).toHaveAttribute('aria-sort', 'ascending');
+    fireEvent.click(within(screen.getByRole('columnheader', { name: 'City' })).getByRole('button'));
+    await waitFor(() => expect(listUrls.at(-1)).toMatch(/sort=city&dir=desc/));
     const department = screen.getByRole('columnheader', { name: /Department/ });
     expect(department).toHaveAttribute('aria-sort', 'none');
     fireEvent.click(within(department).getByRole('button', { name: /Department/ }));
     await waitFor(() => expect(listUrls.some(u => u.includes('sort=department'))).toBe(true));
     expect(screen.getByRole('columnheader', { name: /Department/ })).toHaveAttribute('aria-sort', 'ascending');
+    expect(screen.getByRole('columnheader', { name: 'City' })).toHaveAttribute('aria-sort', 'none');
   });
 
   it('Reset to default brings the page columns back and stops asking for extras', async () => {

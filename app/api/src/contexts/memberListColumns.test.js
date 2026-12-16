@@ -10,7 +10,7 @@ vi.mock('../db/columnCache.js', () => ({
   getPrincipalColumns: vi.fn(async () => [{ name: 'displayName' }, { name: 'companyName' }]),
 }));
 const { getResourceColumns, getPrincipalColumns } = await import('../db/columnCache.js');
-const { memberListColumns } = await import('./memberListColumns.js');
+const { memberListColumns, memberSorts, memberOrderBy, MEMBER_DEFAULT_ORDER } = await import('./memberListColumns.js');
 
 beforeEach(() => { vi.mocked(getResourceColumns).mockClear(); vi.mocked(getPrincipalColumns).mockClear(); });
 
@@ -45,5 +45,31 @@ describe('memberListColumns', () => {
     expect(await memberListColumns('Resource', [])).toEqual(none);
     expect(await memberListColumns('Resource', undefined)).toEqual(none);
     expect(getResourceColumns).not.toHaveBeenCalled();
+  });
+});
+
+describe('member sorting', () => {
+  it('a sort key that is no own column is selected as an added column', async () => {
+    const out = await memberListColumns('Principal', ['companyName'], { sort: 'ext.costCenter' });
+    expect(out.keys).toEqual(['companyName', 'ext.costCenter']);
+    const own = await memberListColumns('Principal', [], { sort: 'jobTitle' });
+    expect(own.keys).toEqual([]);
+  });
+
+  it('the own sort keys are the columns the members table shows per kind of member', () => {
+    expect(Object.keys(memberSorts('Resource'))).toEqual(['displayName', 'resourceType', 'description', 'enabled']);
+    expect(Object.keys(memberSorts('Principal'))).toEqual(['displayName', 'email', 'jobTitle', 'principalType', 'accountEnabled']);
+    expect(Object.keys(memberSorts('Identity'))).toEqual(['displayName', 'email', 'jobTitle', 'department']);
+    expect(Object.keys(memberSorts('System'))).toEqual(['displayName', 'description']);
+    expect(Object.keys(memberSorts('Unknown'))).toEqual(['displayName']);
+  });
+
+  it('orders by an own column, an added column or the name', () => {
+    expect(memberOrderBy('Resource', 'enabled', 'desc', [])).toBe('"enabled" DESC NULLS LAST, "id" ASC');
+    expect(memberOrderBy('Resource', 'displayName', 'desc', [])).toBe('"displayName" DESC, "id" ASC');
+    expect(memberOrderBy('Resource', 'ext.costCenter', 'asc', ['ext.costCenter'])).toBe('"_lc0" ASC NULLS LAST, "id" ASC');
+    // email is no resource column: not selected, so the name order.
+    expect(memberOrderBy('Resource', 'email', 'asc', [])).toBe(MEMBER_DEFAULT_ORDER);
+    expect(MEMBER_DEFAULT_ORDER).toBe('"displayName" ASC, "id" ASC');
   });
 });

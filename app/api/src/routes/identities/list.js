@@ -8,11 +8,11 @@
 import { Router } from 'express';
 import { timedQuery } from '../../perf/sqlTimer.js';
 import { createParams } from '../../db/sqlParams.js';
-import { buildOrderBy } from '../../lib/listSort.js';
+import { buildListOrderBy } from '../../lib/listSort.js';
 import { useSql, db, hasTable } from './shared.js';
 import { parseTagString, buildIdentityListWhere, fetchIdentitySummary, fetchIdentityColumns, IDENTITY_LIST_COLUMNS } from './listQuery.js';
 import { parseExtendedSearch, withMatchedOn } from '../../lib/entitySearch.js';
-import { parseColumnsParam, buildListColumns, attachListColumns } from '../../lib/listColumns.js';
+import { parseColumnsParam, requestedWithSort, buildListColumns, attachListColumns } from '../../lib/listColumns.js';
 
 const router = Router();
 
@@ -79,9 +79,10 @@ router.get('/identities', async (req, res) => {
 
     // Sort the whole result set server-side (audit H-14), column + direction
     // from the query; unknown columns fall back to displayName ASC.
-    const orderBy = buildOrderBy(sort, dir, IDENTITY_SORTS);
     // Columns the user added to the table — see lib/listColumns.js.
-    const listCols = buildListColumns(parseColumnsParam(req.query), { table: 'identities', alias: 'i', colNames: FILTER_COL_SET, hasSystem: false });
+    const listCols = buildListColumns(requestedWithSort(parseColumnsParam(req.query), sort, IDENTITY_SORTS), { table: 'identities', alias: 'i', colNames: FILTER_COL_SET, hasSystem: false });
+    // An added column can be the sort key too (lib/listSort.js buildListOrderBy).
+    const orderBy = buildListOrderBy(sort, dir, IDENTITY_SORTS, listCols.keys);
 
     // Page first, then resolve tags only for the page rows; count only on page 1.
     // (Same export-pagination fix as /api/users — the per-row tag subquery used to

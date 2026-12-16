@@ -507,6 +507,22 @@ describe('GET /users', () => {
     expect(res.body.data[0]).not.toHaveProperty('_lc0');
   });
 
+  it('?sort= on an added field orders by it, an unknown field falls back to the name', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: VALID, displayName: 'Jan', tagString: null, extendedAttributes: null, _lc0: 'KP-12' }] })
+      .mockResolvedValueOnce({ rows: [{ total: 1 }] });
+    await request(app).get('/api/users?sort=' + encodeURIComponent('ext.Cost Center') + '&dir=desc');
+    expect(String(query.mock.calls[0][0])).toContain('ORDER BY "_lc0" DESC NULLS LAST, "id" ASC');
+    query.mockReset();
+    query
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ total: 0 }] });
+    await request(app).get('/api/users?sort=notAField&dir=desc');
+    const sql = String(query.mock.calls[0][0]);
+    expect(sql).not.toContain('_lc');
+    expect(sql).toContain('ORDER BY "displayName" ASC');
+  });
+
   it('without ?columns= the rows carry no columns object', async () => {
     query
       .mockResolvedValueOnce({ rows: [{ id: VALID, displayName: 'Jan', tagString: null, extendedAttributes: null }] })

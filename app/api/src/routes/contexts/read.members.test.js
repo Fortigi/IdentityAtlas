@@ -60,3 +60,35 @@ describe('GET /contexts/:id/members?columns=', () => {
     expect(res.body.data[0]).not.toHaveProperty('columns');
   });
 });
+
+describe('GET /contexts/:id/members?sort=', () => {
+  const sqlFor = async (qs) => {
+    query.mockResolvedValueOnce({ rows: [] });
+    await request(app).get(`/api/contexts/${CTX}/members?${qs}`);
+    return query.mock.calls.at(-1)[0];
+  };
+
+  it('sorts the whole result set on a shown column before it pages', async () => {
+    const sql = await sqlFor('sort=jobTitle&dir=desc&limit=10&offset=20');
+    expect(sql).toMatch(/\) page\s+ORDER BY "jobTitle" DESC NULLS LAST, "id" ASC\s+LIMIT 10 OFFSET 20/);
+  });
+
+  it('sorts on a field that is not shown by selecting it as an added column', async () => {
+    const sql = await sqlFor('sort=companyName&dir=asc');
+    expect(sql).toContain('m."companyName" AS "_lc0"');
+    expect(sql).toContain('ORDER BY "_lc0" ASC NULLS LAST, "id" ASC');
+  });
+
+  it('sorts by name for an unknown key, and for an added column when the caller is a context owner', async () => {
+    expect(await sqlFor('sort=notAField&dir=desc')).toContain('ORDER BY "displayName" ASC, "id" ASC');
+    caller = owner;
+    const sql = await sqlFor('sort=companyName&dir=desc');
+    expect(sql).not.toContain('_lc');
+    expect(sql).toContain('ORDER BY "displayName" ASC, "id" ASC');
+  });
+
+  it('with sub-units, de-duplicates on the id first and still sorts the page by the asked column', async () => {
+    const sql = await sqlFor('include=descendants&sort=displayName&dir=desc');
+    expect(sql).toMatch(/DISTINCT ON \(m\.id\)[\s\S]*ORDER BY m\.id\s+\) page\s+ORDER BY "displayName" DESC, "id" ASC/);
+  });
+});
