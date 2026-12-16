@@ -280,7 +280,6 @@ export const SCHEMAS = {
       accountType: { type: 'string', maxLength: 50 },
       isPrimary: { type: 'boolean' },
       accountEnabled: { type: 'boolean' },
-      extendedAttributes: { type: 'json' },
     },
   },
   contexts: {

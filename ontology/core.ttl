@@ -781,9 +781,6 @@ ia:EntityKind_Resource a owl:NamedIndividual, ia:EntityKind ; ia:typeValue "Reso
 ia:EntityKind_Principal a owl:NamedIndividual, ia:EntityKind ; ia:typeValue "Principal" ; ia:denotesClass ia:Principal ;
     rdfs:label "Principal" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Members are principals." .
-ia:EntityKind_System a owl:NamedIndividual, ia:EntityKind ; ia:typeValue "System" ; ia:denotesClass ia:System ;
-    rdfs:label "System" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "Members are systems. Note: memberId is a uuid and Systems.id an integer, so a System member row cannot reference a system by id." .
 
 ia:MembershipSource a owl:Class ;
     rdfs:label "Membership source" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
@@ -1376,7 +1373,7 @@ ia:managerIdentitySource a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:comment "How managerIdentityId was set: sent by the source, or derived from the person's linked accounts. Set by the ingest, never sent." .
 ia:memberId a owl:ObjectProperty ; ia:sqlType "uuid" ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( ia:ContextMember ia:MemberOverride ia:ChangeRequest ) ] ;
-    rdfs:range [ a owl:Class ; owl:unionOf ( ia:Identity ia:Resource ia:Principal ia:System ) ] ;
+    rdfs:range [ a owl:Class ; owl:unionOf ( ia:Identity ia:Resource ia:Principal ) ] ;
     ia:ingestAlias "memberExternalId" ;
     rdfs:label "memberId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The member; memberType names its table." .

@@ -41,14 +41,20 @@ describe('GET /contexts/:id/members/:memberId/references', () => {
   });
 
   it('answers the reference groups for a member', async () => {
-    query
-      .mockResolvedValueOnce({ rows: [{ memberType: 'System' }] })
-      .mockResolvedValueOnce({ rows: [{ displayName: 'Sales', contextType: 'Department', targetType: 'System', total: '3' }] });
+    query.mockImplementation(async (sql) => {
+      if (sql.includes('"memberType"') && !sql.includes('"Contexts" c')) return { rows: [{ memberType: 'Resource' }] };
+      if (sql.includes('"Contexts" c')) return { rows: [{ displayName: 'Sales', contextType: 'Department', targetType: 'Resource', total: '3' }] };
+      return { rows: [] };
+    });
     const res = await request(app).get(url());
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
-      memberType: 'System',
-      groups: [{ key: 'contexts', items: [{ displayName: 'Sales', contextType: 'Department', targetType: 'System' }], total: 3 }],
+      memberType: 'Resource',
+      groups: [
+        { key: 'holders', items: [], total: 0 },
+        { key: 'businessRoles', items: [], total: 0 },
+        { key: 'contexts', items: [{ displayName: 'Sales', contextType: 'Department', targetType: 'Resource' }], total: 3 },
+      ],
     });
   });
 

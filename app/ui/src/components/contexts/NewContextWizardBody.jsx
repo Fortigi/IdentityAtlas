@@ -279,7 +279,6 @@ function ManualForm({
           <option value="Identity">Identity</option>
           <option value="Resource">Resource</option>
           <option value="Principal">Principal</option>
-          <option value="System">System</option>
         </select>
       </Field>
       <Field label="Template" help="Which kind of context this is. An organisation or application can name the people who answer for it.">

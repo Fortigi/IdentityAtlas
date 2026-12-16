@@ -31,7 +31,7 @@ import { MemberOval, DraggableMemberOval, MemberDragPill, RenameInput, DragPill,
 
 const INDENT_PX = 22;  // horizontal offset per depth level
 const CONNECTOR = 'rgb(203 213 225)'; // slate-300 — matches the bubble ring
-const MEMBER_KIND = { Identity: 'identity', Resource: 'group', System: 'system' };
+const MEMBER_KIND = { Identity: 'identity', Resource: 'group' };
 
 // Lazy-load a node's members when its member panel is first opened; drop the
 // cache when the direct count changes. members is value-set everywhere so a

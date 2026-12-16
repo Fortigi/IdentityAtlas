@@ -128,13 +128,6 @@ describe('loadMemberReferences', () => {
     expect(callsFor(pool, 'c.id <> $1')[0][1]).toEqual([CTX, [MEMBER], 50]);
   });
 
-  it('for a system: only its other contexts', async () => {
-    const pool = fakePool([]);
-    const out = await loadMemberReferences(pool, CTX, 'System', MEMBER);
-    expect(out.groups.map(g => g.key)).toEqual(['contexts']);
-    expect(pool.query).toHaveBeenCalledTimes(1);
-  });
-
   it('never returns an id — names and the words to read them only', async () => {
     const pool = fakePool([
       ['"Principals"', [{ displayName: 'Ann', holderType: 'User', assignmentType: 'Direct', total: '1' }]],
