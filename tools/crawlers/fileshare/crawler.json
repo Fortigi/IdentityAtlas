@@ -70,6 +70,17 @@
         "items": { "type": "string" },
         "description": "SIDs whose permissions are left out — typically the crawler's own read account."
       },
+      "usageShare": {
+        "type": "string",
+        "description": "Share on the file server that holds its exported usage (counted file audit events, e.g. IAUsage$). Empty = no usage is read."
+      },
+      "usageDays": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 400,
+        "default": 35,
+        "description": "How many days of exported usage to read each run. Older days that were read before stay stored."
+      },
       "systemName": {
         "type": "string",
         "description": "Override for the Identity Atlas system name. Defaults to the crawler's own name."

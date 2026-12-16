@@ -192,6 +192,7 @@ function Invoke-FsSyncPhases {
     $model = Build-FsModel -State $state -Trustees $trustees -ExcludeSids $Settings.excludeSids
     Send-FsModel -SystemId $SystemId -Model $model
     Write-FsSummary -State $state -Model $model
+    if ($Settings.usageShare) { Sync-FsUsage -SystemId $SystemId -Settings $Settings -AuthFile $AuthFile -Nodes $model.nodes | Out-Null }
     return $model
 }
 

@@ -26,6 +26,7 @@ BeforeAll {
     . (Join-Path $crawler 'FileShareCrawler.Parse.ps1')
     . (Join-Path $crawler 'FileShareCrawler.Transform.ps1')
     . (Join-Path $crawler 'FileShareCrawler.Functions.ps1')
+    . (Join-Path $crawler 'FileShareCrawler.Activity.ps1')
     . (Join-Path $crawler 'FileShareCrawler.Phases.ps1')
     . (Join-Path $crawler 'Test-FileShareFixtures.ps1')
 
@@ -41,6 +42,14 @@ Describe 'ConvertTo-FsSettings' {
         $s.directoryBaseDn | Should -Be 'dc=corp,dc=local'
         $s.includeHidden | Should -BeFalse
         $s.requestedMode | Should -Be 'full'
+        $s.usageShare | Should -Be ''
+        $s.usageDays | Should -Be 35
+    }
+
+    It 'takes the usage share (trimmed) and the number of days to read' {
+        $s = & $script:settings @{ usageShare = ' IAUsage$ '; usageDays = 7 }
+        $s.usageShare | Should -Be 'IAUsage$'
+        $s.usageDays | Should -Be 7
     }
 
     It 'keeps an explicit empty exclusion list, the limits and upper-cases excluded SIDs' {
@@ -266,6 +275,15 @@ Describe 'Invoke-FsSyncPhases refusals' {
         Mock Get-FsDirectoryMatches { @{ linked = $true; matches = @{} } }
         { Invoke-FsSyncPhases -SystemId 9 -Settings (& $script:settings @{ maxFolders = 2 }) -AuthFile 'a' 6>$null } | Should -Throw '*maxFolders (2)*'
         Should -Invoke Invoke-CrawlerIngestBatch -Times 0 -Exactly
+    }
+
+    It 'reads no usage unless a usage share is set, and does when one is' {
+        Mock Get-FsDirectoryMatches { @{ linked = $true; matches = (Get-FsFixtureDirectory) } }
+        Mock Sync-FsUsage { @{} }
+        $null = Invoke-FsSyncPhases -SystemId 9 -Settings (& $script:settings) -AuthFile 'a' 6>$null
+        Should -Invoke Sync-FsUsage -Times 0 -Exactly
+        $m = Invoke-FsSyncPhases -SystemId 9 -Settings (& $script:settings @{ usageShare = 'IAUsage$' }) -AuthFile 'a' 6>$null
+        Should -Invoke Sync-FsUsage -Times 1 -Exactly -ParameterFilter { $SystemId -eq 9 -and $Settings.usageShare -eq 'IAUsage$' -and @($Nodes).Count -eq @($m.nodes).Count }
     }
 
     It 'reads only the share roots at depth 0' {
