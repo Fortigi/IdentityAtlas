@@ -1,6 +1,6 @@
 // Unit tests for contexts/contextLinks.js: the scoring of one context, the ranking
 // with the best context per tree, the SQL's shape and the read around it. The SQL
-// itself runs against PostgreSQL in contract-tests/resourceContextLinks.contract.test.js.
+// itself runs against PostgreSQL in contract-tests/contextResourceLinks.contract.test.js.
 
 import { describe, it, expect, vi } from 'vitest';
 import {

@@ -750,7 +750,7 @@ paths:
         required: true
         schema: { type: string, format: uuid }
     get:
-      tags: [Resources]
+      tags: [Contexts]
       summary: Which contexts explain a resource
       operationId: getResourceContextLinks
       description: >

@@ -1,5 +1,5 @@
 // Route tests for GET /resources/:id/context-links. The read is mocked; its SQL
-// runs against PostgreSQL in contract-tests/resourceContextLinks.contract.test.js.
+// runs against PostgreSQL in contract-tests/contextResourceLinks.contract.test.js.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';

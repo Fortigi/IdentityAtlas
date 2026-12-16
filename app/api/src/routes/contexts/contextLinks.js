@@ -6,10 +6,14 @@
 // ?limit (50, max 200) links, strongest first; ?minShare (0.1): the least share
 // of a context's members that must hold the resource.
 // Not on a context owner's allow-list: analysts only, for now.
+//
+// It lives with the contexts routes, beside its sibling, although the path starts
+// with /resources: both are one documented surface (openapi.yaml), and the
+// resources router is the read API the spec leaves out.
 
 import { Router } from 'express';
 import * as db from '../../db/connection.js';
-import { useSql, UUID_RE } from '../contexts/shared.js';
+import { useSql, UUID_RE } from './shared.js';
 import { loadContextLinks } from '../../contexts/contextLinks.js';
 import { QUERY_CANCELED } from '../../contexts/resourceLinks.js';
 
