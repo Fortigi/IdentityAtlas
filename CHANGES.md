@@ -1,5 +1,14 @@
 ## Changes in this PR
 
+- When you upload a list of organisation units, the wizard now asks what the units are: departments, teams, projects, programmes or other units. It guesses projects for a list with a status and a date column.
+- A project's or programme's page now opens on "Project access": the people of the project with their role in it, the project's resources, who holds which and how, and per resource how many people outside the project hold it too. The People details are folded under it; open them for each person's role, status, source and access.
+- Departments, teams and other units keep the team overview with business roles.
+- When you re-import a list and change what the units are, the preview counts those units as changed instead of unchanged.
+- Projects and programmes from an uploaded list are organisation units everywhere: they take their Accountable and Responsible, and open on the unit page.
+- A project's access overview leaves out resources nobody holds (such as a folder whose rights sit on its permission entries), and says how many it left out.
+
+## Changes in this PR
+
 - Context owners now get the new access graph on the detail pages they may open, the same as analysts, when the access graph is switched on. Everything they may not open is still named, in a lighter colour, but cannot be opened or put at the centre of the graph. This also applies to stacked-card lists and to everything an account holds.
 - A context owner's access graph reaches at most two steps out.
 
