@@ -16,23 +16,18 @@ const HOW_CHIP = {
   eligible: 'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
   owner: 'bg-teal-50 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300',
 };
-const USE_CHIP = {
-  used: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
-  notUsed: 'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
-  notMeasured: 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300',
-};
 const cell = 'px-4 py-2 text-sm text-gray-900 dark:text-gray-100 align-top';
 
-// Whether the permission is used. Empty for what has no answer: a group or a role
+// What was seen of the permission: facts, no colour and no verdict. Empty for what has no answer: a group or a role
 // is not a permission on a place, so there is nothing to measure it against.
 function UseCell({ usage }) {
   const text = usageText(usage);
   if (!text) return <td className={`${cell} text-gray-500 dark:text-gray-400`}>—</td>;
   return (
     <td className={cell}>
-      <span className={`inline-block px-2 rounded-full text-xs font-medium ${USE_CHIP[text.key]}`}>{text.main}</span>
+      <span className="block">{text.main}</span>
       {text.detail && <span className="block text-xs text-gray-600 dark:text-gray-400">{text.detail}</span>}
-      {text.also && <span className="block text-xs text-amber-800 dark:text-amber-300">{text.also}</span>}
+      {text.also && <span className="block text-xs text-gray-600 dark:text-gray-400">{text.also}</span>}
     </td>
   );
 }

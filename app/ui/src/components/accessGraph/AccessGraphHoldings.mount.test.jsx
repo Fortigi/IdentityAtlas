@@ -68,8 +68,8 @@ describe('AccessGraphView — whether a permission is used', () => {
     mount({ holdings: WITH_USE });
     const region = await list();
     expect(within(region).getByRole('columnheader', { name: 'Use' })).toBeInTheDocument();
-    expect(cellsOf(region, 'Invoices')[4]).toMatch(/^Usedread, last .* · 3 timesNot seen since .*: change$/);
-    expect(cellsOf(region, 'Vault')[4]).toMatch(/^Not used since /);
+    expect(cellsOf(region, 'Invoices')[4]).toMatch(/^Last seen .*read · 3 timesNothing seen of change, measured since .*$/);
+    expect(cellsOf(region, 'Vault')[4]).toMatch(/^Nothing seenMeasured since /);
     expect(cellsOf(region, 'Sales')[4]).toBe('—');
   });
 
@@ -77,7 +77,7 @@ describe('AccessGraphView — whether a permission is used', () => {
     const user = userEvent.setup();
     mount({ holdings: WITH_USE });
     const region = await list();
-    await user.click(pill('Use', 'Not used'));
+    await user.click(pill('Use', 'Nothing seen'));
     expect(names(region)).toEqual(['Vault']);
     await user.click(pill('Use', 'Any'));
     expect(names(region)).toEqual(['Invoices', 'Sales', 'Vault']);

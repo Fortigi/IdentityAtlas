@@ -123,7 +123,7 @@ export function syncedNote(h) {
   return src.system ? `Copy of ${src.label} in ${src.system}` : `Copy of ${src.label}`;
 }
 
-// The Use answer as one cell: "Used, last 14 Dec 2026 · 3 times; Not seen since …: delete".
+// The Use answer as one cell: "Last seen 14 Dec 2026; read · 3 times; Nothing seen of delete, measured since …".
 function usageCell(h) {
   const text = usageText(h.usage);
   return text ? [text.main, text.detail, text.also].filter(Boolean).join('; ') : '';

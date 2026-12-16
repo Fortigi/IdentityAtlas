@@ -25,30 +25,30 @@ describe('usageText', () => {
 
   it('says what a used permission was used for, when last, and how often where counted', () => {
     expect(usageText({ ...base, status: 'used', lastSeen: LAST, events: 7, usedTypes: ['Read', 'Write'] })).toEqual({
-      key: 'used', main: 'Used', detail: `read, change, last ${formatDateOnly(LAST)} · 7 times`, also: '',
+      key: 'used', main: `Last seen ${formatDateOnly(LAST)}`, detail: 'read, change · 7 times', also: '',
     });
   });
 
   it('says once for one, and gives no count when the source did not count', () => {
-    expect(usageText({ ...base, status: 'used', lastSeen: LAST, events: 1, usedTypes: ['Read'] }).detail).toBe(`read, last ${formatDateOnly(LAST)} · once`);
-    expect(usageText({ ...base, status: 'used', lastSeen: LAST, events: null, usedTypes: ['Write'] }).detail).toBe(`change, last ${formatDateOnly(LAST)}`);
-    expect(usageText({ ...base, status: 'used', lastSeen: LAST, events: 0, usedTypes: ['Write'] }).detail).toBe(`change, last ${formatDateOnly(LAST)} · 0 times`);
+    expect(usageText({ ...base, status: 'used', lastSeen: LAST, events: 1, usedTypes: ['Read'] }).detail).toBe('read · once');
+    expect(usageText({ ...base, status: 'used', lastSeen: LAST, events: null, usedTypes: ['Write'] }).detail).toBe('change');
+    expect(usageText({ ...base, status: 'used', lastSeen: LAST, events: 0, usedTypes: ['Write'] }).detail).toBe('change · 0 times');
   });
 
   it('names what a used permission allows on top and was not seen, with the day measuring started', () => {
     const t = usageText({ ...base, status: 'used', lastSeen: LAST, events: 2, usedTypes: ['Read'], idleTypes: ['Write', 'Delete'], since: SINCE });
-    expect(t.also).toBe(`Not seen since ${formatDateOnly(SINCE)}: change, delete`);
+    expect(t.also).toBe(`Nothing seen of change, delete, measured since ${formatDateOnly(SINCE)}`);
   });
 
-  it('never says "not used" without the day measuring started', () => {
+  it('says nothing was seen, never "not used", and always since when it is measured', () => {
     expect(usageText({ ...base, status: 'notUsed', idleTypes: ['Read'], since: SINCE })).toEqual({
-      key: 'notUsed', main: `Not used since ${formatDateOnly(SINCE)}`, detail: '', also: '',
+      key: 'notUsed', main: 'Nothing seen', detail: `Measured since ${formatDateOnly(SINCE)}`, also: '',
     });
   });
 
   it('names what could not be measured on an unused permission, as not measured', () => {
     const t = usageText({ ...base, status: 'notUsed', idleTypes: ['Write'], since: SINCE, unmeasuredTypes: ['Read', 'Administer'] });
-    expect(t.detail).toBe('Not measured: read, manage access');
+    expect(t.detail).toBe(`Measured since ${formatDateOnly(SINCE)}; not measured: read, manage access`);
   });
 
   it('says not measured, and nothing else, when nothing could be seen', () => {
@@ -56,7 +56,7 @@ describe('usageText', () => {
   });
 
   it('reads an answer with missing lists without failing', () => {
-    expect(usageText({ status: 'notUsed', since: SINCE }).detail).toBe('');
+    expect(usageText({ status: 'notUsed', since: SINCE }).detail).toBe(`Measured since ${formatDateOnly(SINCE)}`);
     expect(usageText({ status: 'used', lastSeen: LAST, usedTypes: ['Read'] }).also).toBe('');
   });
 });
