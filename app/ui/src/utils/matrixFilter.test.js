@@ -55,10 +55,12 @@ describe('normalizeMatrixFilter', () => {
 
   it('drops unusable resource columns and sort levels, and caps both', () => {
     const out = normalizeMatrixFilter({
-      resourceColumns: ['a', '', 3, 'b', 'c', 'd', 'e', 'f', 'g'],
+      resourceColumns: ['a', '', 3, 'b', ...Array.from({ length: 30 }, (_, i) => `c${i}`)],
       resourceSort: [{ attribute: 'x' }, { attribute: '' }, null, { attribute: 'y' }, { attribute: 'z' }, { attribute: 'w' }],
     });
-    expect(out.resourceColumns).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
+    expect(out.resourceColumns).toHaveLength(30);
+    expect(out.resourceColumns.slice(0, 3)).toEqual(['a', 'b', 'c0']);
+    expect(out.resourceColumns.at(-1)).toBe('c27');
     expect(out.resourceSort.map(r => r.attribute)).toEqual(['x', 'y', 'z']);
     expect(normalizeMatrixFilter({ resourceColumns: 'a' }).resourceColumns).toEqual([]);
   });

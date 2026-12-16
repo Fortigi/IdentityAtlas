@@ -4,10 +4,11 @@ const timedQuery = vi.fn();
 vi.mock('../perf/sqlTimer.js', () => ({ timedQuery: (...a) => timedQuery(...a) }));
 
 const {
-  MAX_RESOURCE_COLUMNS, MAX_RESOURCE_SORT,
+  MAX_RESOURCE_SORT,
   normaliseResourceColumns, normaliseResourceSort, requestedResourceAttributes,
   buildResourceAttributesSql, groupResourceAttributes, fetchResourceAttributes,
 } = await import('./resourceAttributes.js');
+const { MAX_LIST_COLUMNS } = await import('../lib/listColumns.js');
 
 const UUID = '11111111-1111-1111-1111-111111111111';
 const UUID2 = '22222222-2222-2222-2222-222222222222';
@@ -17,9 +18,10 @@ describe('normaliseResourceColumns', () => {
   it('keeps unique non-empty names in the order chosen', () => {
     expect(normaliseResourceColumns(['b', '', 'a', 'b', 7, null, 'c'])).toEqual(['b', 'a', 'c']);
   });
-  it('caps at MAX_RESOURCE_COLUMNS', () => {
-    const many = Array.from({ length: MAX_RESOURCE_COLUMNS + 2 }, (_, i) => `c${i}`);
-    expect(normaliseResourceColumns(many)).toEqual(many.slice(0, MAX_RESOURCE_COLUMNS));
+  it('caps at the list pages\' column cap and drops overlong keys', () => {
+    const many = Array.from({ length: MAX_LIST_COLUMNS + 2 }, (_, i) => `c${i}`);
+    expect(normaliseResourceColumns(many)).toEqual(many.slice(0, MAX_LIST_COLUMNS));
+    expect(normaliseResourceColumns(['x'.repeat(201), 'ok'])).toEqual(['ok']);
   });
   it('anything but an array means no extra columns', () => {
     expect(normaliseResourceColumns('description')).toEqual([]);
@@ -60,11 +62,13 @@ describe('requestedResourceAttributes', () => {
 });
 
 describe('buildResourceAttributesSql', () => {
-  it('selects real columns and ext keys under positional aliases, skipping unknown names', () => {
-    const built = buildResourceAttributesSql(['description', 'memberCount', 'ext.owner', 'x"; DROP'], COLS);
-    expect(built.attributes).toEqual(['description', 'ext.owner']);
-    expect(built.sql).toContain('r."description" AS "a0"');
-    expect(built.sql).toMatch(/AS "a1"/);
+  it('selects real columns, ext keys, the system and linked fields under positional aliases, skipping unknown names', () => {
+    const built = buildResourceAttributesSql(['description', 'memberCount', 'ext.owner', 'x"; DROP', '__system', 'rel.owners.department'], COLS);
+    expect(built.keys).toEqual(['description', 'ext.owner', '__system', 'rel.owners.department']);
+    expect(built.sql).toContain('r."description" AS "_lc0"');
+    expect(built.sql).toMatch(/AS "_lc1"/);
+    expect(built.sql).toMatch(/"Systems"[\s\S]*AS "_lc2"/);
+    expect(built.sql).toMatch(/string_agg[\s\S]*AS "_lc3"/);
     expect(built.sql).not.toContain('memberCount');
     expect(built.sql).not.toContain('DROP');
     expect(built.sql).toContain('r.id = ANY($1::uuid[])');
@@ -78,9 +82,9 @@ describe('buildResourceAttributesSql', () => {
 describe('groupResourceAttributes', () => {
   it('maps aliases back to attribute names and leaves empty values out', () => {
     expect(groupResourceAttributes([
-      { resourceId: UUID, a0: 'Mail', a1: '' },
-      { resourceId: UUID2, a0: null, a1: false },
-      { a0: 'orphan' },
+      { resourceId: UUID, _lc0: 'Mail', _lc1: '' },
+      { resourceId: UUID2, _lc0: null, _lc1: false },
+      { _lc0: 'orphan' },
     ], ['description', 'enabled'])).toEqual([
       { resourceId: UUID, values: { description: 'Mail' } },
       { resourceId: UUID2, values: { enabled: false } },
@@ -91,7 +95,7 @@ describe('groupResourceAttributes', () => {
 describe('fetchResourceAttributes', () => {
   it('queries once for the distinct valid ids', async () => {
     timedQuery.mockReset();
-    timedQuery.mockResolvedValueOnce({ rows: [{ resourceId: UUID, a0: 'Mail' }] });
+    timedQuery.mockResolvedValueOnce({ rows: [{ resourceId: UUID, _lc0: 'Mail' }] });
     const out = await fetchResourceAttributes({}, {}, [UUID, UUID, 'not-a-uuid'], ['description'], COLS);
     expect(out).toEqual([{ resourceId: UUID, values: { description: 'Mail' } }]);
     expect(timedQuery).toHaveBeenCalledTimes(1);

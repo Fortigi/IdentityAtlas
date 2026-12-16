@@ -29,7 +29,8 @@ import AccessRoutesCard from './matrix/AccessRoutesCard';
 import useAccessRoutes from './matrix/useAccessRoutes';
 import { useHierarchyReset } from './matrix/useHierarchyReset';
 import { useResourceRowSort } from './matrix/useResourceRowSort';
-import { buildResourceAttributeMap } from './matrix/resourceRowSort';
+import { buildResourceAttributeMap, extraColumnDefs, needsColumnCatalog } from './matrix/resourceRowSort';
+import { useResourceColumnCatalog } from './matrix/useResourceColumnCatalog';
 
 // Re-exported for consumers that key aggregate-column detection off this sentinel.
 export { AGG_SENTINEL };
@@ -190,8 +191,11 @@ export default function MatrixView({
   const rowOrderHook = useMatrixRowOrder(storageKey);
   // Resource-row sort: the wizard's saved order, replaced by a header click.
   const rowSortHook = useResourceRowSort(filter, storageKey, rowOrderHook.resetOrder);
-  // The extra resource columns the matrix shows beside the rows.
-  const extraColumns = filter?.resourceColumns || NO_EXTRA_COLUMNS;
+  // The extra resource columns the matrix shows beside the rows, labelled the
+  // way the Columns dialog names them (only fetched when the matrix has any).
+  const { labels: columnLabels } = useResourceColumnCatalog({ enabled: needsColumnCatalog(filter) });
+  const resourceColumns = filter?.resourceColumns || NO_EXTRA_COLUMNS;
+  const extraColumns = useMemo(() => extraColumnDefs(resourceColumns, columnLabels), [resourceColumns, columnLabels]);
 
   // A (member, resource) membership is "governed" when it is covered by a
   // business role the user holds — i.e. it appears in managedByPackages, the

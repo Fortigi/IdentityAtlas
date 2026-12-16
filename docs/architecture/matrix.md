@@ -481,8 +481,11 @@ per-subject payload — it changes what is *rendered*, not what is *fetched*.
 The row axis has its own layout on the filter, set in the wizard's Layout step
 (**Resource rows**):
 
-- `resourceColumns` — up to 6 resource attributes (real `Resources` columns or
-  `ext.<key>`) shown as columns after # | Type | Description.
+- `resourceColumns` — resource fields shown as columns after # | Type |
+  Description, picked in the list pages' Columns dialog over the Resources
+  catalog (`/api/resource-columns`, `useResourceColumnCatalog`): real columns,
+  `ext.<key>`, `__system` and linked fields (`rel.owners.department`). Capped
+  at the list pages' `MAX_LIST_COLUMNS`.
 - `resourceSort` — 1–3 `{ attribute, dir }` levels; empty keeps the
   business-role staircase. Built-in keys read off the row the grid already builds
   (`displayName`, `contexts` — tags first, then the other contexts —
@@ -492,7 +495,8 @@ The row axis has its own layout on the filter, set in the wizard's Layout step
 `/matrix/data` (flat grid) ships the attribute values as the
 `resourceAttributes` sidecar — `[{ resourceId, values: { attribute: value } }]`,
 one query over the resources on the grid, only for the attributes those two
-lists name (`matrix/resourceAttributes.js`, resolved through `attrExpr.js`).
+lists name (`matrix/resourceAttributes.js`, resolved through the list pages'
+`lib/listColumns.js`, so every field the dialog offers has values).
 Ordering is client-side (`matrix/resourceRowSort.js`) with the same comparator
 as the subject axis. A column-header click replaces the saved sort for the
 current view and drops a dragged row order; a dragged order still wins over a

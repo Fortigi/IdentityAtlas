@@ -26,7 +26,7 @@ const LENS_OPTIONS = [
 ];
 
 export default function WizardLayoutStep({
-  filter, columns, resourceColumns, contextMeta, rollupOn, assignmentCount,
+  filter, columns, contextMeta, rollupOn, assignmentCount,
   managed, onManagedChange, onPatch, onRollupModeChange, onContextResolved,
 }) {
   return (
@@ -55,7 +55,6 @@ export default function WizardLayoutStep({
         <WizardResourceRowsSection
           resourceColumns={filter.resourceColumns}
           resourceSort={filter.resourceSort}
-          columns={resourceColumns}
           onChange={onPatch}
         />
       </fieldset>

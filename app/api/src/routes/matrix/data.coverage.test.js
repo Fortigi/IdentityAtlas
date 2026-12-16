@@ -305,13 +305,13 @@ describe('matrix/data — flat per-subject grid', () => {
     });
     labelHandlers = {
       'matrix-data[': [{ resourceId: UUID, memberId: 'm1' }],
-      'matrix-data-resource-attributes': [{ resourceId: UUID, a0: 'Finance', a1: 'alice' }],
+      'matrix-data-resource-attributes': [{ resourceId: UUID, _lc0: 'Finance', _lc1: 'alice' }],
     };
     const res = await post({ filter: {} });
     expect(res.status).toBe(200);
     expect(res.body.resourceAttributes).toEqual([{ resourceId: UUID, values: { department: 'Finance', 'ext.owner': 'alice' } }]);
     // memberCount is a key the grid already has — it never reaches the SQL.
-    expect(lastSql['matrix-data-resource-attributes']).toContain('r."department" AS "a0"');
+    expect(lastSql['matrix-data-resource-attributes']).toContain('r."department" AS "_lc0"');
     expect(lastSql['matrix-data-resource-attributes']).not.toContain('memberCount');
   });
 

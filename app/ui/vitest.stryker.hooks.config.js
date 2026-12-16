@@ -32,6 +32,8 @@ export default defineConfig({
       'src/components/matrix/accessRoutes.helpers.test.js',
       'src/components/matrix/resourceRowSort.test.js',
       'src/components/matrix/useResourceRowSort.test.jsx',
+      'src/components/matrix/useResourceColumnCatalog.test.jsx',
+      'src/components/matrix/WizardResourceRowsSection.mount.test.jsx',
     ],
     exclude: ['**/node_modules/**'],
   },

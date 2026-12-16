@@ -126,7 +126,7 @@ describe('MatrixColumnHeaders rich columns', () => {
   });
 
   it('sorts the rows from every resource-side header and marks the sorted one', () => {
-    const { handlers } = renderRich({ rowSort: [{ attribute: 'contexts', dir: 'desc' }], extraColumns: ['ext.owner'] });
+    const { handlers } = renderRich({ rowSort: [{ attribute: 'contexts', dir: 'desc' }], extraColumns: [{ key: 'ext.owner', label: 'Owner' }] });
     for (const [name, key] of [
       [/^Resource Name/, 'displayName'], [/^Contexts/, 'contexts'], [/^Type/, 'resourceType'],
       [/^Description/, 'description'], [/^Owner/, 'ext.owner'],
@@ -141,7 +141,7 @@ describe('MatrixColumnHeaders rich columns', () => {
   it('gives each extra column a blank cell on every grouping row above the names row', () => {
     const cellsPerRow = (container) => [...container.querySelectorAll('thead tr')].slice(0, 2).map(tr => tr.children.length);
     const plain = cellsPerRow(renderRich().container);
-    const extra = cellsPerRow(renderRich({ extraColumns: ['ext.owner', 'systemId'] }).container);
+    const extra = cellsPerRow(renderRich({ extraColumns: [{ key: 'ext.owner', label: 'Owner' }, { key: '__system', label: 'System' }] }).container);
     expect(extra).toEqual(plain.map(n => n + 2));
   });
 });

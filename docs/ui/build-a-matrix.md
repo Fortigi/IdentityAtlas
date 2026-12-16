@@ -100,8 +100,8 @@ By default the resources are the rows and the subjects are the columns — the w
 
 **Resource rows** does the same for the rows:
 
-- **Extra columns** — add resource attributes (any field of the resource, extended attributes included) as columns beside the rows, after **#**, **Type** and **Description**. Up to six. **Export Excel** includes them in the same place.
-- **Order the rows** — one to three levels, each **A→Z** or **Z→A**, on the resource name, **Tags & contexts**, system, member count, type, description or any resource attribute. Left empty, the rows keep their default order: grouped under the business roles that grant them, the most-held first. Sorting on **Tags & contexts** orders by the tags first, then the other contexts.
+- **Extra columns** — click **Columns** to open the same dialog the Resources page uses, and tick any field: attributes, extended attributes, the system, and fields of linked items (open **Owners** for *Owners › Department*, or **Applications › Accountable** for the accountable person's name). The columns appear after **#**, **Type** and **Description**, in the order you ticked them; remove one with its **×**. **Export Excel** includes them in the same place.
+- **Order the rows** — one to three levels, each **A→Z** or **Z→A**, on the resource name, **Tags & contexts**, system, member count, type, description or any of the extra columns. To sort on another field, add it as a column first. Left empty, the rows keep their default order: grouped under the business roles that grant them, the most-held first. Sorting on **Tags & contexts** orders by the tags first, then the other contexts.
 
 In the matrix, every resource-side column header sorts the rows too: **Resource Name**, **Contexts**, **#**, **Type**, **Description** and the extra columns. Click once to sort on that column, again to reverse it. The click changes your view only; the saved order comes back when the matrix is opened again.
 

@@ -206,7 +206,7 @@ describe('MatrixView (mounted)', () => {
       await expectRowVisible('HR Portal');
       await exportExcel(userEvent.setup());
       await waitFor(() => expect(excel.calls).toHaveLength(1));
-      expect(excel.calls[0].extraColumns).toEqual(['ext.owner']);
+      expect(excel.calls[0].extraColumns.map(c => c.key)).toEqual(['ext.owner']);
       expect(excel.calls[0].orderedGroups.map(g => [g.displayName, g.attributes?.['ext.owner']]))
         .toEqual([['HR Portal', 'alice'], ['Finance App', 'zed']]);
     });

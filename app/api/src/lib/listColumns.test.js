@@ -1,9 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import {
-  parseColumnsParam, columnExprFor, buildListColumns, attachListColumns, MAX_LIST_COLUMNS,
+  parseColumnsParam, normaliseColumnKeys, columnExprFor, buildListColumns, attachListColumns, MAX_LIST_COLUMNS,
 } from './listColumns.js';
 
 const P = { table: 'principals', alias: 'u', colNames: new Set(['department', 'city']) };
+
+describe('normaliseColumnKeys', () => {
+  it('keeps unique non-empty string keys in order and treats a non-array as none', () => {
+    expect(normaliseColumnKeys(['a', '', 3, 'a', 'b'])).toEqual(['a', 'b']);
+    expect(normaliseColumnKeys('a')).toEqual([]);
+  });
+});
 
 describe('parseColumnsParam', () => {
   it('reads a JSON array of keys in order, dropping duplicates', () => {

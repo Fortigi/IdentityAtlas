@@ -17,6 +17,8 @@
 import { attributeLabel, friendlyLabel } from '@ui/utils/formatters';
 import { makeUserComparator } from './sortUsers';
 
+import { MAX_RESOURCE_COLUMNS } from '@ui/utils/matrixFilter';
+
 export { MAX_RESOURCE_COLUMNS, MAX_RESOURCE_SORT } from '@ui/utils/matrixFilter';
 
 // Built-in keys: what each one is called and how it reads off a row (`read`).
@@ -108,27 +110,37 @@ export function attributeCellText(group, attribute) {
   return v == null ? '' : String(v);
 }
 
-// Resource attributes from a /matrix/columns?entity=Resource response that the
-// grid does not already show: the name, type and description are fixed columns.
-const ALWAYS_SHOWN = new Set(['displayName', 'resourceType', 'description']);
-export function resourceAttributeOptions(columns) {
-  if (!Array.isArray(columns)) return [];
-  return columns.map(c => c?.column).filter(name => typeof name === 'string' && name && !ALWAYS_SHOWN.has(name));
-}
-
-// What can be added as an extra column: any attribute not chosen yet.
-export function addableColumns(columns, chosen) {
-  const taken = new Set(chosen || []);
-  return resourceAttributeOptions(columns).filter(name => !taken.has(name));
-}
-
-// What the rows can be sorted on: the built-in keys, then every attribute.
-export function rowSortOptions(columns) {
-  return [...ROW_SORT_KEYS.map(k => k.key), ...resourceAttributeOptions(columns)];
+// What the rows can be sorted on: the built-in keys, then the extra columns
+// chosen for this matrix. To sort on another field, show it as a column first.
+export function rowSortOptions(resourceColumns) {
+  const extra = (resourceColumns || []).filter(k => !BUILT_IN.has(k));
+  return [...ROW_SORT_KEYS.map(k => k.key), ...extra];
 }
 
 // What a sort key or extra column is called: a built-in key's own name, else
-// the attribute's display label (never its raw ext.<key>, #872).
-export function rowKeyLabel(key) {
-  return BUILT_IN.get(key)?.label ?? (attributeLabel(key) || friendlyLabel(String(key).replace(/^ext\./, '')));
+// the label the Columns catalog gives it ("Owners › Department"), else the
+// attribute's display label (never its raw ext.<key>, #872).
+export function rowKeyLabel(key, labels) {
+  return BUILT_IN.get(key)?.label
+    ?? labels?.get?.(key)
+    ?? (attributeLabel(key) || friendlyLabel(String(key).replace(/^ext\./, '')));
+}
+
+// The extra columns as the grid and the export draw them: [{ key, label }].
+export function extraColumnDefs(resourceColumns, labels) {
+  return (resourceColumns || []).map(key => ({ key, label: rowKeyLabel(key, labels) }));
+}
+
+// Does this matrix need the column catalog (for labels)? Only when it shows an
+// extra column or sorts on something that is not a built-in key.
+export function needsColumnCatalog(filter) {
+  return (filter?.resourceColumns || []).length > 0
+    || (filter?.resourceSort || []).some(s => !BUILT_IN.has(s?.attribute));
+}
+
+// A column checked in the dialog is added at the end; unchecked, it goes. The
+// list is capped like the list pages' columns.
+export function toggleResourceColumn(columns, key) {
+  if (columns.includes(key)) return columns.filter(c => c !== key);
+  return columns.length < MAX_RESOURCE_COLUMNS ? [...columns, key] : columns;
 }

@@ -16,6 +16,30 @@
 // column IS the count of `rel.accounts`, but the accounts' names, types and
 // other fields are still offered.
 
+// A column-discovery response (/api/resource-columns, /api/user-columns, …:
+// [{ column, values, label?, fields? }]) → the filter bar's fields
+// [{ key, label, fields? }]. Only a column with 1–500 distinct values is a
+// field; the label is the API's, else the page's own, else the humanized name.
+// Shared by the list pages (useEntityPage) and the matrix's resource columns.
+export function columnsToFilterFields(availableColumns, fieldLabels = {}) {
+  const humanize = (s) => s.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase()).trim();
+  return (availableColumns || [])
+    .filter(col => col.values && col.values.length >= 1 && col.values.length <= 500)
+    .map(col => {
+      if (col.label) {
+        // A reference field may carry the linked account's fields (rel.owners.department …).
+        return col.fields ? { key: col.column, label: col.label, fields: col.fields } : { key: col.column, label: col.label };
+      }
+      if (fieldLabels[col.column]) {
+        return { key: col.column, label: fieldLabels[col.column] };
+      }
+      if (col.column.startsWith('ext.')) {
+        return { key: col.column, label: `${humanize(col.column.slice(4))} (ext)` };
+      }
+      return { key: col.column, label: humanize(col.column) };
+    });
+}
+
 /**
  * The full ordered list of columns the user can pick from.
  *

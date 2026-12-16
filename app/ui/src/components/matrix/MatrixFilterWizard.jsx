@@ -290,7 +290,6 @@ export default function MatrixFilterWizard({
         <WizardLayoutStep
           filter={filter}
           columns={subjectColumns}
-          resourceColumns={resourceColumns}
           contextMeta={contextMeta}
           rollupOn={rollupOn}
           assignmentCount={preview.assignmentCount}

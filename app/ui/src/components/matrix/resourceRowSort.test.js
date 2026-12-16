@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   contextsSortValue, rowSortValue, sortResourceRows, toggleRowSort, rowSortDir,
   buildResourceAttributeMap, attributesFor, attributeCellText,
-  resourceAttributeOptions, addableColumns, rowSortOptions, rowKeyLabel, isBuiltInRowKey,
+  rowSortOptions, rowKeyLabel, isBuiltInRowKey, extraColumnDefs, needsColumnCatalog, toggleResourceColumn,
   MAX_RESOURCE_COLUMNS, MAX_RESOURCE_SORT,
 } from './resourceRowSort';
 
@@ -122,27 +122,40 @@ describe('the attributes sidecar', () => {
   });
 });
 
-describe('wizard options', () => {
-  const columns = [{ column: 'displayName' }, { column: 'resourceType' }, { column: 'description' },
-    { column: 'enabled' }, { column: 'ext.owner' }, {}];
-  it('offers the attributes the grid does not already show', () => {
-    expect(resourceAttributeOptions(columns)).toEqual(['enabled', 'ext.owner']);
-    expect(resourceAttributeOptions(null)).toEqual([]);
-    expect(addableColumns(columns, ['enabled'])).toEqual(['ext.owner']);
-    expect(addableColumns(columns, undefined)).toEqual(['enabled', 'ext.owner']);
-  });
-  it('offers the built-in keys first, then the attributes, for the row sort', () => {
-    const opts = rowSortOptions(columns);
-    expect(opts.slice(0, 6)).toEqual(['displayName', 'contexts', 'systemName', 'memberCount', 'resourceType', 'description']);
-    expect(opts.slice(6)).toEqual(['enabled', 'ext.owner']);
+describe('wizard options and labels', () => {
+  it('offers the built-in keys first, then the chosen columns, for the row sort', () => {
+    const opts = rowSortOptions(['rel.owners.department', 'contexts']);
+    expect(opts).toEqual(['displayName', 'contexts', 'systemName', 'memberCount', 'resourceType', 'description', 'rel.owners.department']);
+    expect(rowSortOptions(undefined)).toHaveLength(6);
     expect(isBuiltInRowKey('contexts')).toBe(true);
     expect(isBuiltInRowKey('enabled')).toBe(false);
   });
-  it('labels built-in keys by name and attributes without the ext. prefix', () => {
-    expect(rowKeyLabel('contexts')).toBe('Tags & contexts');
+  it('labels a built-in key by name, then from the catalog, then the attribute without ext.', () => {
+    const labels = new Map([['rel.owners.department', 'Owners › Department'], ['contexts', 'not used']]);
+    expect(rowKeyLabel('contexts', labels)).toBe('Tags & contexts');
+    expect(rowKeyLabel('rel.owners.department', labels)).toBe('Owners › Department');
     expect(rowKeyLabel('ext.costCenter')).not.toMatch(/^ext\./);
+    expect(rowKeyLabel('ext.costCenter', new Map())).not.toMatch(/^ext\./);
+  });
+  it('turns the chosen keys into { key, label } columns', () => {
+    expect(extraColumnDefs(['rel.owners.department'], new Map([['rel.owners.department', 'Owners › Department']])))
+      .toEqual([{ key: 'rel.owners.department', label: 'Owners › Department' }]);
+    expect(extraColumnDefs(undefined)).toEqual([]);
+  });
+  it('needs the catalog only for extra columns or a sort on a non-built-in key', () => {
+    expect(needsColumnCatalog({})).toBe(false);
+    expect(needsColumnCatalog(null)).toBe(false);
+    expect(needsColumnCatalog({ resourceSort: [{ attribute: 'contexts' }] })).toBe(false);
+    expect(needsColumnCatalog({ resourceSort: [{ attribute: 'ext.owner' }] })).toBe(true);
+    expect(needsColumnCatalog({ resourceColumns: ['enabled'] })).toBe(true);
+  });
+  it('adds a checked column at the end, removes an unchecked one, and stops at the cap', () => {
+    expect(toggleResourceColumn(['a'], 'b')).toEqual(['a', 'b']);
+    expect(toggleResourceColumn(['a', 'b'], 'a')).toEqual(['b']);
+    const full = Array.from({ length: MAX_RESOURCE_COLUMNS }, (_, i) => `c${i}`);
+    expect(toggleResourceColumn(full, 'one-more')).toBe(full);
   });
   it('caps match the API', () => {
-    expect([MAX_RESOURCE_COLUMNS, MAX_RESOURCE_SORT]).toEqual([6, 3]);
+    expect([MAX_RESOURCE_COLUMNS, MAX_RESOURCE_SORT]).toEqual([30, 3]);
   });
 });

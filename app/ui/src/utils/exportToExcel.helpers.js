@@ -3,7 +3,7 @@ import { hexToArgb, thinBorder, setHeaderCell, safeCell } from './excelHelpers';
 import { attributeLabel, friendlyLabel } from './formatters';
 import { contextNames } from './resourceContexts';
 import { getApRoleBadge } from './accessPackageStyles';
-import { rowKeyLabel, attributeCellText } from '@ui/components/matrix/resourceRowSort';
+import { attributeCellText } from '@ui/components/matrix/resourceRowSort';
 
 // Derive Excel-friendly color format (no # prefix, uppercase) from shared TYPE_COLORS
 export const TYPE_COLORS = Object.fromEntries(
@@ -20,7 +20,8 @@ export function getApColorHex(index) {
 // ---------- Column layout ----------
 
 // The extra resource columns (filter.resourceColumns) sit after # | Type |
-// Description, in the order chosen — the same place they have on screen.
+// Description, in the order chosen — the same place they have on screen. Each
+// is { key, label }, labelled as on the grid's header.
 const META_COL_COUNT = 3;
 const extraColNum = (metaColStart, i) => metaColStart + META_COL_COUNT + i;
 
@@ -113,8 +114,8 @@ export function writeNamesRow(ws, { namesRow, infoColCount, userCount, users, ap
   setHeaderCell(ws.getCell(namesRow, metaColStart + 1), 'Type', true);
   setHeaderCell(ws.getCell(namesRow, metaColStart + 2), 'Description', true);
   // Labelled like the on-screen header (display name, never the raw ext.<key>).
-  extraColumns.forEach((attribute, i) => {
-    setHeaderCell(ws.getCell(namesRow, extraColNum(metaColStart, i)), rowKeyLabel(attribute), true);
+  extraColumns.forEach((col, i) => {
+    setHeaderCell(ws.getCell(namesRow, extraColNum(metaColStart, i)), safeCell(col.label), true);
   });
 }
 
@@ -160,9 +161,9 @@ export function writeResourceRow(ws, group, rowNum, ctx) {
   descCell.font = { size: 11 };
   descCell.border = thinBorder();
 
-  (ctx.extraColumns || []).forEach((attribute, i) => {
+  (ctx.extraColumns || []).forEach((col, i) => {
     const cell = ws.getCell(rowNum, extraColNum(ctx.metaColStart, i));
-    cell.value = safeCell(attributeCellText(group, attribute));
+    cell.value = safeCell(attributeCellText(group, col.key));
     cell.font = { size: 11 };
     cell.border = thinBorder();
   });

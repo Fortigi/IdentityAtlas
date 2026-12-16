@@ -237,26 +237,25 @@ describe('exportToExcel', () => {
     expect(ws.getCell(namesRow + 2, 2).value).toBeFalsy();
   });
 
-  it('exports the extra resource columns after Description, labelled like the grid, Yes/No for booleans', async () => {
+  it('exports the extra resource columns after Description, labelled like the grid, linked fields included', async () => {
     const users = [{ id: 'u1', displayName: 'Alice', sortKeys: ['HR'] }];
     const orderedGroups = [
       { id: 'g1', displayName: 'Admins', groupType: 'Security', description: 'desc', memberCount: 2,
-        attributes: { 'ext.costCenter': '=CC-1', enabled: false } },
+        attributes: { 'ext.costCenter': '=CC-1', 'rel.owners.department': 'Finance; HR', enabled: false } },
       { id: 'g2', displayName: 'Readers', groupType: 'Security', description: '', memberCount: 1 },
     ];
 
-    await exportToExcel(baseInput({ users, orderedGroups, extraColumns: ['ext.costCenter', 'enabled'] }));
+    await exportToExcel(baseInput({ users, orderedGroups, extraColumns: [{ key: 'ext.costCenter', label: 'Cost center' }, { key: 'rel.owners.department', label: 'Owners › Department' }] }));
     const ws = (await loadCapturedWorkbook()).getWorksheet('Role Mining Matrix');
 
     const namesRow = 2;
     const first = 3 + 1 + 1 + 3; // after # | Type | Description
-    expect(ws.getCell(namesRow, first).value).not.toMatch(/^ext\./);
-    expect(ws.getCell(namesRow, first).value).toMatch(/cost ?center/i);
-    expect(ws.getCell(namesRow, first + 1).value).toMatch(/enabled/i);
+    expect(ws.getCell(namesRow, first).value).toBe('Cost center');
+    expect(ws.getCell(namesRow, first + 1).value).toBe('Owners › Department');
     // values go through the formula-injection guard like every other cell
     expect(ws.getCell(namesRow + 1, first).value).not.toBe('=CC-1');
     expect(String(ws.getCell(namesRow + 1, first).value)).toContain('CC-1');
-    expect(ws.getCell(namesRow + 1, first + 1).value).toBe('No');
+    expect(ws.getCell(namesRow + 1, first + 1).value).toBe('Finance; HR');
     // a resource without the attribute gets an empty cell, not 'undefined'
     expect(ws.getCell(namesRow + 2, first).value).toBeFalsy();
     // and nothing is written past the chosen columns

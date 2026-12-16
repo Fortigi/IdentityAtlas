@@ -18,8 +18,9 @@
 export const DEFAULT_SORT = [{ attribute: 'department', dir: 'asc' }];
 
 // Caps on the resource (row) axis layout — the API's parseFilter applies the
-// same caps (app/api/src/matrix/resourceAttributes.js).
-export const MAX_RESOURCE_COLUMNS = 6;
+// same caps: columns = MAX_LIST_COLUMNS (app/api/src/lib/listColumns.js), the
+// list pages' Columns cap; sort levels = app/api/src/matrix/resourceAttributes.js.
+export const MAX_RESOURCE_COLUMNS = 30;
 export const MAX_RESOURCE_SORT = 3;
 
 export const EMPTY_FILTER = {
@@ -94,8 +95,9 @@ export const EMPTY_FILTER = {
   // one line without it. A property of the matrix (saved and shared with it),
   // not of the viewer, so a saved matrix opens the way it was stored.
   showTrends: false,
-  // Resource (row) axis: extra resource attributes shown as columns beside the
-  // rows (real columns or ext.<key>, at most 6), and the order of the rows —
+  // Resource (row) axis: extra resource fields shown as columns beside the rows
+  // (any field the Resources page's Columns dialog offers, linked objects
+  // included — rel.owners.department), and the order of the rows —
   // [{ attribute, dir }], 1–3 levels; empty = the business-role staircase.
   resourceColumns: [],
   resourceSort: [],

@@ -36,9 +36,16 @@ export function parseColumnsParam(query) {
   if (typeof raw !== 'string' || raw === '') return [];
   let parsed;
   try { parsed = JSON.parse(raw); } catch { return []; }
-  if (!Array.isArray(parsed)) return [];
+  return normaliseColumnKeys(parsed);
+}
+
+// A list of field keys as a caller sent it (the ?columns= array, or a saved
+// matrix's resourceColumns): strings only, none empty or overlong, duplicates
+// collapsed, capped at MAX_LIST_COLUMNS. Anything but an array is no columns.
+export function normaliseColumnKeys(list) {
+  if (!Array.isArray(list)) return [];
   const keys = [];
-  for (const k of parsed) {
+  for (const k of list) {
     if (typeof k !== 'string' || k === '' || k.length > MAX_KEY_LENGTH) continue;
     if (!keys.includes(k)) keys.push(k);
     if (keys.length >= MAX_LIST_COLUMNS) break;
