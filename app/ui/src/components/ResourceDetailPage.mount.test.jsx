@@ -202,3 +202,24 @@ describe('ResourceDetailPage activity tab', () => {
     expect(screen.queryByRole('tab', { name: /^Activity$/ })).not.toBeInTheDocument();
   });
 });
+
+describe('ResourceDetailPage usage on the timeline', () => {
+  const timelineCalls = (seen) => seen.filter(u => u.includes('/timeline'));
+
+  it('asks for usage only after the switch is pressed', async () => {
+    const { seen } = renderPage();
+    fireEvent.click(await screen.findByRole('tab', { name: /^Timeline$/ }));
+    const button = await screen.findByRole('button', { name: 'Usage' });
+    expect(timelineCalls(seen).some(u => u.includes('usage=1'))).toBe(false);
+    fireEvent.click(button);
+    await screen.findByRole('button', { name: 'Usage', pressed: true });
+    expect(timelineCalls(seen).at(-1)).toMatch(/\/api\/resources\/r1\/timeline\?.*&usage=1$/);
+  });
+
+  it('offers no usage switch to a context owner', async () => {
+    renderPage({ ownerScope: { contextId: 'c1' } });
+    fireEvent.click(await screen.findByRole('tab', { name: /^Timeline$/ }));
+    expect(await screen.findByText('No changes recorded in this period.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Usage' })).toBeNull();
+  });
+});

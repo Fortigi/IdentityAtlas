@@ -9,7 +9,9 @@
 //   * a refusal is counted apart from a use;
 //   * a folder inherits its share's coverage, the nearest declaration wins, and
 //     another system's coverage never applies;
-//   * a cycle in the Contains edges ends.
+//   * a cycle in the Contains edges ends;
+//   * the timeline's usage events (src/routes/recentChanges/usageEvents.js) are one
+//     per observation row, newest first, and a share's carry what happened below.
 //
 // Isolation on the shared contract DB: two private systems; deleting them in
 // afterAll takes their rows along.
@@ -19,6 +21,7 @@ import pg from 'pg';
 
 process.env.DATABASE_URL = process.env.CONTRACT_DB_URL;
 const { fetchAccountActivity, fetchResourceActivity } = await import('../src/routes/details/activityQueries.js');
+const { loadUsageEvents } = await import('../src/routes/recentChanges/usageEvents.js');
 const { closePool } = await import('../src/db/connection.js');
 
 let pool;
@@ -191,5 +194,41 @@ describe('a resource\'s coverage', () => {
     expect(mine.coverage.map(c => c.activityType)).not.toContain('Delete');
     const theirs = await fetchResourceActivity(OTHER);
     expect(theirs.coverage.map(short)).toEqual([['Delete', 'Events', 'system', DAY1]]);
+  });
+});
+
+// The window is wide (three years) on purpose: the fixture dates are fixed.
+describe('usage on the timeline', () => {
+  const WINDOW = 1095;
+
+  it('gives an account one event per observation, newest first, sign-in included', async () => {
+    const events = await loadUsageEvents('user', TESSA, WINDOW);
+    expect(events).toHaveLength(5);
+    expect(events.map(e => iso(e.at))).toEqual([...events.map(e => iso(e.at))].sort().reverse());
+    expect(events.map(e => e.summary).sort()).toEqual([
+      'Changed: Contracts', 'Read: Invoices', 'Read: Invoices', 'Refused (changed): Invoices', 'Signed in: Elsewhere',
+    ]);
+    const counted = events.filter(e => e.summary === 'Read: Invoices').map(e => e.detail).sort();
+    expect(counted).toEqual(['3 times in this period.', '4 times in this period.']);
+    expect(events.find(e => e.summary === 'Changed: Contracts').detail).toMatch(/latest moment/);
+    expect(events.find(e => e.summary.startsWith('Refused'))).toMatchObject({ operation: 'refused', counterpartyId: INVOICES });
+  });
+
+  it('gives a share what happened in its folders, marked as further down, and ends on a cycle', async () => {
+    const summaries = (await loadUsageEvents('resource', SHARE, WINDOW)).map(e => e.summary).sort();
+    expect(summaries).toEqual([
+      'Joshua read further down',
+      'LAB\\svc-backup read',
+      'Tessa changed further down',
+      'Tessa read further down',
+      'Tessa read further down',
+      'Tessa was refused further down (changed)',
+    ]);
+  });
+
+  it('gives a folder only its own, and links the account', async () => {
+    const events = await loadUsageEvents('resource', CONTRACTS, WINDOW);
+    expect(events.map(e => e.summary)).toEqual(['Tessa changed']);
+    expect(events[0]).toMatchObject({ counterpartyKind: 'user', counterpartyId: TESSA, counterpartyLabel: 'Tessa' });
   });
 });

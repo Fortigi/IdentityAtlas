@@ -38,4 +38,14 @@ describe('useTimeline', () => {
     expect(result.current.events).toEqual([]);
     expect(result.current.sinceDays).toBe(45);
   });
+
+  it('asks for usage only when switched on', async () => {
+    const authFetch = vi.fn().mockResolvedValue(res({ events: [] }));
+    const off = renderHook(() => useTimeline('user', 'u1', authFetch, { sinceDays: 30, limit: 50 }));
+    await waitFor(() => expect(off.result.current.loading).toBe(false));
+    expect(authFetch).toHaveBeenLastCalledWith('/api/user/u1/timeline?sinceDays=30&limit=50');
+    const on = renderHook(() => useTimeline('user', 'u1', authFetch, { sinceDays: 30, limit: 50, usage: true }));
+    await waitFor(() => expect(on.result.current.loading).toBe(false));
+    expect(authFetch).toHaveBeenLastCalledWith('/api/user/u1/timeline?sinceDays=30&limit=50&usage=1');
+  });
 });

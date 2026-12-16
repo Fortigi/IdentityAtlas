@@ -286,6 +286,14 @@ The wording follows the vocabulary rule: a count appears only where events were 
 an empty list reads as "not used since" only where coverage is declared. Both lists stop at
 500 rows and say so.
 
+The **Timeline** tab of a user and of a resource has a "Usage" switch, off by default
+(`?usage=1` on the timeline endpoints). Switched on, each observation row in the window
+becomes one event at its `lastObservedAt`: "Read: <resource>" on an account, "<account>
+read" on a resource (with "further down" for what it contains). A counted row says how
+often; a `LastKnown` row says that earlier use is not recorded; a refused attempt reads as
+refused. Usage events are added after the changes are cut to the limit and are not in the
+added / removed / changed counts. A context owner never gets them.
+
 A context owner gets the sign-ins only. The two new endpoints are not in the owner access
 list (`auth/ownerAccess/endpoints.js`), so they answer 403 there, and the pages do not ask.
 

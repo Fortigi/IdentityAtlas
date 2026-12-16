@@ -22,6 +22,14 @@ import { useFeatureFlags } from '@ui/contexts/FeaturesContext';
 // one reads (docs/architecture/context-owner-access.md), and the Risk panel is
 // read-only in their view (RiskScoreSection).
 const SHARED_VIEW_TABS = new Set(['attributes', 'relationships']);
+// The timelines that can show usage: the two ends of an activity observation.
+const USAGE_TIMELINE_KINDS = new Set(['user', 'resource']);
+
+// The timeline's usage switch: on an account or a resource, and not for a context
+// owner (the API refuses usage there). Without these props the switch is not shown.
+function usageSwitch(entityKind, ownerScope, usage, onUsageChange) {
+  return USAGE_TIMELINE_KINDS.has(entityKind) && !ownerScope ? { usage, onUsageChange } : {};
+}
 
 // Error guard — shown when the detail fetch rejects. Retry/Close only when onRetry.
 function DetailErrorState({ entityLabel, error, onRetry, onClose }) {
@@ -199,6 +207,7 @@ export default function EntityDetailPage({
   const [error, setError] = useReducer((_, v) => v, null);
   const [activeTab, setActiveTab] = useState(initialTab);
   const [timelineDays, setTimelineDays] = useState(90);
+  const [timelineUsage, setTimelineUsage] = useState(false);
   // The share recipient's narrowed tabs; not on a context owner's page.
   const sharedView = useIsSharedView();
   const ownerScope = useContextOwnerScope();
@@ -236,6 +245,7 @@ export default function EntityDetailPage({
   const timeline = useTimeline(entityKind, entityId, authFetch, {
     sinceDays: timelineDays,
     enabled: activeTab === 'timeline',
+    usage: timelineUsage,
   });
 
   const graph = useExpandableGraph({
@@ -276,7 +286,10 @@ export default function EntityDetailPage({
           data={data}
           attributes={{ attributeEntries, renderAttributesBefore, renderAttributesExtra }}
           relationships={{ graph, graphCenterLabel, getDisplayName, renderRelationshipsExtra, onOpenDetail, accessGraph: accessGraphOn ? { entityKind, entityId, authFetch } : null }}
-          timeline={{ events: timeline.events, loading: timeline.loading, sinceDays: timelineDays, onSinceDaysChange: setTimelineDays, onOpenDetail }}
+          timeline={{
+            events: timeline.events, loading: timeline.loading, sinceDays: timelineDays, onSinceDaysChange: setTimelineDays, onOpenDetail,
+            ...usageSwitch(entityKind, ownerScope, timelineUsage, setTimelineUsage),
+          }}
           diff={{ entityKind, entityId, authFetch, onOpenDetail }}
           renderRisk={renderRisk}
           renderCustomTab={renderCustomTab}

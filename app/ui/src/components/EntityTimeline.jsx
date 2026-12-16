@@ -25,36 +25,48 @@ const REL_KINDS = new Set(['assignment', 'relationship', 'identity-member', 'man
 
 // A context's interviews (uploads, extraction, claim decisions, roles set from a
 // claim — GET /contexts/:id/timeline) count as their own kind.
+// Usage (what was done with the access, shown only when switched on) is counted
+// apart: it is not a change.
 function summarize(moment) {
-  let attr = 0, rel = 0, interview = 0, created = false;
+  let attr = 0, rel = 0, interview = 0, usage = 0, created = false;
   for (const ev of moment.events) {
     if (ev.summary === 'Account created') created = true;
-    if (ev.eventKind === 'attribute') attr += 1;
+    if (ev.eventKind === 'usage') usage += 1;
+    else if (ev.eventKind === 'attribute') attr += 1;
     else if (REL_KINDS.has(ev.eventKind)) rel += 1;
     else if (ev.eventKind === 'interview') interview += 1;
     else attr += 1;
   }
-  return { attr, rel, interview, created };
+  return { attr, rel, interview, usage, created };
 }
 
 // Dot border colour by kind: created = emerald (the start), relationship-
 // involving = amber (access changed — the notable ones), attribute-only = blue.
 // The dot itself is white with a dark number inside (the change count), so the
 // number stays WCAG-readable regardless of the kind colour.
+// A day on which nothing changed and access was only used = teal.
 function dotBorder(moment) {
-  const { rel, interview, created } = summarize(moment);
+  const { attr, rel, interview, usage, created } = summarize(moment);
   if (created) return 'border-emerald-500 dark:border-emerald-400';
   if (rel > 0) return 'border-amber-500 dark:border-amber-400';
   if (interview > 0) return 'border-violet-500 dark:border-violet-400';
+  if (usage > 0 && attr === 0) return 'border-teal-500 dark:border-teal-400';
   return 'border-blue-500 dark:border-blue-400';
 }
 
 function contextLabel(moment) {
   const byCategory = categoryDayLabel(moment.events);
   if (byCategory) return byCategory;
-  const { attr, rel, interview, created } = summarize(moment);
+  const { attr, rel, interview, usage, created } = summarize(moment);
   if (created) return 'Created';
-  return [attr && `${attr} attr`, rel && `${rel} rel`, interview && `${interview} interview`].filter(Boolean).join(' · ');
+  return [attr && `${attr} attr`, rel && `${rel} rel`, interview && `${interview} interview`, usage && `${usage} usage`].filter(Boolean).join(' · ');
+}
+
+// "3 changes", or "3 events" on a day that also holds usage (usage is not a change).
+function countTitle(moment) {
+  const n = moment.events.length;
+  const noun = summarize(moment).usage > 0 ? 'event' : 'change';
+  return `${n} ${noun}${n === 1 ? '' : 's'}`;
 }
 
 // An attribute value as the rest of the app shows it: an ISO timestamp as a
@@ -141,7 +153,21 @@ function CategoryFilter({ categories, hidden, onToggle }) {
   );
 }
 
-export default function EntityTimeline({ events, loading, sinceDays, onSinceDaysChange, onOpenDetail, hideFields }) {
+// Switches usage on the timeline on and off. Off by default: the timeline is about
+// what changed, and usage is behaviour of named people.
+function UsageToggle({ usage, onUsageChange }) {
+  if (!onUsageChange) return null;
+  return (
+    <button type="button" aria-pressed={usage === true} onClick={() => onUsageChange(!usage)}
+      title="Also show what was done with the access: sign-ins and activity on resources"
+      className={pillClass(usage === true)}>
+      Usage
+    </button>
+  );
+}
+
+// `onUsageChange`: given on a timeline that can carry usage; the switch is not shown without it.
+export default function EntityTimeline({ events, loading, sinceDays, onSinceDaysChange, onOpenDetail, hideFields, usage, onUsageChange }) {
   const [hidden, setHidden] = useState(() => new Set());
   const categories = useMemo(() => categoriesIn(events), [events]);
   const toggleCategory = (c) => setHidden(prev => {
@@ -196,14 +222,17 @@ export default function EntityTimeline({ events, loading, sinceDays, onSinceDays
     <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
       <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-gray-200 dark:border-gray-700">
         <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200">Timeline</h3>
-        {RangeSelector}
+        <div className="flex items-center gap-3">
+          <UsageToggle usage={usage} onUsageChange={onUsageChange} />
+          {RangeSelector}
+        </div>
       </div>
       <CategoryFilter categories={categories} hidden={hidden} onToggle={toggleCategory} />
 
       {loading ? (
         <div className="p-6 text-center text-sm text-gray-500 dark:text-gray-400">Loading timeline…</div>
       ) : moments.length === 0 ? (
-        <p className="p-6 text-sm text-gray-600 dark:text-gray-500 italic">No changes recorded in this period.</p>
+        <p className="p-6 text-sm text-gray-600 dark:text-gray-500 italic">{usage ? 'No changes or usage recorded in this period.' : 'No changes recorded in this period.'}</p>
       ) : (
         <>
           {/* Horizontal axis of dots */}
@@ -223,7 +252,7 @@ export default function EntityTimeline({ events, loading, sinceDays, onSinceDays
                   >
                     <span
                       className={`flex items-center justify-center w-6 h-6 rounded-full bg-white dark:bg-gray-800 border-2 text-[10px] font-bold tabular-nums text-gray-800 dark:text-gray-100 transition-transform ${dotBorder(m)} ${isSel ? 'scale-110 ring-2 ring-blue-300 dark:ring-blue-700' : 'group-hover:scale-105'}`}
-                      title={`${m.events.length} change${m.events.length === 1 ? '' : 's'}`}
+                      title={countTitle(m)}
                     >
                       {m.events.length}
                     </span>

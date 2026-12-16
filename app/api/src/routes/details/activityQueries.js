@@ -61,10 +61,11 @@ export function accountActivitySql() {
      LIMIT $2`;
 }
 
-// The resource itself and everything it contains, with how deep each one sits.
+// The resource itself ($1) and everything it contains, with how deep each one sits.
+// Shared with the timeline (routes/recentChanges/usageEvents.js).
 // UNION (not UNION ALL) drops a resource reached twice at the same depth; the depth
 // bound stops a cycle.
-const BELOW = `
+export const BELOW_SCOPE = `
     below(id, depth) AS (
       SELECT $1::uuid, 0
       UNION
@@ -86,7 +87,7 @@ const BELOW = `
  */
 export function resourceActivitySql() {
   return `
-    WITH RECURSIVE ${BELOW}
+    WITH RECURSIVE ${BELOW_SCOPE}
     SELECT ao."principalId", ao."actorRef", ao."activityType",
            MAX(p."displayName") AS "displayName", MAX(p."principalType") AS "principalType",
            BOOL_OR(sc.depth > 0) AS "below",
