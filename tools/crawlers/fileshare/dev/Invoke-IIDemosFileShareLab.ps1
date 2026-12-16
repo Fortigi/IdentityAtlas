@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  From your workstation: copy New-IIDemosFileShares.ps1 (+ FileShareLab.Functions.ps1) to the lab domain controller over
+  From your workstation: copy New-IIDemosFileShares.ps1 (+ FileShareLab.Functions.ps1, FileShareLab.Directory.ps1) to the lab domain controller over
   WinRM HTTPS and run it there.
 
 .DESCRIPTION
@@ -24,7 +24,7 @@ $opt = New-PSSessionOption -SkipCACheck -SkipCNCheck -SkipRevocationCheck
 $s = New-PSSession -ComputerName $ComputerName -Port 5986 -UseSSL -SessionOption $opt -Credential $Credential
 try {
   Invoke-Command -Session $s { New-Item -ItemType Directory -Force C:\lab | Out-Null }
-  foreach ($file in 'New-IIDemosFileShares.ps1', 'FileShareLab.Functions.ps1') {
+  foreach ($file in 'New-IIDemosFileShares.ps1', 'FileShareLab.Functions.ps1', 'FileShareLab.Directory.ps1') {
     Copy-Item -ToSession $s -Path (Join-Path $PSScriptRoot $file) -Destination "C:\lab\$file" -Force
   }
   Invoke-Command -Session $s { & C:\lab\New-IIDemosFileShares.ps1 -ReaderPassword $using:ReaderPassword }

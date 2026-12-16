@@ -1,0 +1,151 @@
+{
+  "$comment": "IIDemos file-share usage plan. Read by New-IIDemosFileShareUsageSetup.ps1 (on the domain controller: finds each persona's account and gives it the lab password) and by Invoke-FileShareLabUsage.ps1 (from a workstation: works on the shares as each persona). 'who' is a trustee spec of New-IIDemosFileShares.ps1 (head:<dept code>, dept:<code>:<n>, contractor:<n>, emp:<employeeID>), because the lab picks several of its people by position; the setup resolves it to an account. An action: do = read | edit | create; share; folder (below the share, '' = its root); chance per run; count = how many files (default 1); denied = true when the lab denies it on purpose (the refusal is the point). 'expect' is what Identity Atlas should conclude. 'idle' lists what is deliberately never used.",
+  "everyone": {
+    "story": "Every persona now and then opens the public drop folder, which everyone may change.",
+    "actions": [
+      { "do": "read", "share": "Public", "folder": "Drop", "chance": 0.3 }
+    ]
+  },
+  "personas": [
+    {
+      "who": "head:FIN",
+      "story": "Head of Finance, data owner of the Finance share. Keeps the budget and opens Treasury.",
+      "expect": "Owner rights in use, the protected Treasury folder included.",
+      "actions": [
+        { "do": "edit", "share": "Finance", "folder": "Budgets\\2026", "chance": 0.7 },
+        { "do": "read", "share": "Finance", "folder": "Treasury", "chance": 0.5 }
+      ]
+    },
+    {
+      "who": "dept:FIN:0",
+      "story": "Finance employee. Works on invoices, looks up last year's budget, keeps notes in the home folder.",
+      "expect": "Department access in use; the home folder is used by its owner.",
+      "actions": [
+        { "do": "edit", "share": "Finance", "folder": "Invoices", "chance": 0.8 },
+        { "do": "create", "share": "Finance", "folder": "Invoices", "chance": 0.5 },
+        { "do": "read", "share": "Finance", "folder": "Budgets\\2025", "chance": 0.4 },
+        { "do": "edit", "share": "Home$", "folder": "dept-fin-0", "chance": 0.4 }
+      ]
+    },
+    {
+      "who": "dept:FIN:5",
+      "story": "Finance employee with Modify directly on HR\\Payroll. Opens the payroll run every week, never changes it.",
+      "expect": "A direct grant outside the department that is used, but only to read: Read would do.",
+      "actions": [
+        { "do": "read", "share": "HR", "folder": "Payroll", "chance": 0.6, "count": 2 },
+        { "do": "edit", "share": "Finance", "folder": "Invoices", "chance": 0.5 }
+      ]
+    },
+    {
+      "who": "dept:PRC:0",
+      "story": "Buyer in Procurement, which may read the Finance share. Corrects invoices too, which only 'Domain Users: Modify' on that folder allows.",
+      "expect": "The Domain Users grant on Invoices is not theoretical: someone outside Finance writes there through it.",
+      "actions": [
+        { "do": "edit", "share": "Finance", "folder": "Invoices", "chance": 0.6 },
+        { "do": "read", "share": "Finance", "folder": "Budgets\\2026", "chance": 0.4 },
+        { "do": "edit", "share": "Procurement", "folder": "Purchase orders", "chance": 0.6 }
+      ]
+    },
+    {
+      "who": "dept:SLS:3",
+      "story": "Sales employee. Works on proposals, and reads the board minutes because everyone can.",
+      "expect": "The 'Everyone may read Board\\Minutes' mistake is used by someone outside management.",
+      "actions": [
+        { "do": "edit", "share": "Sales", "folder": "Proposals", "chance": 0.7 },
+        { "do": "read", "share": "Management", "folder": "Board\\Minutes", "chance": 0.4 }
+      ]
+    },
+    {
+      "who": "dept:MGT:4",
+      "story": "Management employee with Full Control directly on Management\\Board. Reads the board pack, changes nothing.",
+      "expect": "Full Control held, only Read exercised.",
+      "actions": [
+        { "do": "read", "share": "Management", "folder": "Board", "chance": 0.6 }
+      ]
+    },
+    {
+      "who": "dept:MGT:0",
+      "story": "Board secretary. Puts the packs on the Board share and keeps the strategy deck.",
+      "expect": "Group access to the board portal in use, write included.",
+      "actions": [
+        { "do": "edit", "share": "Board", "folder": "Packs", "chance": 0.5 },
+        { "do": "create", "share": "Board", "folder": "Packs", "chance": 0.3 },
+        { "do": "edit", "share": "Management", "folder": "Strategy", "chance": 0.4 }
+      ]
+    },
+    {
+      "who": "contractor:2",
+      "story": "Contractor who is denied on Legal\\Contracts but has Full Control on Contracts\\Vendors. Works on the vendor files and keeps trying the folder above.",
+      "expect": "The grant below a deny is in use, and the deny is being tested: refused attempts are evidence too.",
+      "actions": [
+        { "do": "edit", "share": "Legal", "folder": "Contracts\\Vendors", "chance": 0.7 },
+        { "do": "create", "share": "Legal", "folder": "Contracts", "chance": 0.4, "denied": true }
+      ]
+    },
+    {
+      "who": "dept:MKT:9",
+      "story": "Marketing employee with Full Control directly on the Templates share. Maintains the Word templates.",
+      "expect": "A direct grant that is in use: replace it by the group, do not just remove it.",
+      "actions": [
+        { "do": "edit", "share": "Templates", "folder": "Word", "chance": 0.6 },
+        { "do": "edit", "share": "Marketing", "folder": "Campaigns\\2026", "chance": 0.6 }
+      ]
+    },
+    {
+      "who": "dept:IT:0",
+      "story": "IT employee. Keeps the runbooks and fetches installers; never opens Scripts or Licenses.",
+      "expect": "Department access used on one folder of three.",
+      "actions": [
+        { "do": "edit", "share": "IT", "folder": "Runbooks", "chance": 0.7 },
+        { "do": "read", "share": "Software$", "folder": "Office", "chance": 0.3 }
+      ]
+    },
+    {
+      "who": "dept:DEV:0",
+      "story": "Developer. Adds notes to the source folder (which the lab left empty) and reads the release notes.",
+      "expect": "Department access in use.",
+      "actions": [
+        { "do": "create", "share": "Development", "folder": "Source", "chance": 0.7 },
+        { "do": "read", "share": "Development", "folder": "Releases", "chance": 0.5 }
+      ]
+    },
+    {
+      "who": "dept:QA:0",
+      "story": "Tester. Quality Assurance may change Development\\Releases, and this one does.",
+      "expect": "A cross-department write grant that is used.",
+      "actions": [
+        { "do": "edit", "share": "Development", "folder": "Releases", "chance": 0.6 },
+        { "do": "edit", "share": "QualityAssurance", "folder": "Test plans", "chance": 0.6 }
+      ]
+    },
+    {
+      "who": "dept:SUP:0",
+      "story": "Support employee. Keeps the escalation log and drops files in the public folder.",
+      "expect": "The open Public share is written to.",
+      "actions": [
+        { "do": "edit", "share": "Support", "folder": "Escalations", "chance": 0.7 },
+        { "do": "create", "share": "Public", "folder": "Drop", "chance": 0.4 }
+      ]
+    },
+    {
+      "who": "emp:E0595",
+      "story": "Named directly on the project folder prj_25027_cdp. Works on the plan.",
+      "expect": "A project grant in use.",
+      "actions": [
+        { "do": "edit", "share": "Projects", "folder": "prj_25027_cdp", "chance": 0.6 }
+      ]
+    }
+  ],
+  "idle": [
+    { "what": "dept:MGT:5", "expect": "Full Control directly on Management\\Board, never used." },
+    { "what": "contractor:5", "expect": "An external contractor with Modify on the whole Audit share, never used." },
+    { "what": "emp:E0005", "expect": "A Sales person with Full Control on Projects\\PRJ-26011 PAM, never used." },
+    { "what": "Audit", "expect": "A share nobody opens." },
+    { "what": "Archive", "expect": "A share nobody opens; a closed project group still has Modify." },
+    { "what": "Facilities", "expect": "A share nobody opens." },
+    { "what": "Scans", "expect": "A share every authenticated user may change and nobody opens." },
+    { "what": "Projects\\Archive\\PRJ-23008 Okta migration", "expect": "A closed project every domain user may change, untouched." },
+    { "what": "IT\\Scripts", "expect": "A folder a Domain Admin service account has Full Control on; nobody opens it." },
+    { "what": "Home$\\leaver-0", "expect": "A leaver's home folder, untouched." }
+  ]
+}

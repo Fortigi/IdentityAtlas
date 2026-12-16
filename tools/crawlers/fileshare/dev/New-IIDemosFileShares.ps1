@@ -59,6 +59,7 @@ $ErrorActionPreference = 'Stop'
 Import-Module ActiveDirectory
 Import-Module SmbShare
 . (Join-Path $PSScriptRoot 'FileShareLab.Functions.ps1')
+. (Join-Path $PSScriptRoot 'FileShareLab.Directory.ps1')
 
 $domain = Get-ADDomain
 $dn = $domain.DistinguishedName
@@ -86,19 +87,6 @@ function Add-Members($group, $members) {
   $new = @($members | Where-Object { -not $have.ContainsKey($_.DistinguishedName) })
   if ($new.Count) { Add-ADGroupMember -Identity $g -Members $new }
 }
-function Dep($code) { Get-ADGroup -Filter "SamAccountName -eq 'DEP-$code'" -Properties managedBy -ErrorAction SilentlyContinue }
-function DeptMembers($code) {
-  $g = Dep $code
-  if (-not $g) { return @() }
-  @(Get-ADGroupMember $g | Where-Object objectClass -eq 'user' | Sort-Object SamAccountName | ForEach-Object { Get-ADUser $_ -Properties employeeID })
-}
-function Emp($id) {
-  $u = Get-ADUser -Filter "employeeID -eq '$id'" -SearchBase "OU=IIDemos,$dn" -Properties employeeID |
-    Where-Object { $_.SamAccountName -notmatch '^(adm|t0|cadm)-' } | Select-Object -First 1
-  if (-not $u) { Say "  ! no AD user with employeeID $id"; return $null }
-  $u
-}
-
 # Resolve a declared trustee to an IdentityReference.
 #   grp:<sam>  emp:<employeeID>  sam:<sam>  head:<DEP code>  dept:<code>:<n>
 #   leaver:<n>  contractor:<n>  sid:<SID>  well:<NT AUTHORITY / BUILTIN / Everyone name>
@@ -110,11 +98,9 @@ function Who([string]$spec) {
     'sam'  { return New-Object System.Security.Principal.NTAccount($nb, $rest) }
     'well' { return New-Object System.Security.Principal.NTAccount($rest) }
     'sid'  { return New-Object System.Security.Principal.SecurityIdentifier($rest) }
-    'emp'  { $u = Emp $rest; if ($u) { return $u.SID } else { return $null } }
-    'head' { $g = Dep $rest; if ($g -and $g.managedBy) { return (Get-ADUser $g.managedBy).SID } else { return $null } }
-    'dept' { $c, $n = $rest.Split(':'); $m = DeptMembers $c; if ($m.Count -gt [int]$n) { return $m[[int]$n].SID } else { return $null } }
+    { $_ -in 'emp', 'head', 'dept' } { $u = Get-LabPerson $spec; if ($u) { return $u.SID } else { return $null } }
     'leaver' { $l = @(Get-ADUser -SearchBase $ouLeave -Filter * | Sort-Object SamAccountName); return $l[[int]$rest].SID }
-    'contractor' { $l = @(Get-ADUser -SearchBase "OU=Contractors,$root" -Filter * | Sort-Object SamAccountName); return $l[[int]$rest].SID }
+    'contractor' { return (Contractors)[[int]$rest].SID }
   }
 }
 
