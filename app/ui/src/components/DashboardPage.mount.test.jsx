@@ -222,6 +222,7 @@ describe('DashboardPage (mounted)', () => {
       expect(screen.getByRole('button', { name: 'Business Roles, 12' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Resources, 450' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Contexts, 8' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Systems, 3' })).toBeInTheDocument();
       expect(screen.getByText('WHO ENDS UP WITH IT')).toBeInTheDocument();
       expect(screen.getByText('WHAT IT GIVES · WHERE IT BELONGS')).toBeInTheDocument();
       expect(screen.getByRole('group', { name: 'Zoom' })).toBeInTheDocument();
@@ -235,6 +236,8 @@ describe('DashboardPage (mounted)', () => {
       expect(onNavigate).toHaveBeenLastCalledWith('access-packages');
       await user.click(screen.getByRole('button', { name: 'Identities, 1.1k' }));
       expect(onNavigate).toHaveBeenLastCalledWith('identities');
+      await user.click(screen.getByRole('button', { name: 'Systems, 3' }));
+      expect(onNavigate).toHaveBeenLastCalledWith('systems');
     });
 
     it('hovering a card names the relations on its way to the centre', async () => {

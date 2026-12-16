@@ -14,7 +14,7 @@ import { viewOf } from './accessGraphViewModel';
 import { API_KIND, detailTarget, accessGraphUrl } from './accessGraphPresentation';
 
 // Every graph opens one step out, both ways (who has it and what it gives); the toolbar goes further.
-const START = { depth: 1, persons: false };
+const START = { depth: 1, persons: false, systems: false };
 
 const toggle = (set, value) => {
   const next = new Set(set);
@@ -72,7 +72,7 @@ export default function AccessGraphView({ entityKind, entityId, entityName, auth
   return (
     <div className="flex flex-col gap-4">
       <AccessGraphToolbar {...opts} rels={view?.rels || []} hidden={hidden} isDark={isDark}
-        onDepth={setOpt('depth')} onPersons={setOpt('persons')}
+        onDepth={setOpt('depth')} onPersons={setOpt('persons')} onSystems={setOpt('systems')}
         onToggleRel={(rel) => setHidden(h => toggle(h, rel))} />
       <AccessGraphNotices focus={focus} home={home} atHome={atHome} owned={view?.owned}
         truncated={Boolean(view && data.truncated)} onBack={() => reset(home)} />

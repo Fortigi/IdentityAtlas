@@ -13,6 +13,7 @@
 import {
   assignmentEdge, ownerEdge, relationshipEdge, accountEdge, contextEdge, managerEdge,
   contextMemberEdge, childContextEdge, contextRoleEdge, syncedEdges, syncedResourceEdges, sameUnitEdges, dedupeEdges, nodeKey, REL,
+  systemEdge, systemKey,
 } from './edges.js';
 
 export const LIMITS = {
@@ -127,6 +128,7 @@ async function walkSide(state, side, depth, persons, loaders) {
       if (!state.seen.has(k)) {
         if (state.seen.size >= LIMITS.maxNodes) { state.truncated = true; continue; }
         state.seen.add(k);
+        state.sideOf.set(k, side);
         next.push(k);
       }
       state.edges.push(e);
@@ -168,12 +170,14 @@ function addReports(state, reports) {
   }
   for (const k of keys) {
     state.seen.add(k);
+    state.sideOf.set(k, 'up');
     state.edges.push(managerEdge(k, idOf(state.focus)));
   }
 }
 
 function nodeFromRow(kind, row) {
   const node = { key: `${kind}:${String(row.id).toLowerCase()}`, kind, id: row.id, label: row.label || row.id, type: row.type || null, system: row.system || null };
+  if (row.systemId) node.systemId = String(row.systemId).toLowerCase();
   if (row.photo) node.photo = row.photo;
   // A context's template (Catalog, OrganizationalUnit, …): the app names some by it.
   if (row.category) node.category = row.category;
@@ -202,7 +206,7 @@ async function resolveNodes(state, loaders) {
       sample: c.sample.filter(k => byKey.has(k)).map(k => ({ key: k, id: idOf(k), label: byKey.get(k).label, type: byKey.get(k).type })),
     });
   }
-  return nodes;
+  return { nodes, rows };
 }
 
 // An ownership record (GroupOwnership, …) is folded away everywhere: its holders
@@ -215,21 +219,50 @@ async function resolveFocus(asked, loaders) {
   return owned ? nodeKey('resource', owned) : asked;
 }
 
+// The system behind every account and resource drawn: one card per system on
+// each side (see systemEdge), named from the node rows. A node not reached on
+// the left (the centre, or anything right of it) links to the right-hand card.
+export function addSystems(nodes, sideOf, rows) {
+  const info = new Map();
+  for (const kind of ['resource', 'principal']) {
+    for (const r of rows[kind] || []) if (r.systemId) info.set(String(r.systemId).toLowerCase(), r);
+  }
+  const edges = [];
+  const cards = new Map();
+  for (const n of nodes) {
+    if (!info.has(n.systemId)) continue;
+    const side = sideOf.get(n.key) === 'up' ? 'up' : 'down';
+    const key = systemKey(side, n.systemId);
+    if (!cards.has(key)) {
+      const r = info.get(n.systemId);
+      cards.set(key, { key, kind: 'system', id: n.systemId, label: r.system || n.systemId, type: r.systemType || null, system: null });
+    }
+    edges.push(systemEdge(n.key, side, n.systemId));
+  }
+  return { nodes: [...cards.values()], edges };
+}
+
 /**
  * Walk out from `asked` (a node key) and return { focus, nodes, edges, truncated },
  * plus `ownershipRecord` (the key asked for) when that was an ownership record
- * and `focus` is the resource it is about.
- * @param {{focus: string, depth?: number, direction?: string, persons?: boolean}} opts
+ * and `focus` is the resource it is about. With `systems`, also the system
+ * behind every account and resource drawn (addSystems).
+ * @param {{focus: string, depth?: number, direction?: string, persons?: boolean, systems?: boolean}} opts
  * @param {object} loaders  the ./queries.js loaders (or test doubles)
  */
-export async function buildAccessGraph({ focus: asked, depth = 2, direction = 'both', persons = false }, loaders) {
+export async function buildAccessGraph({ focus: asked, depth = 2, direction = 'both', persons = false, systems = false }, loaders) {
   const focus = await resolveFocus(asked, loaders);
-  const state = { focus, seen: new Set([focus]), edges: [], clusters: [], truncated: false };
+  const state = { focus, seen: new Set([focus]), sideOf: new Map(), edges: [], clusters: [], truncated: false };
   const d = Math.max(1, Math.min(LIMITS.maxDepth, depth));
   if (direction !== 'down') await walkSide(state, 'up', d, persons, loaders);
   if (direction !== 'up') await walkSide(state, 'down', d, persons, loaders);
   if (direction !== 'up') await addBelongs(state, loaders);
-  const nodes = await resolveNodes(state, loaders);
+  const { nodes, rows } = await resolveNodes(state, loaders);
+  if (systems) {
+    const added = addSystems(nodes, state.sideOf, rows);
+    nodes.push(...added.nodes);
+    state.edges.push(...added.edges);
+  }
   const present = new Set(nodes.map(n => n.key));
   if (!present.has(focus)) return null;
   const edges = dedupeEdges(state.edges).filter(e => present.has(e.from) && present.has(e.to));

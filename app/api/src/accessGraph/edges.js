@@ -5,7 +5,7 @@
 // walk along them. One rule for every source, so the client lays any graph out
 // the same way (left = who has it, right = what it gives).
 //
-// Node keys are `<kind>:<id>` (kind = principal | resource | identity | context), because
+// Node keys are `<kind>:<id>` (kind = principal | resource | identity | context; a system card is system:<side>:<id>), because
 // one id can be both an account and a resource (a service principal and its
 // enterprise app share theirs).
 //
@@ -26,6 +26,7 @@ export const REL = {
   responsible: 'responsible', // looks after a context (ContextRoles)
   synced: 'synced',     // the same account kept in a second directory (PrincipalRelationships SyncedFrom)
   same: 'same',         // the same unit held as another kind of member (ContextRelationships SameUnitAs)
+  inSystem: 'inSystem', // an account or resource lives in a system (its systemId; only with ?systems=true)
 };
 export const REL_TYPES = Object.values(REL);
 
@@ -111,6 +112,21 @@ export function sameUnitEdges(row, frontier) {
   if (frontier.has(a)) out.push({ from: b, to: a, rel: REL.same, source });
   if (frontier.has(b)) out.push({ from: a, to: b, rel: REL.same, source });
   return out;
+}
+
+// The system an account or resource lives in: an end point, never walked on.
+// One card per system on each side, so it sits beyond the nodes it holds: on
+// the left (who ends up with the centre) the line runs system → node, on the
+// right and from the centre node → system. The side is in the key
+// (system:up:<id>, system:down:<id>) because one system can be on both sides.
+export function systemKey(side, systemId) {
+  return `system:${side === 'up' ? 'up' : 'down'}:${String(systemId).toLowerCase()}`;
+}
+export function systemEdge(nodeKeyOf, side, systemId) {
+  const sys = systemKey(side, systemId);
+  return side === 'up'
+    ? { from: sys, to: nodeKeyOf, rel: REL.inSystem }
+    : { from: nodeKeyOf, to: sys, rel: REL.inSystem };
 }
 
 // Where the centre belongs, not what it gets: drawn from the centre only, and

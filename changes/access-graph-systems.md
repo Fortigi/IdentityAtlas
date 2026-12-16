@@ -1,0 +1,2 @@
+- The access graph has a **Systems** switch: it adds the system each account and resource lives in as a card of its own, joined by an "In system" line, so you can see which system everything on the graph comes from.
+- The dashboard's access-graph overview now shows Systems as well, linked to the accounts and resources that live in them.

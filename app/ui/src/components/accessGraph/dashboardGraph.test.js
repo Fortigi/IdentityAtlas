@@ -3,7 +3,7 @@ import { dashboardGraph, dashboardPageFor, DASHBOARD_FOCUS } from './dashboardGr
 import { layoutGraph } from './accessGraphLayout';
 import { REL_STYLES, nodeLook, sideCaptions } from './accessGraphPresentation';
 
-const stats = { identities: 1475, principals: 12345, businessRoles: 0, resources: 2_500_000, contexts: 7 };
+const stats = { identities: 1475, principals: 12345, businessRoles: 0, resources: 2_500_000, contexts: 7, systems: 3 };
 const byKey = (g) => Object.fromEntries(g.nodes.map(n => [n.key, n]));
 
 describe('dashboardGraph', () => {
@@ -14,6 +14,7 @@ describe('dashboardGraph', () => {
     expect(g['dash:identities']).toMatchObject({ label: 'Identities', kind: 'identity', count: 1475, sub: '1.5k' });
     expect(g['dash:resources']).toMatchObject({ label: 'Resources', count: 2_500_000, sub: '2.5M' });
     expect(g['dash:contexts']).toMatchObject({ label: 'Contexts', kind: 'context', sub: '7' });
+    expect(g['dash:systems']).toMatchObject({ label: 'Systems', kind: 'system', count: 3, sub: '3' });
   });
 
   it('says "None yet" for an empty kind and "…" while the counts load', () => {
@@ -28,6 +29,7 @@ describe('dashboardGraph', () => {
     expect(nodeLook(g[DASHBOARD_FOCUS]).type).toBe('Account');
     expect(nodeLook(g['dash:roles']).type).toBe('Business Role');
     expect(nodeLook(g['dash:resources']).type).toBe('Resource');
+    expect(nodeLook(g['dash:systems']).type).toBe('System');
   });
 
   it('links them with the access graph\'s own relations', () => {
@@ -39,6 +41,8 @@ describe('dashboardGraph', () => {
       'dash:principals>dash:resources:direct',
       'dash:roles>dash:resources:contains',
       'dash:principals>dash:contexts:inContext',
+      'dash:principals>dash:systems:inSystem',
+      'dash:resources>dash:systems:inSystem',
     ]);
   });
 
@@ -51,7 +55,10 @@ describe('dashboardGraph', () => {
     expect(x('dash:identities')).toBeLessThan(x(DASHBOARD_FOCUS));
     expect(x('dash:roles')).toBeGreaterThan(x(DASHBOARD_FOCUS));
     expect(x('dash:resources')).toBeGreaterThan(x('dash:roles'));
-    expect(layout.edges).toHaveLength(5);
+    // Systems sit right of the resources they hold.
+    expect(x('dash:systems')).toBeGreaterThan(x('dash:resources'));
+    expect(layout.side.get('dash:systems')).toBe('down');
+    expect(layout.edges).toHaveLength(7);
     expect(sideCaptions(DASHBOARD_FOCUS, layout.edges)).toEqual({ up: 'WHO ENDS UP WITH IT', down: 'WHAT IT GIVES · WHERE IT BELONGS' });
   });
 
@@ -61,6 +68,7 @@ describe('dashboardGraph', () => {
     expect(dashboardPageFor('dash:roles')).toBe('access-packages');
     expect(dashboardPageFor('dash:resources')).toBe('resources');
     expect(dashboardPageFor('dash:contexts')).toBe('contexts');
+    expect(dashboardPageFor('dash:systems')).toBe('systems');
     expect(dashboardPageFor('principal:123')).toBeNull();
   });
 
