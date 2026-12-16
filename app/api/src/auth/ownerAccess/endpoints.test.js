@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { entityEndpointFor, refsFor } from './endpoints.js';
+import { annotateReferences } from './annotate.js';
 
 const ID = '0a1b2c3d-0000-4000-8000-00000000abcd';
 
@@ -106,5 +107,59 @@ describe('refsFor — where a response names other objects', () => {
     expect(refsFor(`/api/risk-scores/users/${ID}`)).toBeNull();
     expect(refsFor(`/api/contexts/${ID}`)).toBeNull();
     expect(refsFor('/api/auth-me')).toBeNull();
+  });
+});
+
+describe('the access graph for a context owner', () => {
+  const OTHER = '0a1b2c3d-0000-4000-8000-00000000ffff';
+
+  it.each([
+    [`/api/access-graph/principal/${ID}`, 'principal'],
+    [`/api/access-graph/principal/${ID}/cluster`, 'principal'],
+    [`/api/access-graph/principal/${ID}/holdings`, 'principal'],
+    [`/api/access-graph/identity/${ID}`, 'identity'],
+    [`/api/access-graph/identity/${ID}/cluster`, 'identity'],
+    [`/api/access-graph/resource/${ID}`, 'resource'],
+    [`/api/access-graph/resource/${ID}/cluster`, 'resource'],
+    [`/api/access-graph/context/${ID}`, 'context'],
+    [`/api/access-graph/context/${ID}/cluster`, 'context'],
+  ])('%s opens when the %s at its centre does', (path, kind) => {
+    expect(entityEndpointFor(path)).toMatchObject({ kind, id: ID });
+  });
+
+  it.each([
+    `/api/access-graph/resource/${ID}/holdings`, // holdings are an account's only
+    `/api/access-graph/identity/${ID}/holdings`,
+    `/api/access-graph/system/${ID}`,            // not a kind the graph centres on
+    `/api/access-graph/principal/${ID}/cluster/x`,
+  ])('%s is not opened', (path) => {
+    expect(entityEndpointFor(path)).toBeNull();
+  });
+
+  // Only ID may be opened: every reference to OTHER must come back false, whatever its kind.
+  const access = { accessibleIds: async (_kind, ids) => new Set(ids.filter(i => i === ID)) };
+
+  it('marks every node of the graph and every member of an opened card, and leaves the stacked card itself alone', async () => {
+    const body = {
+      nodes: [
+        { key: `principal:${ID}`, kind: 'principal', id: ID },
+        { key: `resource:${OTHER}`, kind: 'resource', id: OTHER },
+        { key: `context:${OTHER}`, kind: 'context', id: OTHER },
+        { key: 'cluster:up:x', kind: 'cluster', sample: [{ kind: 'principal', id: OTHER }, { kind: 'principal', id: ID }] },
+      ],
+    };
+    await annotateReferences(body, refsFor(`/api/access-graph/principal/${ID}`), access);
+    expect(body.nodes.map(n => n.accessible)).toEqual([true, false, false, undefined]);
+    expect(body.nodes[3].sample.map(s => s.accessible)).toEqual([false, true]);
+  });
+
+  it('marks the members of a stacked card and the holdings of an account', async () => {
+    const cluster = { members: [{ kind: 'resource', id: OTHER }, { kind: 'resource', id: ID }] };
+    await annotateReferences(cluster, refsFor(`/api/access-graph/resource/${ID}/cluster`), access);
+    expect(cluster.members.map(m => m.accessible)).toEqual([false, true]);
+
+    const holdings = { holdings: [{ id: ID, how: 'direct' }, { id: OTHER, how: 'owner' }] };
+    await annotateReferences(holdings, refsFor(`/api/access-graph/principal/${ID}/holdings`), access);
+    expect(holdings.holdings.map(h => h.accessible)).toEqual([true, false]);
   });
 });

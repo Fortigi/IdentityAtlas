@@ -1,0 +1,2 @@
+- Context owners now get the new access graph on the detail pages they may open, the same as analysts, when the access graph is switched on. Everything they may not open is still named, in a lighter colour, but cannot be opened or put at the centre of the graph. This also applies to stacked-card lists and to everything an account holds.
+- A context owner's access graph reaches at most two steps out.
