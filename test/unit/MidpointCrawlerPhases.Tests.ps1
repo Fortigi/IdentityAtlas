@@ -42,7 +42,7 @@ BeforeAll {
         $script:sent        = [System.Collections.Generic.List[object]]::new()
     }
     $script:SendMock = {
-        $script:sent.Add([pscustomobject]@{ Endpoint = $Endpoint; SystemId = $SystemId; Scope = $Scope; Records = @($Records) })
+        $script:sent.Add([pscustomobject]@{ Endpoint = $Endpoint; SystemId = $SystemId; Scope = $Scope; Records = @($Records); SyncModeOverride = $SyncModeOverride })
         return @{ inserted = @($Records).Count; updated = 0; deleted = 0 }
     }
     function Get-Sent {
@@ -639,6 +639,42 @@ Describe 'Sync-MidpointReviews' {
 
         (Get-Sent { $_.Endpoint -eq 'ingest/governance/certifications' })[0].Records.Count | Should -Be 1
         $script:phaseErrors.Count | Should -Be 0
+    }
+
+    It 'sends each campaign that has decisions before them, and who was asked after' {
+        Mock Invoke-MidpointSearch -ParameterFilter { $Type -eq 'accessCertificationCampaigns' } -MockWith {
+            @(
+                [pscustomobject]@{ oid = 'camp-1'; name = 'Q1 review'; state = 'closed'
+                    startTimestamp = '2026-01-05T08:00:00Z'; endTimestamp = '2026-01-20T08:00:00Z'
+                    definitionRef = [pscustomobject]@{ oid = 'def-1' }
+                    case = @(
+                        [pscustomobject]@{ '@id' = '1'; objectRef = @{ oid = 'u-1' }; targetRef = [pscustomobject]@{ oid = 'role-1'; type = 'c:RoleType' }; outcome = 'accept'
+                            workItem = [pscustomobject]@{ assigneeRef = [pscustomobject]@{ oid = 'rev-1' } } }
+                    ) }
+                # Only an org review: no decision is kept, so it is not a campaign here.
+                [pscustomobject]@{ oid = 'camp-2'; name = 'Org review'; state = 'closed'
+                    case = @(
+                        [pscustomobject]@{ '@id' = '1'; objectRef = @{ oid = 'u-1' }; targetRef = [pscustomobject]@{ oid = 'org-x'; type = 'c:OrgType' }; outcome = 'accept'
+                            workItem = [pscustomobject]@{ assigneeRef = [pscustomobject]@{ oid = 'rev-9' } } }
+                    ) }
+            )
+        }
+        $script:said = [System.Collections.Generic.List[string]]::new()
+        Mock Write-Host { $script:said.Add([string]$Object) }
+        Sync-MidpointReviews -MidpointSystemId 10 -SyncedResourceIds (New-StrSet 'role-1') -UserOidToName @{ 'u-1' = 'Alice'; 'rev-1' = 'Bob' }
+
+        @($script:sent | ForEach-Object { $_.Endpoint -replace '^ingest/governance/', '' }) |
+            Should -Be @('certification-campaigns', 'certifications', 'certification-reviewers')
+        $campaigns = (Get-Sent { $_.Endpoint -eq 'ingest/governance/certification-campaigns' })[0]
+        $campaigns.SyncModeOverride | Should -Be 'delta'
+        $campaigns.SystemId | Should -Be 10
+        @($campaigns.Records.id) | Should -Be @('camp-1')
+        $reviewers = (Get-Sent { $_.Endpoint -eq 'ingest/governance/certification-reviewers' })[0]
+        $reviewers.SyncModeOverride | Should -Be 'delta'
+        @($reviewers.Records.principalId) | Should -Be @('rev-1')
+        @($reviewers.Records.certificationCampaignId) | Should -Be @('camp-1')
+        (Get-Sent { $_.Endpoint -eq 'ingest/governance/certifications' })[0].Records[0].certificationCampaignId | Should -Be 'camp-1'
+        ($script:said -join "`n") | Should -Match '1 decisions in 1 campaigns'
     }
 
     It 'skips a review case that names only one side of the pair' {

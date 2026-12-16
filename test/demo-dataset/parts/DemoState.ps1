@@ -113,6 +113,8 @@ function New-DemoState {
         IdentityMembers        = [System.Collections.Generic.List[object]]::new()
         Policies               = [System.Collections.Generic.List[object]]::new()
         Certifications         = [System.Collections.Generic.List[object]]::new()
+        CertificationCampaigns = [System.Collections.Generic.List[object]]::new()
+        CertificationReviewers = [System.Collections.Generic.List[object]]::new()
         PrincipalActivity      = [System.Collections.Generic.List[object]]::new()
         ContextRoles           = [System.Collections.Generic.List[object]]::new()
         ContextRelationships   = [System.Collections.Generic.List[object]]::new()

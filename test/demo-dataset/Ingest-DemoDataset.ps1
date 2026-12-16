@@ -157,7 +157,8 @@ Write-Host "  System ids: $(($byKey.GetEnumerator() | Sort-Object Key | ForEach-
 foreach ($section in @(
     $dataset.contexts, $dataset.principals, $dataset.resources,
     $dataset.resourceAssignments, $dataset.resourceRelationships,
-    $dataset.assignmentPolicies, $dataset.certificationDecisions
+    $dataset.assignmentPolicies, $dataset.certificationDecisions,
+    $dataset.certificationCampaigns, $dataset.certificationReviewers
 )) {
     Convert-SystemIds -Records $section -Map $systemMap
 }
@@ -208,8 +209,11 @@ Write-Host "[10/15] Governance Catalogs — loaded as contexts in step 2" -Foreg
 Write-Host "[11/15] Assignment Policies ($($dataset.assignmentPolicies.Count))..." -ForegroundColor Cyan
 Invoke-IngestPost -Endpoint 'ingest/governance/policies' -Records $dataset.assignmentPolicies -SystemId $sysIga -SyncMode 'full' | Out-Null
 
-Write-Host "[12/15] Certification Decisions ($($dataset.certificationDecisions.Count))..." -ForegroundColor Cyan
+# The campaigns go first: the reviewers and the decisions point at them.
+Write-Host "[12/15] Certification Decisions ($($dataset.certificationDecisions.Count)) in $($dataset.certificationCampaigns.Count) campaign(s)..." -ForegroundColor Cyan
+Invoke-IngestPost -Endpoint 'ingest/governance/certification-campaigns' -Records $dataset.certificationCampaigns -SystemId $sysIga -SyncMode 'full' | Out-Null
 Invoke-IngestPost -Endpoint 'ingest/governance/certifications' -Records $dataset.certificationDecisions -SystemId $sysIga -SyncMode 'full' | Out-Null
+Invoke-IngestPost -Endpoint 'ingest/governance/certification-reviewers' -Records $dataset.certificationReviewers -SystemId $sysIga -SyncMode 'full' | Out-Null
 
 # 13. Principal activity. The table has no systemId column, but every ingest
 # envelope requires one — so each row goes up under the system of the principal
