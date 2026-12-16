@@ -156,6 +156,8 @@ export const SCHEMAS = {
       contextId: { type: 'uuid' },
       isHidden: { type: 'boolean' },
       governanceResource: { type: 'boolean' },
+      // On a permission: the activity types holding it allows. The crawler sets it.
+      enabledActivities: { type: 'json', stringList: { maxItems: ACTIVITY_TYPES.length, maxLength: 50, allowed: ACTIVITY_TYPES } },
       extendedAttributes: { type: 'json' },
     },
   },

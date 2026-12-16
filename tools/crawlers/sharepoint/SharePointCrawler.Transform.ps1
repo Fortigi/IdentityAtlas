@@ -112,6 +112,32 @@ function New-SpoContainsEdge {
     }
 }
 
+# SPBasePermissions bits (the low 32 bits of a permission level's mask) that decide
+# what holding the level allows. Full Control has every bit.
+$script:SpoPermissionBit = @{
+    ViewListItems = 0x1; AddListItems = 0x2; EditListItems = 0x4; DeleteListItems = 0x8
+    ManagePermissions = 0x2000000; ManageWeb = 0x40000000
+}
+$script:SpoFullMask = @{ High = '2147483647'; Low = '4294967295' }
+
+# What a permission level allows, in the activity types of the usage model, read
+# from its own mask so a custom level ("Contribute without delete") is right too.
+# $null when the level came without a mask: nothing is claimed. An empty list is a
+# level that allows no activity (Limited Access).
+function Get-SpoEnabledActivities {
+    [CmdletBinding()]
+    param($BasePermissions)
+    if ($null -eq $BasePermissions -or $null -eq $BasePermissions.Low -or '' -eq [string]$BasePermissions.Low) { return $null }
+    $low = [uint64]::Parse([string]$BasePermissions.Low, [cultureinfo]::InvariantCulture)
+    $b = $script:SpoPermissionBit
+    $out = [System.Collections.Generic.List[string]]::new()
+    if ($low -band $b.ViewListItems) { $out.Add('Read') }
+    if ($low -band ($b.AddListItems -bor $b.EditListItems)) { $out.Add('Write') }
+    if ($low -band $b.DeleteListItems) { $out.Add('Delete') }
+    if ($low -band ($b.ManagePermissions -bor $b.ManageWeb)) { $out.Add('Administer') }
+    return , $out.ToArray()
+}
+
 # "<permission level> @ <node>" — one capability resource.
 function New-SpoRoleAtNodeRecord {
     [CmdletBinding()]
@@ -120,12 +146,16 @@ function New-SpoRoleAtNodeRecord {
         [Parameter(Mandatory)][string]$NodeName,
         [Parameter(Mandatory)][string]$RoleName,
         [string]$Description,
-        [bool]$IsCustom
+        [bool]$IsCustom,
+        $BasePermissions
     )
     $node = $NodeId.ToLowerInvariant()
+    $allows = Get-SpoEnabledActivities -BasePermissions $BasePermissions
     return @{
         id = Get-CapabilityId -TargetNodeId $node -CapabilityId $RoleName
         displayName = "$RoleName @ $NodeName"; resourceType = 'SharePointRoleAssignment'; enabled = $true
+        # Sent on every permission, also when unknown ($null), so a level that stops saying it is cleared.
+        enabledActivities = if ($null -eq $allows) { $null } else { , @($allows) }
         extendedAttributes = @{ capabilityId = $RoleName; capabilityName = $RoleName; targetNodeId = $node; isCustom = $IsCustom; description = $Description }
     }
 }

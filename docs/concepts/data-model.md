@@ -209,6 +209,7 @@ erDiagram
     Resources {
         uuid id PK
         string displayName
+        json enabledActivities "SignIn, Read, Write, Delete, Execute, Administer"
         string resourceType "open vocabulary"
         int systemId FK
     }

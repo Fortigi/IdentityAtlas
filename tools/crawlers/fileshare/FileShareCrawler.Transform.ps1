@@ -150,6 +150,35 @@ function New-FsContainsEdge {
     return @{ parentResourceId = $ParentId; childResourceId = $ChildId; relationshipType = 'Contains'; extendedAttributes = @{ propagates = $Propagates } }
 }
 
+# What holding a level allows, in the activity types of the usage model (the
+# enabledActivities of the permission). 'Special' is absent: a mask that matches no
+# level says too little to claim anything. ChangePermissions is named for the one
+# thing it is known to allow.
+$script:FsLevelActivities = @{
+    'ntfs|FullControl'       = @('Read', 'Write', 'Delete', 'Execute', 'Administer')
+    'ntfs|ChangePermissions' = @('Administer')
+    'ntfs|Modify'            = @('Read', 'Write', 'Delete', 'Execute')
+    'ntfs|ReadWrite'         = @('Read', 'Write')
+    'ntfs|Write'             = @('Write')
+    'ntfs|ReadAndExecute'    = @('Read', 'Execute')
+    'ntfs|Read'              = @('Read')
+    'ntfs|Traverse'          = @()
+    'share|Full'             = @('Read', 'Write', 'Delete', 'Execute', 'Administer')
+    'share|Change'           = @('Read', 'Write', 'Delete', 'Execute')
+    'share|Read'             = @('Read', 'Execute')
+}
+
+# The activities a permission allows: nothing for a deny (holding it allows no
+# activity), $null when the level does not say.
+function Get-FsEnabledActivities {
+    [CmdletBinding()]
+    param([string]$Layer, [string]$Level, [string]$Effect)
+    if ($Effect -eq 'deny') { return , @() }
+    $known = $script:FsLevelActivities["$Layer|$Level"]
+    if ($null -eq $known) { return $null }
+    return , @($known)
+}
+
 # The capability for one (layer, level, effect): "share-Read", "ntfs-Modify",
 # "ntfs-deny-Modify". Pipe-free by construction.
 function Get-FsCapabilityKey {
@@ -172,13 +201,17 @@ function New-FsCapabilityRecord {
     param([Parameter(Mandatory)][string]$NodeId, [Parameter(Mandatory)][string]$NodePath, [string]$Layer, [string]$Level, [string]$Effect)
     $key = Get-FsCapabilityKey -Layer $Layer -Level $Level -Effect $Effect
     $name = Get-FsCapabilityName -Layer $Layer -Level $Level -Effect $Effect
-    return @{
+    $record = @{
         id = (Get-CapabilityId -TargetNodeId $NodeId -CapabilityId $key)
         displayName = "$name @ $NodePath"
         resourceType = if ($Layer -eq 'share') { 'SharePermission' } else { 'NtfsPermission' }
         enabled = $true
         extendedAttributes = @{ capabilityId = $key; capabilityName = $name; targetNodeId = $NodeId; level = $Level; effect = $Effect; layer = $Layer }
     }
+    $allows = Get-FsEnabledActivities -Layer $Layer -Level $Level -Effect $Effect
+    # Sent on every permission, also when unknown ($null), so a level that stops saying it is cleared.
+    $record['enabledActivities'] = if ($null -eq $allows) { $null } else { , @($allows) }
+    return $record
 }
 
 # One explicit ACE → @{ capability; grant } or $null when it carries no access we

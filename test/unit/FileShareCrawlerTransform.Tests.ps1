@@ -193,6 +193,55 @@ Describe 'capabilities' {
         Get-FsCapabilityName -Layer share -Level Change -Effect deny | Should -Be 'Deny Share Change'
     }
 
+    It 'says that <Layer> <Level> (<Effect>) allows <Expected>' -ForEach @(
+        @{ Layer = 'ntfs'; Level = 'FullControl'; Effect = 'allow'; Expected = @('Read', 'Write', 'Delete', 'Execute', 'Administer') }
+        @{ Layer = 'ntfs'; Level = 'ChangePermissions'; Effect = 'allow'; Expected = @('Administer') }
+        @{ Layer = 'ntfs'; Level = 'Modify'; Effect = 'allow'; Expected = @('Read', 'Write', 'Delete', 'Execute') }
+        @{ Layer = 'ntfs'; Level = 'ReadWrite'; Effect = 'allow'; Expected = @('Read', 'Write') }
+        @{ Layer = 'ntfs'; Level = 'Write'; Effect = 'allow'; Expected = @('Write') }
+        @{ Layer = 'ntfs'; Level = 'ReadAndExecute'; Effect = 'allow'; Expected = @('Read', 'Execute') }
+        @{ Layer = 'ntfs'; Level = 'Read'; Effect = 'allow'; Expected = @('Read') }
+        @{ Layer = 'share'; Level = 'Full'; Effect = 'allow'; Expected = @('Read', 'Write', 'Delete', 'Execute', 'Administer') }
+        @{ Layer = 'share'; Level = 'Change'; Effect = 'allow'; Expected = @('Read', 'Write', 'Delete', 'Execute') }
+        @{ Layer = 'share'; Level = 'Read'; Effect = 'allow'; Expected = @('Read', 'Execute') }
+    ) {
+        $r = Get-FsEnabledActivities -Layer $Layer -Level $Level -Effect $Effect
+        $r | Should -Be $Expected
+        (New-FsCapabilityRecord -NodeId 'n1' -NodePath 'p' -Layer $Layer -Level $Level -Effect $Effect).enabledActivities | Should -Be $Expected
+    }
+    It 'says that <Layer> <Level> (<Effect>) allows no activity: an empty list' -ForEach @(
+        @{ Layer = 'ntfs'; Level = 'Traverse'; Effect = 'allow' }
+        @{ Layer = 'ntfs'; Level = 'Modify'; Effect = 'deny' }
+        @{ Layer = 'share'; Level = 'Full'; Effect = 'deny' }
+        @{ Layer = 'ntfs'; Level = 'Special'; Effect = 'deny' }
+    ) {
+        $r = Get-FsEnabledActivities -Layer $Layer -Level $Level -Effect $Effect
+        , $r | Should -BeOfType [array]
+        $r.Count | Should -Be 0
+        (New-FsCapabilityRecord -NodeId 'n1' -NodePath 'p' -Layer $Layer -Level $Level -Effect $Effect | ConvertTo-Json -Depth 4 -Compress) | Should -Match '"enabledActivities":\[\]'
+    }
+    It 'claims nothing for a mask that matches no level: null, and still sent' {
+        Get-FsEnabledActivities -Layer ntfs -Level Special -Effect allow | Should -Be $null
+        Get-FsEnabledActivities -Layer share -Level Special -Effect allow | Should -Be $null
+        $c = New-FsCapabilityRecord -NodeId 'n1' -NodePath 'p' -Layer ntfs -Level Special -Effect allow
+        $c.ContainsKey('enabledActivities') | Should -BeTrue
+        ($c | ConvertTo-Json -Depth 4 -Compress) | Should -Match '"enabledActivities":null'
+    }
+    It 'sends one allowed activity as a list, not as a bare word' {
+        (New-FsCapabilityRecord -NodeId 'n1' -NodePath 'p' -Layer ntfs -Level Read -Effect allow | ConvertTo-Json -Depth 4 -Compress) | Should -Match '"enabledActivities":\["Read"\]'
+    }
+    It 'knows every level the crawler can give, and only names activity types of the shared vocabulary' {
+        $vocabulary = (Get-Content (Join-Path $PSScriptRoot '..' '..' 'tools' 'crawlers' 'shared' 'vocabularies' 'activity-types.json') -Raw | ConvertFrom-Json).values.value
+        $script:FsLevelActivities.Values | ForEach-Object { $_ } | Where-Object { $_ -notin $vocabulary } | Should -BeNullOrEmpty
+        # Every mask gives a level that is either known or Special.
+        foreach ($mask in 0x1F01FF, 0x1301BF, 0x1200A9, 0x120089, 0x1, 0x2, 0x3, 0x20, 0x40000, 0x0) {
+            $level = Get-NtfsAccessLevel $mask
+            ($level -eq 'Special' -or $script:FsLevelActivities.ContainsKey("ntfs|$level")) | Should -BeTrue -Because $level
+            $share = Get-ShareAccessLevel $mask
+            ($share -eq 'Special' -or $script:FsLevelActivities.ContainsKey("share|$share")) | Should -BeTrue -Because $share
+        }
+    }
+
     It 'shapes the capability resource the engine would synthesize' {
         $c = New-FsCapabilityRecord -NodeId 'n1' -NodePath '\\fs\A' -Layer share -Level Read -Effect allow
         $c.id | Should -Be (Get-CapabilityId -TargetNodeId 'n1' -CapabilityId 'share-Read')

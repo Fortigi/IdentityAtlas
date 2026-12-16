@@ -3,8 +3,9 @@
 !!! note "Status: observations and coverage are built, the rest is a proposal"
     `ActivityObservations` and `ActivityCoverage` (additions A and B) exist: migration 131,
     the ingest entities `activity-observations` and `activity-coverage`, and their
-    description in `ontology/core.ttl`. No crawler fills them yet. `enabledActivities` (C)
-    and attribution (D) are still a proposal. The open decisions at the end were accepted as
+    description in `ontology/core.ttl`. `enabledActivities` (C) exists too: migration 132, a
+    JSON list on `Resources`, set by the SharePoint and file share crawlers. Attribution (D)
+    is still a proposal. The open decisions at the end were accepted as
     proposed on 2026-12-16.
 
     This page describes how the core ontology describes **usage**: what a source saw
@@ -145,6 +146,11 @@ This is the one change on the access side, and without it attribution cannot tel
 two grants allowed a write. It is a real column, not `extendedAttributes`, because the
 attribution query joins on it for every observation.
 
+As built: a JSON array on `Resources` (`["Read", "Write"]`), `NULL` when the source does not
+say, and an empty array for a permission that allows no activity (*Limited Access*, a
+deny). The file share crawler derives it from the access level, the SharePoint crawler from
+the permission level's own mask.
+
 It also answers question 2 on its own: a grant that allows `Write` whose holder only shows
 `Read` is a candidate to lower.
 
@@ -191,7 +197,7 @@ Rules that keep this honest:
 
 The activity classes, their value lists and column properties are in `ontology/core.ttl`
 (search for `ia:Activity`); the generated [Core Model Reference](../reference/core-model.md)
-lists them. What follows is the draft for attribution and `enabledActivities`. It enters
+lists them, `ia:enabledActivities` included. What follows is the draft for attribution. It enters
 `core.ttl` together with the migration that implements it, because `npm run ontology:check`
 compares the two.
 
@@ -216,11 +222,6 @@ ia:GraphBasis a owl:Class ;
     rdfs:comment "Which state of the access graph an attribution was computed on." .
 ia:GraphBasis_AtEventTime a owl:NamedIndividual, ia:GraphBasis ; ia:typeValue "AtEventTime" .
 ia:GraphBasis_Current a owl:NamedIndividual, ia:GraphBasis ; ia:typeValue "Current" .
-
-ia:enabledActivities a owl:DatatypeProperty ; rdfs:domain ia:Resource ; ia:sqlType "ARRAY" ;
-    ia:valueScheme ia:ActivityType ;
-    rdfs:label "enabled activities" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "On a permission resource: the activity types that holding it allows. Set by the crawler, which alone knows what a permission level means. Absent on resources that are not permissions, and where the source cannot say." .
 ```
 
 ## What each source can give

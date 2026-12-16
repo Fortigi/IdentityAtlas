@@ -22,6 +22,13 @@
 param()
 
 $script:SpoFixtureRoleKinds = @{ 'Full Control' = 5; 'Design' = 4; 'Edit' = 6; 'Contribute' = 3; 'Read' = 2; 'Limited Access' = 1 }
+# The masks SharePoint Online gives these levels (read from a real tenant, December 2026).
+$script:SpoFixtureRoleMasks = @{
+    'Full Control' = @('2147483647', '4294967295'); 'Design' = @('432', '1012866047'); 'Edit' = @('432', '1011030767')
+    'Contribute' = @('432', '1011028719'); 'Read' = @('176', '138612833'); 'Limited Access' = @('48', '134287360')
+}
+# A custom level in the fixture: read and add or edit, no delete.
+$script:SpoFixtureCustomMask = @('432', '1011028711')
 
 function New-SpoFixtureGuid {
     [CmdletBinding()]
@@ -51,7 +58,9 @@ function New-SpoFixtureBinding {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Role, [hashtable]$CustomRoles = @{})
     $kind = if ($script:SpoFixtureRoleKinds.ContainsKey($Role)) { $script:SpoFixtureRoleKinds[$Role] } elseif ($CustomRoles.ContainsKey($Role)) { 0 } else { throw "Unknown role '$Role'" }
-    return [pscustomobject]@{ Id = 1073741820 + $kind; Name = $Role; Description = $CustomRoles[$Role]; RoleTypeKind = $kind; Hidden = $false }
+    $mask = if ($script:SpoFixtureRoleMasks.ContainsKey($Role)) { $script:SpoFixtureRoleMasks[$Role] } else { $script:SpoFixtureCustomMask }
+    return [pscustomobject]@{ Id = 1073741820 + $kind; Name = $Role; Description = $CustomRoles[$Role]; RoleTypeKind = $kind; Hidden = $false
+                              BasePermissions = [pscustomobject]@{ High = $mask[0]; Low = $mask[1] } }
 }
 
 function New-SpoFixtureAssignments {
