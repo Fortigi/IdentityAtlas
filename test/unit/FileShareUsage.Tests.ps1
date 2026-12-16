@@ -173,6 +173,56 @@ Describe 'Merge-FsUsageRows' {
     }
 }
 
+Describe 'Test-FsUsageLogGap' {
+    It 'last read <Last>, oldest in the log <Oldest>: gap <Expected>' -ForEach @(
+        @{ Last = 0; Oldest = 5000; Expected = $false }     # first run: nothing was read yet
+        @{ Last = 100; Oldest = 50; Expected = $false }     # the log still holds older records
+        @{ Last = 100; Oldest = 100; Expected = $false }
+        @{ Last = 100; Oldest = 101; Expected = $false }    # the very next record: nothing between
+        @{ Last = 100; Oldest = 102; Expected = $true }     # record 101 was overwritten unread
+    ) {
+        Test-FsUsageLogGap -LastRecordId $Last -OldestRecordId $Oldest | Should -Be $Expected
+    }
+}
+
+Describe 'ConvertTo-FsAuditEvent' {
+    BeforeAll {
+        $script:when = [datetime]::Parse('2026-12-15T09:30:00Z').ToUniversalTime()
+        function script:New-Data([string]$Type = 'File', [string]$Mask = '0x10080') {
+            @{ ObjectType = $Type; SubjectUserSid = 'S-1-5-21-1-1001'; SubjectUserName = 'tessa'; ObjectName = 'C:\Shares\Finance\a.pdf'; AccessMask = $Mask }
+        }
+    }
+    It 'carries who, what, when and the access mask as a number' {
+        $e = ConvertTo-FsAuditEvent -EventId 4663 -Failure $false -Time $script:when -Data (New-Data) -IsFolder $true
+        $e.Sid | Should -Be 'S-1-5-21-1-1001'
+        $e.Account | Should -Be 'tessa'
+        $e.ObjectName | Should -Be 'C:\Shares\Finance\a.pdf'
+        $e.AccessMask | Should -Be 65664
+        $e.Time | Should -Be $script:when
+        $e.Failure | Should -BeFalse
+        $e.IsFolder | Should -BeTrue
+    }
+    It 'keeps a refused handle request (4656) as a failure' {
+        $e = ConvertTo-FsAuditEvent -EventId 4656 -Failure $true -Time $script:when -Data (New-Data -Mask '0x2') -IsFolder $false
+        $e.Failure | Should -BeTrue
+        $e.AccessMask | Should -Be 2
+        $e.IsFolder | Should -BeFalse
+    }
+    It 'drops a granted handle request: opening a handle is not use' {
+        ConvertTo-FsAuditEvent -EventId 4656 -Failure $false -Time $script:when -Data (New-Data) -IsFolder $false | Should -BeNullOrEmpty
+    }
+    It 'drops what is not a file' {
+        ConvertTo-FsAuditEvent -EventId 4663 -Failure $false -Time $script:when -Data (New-Data -Type 'Key') -IsFolder $false | Should -BeNullOrEmpty
+    }
+    It 'feeds ConvertTo-FsUsageRows' {
+        $e = ConvertTo-FsAuditEvent -EventId 4663 -Failure $false -Time $script:when -Data (New-Data -Mask '0x2') -IsFolder $false
+        $rows = @(ConvertTo-FsUsageRows -AuditEvent $e -SharePaths @{ Finance = 'C:\Shares\Finance' })
+        $rows.Count | Should -Be 1
+        $rows[0].activity | Should -Be 'Write'
+        $rows[0].share | Should -Be 'Finance'
+    }
+}
+
 Describe 'Test-FsUsagePlan' {
     It 'accepts a plan that fits' {
         @(Test-FsUsagePlan -Plan (New-FsPlan (New-FsAction read Finance 'Budgets\2025' 0.5) -Idle ([pscustomobject]@{ what = 'Archive' }))).Count | Should -Be 0

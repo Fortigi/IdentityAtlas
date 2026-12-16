@@ -26,25 +26,64 @@ function Get-LabUsageActionKey {
     return "$($Action.do)|$($Action.site ?? $Action.share)|$($Action.list ?? $Action.folder)"
 }
 
+# One action of one persona on one day, or nothing when its roll is not below its chance.
+function Get-LabUsageDayAction {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Date, [Parameter(Mandatory)][string]$Upn, [Parameter(Mandatory)]$Action)
+    $chance = if ($null -ne $Action.chance) { [double]$Action.chance } else { 1.0 }
+    $roll = Get-LabUsageRoll -Date $Date -Upn $Upn -ActionKey (Get-LabUsageActionKey -Action $Action)
+    if ($roll -ge $chance) { return }
+    [pscustomobject]@{
+        upn = $Upn; do = $Action.do; site = $Action.site; list = $Action.list; action = $Action
+        count = if ($Action.count) { [int]$Action.count } else { 1 }
+    }
+}
+
 # The actions that happen on one day: each persona's own actions plus the ones everybody has,
 # each kept when its roll is below its chance.
 function Get-LabUsageActions {
     [CmdletBinding()]
     param([Parameter(Mandatory)]$Plan, [Parameter(Mandatory)][string]$Date, [string[]]$Only = @())
     $shared = @(if ($Plan.everyone) { $Plan.everyone.actions })
-    foreach ($persona in @($Plan.personas)) {
+    $personas = @($Plan.personas) | Where-Object { $Only.Count -eq 0 -or ($_.upn ?? $_.who) -in $Only }
+    foreach ($persona in $personas) {
         $who = $persona.upn ?? $persona.who
-        if ($Only.Count -gt 0 -and $who -notin $Only) { continue }
         foreach ($action in @(@($persona.actions) + $shared | Where-Object { $_ })) {
-            $chance = if ($null -ne $action.chance) { [double]$action.chance } else { 1.0 }
-            $roll = Get-LabUsageRoll -Date $Date -Upn $who -ActionKey (Get-LabUsageActionKey -Action $action)
-            if ($roll -ge $chance) { continue }
-            [pscustomobject]@{
-                upn = $who; do = $action.do; site = $action.site; list = $action.list; action = $action
-                count = if ($action.count) { [int]$action.count } else { 1 }
-            }
+            Get-LabUsageDayAction -Date $Date -Upn $who -Action $action
         }
     }
+}
+
+# What is wrong with one action: its verb, its site, its list and its chance.
+function Test-LabUsageAction {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Who, [Parameter(Mandatory)]$Action, [Parameter(Mandatory)][hashtable]$Lists, [string[]]$Idle = @())
+    $at = "$Who $($Action.do) $($Action.site)"
+    if ($Action.do -notin $script:LabUsageVerbs) { return "${at}: unknown action '$($Action.do)'" }
+    if (-not $Lists.ContainsKey($Action.site)) { return "${at}: no such site in the lab plan" }
+    if ($Action.site -in $Idle) { "${at}: the site is listed as idle" }
+    $needsList = $Action.do -in 'read', 'edit', 'create'
+    if ($needsList -and $Action.list -notin $Lists[$Action.site]) { "${at}: no list '$($Action.list)' on that site" }
+    if (-not $needsList -and $Action.list) { "${at}: '$($Action.do)' takes no list" }
+    $chanceGiven = $null -ne $Action.chance
+    if ($chanceGiven -and ([double]$Action.chance -le 0 -or [double]$Action.chance -gt 1)) { "${at}: chance must be above 0 and at most 1" }
+}
+
+# What is wrong with a persona as such: listed twice, or idle and yet acting.
+function Test-LabUsagePersona {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Who, $Actions, [Parameter(Mandatory)][hashtable]$Seen, [string[]]$Idle = @())
+    if ($Seen.ContainsKey($Who)) { "$Who is listed twice" }
+    $Seen[$Who] = $true
+    if ($Who -in $Idle -and @($Actions | Where-Object { $_ }).Count -gt 0) { "$Who is idle but has actions" }
+}
+
+# What is wrong with one actor of the plan (a persona, or 'everyone'): itself and its actions.
+function Test-LabUsageActor {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Who, $Actions, [Parameter(Mandatory)][hashtable]$Lists, [Parameter(Mandatory)][hashtable]$Seen, [string[]]$Idle = @())
+    if ($Who -ne 'everyone') { Test-LabUsagePersona -Who $Who -Actions $Actions -Seen $Seen -Idle $Idle }
+    foreach ($action in @($Actions | Where-Object { $_ })) { Test-LabUsageAction -Who $Who -Action $action -Lists $Lists -Idle $Idle }
 }
 
 # What is wrong with a usage plan, given the lab plan it runs against. Empty = fine.
@@ -52,32 +91,14 @@ function Get-LabUsageActions {
 function Test-LabUsagePlan {
     [CmdletBinding()]
     param([Parameter(Mandatory)]$Plan, [Parameter(Mandatory)]$LabPlan)
-    $errors = [System.Collections.Generic.List[string]]::new()
     $lists = @{}
     foreach ($site in @($LabPlan.sites)) { $lists[$site.url] = @(@($site.lists) | ForEach-Object { $_.title }) }
-    $idle = @(@($Plan.idle) | ForEach-Object { $_.what })
+    [string[]]$idle = @(@($Plan.idle) | ForEach-Object { $_.what })
     $seen = @{}
 
     $owners = @(@($Plan.personas) | ForEach-Object { , @($_.upn, $_.actions) }) + , @('everyone', $(if ($Plan.everyone) { $Plan.everyone.actions }))
-    foreach ($entry in $owners) {
-        $who = $entry[0]
-        if ($who -ne 'everyone') {
-            if ($seen.ContainsKey($who)) { $errors.Add("$who is listed twice") }
-            $seen[$who] = $true
-            if ($who -in $idle -and @($entry[1] | Where-Object { $_ }).Count -gt 0) { $errors.Add("$who is idle but has actions") }
-        }
-        foreach ($action in @($entry[1] | Where-Object { $_ })) {
-            $at = "$who $($action.do) $($action.site)"
-            if ($action.do -notin $script:LabUsageVerbs) { $errors.Add("${at}: unknown action '$($action.do)'"); continue }
-            if (-not $lists.ContainsKey($action.site)) { $errors.Add("${at}: no such site in the lab plan"); continue }
-            if ($action.site -in $idle) { $errors.Add("${at}: the site is listed as idle") }
-            $needsList = $action.do -in 'read', 'edit', 'create'
-            if ($needsList -and $action.list -notin $lists[$action.site]) { $errors.Add("${at}: no list '$($action.list)' on that site") }
-            if (-not $needsList -and $action.list) { $errors.Add("${at}: '$($action.do)' takes no list") }
-            if ($null -ne $action.chance -and ([double]$action.chance -le 0 -or [double]$action.chance -gt 1)) { $errors.Add("${at}: chance must be above 0 and at most 1") }
-        }
-    }
-    return $errors.ToArray()
+    [string[]]$errors = @(foreach ($entry in $owners) { Test-LabUsageActor -Who $entry[0] -Actions $entry[1] -Lists $lists -Seen $seen -Idle $idle })
+    return $errors
 }
 
 # "tessa.jacobs@iidemos.com" -> "tj".
