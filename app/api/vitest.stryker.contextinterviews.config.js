@@ -30,6 +30,7 @@ export default defineConfig({
       'src/contexts/contextLinks.test.js',
       'src/contexts/moverSignals.test.js',
       'src/contexts/movers.test.js',
+      'src/contexts/reevaluation.test.js',
       'src/history/accessPeriods.test.js',
       'src/history/personHistory.test.js',
     ],

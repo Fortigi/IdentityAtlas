@@ -1,0 +1,1 @@
+- Added access to re-evaluate to the API (`GET /api/contexts/:id/reevaluation`): what people who left a department or team still hold that belongs to that unit, when no other unit they are in explains it. Each item says why it is flagged; nothing is changed automatically.
