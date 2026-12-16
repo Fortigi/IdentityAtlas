@@ -12,3 +12,4 @@
 - Resource pages have a new Activity tab: first what the source can see of this resource ("measured since", or not measured), then who was active on the resource and on what it contains. A resource whose usage is not measured is never called unused
 - A context owner sees only sign-ins on a user's Activity tab and no Activity tab on resources
 - The "Last sign-in" line at the top of a user page shows again, with the day it was measured
+- The Timeline tab of a user and of a resource has a "Usage" switch, off by default. Switched on, the timeline also shows what was done with the access: sign-ins and activity on resources, per day, with how often where the source counted and a note where it only knows the latest moment. A refused attempt is shown as refused. Usage is not counted as a change, and a context owner does not get the switch

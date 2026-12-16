@@ -13,6 +13,7 @@ import { loadInterviewTimeline } from '../../contexts/interviews/timelineEvents.
 import { canWriteContexts } from '../contexts/interviews.js';
 import { orgKnowledgeEnabled } from '../../featureFlags.js';
 import { loadUnitTimeline } from '../../contexts/timeline/unitTimeline.js';
+import { loadUsageEvents, USAGE_TIMELINE_KINDS } from './usageEvents.js';
 
 export { CONTEXT_NOISE_FIELDS } from '../../contexts/timeline/unitTimeline.js';
 
@@ -304,7 +305,7 @@ export function timelineSql(entityKind) {
   `;
 }
 
-async function runTimeline(res, { entityKind, id, sinceDays, limit }) {
+async function runTimeline(res, { entityKind, id, sinceDays, limit, usage }) {
   const r = await db.query(timelineSql(entityKind), [sinceDays, id, limit * 2]);
   const labels = await resolveTimelineLabels(r.rows);
   const built = buildEntityTimeline(entityKind, id, r.rows, labels);
@@ -322,7 +323,29 @@ async function runTimeline(res, { entityKind, id, sinceDays, limit }) {
   }
 
   built.events = built.events.slice(0, limit);
-  res.json({ sinceDays, ...built });
+  if (usage) await addUsage(built, entityKind, id, sinceDays);
+  res.json({ sinceDays, ...built, usage });
+}
+
+// Usage is added AFTER the changes are cut to the limit, and is not in the three
+// counts: a busy folder must not push the changes off the timeline, and "used" is
+// not a change. A failure leaves the changes standing.
+async function addUsage(built, entityKind, id, sinceDays) {
+  try {
+    const events = await loadUsageEvents(entityKind, id, sinceDays);
+    if (!events.length) return;
+    built.events.push(...events);
+    built.events.sort((a, b) => new Date(b.at) - new Date(a.at));
+  } catch (err) {
+    console.error(`${entityKind} timeline usage failed:`, err.message);
+  }
+}
+
+// Usage is shown only when asked for, only on a timeline that can carry it, and
+// never to a context owner: an owner sees whether a grant is used, not what a
+// colleague did over time (docs/architecture/usage-evidence.md, Privacy).
+export function wantsUsage(req, entityKind) {
+  return req.query.usage === '1' && USAGE_TIMELINE_KINDS.has(entityKind) && !req.user?.contextOwner;
 }
 
 // A unit's timeline says what happened in words — people joining and leaving,
@@ -416,7 +439,7 @@ export function timelineHandler(entityKind) {
     const limit = clampLimit(req.query.limit);
     try {
       if (entityKind === 'context') await runUnitTimeline(req, res, { id, sinceDays, limit });
-      else await runTimeline(res, { entityKind, id, sinceDays, limit });
+      else await runTimeline(res, { entityKind, id, sinceDays, limit, usage: wantsUsage(req, entityKind) });
     } catch (err) {
       console.error(`${entityKind} timeline failed:`, err.message);
       res.status(500).json({ error: 'Failed to load timeline' });
