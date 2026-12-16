@@ -82,15 +82,33 @@ function walkFrom(root, children, label, out) {
   }
 }
 
+// Whether each permission is used (usage/grantUsage.js). The list must not fail
+// because usage could not be read: then it is the list without that column.
+async function usageOf(principalId, loadUsage) {
+  if (!loadUsage) return new Map();
+  try {
+    return await loadUsage(principalId);
+  } catch (err) {
+    console.error('holdings: usage per grant failed:', err.message);
+    return new Map();
+  }
+}
+
 /**
  * Everything the account holds: { holdings, truncated }. `load` reads
  * { rows, links } (queries.js loadHoldingRows in production, a double in the
- * tests), at most HOLDINGS_MAX + 1 rows.
+ * tests), at most HOLDINGS_MAX + 1 rows. `loadUsage` (optional) reads whether
+ * each permission is used; a row it has an answer for carries it as `usage`.
  */
-export async function accountHoldings(principalId, load) {
-  const { rows, links = [] } = await load(principalId);
+export async function accountHoldings(principalId, load, loadUsage) {
+  const [{ rows, links = [] }, usage] = await Promise.all([load(principalId), usageOf(principalId, loadUsage)]);
   const roots = rows.filter(r => r.assignmentType === 'Direct' && !isOwnershipResourceType(r.type)).map(r => r.id);
   const paths = grantPaths(links, roots);
   const kept = rows.slice(0, HOLDINGS_MAX);
-  return { holdings: kept.map(r => holdingRow(r, paths.get(r.id))), truncated: rows.length > kept.length };
+  const holdings = kept.map(r => {
+    const row = holdingRow(r, paths.get(r.id));
+    const verdict = usage.get(r.id);
+    return verdict ? { ...row, usage: verdict } : row;
+  });
+  return { holdings, truncated: rows.length > kept.length };
 }

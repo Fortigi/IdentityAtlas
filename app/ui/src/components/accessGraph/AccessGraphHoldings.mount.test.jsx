@@ -47,6 +47,43 @@ const names = (region) => within(region).getAllByRole('row').slice(1).map(r => w
 
 beforeEach(() => triggerDownload.mockReset());
 
+describe('AccessGraphView — whether a permission is used', () => {
+  const used = { status: 'used', lastSeen: '2026-12-14T10:00:00Z', events: 3, usedTypes: ['Read'], idleTypes: ['Write'], since: '2026-11-12T00:00:00Z', unmeasuredTypes: [] };
+  const idle = { status: 'notUsed', lastSeen: null, events: null, usedTypes: [], idleTypes: ['Read'], since: '2026-11-12T00:00:00Z', unmeasuredTypes: [] };
+  const WITH_USE = { truncated: false, holdings: [
+    { ...row('Invoices', 'NtfsPermission', 'direct'), usage: used },
+    { ...row('Vault', 'NtfsPermission', 'direct'), usage: idle },
+    row('Sales', 'Group', 'direct'),
+  ] };
+  const cellsOf = (region, name) => within(within(region).getByText(name).closest('tr')).getAllByRole('cell').map(c => c.textContent);
+
+  it('shows no Use column and no Use filter when no row has an answer', async () => {
+    mount();
+    const region = await list();
+    expect(within(region).queryByRole('columnheader', { name: 'Use' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Use' })).toBeNull();
+  });
+
+  it('shows the answer per permission, and a dash for what is no permission', async () => {
+    mount({ holdings: WITH_USE });
+    const region = await list();
+    expect(within(region).getByRole('columnheader', { name: 'Use' })).toBeInTheDocument();
+    expect(cellsOf(region, 'Invoices')[4]).toMatch(/^Last seen .*read · 3 timesNothing seen of change, measured since .*$/);
+    expect(cellsOf(region, 'Vault')[4]).toMatch(/^Nothing seenMeasured since /);
+    expect(cellsOf(region, 'Sales')[4]).toBe('—');
+  });
+
+  it('filters on the answer, keeping the What filter', async () => {
+    const user = userEvent.setup();
+    mount({ holdings: WITH_USE });
+    const region = await list();
+    await user.click(pill('Use', 'Nothing seen'));
+    expect(names(region)).toEqual(['Vault']);
+    await user.click(pill('Use', 'Any'));
+    expect(names(region)).toEqual(['Invoices', 'Sales', 'Vault']);
+  });
+});
+
 describe('AccessGraphView — what an account holds', () => {
   it('a group another system provisioned says what it is a copy of', async () => {
     const copy = { ...row('APP-Requester', 'Group', 'direct'), system: 'ServiceNow', syncedFrom: { id: 'eg', label: 'APP-Requester', system: 'Entra ID' } };

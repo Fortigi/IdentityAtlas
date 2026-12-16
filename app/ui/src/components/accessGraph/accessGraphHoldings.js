@@ -8,6 +8,7 @@
 
 import { friendlyLabel } from '@ui/utils/formatters';
 import { safeCell } from '@ui/utils/excelHelpers';
+import { USAGE_LABELS, USAGE_ORDER, usageKey, usageText } from './holdingUsage';
 
 export const holdingsUrl = (principalId) => `/api/access-graph/principal/${encodeURIComponent(principalId)}/holdings`;
 
@@ -48,6 +49,11 @@ function countBy(list, keyOf) {
 
 const keepWhat = (what) => (h) => what === 'all' || whatOf(h) === what;
 const keepHow = (how) => (h) => how === 'any' || h.how === how;
+// A filter without a Use choice (every filter made before usage existed) keeps all.
+const keepUse = (use = 'any') => (h) => use === 'any' || usageKey(h) === use;
+
+/** Whether any holding says if it is used: the Use column and filter are shown only then. */
+export const hasUsage = (holdings) => holdings.some(h => h.usage);
 
 /**
  * The filter pills with their counts: What over every holding, How within the
@@ -61,14 +67,18 @@ export function holdingFacets(holdings, filter) {
   const howCounts = countBy(inWhat, h => h.how);
   const how = [{ key: 'any', label: 'Any', count: inWhat.length },
     ...HOW_ORDER.filter(k => howCounts.has(k)).map(key => ({ key, label: HOW_LABELS[key], count: howCounts.get(key) }))];
-  return { what, how };
+  const inHow = inWhat.filter(keepHow(filter.how));
+  const useCounts = countBy(inHow.filter(h => h.usage), usageKey);
+  const use = [{ key: 'any', label: 'Any', count: inHow.length },
+    ...USAGE_ORDER.filter(k => useCounts.has(k)).map(key => ({ key, label: USAGE_LABELS[key], count: useCounts.get(key) }))];
+  return { what, how, use };
 }
 
 /** The holdings a filter keeps, by name; `search` matches the name or what it comes through. */
-export function filterHoldings(holdings, { what, how, search = '' }) {
+export function filterHoldings(holdings, { what, how, use, search = '' }) {
   const q = search.trim().toLowerCase();
   const hit = (h) => !q || h.label.toLowerCase().includes(q) || h.through.some(t => t.toLowerCase().includes(q));
-  return holdings.filter(h => keepWhat(what)(h) && keepHow(how)(h) && hit(h))
+  return holdings.filter(h => keepWhat(what)(h) && keepHow(how)(h) && keepUse(use)(h) && hit(h))
     .sort((a, b) => a.label.localeCompare(b.label));
 }
 
@@ -113,12 +123,18 @@ export function syncedNote(h) {
   return src.system ? `Copy of ${src.label} in ${src.system}` : `Copy of ${src.label}`;
 }
 
+// The Use answer as one cell: "Last seen 14 Dec 2026; read · 3 times; Nothing seen of delete, measured since …".
+function usageCell(h) {
+  const text = usageText(h.usage);
+  return text ? [text.main, text.detail, text.also].filter(Boolean).join('; ') : '';
+}
+
 /** The rows as CSV: every cell through the spreadsheet-formula guard. */
 export function holdingsCsv(rows) {
   const esc = (v) => `"${safeCell(String(v ?? '')).replace(/"/g, '""')}"`;
-  const lines = ['Name,Type,System,How,Through,Synced from'];
+  const lines = ['Name,Type,System,How,Through,Synced from,Use'];
   for (const h of rows) {
-    lines.push([h.label, friendlyLabel(h.type || ''), h.system || '', HOW_LABELS[h.how] || h.how, h.through.join('; '), syncedNote(h)].map(esc).join(','));
+    lines.push([h.label, friendlyLabel(h.type || ''), h.system || '', HOW_LABELS[h.how] || h.how, h.through.join('; '), syncedNote(h), usageCell(h)].map(esc).join(','));
   }
   return lines.join('\r\n');
 }

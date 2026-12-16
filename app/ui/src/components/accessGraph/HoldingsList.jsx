@@ -4,9 +4,11 @@ import { friendlyLabel } from '@ui/utils/formatters';
 import { triggerDownload } from '@ui/utils/download';
 import EntityLink from '@ui/components/EntityLink';
 import { detailTarget } from './accessGraphPresentation';
-import { holdingFacets, filterHoldings, holdingsCsv, syncedNote, HOW_LABELS } from './accessGraphHoldings';
+import { holdingFacets, filterHoldings, holdingsCsv, syncedNote, hasUsage, HOW_LABELS } from './accessGraphHoldings';
+import { usageText } from './holdingUsage';
 
 const PAGE = 25;
+const HEADERS = ['Name', 'Type', 'How it is held', 'Through'];
 const HOW_CHIP = {
   direct: 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
   role: 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300',
@@ -15,6 +17,20 @@ const HOW_CHIP = {
   owner: 'bg-teal-50 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300',
 };
 const cell = 'px-4 py-2 text-sm text-gray-900 dark:text-gray-100 align-top';
+
+// What was seen of the permission: facts, no colour and no verdict. Empty for what has no answer: a group or a role
+// is not a permission on a place, so there is nothing to measure it against.
+function UseCell({ usage }) {
+  const text = usageText(usage);
+  if (!text) return <td className={`${cell} text-gray-500 dark:text-gray-400`}>—</td>;
+  return (
+    <td className={cell}>
+      <span className="block">{text.main}</span>
+      {text.detail && <span className="block text-xs text-gray-600 dark:text-gray-400">{text.detail}</span>}
+      {text.also && <span className="block text-xs text-gray-600 dark:text-gray-400">{text.also}</span>}
+    </td>
+  );
+}
 
 function Pills({ label, options, value, onChange }) {
   return (
@@ -31,7 +47,7 @@ function Pills({ label, options, value, onChange }) {
   );
 }
 
-function Row({ h, onOpenDetail }) {
+function Row({ h, withUse, onOpenDetail }) {
   const target = detailTarget({ kind: 'resource', type: h.type });
   const copyOf = syncedNote(h);
   return (
@@ -44,6 +60,7 @@ function Row({ h, onOpenDetail }) {
       <td className={cell}>{friendlyLabel(h.type || '')}</td>
       <td className={cell}><span className={`inline-block px-2 rounded-full text-xs font-medium ${HOW_CHIP[h.how] || HOW_CHIP.direct}`}>{HOW_LABELS[h.how] || h.how}</span></td>
       <td className={`${cell} text-gray-700 dark:text-gray-300`}>{h.through.join(', ') || '—'}</td>
+      {withUse && <UseCell usage={h.usage} />}
     </tr>
   );
 }
@@ -56,6 +73,8 @@ export default function HoldingsList({ data, error, filter, onFilter, name, from
   const [page, setPage] = useState(0);
   if (error) return <p className="text-sm text-red-700 dark:text-red-300">What this account holds could not be loaded: {error.message}</p>;
   if (!data) return null;
+  const withUse = hasUsage(data.holdings);
+  const headers = withUse ? [...HEADERS, 'Use'] : HEADERS;
   const facets = holdingFacets(data.holdings, filter);
   const rows = filterHoldings(data.holdings, { ...filter, search });
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
@@ -83,13 +102,14 @@ export default function HoldingsList({ data, error, filter, onFilter, name, from
       <div className="flex flex-wrap gap-x-6 gap-y-2 px-4 pb-3">
         <Pills label="What" options={facets.what} value={filter.what} onChange={what => set({ what, how: 'any' })} />
         <Pills label="How" options={facets.how} value={filter.how} onChange={how => set({ ...filter, how })} />
+        {withUse && <Pills label="Use" options={facets.use} value={filter.use || 'any'} onChange={use => set({ ...filter, use })} />}
       </div>
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead className="bg-gray-50 dark:bg-gray-700/50">
-            <tr>{['Name', 'Type', 'How it is held', 'Through'].map(t => <th key={t} scope="col" className="px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">{t}</th>)}</tr>
+            <tr>{headers.map(t => <th key={t} scope="col" className="px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">{t}</th>)}</tr>
           </thead>
-          <tbody>{rows.slice(at * PAGE, (at + 1) * PAGE).map(h => <Row key={`${h.id}:${h.how}`} h={h} onOpenDetail={onOpenDetail} />)}</tbody>
+          <tbody>{rows.slice(at * PAGE, (at + 1) * PAGE).map(h => <Row key={`${h.id}:${h.how}`} h={h} withUse={withUse} onOpenDetail={onOpenDetail} />)}</tbody>
         </table>
       </div>
       <div className="flex items-center justify-between gap-2 px-4 py-2 border-t border-gray-200 dark:border-gray-700 text-xs text-gray-600 dark:text-gray-400">

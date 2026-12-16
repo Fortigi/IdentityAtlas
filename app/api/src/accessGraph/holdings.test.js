@@ -52,6 +52,22 @@ describe('accountHoldings', () => {
     expect(out.holdings).toHaveLength(HOLDINGS_MAX);
     expect(out.truncated).toBe(true);
   });
+  it('puts the usage answer on the row it is about, and on no other', async () => {
+    const load = async () => ({ rows: [row(), row({ id: 'r2' })] });
+    const loadUsage = vi.fn(async () => new Map([['r2', { status: 'notUsed' }]]));
+    const out = await accountHoldings('p1', load, loadUsage);
+    expect(loadUsage).toHaveBeenCalledWith('p1');
+    expect(out.holdings.map(h => h.usage)).toEqual([undefined, { status: 'notUsed' }]);
+    expect('usage' in out.holdings[0]).toBe(false);
+  });
+  it('lists without usage when reading it fails', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const out = await accountHoldings('p1', async () => ({ rows: [row()] }), async () => { throw new Error('boom'); });
+    expect(out.holdings).toHaveLength(1);
+    expect('usage' in out.holdings[0]).toBe(false);
+    expect(quiet).toHaveBeenCalledWith('holdings: usage per grant failed:', 'boom');
+    quiet.mockRestore();
+  });
   it('exactly HOLDINGS_MAX rows is not cut', async () => {
     const rows = Array.from({ length: HOLDINGS_MAX }, (_, i) => row({ id: `r${i}` }));
     expect((await accountHoldings('p1', async () => ({ rows }))).truncated).toBe(false);
