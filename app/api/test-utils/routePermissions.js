@@ -181,6 +181,7 @@ export const ROUTE_PERMISSIONS = Object.freeze({
   'GET /identities/:id': ANY,
   'GET /identities/:id/contexts': ANY,
   'GET /identities/:id/assignments': ANY,
+  'GET /identities/:id/history': ANY,
   'GET /identities/:id/account-matrix': ANY,
   'GET /identities/by-user/:userId': ANY,
   'PUT /identities/:id/members/:userId/override': ['data.write.identity'],
