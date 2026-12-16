@@ -1,0 +1,43 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "_comment": "Mutation testing for the audit log of what people do (Admin → Audit Log): which requests count as a change or a read, which credential fields are blanked before a request is stored, which recording level keeps which event, the per-user summary and the retention prune. A wrong decision here either leaks a secret into the log or silently stops recording, and neither shows up as a failing request — so line coverage says little and mutation says more. Scoped to src/audit/ and middleware/auditLog.js with their OWN unit tests, which use only the shared db manual mock, a mocked authConfig and an in-process express app, so they run clean inside Stryker's app/api-only sandbox. Run: cd app/api && npm run test:mutation:auditlog. MUTATION FLOOR: `break` is set a few points under the measured score and is a RATCHET — it only goes up. Enforced by the weekly .github/workflows/js-mutation.yml, never on a PR. Raise it when the score rises; never lower it to make a red run green. Measured 99.5% when the floor was set to 95; the survivors left are equivalent (a mutated empty method still reads as a change, a non-object query that cannot reach this code).",
+  "packageManager": "npm",
+  "testRunner": "vitest",
+  "vitest": {
+    "configFile": "vitest.stryker.auditlog.config.js"
+  },
+  "reporters": [
+    "clear-text",
+    "json"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/stryker-auditlog.json"
+  },
+  "mutate": [
+    "src/audit/classify.js",
+    "src/audit/settings.js",
+    "src/audit/store.js",
+    "src/audit/prune.js",
+    "src/middleware/auditLog.js"
+  ],
+  "tests_comment": [
+    "Same sandbox constraint as vitest.stryker.auth.config.js: Stryker copies app/api",
+    "into a temp directory, so a test that reads the real filesystem fails the dry run.",
+    "These tests read none: the db manual mock, a mocked authConfig and supertest."
+  ],
+  "tests": [
+    "src/audit/*.test.js",
+    "src/middleware/auditLog.test.js"
+  ],
+  "mutationExclusions": {
+    "src/routes/admin/auditLog.js": "Express routes for GET /api/admin/audit-log, /users and GET/PUT /settings: the permission gate, the SQL-off 503, and handing query fields to audit/store.js and audit/settings.js (both mutated here), where every decision lives. No route module in this repo is mutation-tested; routes/admin/auditLog.test.js pins each status, the parameters handed to the store and the generic 500s, and auth/routePermissionTable.test.js pins the gate."
+  },
+  "thresholds": {
+    "high": 90,
+    "low": 70,
+    "break": 95
+  },
+  "concurrency": 4,
+  "timeoutMS": 60000,
+  "disableTypeChecks": false
+}
