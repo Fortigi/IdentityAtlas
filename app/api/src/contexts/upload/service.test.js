@@ -240,6 +240,8 @@ describe('applyUpload — re-import of the same list', () => {
     const { b } = await twice(false);
     expect(b.guess).toMatchObject({ listName: 'Klanten', keyColumn: 'Klantnummer' });
     expect(b.existingList.id).toBe(11);
+    // Saved before units had a kind: the kind is guessed (no status or date column: other units).
+    expect(b.guess.unitKind).toBe('OrgUnit');
   });
 
   it('updates in place: same ids, no second system, the renamed customer updated', async () => {
@@ -444,6 +446,9 @@ describe('a project list arranged by status and department', () => {
     ]);
     expect(a.guess.factColumns).toEqual(['Status', 'Start date', 'Owning department']);
     expect(a.limits).toEqual({ levels: 3, facts: 6 });
+    // A status and dates: the units are projects; the wizard offers the kinds.
+    expect(a.guess.unitKind).toBe('Project');
+    expect(a.unitKinds.map(k => k.contextType)).toEqual(['Department', 'Team', 'Project', 'Program', 'OrgUnit']);
     expect(a.columns.find(c => c.header === 'Status').values).toEqual([{ value: 'Active', count: 1 }, { value: 'Closed', count: 1 }]);
   });
 
