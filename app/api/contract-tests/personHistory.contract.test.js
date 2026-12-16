@@ -13,17 +13,14 @@
 //   History bob   no accounts, no employment
 //   History cas   one account whose events must not leak into ann's history
 //
-// Invented people only. Everything hangs off its own system and is deleted in afterAll.
+// The people are invented. All rows belong to this file's own system; afterAll removes them.
 
+import { randomUUID as u } from 'crypto';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { randomUUID } from 'crypto';
 import { bootContractApp } from '../test-utils/contractApp.js';
 
-let agent;
-let pool;
-let systemId;
-const u = () => randomUUID();
-const q = (sql, params) => pool.query(sql, params);
+let agent, pool, systemId;
+function q(sql, params) { return pool.query(sql, params); }
 const person = { ann: u(), bob: u(), cas: u(), boss: u() };
 const account = { work: u(), admin: u(), cas: u() };
 const res = { finance: u(), project: u(), everyone: u(), viaGroup: u(), removed: u(), admins: u() };
@@ -150,7 +147,7 @@ describe('GET /api/identities/:id/history', () => {
   });
 
   it('404 for a person who does not exist, 400 for an id that is not one', async () => {
-    expect((await agent.get(`/api/identities/${randomUUID()}/history`)).status).toBe(404);
+    expect((await agent.get(`/api/identities/${u()}/history`)).status).toBe(404);
     expect((await agent.get('/api/identities/not-an-id/history')).status).toBe(400);
   });
 });
