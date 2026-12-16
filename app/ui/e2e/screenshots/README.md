@@ -8,59 +8,40 @@ must pass this set **unchanged**.
 Pages: Dashboard (Overview), Matrix, Users (Principals), one user detail page,
 Contexts, Reports, Admin → Crawlers.
 
+## One command, the same one everywhere
+
+```bash
+cd app/ui
+npm run test:screenshots              # compare against the baselines
+npm run test:screenshots -- --runs 2  # the two-run stability proof
+npm run test:screenshots:update       # regenerate them (see below)
+```
+
+`scripts/screenshots.sh` runs the suite inside the **official Playwright
+image**, with the tag derived from the `@playwright/test` version in
+`package-lock.json` — the same command on a laptop and in CI, so there is no
+second way to run this that could render different pixels. It expects the
+Docker stack with the demo dataset loaded (`E2E_BASE_URL`, default
+`http://localhost:3001`) and says so in one line if it is not there, rather
+than failing 14 screenshots that read like visual regressions.
+
+Bumping `@playwright/test` moves the image with it, so the baselines must be
+regenerated in the same PR; `src/__tests__/screenshotBaselines.guard.test.js`
+fails while the recorded image tag and the lockfile disagree.
+
 ## The rendering environment is the baseline
 
 A screenshot is only comparable against another screenshot taken by the same
-rasteriser with the same fonts. So the suite always runs in the **official
-Playwright image, pinned to the `@playwright/test` version in
-`app/ui/package-lock.json`** — currently `v1.65.2`. A run on a bare runner host
-(or a laptop) renders different pixels and would fail every spec, which is why
+rasteriser with the same fonts. A run on a bare runner host (or a laptop)
+renders different pixels and would fail every spec, which is why
 `playwright.config.js` and `playwright.ci.config.js` both skip this folder.
-
-Bumping `@playwright/test` means bumping the image tag below **and**
-regenerating the baselines in the same PR.
-
-## Running against a local stack
-
-With the Docker stack up on port 3001 and the demo dataset loaded, from the
-repository root:
-
-```bash
-docker run --rm --network host -v "$PWD:/work" -w /work/app/ui \
-  mcr.microsoft.com/playwright:v1.65.2-noble \
-  npx playwright test --config=playwright.screenshots.config.js
-```
-
-## Regenerating the baselines
-
-The same command with `--update-snapshots`, and nothing else — regenerating
-anywhere other than this image is what makes a baseline unreviewable:
-
-```bash
-docker run --rm --network host -v "$PWD:/work" -w /work/app/ui \
-  mcr.microsoft.com/playwright:v1.65.2-noble \
-  npx playwright test --config=playwright.screenshots.config.js --update-snapshots
-```
-
-Regenerate only when a change is **meant** to be visible. Review the resulting
-PNG diff as you would review code: an unexplained pixel change is the signal
-this suite exists to give.
-
-## When a comparison fails
-
-The run writes `expected` / `actual` / `diff` PNGs into
-`app/ui/playwright-report/`, which the e2e job uploads as the
-`playwright-report` artifact. Open the HTML report and compare side by side
-before assuming the baseline is stale.
-
-## What is pinned, and where
 
 | Source of drift | How it is pinned |
 |---|---|
-| Browser / fonts / rasteriser | the pinned Playwright image above |
+| Browser / fonts / rasteriser | the official Playwright image, tag derived from the lockfile |
 | Browser engine count | chromium only (`playwright.screenshots.config.js`) |
 | Parallelism, retries | `workers: 1`, `retries: 0` — a retry would hide instability |
-| Viewport, DPR | 1280×720 at `deviceScaleFactor: 1` |
+| Viewport, DPR | 1280×720 at `deviceScaleFactor: 1` (the guard test re-checks every PNG is 1280 wide) |
 | Locale / time zone | `en-US` / `UTC`, so every `toLocaleString` formats alike |
 | CSS animation + caret | `animations: 'disabled'`, `caret: 'hide'` |
 | SVG `<animate>` (SMIL) | paused at t=0 by `freezeSvgAnimations` — Playwright's `animations: 'disabled'` does not reach SMIL |
@@ -69,9 +50,74 @@ before assuming the baseline is stale.
 | Dates, durations, run ids, version | masked by shape (`VOLATILE_TEXT` in `pageShots.js`) |
 | Which user's detail page | read from the deployment (alphabetically first), not hardcoded |
 
+## Where the baselines came from
+
+`__screenshots__/provenance.json` records the build the pixels were captured
+from and the image that rasterised them. It is written by the regenerating run,
+not by hand, and the guard test checks it against what is on disk.
+
+Slice 1's set was captured from **`main` before the token change**
+(`30e0af40aa`), because a baseline captured after a refactor proves nothing
+about that refactor. The UI under test is not always this checkout, so the
+capture takes the commit from `SCREENSHOT_UI_COMMIT`:
+
+```bash
+# A second container serving the pre-change build, same database, port 3002:
+docker run -d --name ia-baseline-web --network <stack>_default -p 127.0.0.1:3002:3001 \
+  -e DATABASE_URL=… -e AUTH_ENABLED=false <stack>-web:latest
+docker cp <pre-change build>/dist/. ia-baseline-web:/app/frontend/dist/
+
+E2E_BASE_URL=http://localhost:3002 SCREENSHOT_UI_COMMIT=30e0af40aa… \
+  npm run test:screenshots:update
+```
+
+## Regenerating
+
+`npm run test:screenshots:update`, and nothing else — regenerating anywhere
+other than the pinned image is what makes a baseline unreviewable.
+
+Regenerate only when a change is **meant** to be visible. Review the resulting
+PNG diff as you would review code: an unexplained pixel change is the signal
+this suite exists to give.
+
+## When a comparison fails
+
+The run writes `expected` / `actual` / `diff` PNGs into
+`app/ui/test-results/`, and the HTML report into `app/ui/playwright-report/`.
+Open the report and compare side by side before assuming the baseline is stale.
+
 ## Proving stability
 
-Two consecutive runs of an unchanged build must produce identical screenshots.
-Run the suite twice in CI on the commit that adds the baselines and link both
-green runs in the PR — with `retries: 0` there is nothing to paper over a
-flake.
+Two consecutive runs of an unchanged build must produce identical screenshots —
+`npm run test:screenshots -- --runs 2`, with `retries: 0` so nothing papers over
+a flake. For slice 1 that proof is recorded per criterion in
+[`docs/ux/design-tokens-slice-1-acceptance.md`](../../../../docs/ux/design-tokens-slice-1-acceptance.md).
+
+## Running it in CI
+
+The suite is **not yet wired into a CI job** — a branch of the DoR pipeline may
+not change `.github/`. Everything it needs is in the repo; the job is the
+existing `e2e` job of `.github/workflows/pr-integration.yml` (build images →
+start the stack → wait for `schemaReady` → load the demo data → `npm ci`) with
+its Playwright step replaced by:
+
+```yaml
+      - name: Visual baselines (two runs — the stability proof)
+        working-directory: app/ui
+        run: npm run test:screenshots -- --runs 2
+
+      - name: Upload the visual diff
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: visual-baselines
+          path: |
+            app/ui/test-results/
+            app/ui/playwright-report/
+          retention-days: 14
+```
+
+No `npx playwright install` step: the browsers come from the image. Add
+`bash test/ci-scripts/test-screenshots-script.sh` to the `ci-scripts` job in
+`.github/workflows/pr.yml` at the same time — it is the self-test for
+`scripts/screenshots.sh` and runs in seconds without Docker.

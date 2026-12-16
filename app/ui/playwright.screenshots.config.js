@@ -28,8 +28,12 @@ export default defineConfig({
   timeout: 90000,
 
   use: {
-    /* Docker web container serves frontend on port 3001 */
-    baseURL: 'http://localhost:3001',
+    /* The stack's origin — the Docker web container serves the frontend on port
+       3001. Overridable (pageShots.js reads the same variable) so a capture can
+       point at a second container serving a different build of the UI, which is
+       how slice 1's baselines were taken from the pre-token-change build of
+       main while the branch's own build kept serving 3001. */
+    baseURL: process.env.E2E_BASE_URL || 'http://localhost:3001',
     trace: 'off',
     screenshot: 'only-on-failure',
   },

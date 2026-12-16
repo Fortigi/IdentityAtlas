@@ -43,15 +43,16 @@ Those roles are encoded as **design tokens** in [`app/ui/src/index.css`](https:/
 
 ### Visual baselines
 
-`app/ui/e2e/screenshots/` holds 14 `toHaveScreenshot` baselines — 7 pages × light/dark — that prove a refactor changed nothing visible. They are rendered in the official Playwright image pinned to the lockfile's `@playwright/test` version, which is also the **only** place they may be regenerated:
+`app/ui/e2e/screenshots/` holds 14 `toHaveScreenshot` baselines — 7 pages × light/dark — that prove a refactor changed nothing visible. They are rendered in the official Playwright image, tagged after the lockfile's `@playwright/test` version, which is also the **only** place they may be regenerated:
 
 ```bash
-docker run --rm --network host -v "$PWD:/work" -w /work/app/ui \
-  mcr.microsoft.com/playwright:v1.65.2-noble \
-  npx playwright test --config=playwright.screenshots.config.js --update-snapshots
+cd app/ui
+npm run test:screenshots              # compare
+npm run test:screenshots -- --runs 2  # two consecutive runs: the stability proof
+npm run test:screenshots:update       # regenerate
 ```
 
-Regenerate only when a change is *meant* to be visible, and review the PNG diff. See [`app/ui/e2e/screenshots/README.md`](https://github.com/Fortigi/IdentityAtlas/blob/main/app/ui/e2e/screenshots/README.md) for what else is pinned and why.
+Regenerate only when a change is *meant* to be visible, and review the PNG diff. A baseline is only evidence about a refactor if it predates it: `__screenshots__/provenance.json` records which build each set was captured from, and the design-token set was captured from `main` before the tokens landed. See [`app/ui/e2e/screenshots/README.md`](https://github.com/Fortigi/IdentityAtlas/blob/main/app/ui/e2e/screenshots/README.md) for what else is pinned and why, and [Design Tokens Slice 1: Acceptance Evidence](../ux/design-tokens-slice-1-acceptance.md) for the measured result.
 
 ### Status colours (semantic — keep consistent)
 | Meaning | Classes |
