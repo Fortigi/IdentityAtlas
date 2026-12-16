@@ -1,0 +1,1 @@
+- Fixed a check in the automated tests that compares the CSV crawler's assignment types with the ones the API accepts: it still looked in the old place and failed for every change to the crawlers.

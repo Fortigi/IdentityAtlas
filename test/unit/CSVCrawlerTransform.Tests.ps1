@@ -465,18 +465,25 @@ Describe 'ConvertTo-CsvUserRecord — EmployeeId / GivenName / Surname are schem
 }
 
 Describe 'The assignment vocabulary' {
-    # "Declare once — derive or guard every copy" (CLAUDE.md C2). PowerShell
-    # cannot import ASSIGNMENT_TYPES from app/api/src/ingest/validation.js, so
+    # "Declare once — derive or guard every copy" (CLAUDE.md C2). The assignment
+    # types are declared once, in tools/crawlers/shared/vocabularies/assignment-types.json:
+    # the ingest reads that file (ASSIGNMENT_TYPES in app/api/src/ingest/validation.js).
     # CSVCrawler.Transform.ps1 holds a copy — and this is the guard that fails CI
-    # when the copy disagrees with it. The crawler DERIVES from the copy (step 6's
+    # when the copy disagrees with the file. The crawler DERIVES from the copy (step 6's
     # reconcile scopes, the shaper's default, the Indirect scope step 6b owns), so
     # a copy that silently lost a type would silently stop reconciling it.
     BeforeAll {
-        $validationJs = Get-Content (Join-Path $script:repoRoot 'app/api/src/ingest/validation.js') -Raw
-        if ($validationJs -notmatch "export const ASSIGNMENT_TYPES\s*=\s*\[([^\]]+)\]") {
-            throw "Could not find ASSIGNMENT_TYPES in app/api/src/ingest/validation.js — this guard has gone blind."
+        $vocabularyFile = Join-Path $script:repoRoot 'tools/crawlers/shared/vocabularies/assignment-types.json'
+        $script:IngestAssignmentTypes = @((Get-Content $vocabularyFile -Raw | ConvertFrom-Json).values | ForEach-Object { $_.value } | Where-Object { $_ })
+        if ($script:IngestAssignmentTypes.Count -eq 0) {
+            throw "Could not read any assignment type from $vocabularyFile — this guard has gone blind."
         }
-        $script:IngestAssignmentTypes = @($Matches[1] -split ',' | ForEach-Object { $_.Trim().Trim("'", '"') } | Where-Object { $_ })
+        # The ingest must still take its list from that same file, or this guard
+        # compares the crawler with something the ingest no longer uses.
+        $validationJs = Get-Content (Join-Path $script:repoRoot 'app/api/src/ingest/validation.js') -Raw
+        if ($validationJs -notmatch "export const ASSIGNMENT_TYPES\s*=\s*vocabulary\('assignment-types'\)") {
+            throw "ASSIGNMENT_TYPES in app/api/src/ingest/validation.js is no longer read from the assignment-types vocabulary — this guard has gone blind."
+        }
     }
 
     It 'spells exactly the ingest''s ASSIGNMENT_TYPES, in the same order' {
