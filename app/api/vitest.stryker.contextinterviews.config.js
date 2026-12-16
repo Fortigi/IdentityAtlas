@@ -28,6 +28,8 @@ export default defineConfig({
       'src/contexts/employmentHistory.test.js',
       'src/contexts/resourceLinks.test.js',
       'src/contexts/contextLinks.test.js',
+      'src/history/accessPeriods.test.js',
+      'src/history/personHistory.test.js',
     ],
     exclude: ['**/node_modules/**'],
     coverage: { ...base.test.coverage, thresholds: undefined },

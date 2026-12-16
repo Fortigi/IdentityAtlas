@@ -1,0 +1,1 @@
+- Added the history of a person to the API (`GET /api/identities/:id/history`): the employment periods the HR source states, and for each of the person's accounts the periods in which it held a group, with the start and end dates and who made the change, as far back as the source's own log reaches.
