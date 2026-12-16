@@ -193,20 +193,13 @@ describe('context filters across entity types', () => {
     expect(out.norm).toContain('id IN (SELECT "identityId" FROM "IdentityMembers" WHERE "principalId" IN');
   });
 
-  it('matches resources by system id for a System context', () => {
-    const out = buildFor('Resource', CTX_SYSTEM);
-    // Not `id IN` — a System context constrains which system a resource belongs
-    // to, so it filters on systemId, cast because ContextMembers.memberId is text.
-    expect(out.norm).toContain('"systemId"::text IN (');
-    expect(out.norm).not.toContain('IdentityMembers');
-  });
-
   // Every entity/context pairing that has NO translation. This table has to cover
   // each unusable pairing, not a sample of them: each mapping above is guarded by
   // two conditions, and only a pairing that satisfies one of them proves the other
-  // is load-bearing. Resource+Identity and Principal+System are here for exactly
-  // that reason — without them, dropping the `entity` half of either guard changes
-  // nothing any test can see.
+  // is load-bearing. Resource+Identity is here for exactly that reason — without
+  // it, dropping the `entity` half of that guard changes nothing any test can see.
+  // A context that still says 'System' is no kind of member (migration 138) and is
+  // unusable on every side.
   it.each([
     ['Principal', 'Resource', CTX_RESOURCE],
     ['Identity',  'Resource', CTX_RESOURCE],
@@ -214,6 +207,7 @@ describe('context filters across entity types', () => {
     ['Resource',  'Identity', CTX_IDENTITY],
     ['Principal', 'System', CTX_SYSTEM],
     ['Identity',  'System', CTX_SYSTEM],
+    ['Resource',  'System', CTX_SYSTEM],
   ])('drops a %s filter carrying an unusable %s context, with a warning', (entity, _kind, contextId) => {
     const out = buildFor(entity, contextId);
     // Dropped rather than ignored: silently returning every row would widen the

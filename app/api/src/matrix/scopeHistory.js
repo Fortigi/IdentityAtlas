@@ -172,8 +172,6 @@ function contextClause({ entity, stateAlias, contextId, includeChildren, ctxType
   if (ctxType === entity) return `${idExpr}::uuid IN ${members}`;
   if (entity === 'Principal' && ctxType === 'Identity')
     return `${idExpr}::uuid IN (SELECT "principalId" FROM "IdentityMembers" WHERE "identityId" IN ${members})`;
-  if (entity === 'Resource' && ctxType === 'System')
-    return `(${stateAlias}->>'systemId') IN ${members}`;
   return null;
 }
 

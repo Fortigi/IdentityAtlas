@@ -701,3 +701,38 @@ describe('validateRecords — an assignment\'s policyId', () => {
     expect(validateRecords([{ ...principalLevel, policyId: null }], 'resource-assignments').valid).toBe(true);
   });
 });
+
+// IdentityMembers has no extendedAttributes column: the field was accepted and
+// then silently dropped. It is no longer part of the identity-members schema,
+// and the fields the table does have are all still there.
+describe('the identity-members schema', () => {
+  it('offers no extendedAttributes and keeps the link\'s own columns', async () => {
+    const { SCHEMAS } = await import('./validation.js');
+    const fields = Object.keys(SCHEMAS['identity-members'].fields);
+    expect(fields).not.toContain('extendedAttributes');
+    expect(fields).toEqual(expect.arrayContaining(['identityId', 'principalId', 'displayName', 'accountType', 'isPrimary', 'accountEnabled']));
+  });
+});
+
+// ContextMembers.memberId is a uuid and Systems.id an integer, so a system can
+// never be a member; migration 138 took 'System' out of the CHECKs as well.
+describe('validateRecords — the kind of a context and its members', () => {
+  const CTX = '11111111-2222-3333-4444-555555555555';
+  const member = (memberType) => ({ contextId: CTX, memberId: CTX, memberType });
+  const context = (targetType) => ({ displayName: 'Sales', variant: 'synced', targetType, contextType: 'Department' });
+
+  it.each(['Identity', 'Resource', 'Principal'])('accepts a %s member and context', (kind) => {
+    expect(validateRecords([member(kind)], 'context-members')).toEqual({ valid: true, errors: [] });
+    expect(validateRecords([context(kind)], 'contexts')).toEqual({ valid: true, errors: [] });
+  });
+
+  it('refuses a System member and a System context, naming the record', () => {
+    const m = validateRecords([member('Resource'), member('System')], 'context-members');
+    expect(m.valid).toBe(false);
+    expect(m.errors).toHaveLength(1);
+    expect(m.errors[0]).toMatch(/^Record 1: 'memberType'/);
+    const c = validateRecords([context('System')], 'contexts');
+    expect(c.valid).toBe(false);
+    expect(c.errors[0]).toMatch(/^Record 0: 'targetType'/);
+  });
+});

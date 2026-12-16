@@ -44,7 +44,6 @@ flowchart LR
     Context -->|"ContextMembers"| Identity
     Context -->|"ContextMembers"| Resource
     Context -->|"ContextMembers"| Principal
-    Context -->|"ContextMembers"| System
     Context -->|"ContextRelationships<br/><small>SameUnitAs</small>"| Context
     Context -->|"ContextRoles"| Principal
     Context -->|"ContextRoles"| Identity
