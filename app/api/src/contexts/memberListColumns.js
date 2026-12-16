@@ -10,6 +10,7 @@
 
 import { buildListColumns, requestedWithSort } from '../lib/listColumns.js';
 import { buildListOrderBy } from '../lib/listSort.js';
+import { TAG_SORT_KEY, TAG_SORT_ORDER, hasTags } from '../lib/tagSort.js';
 import { getResourceColumns, getPrincipalColumns } from '../db/columnCache.js';
 import { IDENTITY_LIST_COLUMNS } from '../routes/identities/listQuery.js';
 
@@ -29,7 +30,7 @@ const SUBJECTS = {
  */
 export async function memberListColumns(targetType, requested, { contextOwner = false, sort } = {}) {
   const subject = SUBJECTS[targetType];
-  const asked = requestedWithSort(requested, sort, memberSorts(targetType));
+  const asked = requestedWithSort(requested, sort, memberSorts(targetType, { tags: true }));
   if (contextOwner || !subject || !asked.length) return NONE;
   return buildListColumns(asked, {
     table: subject.table, alias: 'm', colNames: new Set(await subject.colNames()), hasSystem: subject.hasSystem ?? true,
@@ -49,11 +50,22 @@ const MEMBER_SORT_COLUMNS = {
 };
 export const MEMBER_DEFAULT_ORDER = '"displayName" ASC, "id" ASC';
 
-/** The allowlist (lib/listSort.js buildOrderBy) of a member page's own sort keys. */
-export function memberSorts(targetType) {
+/**
+ * The allowlist (lib/listSort.js buildOrderBy) of a member page's own sort
+ * keys; Tags too where the members carry them (memberTags).
+ */
+export function memberSorts(targetType, { tags = false } = {}) {
   const sorts = { displayName: '"displayName" {dir}, "id" ASC' };
   for (const col of MEMBER_SORT_COLUMNS[targetType] || []) sorts[col] = `"${col}" {dir} NULLS LAST, "id" ASC`;
+  if (tags) sorts[TAG_SORT_KEY] = TAG_SORT_ORDER;
   return sorts;
+}
+
+// Whether a member page shows its members' tags: for accounts, resources and
+// persons (systems carry none), and not for a context owner, who gets no
+// role-mining extras on the list (as with the added columns above).
+export function memberTags(targetType, { contextOwner = false } = {}) {
+  return !contextOwner && hasTags(targetType);
 }
 
 /**
@@ -61,6 +73,6 @@ export function memberSorts(targetType) {
  * sort key, an added column that was selected (`keys` from memberListColumns),
  * or the name.
  */
-export function memberOrderBy(targetType, sort, dir, keys) {
-  return buildListOrderBy(sort, dir, memberSorts(targetType), keys, MEMBER_DEFAULT_ORDER);
+export function memberOrderBy(targetType, sort, dir, keys, { tags = false } = {}) {
+  return buildListOrderBy(sort, dir, memberSorts(targetType, { tags }), keys, MEMBER_DEFAULT_ORDER);
 }

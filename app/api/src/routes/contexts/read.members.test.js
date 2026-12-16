@@ -92,3 +92,36 @@ describe('GET /contexts/:id/members?sort=', () => {
     expect(sql).toMatch(/DISTINCT ON \(m\.id\)[\s\S]*ORDER BY m\.id\s+\) page\s+ORDER BY "displayName" DESC, "id" ASC/);
   });
 });
+
+describe('GET /contexts/:id/members — tags', () => {
+  it('answers each member\'s tags as pills, read from the tag memberships of that kind', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 'p1', displayName: 'Ada', tagString: 't1:VIP:#ff0000|t2:Zeta:#00ff00' }] });
+    const res = await request(app).get(`/api/contexts/${CTX}/members`);
+    const [sql] = query.mock.calls[0];
+    expect(sql).toMatch(/tcm\."memberType" = 'Principal' AND tcm\."memberId" = m\.id\) AS "tagString"/);
+    expect(sql).not.toContain('_tagSort');
+    expect(res.body.data[0].tags).toEqual([{ id: 't1', name: 'VIP', color: '#ff0000' }, { id: 't2', name: 'Zeta', color: '#00ff00' }]);
+    expect(res.body.data[0]).not.toHaveProperty('tagString');
+  });
+
+  it('sorts on the tag names, untagged last, and does not answer the sort column', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 'p1', displayName: 'Ada', tagString: null, _tagSort: 'VIP' }] });
+    const res = await request(app).get(`/api/contexts/${CTX}/members?sort=tags&dir=desc`);
+    const [sql] = query.mock.calls[0];
+    expect(sql).toMatch(/AS "_tagSort"[\s\S]*\) page\s+ORDER BY "_tagSort" DESC NULLS LAST, "id" ASC/);
+    expect(sql).not.toContain('"_lc0"'); // tags are no added column
+    expect(res.body.data[0]).not.toHaveProperty('_tagSort');
+    expect(res.body.data[0].tags).toEqual([]);
+  });
+
+  it('a context owner gets no tags and cannot sort on them', async () => {
+    caller = owner;
+    query.mockResolvedValueOnce({ rows: [{ id: 'p1', displayName: 'Ada' }] });
+    const res = await request(app).get(`/api/contexts/${CTX}/members?sort=tags&dir=desc`);
+    const [sql] = query.mock.calls[0];
+    expect(sql).not.toContain('tagString');
+    expect(sql).not.toContain('_tagSort');
+    expect(sql).toContain('ORDER BY "displayName" ASC, "id" ASC');
+    expect(res.body.data[0]).not.toHaveProperty('tags');
+  });
+});

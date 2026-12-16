@@ -61,3 +61,44 @@ describe('the members table headers', () => {
     expect(header('Type')).not.toHaveAttribute('aria-sort');
   });
 });
+
+describe('the members table Tags column', () => {
+  const tagged = [
+    { ...person, tags: [{ id: 't1', name: 'VIP', color: '#ef4444' }] },
+    { ...person, id: 'p2', displayName: 'Bo', tags: [] },
+  ];
+
+  it('shows the members\' tags as pills, last, and sorts on them', async () => {
+    const onMemberSortChange = vi.fn();
+    renderMembersPanel(tagged, { targetType: 'Principal', memberSort: { key: 'tags', dir: 'asc' }, onMemberSortChange });
+    const headers = screen.getAllByRole('columnheader');
+    expect(headers.at(-1)).toHaveTextContent(/^Tags/);
+    expect(header('Tags')).toHaveAttribute('aria-sort', 'ascending');
+    const row = screen.getByText('Ada').closest('tr');
+    expect(within(row).getByText('VIP')).toHaveAttribute('style', expect.stringContaining('background-color'));
+    await userEvent.setup().click(within(header('Tags')).getByRole('button', { name: 'Tags' }));
+    expect(onMemberSortChange).toHaveBeenCalledWith('tags');
+  });
+
+  it('is not there when the members carry no tags (a context owner, a system)', () => {
+    renderMembersPanel([person], { targetType: 'Principal', onMemberSortChange: vi.fn() });
+    expect(screen.queryByRole('columnheader', { name: /^Tags/ })).toBeNull();
+  });
+
+  it('comes before the role matrix of resource members', () => {
+    const cols = visibleMemberColumns('Resource', [group('g1', 'Eng', { tags: [], businessRoles: [{ id: 'br1', displayName: 'Role A' }] })]);
+    const keys = cols.map(c => c.key);
+    expect(keys.indexOf('tags')).toBeGreaterThan(-1);
+    expect(cols.slice(keys.indexOf('tags') + 1).every(c => c.matrix)).toBe(true);
+  });
+});
+
+describe('the members Columns dialog and tags', () => {
+  it('does not offer the list\'s tag field as an added column', async () => {
+    const { memberColumnCatalog } = await import('./ContextRelationshipsTab.helpers');
+    const fields = [{ key: '__userTag', label: 'User Tag' }, { key: 'companyName', label: 'Company Name' }];
+    expect(memberColumnCatalog('Principal', fields).filter(c => c.extra).map(c => c.key)).toEqual(['companyName']);
+    expect(memberColumnCatalog('Resource', [{ key: '__resourceTag', label: 'Tag' }]).filter(c => c.extra)).toEqual([]);
+    expect(memberColumnCatalog('Identity', [{ key: '__identityTag', label: 'Tag' }]).filter(c => c.extra)).toEqual([]);
+  });
+});

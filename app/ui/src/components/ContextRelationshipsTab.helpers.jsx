@@ -21,6 +21,7 @@ import { buildColumnCatalog } from './listColumns.helpers';
 import { formatValue } from '@ui/utils/formatters';
 import RoleTypeCell from '@ui/components/businessRoles/RoleTypeCell';
 import ComplianceStatusCell from '@ui/components/accessPackages/ComplianceStatusCell';
+import { ThemedTagPills } from '@ui/components/tags/ListTagBar';
 
 // The kind of account in plain words; an unknown type is shown as stored.
 const ACCOUNT_TYPE_WORDS = {
@@ -178,6 +179,15 @@ export const MEMBER_FIELD_SOURCES = {
   Identity: '/api/identity-columns',
 };
 
+// The tag field each of those lists offers (its tagFilterKey: UsersPage,
+// GroupsPage, IdentitiesPage): never an added column, the Tags column shows tags.
+const MEMBER_TAG_FIELDS = {
+  Resource: '__resourceTag',
+  BusinessRole: '__resourceTag',
+  Principal: '__userTag',
+  Identity: '__identityTag',
+};
+
 /**
  * The Columns picker's catalog for a column set: its own columns, in table
  * order, then every field and linked item the entity list offers for that kind
@@ -190,7 +200,7 @@ export function memberColumnCatalog(set, filterFields = []) {
   // buildColumnCatalog skips its first column (a list's name link): displayName here.
   // A kind of member without an entity list (System) has no fields to add.
   const fields = MEMBER_FIELD_SOURCES[set] ? filterFields : [];
-  const extra = buildColumnCatalog([{ key: 'displayName' }, ...own], fields, null).filter(c => !c.builtIn).map(c => ({ ...c, extra: true }));
+  const extra = buildColumnCatalog([{ key: 'displayName' }, ...own], fields, MEMBER_TAG_FIELDS[set] ?? null).filter(c => !c.builtIn).map(c => ({ ...c, extra: true }));
   return own.length ? [...ownEntries, ...extra] : [];
 }
 
@@ -217,6 +227,12 @@ export function chosenMemberColumnKeys(stored, set) {
 // A picked field or linked item, from row.columns[<key>] as the entity lists show it.
 const extraColumn = (c) => ({ key: c.key, sortKey: c.key, label: c.label, render: m => muted(formatValue(m.columns?.[c.key])) });
 
+// A member's tags, as pills, as on the list pages. The API sends them (and sorts
+// on them, sortKey 'tags') for accounts, resources and persons, not to a
+// context owner; the column shows when the members carry them, always, last
+// before the role matrix, and is not one the Columns dialog offers.
+const TAGS_COLUMN = { key: 'tags', sortKey: 'tags', label: 'Tags', render: m => <ThemedTagPills tags={m.tags} /> };
+
 // `chosenKeys`: the columns the reader picked (null = the set's defaults).
 // Hiding Business roles also hides the role matrix that stands in for it.
 // `catalog` (memberColumnCatalog) labels the picked extra fields, which follow
@@ -233,7 +249,8 @@ export function visibleMemberColumns(targetType, members, chosenKeys = null, cat
     .map(c => ({ key: c.key, sortKey: c.filterKey, label: c.label, align: c.align, render: (m, ctx) => (hasValue(c.value(m)) ? c.render(m, ctx) : null) }));
   const extra = catalog.filter(c => c.extra && chosen.has(c.key)).map(extraColumn);
   const roles = set === 'Resource' && chosen.has('businessRoles') ? roleMatrixColumns(members) : [];
-  return roles.length ? [...fixed.filter(c => c.key !== 'businessRoles'), ...extra, ...roles] : [...fixed, ...extra];
+  const tags = members.some(m => Array.isArray(m.tags)) ? [TAGS_COLUMN] : [];
+  return roles.length ? [...fixed.filter(c => c.key !== 'businessRoles'), ...extra, ...tags, ...roles] : [...fixed, ...extra, ...tags];
 }
 
 // The action cell of a member row in edit mode (which only a context created

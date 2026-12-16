@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { TAG_SORT_KEY, TAG_SORT_ORDER, tagNamesSql, tagSortSelect, withoutTagSort } from './tagSort.js';
+import { TAG_SORT_KEY, TAG_SORT_ORDER, tagNamesSql, tagStringSql, hasTags, tagSortSelect, withoutTagSort } from './tagSort.js';
 
 describe('tagNamesSql', () => {
   it('lists the tag names of the row, A–Z, by its member type and id', () => {
@@ -42,5 +42,23 @@ describe('withoutTagSort', () => {
   it('answers a row without it as it is', () => {
     const row = { id: 'a' };
     expect(withoutTagSort(row)).toBe(row);
+  });
+});
+
+describe('tagStringSql', () => {
+  it('reads the row tags as id:name:color, joined by |, A–Z', () => {
+    const sql = tagStringSql('m.id', 'Identity');
+    expect(sql).toContain(`string_agg(tg.id::text || ':' || tg."name" || ':' || tg."color", '|' ORDER BY tg."name")`);
+    expect(sql).toContain(`tcm."memberType" = 'Identity' AND tcm."memberId" = m.id`);
+  });
+  it('guards its inputs like tagNamesSql', () => {
+    expect(() => tagStringSql('m.id', 'System')).toThrow(/member type/);
+    expect(() => tagStringSql('m.id OR 1=1', 'Identity')).toThrow(/id expression/);
+  });
+});
+
+describe('hasTags', () => {
+  it('is true for accounts, resources and persons only', () => {
+    expect(['Principal', 'Resource', 'Identity', 'System', undefined].map(hasTags)).toEqual([true, true, true, false, false]);
   });
 });

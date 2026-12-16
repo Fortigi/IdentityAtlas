@@ -10,7 +10,7 @@ vi.mock('../db/columnCache.js', () => ({
   getPrincipalColumns: vi.fn(async () => [{ name: 'displayName' }, { name: 'companyName' }]),
 }));
 const { getResourceColumns, getPrincipalColumns } = await import('../db/columnCache.js');
-const { memberListColumns, memberSorts, memberOrderBy, MEMBER_DEFAULT_ORDER } = await import('./memberListColumns.js');
+const { memberListColumns, memberSorts, memberOrderBy, memberTags, MEMBER_DEFAULT_ORDER } = await import('./memberListColumns.js');
 
 beforeEach(() => { vi.mocked(getResourceColumns).mockClear(); vi.mocked(getPrincipalColumns).mockClear(); });
 
@@ -71,5 +71,24 @@ describe('member sorting', () => {
     // email is no resource column: not selected, so the name order.
     expect(memberOrderBy('Resource', 'email', 'asc', [])).toBe(MEMBER_DEFAULT_ORDER);
     expect(MEMBER_DEFAULT_ORDER).toBe('"displayName" ASC, "id" ASC');
+  });
+});
+
+describe('member tags', () => {
+  it('accounts, resources and persons carry tags, systems none, a context owner sees none', () => {
+    expect(['Principal', 'Resource', 'Identity', 'System'].map(t => memberTags(t))).toEqual([true, true, true, false]);
+    expect(memberTags('Principal', { contextOwner: true })).toBe(false);
+  });
+
+  it('tags are an own sort key only where the page shows them', () => {
+    expect(memberSorts('Principal', { tags: true }).tags).toBe('"_tagSort" {dir} NULLS LAST, "id" ASC');
+    expect(memberSorts('Principal')).not.toHaveProperty('tags');
+    expect(memberOrderBy('Principal', 'tags', 'asc', [], { tags: true })).toBe('"_tagSort" ASC NULLS LAST, "id" ASC');
+    expect(memberOrderBy('Principal', 'tags', 'asc', [])).toBe(MEMBER_DEFAULT_ORDER);
+  });
+
+  it('a tag sort is never asked as an added column', async () => {
+    const out = await memberListColumns('Principal', ['companyName'], { sort: 'tags' });
+    expect(out.keys).toEqual(['companyName']);
   });
 });

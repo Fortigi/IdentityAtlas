@@ -14,7 +14,9 @@ import { useSql, UUID_RE, TARGET_TYPES } from './shared.js';
 import { loadContextRoles } from './roles.js';
 import { OWNER_PRINCIPAL_ORDER } from '../../ingest/contextOwners.js';
 import { withResourceMemberFacts } from '../../contexts/resourceMemberFacts.js';
-import { memberListColumns, memberOrderBy } from '../../contexts/memberListColumns.js';
+import { memberListColumns, memberOrderBy, memberTags } from '../../contexts/memberListColumns.js';
+import { tagStringSql, tagSortSelect, withoutTagSort } from '../../lib/tagSort.js';
+import { parseTags } from '../tags/shared.js';
 import { parseColumnsParam, attachListColumns } from '../../lib/listColumns.js';
 import { UPLOAD_SYSTEM_TYPE, uploadProvenance } from '../../contexts/upload/lists.js';
 import { withSameUnit } from '../../contexts/sameUnit.js';
@@ -416,6 +418,19 @@ async function countMembers(from, countExpr, params, includeOverridden) {
   return { total: (counts?.current || 0) + (includeOverridden ? overriddenCount : 0), overriddenCount };
 }
 
+// A member's tags, as the list pages show them (lib/tagSort.js), when the page
+// shows tags: the tag string, and the tag names to sort on when sorted by tags.
+function memberTagSelect(tags, targetType, sort) {
+  if (!tags) return '';
+  return `, ${tagStringSql('m.id', targetType)} AS "tagString"${tagSortSelect(sort, 'm.id', targetType)}`;
+}
+
+// The row with its tags as pills (row.tags) instead of the string and sort column.
+function withTagPills(row) {
+  const { tagString, ...rest } = withoutTagSort(row);
+  return { ...rest, tags: parseTags(tagString) };
+}
+
 export async function loadMembers(contextId, targetType, {
   limit = 100, offset = 0, search = '', withTotal = false, includeDescendants = false, includeOverridden = false,
   columns = [], contextOwner = false, sort, dir,
@@ -442,17 +457,19 @@ export async function loadMembers(contextId, targetType, {
   // Extra columns the reader picked (row.columns[<key>]), as the entity lists show
   // them; the sort is over the output names, so it is applied outside the read.
   const listCols = await memberListColumns(targetType, columns, { contextOwner, sort });
+  const tags = memberTags(targetType, { contextOwner });
   const dataSql = `
     SELECT * FROM (
       SELECT ${distinct} m.id, m."displayName", ${MEMBER_COLUMNS[targetType]},
-             cm."addedBy", cm."addedAt", cm."roleNames", ${OVERRIDE_COLUMNS}${listCols.selectSql}
+             cm."addedBy", cm."addedAt", cm."roleNames", ${OVERRIDE_COLUMNS}${listCols.selectSql}${memberTagSelect(tags, targetType, sort)}
         ${from} ${includeOverridden ? '' : 'AND o.id IS NULL'}
        ${distinctOrder}
     ) page
-     ORDER BY ${memberOrderBy(targetType, sort, dir, listCols.keys)}
+     ORDER BY ${memberOrderBy(targetType, sort, dir, listCols.keys, { tags })}
      LIMIT ${parseInt(limit, 10)} OFFSET ${parseInt(offset, 10)}
   `;
-  const page = (await db.query(dataSql, params)).rows.map(r => attachListColumns(withOverride(r), listCols.keys));
+  const page = (await db.query(dataSql, params)).rows
+    .map(r => attachListColumns(withOverride(tags ? withTagPills(r) : r), listCols.keys));
   const rows = targetType === 'Resource' ? await withResourceMemberFacts(page) : page;
   if (!withTotal) return rows;
   return { rows, ...(await countMembers(from, countExpr, params, includeOverridden)) };
