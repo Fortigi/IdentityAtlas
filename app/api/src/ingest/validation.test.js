@@ -733,4 +733,29 @@ describe('certification entities — tables, keys and scopes', () => {
     expect(validateRecords([{ certificationCampaignId: 'cg-1' }], 'governance/certifications', 'native').errors)
       .toEqual(["Record 0: 'certificationCampaignId' must be a valid UUID"]);
   });
+
+  it('accepts only the outcomes of the vocabulary as a decision, with the source\'s word beside it', async () => {
+    const { CERTIFICATION_DECISION_OUTCOMES } = await import('./validation.js');
+    expect(CERTIFICATION_DECISION_OUTCOMES).toEqual(['Approve', 'Deny', 'DontKnow', 'NotReviewed']);
+    for (const decision of CERTIFICATION_DECISION_OUTCOMES) {
+      expect(validateRecords([{ id: '11111111-2222-3333-4444-555555555555', decision, decisionDetail: 'accept' }], 'governance/certifications', 'native').valid).toBe(true);
+    }
+    // A source's own word is not a decision: the crawler translates it.
+    for (const decision of ['Certify', 'Approved', 'approve', 'NotNotified']) {
+      const r = validateRecords([{ id: '11111111-2222-3333-4444-555555555555', decision }], 'governance/certifications', 'native');
+      expect(r.valid).toBe(false);
+      expect(r.errors[0]).toContain("'decision'");
+    }
+    // No decision at all is allowed: the source may not say.
+    expect(validateRecords([{ id: '11111111-2222-3333-4444-555555555555', decisionDetail: 'Remediated' }], 'governance/certifications', 'native').valid).toBe(true);
+  });
+
+  it('takes who decided under the column\'s name and under its old one, both as an id', () => {
+    const id = '11111111-2222-3333-4444-555555555555';
+    expect(validateRecords([{ id, reviewedByPrincipalId: id }, { id, reviewedBy: id }], 'governance/certifications', 'native').valid).toBe(true);
+    expect(validateRecords([{ id, reviewedByPrincipalId: 'bob' }], 'governance/certifications', 'native').errors)
+      .toEqual(["Record 0: 'reviewedByPrincipalId' must be a valid UUID"]);
+    expect(validateRecords([{ id, reviewedBy: 'bob' }], 'governance/certifications', 'native').errors)
+      .toEqual(["Record 0: 'reviewedBy' must be a valid UUID"]);
+  });
 });

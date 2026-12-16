@@ -43,7 +43,7 @@ One `.xlsx` file with these sheets:
 | AssignmentRequests     | `GET /api/assignment-requests`      | Access request / approval workflow rows                  |
 | CertificationCampaigns | `GET /api/certification-campaigns`  | Access-review campaigns: one row per run of a review, with its status, start and deadline |
 | CertificationReviewers | `GET /api/certification-reviewers`  | Who each campaign asked to review, and who holds the review now when it was handed on |
-| CertificationDecisions | `GET /api/certification-decisions`  | Access-review (certification) decisions — approve/deny/dontKnow outcomes; `certificationCampaignId` joins to the campaign |
+| CertificationDecisions | `GET /api/certification-decisions`  | Access-review (certification) decisions — `decision` is Approve, Deny, DontKnow or NotReviewed, with the source's own word in `decisionDetail`; `reviewedByPrincipalId` is who decided; `certificationCampaignId` joins to the campaign |
 
 Between them these tabs carry the full governance layer, so an analyst
 can rebuild **any** matrix the web UI shows — including the governed/non-governed

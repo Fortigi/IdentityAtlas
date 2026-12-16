@@ -1,9 +1,8 @@
 {
   "_comment": "Configuration for the core ontology check (npm run ontology:check in app/api; docs/contributing/maintaining-the-ontology.md). outOfScopeIngestEntities: ingest entity types that are deliberately NOT part of the core graph model, each with a reason — a NEW ingest entity type that is neither a core class nor listed here fails the check. knownGaps: inconsistencies the check found in the implementation itself, accepted for now with a reason. Matching is on (code, subject). The list is a ratchet: an entry that no longer matches a finding fails as stale, so fixing a gap forces its removal. scope 'database' entries are judged only by the contract test that compares with a real PostgreSQL schema.",
   "outOfScopeIngestEntities": {
-    "governance/policies": "Governance satellite table (AssignmentPolicies). Business roles themselves are core Resources (resourceType BusinessRole) and their catalogs are Catalog contexts; the policies, requests and certification decisions around them are a candidate for the next ontology version.",
+    "governance/policies": "Governance satellite table (AssignmentPolicies). Business roles themselves are core Resources (resourceType BusinessRole) and their catalogs are Catalog contexts; the policies and requests around them are a candidate for the next ontology version. Access reviews are in: ia:CertificationCampaign, ia:CertificationReviewer, ia:CertificationDecision.",
     "governance/requests": "Governance satellite table (AssignmentRequests); see governance/policies.",
-    "governance/certifications": "Governance satellite table (CertificationDecisions). The campaign a decision belongs to and its reviewers are in the ontology (ia:CertificationCampaign, ia:CertificationReviewer); the decisions join when the campaign is no longer repeated on every row.",
     "principal-activity": "High-frequency activity snapshot (PrincipalActivity), deliberately kept out of the audited graph tables (docs/concepts/data-model.md, Activity Data). Not a node or edge of the graph."
   },
   "knownGaps": [

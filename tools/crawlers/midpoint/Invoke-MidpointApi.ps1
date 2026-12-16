@@ -702,18 +702,32 @@ function New-StableGuid {
     return ([guid]::new($bytes)).ToString()
 }
 
+# The outcome translation is shared by every crawler that uploads decisions.
+. (Join-Path $PSScriptRoot '..' 'shared' 'ConvertTo-CertificationOutcome.ps1')
+
+# midPoint's certification outcomes as Identity Atlas outcomes. reduce takes part
+# of the access away, which is a denial of what was reviewed.
+$script:MidpointOutcomeMap = @{
+    accept     = 'Approve'
+    revoke     = 'Deny'
+    reduce     = 'Deny'
+    notDecided = 'NotReviewed'
+    noResponse = 'NotReviewed'
+}
+
 function Convert-MidpointOutcome {
-    <# .SYNOPSIS Map a midPoint certification outcome to an Identity Atlas review decision. #>
+    <#
+    .SYNOPSIS
+        Map a midPoint certification outcome to @{ decision; decisionDetail }.
+    .DESCRIPTION
+        decision is an Identity Atlas outcome, decisionDetail midPoint's own word.
+        A case without an outcome has not been decided: NotReviewed. An outcome
+        this crawler does not know leaves the decision empty and keeps the word.
+    #>
     [CmdletBinding()]
     param([string]$Outcome)
-    switch ($Outcome) {
-        'accept'     { 'Certify' }
-        'revoke'     { 'Revoke' }
-        'reduce'     { 'Reduce' }
-        'notDecided' { 'NoDecision' }
-        'noResponse' { 'NoResponse' }
-        default      { if ($Outcome) { $Outcome } else { 'NoDecision' } }
-    }
+    if (-not "$Outcome".Trim()) { return @{ decision = 'NotReviewed'; decisionDetail = $null } }
+    return ConvertTo-CertificationOutcome -Word $Outcome -Map $script:MidpointOutcomeMap
 }
 
 function Test-MidpointEnabled {

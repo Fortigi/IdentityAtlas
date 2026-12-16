@@ -553,17 +553,28 @@ function ConvertTo-CsvIdentityMemberRecord {
 # $Idx: Ext (ExternalId), and optional Res, UDN (UserDisplayName), Dec (Decision),
 # RDN (ReviewerDisplayName), RDT (ReviewedDateTime) — -1 when absent — plus the
 # optional Extra / ExtraIdx pair (names, and their positions from Get-CsvColumnPositions).
+# The outcome translation is shared by every crawler that uploads decisions.
+. (Join-Path $PSScriptRoot '..' 'shared' 'ConvertTo-CertificationOutcome.ps1')
+
+# The words a Decision column may use besides the outcomes themselves
+# (ConvertTo-CertificationOutcome, tools/crawlers/shared). Any other word is kept
+# as decisionDetail and leaves the decision empty.
+$script:CsvCertificationOutcomeMap = @{ Approved = 'Approve'; Denied = 'Deny' }
+
 function ConvertTo-CsvCertificationRecord {
     [CmdletBinding()]
     param([string[]]$Row, [hashtable]$Idx, [int]$SystemId)
     $ext = $Row[$Idx.Ext]
     if (-not $ext) { return $null }
+    $said = if ($Idx.Dec -ge 0) { $Row[$Idx.Dec] } else { $null }
+    $outcome = ConvertTo-CertificationOutcome -Word $said -Map $script:CsvCertificationOutcomeMap
     $rec = @{
         _systemId             = $SystemId
         externalId            = $ext
         resourceExternalId    = if ($Idx.Res -ge 0) { $Row[$Idx.Res] } else { $null }
         principalDisplayName  = if ($Idx.UDN -ge 0) { $Row[$Idx.UDN] } else { $null }
-        decision              = if ($Idx.Dec -ge 0) { $Row[$Idx.Dec] } else { $null }
+        decision              = $outcome.decision
+        decisionDetail        = $outcome.decisionDetail
         reviewedByDisplayName = if ($Idx.RDN -ge 0) { $Row[$Idx.RDN] } else { $null }
         reviewedDateTime      = if ($Idx.RDT -ge 0) { $Row[$Idx.RDT] } else { $null }
     }

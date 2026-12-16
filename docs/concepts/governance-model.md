@@ -96,9 +96,10 @@ erDiagram
         guid resourceId FK
         guid principalId
         string decision
+        string decisionDetail
         string recommendation
         string justification
-        guid reviewedBy
+        guid reviewedByPrincipalId
         datetime reviewedDateTime
         guid certificationCampaignId FK
     }
@@ -254,12 +255,25 @@ flowchart LR
     H -->|No| J[In progress]
 ```
 
-Certification decisions are stored in `CertificationDecisions`. The `certificationScopeType` column distinguishes what was reviewed:
+Certification decisions are stored in `CertificationDecisions`. What was reviewed follows from what a decision names:
 
-| certificationScopeType | Meaning |
+| A decision names | What was reviewed |
 |---|---|
-| `BusinessRole` | The entire business role assignment was reviewed |
-| `ResourceAssignment` | A specific resource within the business role was reviewed |
+| A resource and an account (`resourceId`, `principalId`) | That account's access to that resource: one assignment |
+| A resource only | The resource as a whole |
+
+**The outcome is the same four words for every source.** `decision` is one of:
+
+| `decision` | Meaning | Entra ID says | midPoint says | A CSV file may say |
+|---|---|---|---|---|
+| `Approve` | The access stays | Approve | accept | Approve, Approved |
+| `Deny` | The access has to go, in whole or in part | Deny | revoke, reduce | Deny, Denied |
+| `DontKnow` | The reviewer answered that they cannot say | DontKnow | | DontKnow |
+| `NotReviewed` | Nobody has decided | NotReviewed, NotNotified | notDecided, noResponse, no outcome yet | NotReviewed |
+
+The crawler translates, and keeps the source's own word in `decisionDetail` whenever it is a different word. A word no crawler knows leaves `decision` empty and is kept in `decisionDetail`, so it shows up as "unknown" instead of being counted as an approval or a denial. The ingest accepts no other value for `decision`. This is the same pair as `origin` and `originDetail` on an assignment.
+
+Who decided is `reviewedByPrincipalId` (an account) with the name in `reviewedByDisplayName`. A decision is not proof that a person looked: Entra ID applies a default when nobody answers and records it as a decision by its own platform account. The reports that ask "did someone review this" (Access Review Adoption) leave those out.
 
 The UI differentiates two states that might otherwise appear identical:
 

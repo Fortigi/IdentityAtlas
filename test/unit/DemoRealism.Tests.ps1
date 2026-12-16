@@ -141,11 +141,11 @@ Describe 'the realism slice is opt-in' {
         $redirected[0].actingPrincipalDisplayName | Should -Be 'Maria Novak'
         $redirected[0].redirectReason | Should -Be 'Forwarded'
         # The person acting for her is the one named on a decision; she herself is on none.
-        @($script:base.certificationDecisions.reviewedBy) | Should -Contain $redirected[0].actingPrincipalId
-        @($script:base.certificationDecisions.reviewedBy) | Should -Not -Contain $redirected[0].principalId
+        @($script:base.certificationDecisions.reviewedByPrincipalId) | Should -Contain $redirected[0].actingPrincipalId
+        @($script:base.certificationDecisions.reviewedByPrincipalId) | Should -Not -Contain $redirected[0].principalId
         # Everybody else who decided was asked in their own name.
         $askedIds = @($script:base.certificationReviewers | ForEach-Object { if ($_.actingPrincipalId) { $_.actingPrincipalId } else { $_.principalId } })
-        foreach ($by in $script:base.certificationDecisions.reviewedBy) { $askedIds | Should -Contain $by }
+        foreach ($by in $script:base.certificationDecisions.reviewedByPrincipalId) { $askedIds | Should -Contain $by }
     }
 
     It 'adds to the standard dataset rather than replacing it, keeping every id' {
@@ -647,7 +647,7 @@ Describe 'roles, eligibility and attestation' {
             [datetime]$round.endDateTime | Should -BeGreaterThan ([datetime]$round.startDateTime)
             # One reviewer row per person named on a decision: no more, no fewer, no doubles.
             $asked = @($script:data.certificationReviewers | Where-Object { $_.certificationCampaignId -eq $round.id } | ForEach-Object { $_.principalId })
-            @($asked | Sort-Object) | Should -Be @($decisions.reviewedBy | Sort-Object -Unique)
+            @($asked | Sort-Object) | Should -Be @($decisions.reviewedByPrincipalId | Sort-Object -Unique)
         }
         # Every decision of the realism slice points at a campaign that exists.
         $ids = @($script:data.certificationCampaigns.id)

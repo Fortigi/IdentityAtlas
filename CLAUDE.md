@@ -206,7 +206,7 @@ See `docs/architecture/context-redesign.md` for the design.
 
 Business roles, certifications, and access policies from any IGA platform. Business roles and their assignments/resource grants are stored in the shared Resources, ResourceAssignments, and ResourceRelationships tables.
 
-**Governance-specific tables:** AssignmentPolicies, AssignmentRequests, CertificationDecisions, and the CertificationCampaigns (one run of an access review) and CertificationReviewers (who it asked, and who the request went on to) a decision belongs to. A **catalog** (Entra access package catalog) is not a table: it is a synced context of the `Catalog` template whose members are its business roles (migration 117 dropped `GovernanceCatalogs` and `Resources.catalogId`).
+**Governance-specific tables:** AssignmentPolicies, AssignmentRequests, CertificationDecisions, and the CertificationCampaigns (one run of an access review) and CertificationReviewers (who it asked, and who the request went on to) a decision belongs to. A decision's `decision` is one of `Approve`, `Deny`, `DontKnow`, `NotReviewed` for every source (the crawler translates; the source's own word sits beside it in `decisionDetail`, and ingest rejects anything else). A **catalog** (Entra access package catalog) is not a table: it is a synced context of the `Catalog` template whose members are its business roles (migration 117 dropped `GovernanceCatalogs` and `Resources.catalogId`).
 
 **IGA platform mapping:**
 
