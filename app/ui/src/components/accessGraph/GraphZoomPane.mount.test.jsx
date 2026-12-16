@@ -106,11 +106,28 @@ describe('GraphZoomPane', () => {
     }
   });
 
-  it('center puts the drawing in the middle of the box; by default it sits on the left', () => {
-    const { unmount } = renderWithProviders(h(GraphZoomPane, { width: 400, height: 200, center: true }, h('span', null, 'drawing')));
-    expect(sizer(screen.getByTestId('graph-viewport')).className).toBe('mx-auto');
+  it('fill makes the pane as tall as its box, the drawing in its middle; by default it sits top left', () => {
+    const { unmount, container } = renderWithProviders(h(GraphZoomPane, { width: 400, height: 200, fill: true }, h('span', null, 'drawing')));
+    const viewport = screen.getByTestId('graph-viewport');
+    expect(container.firstElementChild.className).toBe('relative h-full');
+    expect(viewport.className).toMatch(/\bh-full\b.*\bflex\b/);
+    expect(viewport.className).not.toMatch(/max-h-/);
+    expect(sizer(viewport).className).toBe('m-auto shrink-0');
     unmount();
     renderWithProviders(h(GraphZoomPane, { width: 400, height: 200 }, h('span', null, 'drawing')));
+    expect(screen.getByTestId('graph-viewport').className).toMatch(/max-h-\[75vh\]/);
     expect(sizer(screen.getByTestId('graph-viewport')).className).toBe('');
   });
-});
+
+  it('filling a box, a fit keeps the controls\' band free above and below the drawing', () => {
+    const w = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(2000);
+    const hgt = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(596);
+    try {
+      // 596 - 2 × 48 = 500 of room for a 1000 px tall drawing: 50%, though the width allows 200%.
+      renderWithProviders(h(GraphZoomPane, { width: 1000, height: 1000, fill: true, fitOnOpen: true, fitMax: 2 }, h('span', null, 'drawing')));
+      expect(level()).toBe('50%');
+    } finally {
+      w.mockRestore();
+      hgt.mockRestore();
+    }
+  });});

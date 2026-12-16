@@ -197,6 +197,7 @@ export const LANE_GAP = 8;
 // the top (or bottom) of the other. `lane` shifts it off a parallel line.
 export function edgeGeometry(a, b, lane = 0, vertical = false) {
   const off = lane * LANE_GAP;
+  if (a.x === b.x && a.y === b.y) return loopGeometry(a);
   if (vertical) {
     const down = b.y > a.y;
     const x1 = a.x + NODE_W / 2 + off;
@@ -220,6 +221,19 @@ export function edgeGeometry(a, b, lane = 0, vertical = false) {
   return {
     d: `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2} M ${x2 + w} ${y2 - 4} L ${x2} ${y2} L ${x2 + w} ${y2 + 4}`,
     mid: { x: (x1 + x2) / 2, y: (y1 + y2) / 2 + lane * 1.25 * LANE_GAP },
+  };
+}
+
+// A line from a card back into itself (contexts within contexts, on the
+// dashboard): a loop under the card, out of its bottom and back up into it.
+const LOOP_DEPTH = 40;
+function loopGeometry(a) {
+  const y = a.y + NODE_H;
+  const x1 = a.x + NODE_W * 0.35;
+  const x2 = a.x + NODE_W * 0.65;
+  return {
+    d: `M ${x1} ${y} C ${x1} ${y + LOOP_DEPTH}, ${x2} ${y + LOOP_DEPTH}, ${x2} ${y + 3} M ${x2 - 4} ${y + 9} L ${x2} ${y + 3} L ${x2 + 4} ${y + 9}`,
+    mid: { x: a.x + NODE_W / 2, y: y + LOOP_DEPTH * 0.75 },
   };
 }
 

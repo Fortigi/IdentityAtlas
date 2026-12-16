@@ -19,9 +19,9 @@ export default function DashboardAccessGraph({ stats, isDark, onNavigate }) {
   };
   return (
     <GraphBox>
-      {/* The tile is as tall as the stats beside it; the drawing sits in its middle. */}
-      <div className="h-full flex flex-col justify-center">
-        <GraphZoomPane width={layout.width} height={layout.height} fitOnOpen fitMax={1.4} center>
+      {/* The tile is as tall as the stats beside it: the pane fills it, controls on top, drawing in the middle. */}
+      <div className="h-full">
+        <GraphZoomPane width={layout.width} height={layout.height} fitOnOpen fitMax={1.4} fill>
           <AccessGraphCanvas graph={graph} layout={layout} selected={null} active={hover}
             isDark={isDark} onSelect={open} onHover={setHover} />
         </GraphZoomPane>

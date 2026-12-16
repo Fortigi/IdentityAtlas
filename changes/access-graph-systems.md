@@ -1,2 +1,2 @@
 - The access graph has a **Systems** switch: it adds the system each account and resource lives in as a card of its own, joined by an "In system" line, so you can see which system everything on the graph comes from.
-- The dashboard's access-graph overview now shows Systems as well, laid out in a roomy grid that fills its tile, with the zoom controls clear of the cards.
+- The dashboard's access-graph overview now shows Systems as well, and every way contexts are linked: persons, accounts, business roles and resources are members of contexts, and contexts sit inside other contexts. It is laid out so no line runs through a card, fills its tile, and keeps the zoom controls in the tile's top corner.
