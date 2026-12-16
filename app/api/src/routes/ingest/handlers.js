@@ -250,6 +250,7 @@ router.post('/ingest/principal-relationships',  createIngestHandler('principal-r
 router.post('/ingest/identities',               createIngestHandler('identities'));
 router.post('/ingest/identity-members',         createIngestHandler('identity-members'));
 router.post('/ingest/employment-periods',       createIngestHandler('employment-periods'));
+router.post('/ingest/assignment-events',        createIngestHandler('assignment-events'));
 router.post('/ingest/contexts',                 createIngestHandler('contexts'));
 router.post('/ingest/context-members',          createIngestHandler('context-members'));
 router.post('/ingest/governance/policies',      createIngestHandler('governance/policies'));

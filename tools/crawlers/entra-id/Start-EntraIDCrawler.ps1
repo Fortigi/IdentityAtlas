@@ -140,6 +140,7 @@ $ApiBaseUrl = $ApiBaseUrl.TrimEnd('/')
 . (Join-Path $PSScriptRoot 'EntraIDCrawler.AppSecurity.ps1')
 . (Join-Path $PSScriptRoot 'EntraIDCrawler.PrincipalRelationships.ps1')
 . (Join-Path $PSScriptRoot 'EntraIDCrawler.Photos.ps1')
+. (Join-Path $PSScriptRoot 'EntraIDCrawler.AssignmentHistory.ps1')
 . (Join-Path $PSScriptRoot 'EntraIDCrawler.Orchestration.ps1')
 . (Join-Path $PSScriptRoot 'EntraIDCrawler.AttributeLabels.ps1')
 . (Join-Path $PSScriptRoot 'EntraIDCrawler.GroupDelta.ps1')
@@ -264,6 +265,13 @@ if ($SyncSignInLogs) {
 # $groups (full runs only) is reused by the PIM phase below.
 $groups = @(Invoke-EntraGroupPhases -SystemId $systemId -SyncMode $SyncMode -SyncResources $SyncResources `
     -SyncAssignments $SyncAssignments -CustomGroupAttributes $CustomGroupAttributes -Timings $phaseTimings)
+
+# ─── Sync assignment history (group membership changes from the audit log) ───
+# When each membership started or ended and who changed it, as Entra's own audit
+# log records it (EntraIDCrawler.AssignmentHistory.ps1). Full runs only.
+if ($cfg.SyncAssignmentHistory) {
+    Sync-EntraAssignmentHistory -SystemId $systemId -Days (Get-EntraAssignmentHistoryDays -RawConfig $RawConfig) -Timings $phaseTimings | Out-Null
+}
 
 # ─── Sync PIM (Eligible group memberships) ───────────────────────
 # Privileged Identity Management gives users "Eligible" (not active) membership

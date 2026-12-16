@@ -157,6 +157,7 @@ The data model supports importing authorization data from any system. Resources,
 - **Contexts** / **ContextMembers** — Groupings of identities, principals, resources or systems (see "Contexts" below)
 - **Identities** — Real persons aggregated from multiple accounts (account correlation)
 - **IdentityMembers** — Links identities to their principals across systems
+- **AssignmentEvents** — Dated changes to who holds what, as a source's own log records them: one row per event (`eventType` `Added` / `Removed`, `occurredAt`, the actor). Sourced evidence, beside what `_history` observed between syncs. Append-only: the ingest refuses a full sync, because a log keeps a limited window. Written by the Entra ID crawler's Membership History phase from the directory audit log
 - **EmploymentPeriods** — A person's employment history as the HR source states it: one row per period (`validFrom` up to, not including, `validTo`; empty = still running) with the department, job title, manager and employee type of that period. Sourced dates, separate from the `_history` change log
 
 **Resource types in use:**

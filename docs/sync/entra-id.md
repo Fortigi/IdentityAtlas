@@ -68,7 +68,7 @@ Grant these as **Application** permissions (not Delegated) on the app registrati
 | `PrivilegedEligibilitySchedule.Read.AzureADGroup` | PIM |
 | `RoleEligibilitySchedule.Read.Directory` | PIM |
 | `DelegatedPermissionGrant.Read.All` | OAuth2 Delegated Grants |
-| `AuditLog.Read.All` | Identity, Sign-in Logs (per-app activity) |
+| `AuditLog.Read.All` | Identity, Sign-in Logs (per-app activity), Membership History (audit log) |
 
 An object type becomes available as soon as one of its permissions is granted. The broader `ReadWrite` version of a permission also counts, but the crawler never needs it.
 
@@ -147,6 +147,7 @@ On a new crawler the wizard ticks every object type the granted permissions allo
 | Who owns applications and service principals, and so can add a credential and act as the application | **App Owners** | High — read per application |
 | Owners of AI agents and sponsors of guest accounts | **Agent Owners & Guest Sponsors** | |
 | When each user last used each application | **Sign-in Logs (per-app activity)** | |
+| When each group membership started or ended, and who changed it | **Membership History (audit log)** | Low — one filtered read per day of the log |
 | A face next to each user's name | **Profile Photos** | High on the first run — one request per user |
 
 **Application Permissions** and **Agent Owners & Guest Sponsors** work on service principals, so tick **Service Principals** with them. That is also where AI agents are recognised.
@@ -215,6 +216,7 @@ A full run removes from Identity Atlas what the tenant no longer has, within thi
 - **A managed identity reads its own tenant only.**
 - **Delta runs cover users, service principals, groups and direct memberships.** Everything else is refreshed by full runs.
 - **Sign-in events** go back at most 30 days.
+- **Membership history** starts at most 30 days before the first run that reads it (7 days without an Entra ID premium licence): that is what Entra ID keeps in its audit log. From then on Identity Atlas keeps every change it has read, so the history grows. A tenant's own log export (Log Analytics, a storage account) is not read yet.
 
 ---
 

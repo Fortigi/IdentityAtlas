@@ -221,6 +221,7 @@ export const ENTRA_OBJECT_TYPES_FALLBACK = [
     warning: 'Photos are personal data, and a photo is a separate request per user — the first crawl can take a while on a large tenant. Afterwards only new and 30-day-old entries are re-checked.',
   },
   { key: 'signInLogs', label: 'Sign-in Logs (per-app activity)', description: 'Aggregated sign-in events — last activity per (user, app) pair' },
+  { key: 'assignmentHistory', label: 'Membership History (audit log)', description: 'When each group membership started or ended and who changed it, from the last 30 days of the Entra audit log. Read on full syncs.' },
   { key: 'oauth2Grants', label: 'OAuth2 Delegated Grants', description: 'Consent grants: per user (user X allowed app Y to call API Z with scope W) and tenant-wide admin consents, which mark the scope as admin-consented.' },
 ];
 

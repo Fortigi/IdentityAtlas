@@ -2033,6 +2033,17 @@ Describe 'Resolve-EntraSyncConfig' {
         (Resolve-EntraSyncConfig -RawConfig @{ selectedObjects = @{ appPermissions = $true } }).SyncAppRegistrations | Should -BeFalse
     }
 
+    It 'reads the membership history only when it is selected' {
+        (Resolve-EntraSyncConfig -RawConfig @{}).SyncAssignmentHistory | Should -BeFalse
+        (Resolve-EntraSyncConfig -RawConfig @{ selectedObjects = @{ assignmentHistory = $true } }).SyncAssignmentHistory | Should -BeTrue
+        (Resolve-EntraSyncConfig -RawConfig @{ selectedObjects = @{ assignmentHistory = $false } }).SyncAssignmentHistory | Should -BeFalse
+        # Its neighbour on the same audit log permission must not switch it on, nor the other way round.
+        $c = Resolve-EntraSyncConfig -RawConfig @{ selectedObjects = @{ signInLogs = $true } }
+        $c.SyncAssignmentHistory | Should -BeFalse
+        $c.SyncSignInLogs | Should -BeTrue
+        (Resolve-EntraSyncConfig -RawConfig @{ selectedObjects = @{ assignmentHistory = $true } }).SyncSignInLogs | Should -BeFalse
+    }
+
     It 'defaults SyncPrincipalRelationships off and honours both toggle shapes' {
         (Resolve-EntraSyncConfig -RawConfig @{}).SyncPrincipalRelationships | Should -BeFalse
         (Resolve-EntraSyncConfig -RawConfig @{ selectedObjects = @{ principalRelationships = $true } }).SyncPrincipalRelationships | Should -BeTrue

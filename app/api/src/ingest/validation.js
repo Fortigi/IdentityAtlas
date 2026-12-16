@@ -36,6 +36,14 @@ export const ASSIGNMENT_TYPES = ['Direct', 'Indirect', 'Eligible'];
 // fails when the two differ. Neither field belongs in ENTITY_KEY_MAP or
 // ENTITY_SCOPE_MAP: a grant whose origin changes is the same row, updated.
 export const ASSIGNMENT_ORIGINS = ['Automatic', 'Requested', 'Discovered'];
+// What a source's log says happened to an assignment (assignment-events, migration
+// 133). A closed list: the reader pairs an Added with the next Removed. Add a
+// value here AND to the CHECK in migration 133; its test fails when they differ.
+export const ASSIGNMENT_EVENT_TYPES = ['Added', 'Removed'];
+// Entities that are only ever added to. A source's log keeps a limited window,
+// so "not sent this time" means "older than the window", never "gone": a full
+// sync, which removes what it was not sent, is refused for these.
+export const APPEND_ONLY_ENTITIES = new Set(['assignment-events']);
 export const RELATIONSHIP_TYPES = ['Contains', 'GrantsAccessTo', 'DelegatesScope', 'HasAppRole', 'HasOwnership', 'HasAppOwnership', 'HasApplicationPermission'];
 // A context member's role names (context-members roleNames): at most this many, each this long.
 export const MAX_ROLE_NAMES = 20;
@@ -287,6 +295,25 @@ export const SCHEMAS = {
       extendedAttributes: { type: 'json' },
     },
   },
+  // One dated change to who holds what, as the source's log records it
+  // (migration 133). Append-only: see APPEND_ONLY_ENTITIES.
+  'assignment-events': {
+    required: ['resourceId', 'principalId', 'eventType', 'occurredAt'],
+    idField: 'id',
+    fields: {
+      id: { type: 'uuid' },
+      externalId: { type: 'string', maxLength: 500 },
+      resourceId: { type: 'uuid' },
+      resourceName: { type: 'string', maxLength: 500 },
+      principalId: { type: 'uuid' },
+      eventType: { type: 'string', enum: ASSIGNMENT_EVENT_TYPES },
+      assignmentType: { type: 'string', enum: ASSIGNMENT_TYPES },
+      occurredAt: { type: 'string', maxLength: 40 },
+      actorId: { type: 'string', maxLength: 500 },
+      actorName: { type: 'string', maxLength: 500 },
+      extendedAttributes: { type: 'json' },
+    },
+  },
   'identity-members': {
     required: [],
     requiredOneOf: [
@@ -452,6 +479,7 @@ export const ENTITY_TABLE_MAP = {
   'identities': 'Identities',
   'identity-members': 'IdentityMembers',
   'employment-periods': 'EmploymentPeriods',
+  'assignment-events': 'AssignmentEvents',
   'contexts': 'Contexts',
   'context-members': 'ContextMembers',
   'governance/policies': 'AssignmentPolicies',
@@ -472,6 +500,7 @@ export const ENTITY_KEY_MAP = {
   'identities': ['id'],
   'identity-members': ['identityId', 'principalId'],
   'employment-periods': ['id'],
+  'assignment-events': ['id'],
   'contexts': ['id'],
   'context-members': ['contextId', 'memberId'],
   'governance/policies': ['id'],
@@ -510,6 +539,12 @@ export const ENTITY_SCOPE_MAP = {
  * Validate the ingest request envelope.
  * Returns { valid: true } or { valid: false, errors: [...] }.
  */
+/** An append-only entity takes a delta and nothing else (APPEND_ONLY_ENTITIES). */
+export function validateAppendOnly(body, entityType) {
+  if (!APPEND_ONLY_ENTITIES.has(entityType) || body.syncMode === 'delta') return [];
+  return [`${entityType} are only ever added: send syncMode "delta"`];
+}
+
 export function validateEnvelope(body, entityType) {
   if (!body || typeof body !== 'object') {
     return { valid: false, errors: ['Request body must be a JSON object'] };
@@ -520,6 +555,7 @@ export function validateEnvelope(body, entityType) {
     ...validateRecordsArray(body),
     ...validateDeletedIdsArray(body),
     ...validateEnvelopeOptions(body),
+    ...validateAppendOnly(body, entityType),
   ];
 
   return { valid: errors.length === 0, errors };

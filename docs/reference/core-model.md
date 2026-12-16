@@ -30,6 +30,7 @@ classDiagram
     class Application
     class ApplicationOwnership
     class ApplicationPermission
+    class AssignmentEvent
     class AzureManagementGroup
     class AzureResource
     class AzureResourceGroup
@@ -202,6 +203,30 @@ classDiagram
 <!-- END GENERATED: ontology core-classes -->
 
 ## Node tables
+
+### AssignmentEvents
+
+`ia:AssignmentEvent` · Node table · One dated change to who holds what, as the source's own log records it: at occurredAt this account was added to, or removed from, this resource. Sourced evidence, beside what _history observed between two syncs. Events are only ever added: a log keeps a limited window, so an event the source no longer returns is older than the window, not gone. Periods are not stored; a reader pairs an Added with the next Removed. resourceId and principalId are not foreign keys: a log names groups deleted since and accounts that left.
+
+Written by the ingest API as `assignment-events`.
+
+Identifier: `id` (uuid) — the instance IRI, not a property.
+
+| Column | Property | SQL type | Values / references | Description |
+|---|---|---|---|---|
+| `actorId` | `ia:actorId` | text |  | Who made the change, as the source records it: the id of a person or of the application that acted. Text, not a reference: an actor need not be an account we hold. |
+| `actorName` | `ia:actorName` | text |  | The actor's name as the source gives it: a sign-in name, or the name of the application. |
+| `assignmentType` | `ia:assignmentType` | text | `Direct`, `Indirect`, `Eligible` | How the access is held. |
+| `createdAt` | `ia:createdAt` | timestamp with time zone |  | When the context row was created. |
+| `eventType` | `ia:eventType` | text | `Added`, `Removed` | Whether the account gained or lost the resource. |
+| `extendedAttributes` | `ia:extendedAttributes` | jsonb |  | Source-specific attributes that have no column of their own. |
+| `externalId` | `ia:externalId` | text |  | The object's id in its source system. |
+| `occurredAt` | `ia:occurredAt` | timestamp with time zone |  | When the change happened, as the source states it. |
+| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about. Ingest alias: `principalExternalId`, `userExternalId`. |
+| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. Ingest alias: `resourceExternalId`. |
+| `resourceName` | `ia:resourceName` | text |  | The resource's name as the source's log gave it, so a resource deleted since can still be named. |
+| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
+| `updatedAt` | `ia:updatedAt` | timestamp with time zone |  | When the row was last written by the ingest (full-sync reconcile cutoff). |
 
 ### Contexts
 
@@ -855,6 +880,15 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `eligible` | `ia:AssignmentEffect_eligible` | Potential access only; excluded from effective answers. |
 | `notset` | `ia:AssignmentEffect_notset` | Neither grants nor denies. |
 
+### Assignment event type
+
+`ia:AssignmentEventType` — What a source's log says happened to an assignment. Used by `AssignmentEvents.eventType`.
+
+| Value | Individual | Meaning |
+|---|---|---|
+| `Added` | `ia:AssignmentEventType_Added` | The account was given the resource. |
+| `Removed` | `ia:AssignmentEventType_Removed` | The resource was taken from the account. |
+
 ### Assignment origin
 
 `ia:AssignmentOrigin` — Where an assignment came from, as the source records it. Optional. Used by `ResourceAssignments.origin`.
@@ -867,7 +901,7 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 
 ### Assignment type
 
-`ia:AssignmentType` — How an assignment is held. Only these three values exist; ownership, governance and source detail are modelled elsewhere. Used by `ResourceAssignments.assignmentType`.
+`ia:AssignmentType` — How an assignment is held. Only these three values exist; ownership, governance and source detail are modelled elsewhere. Used by `AssignmentEvents.assignmentType`, `ResourceAssignments.assignmentType`.
 
 | Value | Individual | Meaning |
 |---|---|---|

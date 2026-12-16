@@ -145,6 +145,7 @@ Response — `201 Created`:
 | `POST /api/ingest/identities` | Identities | `id` (GUID) | — |
 | `POST /api/ingest/identity-members` | IdentityMembers | `(identityId, principalId)` | — |
 | `POST /api/ingest/employment-periods` | EmploymentPeriods | `id` (GUID) | — |
+| `POST /api/ingest/assignment-events` | AssignmentEvents | `id` (GUID) | — (append-only: `syncMode: 'delta'` is required, a full sync is refused) |
 | `POST /api/ingest/contexts` | Contexts | `id` (GUID) | `variant`, `contextType`, `scopeSystemId`, `sourceAlgorithmId` |
 | `POST /api/ingest/context-members` | ContextMembers | `(contextId, memberId)` | `contextId` |
 | `POST /api/ingest/principal-activity` | PrincipalActivity | `(principalId, resourceId, activityType)` | — |

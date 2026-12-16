@@ -96,7 +96,7 @@ const PERMISSION_OBJECT_MAP = {
   'PrivilegedEligibilitySchedule.Read.AzureADGroup': ['pim'],
   'EntitlementManagement.Read.All': ['identityGovernance'],
   'AccessReview.Read.All': ['identityGovernance'],
-  'AuditLog.Read.All': ['identity', 'signInLogs'],
+  'AuditLog.Read.All': ['identity', 'signInLogs', 'assignmentHistory'],
   'RoleManagement.Read.Directory': ['directoryRoles'],
   'RoleEligibilitySchedule.Read.Directory': ['pim'],
   'DelegatedPermissionGrant.Read.All': ['oauth2Grants'],
@@ -120,6 +120,7 @@ const ENTRA_OBJECT_TYPES = [
   { key: 'directoryRoles', label: 'Directory Roles', description: 'Entra ID directory role assignments' },
   { key: 'pim', label: 'PIM', description: 'Privileged Identity Management eligible group memberships' },
   { key: 'signInLogs', label: 'Sign-in Logs (per-app activity)', description: 'Aggregated sign-in events — last activity per (user, app) pair' },
+  { key: 'assignmentHistory', label: 'Membership History (audit log)', description: 'When each group membership started or ended and who changed it, from the last 30 days of the Entra audit log. Read on full syncs.' },
   { key: 'oauth2Grants', label: 'OAuth2 Delegated Grants', description: 'Consent grants: per user (user X allowed app Y to call API Z with scope W) and tenant-wide admin consents, which mark the scope as admin-consented.' },
 ];
 
