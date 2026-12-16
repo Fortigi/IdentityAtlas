@@ -1,0 +1,219 @@
+{
+  "$comment": "IIDemos SharePoint usage plan. Read by Invoke-SharePointLabUsage.ps1, which signs in as each persona and does what is listed here, so the tenant has usage worth collecting. Sites, lists and people are those of lab-plan.json. An action: do = read | edit | create | post | comment; site; list (not for post / comment); chance = how likely it happens on one run (1 = every run); count = how many files (default 1). 'story' says what the persona is for, 'expect' what Identity Atlas should be able to conclude from the usage. 'idle' lists what is deliberately never used: it must stay untouched or the expectation no longer holds.",
+  "tenantName": "iidemos",
+  "everyone": {
+    "story": "Every persona now and then reads the intranet, which every employee can read.",
+    "actions": [
+      { "do": "read", "site": "/sites/intranet", "list": "News Archive", "chance": 0.6 },
+      { "do": "comment", "site": "/sites/intranet", "chance": 0.15 }
+    ]
+  },
+  "personas": [
+    {
+      "upn": "daan.smit@iidemos.com",
+      "story": "Chief of Staff. Runs the intranet and the boardroom; also owns Company Policies but never opens it.",
+      "expect": "Owner rights used on two of three sites; the policies site has an owner who never comes.",
+      "actions": [
+        { "do": "post", "site": "/sites/intranet", "chance": 0.5 },
+        { "do": "edit", "site": "/sites/intranet", "list": "News Archive", "chance": 0.4 },
+        { "do": "edit", "site": "/sites/boardroom", "list": "Board Minutes", "chance": 0.7 },
+        { "do": "create", "site": "/sites/boardroom", "list": "Board Minutes", "chance": 0.2 }
+      ]
+    },
+    {
+      "upn": "alexis.martinez@iidemos.com",
+      "story": "HR Director. Works in the HR portal every day.",
+      "expect": "Owner rights in use.",
+      "actions": [
+        { "do": "edit", "site": "/sites/hr", "list": "Policies", "chance": 0.8 },
+        { "do": "read", "site": "/sites/hr", "list": "Personnel Files", "chance": 0.9, "count": 2 },
+        { "do": "create", "site": "/sites/hr", "list": "Personnel Files", "chance": 0.3 }
+      ]
+    },
+    {
+      "upn": "joshua.mitchell@iidemos.com",
+      "story": "Finance team lead and site administrator. Does the real work on the finance site.",
+      "expect": "Owner rights in use on every finance library.",
+      "actions": [
+        { "do": "edit", "site": "/sites/finance", "list": "Invoices", "chance": 0.9 },
+        { "do": "create", "site": "/sites/finance", "list": "Invoices", "chance": 0.6 },
+        { "do": "edit", "site": "/sites/finance", "list": "Budget 2026", "chance": 0.5 },
+        { "do": "read", "site": "/sites/finance", "list": "Annual Reports", "chance": 0.3 }
+      ]
+    },
+    {
+      "upn": "kayla.kim@iidemos.com",
+      "story": "Second site administrator of the finance site. Only ever reads the annual report.",
+      "expect": "Administrator of a site she only reads: the administrator right is never exercised.",
+      "actions": [
+        { "do": "read", "site": "/sites/finance", "list": "Annual Reports", "chance": 0.5 }
+      ]
+    },
+    {
+      "upn": "abigail.johnson@iidemos.com",
+      "story": "Sales team lead and site administrator. Reads the contracts library, which names neither her nor a group of hers.",
+      "expect": "Use that only the site administrator right explains.",
+      "actions": [
+        { "do": "read", "site": "/sites/sales", "list": "Contracts", "chance": 0.7 }
+      ]
+    },
+    {
+      "upn": "annelies.vermeulen@iidemos.com",
+      "story": "Engineering manager. Keeps the design documents.",
+      "expect": "Owner rights in use.",
+      "actions": [
+        { "do": "edit", "site": "/sites/engineering", "list": "Design Docs", "chance": 0.6 },
+        { "do": "create", "site": "/sites/engineering", "list": "Design Docs", "chance": 0.2 }
+      ]
+    },
+    {
+      "upn": "james.hall@iidemos.com",
+      "story": "Contract manager. Maintains the NDA templates and the litigation files.",
+      "expect": "Owner rights in use.",
+      "actions": [
+        { "do": "edit", "site": "/sites/legal", "list": "NDA Templates", "chance": 0.6 },
+        { "do": "read", "site": "/sites/legal", "list": "Litigation", "chance": 0.5 },
+        { "do": "create", "site": "/sites/legal", "list": "Litigation", "chance": 0.2 }
+      ]
+    },
+    {
+      "upn": "brandon.miller@iidemos.com",
+      "story": "IT team lead. Looks things up in the credentials archive.",
+      "expect": "A sensitive library that is read, never written.",
+      "actions": [
+        { "do": "read", "site": "/sites/it", "list": "Credentials Archive", "chance": 0.6 }
+      ]
+    },
+    {
+      "upn": "gijs.dijkstra@iidemos.com",
+      "story": "IT team lead with Full Control directly on the credentials archive. Signs in, reads the intranet, never opens the archive.",
+      "expect": "A direct Full Control grant on a sensitive library, held by an active user, never used.",
+      "actions": []
+    },
+    {
+      "upn": "amelia.white@iidemos.com",
+      "story": "Product marketing manager. Posts news and runs the campaigns library.",
+      "expect": "Owner rights in use.",
+      "actions": [
+        { "do": "post", "site": "/sites/marketing", "chance": 0.4 },
+        { "do": "edit", "site": "/sites/marketing", "list": "Campaigns", "chance": 0.7 },
+        { "do": "create", "site": "/sites/marketing", "list": "Campaigns", "chance": 0.3 }
+      ]
+    },
+    {
+      "upn": "iris.kuipers@iidemos.com",
+      "story": "Security team lead. Works on the pentest reports; also owns Data & Analytics but never opens it.",
+      "expect": "One owned site in use, one owned site idle.",
+      "actions": [
+        { "do": "edit", "site": "/sites/security", "list": "Pentest Reports", "chance": 0.5 },
+        { "do": "create", "site": "/sites/security", "list": "Pentest Reports", "chance": 0.2 }
+      ]
+    },
+    {
+      "upn": "ashley.king@iidemos.com",
+      "story": "Senior product manager. Writes the specs.",
+      "expect": "Owner rights in use.",
+      "actions": [
+        { "do": "edit", "site": "/sites/product", "list": "Specs", "chance": 0.8 },
+        { "do": "create", "site": "/sites/product", "list": "Specs", "chance": 0.3 }
+      ]
+    },
+    {
+      "upn": "alfie.hall@iidemos.com",
+      "story": "Support team lead. Files escalations.",
+      "expect": "Owner rights in use.",
+      "actions": [
+        { "do": "create", "site": "/sites/support", "list": "Escalations", "chance": 0.7 }
+      ]
+    },
+    {
+      "upn": "aisha.allen@iidemos.com",
+      "story": "Sales team lead with Full Control directly on the contracts library, next to the role group. Edits contracts most days.",
+      "expect": "A direct grant that looks like a mistake but is in daily use: do not revoke it blindly.",
+      "actions": [
+        { "do": "edit", "site": "/sites/sales", "list": "Contracts", "chance": 0.8 },
+        { "do": "create", "site": "/sites/sales", "list": "Contracts", "chance": 0.4 }
+      ]
+    },
+    {
+      "upn": "arjun.king@iidemos.com",
+      "story": "HR team lead, directly in the HR Confidential group. Never opens the HR portal.",
+      "expect": "A direct membership of a confidential group, held by an active user, never used.",
+      "actions": []
+    },
+    {
+      "upn": "tessa.jacobs@iidemos.com",
+      "story": "Buyer in Procurement, member of the finance site through a group. Uploads and corrects invoices.",
+      "expect": "Access from another department that is really used, write included.",
+      "actions": [
+        { "do": "edit", "site": "/sites/finance", "list": "Invoices", "chance": 0.7 },
+        { "do": "create", "site": "/sites/finance", "list": "Invoices", "chance": 0.5 }
+      ]
+    },
+    {
+      "upn": "hailey.miller@iidemos.com",
+      "story": "BI developer, member (Edit) of the finance site through the same group. Only reads invoices for her reports.",
+      "expect": "Edit held, only Read exercised: Read would do.",
+      "actions": [
+        { "do": "read", "site": "/sites/finance", "list": "Invoices", "chance": 0.8, "count": 2 }
+      ]
+    },
+    {
+      "upn": "sophie.smit@iidemos.com",
+      "story": "Privacy officer in Legal. Reads sales contracts, which the Legal department may read.",
+      "expect": "A cross-department read grant that is used.",
+      "actions": [
+        { "do": "read", "site": "/sites/sales", "list": "Contracts", "chance": 0.6 }
+      ]
+    },
+    {
+      "upn": "camila.lee@iidemos.com",
+      "story": "Lead developer. Writes design documents.",
+      "expect": "Member rights in use, write included.",
+      "actions": [
+        { "do": "edit", "site": "/sites/engineering", "list": "Design Docs", "chance": 0.7 },
+        { "do": "create", "site": "/sites/engineering", "list": "Design Docs", "chance": 0.4 }
+      ]
+    },
+    {
+      "upn": "iris.smits@iidemos.com",
+      "story": "Content marketer in the Brand and Content team, which may edit the brand assets.",
+      "expect": "A team grant on one library in use.",
+      "actions": [
+        { "do": "edit", "site": "/sites/marketing", "list": "Brand Assets", "chance": 0.6 },
+        { "do": "create", "site": "/sites/marketing", "list": "Brand Assets", "chance": 0.3 }
+      ]
+    },
+    {
+      "upn": "michael.scott@iidemos.com",
+      "story": "Account executive. Reads the product specs, which the Sales department may read.",
+      "expect": "A department-wide read grant that is used by a few.",
+      "actions": [
+        { "do": "read", "site": "/sites/product", "list": "Specs", "chance": 0.5 }
+      ]
+    },
+    {
+      "upn": "ryan.lee@iidemos.com",
+      "story": "Treasury analyst with Edit on the boardroom and on the HR portal through two groups. Reads the board minutes, never opens HR.",
+      "expect": "One grant used read-only, one never used, on the same active user.",
+      "actions": [
+        { "do": "read", "site": "/sites/boardroom", "list": "Board Minutes", "chance": 0.5 }
+      ]
+    },
+    {
+      "upn": "eva.koster@iidemos.com",
+      "story": "Technical support specialist. Files escalations, and reads the board minutes because every employee can.",
+      "expect": "The 'every employee can read the boardroom' mistake is not theoretical: someone outside management reads the minutes.",
+      "actions": [
+        { "do": "create", "site": "/sites/support", "list": "Escalations", "chance": 0.6 },
+        { "do": "read", "site": "/sites/boardroom", "list": "Board Minutes", "chance": 0.4 }
+      ]
+    }
+  ],
+  "idle": [
+    { "what": "joost.kuipers@iidemos.com", "expect": "A licensed owner (Facilities) who never signs in." },
+    { "what": "/sites/facilities", "expect": "A site nobody uses." },
+    { "what": "/sites/policies", "expect": "A site every employee can read and nobody opens." },
+    { "what": "/sites/data", "expect": "A site with members and an orphaned Full Control group, and no activity at all." }
+  ]
+}
