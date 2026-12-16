@@ -52,7 +52,7 @@ flowchart LR
     Principal -->|"PrincipalRelationships<br/><small>Owner, Sponsor, SyncedFrom</small>"| Principal
     Principal -->|"ResourceAssignments"| Resource
     Identity -->|"ResourceAssignments"| Resource
-    Resource -->|"ResourceRelationships<br/><small>Contains, DelegatesScope, GrantsAccessTo, HasAppOwnership, HasAppRole, HasApplicationPermission, HasOwnership</small>"| Resource
+    Resource -->|"ResourceRelationships<br/><small>Contains, DelegatesScope, GrantsAccessTo, HasAppOwnership, HasAppRole, HasApplicationPermission, HasOwnership, SyncedFrom</small>"| Resource
     Context -.->|"parentContextId"| Context
     Context -.->|"scopeSystemId"| System
     Identity -.->|"managerIdentityId"| Identity
@@ -251,15 +251,15 @@ flowchart LR
     subgraph g_LogicalApplicationContext["Logical application"]
       direction LR
       t_ContextRecipe["ContextRecipe<br/><small>context-recipe</small>"]:::Context
-      t_LogicalApplication["LogicalApplication<br/><small>demo, mssql</small>"]:::Context
+      t_LogicalApplication["LogicalApplication<br/><small>demo, mssql, servicenow</small>"]:::Context
       t_ContextRecipe ~~~ t_LogicalApplication
     end
     subgraph g_OrganizationalUnit["Organizational unit"]
       direction LR
       t_AdministrativeUnit["AdministrativeUnit<br/><small>demo</small>"]:::Context
       t_CostCenter["CostCenter<br/><small>omada</small>"]:::Context
-      t_Department["Department<br/><small>department-from-principal, demo, omada</small>"]:::Context
-      t_ManagerHierarchy["ManagerHierarchy<br/><small>manager-hierarchy</small>"]:::Context
+      t_Department["Department<br/><small>department-from-principal, demo, odoo, omada</small>"]:::Context
+      t_ManagerHierarchy["ManagerHierarchy<br/><small>manager-hierarchy, person-manager-hierarchy</small>"]:::Context
       t_OrgUnit["OrgUnit<br/><small>csv, midpoint, omada</small>"]:::Context
       t_OrganisationalUnit["OrganisationalUnit<br/><small>ad-ou-from-dn</small>"]:::Context
       t_Team["Team<br/><small>demo</small>"]:::Context

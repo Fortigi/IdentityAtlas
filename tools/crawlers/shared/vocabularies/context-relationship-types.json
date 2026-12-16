@@ -1,0 +1,9 @@
+{
+  "$schema": "./vocabulary.schema.json",
+  "name": "context-relationship-types",
+  "appliesTo": "ContextRelationships.relationshipType",
+  "description": "Context-to-context links. SameUnitAs: two contexts are one unit seen through a different kind of member (its people, its accounts, its resources).",
+  "values": [
+    { "value": "SameUnitAs" }
+  ]
+}

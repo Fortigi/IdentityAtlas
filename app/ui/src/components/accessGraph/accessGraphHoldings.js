@@ -102,12 +102,23 @@ export function cardFilter(cluster, focus) {
   return null;
 }
 
+/**
+ * Where a provisioned copy comes from: "Copy of APP-X in Entra ID" for a group
+ * another system's provisioning made (syncedFrom), else ''. Its members are
+ * managed there, not here.
+ */
+export function syncedNote(h) {
+  const src = h.syncedFrom;
+  if (!src) return '';
+  return src.system ? `Copy of ${src.label} in ${src.system}` : `Copy of ${src.label}`;
+}
+
 /** The rows as CSV: every cell through the spreadsheet-formula guard. */
 export function holdingsCsv(rows) {
   const esc = (v) => `"${safeCell(String(v ?? '')).replace(/"/g, '""')}"`;
-  const lines = ['Name,Type,System,How,Through'];
+  const lines = ['Name,Type,System,How,Through,Synced from'];
   for (const h of rows) {
-    lines.push([h.label, friendlyLabel(h.type || ''), h.system || '', HOW_LABELS[h.how] || h.how, h.through.join('; ')].map(esc).join(','));
+    lines.push([h.label, friendlyLabel(h.type || ''), h.system || '', HOW_LABELS[h.how] || h.how, h.through.join('; '), syncedNote(h)].map(esc).join(','));
   }
   return lines.join('\r\n');
 }

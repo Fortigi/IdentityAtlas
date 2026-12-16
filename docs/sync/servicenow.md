@@ -6,8 +6,9 @@
     while **Admin → Experimental → Experimental crawlers** is switched on.
 
 Identity Atlas can read a **ServiceNow instance**: user accounts, groups and
-roles, and who holds which role. Accounts that Entra ID provisioned into
-ServiceNow are linked to their Entra account. It needs one read account.
+roles, who holds which role, and the business applications in the CMDB.
+Accounts and groups that Entra ID provisioned into
+ServiceNow are linked to their Entra account or group. It needs one read account.
 Nothing is written to the instance.
 
 ---
@@ -27,6 +28,11 @@ Nothing is written to the instance.
 | Parent group | **ResourceRelationships** parent → child group (`Contains`) |
 | Group manager | A `GroupOwnership` resource for that group, with the manager as a `Direct` member |
 | Account provisioned from Entra ID | A `SyncedFrom` link to its Entra account |
+| Group provisioned from Entra ID | A `SyncedFrom` link to its Entra group (its members are managed in Entra ID) |
+| Business application (`cmdb_ci_business_app`) | An **application** (a context of the Logical application template) |
+| Its business owner (`owned_by`) | The application's **Accountable** |
+| Its IT application owner, application manager and support manager | **Responsible** on the application |
+| Its tags (`label_entry`) | The application's `tags` attribute |
 
 ### Users
 
@@ -35,6 +41,27 @@ integration accounts. Those are marked in the account's extra attributes
 instead: `webServiceAccessOnly` for a web-service-only account, and
 `internalIntegrationUser` for an internal integration user. Filter on these to
 find the non-human accounts.
+
+### Business applications
+
+Each business application in the CMDB becomes an application in Identity
+Atlas, under **Contexts → Applications**. Its business owner is the
+Accountable, and its IT application owner, application manager and support
+manager are Responsible (once each; not the business owner again). The
+CMDB's own facts are kept as attributes: number, business criticality,
+emergency tier, data classification, install and operational status,
+application type, install type, platform, audience, department, business
+unit, vendor, support group, change control, URL, number of users, go-live
+date, yearly cost, contract end, version currency, review (attestation)
+status, date and reviewer, and the first 4,000 characters of the notes. Tags
+such as *Mission critical* or *NIS2* are kept as the list `tags`.
+
+Which groups and roles make up an application is not in the CMDB, so the
+applications start without members.
+
+When the account cannot read the business applications (the instance has no
+Application Portfolio Management tables, or the account lacks read access),
+the run says so and leaves the applications of an earlier run as they are.
 
 ### Role assignments
 
@@ -46,20 +73,24 @@ active role rows count.
 
 ### Links to Entra ID
 
-When Entra ID provisions accounts into ServiceNow, the ServiceNow account can
-carry the Entra object id. Identity Atlas then links the two accounts with a
-`SyncedFrom` link: the ServiceNow account is a copy of the Entra account.
+When Entra ID provisions accounts and groups into ServiceNow, the ServiceNow
+record can carry the Entra object id. Identity Atlas then links the two with a
+`SyncedFrom` link: the ServiceNow account or group is a copy of the Entra one.
+The Relationships tab draws the pair as one, with the Entra side as its source.
 
 For this to work:
 
-1. ServiceNow must store the Entra object id on the user. Add the field (for
-   example `u_entra_object_id`) and map `objectId` to it in the attribute
-   mapping of the Entra provisioning to ServiceNow.
+1. ServiceNow must store the Entra object id on the user and on the group. Add
+   the field with the same name to both tables (for example
+   `u_entra_object_id` on `sys_user` and `sys_user_group`) and map
+   `objectId` to it in the user and the group attribute mapping of the Entra
+   provisioning to ServiceNow.
 2. Enter that field as the **anchor field** and the Entra **tenant id** in the
    crawler's *Entra link* step.
 3. Run the Entra ID crawler for that tenant first.
 
-Only accounts whose Entra account Identity Atlas has already loaded are linked.
+Only accounts and groups whose Entra side Identity Atlas has already loaded are
+linked; groups only when groups are read.
 The run's log says how many it could not link. Leave the anchor field blank to
 link nothing.
 
@@ -99,13 +130,13 @@ link nothing.
 | `authMethod` | Yes (default `BasicAuth`) | `BasicAuth` or `OAuth2CC` |
 | `username` / `password` | For `BasicAuth` | The read account |
 | `clientId` / `clientSecret` | For `OAuth2CC` | The OAuth application |
-| `entraAnchorField` | No (default `u_entra_object_id`) | User field that holds the Entra object id. Blank links nothing |
+| `entraAnchorField` | No (default `u_entra_object_id`) | User and group field that holds the Entra object id. Blank links nothing |
 | `entraTenantId` | For links | The Entra tenant the anchor field points at |
 | `systemName` | No | How this instance is labelled. Defaults to the crawler's name |
 | `pageSize` | No (default 1000) | Records per Table API page, 100 to 10000 |
 | `allowPrivateNetwork` | No (default `false`) | Allow an instance on a private network address |
 | `allowInsecureHttp` | No (default `false`) | Allow plain `http`. For a lab only |
-| `selectedObjects` | No | `{ users, groups, roles, groupMembers, roleAssignments, groupOwners, entraLinks }`, all `true` by default |
+| `selectedObjects` | No | `{ users, groups, roles, groupMembers, roleAssignments, groupOwners, entraLinks, businessApps }`, all `true` by default |
 
 The password and client secret are stored in the secrets vault, never in the
 crawler's settings.

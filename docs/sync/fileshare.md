@@ -1,5 +1,10 @@
 # File Shares (SMB)
 
+!!! warning "Experimental"
+    This crawler is [experimental](../reference/experimental-features.md): built and tested, but
+    it has had little real-world use so far. It appears in **Admin → Crawlers → Add Crawler** only
+    while **Admin → Experimental → Experimental crawlers** is switched on.
+
 Reads the shares of a Windows (or Samba) file server: every share, the folders below it, the
 **share permissions** and the **NTFS permissions**. Each permission points at the account or group
 the [Active Directory (LDAP)](ldap.md) crawler already loaded, so the matrix, the access graph and an

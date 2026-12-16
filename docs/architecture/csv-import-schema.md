@@ -87,8 +87,43 @@ Parent–child links between resources (role nesting, group membership, business
 |--------|------|----------|-------------|
 | `ParentExternalId` | string | yes | ExternalId of the parent resource |
 | `ChildExternalId` | string | yes | ExternalId of the child resource |
-| `RelationshipType` | string | no | `Contains` (default), `GrantsAccessTo` |
-| `SystemName` | string | no | |
+| `RelationshipType` | string | no | `Contains` (default) or `GrantsAccessTo` — see below. Any other value is rejected by the ingest |
+| `SystemName` | string | no | The system both ends of the row belong to. For `GrantsAccessTo` it also decides whose members are inherited — see below |
+
+**`GrantsAccessTo` means inherited access, and the import expands it.** Holding the
+**parent** grants the **child**, so everyone who holds the parent — directly, or by
+inheritance further up — is loaded as an `Indirect` member of the child, at any
+depth. Use it for nested groups (and anything shaped like them: LDAP groups, SAP
+composite roles).
+
+For an Active Directory export, that means **parent = the member group, child = the
+containing group**: `DEPT-IT` being a member of `APP-FINANCE` is the row
+`ParentExternalId=DEPT-IT; ChildExternalId=APP-FINANCE; RelationshipType=GrantsAccessTo`,
+and everyone in `DEPT-IT` then shows on `APP-FINANCE` with the `I` badge, exactly as
+with an Entra ID import.
+
+Details worth knowing:
+
+- Only `Direct` holders propagate. An `Eligible` (PIM-style) assignment is not active
+  access and is not inherited, and an `Indirect` row you supplied yourself never seeds
+  another hop.
+- Someone who holds the child both directly and through the parent keeps **one** row,
+  the `Direct` one — it is the stronger statement.
+- Cycles (A grants B grants A) and diamonds terminate and are never double-counted.
+- **Nesting is expanded per system.** One import can feed several systems, and nothing
+  stops two of them using the same `ExternalId`, so a `GrantsAccessTo` row only links
+  resources of its own `SystemName` and only inherits members from the `Assignments.csv`
+  rows of that same system. If an import covers more than one system, give the nesting
+  row and the memberships it should carry the **same** `SystemName` — mismatched, they
+  inherit nothing, and the job log says so (`N resource(s) are nested in one system but
+  hold their Direct members in another`).
+- The inherited rows are re-computed on every import and reconciled like any other
+  assignment: drop the nesting row from the file and the inherited rows go with it.
+  `Indirect` rows listed in your own `Assignments.csv` are kept for as long as the file lists them,
+  and removed like any other row once it no longer does.
+- **`Contains` is never expanded.** It also means a business role's resource grants
+  (see the governance model), and `ResourceType` is free text, so the two uses cannot
+  be told apart — use `GrantsAccessTo` for nesting.
 
 #### 6. `Contexts.csv` (optional)
 
@@ -191,6 +226,18 @@ Files are parsed as RFC 4180: a quoted value may contain the delimiter, a double
 
 A `SystemName` that `Systems.csv` does not declare still loads — into the crawler's own system — but the job log warns with the row count and the unknown names, per file. `ContextMembers.csv` ignores `SystemName`: a membership belongs to its context's system, and the file is synced as one set.
 
+**8. Nesting is expanded at import time, and each relationship type is synced on its own**
+
+Inherited access is materialised by the crawler (step 6b of the job log), not computed when the matrix is read — the same choice the Entra ID and SCIM crawlers make, and the reason an inherited member looks and filters exactly like any other `Indirect` one. The expansion is built from `ResourceRelationships.csv`'s `GrantsAccessTo` rows plus the `Direct` rows of `Assignments.csv`, without reading either file twice, so an export with no `GrantsAccessTo` row costs nothing.
+
+Each resource's inherited members are worked out **once**, in an order that reaches every resource after the resources that grant it, and the rows go to the ingest as they are produced. Depth therefore costs the import no more than breadth: a chain of 10,000 nested groups is one pass, not one climb of the chain per group. Only a nesting *cycle* falls back to walking, and only for the resources inside it.
+
+`ResourceRelationships.csv` is synced as one full sync **per `RelationshipType`**, which is what lets a row dropped from the file be removed: a full sync only reconciles the type it declares. Every supported type (`Contains`, `GrantsAccessTo`) gets its sync on every import of the file, including one the import has no row of — so dropping the **last** `GrantsAccessTo` row removes it, exactly like dropping one of several. The same applies per system: each type is reconciled for every system the file's rows name.
+
+The usual fail-safe still holds, and it is about the file rather than the type: a **missing** file means "not supplied" and never deletes anything, and so does one with no usable row (header-only, or every row missing an endpoint). To clear every relationship of a type, keep the file with at least one row in it — of any type — and re-import without the rows you want gone.
+
+Assignments are reconciled the same way, split between the two steps that write them. `Assignments.csv` (step 6) reconciles the `Direct` and `Eligible` rows it owns, one assignment type at a time — so an `Eligible` row that vanished from the file is removed. The `Indirect` rows are reconciled by step 6b, which is the only step that may: that one assignment type has two writers in a run — the `Indirect` rows your file supplies and the ones the expansion computes — and step 6b reconciles it against the clock read before step 6 wrote its first row, so a row either of them touched survives. **Re-importing unchanged files therefore changes nothing**: inherited access is not deleted and re-created on every sync, so its history is intact and it never briefly reads as removed. Drop the nesting row (or the supplied `Indirect` row) and only the rows that genuinely went away are removed. The fail-safe is the file's again: an `Assignments.csv` that is missing, header-only or all-skipped reconciles nothing at all, including the inherited rows.
+
 ### Minimum viable imports
 
 | Scenario | Files needed |
@@ -201,6 +248,7 @@ A `SystemName` that `Systems.csv` does not declare still loads — into the craw
 | **With identity correlation** | + `Identities.csv` + `IdentityMembers.csv` |
 | **With access reviews** | + `Certifications.csv` |
 | **With role hierarchy** | + `ResourceRelationships.csv` |
+| **With nested groups (AD, LDAP)** | + `ResourceRelationships.csv` with `RelationshipType = GrantsAccessTo` rows |
 | **Full model** | All 10 files |
 
 ### Pre-import transformation

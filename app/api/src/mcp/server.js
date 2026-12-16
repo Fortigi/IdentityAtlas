@@ -80,10 +80,17 @@ export async function callTool(tools, params, ctx, audit = recordToolCall) {
   }
 }
 
-export function createMcpServer(ctx, { version = '0.0.0', tools = TOOLS, audit = recordToolCall } = {}) {
+// serverInfo.version must be a string: MCP clients reject an initialize answer
+// whose version is null, and then refuse every message after it. A build made
+// without MODULE_VERSION resolves the version to null (version.js), so a
+// missing version falls back here — a default parameter would only catch
+// undefined.
+export const FALLBACK_VERSION = '0.0.0';
+
+export function createMcpServer(ctx, { version, tools = TOOLS, audit = recordToolCall } = {}) {
   const allowed = allowedTools(ctx.user, tools);
   const mcp = new McpServer(
-    { name: 'identity-atlas', title: 'Identity Atlas', version },
+    { name: 'identity-atlas', title: 'Identity Atlas', version: version || FALLBACK_VERSION },
     { capabilities: { tools: {} }, instructions: instructionsFor(ctx.user) },
   );
   mcp.server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: allowed.map(describe) }));

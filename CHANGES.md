@@ -1,5 +1,63 @@
 ## Changes in this PR
 
+- Closed value lists (principal, assignment, relationship and principal-relationship types, the context lists and assignment origins) now live in one editable JSON file each under `tools/crawlers/shared/vocabularies/`, so adding a value is a single edit instead of the same change in several files.
+- Crawler configuration schemas reference those lists instead of carrying their own copy, so a newly added value is accepted by the SQL, midPoint and SCIM crawler settings straight away.
+- Identity Atlas refuses to start when a vocabulary file is missing or unreadable, instead of quietly validating incoming data against an empty list.
+- A crawler whose settings reference a value list that does not exist is skipped with a warning naming the file, and every other crawler still loads — the crawler worker, the module registry and the CI checks read such a manifest unchanged.
+
+## Changes in this PR
+
+- CSV import now turns nested groups into real access: anyone who holds a resource **through** another one (at any depth) appears on it as an `Indirect` member, exactly as with an Entra ID import. Use `RelationshipType = GrantsAccessTo` in `ResourceRelationships.csv`, where the parent is the resource held and the child is the resource its holders gain — for an Active Directory export, parent = the member group, child = the containing group.
+- Inherited members are recomputed on every import: someone who holds a resource both directly and by inheritance is listed once (as `Direct`), eligible-only holders are not propagated, and cycles or diamonds in the nesting never double-count. Removing the nesting from the next import removes the inherited rows with it.
+- Works for any CSV source and any resource type (Active Directory and LDAP groups, SAP composite roles), not just groups — and costs nothing for an export that has no nesting rows.
+- An import that feeds several systems keeps them apart: a `GrantsAccessTo` row nests resources of its own `SystemName` only, inherits members from that system's assignments only, and the rows it produces belong to the system of the resource they grant. Two systems that happen to use the same `ExternalId` no longer hand each other's users access. If a nesting row and the memberships it should carry name different systems — nothing to inherit — the job log now says so instead of silently importing no inherited access.
+- Deeply nested exports import quickly: each resource's inherited members are worked out once rather than by re-walking the whole chain above it for every resource, so a long nesting chain (thousands of groups deep) no longer takes an import from seconds to hours. The inherited rows are also sent to the database as they are produced instead of being collected in memory first.
+- Fixed: a relationship row removed from `ResourceRelationships.csv` could stay behind. Each relationship type is now reconciled on its own, so dropping a `GrantsAccessTo` row removes it instead of leaving it in place — including the last row of a type: re-importing the file with no `GrantsAccessTo` rows left now removes all of them, for every system the file covers. A missing file, or one with no usable rows, still deletes nothing.
+- `Indirect` rows you list yourself in `Assignments.csv` are kept alongside the computed ones, and a row you drop from the file is now removed on the next import instead of staying behind.
+- Re-importing unchanged CSV files no longer deletes and re-creates every inherited assignment. A full sync now reconciles each assignment type separately — `Assignments.csv` covers the `Direct` and `Eligible` rows it supplies, and the inherited-access step covers `Indirect` — so inherited access keeps its history, produces no change noise, and never briefly reads as removed. A `Direct` or `Eligible` row that really did vanish from the file is still removed.
+
+## Changes in this PR
+
+- Added an Odoo HR crawler: persons come from your HR system (Odoo 19 or later), including former employees, with their manager, company and employments
+- The Odoo department tree is synced as org units with their managers and members, so you no longer have to build the org structure from account data
+- Accounts in Entra ID, Active Directory and other systems are attached to the Odoo persons by employee number through Account Linking
+- The manager of each Odoo department is shown as the Accountable of that org unit, and moves along when the manager changes in Odoo
+- Added a "Reporting lines (persons)" tree: one unit per manager with the people who report to them, built from the managers in your HR system, so it can sit next to the department tree
+
+## Changes in this PR
+
+- Fixed a unit owner being able to see the role names (and how many members hold each) of sub-units outside their scope, when asking for a unit's role names including its sub-units.
+
+## Changes in this PR
+
+- A context owner who answers for a project held as its people and as its resources now sees it as one tree in their pane, as an admin does on the Contexts page; "This unit as" switches between the two.
+- The team section on a unit's page is now headed "Team" (it was "Your team") and describes the members of that unit, so it reads right on every unit, not only on the owner's own.
+
+## Changes in this PR
+
+- The ServiceNow crawler now links groups that Entra ID provisioned into ServiceNow to their Entra group, using the same anchor field as accounts (for example `u_entra_object_id` on `sys_user_group`).
+
+## Changes in this PR
+
+- Fixed the Matrix tab hanging when the organisation's default matrix has grown too large to draw (for example after connecting more systems). A default that large is no longer opened automatically: the tab shows the list of saved matrices, with a note saying why, and the matrix can still be opened from the list.
+- A group that provisioning created in another system (for example a ServiceNow group made from an Entra ID group) can now be linked to the group it came from. The Relationships tab draws the pair like a synced account ("Synced copy"), and the list of everything an account holds says "Copy of <group> in <system>", also in the CSV export.
+- The access graph legend now says "Synced copy" instead of "Same account (synced)", since the line also joins groups.
+
+## Changes in this PR
+
+- The Active Directory (LDAP), File Shares (SMB) and SharePoint Online crawlers are now marked experimental. They appear in Add Crawler only while Admin → Experimental → Experimental crawlers is switched on. Crawlers of these types you have already configured keep running.
+- Fixed AI assistants (Claude, ChatGPT) being unable to connect to the MCP server on an installation whose build carries no version number: the server now always reports a version when a client connects.
+- The ServiceNow crawler reads the CMDB: each business application becomes an application in Identity Atlas, with its business owner as Accountable, its IT owner and support manager as Responsible, and its criticality, data classification, support group, cost, contract end, review status and tags (such as Mission critical or NIS2).
+
+## Changes in this PR
+
+- In the access graph a context shows what its members are: a small badge on its icon (a person, an account or a resource, in the colours those have in the graph) and "people", "accounts" or "resources" under its name. The two halves of a project (its people and its resources) now read apart at a glance.
+- The crawler wizards (LDAP, SharePoint, file share, Azure RM, midPoint, Omada, SCIM, SQL Server) use the app's blue primary for Next, Save and Add Crawler again, with a dark-mode pair, instead of indigo and green; their "Advanced" links and selected options are blue too
+- Other action buttons that had drifted to indigo, green or emerald (the "Configure a crawler" and "Open Matrix" buttons, the welcome "Add crawler" button, Reload after sign-in, Assign Tag, Set Category, Export business roles, and the role workbench's Add buttons) are now blue as well
+- A design-system lint check now stops action buttons in colours outside the palette, including in the crawler wizards
+
+## Changes in this PR
+
 - The Users, Identities and Resources list pages now use the full width of the screen, so added columns fit before the table has to scroll sideways
 - A long resource description no longer widens the Description column: it is cut off at a fixed width, with the full text on hover
 - Added columns keep a minimum width, so a label such as "Applications › Accountable › Name" no longer stacks one word per line

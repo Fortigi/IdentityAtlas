@@ -157,7 +157,9 @@ function Invoke-LoadTestIngest {
 
 # ─── 3. Verify stored counts ────────────────────────────────────
 # Distinct (resource, user, assignmentType) keys in the generated file: the
-# random generator repeats a few, and the ingest upsert collapses those.
+# random generator repeats a few, and the ingest upsert collapses those — plus
+# the Indirect rows the import derives from the file's GrantsAccessTo nesting
+# (#1684), which are stored like any other assignment.
 function Get-ExpectedAssignmentCount {
     param([string]$DataFolder)
     $keys = [System.Collections.Generic.HashSet[string]]::new()
@@ -167,7 +169,98 @@ function Get-ExpectedAssignmentCount {
         $p = $line.Split(';')
         [void]$keys.Add("$($p[0]);$($p[1]);$($p[2])")
     }
+    Add-ExpectedInheritedKey -DataFolder $DataFolder -Keys $keys
     return $keys.Count
+}
+
+# The inherited (Indirect) keys the import should derive, added to $Keys.
+# Worked out here from the files themselves, deliberately NOT by calling the
+# crawler's expansion: a count checked against the code under test can only
+# agree with it. The rule is the documented one (docs/architecture/
+# csv-import-schema.md): holding the parent of a GrantsAccessTo row grants the
+# child, at any depth; only Direct holders propagate; whoever holds the child
+# Direct gets no Indirect row for it; and nesting is expanded PER SYSTEM, so a
+# resource and the holders that reach it have to be named under the same
+# SystemName.
+#
+# Hence the "<system>|<resource>" keys below — nesting and holders are both
+# indexed by the pair, while the keys this adds to $Keys are the assignment's
+# own (resource, user, type), which is what the import stores: a CSV import's
+# ids are deterministic per import, not per system, so the same inherited row
+# derived under two systems is one stored row.
+function Add-ExpectedInheritedKey {
+    param([string]$DataFolder, [System.Collections.Generic.HashSet[string]]$Keys)
+    $grantors = Get-LoadTestGrantor -DataFolder $DataFolder
+    if ($grantors.Count -eq 0) { return }
+    $direct = Get-LoadTestDirectHolder -DataFolder $DataFolder
+    $none = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($target in $grantors.Keys) {
+        # Assigned, not `$own = if (...)`: an if-expression enumerates a HashSet.
+        $own = $none
+        if ($direct.ContainsKey($target)) { $own = $direct[$target] }
+        $resource = $target.Substring($target.IndexOf('|') + 1)
+        foreach ($r in (Get-LoadTestGrantorClosure -Target $target -Grantors $grantors)) {
+            if (-not $direct.ContainsKey($r)) { continue }
+            $gained = [System.Collections.Generic.HashSet[string]]::new($direct[$r])
+            $gained.ExceptWith($own)
+            foreach ($u in $gained) { [void]$Keys.Add("$resource;$u;Indirect") }
+        }
+    }
+}
+
+# The data rows of one generated file, split on its delimiter (header skipped).
+function Get-LoadTestDataRow {
+    param([string]$DataFolder, [string]$FileName)
+    $first = $true
+    foreach ($line in [System.IO.File]::ReadLines((Join-Path $DataFolder $FileName))) {
+        if ($first) { $first = $false; continue }
+        , $line.Split(';')
+    }
+}
+
+# "<system>|<child>" → the "<system>|<parent>" resources whose holders gain it,
+# from the GrantsAccessTo rows. A row's SystemName stands in for the systemId
+# the crawler resolves it to, which is exact for the generated data: every name
+# it writes is one Systems.csv declares, and a row with no name at all (the
+# empty string here) lands in the crawler's own system either way.
+function Get-LoadTestGrantor {
+    param([string]$DataFolder)
+    $grantors = @{}
+    foreach ($p in (Get-LoadTestDataRow -DataFolder $DataFolder -FileName 'ResourceRelationships.csv')) {
+        if ($p[2] -cne 'GrantsAccessTo' -or $p[0] -ceq $p[1]) { continue }
+        $child = "$([string]$p[3])|$($p[1])"
+        if (-not $grantors.ContainsKey($child)) { $grantors[$child] = [System.Collections.Generic.List[string]]::new() }
+        $grantors[$child].Add("$([string]$p[3])|$($p[0])")
+    }
+    return $grantors
+}
+
+# "<system>|<resource>" → its Direct holders (a blank type is Direct, as the
+# crawler reads it).
+function Get-LoadTestDirectHolder {
+    param([string]$DataFolder)
+    $direct = @{}
+    foreach ($p in (Get-LoadTestDataRow -DataFolder $DataFolder -FileName 'Assignments.csv')) {
+        if ($p[2] -and $p[2] -cne 'Direct') { continue }
+        $resource = "$([string]$p[3])|$($p[0])"
+        if (-not $direct.ContainsKey($resource)) { $direct[$resource] = [System.Collections.Generic.HashSet[string]]::new() }
+        [void]$direct[$resource].Add($p[1])
+    }
+    return $direct
+}
+
+# Every resource whose holders gain $Target, at any depth — a breadth-first
+# climb with a visited set, so a cycle terminates.
+function Get-LoadTestGrantorClosure {
+    param([string]$Target, [hashtable]$Grantors)
+    $seen = [System.Collections.Generic.HashSet[string]]::new()
+    $todo = [System.Collections.Generic.Queue[string]]::new($Grantors[$Target])
+    while ($todo.Count -gt 0) {
+        $r = $todo.Dequeue()
+        if (-not $seen.Add($r)) { continue }
+        if ($Grantors.ContainsKey($r)) { foreach ($g in $Grantors[$r]) { $todo.Enqueue($g) } }
+    }
+    return , $seen
 }
 
 # Exact counts, not the dashboard's. /admin/dashboard-stats returns
@@ -198,9 +291,28 @@ function Test-LoadTestStoredCounts {
 }
 
 # ─── 4. Refresh materialized views ──────────────────────────────
+# The crawler ends by ASKING for a refresh, which the API debounces (3 s) and
+# then runs in the background; a request that arrives while one is running
+# waits for it and then runs its own. So timing a refresh straight after the
+# ingest measured one refresh when step 3 took under 3 s (the requests
+# coalesced) and nearly two when it took longer — 25 s against 65 s for the
+# same data. The background refresh is waited out first, so the timing is
+# always exactly one refresh.
+function Wait-LoadTestViewRefreshIdle {
+    param([int]$TimeoutSeconds = 600)
+    # A stopwatch, not Get-Date: the refresh timing below reads Get-Date, and a
+    # test that drives that clock must not have this loop draining it.
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    while ((Invoke-LocalApi -Path '/ingest/refresh-views' -Method 'Get').pending) {
+        if ($sw.Elapsed.TotalSeconds -ge $TimeoutSeconds) { throw "the background view refresh was still running after $TimeoutSeconds s" }
+        Start-Sleep -Seconds 2
+    }
+}
+
 function Test-LoadTestViewRefresh {
     Write-Host "  Step 4: Refreshing materialized views..." -ForegroundColor Cyan
     try {
+        Wait-LoadTestViewRefreshIdle
         $refreshStart = Get-Date
         $null = Invoke-LocalApi -Path '/ingest/refresh-views?wait=1' -Method 'Post'
         $refreshDuration = ((Get-Date) - $refreshStart).TotalSeconds

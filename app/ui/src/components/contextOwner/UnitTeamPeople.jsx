@@ -12,7 +12,7 @@ import TeamOverview from './TeamOverview';
 export default function UnitTeamPeople({ contextId, onOpenDetail, open, onOpenChange, children }) {
   const { authFetch } = useAuth();
   const { data, loading, error } = useFetch(`/api/contexts/${encodeURIComponent(contextId)}/team-overview`, { authFetch });
-  if (loading) return <p className="py-6 text-center text-sm text-gray-600 dark:text-gray-400">Loading your team…</p>;
+  if (loading) return <p className="py-6 text-center text-sm text-gray-600 dark:text-gray-400">Loading the team…</p>;
   if (error || !Array.isArray(data?.people)) return children;
   return (
     <>

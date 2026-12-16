@@ -10,7 +10,7 @@ import { Router } from 'express';
 import { getResourceColumns as getResourceCols, getPrincipalOrUserColumns, getPrincipalOrUserColumnValues, getResourceColumnValues } from '../../db/columnCache.js';
 import { createParams } from '../../db/sqlParams.js';
 import { parseJsonbColumn } from '../../lib/jsonb.js';
-import { buildOrderBy } from '../../lib/listSort.js';
+import { buildListOrderBy } from '../../lib/listSort.js';
 import { parseListParams } from '../../lib/listParams.js';
 import { buildSearchWhere, parseExtendedSearch, withMatchedOn } from '../../lib/entitySearch.js';
 import { useSql, db, ensureTagTables, buildFilterWhere, UUID_RE, parseTags } from './shared.js';
@@ -18,7 +18,7 @@ import { extractRelFilters, buildRelationshipWhere, discoverReferenceFields } fr
 import { withAttributeLabels } from '../../lib/attributeLabels.js';
 import { addSystemColumn, extractSystemFilter, systemFilterWhere } from '../../lib/systemFilter.js';
 import { aggregateActivityLateral } from '../../lib/principalActivity.js';
-import { parseColumnsParam, buildListColumns, attachListColumns } from '../../lib/listColumns.js';
+import { parseColumnsParam, requestedWithSort, buildListColumns, attachListColumns } from '../../lib/listColumns.js';
 import { TAG_SORT_ORDER, tagSortSelect, withoutTagSort } from '../../lib/tagSort.js';
 import {
   addLastSignInColumn, extractLastSignInFilter, lastSignInFilterWhere,
@@ -210,9 +210,10 @@ router.get('/users', async (req, res) => {
     // Sort the whole result set server-side (audit H-14) so "top N" is correct
     // past page 1; the same expression orders the page window and the outer
     // tag-resolving select, both over the page CTE's output aliases.
-    const orderBy = buildOrderBy(req.query.sort, req.query.dir, USER_SORTS);
     // Columns the user added to the table (any filterable field) — see lib/listColumns.js.
-    const listCols = buildListColumns(parseColumnsParam(req.query), { table: 'principals', alias: 'u', colNames });
+    const listCols = buildListColumns(requestedWithSort(parseColumnsParam(req.query), req.query.sort, USER_SORTS), { table: 'principals', alias: 'u', colNames });
+    // An added column can be the sort key too (lib/listSort.js buildListOrderBy).
+    const orderBy = buildListOrderBy(req.query.sort, req.query.dir, USER_SORTS, listCols.keys);
     const baseSql = `
       WITH page AS (
         SELECT u.id, u."displayName", u."email" AS "userPrincipalName",

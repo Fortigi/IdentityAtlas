@@ -338,6 +338,14 @@ describe('switch on — the report download', () => {
     expect(denied(await ownerGet(`/api/reports/unit-members/export?format=xlsx&contexts=${VARIANT}`))).toBe(false);
   });
 
+  it('refuses role-names over the subtree of a variant whose sub-units are not in scope, and allows it for a held context', async () => {
+    const roleNames = (id, q = '') => `/api/contexts/${id}/role-names${q}`;
+    expect(denied(await ownerGet(roleNames(VARIANT, '?includeChildren=true')))).toBe(true);
+    expect(denied(await ownerGet(roleNames(VARIANT)))).toBe(false);
+    expect(denied(await ownerGet(roleNames(MINE, '?includeChildren=true')))).toBe(false);
+    expect(owners.descendantsInScope.mock.calls.map(c => c[1])).toEqual([[VARIANT], [MINE]]);
+  });
+
   it('is refused for any other report, even with their own context', async () => {
     expect(denied(await ownerGet(`/api/reports/stale-accounts/export?format=csv&contexts=${MINE}`))).toBe(true);
     expect(denied(await ownerGet(`/api/reports/application-access-review/rows?contexts=${MINE}`))).toBe(true);

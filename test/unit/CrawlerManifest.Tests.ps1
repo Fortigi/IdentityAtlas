@@ -99,3 +99,50 @@ Describe 'Crawler manifest completeness' {
         }
     }
 }
+
+# ─── Closed-vocabulary markers (#1885) ───────────────────────────────────────
+# A crawler's configSchema may reference a closed vocabulary with
+# {"$vocab": "<list>"} instead of copying the list. Only the API's manifest
+# registry expands it; every other reader — this file, the SDK's
+# Get-CrawlerRegistry, the dispatcher — must keep working with the marker in
+# place, which it does because a marker is ordinary JSON.
+Describe 'Crawler manifests with a $vocab marker' {
+
+    BeforeAll {
+        $script:repoRoot      = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+        $script:crawlersRoot  = Join-Path $script:repoRoot 'tools' 'crawlers'
+        $script:vocabDir      = Join-Path $script:crawlersRoot 'shared' 'vocabularies'
+        $script:ManifestFiles = Get-ChildItem -Path $script:crawlersRoot -Filter 'crawler.json' -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.DirectoryName -notmatch '[\\/]dev[\\/]|[\\/]node_modules[\\/]' }
+        $script:MarkedFiles   = $script:ManifestFiles |
+            Where-Object { (Get-Content $_.FullName -Raw) -match '"\$vocab"' }
+    }
+
+    It 'at least one manifest references a vocabulary instead of copying it' {
+        @($script:MarkedFiles).Count | Should -BeGreaterThan 0 -Because 'the enum copies were converted to markers'
+    }
+
+    It 'every marker names a vocabulary file that ships in tools/crawlers/shared/vocabularies' {
+        foreach ($file in $script:MarkedFiles) {
+            foreach ($m in [regex]::Matches((Get-Content $file.FullName -Raw), '"\$vocab"\s*:\s*"([^"]+)"')) {
+                Join-Path $script:vocabDir "$($m.Groups[1].Value).json" | Should -Exist
+            }
+        }
+    }
+
+    It 'still parses with ConvertFrom-Json, as every PowerShell reader does' {
+        foreach ($file in $script:MarkedFiles) {
+            $m = Get-Content $file.FullName -Raw | ConvertFrom-Json
+            $m.type       | Should -Not -BeNullOrEmpty
+            $m.entryPoint | Should -Not -BeNullOrEmpty
+        }
+    }
+
+    It 'still parses with ConvertFrom-Json -AsHashtable, as the SDK registry does' {
+        foreach ($file in $script:MarkedFiles) {
+            $m = Get-Content $file.FullName -Raw | ConvertFrom-Json -AsHashtable
+            $m['type']       | Should -Not -BeNullOrEmpty
+            $m['entryPoint'] | Should -Not -BeNullOrEmpty
+        }
+    }
+}

@@ -138,10 +138,11 @@ function ConvertTo-ServiceNowPrincipalRecord {
     }
 }
 
-# sys_user_group → Resources record (resourceType Group).
+# sys_user_group → Resources record (resourceType Group). A group Entra ID provisioning
+# made carries its Entra group's object id in the anchor field, like an account.
 function ConvertTo-ServiceNowGroupRecord {
     [CmdletBinding()]
-    param([Parameter(Mandatory)]$Row)
+    param([Parameter(Mandatory)]$Row, [string]$AnchorField)
     $id = Get-ServiceNowString $Row.sys_id
     if (-not $id) { return $null }
     $name = Get-ServiceNowString $Row.name
@@ -156,6 +157,7 @@ function ConvertTo-ServiceNowGroupRecord {
         extendedAttributes = Remove-ServiceNowEmpty @{
             hasManager = [bool](Get-ServiceNowString $Row.manager)
             parentGroupSysId = Get-ServiceNowString $Row.parent
+            entraObjectId = Get-ServiceNowEntraObjectId -Row $Row -AnchorField $AnchorField
         }
     }
 }
@@ -361,26 +363,47 @@ function ConvertTo-ServiceNowGroupOwnership {
     return @{ resources = @($resources); relationships = @($relationships); assignments = @($assignments); skipped = $skipped }
 }
 
-# The accounts that say which Entra ID account they were provisioned from (the anchor
-# field holds its object id) → SyncedFrom links: this ServiceNow account is a copy of
-# that Entra account. Only object ids in -PresentIds are linked: a link to an account
-# Identity Atlas has not loaded would fail the batch on the foreign key, and those are
-# returned as -missing so the run can report them.
+# Records (accounts or groups) whose anchor field names an Entra ID object → { matched
+# = @(@{ record; oid }), missing = object ids Identity Atlas has not loaded }. Only ids in
+# -PresentIds match: a link to an object Identity Atlas has not loaded would fail the
+# batch on the foreign key, so those are returned for the run to report.
+function Split-ServiceNowAnchored {
+    [CmdletBinding()]
+    param($Records = @(), $PresentIds = @())
+    $present = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($p in @($PresentIds)) { if ($p) { [void]$present.Add([string]$p) } }
+    $matched = [System.Collections.Generic.List[object]]::new()
+    $missing = [System.Collections.Generic.List[string]]::new()
+    foreach ($r in @($Records)) {
+        $oid = $r.extendedAttributes.entraObjectId
+        if (-not $oid) { continue }
+        if ($present.Contains($oid)) { [void]$matched.Add(@{ record = $r; oid = $oid.ToLowerInvariant() }) } else { [void]$missing.Add($oid) }
+    }
+    return @{ matched = @($matched); missing = @($missing) }
+}
+
+# Accounts → PrincipalRelationships SyncedFrom: this ServiceNow account is a copy of that
+# Entra account.
 function ConvertTo-ServiceNowSyncedFrom {
     [CmdletBinding()]
     param($Principals = @(), [string]$AnchorField, $PresentIds = @())
-    $present = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-    foreach ($p in @($PresentIds)) { if ($p) { [void]$present.Add([string]$p) } }
-    $links = [System.Collections.Generic.List[object]]::new()
-    $missing = [System.Collections.Generic.List[string]]::new()
-    foreach ($p in @($Principals)) {
-        $oid = $p.extendedAttributes.entraObjectId
-        if (-not $oid) { continue }
-        if (-not $present.Contains($oid)) { [void]$missing.Add($oid); continue }
-        [void]$links.Add(@{ principalExternalId = $p.externalId; relatedPrincipalId = $oid.ToLowerInvariant(); relationshipType = 'SyncedFrom'
-                            extendedAttributes = @{ matchedOn = $AnchorField } })
-    }
-    return @{ links = @($links); missing = @($missing) }
+    $s = Split-ServiceNowAnchored -Records $Principals -PresentIds $PresentIds
+    $links = @($s.matched | ForEach-Object {
+            @{ principalExternalId = $_.record.externalId; relatedPrincipalId = $_.oid; relationshipType = 'SyncedFrom'; extendedAttributes = @{ matchedOn = $AnchorField } }
+        })
+    return @{ links = $links; missing = $s.missing }
+}
+
+# Groups → ResourceRelationships SyncedFrom: this ServiceNow group (the child) is a copy
+# of that Entra group (the parent); its members are managed in Entra ID.
+function ConvertTo-ServiceNowGroupSyncedFrom {
+    [CmdletBinding()]
+    param($Groups = @(), [string]$AnchorField, $PresentIds = @())
+    $s = Split-ServiceNowAnchored -Records $Groups -PresentIds $PresentIds
+    $links = @($s.matched | ForEach-Object {
+            @{ childExternalId = $_.record.externalId; parentResourceId = $_.oid; relationshipType = 'SyncedFrom'; extendedAttributes = @{ matchedOn = $AnchorField } }
+        })
+    return @{ links = $links; missing = $s.missing }
 }
 
 #endregion Links

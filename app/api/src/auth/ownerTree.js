@@ -4,6 +4,8 @@
 // of a held unit is in that scope but is not part of what they answer for, so it
 // is left out here unless they hold it themselves.
 
+import { withSameUnit } from '../contexts/sameUnit.js';
+
 export const OWNER_TREE_SQL = `
     SELECT id, variant, "targetType", "contextType", "contextCategory", "displayName",
            "parentContextId", "directMemberCount", "totalMemberCount"
@@ -85,10 +87,13 @@ export function withAncestors(roots, rows) {
   }));
 }
 
+// The roots carry sameUnitAs (contexts/sameUnit.js), so the owner's pane draws
+// one tree per unit as the Contexts page does: a project they answer for as its
+// people and as its resources is one tree, not two.
 export async function loadOwnerTree(db, owner) {
   const { rows } = await db.query(OWNER_TREE_SQL, [[...owner.contextIds]]);
   const roots = buildOwnerForest(rows, owner.contexts);
   if (!roots.length) return roots;
   const above = await db.query(OWNER_ANCESTORS_SQL, [roots.map(r => r.id)]);
-  return withAncestors(roots, above.rows);
+  return withSameUnit(db, withAncestors(roots, above.rows));
 }
