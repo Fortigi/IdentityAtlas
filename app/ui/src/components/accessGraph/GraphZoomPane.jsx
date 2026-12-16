@@ -43,8 +43,9 @@ function useDragPan(ref) {
  * The drawing, zoomable: − / % / + / Fit in the corner, Ctrl (or ⌘) + scroll to
  * zoom around the cursor, and drag the background to pan. The drawing keeps
  * its own size; it is scaled, and the box scrolls over the scaled size.
+ * fitOnOpen starts at the level that fits the drawing in the box (a small tile).
  */
-export default function GraphZoomPane({ width, height, children }) {
+export default function GraphZoomPane({ width, height, fitOnOpen = false, children }) {
   const ref = useRef(null);
   const [zoom, setZoom] = useState(1);
   const zoomRef = useRef(zoom);
@@ -84,10 +85,14 @@ export default function GraphZoomPane({ width, height, children }) {
     return () => el.removeEventListener('wheel', onWheel);
   }, [zoomTo]);
 
-  const fit = () => {
-    const el = ref.current;
-    zoomTo(fitZoom({ width, height }, { width: el?.clientWidth || 0, height: Math.round(window.innerHeight * VIEW_SHARE) }));
-  };
+  const fitLevel = useCallback(() => (
+    fitZoom({ width, height }, { width: ref.current?.clientWidth || 0, height: Math.round(window.innerHeight * VIEW_SHARE) })
+  ), [width, height]);
+  const fit = () => zoomTo(fitLevel());
+
+  useLayoutEffect(() => {
+    if (fitOnOpen) zoomTo(fitLevel());
+  }, [fitOnOpen, fitLevel, zoomTo]);
   const pan = useDragPan(ref);
 
   return (

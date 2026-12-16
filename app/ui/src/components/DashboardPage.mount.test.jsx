@@ -209,4 +209,50 @@ describe('DashboardPage (mounted)', () => {
     expect(await screen.findByText(/Governed assignments — % of total/i)).toBeInTheDocument();
     expect(authFetch).toHaveBeenCalledWith(expect.stringContaining('/api/admin/dashboard-timeseries'));
   });
+
+  // With the access graph on, the overview is drawn as the access graph draws a
+  // detail page: the same cards (buttons named by label and second line), the
+  // same captions, and a card opens its list page. Off, the brain graph stays.
+  describe('the overview drawing', () => {
+    it('uses the access graph cards when the accessGraph flag is on', async () => {
+      const onNavigate = vi.fn();
+      renderWithProviders(h(DashboardPage, { onNavigate }), { auth: { authFetch: routes() }, features: { accessGraph: true } });
+      const accounts = await screen.findByRole('button', { name: 'Principals, 1.2k' });
+      expect(screen.getByRole('button', { name: 'Identities, 1.1k' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Business Roles, 12' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Resources, 450' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Contexts, 8' })).toBeInTheDocument();
+      expect(screen.getByText('WHO ENDS UP WITH IT')).toBeInTheDocument();
+      expect(screen.getByText('WHAT IT GIVES · WHERE IT BELONGS')).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: 'Zoom' })).toBeInTheDocument();
+      // The centre card is drawn dark, as the focus of an access graph is.
+      expect(accounts.className).toMatch(/\bbg-gray-900\b/);
+      // No brain graph alongside it.
+      expect(screen.queryByText('ID Members')).not.toBeInTheDocument();
+
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('button', { name: 'Business Roles, 12' }));
+      expect(onNavigate).toHaveBeenLastCalledWith('access-packages');
+      await user.click(screen.getByRole('button', { name: 'Identities, 1.1k' }));
+      expect(onNavigate).toHaveBeenLastCalledWith('identities');
+    });
+
+    it('hovering a card names the relations on its way to the centre', async () => {
+      renderWithProviders(h(DashboardPage, { onNavigate: vi.fn() }), { auth: { authFetch: routes() }, features: { accessGraph: true } });
+      const resources = await screen.findByRole('button', { name: 'Resources, 450' });
+      expect(screen.queryByText('Contains')).not.toBeInTheDocument();
+      await userEvent.setup().hover(resources);
+      expect(screen.getByText('Direct')).toBeInTheDocument();
+      expect(screen.getByText('Contains')).toBeInTheDocument();
+      expect(screen.getByText('Governed')).toBeInTheDocument();
+      expect(screen.queryByText('In context')).not.toBeInTheDocument();
+    });
+
+    it('keeps the brain graph while the flag is off', async () => {
+      renderWithProviders(h(DashboardPage, { onNavigate: vi.fn() }), { auth: { authFetch: routes() }, features: { accessGraph: false } });
+      expect(await screen.findByText('ID Members')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Principals, 1.2k' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: 'Zoom' })).not.toBeInTheDocument();
+    });
+  });
 });

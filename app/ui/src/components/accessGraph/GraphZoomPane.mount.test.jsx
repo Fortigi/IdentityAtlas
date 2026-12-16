@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createElement as h } from 'react';
 import { fireEvent } from '@testing-library/react';
 import GraphZoomPane from './GraphZoomPane';
@@ -81,5 +81,21 @@ describe('GraphZoomPane', () => {
     fireEvent.pointerDown(viewport, { button: 2, clientX: 500, clientY: 400 });
     fireEvent.pointerMove(viewport, { clientX: 0, clientY: 0 });
     expect(viewport.scrollLeft).toBe(400);
+  });
+
+  it('fitOnOpen starts at the level that fits the box; without it the drawing opens at 100%', () => {
+    // The box must have its width before the first layout pass, so stub it on every element.
+    const spy = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
+    window.innerHeight = 768;
+    try {
+      const { unmount } = renderWithProviders(h(GraphZoomPane, { width: 2000, height: 400, fitOnOpen: true }, h('span', null, 'drawing')));
+      expect(level()).toBe('50%');
+      expect(drawing(screen.getByTestId('graph-viewport')).style.transform).toBe('scale(0.5)');
+      unmount();
+      renderWithProviders(h(GraphZoomPane, { width: 2000, height: 400 }, h('span', null, 'drawing')));
+      expect(level()).toBe('100%');
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
