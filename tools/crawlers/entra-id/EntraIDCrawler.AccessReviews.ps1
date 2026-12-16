@@ -25,7 +25,7 @@
         kept as stored, and a cursor makes the next run start where this one
         stopped, so every run finishes and the backlog shrinks run by run.
 
-    Record shaping is pure and lives in EntraIDCrawler.Transform.ps1.
+    Record shaping is pure and lives in EntraIDCrawler.ReviewRecords.ps1.
 #>
 
 $script:EntraReviewGraphBase       = 'https://graph.microsoft.com/beta/identityGovernance/accessReviews/definitions'
