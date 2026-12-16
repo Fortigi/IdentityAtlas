@@ -30,6 +30,7 @@ BeforeAll {
     # The unit under test.
     . (Join-Path $script:entraDir 'EntraIDCrawler.Transform.ps1')
     . (Join-Path $script:entraDir 'EntraIDCrawler.GovernanceOrigin.ps1')
+    . (Join-Path $script:entraDir 'EntraIDCrawler.ReviewRecords.ps1')
     . (Join-Path $script:entraDir 'EntraIDCrawler.GovernanceParticipants.ps1')
     # App-role record shapers live here now (extracted for the file-length ratchet).
     . (Join-Path $script:entraDir 'EntraIDCrawler.AppRoles.ps1')
