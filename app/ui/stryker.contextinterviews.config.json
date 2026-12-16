@@ -44,7 +44,8 @@
     "src/components/EntityTimeline.helpers.js",
     "src/components/links/linkFormat.js",
     "src/components/history/historyFormat.js",
-    "src/components/movers/moverFormat.js"
+    "src/components/movers/moverFormat.js",
+    "src/components/reevaluation/reevaluationFormat.js"
   ],
   "tests_comment": [
     "Standalone for the same sandbox reason as vitest.stryker.roles.config.js. The include is the helpers tests and the mount tests that drive the People overview, What we know, Sources, the review drawer and the unit page body.",
@@ -77,7 +78,8 @@
     "src/components/EntityTimeline.filter.mount.test.jsx",
     "src/components/links/linkFormat.test.js",
     "src/components/history/historyFormat.test.js",
-    "src/components/movers/moverFormat.test.js"
+    "src/components/movers/moverFormat.test.js",
+    "src/components/reevaluation/reevaluationFormat.test.js"
   ],
   "mutationExclusions": {
     "src/components/contexts/interviews/claimsContext.js": "A React context and its one-line accessor; no decision to mutate. Every consumer reading null outside a provider is asserted by the AddInformation (interviewForms.mount.test.jsx) and ContextPeople mount tests, which mount without one.",
@@ -99,6 +101,7 @@
     "src/components/contexts/page/ProfileBody.jsx": "Layout of a unit page with one routing decision (to decide → People filter, or What we know when only unit contradictions are open) asserted both ways, plus the section order for analyst and reader, by ProfileBody.mount.test.jsx. Not yet measured.",
     "src/components/contexts/page/PageSections.jsx": "Two folded sections (Timeline read only once opened, Risk only with a score) around existing components; the detail-page mount tests open both. Not yet measured.",
     "src/components/history/PersonHistory.jsx": "Presentational: reads GET /api/identities/:id/history through useFetch and lays the answer out as two tables. The cell texts, the summary and which periods wait behind the button are historyFormat.js (mutated here); loading, the failed read with Retry, the empty answers, the Account column, the badges and the toggle are each asserted by PersonHistory.mount.test.jsx.",
+    "src/components/reevaluation/ContextReevaluation.jsx": "Presentational: reads GET /api/contexts/:id/reevaluation through useFetch, with one checkbox that adds level=moderate, and lays the flags out per person. The grouping, the summary, the departure and held texts and the truncation lines are reevaluationFormat.js (mutated here); the blocks, the links, the Why details, the checkbox and the failed read with Retry are each asserted by ContextReevaluation.mount.test.jsx.",
     "src/components/movers/ContextMovers.jsx": "Presentational: reads GET /api/contexts/:id/movers through useFetch and lays the answer out as two lists of people and two tables over LinkRows. The sentences, the place and delay texts and which exceptions are named are moverFormat.js (mutated here); the columns, the weak-links button, the empty answers, the truncation lines and the failed read with Retry are each asserted by ContextMovers.mount.test.jsx.",
     "src/components/links/LinksTable.jsx": "Presentational: reads one link endpoint through useFetch and lays the answer out as a table. Which links wait behind the button is splitByLevel (linkFormat.js, mutated here); loading, the failed read with Retry, the empty answers, the weak toggle and the truncation lines are each asserted by ContextResourceLinks.mount.test.jsx.",
     "src/components/links/LinkStrength.jsx": "Presentational: a bar, the number and the level the API named. No decision of its own (the level comes from the API, the labels from linkFormat.js); the text is asserted by the two links mount tests.",

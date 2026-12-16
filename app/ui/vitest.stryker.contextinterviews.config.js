@@ -47,6 +47,7 @@ export default defineConfig({
       'src/components/links/linkFormat.test.js',
       'src/components/history/historyFormat.test.js',
       'src/components/movers/moverFormat.test.js',
+      'src/components/reevaluation/reevaluationFormat.test.js',
     ],
     exclude: ['**/node_modules/**'],
   },

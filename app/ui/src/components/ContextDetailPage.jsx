@@ -9,7 +9,7 @@ import UnitFacts from './contexts/UnitFacts';
 import ContextEditModal from './contexts/ContextEditModal';
 import ContextRelationshipsTab from './ContextRelationshipsTab';
 import ProfileBody from './contexts/page/ProfileBody';
-import { TimelineSection, DiffSection, RiskSection, AccessGraphSection, TypicalAccessSection, MoversSection } from './contexts/page/PageSections';
+import { TimelineSection, DiffSection, RiskSection, AccessGraphSection, TypicalAccessSection, MoversSection, ReevaluationSection } from './contexts/page/PageSections';
 import useFeatures from '@ui/hooks/useFeatures';
 import { useHasPermission } from '@ui/auth/usePermissions';
 import { useIsSharedView } from '@ui/contexts/SharedViewContext';
@@ -160,7 +160,7 @@ function PageBody({ profile, ...props }) {
 }
 
 // The analyst's foot of the page: the access graph (when switched on), the
-// typical access of a unit of people, the Timeline, the Diff, and the Risk score when there is one.
+// typical access of a unit of people, its movers and the access to re-evaluate, the Timeline, the Diff, and the Risk score when there is one.
 function AnalystFoot({ analyst, contextId, name, targetType, authFetch, onOpenDetail, riskData }) {
   if (!analyst) return null;
   return (
@@ -168,6 +168,7 @@ function AnalystFoot({ analyst, contextId, name, targetType, authFetch, onOpenDe
       <AccessGraphSection contextId={contextId} name={name} authFetch={authFetch} onOpenDetail={onOpenDetail} />
       <TypicalAccessSection contextId={contextId} targetType={targetType} authFetch={authFetch} onOpenDetail={onOpenDetail} />
       <MoversSection contextId={contextId} targetType={targetType} authFetch={authFetch} onOpenDetail={onOpenDetail} />
+      <ReevaluationSection contextId={contextId} targetType={targetType} authFetch={authFetch} onOpenDetail={onOpenDetail} />
       <TimelineSection contextId={contextId} authFetch={authFetch} onOpenDetail={onOpenDetail} />
       <DiffSection contextId={contextId} authFetch={authFetch} onOpenDetail={onOpenDetail} />
       <RiskSection contextId={contextId} riskData={riskData} authFetch={authFetch} />

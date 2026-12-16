@@ -1,0 +1,1 @@
+- Added an "Access to re-evaluate" section to the page of a department or team: per person who left, what they still hold that belongs to that unit and that no unit they are in now explains, with how it is held, how strongly it belongs to the unit and why it is listed.
