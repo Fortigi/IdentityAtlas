@@ -170,12 +170,15 @@ function Read-SpoRoleAssignments {
 # Lists and libraries of one web; role assignments only for those with their own.
 function Read-SpoLists {
     [CmdletBinding()]
-    param([Parameter(Mandatory)][hashtable]$Session, [Parameter(Mandatory)][string]$WebUrl)
-    $q = '$select=Id,Title,BaseTemplate,Hidden,HasUniqueRoleAssignments,ItemCount,RootFolder/ServerRelativeUrl&$expand=RootFolder&$filter=Hidden eq false'
+    param([Parameter(Mandatory)][hashtable]$Session, [Parameter(Mandatory)][string]$WebUrl, [switch]$WithActivity)
+    $q = '$select=Id,Title,BaseTemplate,Hidden,HasUniqueRoleAssignments,ItemCount,Created,RootFolder/ServerRelativeUrl&$expand=RootFolder&$filter=Hidden eq false'
     $out = [System.Collections.Generic.List[object]]::new()
     foreach ($l in @(Invoke-SpoRest -Session $Session -Url "$WebUrl/_api/web/lists?$q")) {
         $ra = if ($l.HasUniqueRoleAssignments) { Read-SpoRoleAssignments -Session $Session -Url "$WebUrl/_api/web/lists(guid'$($l.Id)')" } else { @() }
-        $out.Add(@{ list = $l; roleAssignments = $ra })
+        $entry = @{ list = $l; roleAssignments = $ra }
+        # Usage evidence: who last wrote each item (SharePointCrawler.Activity.ps1).
+        if ($WithActivity) { $entry.lastWriters = Read-SpoListLastWriters -Session $Session -WebUrl $WebUrl -ListId ([string]$l.Id) }
+        $out.Add($entry)
     }
     return ,$out
 }
@@ -204,7 +207,7 @@ function Read-SpoWebTree {
     if ($mode -eq 'skip') { return }
     $entry = @{ web = $Web; parentId = $ParentId; depth = $Depth; roleAssignments = @(); lists = @() }
     if ($Web.HasUniqueRoleAssignments) { $entry.roleAssignments = Read-SpoRoleAssignments -Session $Session -Url "$url/_api/web" }
-    if ($Settings.includeLists -and $mode -eq 'full') { $entry.lists = Read-SpoLists -Session $Session -WebUrl $url }
+    if ($Settings.includeLists -and $mode -eq 'full') { $entry.lists = Read-SpoLists -Session $Session -WebUrl $url -WithActivity:([bool]$Settings.includeActivity) }
     $Webs.Add($entry)
     if (-not (Test-SpoDescend -Settings $Settings -Mode $mode -Depth $Depth)) { return }
     foreach ($sub in @(Invoke-SpoRest -Session $Session -Url "$url/_api/web/webs?$script:SpoWebSelect")) {

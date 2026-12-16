@@ -102,14 +102,23 @@ function Invoke-SpoSyncPhases {
     Write-Host "`nReading SharePoint:" -ForegroundColor Cyan
     $model = Read-SpoTenant -Session $Session -Settings $Settings
     Update-CrawlerProgress -Step 'Resolving users' -Pct 62
-    $userIds = Resolve-SpoUserIds -Session $Session -Upns (Get-SpoPendingUpns -Model $model)
+    # Both return one whole array (the leading comma), so they are added, not wrapped again.
+    [string[]]$upns = (Get-SpoPendingUpns -Model $model) + (Get-SpoActivityUpns -Model $model)
+    $userIds = Resolve-SpoUserIds -Session $Session -Upns $upns
     $holders = ConvertTo-SpoHolderRecords -Model $model -UserIds $userIds
     $present = Get-SpoDirectoryPresence -SystemId $SystemId -TenantId $Settings.tenantId -Ids @($holders.directoryIds.Keys)
     if ($null -eq $present) { Write-Host '  No Entra ID data loaded for this tenant yet — run the Entra ID crawler too' -ForegroundColor Yellow }
     $stubs = Get-SpoDirectoryStubs -Holders $holders -Present $present
     Send-SpoModel -SystemId $SystemId -Model $model -Holders $holders -Stubs $stubs
     Write-SpoSummary -Model $model -Holders $holders
-    return @{ model = $model; holders = $holders; stubs = $stubs }
+    $activity = $null
+    if ($Settings.includeActivity) {
+        # Written after the model: an observation names a list, and the list must exist first.
+        $activity = ConvertTo-SpoActivityRecords -Model $model -UserIds $userIds -MeasuredAt ([datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'))
+        Send-SpoActivity -SystemId $SystemId -Activity $activity
+        Write-Host "  usage: $($activity.observations.Count) last-writer observation(s) on $($activity.coverage.Count) list(s); $($model.activitySkipped) by system or app accounts left out" -ForegroundColor Green
+    }
+    return @{ model = $model; holders = $holders; stubs = $stubs; activity = $activity }
 }
 
 function Complete-SpoRun {

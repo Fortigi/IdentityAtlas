@@ -9,7 +9,7 @@ BeforeAll {
     $script:repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
     $script:dir = Join-Path $script:repoRoot 'tools' 'crawlers' 'sharepoint'
     . (Join-Path $script:repoRoot 'tools' 'crawlers' 'shared' 'Get-CapabilityId.ps1')
-    foreach ($f in 'Functions', 'Transform', 'Read', 'Model', 'Phases') { . (Join-Path $script:dir "SharePointCrawler.$f.ps1") }
+    foreach ($f in 'Functions', 'Transform', 'Read', 'Model', 'Activity', 'Phases') { . (Join-Path $script:dir "SharePointCrawler.$f.ps1") }
     . (Join-Path $script:dir 'Test-SharePointFixtures.ps1')
     # The shared ingest helpers, as mock targets.
     function Update-CrawlerProgress { param($Step, $Pct) }
