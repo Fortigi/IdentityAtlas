@@ -105,6 +105,25 @@ export function isMeasurable(mover, days, logSince) {
 // was rebuilt (removed and added back in one go) ends as held.
 const inOrder = (a, b) => new Date(a.occurredAt) - new Date(b.occurredAt) || b.eventType.localeCompare(a.eventType);
 
+function groupByPerson(events) {
+  const byPerson = new Map();
+  for (const e of events) {
+    if (!byPerson.has(e.identityId)) byPerson.set(e.identityId, []);
+    byPerson.get(e.identityId).push(e);
+  }
+  return byPerson;
+}
+
+// One person's last event per resource inside the window that starts on day `moved`.
+function lastInWindow(events, moved, days) {
+  const last = new Map();
+  for (const e of [...events].sort(inOrder)) {
+    const after = dayOf(e.occurredAt) - moved;
+    if (after >= 0 && after <= days) last.set(e.resourceId, { eventType: e.eventType, after });
+  }
+  return last;
+}
+
 /**
  * What the movers gained (eventType 'Added') or lost ('Removed') in their window.
  * It is the net change that counts: the last event on a resource inside the window
@@ -112,19 +131,10 @@ const inOrder = (a, b) => new Date(a.occurredAt) - new Date(b.occurredAt) || b.e
  * @returns {Map<string, { identityId: string, days: number }[]>} per resource: who, and how many days after the move
  */
 export function changesAfterMove(movers, events, { eventType, days }) {
-  const byPerson = new Map();
-  for (const e of events) {
-    if (!byPerson.has(e.identityId)) byPerson.set(e.identityId, []);
-    byPerson.get(e.identityId).push(e);
-  }
+  const byPerson = groupByPerson(events);
   const out = new Map();
   for (const m of movers) {
-    const moved = dayNumber(m.date);
-    const last = new Map();
-    for (const e of [...(byPerson.get(m.identityId) || [])].sort(inOrder)) {
-      const after = dayOf(e.occurredAt) - moved;
-      if (after >= 0 && after <= days) last.set(e.resourceId, { eventType: e.eventType, after });
-    }
+    const last = lastInWindow(byPerson.get(m.identityId) || [], dayNumber(m.date), days);
     for (const [resourceId, change] of last) {
       if (change.eventType !== eventType) continue;
       if (!out.has(resourceId)) out.set(resourceId, []);
