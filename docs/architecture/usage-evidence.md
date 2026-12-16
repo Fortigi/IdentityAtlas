@@ -127,12 +127,15 @@ source was able to see, and only inside it does silence mean something.
 | `actorsKnown` | boolean | Whether the source names who did it. |
 | `note` | text, null | Why it is limited: "audit log keeps 180 days", "auditing is off on this share". |
 
-A reviewer then reads one of four things for a grant, and the screen must keep them apart:
+A reviewer then reads one of four things for a grant, and the screen must keep them apart.
+The screen states these as facts and draws no conclusion: no colour, and never "unused".
+Something used twice a year shows nothing for months, and measuring may have started
+yesterday; whether a gap matters is the reader's call.
 
 | What is shown | When |
 |---|---|
-| Used, last on … | An observation is attributed to it. |
-| Not used since … | No observation, and coverage for that activity since that date. |
+| Last seen … | An observation is attributed to it. |
+| Nothing seen, measured since … | No observation, and coverage for that activity since that date. |
 | Not measured | No coverage: the source does not report this, or not for this place. |
 | Measured without names | Coverage with `actorsKnown = false`: the resource is active, but nobody can say who. |
 
@@ -306,8 +309,8 @@ The first, small form of attribution (D), worked out when the list is read and n
 
 | Answer | When | Shown as |
 |---|---|---|
-| `used` | The account was seen doing something the permission allows, at the place it applies to or below it (`Contains`). | "Used", for what, when last, how often where counted. What it allows on top, was measured and was not seen follows as "Not seen since …": a candidate to lower. |
-| `notUsed` | Nothing seen, and the source would have seen it. | "Not used since <day measuring started>"; what could not be measured is named as such. |
+| `used` | The account was seen doing something the permission allows, at the place it applies to or below it (`Contains`). | "Last seen <day>", for what, how often where counted. What it allows on top, was measured and was not seen follows as "Nothing seen of …, measured since …". |
+| `notUsed` | Nothing seen, and the source would have seen it. | "Nothing seen", "Measured since <day measuring started>"; what could not be measured is named as such. |
 | `notMeasured` | Nothing seen and nothing says the source could have seen it. | "Not measured". |
 
 What keeps "not used" honest:

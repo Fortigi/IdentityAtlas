@@ -150,13 +150,13 @@ describe('whether a permission is used', () => {
   it('counts the answers within the chosen What and How, in a fixed order, leaving out what has none', () => {
     expect(holdingFacets(LIST, ALL_HOLDINGS).use).toEqual([
       { key: 'any', label: 'Any', count: 5 },
-      { key: 'used', label: 'Used', count: 1 },
-      { key: 'notUsed', label: 'Not used', count: 2 },
+      { key: 'used', label: 'Seen', count: 1 },
+      { key: 'notUsed', label: 'Nothing seen', count: 2 },
       { key: 'notMeasured', label: 'Not measured', count: 1 },
     ]);
     expect(holdingFacets(LIST, { what: 'NtfsPermission', how: 'direct' }).use).toEqual([
       { key: 'any', label: 'Any', count: 1 },
-      { key: 'notUsed', label: 'Not used', count: 1 },
+      { key: 'notUsed', label: 'Nothing seen', count: 1 },
     ]);
   });
 
@@ -168,7 +168,7 @@ describe('whether a permission is used', () => {
 
   it('exports the answer as one cell, empty for a row without one', () => {
     const lines = holdingsCsv([LIST[1], LIST[4]]).split('\r\n');
-    expect(lines[1].endsWith(`,"Not used since ${formatDateOnly(idle.since)}"`)).toBe(true);
+    expect(lines[1].endsWith(`,"Nothing seen; Measured since ${formatDateOnly(idle.since)}"`)).toBe(true);
     expect(lines[2].endsWith(',""')).toBe(true);
   });
 });
