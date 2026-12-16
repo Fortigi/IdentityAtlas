@@ -1,6 +1,8 @@
 // Contract test — GET /api/contexts/:id/resource-links over the real app and
 // PostgreSQL: which resources a unit's members hold far more often than everyone
-// else in the same tree (contexts/resourceLinks.js).
+// else in the same tree (contexts/resourceLinks.js), and the reverse question,
+// GET /api/resources/:id/context-links: which contexts explain a resource
+// (contexts/contextLinks.js). Both read the same fixture.
 //
 //   Links company (root)            1 person directly: Rae
 //   ├─ Links support                3 persons: Ann, Ben, Cas
@@ -176,5 +178,77 @@ describe('refusals', () => {
     expect((await links(ctx.resources)).status).toBe(400);
     expect((await links(u())).status).toBe(404);
     expect((await links('not-a-uuid')).status).toBe(400);
+  });
+});
+
+describe('context links of a resource (the reverse question)', () => {
+  const contextLinks = (id, query = '') => agent.get(`/api/resources/${id}/context-links${query}`);
+  const brief = body => body.links.map(l => [l.contextId, l.holders, l.members, l.otherHolders, l.others]);
+
+  it('scores every context of people that holds enough of the holders, in every tree', async () => {
+    const r = await contextLinks(res.support);
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({
+      resource: { id: res.support, displayName: 'Links support share', resourceType: 'Group' },
+      // Ann, Ben, Cas, Dee and Zed; Ann through two accounts.
+      holders: { persons: 5, accounts: 6 }, minShare: 0.1, minHolders: 3, total: 3, truncated: false, candidatesTruncated: false,
+    });
+    // Support counts Dee through its sub-unit. The sub-unit itself (one holder) and Zed's tree (one) are too small.
+    expect(brief(r.body)).toEqual([
+      [ctx.support, 4, 4, 0, 6],
+      [ctx.accounts, 4, 4, 0, 0],
+      [ctx.root, 4, 10, 0, 0],
+    ]);
+    const [support, accounts, root] = r.body.links;
+    expect(support).toMatchObject({
+      displayName: 'Links support', contextType: 'Department', targetType: 'Identity', tree: { id: ctx.root, displayName: 'Links company' },
+      depth: 1, share: 1, otherShare: 0, lift: null, level: 'weak', coverage: 0.8, bestInTree: true,
+    });
+    expect(support.strength).toBeGreaterThan(0);
+    // A root has nobody to compare with: no strength, never the best.
+    expect(root).toMatchObject({ depth: 0, share: 0.4, otherShare: null, strength: null, level: null, coverage: 0.8, bestInTree: false });
+    expect(accounts).toMatchObject({ targetType: 'Principal', tree: { id: ctx.accounts }, share: 1, strength: null, coverage: 0.667, bestInTree: false });
+  });
+
+  it('what everybody holds is explained by no context', async () => {
+    const { body } = await contextLinks(res.everyone);
+    expect(body.holders).toEqual({ persons: 10, accounts: 10 });
+    expect(brief(body)).toEqual([
+      [ctx.support, 4, 4, 6, 6],
+      [ctx.sales, 5, 5, 5, 5],
+      [ctx.root, 10, 10, 0, 0],
+      [ctx.accounts, 3, 4, 0, 0],
+    ]);
+    expect(body.links.map(l => l.strength)).toEqual([0, 0, null, null]);
+    expect(body.links.some(l => l.bestInTree)).toBe(false);
+  });
+
+  it('a grant to the person counts for the person, not for an account', async () => {
+    const { body } = await contextLinks(res.onPerson);
+    expect(body.holders).toEqual({ persons: 3, accounts: 0 });
+    expect(brief(body)).toEqual([[ctx.support, 3, 4, 0, 6], [ctx.root, 3, 10, 0, 0]]);
+    expect(body.links[0].coverage).toBe(1);
+  });
+
+  it('?minShare leaves out the contexts where too few members hold it', async () => {
+    // Ann, Cas, Dee and one of sales: three of four in support, four of ten in the company.
+    expect(brief((await contextLinks(res.mostly)).body)).toEqual([[ctx.support, 3, 4, 1, 6], [ctx.root, 4, 10, 0, 0]]);
+    const { body } = await contextLinks(res.mostly, '?minShare=0.5');
+    expect(brief(body)).toEqual([[ctx.support, 3, 4, 1, 6]]);
+    expect(body).toMatchObject({ minShare: 0.5, total: 1 });
+  });
+
+  it('eligible or removed grants make nobody a holder; ownership of a group is held like anything else', async () => {
+    for (const id of [res.eligible, res.removed]) {
+      const { body } = await contextLinks(id);
+      expect(body).toMatchObject({ holders: { persons: 0, accounts: 0 }, total: 0, links: [] });
+    }
+    expect((await contextLinks(res.owners)).body.holders).toEqual({ persons: 4, accounts: 4 });
+  });
+
+  it('404 for a deleted or unknown resource, 400 for an id that is not a uuid', async () => {
+    expect((await contextLinks(res.gone)).status).toBe(404);
+    expect((await contextLinks(u())).status).toBe(404);
+    expect((await contextLinks('not-a-uuid')).status).toBe(400);
   });
 });

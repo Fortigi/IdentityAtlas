@@ -25,6 +25,8 @@
 import { OWNERSHIP_TYPES_SQL } from '../lib/ownershipTypes.js';
 
 export const STATEMENT_TIMEOUT = '20s';
+/** PostgreSQL's "canceling statement due to statement timeout": what a read that ran into it throws. */
+export const QUERY_CANCELED = '57014';
 export const DEFAULT_LIMIT = 50;
 export const MAX_LIMIT = 200;
 /** A resource is a candidate when at least this share of the members holds it … */
@@ -53,7 +55,7 @@ export function wilson(k, n) {
   return [Math.max(0, (centre - margin) / denom), Math.min(1, (centre + margin) / denom)];
 }
 
-const round = (x, digits = 3) => Math.round(x * 10 ** digits) / 10 ** digits;
+export const round = (x, digits = 3) => Math.round(x * 10 ** digits) / 10 ** digits;
 
 /**
  * How strongly a resource belongs to the members rather than to the others:
@@ -74,18 +76,18 @@ export function linkLevel(strength) {
   return strength >= LINK_LEVELS.moderate ? 'moderate' : 'weak';
 }
 
-/** One row of the read with its shares, lift and strength. Pure. */
-export function scoreLink(row, members, others) {
-  const share = members > 0 ? row.holders / members : 0;
-  const otherShare = others > 0 ? row.otherHolders / others : null;
-  const strength = linkStrength({ holders: row.holders, members, otherHolders: row.otherHolders, others });
+/**
+ * The numbers of one context–resource pair: `holders` of the `members` hold it,
+ * `otherHolders` of the `others`. Shared by both directions of the question
+ * (this file and contextLinks.js). Pure.
+ */
+export function scoreShares({ holders, otherHolders }, members, others) {
+  const share = members > 0 ? holders / members : 0;
+  const otherShare = others > 0 ? otherHolders / others : null;
+  const strength = linkStrength({ holders, members, otherHolders, others });
   return {
-    resourceId: row.resourceId,
-    displayName: row.displayName,
-    resourceType: row.resourceType,
-    system: row.systemName ?? null,
-    holders: row.holders,
-    otherHolders: row.otherHolders,
+    holders,
+    otherHolders,
     share: round(share),
     otherShare: otherShare === null ? null : round(otherShare),
     // How many times more common among the members; null when nobody else holds it (or nobody else exists).
@@ -95,10 +97,22 @@ export function scoreLink(row, members, others) {
   };
 }
 
+/** One row of the read with its shares, lift and strength. Pure. */
+export function scoreLink(row, members, others) {
+  return {
+    resourceId: row.resourceId,
+    displayName: row.displayName,
+    resourceType: row.resourceType,
+    system: row.systemName ?? null,
+    ...scoreShares(row, members, others),
+  };
+}
+
 // Strongest first. Equal strength (small units often all score 0): the larger gap between
 // the two shares first, so what everybody holds everywhere sinks to the bottom.
 const gap = l => l.share - (l.otherShare ?? 0);
-const byStrength = (a, b) => (b.strength ?? -1) - (a.strength ?? -1) || gap(b) - gap(a)
+export const compareLinks = (a, b) => (b.strength ?? -1) - (a.strength ?? -1) || gap(b) - gap(a);
+const byStrength = (a, b) => compareLinks(a, b)
   || String(a.displayName).localeCompare(String(b.displayName)) || String(a.resourceId).localeCompare(String(b.resourceId));
 
 /** ?limit (50, max 200) and ?minShare (0.1, between 0 and 1) → validated. Pure. */
@@ -112,7 +126,7 @@ export function parseLinksQuery(query = {}) {
 
 // Who holds what, for the holders in `ids` (a relation with an "id" column).
 // A person holds what any of their accounts holds, and what is assigned to the person.
-const LIVE = `ra."deletedAt" IS NULL AND ra."assignmentType" IN ('Direct','Indirect')`;
+export const LIVE = `ra."deletedAt" IS NULL AND ra."assignmentType" IN ('Direct','Indirect')`;
 const HELD_BY = Object.freeze({
   Principal: (ids, resources) => `
       SELECT ra."principalId" AS holder, ra."resourceId"
@@ -207,6 +221,27 @@ export function minHolders(members, minShare) {
 }
 
 /**
+ * Runs `read(client)` in a read-only transaction under the statement timeout and
+ * returns what it returns. A failure rolls back and is passed on.
+ */
+export async function readUnderTimeout(db, read) {
+  const pool = await db.getPool();
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN READ ONLY');
+    await client.query(`SET LOCAL statement_timeout = '${STATEMENT_TIMEOUT}'`);
+    const out = await read(client);
+    await client.query('COMMIT');
+    return out;
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+/**
  * @param {{ getPool: Function }} db
  * @param {{ id: string, targetType: string }} context a context of people (PEOPLE_TARGETS)
  * @param {object} query ?limit, ?minShare
@@ -214,26 +249,16 @@ export function minHolders(members, minShare) {
  */
 export async function loadResourceLinks(db, context, query) {
   const { limit, minShare } = parseLinksQuery(query);
-  const pool = await db.getPool();
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN READ ONLY');
-    await client.query(`SET LOCAL statement_timeout = '${STATEMENT_TIMEOUT}'`);
+  return readUnderTimeout(db, async (client) => {
     const { members, others, rootId } = (await client.query(sizesSql(context.targetType), [context.id])).rows[0];
     const least = minHolders(members, minShare);
     // One more than the cap says whether it bit.
     const { rows } = await client.query(resourceLinksSql(context.targetType), [context.id, least, CANDIDATE_LIMIT + 1]);
-    await client.query('COMMIT');
     const links = rows.slice(0, CANDIDATE_LIMIT).map(r => scoreLink(r, members, others)).sort(byStrength);
     return {
       members, others, rootId, minShare, minHolders: least,
       total: links.length, links: links.slice(0, limit),
       truncated: links.length > limit, candidatesTruncated: rows.length > CANDIDATE_LIMIT,
     };
-  } catch (err) {
-    await client.query('ROLLBACK').catch(() => {});
-    throw err;
-  } finally {
-    client.release();
-  }
+  });
 }

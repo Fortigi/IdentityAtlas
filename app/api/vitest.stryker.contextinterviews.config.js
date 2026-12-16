@@ -27,6 +27,7 @@ export default defineConfig({
       'src/contexts/timeline/*.test.js',
       'src/contexts/employmentHistory.test.js',
       'src/contexts/resourceLinks.test.js',
+      'src/contexts/contextLinks.test.js',
     ],
     exclude: ['**/node_modules/**'],
     coverage: { ...base.test.coverage, thresholds: undefined },

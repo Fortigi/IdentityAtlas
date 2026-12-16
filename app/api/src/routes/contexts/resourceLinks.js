@@ -10,12 +10,9 @@
 import { Router } from 'express';
 import * as db from '../../db/connection.js';
 import { useSql, UUID_RE } from './shared.js';
-import { loadResourceLinks, PEOPLE_TARGETS } from '../../contexts/resourceLinks.js';
+import { loadResourceLinks, PEOPLE_TARGETS, QUERY_CANCELED } from '../../contexts/resourceLinks.js';
 
 const router = Router();
-
-// PostgreSQL's "canceling statement due to statement timeout".
-const QUERY_CANCELED = '57014';
 
 
 router.get('/contexts/:id/resource-links', async (req, res) => {

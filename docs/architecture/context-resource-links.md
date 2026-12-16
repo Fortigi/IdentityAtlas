@@ -42,17 +42,37 @@ At most 2,000 candidates are compared, those most members hold first. `candidate
 
 The answer lists the strongest links first, 50 by default (`limit`, at most 200). Among links of equal strength, the one with the larger gap between the two shares comes first, so a resource everybody holds everywhere ends at the bottom.
 
+## The reverse question: which contexts explain a resource
+
+`GET /api/resources/{id}/context-links` asks the same thing from the resource's side. It finds everyone who holds the resource, and scores every context of persons or accounts that contains at least three of them, in every tree: departments, reporting lines, projects, units of accounts.
+
+Each link has the same numbers as above, read from the context's side: `holders` of its `members` hold the resource, against `otherHolders` of the `others` in its tree. Three fields are added:
+
+| Field | Meaning |
+|---|---|
+| `coverage` | Which share of the resource's holders the context contains. A strong link with a coverage of 0.1 explains a tenth of the holders |
+| `depth` | How many levels the context sits below the root of its tree |
+| `bestInTree` | True for the strongest context of each tree. When two are equally strong, the smaller one wins, so a team beats the department around it |
+
+A holder counts in the context that lists them and in every context above it. A person counts in contexts of persons, an account in contexts of accounts. The answer says how many of each hold the resource.
+
+The root of a tree gets counts and shares, and no strength: within its own tree there is nobody to compare it with. A resource that everybody holds therefore has no best context in any tree, which is the right answer.
+
+`minShare` (default 0.1) leaves out contexts where fewer than that share of the members hold the resource. At most 500 contexts are scored, those containing most holders first; `candidatesTruncated` says when that limit was reached.
+
+Asked about an ownership resource directly, the endpoint answers for its owners. Ownership is only left out when the question starts from a context.
+
 ## Cost
 
-The comparison is computed on request and stored nowhere. It runs read-only under a 20-second statement timeout. When a very large tree exceeds it, the answer is 503 with the advice to pick a smaller unit or a higher `minShare`.
+Both comparisons are computed on request and stored nowhere. They run read-only under a 20-second statement timeout. When a read exceeds it, the answer is 503. For a context, pick a smaller unit or a higher `minShare`. For a resource, the cost follows the number of holders, not the size of the trees.
 
 ## Who may call it
 
-Any signed-in user with a role. A context owner's scope does not include it yet: owners are refused.
+Any signed-in user with a role. A context owner's scope does not include either endpoint yet: owners are refused.
 
 ## Not covered yet
 
-- The reverse question: for one resource, which contexts it belongs to, across trees.
+- One comparison across trees. Each context is compared within its own tree; whether the department or the project explains a resource better is left to the reader, with `strength` and `coverage` side by side.
 - The timing signal: resources people gain after joining a unit.
 - Marking a leaver's assignments that are strongly linked to the unit they left.
-- A page in the UI. For now this is an API only.
+- A page in the UI. For now both are an API only.

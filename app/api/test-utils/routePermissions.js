@@ -196,6 +196,7 @@ export const ROUTE_PERMISSIONS = Object.freeze({
   'GET /resources': ANY,
   'GET /resources/:id': ANY,
   'GET /resources/:id/contexts': ANY,
+  'GET /resources/:id/context-links': ANY,
   'GET /resources/:id/assignments': ANY,
   'GET /resources/:id/business-roles': ANY,
   'GET /resources/:id/parent-resources': ANY,

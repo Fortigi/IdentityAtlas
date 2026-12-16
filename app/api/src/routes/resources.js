@@ -12,6 +12,7 @@ import { isMissingSchema } from '../db/schemaErrors.js';
 import { buildResourceContextsSql } from '../matrix/resourceContexts.js';
 import { parseResourceListParams, buildResourceListWhere, mapResourceRow } from './resources/list.js';
 import { withMatchedOn } from '../lib/entitySearch.js';
+import contextLinksRouter from './resources/contextLinks.js';
 import { parseColumnsParam, buildListColumns, attachListColumns } from '../lib/listColumns.js';
 import {
   fetchResourceAttributes, mergeResourceRiskScore, fetchResourceTags, fetchMemberBreakdown,
@@ -20,6 +21,8 @@ import {
 } from './resources/detail.js';
 
 const router = Router();
+// GET /resources/:id/context-links — which contexts explain a resource (resources/contextLinks.js).
+router.use(contextLinksRouter);
 const useSql = process.env.USE_SQL === 'true';
 
 // Columns the Groups/Resources page lets you sort by (its TABLE_COLUMNS keys).
