@@ -305,7 +305,9 @@ function EntityListTable({ ep, label, entityColumn, shownColumns, fieldLabels, r
                 {ep.extendedActive && (
                   <th className="text-left px-3 py-2 font-medium text-gray-700 dark:text-gray-300">Matched on</th>
                 )}
-                <th className="text-left px-3 py-2 font-medium text-gray-700 dark:text-gray-300">Tags</th>
+                {/* Tags sort on the server by the row's tag names, A–Z (lib/tagSort.js). */}
+                <SortableHeader label="Tags" active={ep.sortCol === 'tags'} dir={ep.sortDir} onSort={() => ep.toggleSort('tags')}
+                  className="text-left px-3 py-2 font-medium text-gray-700 dark:text-gray-300" />
               </tr>
             </thead>
             <tbody>

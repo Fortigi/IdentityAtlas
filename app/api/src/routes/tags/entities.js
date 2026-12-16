@@ -19,6 +19,7 @@ import { withAttributeLabels } from '../../lib/attributeLabels.js';
 import { addSystemColumn, extractSystemFilter, systemFilterWhere } from '../../lib/systemFilter.js';
 import { aggregateActivityLateral } from '../../lib/principalActivity.js';
 import { parseColumnsParam, buildListColumns, attachListColumns } from '../../lib/listColumns.js';
+import { TAG_SORT_ORDER, tagSortSelect, withoutTagSort } from '../../lib/tagSort.js';
 import {
   addLastSignInColumn, extractLastSignInFilter, lastSignInFilterWhere,
 } from '../../lib/lastSignInFilter.js';
@@ -37,6 +38,7 @@ const USER_SORTS = {
   department: '"department"',
   jobTitle: '"jobTitle"',
   lastSignIn: '"lastSignIn" {dir} NULLS LAST',
+  tags: TAG_SORT_ORDER,
 };
 
 // ─── GET /api/user-columns-page ──────────────────────────────────
@@ -219,7 +221,7 @@ router.get('/users', async (req, res) => {
                u."givenName", u."surname", u."employeeId", u."managerId",
                u."createdDateTime", u."extendedAttributes",
                u."riskScore", u."riskTier", u."deletedAt",
-               act."lastSignIn", act."measuredAt" AS "lastSignInMeasuredAt"${listCols.selectSql}
+               act."lastSignIn", act."measuredAt" AS "lastSignInMeasuredAt"${listCols.selectSql}${tagSortSelect(req.query.sort, 'u.id', 'Principal')}
           FROM "Principals" u
           ${userTagJoin}
           ${activityJoin}
@@ -237,7 +239,7 @@ router.get('/users', async (req, res) => {
        ORDER BY ${orderBy}`;
     const dataResult = await db.query(baseSql, params);
 
-    const rows = dataResult.rows.map(r => {
+    const rows = dataResult.rows.map(withoutTagSort).map(r => {
       const { tagString, extendedAttributes, ...rest } = r;
       // pg returns JSONB already parsed; parseJsonbColumn also handles a raw
       // string (older shim path). Either way the UI / Power Query gets a

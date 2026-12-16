@@ -14,6 +14,7 @@ import { businessRoleColumns } from '../lib/businessRoleColumns.js';
 import { getResourceColumns } from '../db/columnCache.js';
 import { parseTags } from './tags.js';
 import { UUID_RE } from './tags/shared.js';
+import { TAG_SORT_KEY, tagNamesSql } from '../lib/tagSort.js';
 
 const router = Router();
 const useSql = process.env.USE_SQL === 'true';
@@ -81,10 +82,12 @@ router.get('/access-packages', async (req, res) => {
       userCount:        '"userCount"',
       resourceCount:    '"resourceCount"',
       catalog:          'catalogName',
+      [TAG_SORT_KEY]:   tagNamesSql('ap.id', 'Resource'),
     };
     // Own keys only — an inherited name is not a sort column (SEC-2026-09 L-15).
     const sortExpr = Object.hasOwn(SORT_COL_MAP, req.query.sortCol) ? SORT_COL_MAP[req.query.sortCol] : 'ap."displayName"';
-    const sortDir = req.query.sortDir === 'desc' ? 'DESC' : 'ASC';
+    // An untagged role has no tag names: last, whichever way the list runs.
+    const sortDir = (req.query.sortDir === 'desc' ? 'DESC' : 'ASC') + (req.query.sortCol === TAG_SORT_KEY ? ' NULLS LAST, ap.id' : '');
 
     const p = await db.getPool();
 
