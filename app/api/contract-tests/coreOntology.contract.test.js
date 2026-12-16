@@ -31,7 +31,7 @@ describe('core ontology ↔ migrated schema', () => {
     const { model, errors } = loadOntology();
     expect(errors).toBeUndefined();
     const tables = tableClasses(model).map(c => c.table);
-    expect(tables).toHaveLength(25);
+    expect(tables).toHaveLength(30);
 
     const columns = (await pool.query(DB_SCHEMA_QUERIES.columns, [tables])).rows;
     const constraints = (await pool.query(DB_SCHEMA_QUERIES.constraints, [tables])).rows;

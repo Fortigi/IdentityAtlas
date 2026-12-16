@@ -22,7 +22,7 @@ function api({ owners = [], suggestions = { Accountable: GUESS, Responsible: nul
       if (failPut) return jsonResponse({ error: 'not allowed' }, { ok: false, status: 403 });
       const body = JSON.parse(opts.body);
       state.puts.push(body);
-      state.owners.push({ id: 'o-new', ...body, displayName: 'Mara Lindqvist', addedBy: 'analyst' });
+      state.owners.push({ id: 'o-new', ...body, displayName: 'Mara Lindqvist', ownerSource: 'analyst' });
       state.suggestions = { Accountable: null, Responsible: null };
       return state.owners.at(-1);
     }
@@ -52,8 +52,8 @@ const block = (name) => screen.getByRole('group', { name });
 describe('BusinessRoleOwners', () => {
   it('shows who holds each role', async () => {
     mount({ owners: [
-      { id: 'o1', role: 'Accountable', principalId: 'p1', displayName: 'Ann Accountable', addedBy: 'analyst' },
-      { id: 'o2', role: 'Responsible', principalId: 'p2', displayName: 'Rob Responsible', addedBy: 'sync' },
+      { id: 'o1', role: 'Accountable', principalId: 'p1', displayName: 'Ann Accountable', ownerSource: 'analyst' },
+      { id: 'o2', role: 'Responsible', principalId: 'p2', displayName: 'Rob Responsible', ownerSource: 'sync' },
     ] });
     expect(await within(block('Accountable')).findByText('Ann Accountable')).toBeInTheDocument();
     expect(within(block('Responsible')).getByText('Rob Responsible')).toBeInTheDocument();
@@ -103,7 +103,7 @@ describe('BusinessRoleOwners', () => {
   it('removes a Responsible through the pop-up', async () => {
     const { state, user } = mount({
       suggestions: {},
-      owners: [{ id: 'o2', role: 'Responsible', principalId: 'p2', displayName: 'Rob Responsible', addedBy: 'sync' }],
+      owners: [{ id: 'o2', role: 'Responsible', principalId: 'p2', displayName: 'Rob Responsible', ownerSource: 'sync' }],
     });
     await within(block('Responsible')).findByText('Rob Responsible');
     await user.click(screen.getByRole('button', { name: 'Edit Responsible' }));
@@ -115,8 +115,8 @@ describe('BusinessRoleOwners', () => {
     const { user } = mount({
       suggestions: {},
       owners: [
-        { id: 'policy:p9', role: 'Responsible', principalId: 'p9', displayName: 'Carla Cash', addedBy: 'policy', derivedFrom: ['Approver', 'Reviewer'] },
-        { id: 'o2', role: 'Responsible', principalId: 'p2', displayName: 'Rob Responsible', addedBy: 'sync' },
+        { id: 'policy:p9', role: 'Responsible', principalId: 'p9', displayName: 'Carla Cash', ownerSource: 'policy', derivedFrom: ['Approver', 'Reviewer'] },
+        { id: 'o2', role: 'Responsible', principalId: 'p2', displayName: 'Rob Responsible', ownerSource: 'sync' },
       ],
     });
     const responsible = block('Responsible');
@@ -135,7 +135,7 @@ describe('BusinessRoleOwners', () => {
   });
 
   it('asks for no suggestion in a read-only view', async () => {
-    const { state } = mount({ shared: true, owners: [{ id: 'o1', role: 'Accountable', principalId: 'p1', displayName: 'Ann Accountable', addedBy: 'analyst' }] });
+    const { state } = mount({ shared: true, owners: [{ id: 'o1', role: 'Accountable', principalId: 'p1', displayName: 'Ann Accountable', ownerSource: 'analyst' }] });
     await within(block('Accountable')).findByText('Ann Accountable');
     expect(state.suggestionCalls).toBe(0);
     expect(screen.queryByRole('button', { name: 'Edit Accountable' })).toBeNull();

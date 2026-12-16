@@ -68,6 +68,18 @@ The diagram below is **generated from the [core ontology](../reference/core-mode
 <!-- BEGIN GENERATED: ontology core-erd -->
 ```mermaid
 erDiagram
+    AssignmentPolicies {
+        uuid id PK
+        string displayName
+        uuid resourceId FK
+        int systemId FK
+    }
+    AssignmentRequests {
+        uuid id PK
+        uuid requestorId FK
+        uuid resourceId FK
+        int systemId FK
+    }
     BusinessRoleCompositionReviewSteps {
         uuid id PK
         uuid reviewId FK
@@ -77,6 +89,20 @@ erDiagram
     BusinessRoleCompositionReviews {
         uuid id PK
         uuid resourceId FK
+    }
+    BusinessRoleOwnerRejections {
+        uuid id PK
+        uuid principalId FK
+        uuid resourceId FK
+        string role "Accountable, Responsible"
+    }
+    BusinessRoleOwners {
+        uuid id PK
+        uuid identityId FK
+        string ownerSource "sync, import, analyst"
+        uuid principalId FK
+        uuid resourceId FK
+        string role "Accountable, Responsible"
     }
     CertificationCampaigns {
         uuid id PK
@@ -237,14 +263,28 @@ erDiagram
         uuid id PK
         string reviewKind "BusinessRoleComposition"
     }
+    SystemOwners {
+        int systemId FK
+        uuid userId FK
+    }
     Systems {
         int id PK
         int directorySystemId FK
         string displayName
     }
 
+    Resources |o--o{ AssignmentPolicies : "resourceId"
+    Systems |o--o{ AssignmentPolicies : "systemId"
+    Principals |o--o{ AssignmentRequests : "requestorId"
+    Resources |o--o{ AssignmentRequests : "resourceId"
+    Systems |o--o{ AssignmentRequests : "systemId"
     BusinessRoleCompositionReviews |o--o{ BusinessRoleCompositionReviewSteps : "reviewId"
     Resources |o--o{ BusinessRoleCompositionReviews : "resourceId"
+    Principals |o--o{ BusinessRoleOwnerRejections : "principalId"
+    Resources |o--o{ BusinessRoleOwnerRejections : "resourceId"
+    Identities |o--o{ BusinessRoleOwners : "identityId"
+    Principals |o--o{ BusinessRoleOwners : "principalId"
+    Resources |o--o{ BusinessRoleOwners : "resourceId"
     Systems |o--o{ CertificationCampaigns : "systemId"
     CertificationCampaigns |o--o{ CertificationDecisions : "certificationCampaignId"
     Principals |o--o{ CertificationDecisions : "principalId"
@@ -315,6 +355,8 @@ erDiagram
     ReviewCampaigns |o--o{ ReviewCampaignScopes : "campaignId"
     Contexts |o--o{ ReviewCampaignScopes : "contextId"
     Resources |o--o{ ReviewCampaignScopes : "resourceId"
+    Systems |o--o{ SystemOwners : "systemId"
+    Principals |o--o{ SystemOwners : "userId"
     Systems |o--o{ Systems : "directorySystemId"
 ```
 <!-- END GENERATED: ontology core-erd -->
