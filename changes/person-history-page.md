@@ -1,0 +1,1 @@
+- Added a History tab to the page of a person: the employment periods the HR source states (department, job title, manager), and the periods in which each of the person's accounts held a group, with the start and end dates and who made the change. Access that was already there before the source's log starts is listed separately, without an invented date.
