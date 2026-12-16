@@ -1,0 +1,3 @@
+- Added a shared UI component library (buttons, sortable table headers, badges, cards, modals, form fields and error messages) built on the design tokens, so screens look and behave the same in both the light and the dark theme. Existing screens keep working unchanged.
+- The muted sort arrow on an unsorted table column is now easier to see in dark mode.
+- Crawler configuration wizards can use the same shared components as the rest of the app.

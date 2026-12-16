@@ -55,12 +55,13 @@ The same hue therefore often needs *two* tokens — don't reuse a chart-line col
 
 ## 4. Components & interaction patterns
 
-- **Reuse before creating** (repo rule): search for an existing component/util first; 3+ copies of the same markup is a mandatory extraction. Shared primitives live alongside the features today (`contexts/ModalPrimitives.jsx`, `DetailSection.jsx`, `EmptyState.jsx`) and are migrating into a shared set.
+- **Reuse before creating** (repo rule): search for an existing component/util first; 3+ copies of the same markup is a mandatory extraction. The shared set is [`app/ui/src/components/ui/`](https://github.com/Fortigi/IdentityAtlas/tree/main/app/ui/src/components/ui) — `Button`, `TableHeader`, `Badge`, `Card`, `Modal`, `Field`, `ErrorBox`, all painted from the design tokens. **Build a screen from those**; they are the only place a colour class for one of them is written, and their `className` prop is for layout only. Primitives that still live alongside their feature (`DetailSection.jsx`, `EmptyState.jsx`) are joining them. `contexts/ModalPrimitives.jsx` and `SortableHeader.jsx` are now re-export shims over the library and will be removed — import from `components/ui/`. Guarded by `app/ui/src/__tests__/uiComponents.guard.test.js`: a raw Tailwind palette class inside `components/ui/`, or a shim that grows a `className` of its own, fails the PR.
 - **No native dialogs.** Never use `window.confirm` / `alert` / `prompt` — they're unstyled, not dark-mode aware, and untestable. Use an in-app confirm/toast. Enforced by `local/no-native-dialogs`.
 - **Feedback:** prefer inline messages / a toast over blocking dialogs. Loading/empty/error states should be explicit and, for empty states, offer a next step (`EmptyState` with a CTA).
-- **Buttons:** one primary style (blue). Don't hand-roll new colour/size combos.
-- **Delete buttons:** `DangerButton` from `contexts/ModalPrimitives.jsx` — the word "Delete" (not an icon) in red on a red outline, `ariaLabel` naming what it deletes; `size="md"` beside toolbar buttons. It always opens the in-app `dialog.confirm({ danger: true })` before anything is deleted. (A tag pill's × and a red item in a ⋯ menu are the two established exceptions.)
-- **Sortable table headers:** `SortableHeader.jsx` — a `<button>` inside the `<th>` (Tab + Enter/Space), `aria-sort` on the `<th>`, blue ▲/▼ on the sorted column and a muted ▲ on the others. Never put `onClick` on the `<th>` itself.
+- **Buttons:** `Button` from `components/ui/` — `variant` `primary` (the blue action) | `secondary` | `danger` | `link`, `size` `md` | `sm`. Don't hand-roll new colour/size combos.
+- **Delete buttons:** `<Button variant="danger">` — the word "Delete" (not an icon) in the danger token on a matching outline, `ariaLabel` naming what it deletes; `size="md"` beside toolbar buttons, `sm` in a table row. It only asks: always open the in-app `dialog.confirm({ danger: true })` before anything is deleted. (A tag pill's × and a red item in a ⋯ menu are the two established exceptions.)
+- **Status badges:** `Badge` from `components/ui/` — `neutral` | `info` | `success` | `warning` | `danger`. A pill coloured from data (a tag or category hex) uses `tagPillStyle()` instead.
+- **Sortable table headers:** `TableHeader` from `components/ui/` — a `<button>` inside the `<th>` (Tab + Enter/Space), `aria-sort` on the `<th>`, the sorted column's ▲/▼ in the info token and a muted ▲ on the others. Never put `onClick` on the `<th>` itself.
 
 ## 5. Terminology (glossary)
 

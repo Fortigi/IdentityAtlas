@@ -48,6 +48,26 @@ describe('DialogProvider / useDialog', () => {
     await waitFor(() => expect(screen.getByTestId('result')).toHaveTextContent('Alice'));
   });
 
+  // Enter in the field submits the form — the shared Button says type="button",
+  // so the Save click settles through its own onClick and only the keyboard
+  // reaches the <form onSubmit>. Both must resolve the typed value.
+  it('prompt() resolves the typed value on Enter in the field', async () => {
+    const user = setup();
+    await user.click(screen.getByText('ask-prompt'));
+    const input = await screen.findByRole('textbox');
+    await user.type(input, 'Bob{Enter}');
+    await waitFor(() => expect(screen.getByTestId('result')).toHaveTextContent('Bob'));
+  });
+
+  it('confirm() resolves false when Escape closes the dialog', async () => {
+    const user = setup();
+    await user.click(screen.getByText('ask-confirm'));
+    await screen.findByRole('button', { name: 'Yes' });
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.getByTestId('result')).toHaveTextContent('false'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('prompt() resolves null when cancelled', async () => {
     const user = setup();
     await user.click(screen.getByText('ask-prompt'));

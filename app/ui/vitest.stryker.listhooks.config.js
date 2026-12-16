@@ -26,7 +26,7 @@ export default defineConfig({
       'src/utils/matchedOn.test.js',
       'src/components/listColumns.helpers.test.js',
       'src/components/ColumnPicker.mount.test.jsx',
-      'src/components/SortableHeader.mount.test.jsx',
+      'src/components/ui/TableHeader.mount.test.jsx',
     ],
     exclude: ['**/node_modules/**'],
   },

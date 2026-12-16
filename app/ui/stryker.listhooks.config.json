@@ -18,7 +18,7 @@
     "src/utils/matchedOn.js",
     "src/components/listColumns.helpers.js",
     "src/components/ColumnPicker.jsx",
-    "src/components/SortableHeader.jsx"
+    "src/components/ui/TableHeader.jsx"
   ],
   "tests_comment": [
     "Standalone rather than spreading vite.config.js, for the same reason as the other",
@@ -43,7 +43,7 @@
     "",
     "src/components/listColumns.helpers.test.js + src/components/ColumnPicker.mount.test.jsx: the list pages' Columns picker joined this scope — which columns are offered, shown and asked of the API (listColumns.helpers.js) and the dialog's find box and toggles (ColumnPicker.jsx). A wrong decision there silently shows or hides a column. EntityListPage.mount.test.jsx above drives both end to end.",
     "",
-    "src/components/SortableHeader.mount.test.jsx: the one sortable column header every table uses (SortableHeader.jsx) joined this scope with the list pages, its first user. A wrong aria-sort or arrow silently tells a screen reader or a sighted user the list is sorted another way than it is; its own test pins aria-sort in all three states, the arrow per state, alignment and keyboard activation, and EntityListPage.mount.test.jsx drives it through a real list."
+    "src/components/ui/TableHeader.mount.test.jsx: the one sortable column header every table uses joined this scope with the list pages, its first user. A wrong aria-sort or arrow silently tells a screen reader or a sighted user the list is sorted another way than it is; its own test pins aria-sort in all three states, the arrow per state, alignment and keyboard activation, and EntityListPage.mount.test.jsx drives it through a real list. It moved from src/components/SortableHeader.{jsx,mount.test.jsx} to src/components/ui/TableHeader.{jsx,mount.test.jsx} with the shared component library (#1894); the old path is a re-export shim, so the component — not the shim — stays the mutated file."
   ],
   "tests": [
     "src/hooks/useEntityPage.test.jsx",
@@ -51,7 +51,7 @@
     "src/utils/matchedOn.test.js",
     "src/components/listColumns.helpers.test.js",
     "src/components/ColumnPicker.mount.test.jsx",
-    "src/components/SortableHeader.mount.test.jsx"
+    "src/components/ui/TableHeader.mount.test.jsx"
   ],
   "mutationExclusions": {
     "src/components/tags/tagConversion.js": "Wording and small decisions of the convert-tag wizard (pure). Not yet measured: no Stryker run on the Windows box this was written on. components/tags/tagConversion.test.js pins each blocked reason verbatim, the request body for every combination of placement, parent and name, and each step's exit condition on both sides. Candidate for this config’s mutate list.",

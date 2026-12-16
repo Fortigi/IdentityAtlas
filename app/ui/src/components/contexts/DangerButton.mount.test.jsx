@@ -21,7 +21,9 @@ describe('DangerButton', () => {
     const button = screen.getByRole('button', { name: 'Delete Finance' });
     expect(button).toHaveAttribute('type', 'button');
     expect(button).toHaveAttribute('title', 'Remove it');
-    expect(button).toHaveClass('text-red-700', 'border-red-200', 'dark:text-red-300', 'px-2', 'py-0.5');
+    // The red is the `danger` token now (#1894) — same colour in both themes
+    // as the hand-written red-700/red-300 pair it replaced.
+    expect(button).toHaveClass('text-danger', 'border-danger/30', 'px-2', 'py-0.5');
   });
 
   it('takes the toolbar size beside other toolbar buttons, and falls back to small for an unknown size', () => {

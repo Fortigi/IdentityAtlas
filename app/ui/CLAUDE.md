@@ -26,7 +26,7 @@ Exception: shades 100–200 are not flagged because they are routinely used as n
 
 **Rule: every interactive control needs an accessible name — a placeholder is not a label.** Search/filter boxes and other inputs must carry a real `<label>` (associated via `htmlFor`/`id`) or an `aria-label`; `placeholder=` alone leaves the field unlabelled for screen readers (and disappears once the user types). Test by querying the field by role + name — `getByRole('textbox', { name: /…/ })` — not by placeholder, so a dropped label fails the test.
 
-**Common patterns:**
+**Common patterns:** these are the raw recipes the not-yet-migrated screens use. For a button, badge, card, modal, table header or field, reach for `components/ui/` instead (see "No Duplicate Code" below) — the same recipes, already on the design tokens, in both themes.
 ``jsx
 // Container cards
 className="bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-700"
@@ -102,11 +102,18 @@ Before writing any utility function, helper, constant, or component — **search
 - `auth/AuthGate.js` — `useAuth()` hook and `AuthContext` (component provider is `auth/AuthGateProvider.jsx`)
 - `hooks/useEntityPage.js` — search, filter, tags, and pagination for list pages
 - `hooks/useDebouncedValue.js` — `useDebouncedValue(value, delay)` hook
-- `hooks/useDialogFocus.js` — `useDialogFocus(ref, onClose) → onKeyDown`: modal-dialog keyboard behaviour (focus moves in on open, Tab/Shift+Tab wrap inside, Escape → `onClose` unless a child called `preventDefault`, focus returns to the opener on close). `Modal` in `components/contexts/ModalPrimitives.jsx` already uses it (plus `role="dialog"`, `aria-modal`, `aria-labelledby` on its title) — prefer `Modal`; use the hook directly only for a dialog with a different shape (drawer, side panel)
+- `hooks/useDialogFocus.js` — `useDialogFocus(ref, onClose) → onKeyDown`: modal-dialog keyboard behaviour (focus moves in on open, Tab/Shift+Tab wrap inside, Escape → `onClose` unless a child called `preventDefault`, focus returns to the opener on close). `Modal` in `components/ui/Modal.jsx` already uses it (plus `role="dialog"`, `aria-modal`, `aria-labelledby` on its title) — prefer `Modal`; use the hook directly only for a dialog with a different shape (drawer, side panel)
 - `hooks/useFetch.js` — `useFetch(url, { authFetch, enabled?, transform?, initialData?, onError? }) → { data, loading, error, reload }`. The shared GET-fetch lifecycle (loading/error/abort-on-unmount-or-dep-change). **Prefer this over hand-rolling a `useState`+`useEffect` fetch** — it uses `useReducer` internally so it doesn't trip `react-hooks/set-state-in-effect` (a synchronous `setLoading(true)` at the top of an effect does). Use it for a single GET → single data shape; bespoke cases (multiple `Promise.all` fetches, polling, locally-mutated results) still hand-roll. `error` is an `Error` (render `error.message`).
 - `components/dialogContext.js` + `components/DialogProvider.jsx` — the in-app replacement for the browser's native `alert`/`confirm`/`prompt` (which are blocked by the `local/no-native-dialogs` ESLint rule — they don't theme/dark-mode and block the thread). `DialogProvider` is mounted once at the app root (`main.jsx`); call `const dialog = useDialog()` and use its **async** API. **Never call `window.alert/confirm/prompt`.** See "In-app dialogs" below.
-- `components/SortableHeader.jsx` — the one sortable column header (`label`, `active`, `dir`, `onSort`, `align?`, `className` = the table's own `<th>` classes): a button inside the `<th>` with `aria-sort`. Use it for every sortable table
-- `components/contexts/ModalPrimitives.jsx` — `Modal`, `Field`, `ErrorBox`, `PrimaryButton`, `SecondaryButton`, and `DangerButton` (the delete button: red outline, `ariaLabel`, `size` `sm`|`md`; pair it with `dialog.confirm({ danger: true })`)
+- **`components/ui/` — the shared component library. Build a screen from these; they are the only place a colour class for a button, badge, card, modal or table header is written** (they are painted from the `index.css` design tokens, so both themes follow without a `dark:` twin). Each takes `className` for **layout only** — margin, width, alignment, the table's own `<th>` classes. A colour class passed in is the thing this library exists to remove; put the colour in the component instead.
+    - `ui/Button.jsx` — `variant` `primary` | `secondary` | `danger` | `link`, `size` `md` (default, toolbar) | `sm` (table row), plus `type` (default `button`), `onClick`, `disabled`, `ariaLabel`, `title`. An unknown variant or size falls back to `primary`/`md`. `danger` only *asks* — pair it with `dialog.confirm({ danger: true })`
+    - `ui/TableHeader.jsx` — the one sortable column header (`label`, `active`, `dir`, `onSort`, `align?`, `className`): a real button inside the `<th>` with `aria-sort`. Use it for every sortable table
+    - `ui/Badge.jsx` — the status pill: `variant` `neutral` | `info` | `success` | `warning` | `danger`, `title?`. Empty children render nothing. A pill coloured from *data* (a tag/category hex) is `tagPillStyle()` instead
+    - `ui/Card.jsx` — the container card (surface + border + rounded), with an optional `title` heading
+    - `ui/Modal.jsx` — the modal dialog (`title`, `subtitle?`, `onClose`, `width?`, `dismissOnBackdrop?`): `role="dialog"`, `aria-modal`, focus trap via `useDialogFocus`, Escape and ✕
+    - `ui/Field.jsx` — a labelled form control (`label`, `help?`)
+    - `ui/ErrorBox.jsx` — the inline error strip (`message`); renders nothing without one
+- `components/SortableHeader.jsx` and `components/contexts/ModalPrimitives.jsx` — **re-export shims** over the library above (#1894), so the ~35 files that import `SortableHeader` / `Modal` / `Field` / `ErrorBox` / `PrimaryButton` / `SecondaryButton` / `DangerButton` from the old paths keep working; the button names are zero-styling adapters onto `ui/Button`. They hold no implementation and must not grow one (`src/__tests__/uiComponents.guard.test.js`). **New code imports from `components/ui/`** — the shims go away in slice 4i (#1904)
 - `components/ConfidenceBar.jsx` — correlation confidence bar
 - `components/DetailSection.jsx` — `Section` and `CollapsibleSection` for detail pages
 - `components/ScheduleEditor.jsx` — one schedule-entry editor (frequency/intervalMinutes/hour/minute/day/syncMode), used by every crawler wizard's Schedule step; props: `schedule: {frequency, intervalMinutes?, hour?, minute?, day?, syncMode}`, `onChange(updated)`, `onRemove()` — the component is uncontrolled-by-index, so the caller owns the schedules array and supplies one `schedule`/`onChange`/`onRemove` per entry (see `tools/crawlers/omada/ConfigWizard.jsx`'s Schedule step for the list-of-entries pattern)
@@ -156,7 +163,7 @@ function MyThing() {
 }
 ```
 
-- `confirm(opts) → Promise<boolean>` and `prompt(opts) → Promise<string|null>` render as modals (reusing `ModalPrimitives`). Always `await` them; converting a handler that called `confirm()` means making it `async`.
+- `confirm(opts) → Promise<boolean>` and `prompt(opts) → Promise<string|null>` render as modals (reusing `components/ui/Modal` and `Button`). Always `await` them; converting a handler that called `confirm()` means making it `async`.
 - `toast(message, opts)` / `alert(message, opts)` are fire-and-forget toasts (`variant`: `info`/`success`/`error`/`warning`). `action: { label, onClick }` adds one button (e.g. Undo) that runs once and closes the toast.
 - `opts`: `message`, `title?`, `confirmLabel?`, `cancelLabel?`, `danger?` (red confirm button), `defaultValue?`/`placeholder?` (prompt), `width?`.
 - **Testing**: drive the dialog like a real user — click the confirm button by its `confirmLabel`, or type into the prompt's textbox then click confirm. See `components/DialogProvider.mount.test.jsx`.
