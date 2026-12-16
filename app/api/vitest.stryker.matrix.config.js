@@ -37,6 +37,8 @@ export default defineConfig({
       'src/routes/identities/listQuery.test.js',
       'src/routes/contexts.coverage.test.js',
       'src/lib/listColumns.test.js',
+      'src/contexts/memberListColumns.test.js',
+      'src/routes/contexts/read.members.test.js',
       'src/lib/linkedFields.test.js',
       'src/lib/linkedHops.test.js',
       'src/lib/contextRelations.test.js',
