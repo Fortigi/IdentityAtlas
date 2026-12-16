@@ -38,6 +38,36 @@ Invoke-Command -ComputerName $ComputerName -Port 5986 -UseSSL -SessionOption $op
     catch { "    ! $($_.Exception.Message)" }
   }
 
+  function Show-PolicyFiles {
+    '   Advanced audit settings that come from group policy (empty = none):'
+    $csv = Get-ChildItem 'C:\Windows\System32\GroupPolicy\Machine\Microsoft\Windows NT\Audit\audit.csv', "C:\Windows\SYSVOL\domain\Policies\*\MACHINE\Microsoft\Windows NT\Audit\audit.csv" -ErrorAction SilentlyContinue
+    foreach ($c in $csv) { "   $($c.FullName)"; Import-Csv $c.FullName | ForEach-Object { "     $($_.Subcategory) = $($_.'Inclusion Setting')" } }
+    '   Legacy audit settings in domain policies (GptTmpl.inf [Event Audit]):'
+    foreach ($inf in @(Get-ChildItem "C:\Windows\SYSVOL\domain\Policies\*\MACHINE\Microsoft\Windows NT\SecEdit\GptTmpl.inf" -ErrorAction SilentlyContinue)) {
+      $hit = @(Select-String -LiteralPath $inf.FullName -Pattern '^Audit\w+\s*=' | ForEach-Object { $_.Line.Trim() })
+      if ($hit.Count) { "   $($inf.FullName)"; $hit | ForEach-Object { "     $_" } }
+    }
+  }
+  function Show-Event($Record) {
+    $x = ([xml]$Record.ToXml()).Event.EventData.Data
+    "   $($Record.TimeCreated) $(($x | Where-Object Name -eq SubjectUserName).'#text') $(($x | Where-Object Name -eq ObjectName).'#text') mask $(($x | Where-Object Name -eq AccessMask).'#text')"
+  }
+  function Test-LocalWrite {
+    '6. Local test write with auditing switched on:'
+    $null = & auditpol.exe /set /subcategory:$guid /success:enable /failure:enable
+    $before = (Events 4663).Count
+    $test = 'C:\Shares\Public\Drop\_audit-test.txt'
+    Set-Content -LiteralPath $test -Value 'audit test'
+    Add-Content -LiteralPath $test -Value 'second line'
+    $null = Get-Content -LiteralPath $test
+    Sacl $test
+    Start-Sleep -Seconds 3
+    $after = Events 4663
+    "   4663 events before $before, after $($after.Count)"
+    $after | Select-Object -First 3 | ForEach-Object { Show-Event $_ }
+    Remove-Item -LiteralPath $test -Force -ErrorAction SilentlyContinue
+  }
+
   "1. File System audit policy: $(Policy)"
   $lsa = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Lsa' -ErrorAction SilentlyContinue
   "2. SCENoApplyLegacyAuditPolicy = $($lsa.SCENoApplyLegacyAuditPolicy)   (1 = subcategory settings win; empty or 0 = a legacy 'Audit object access' policy can override them)"
@@ -54,27 +84,7 @@ Invoke-Command -ComputerName $ComputerName -Port 5986 -UseSSL -SessionOption $op
   '5. Group-policy refresh (gpupdate /target:computer /force) ...'
   $null = & gpupdate.exe /target:computer /force
   "   File System audit policy after the refresh: $(Policy)"
-  '   Advanced audit settings that come from group policy (empty = none):'
-  $csv = Get-ChildItem 'C:\Windows\System32\GroupPolicy\Machine\Microsoft\Windows NT\Audit\audit.csv', "C:\Windows\SYSVOL\domain\Policies\*\MACHINE\Microsoft\Windows NT\Audit\audit.csv" -ErrorAction SilentlyContinue
-  foreach ($c in $csv) { "   $($c.FullName)"; Import-Csv $c.FullName | ForEach-Object { "     $($_.Subcategory) = $($_.'Inclusion Setting')" } }
-  '   Legacy audit settings in domain policies (GptTmpl.inf [Event Audit]):'
-  Get-ChildItem "C:\Windows\SYSVOL\domain\Policies\*\MACHINE\Microsoft\Windows NT\SecEdit\GptTmpl.inf" -ErrorAction SilentlyContinue | ForEach-Object {
-    $hit = @(Select-String -LiteralPath $_.FullName -Pattern '^Audit\w+\s*=' | ForEach-Object { $_.Line.Trim() })
-    if ($hit.Count) { "   $($_.FullName)"; $hit | ForEach-Object { "     $_" } }
-  }
-
-  '6. Local test write with auditing switched on:'
-  $null = & auditpol.exe /set /subcategory:$guid /success:enable /failure:enable
-  $before = (Events 4663).Count
-  $test = 'C:\Shares\Public\Drop\_audit-test.txt'
-  Set-Content -LiteralPath $test -Value 'audit test'
-  Add-Content -LiteralPath $test -Value 'second line'
-  $null = Get-Content -LiteralPath $test
-  Sacl $test
-  Start-Sleep -Seconds 3
-  $after = Events 4663
-  "   4663 events before $before, after $($after.Count)"
-  $after | Select-Object -First 3 | ForEach-Object { $x = ([xml]$_.ToXml()).Event.EventData.Data; "   $($_.TimeCreated) $(($x | Where-Object Name -eq SubjectUserName).'#text') $(($x | Where-Object Name -eq ObjectName).'#text') mask $(($x | Where-Object Name -eq AccessMask).'#text')" }
-  Remove-Item -LiteralPath $test -Force -ErrorAction SilentlyContinue
+  Show-PolicyFiles
+  Test-LocalWrite
   "   File System audit policy at the end: $(Policy)"
 }
