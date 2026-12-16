@@ -54,6 +54,19 @@ describe('checkImplementation', () => {
       expect(run({ registry })).toEqual(['value-list-not-enforced resource-assignments.assignmentType']);
     });
 
+    it('reads a list field that only takes values from a closed list as that closed list', () => {
+      // assignmentType stands in for a list column: the same closed list, declared the list way.
+      const asList = (allowed) => {
+        const registry = miniRegistry();
+        const field = registry.ingest['resource-assignments'].fields.assignmentType;
+        registry.ingest['resource-assignments'].fields.assignmentType = { type: 'json', stringList: { maxItems: 9, maxLength: 50, allowed: allowed(field.enum) } };
+        return run({ registry }).filter(f => f.startsWith('value-'));
+      };
+      expect(asList(list => [...list])).toEqual([]);
+      expect(asList(list => [...list, 'Owner'])).toEqual(['value-missing-from-ontology resource-assignments.assignmentType']);
+      expect(asList(list => list.slice(1))).toEqual(['value-not-in-implementation resource-assignments.assignmentType']);
+    });
+
     it('treats an open discriminator as no closed list', () => {
       // resourceType is open in the fixture and the ingest has no enum: no finding.
       // Closing the vocabulary in the ontology makes the absent ingest enum a finding.

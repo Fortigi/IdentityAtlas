@@ -31,7 +31,7 @@ function New-SpoModel {
 function Add-SpoCapability {
     [CmdletBinding()]
     param([Parameter(Mandatory)][hashtable]$Model, [Parameter(Mandatory)][string]$NodeId, [Parameter(Mandatory)][string]$NodeName, [Parameter(Mandatory)]$Role)
-    $rec = New-SpoRoleAtNodeRecord -NodeId $NodeId -NodeName $NodeName -RoleName ([string]$Role.Name) -Description ([string]$Role.Description) -IsCustom ([int]$Role.RoleTypeKind -eq 0)
+    $rec = New-SpoRoleAtNodeRecord -NodeId $NodeId -NodeName $NodeName -RoleName ([string]$Role.Name) -Description ([string]$Role.Description) -IsCustom ([int]$Role.RoleTypeKind -eq 0) -BasePermissions $Role.BasePermissions
     if (-not $Model.capabilities.ContainsKey($rec.id)) { $Model.capabilities[$rec.id] = $rec }
     return $rec.id
 }
@@ -122,7 +122,7 @@ function Add-SpoSiteToModel {
     }
 
     if (@($Read.admins).Count -gt 0) {
-        $capId = Add-SpoCapability -Model $Model -NodeId $siteId -NodeName $title -Role @{ Name = 'Site Collection Administrator'; Description = 'Full control of the site collection, including every subsite and list, whatever their own permissions say.'; RoleTypeKind = 5 }
+        $capId = Add-SpoCapability -Model $Model -NodeId $siteId -NodeName $title -Role @{ Name = 'Site Collection Administrator'; Description = 'Full control of the site collection, including every subsite and list, whatever their own permissions say.'; RoleTypeKind = 5; BasePermissions = $script:SpoFullMask }
         foreach ($a in @($Read.admins)) { Add-SpoPending -Model $Model -ResourceId $capId -ResourceType 'SharePointRoleAssignment' -Member $a -SiteId $siteId -Extra @{ siteCollectionAdmin = $true } }
     }
 }

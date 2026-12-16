@@ -5,7 +5,7 @@
     Do not edit it by hand: CI fails when it differs from the ontology. How to change the model:
     [Maintaining the Core Ontology](../contributing/maintaining-the-ontology.md).
 
-Ontology `https://identityatlas.io/ontology`, version `4.3.0`. Namespace `https://identityatlas.io/ontology#` (prefix `ia:`).
+Ontology `https://identityatlas.io/ontology`, version `4.4.0`. Namespace `https://identityatlas.io/ontology#` (prefix `ia:`).
 Download the Turtle file for Protégé, a triple store or any RDF/OWL tool: [core.ttl](https://raw.githubusercontent.com/Fortigi/IdentityAtlas/main/ontology/core.ttl).
 
 A column is identified by the property of the same name: `Principals.accountEnabled` is
@@ -433,6 +433,7 @@ Other values arrive from the source data or configuration of: `csv`, `custom-con
 | `description` | `ia:description` | text |  | Free-text description. |
 | `displayName` | `ia:displayName` | text |  | Human-readable name. On IdentityMembers a copy of the account name. |
 | `enabled` | `ia:enabled` | boolean |  | Whether the system or resource is enabled. |
+| `enabledActivities` | `ia:enabledActivities` | jsonb | `SignIn`, `Read`, `Write`, `Delete`, `Execute`, `Administer` | On a permission resource: the activity types that holding it allows, as a JSON array such as ["Read", "Write"]. Set by the crawler, which alone knows what a permission level means on its source. An empty array allows no activity. NULL on a resource that is not a permission, and where the source does not say. |
 | `extendedAttributes` | `ia:extendedAttributes` | jsonb |  | Source-specific attributes that have no column of their own. |
 | `externalId` | `ia:externalId` | text |  | The object's id in its source system. |
 | `governanceResource` | `ia:governanceResource` | boolean |  | The resource is a governance construct that governs other access (business roles). |
@@ -896,7 +897,7 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 
 ### Activity type
 
-`ia:ActivityType` — What was done, in the few words usage attribution reasons with. The source's own word is kept in activityDetail. Used by `ActivityCoverage.activityType`, `ActivityObservations.activityType`.
+`ia:ActivityType` — What was done, in the few words usage attribution reasons with. The source's own word is kept in activityDetail. Used by `ActivityCoverage.activityType`, `ActivityObservations.activityType`, `Resources.enabledActivities`.
 
 | Value | Individual | Meaning |
 |---|---|---|

@@ -33,17 +33,20 @@ function setDiff(expected, actual) {
 
 // Fields are compared by enum first: a closed list in the code must be the same
 // closed list in the ontology, or the two disagree about what may be stored.
+// A field that holds a LIST of values from a closed list (stringList.allowed, e.g.
+// a resource's enabledActivities) is closed in the same way as one with an enum.
 function checkEnum(model, cls, entity, name, field) {
   const subject = `${entity}.${name}`;
   const declared = valueSetFor(model, cls.local, name);
-  if (field.enum && declared === null) {
-    return [err('value-list-not-in-ontology', subject, `the ingest accepts only [${field.enum.join(', ')}] but the ontology declares no closed list for ia:${cls.local}.${name}`)];
+  const accepted = field.enum ?? field.stringList?.allowed;
+  if (accepted && declared === null) {
+    return [err('value-list-not-in-ontology', subject, `the ingest accepts only [${accepted.join(', ')}] but the ontology declares no closed list for ia:${cls.local}.${name}`)];
   }
-  if (!field.enum && declared !== null) {
+  if (!accepted && declared !== null) {
     return [err('value-list-not-enforced', subject, `the ontology declares a closed list [${declared.join(', ')}] but the ingest accepts any value`)];
   }
-  if (!field.enum) return [];
-  const { missing, extra } = setDiff(field.enum, declared);
+  if (!accepted) return [];
+  const { missing, extra } = setDiff(accepted, declared);
   const out = [];
   if (missing.length) out.push(err('value-missing-from-ontology', subject, `accepted by the ingest but not defined in the ontology: ${missing.join(', ')}`));
   if (extra.length) out.push(err('value-not-in-implementation', subject, `defined in the ontology but rejected by the ingest: ${extra.join(', ')}`));
