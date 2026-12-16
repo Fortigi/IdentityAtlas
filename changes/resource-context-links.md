@@ -1,0 +1,1 @@
+- Added an API that shows which contexts explain a resource: for one resource, the departments, teams, projects and other units of people whose members hold it more often than the rest of their tree, with the best one per tree (`GET /api/resources/{id}/context-links`). No page in the UI yet.

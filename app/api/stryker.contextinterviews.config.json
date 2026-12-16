@@ -56,7 +56,8 @@
     "src/contexts/timeline/unitEvents.js",
     "src/contexts/timeline/unitTimeline.js",
     "src/contexts/employmentHistory.js",
-    "src/contexts/resourceLinks.js"
+    "src/contexts/resourceLinks.js",
+    "src/contexts/contextLinks.js"
   ],
   "tests_comment": [
     "Explicit file list rather than a directory glob, same reason as the sibling stryker vitest",
@@ -76,7 +77,8 @@
     "src/routes/contexts/workbenchInvestigations.test.js",
     "src/contexts/timeline/*.test.js",
     "src/contexts/employmentHistory.test.js",
-    "src/contexts/resourceLinks.test.js"
+    "src/contexts/resourceLinks.test.js",
+    "src/contexts/contextLinks.test.js"
   ],
   "thresholds": {
     "high": 90,

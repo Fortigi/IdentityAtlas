@@ -16,6 +16,8 @@
 //   contexts/workbenchInvestigations.js — /contexts/:id/workbench/investigations, /workbench/investigations/…: save and reopen
 //   contexts/references.js — GET /contexts/:id/members/:memberId/references (names only)
 //   contexts/teamOverview.js — GET /contexts/:id/team-overview: business roles per person and recent changes
+//   contexts/resourceLinks.js — GET /contexts/:id/resource-links: which resources belong to a unit
+//   contexts/contextLinks.js — GET /resources/:id/context-links: which contexts explain a resource
 //   contexts/shared.js  — useSql / UUID_RE / TARGET_TYPES + the writeContexts gate
 //
 // This file composes them onto one router and re-exports it, so the mount in
@@ -38,6 +40,7 @@ import workbenchInvestigationsRouter from './contexts/workbenchInvestigations.js
 import referencesRouter from './contexts/references.js';
 import teamOverviewRouter from './contexts/teamOverview.js';
 import resourceLinksRouter from './contexts/resourceLinks.js';
+import contextLinksRouter from './contexts/contextLinks.js';
 import roleNamesRouter from './contexts/roleNames.js';
 
 const router = Router();
@@ -57,6 +60,7 @@ router.use(treesRouter);
 router.use(referencesRouter);
 router.use(teamOverviewRouter);
 router.use(resourceLinksRouter);
+router.use(contextLinksRouter);
 router.use(roleNamesRouter);
 
 export default router;
