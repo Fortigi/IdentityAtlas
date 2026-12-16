@@ -496,7 +496,9 @@ lists name (`matrix/resourceAttributes.js`, resolved through `attrExpr.js`).
 Ordering is client-side (`matrix/resourceRowSort.js`) with the same comparator
 as the subject axis. A column-header click replaces the saved sort for the
 current view and drops a dragged row order; a dragged order still wins over a
-sort. Roll-ups draw their own rows and ignore both fields.
+sort. The Excel export (`exportToExcel.js`) writes the extra columns after
+Description, rows in the sorted order. Roll-ups draw their own rows and ignore
+both fields.
 
 ### Business-role fold (rows)
 

@@ -42,6 +42,10 @@ function arrayMove(arr, from, to) {
   return result;
 }
 
+// A matrix without extra resource columns — one stable empty list, so the
+// export callback doesn't change on every render.
+const NO_EXTRA_COLUMNS = [];
+
 // Above this many assignments, an 'auto' fold-on-load matrix opens folded.
 const FOLD_AUTO_THRESHOLD = 5000;
 
@@ -187,7 +191,7 @@ export default function MatrixView({
   // Resource-row sort: the wizard's saved order, replaced by a header click.
   const rowSortHook = useResourceRowSort(filter, storageKey, rowOrderHook.resetOrder);
   // The extra resource columns the matrix shows beside the rows.
-  const extraColumns = filter?.resourceColumns || [];
+  const extraColumns = filter?.resourceColumns || NO_EXTRA_COLUMNS;
 
   // A (member, resource) membership is "governed" when it is covered by a
   // business role the user holds — i.e. it appears in managedByPackages, the
@@ -504,8 +508,9 @@ export default function MatrixView({
       apGroupMap,
       shareUrl,
       sortAttributes: sortAttrs,
+      extraColumns,
     });
-  }, [users, roleLayer.exportRows, memberships, managedApMap, apIdToIndex, accessPackages, apGroupMap, shareUrl, sortAttrs]);
+  }, [users, roleLayer.exportRows, memberships, managedApMap, apIdToIndex, accessPackages, apGroupMap, shareUrl, sortAttrs, extraColumns]);
 
   // Fold every top-level (first sort attribute) group into one aggregate column;
   // unfold clears all collapses. There's something to fold only when the first

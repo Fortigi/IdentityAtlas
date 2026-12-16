@@ -237,6 +237,40 @@ describe('exportToExcel', () => {
     expect(ws.getCell(namesRow + 2, 2).value).toBeFalsy();
   });
 
+  it('exports the extra resource columns after Description, labelled like the grid, Yes/No for booleans', async () => {
+    const users = [{ id: 'u1', displayName: 'Alice', sortKeys: ['HR'] }];
+    const orderedGroups = [
+      { id: 'g1', displayName: 'Admins', groupType: 'Security', description: 'desc', memberCount: 2,
+        attributes: { 'ext.costCenter': '=CC-1', enabled: false } },
+      { id: 'g2', displayName: 'Readers', groupType: 'Security', description: '', memberCount: 1 },
+    ];
+
+    await exportToExcel(baseInput({ users, orderedGroups, extraColumns: ['ext.costCenter', 'enabled'] }));
+    const ws = (await loadCapturedWorkbook()).getWorksheet('Role Mining Matrix');
+
+    const namesRow = 2;
+    const first = 3 + 1 + 1 + 3; // after # | Type | Description
+    expect(ws.getCell(namesRow, first).value).not.toMatch(/^ext\./);
+    expect(ws.getCell(namesRow, first).value).toMatch(/cost ?center/i);
+    expect(ws.getCell(namesRow, first + 1).value).toMatch(/enabled/i);
+    // values go through the formula-injection guard like every other cell
+    expect(ws.getCell(namesRow + 1, first).value).not.toBe('=CC-1');
+    expect(String(ws.getCell(namesRow + 1, first).value)).toContain('CC-1');
+    expect(ws.getCell(namesRow + 1, first + 1).value).toBe('No');
+    // a resource without the attribute gets an empty cell, not 'undefined'
+    expect(ws.getCell(namesRow + 2, first).value).toBeFalsy();
+    // and nothing is written past the chosen columns
+    expect(ws.getCell(namesRow, first + 2).value).toBeFalsy();
+  });
+
+  it('writes no extra columns for a matrix without any', async () => {
+    const users = [{ id: 'u1', displayName: 'Alice', sortKeys: ['HR'] }];
+    const orderedGroups = [{ id: 'g1', displayName: 'Admins', groupType: 'Security', description: 'd', memberCount: 1, attributes: { enabled: true } }];
+    await exportToExcel(baseInput({ users, orderedGroups }));
+    const ws = (await loadCapturedWorkbook()).getWorksheet('Role Mining Matrix');
+    expect(ws.getCell(2, 3 + 1 + 1 + 3).value).toBeFalsy();
+  });
+
   it('renders access-package columns and a banner', async () => {
     const accessPackages = [
       { id: 'ap1', displayName: 'Package One' },

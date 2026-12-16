@@ -3,6 +3,7 @@ import { hexToArgb, thinBorder, setHeaderCell, safeCell } from './excelHelpers';
 import { attributeLabel, friendlyLabel } from './formatters';
 import { contextNames } from './resourceContexts';
 import { getApRoleBadge } from './accessPackageStyles';
+import { rowKeyLabel, attributeCellText } from '@ui/components/matrix/resourceRowSort';
 
 // Derive Excel-friendly color format (no # prefix, uppercase) from shared TYPE_COLORS
 export const TYPE_COLORS = Object.fromEntries(
@@ -18,7 +19,12 @@ export function getApColorHex(index) {
 
 // ---------- Column layout ----------
 
-export function setColumnWidths(ws, { infoColCount, userCount, apCount, apColStart, metaColStart }) {
+// The extra resource columns (filter.resourceColumns) sit after # | Type |
+// Description, in the order chosen — the same place they have on screen.
+const META_COL_COUNT = 3;
+const extraColNum = (metaColStart, i) => metaColStart + META_COL_COUNT + i;
+
+export function setColumnWidths(ws, { infoColCount, userCount, apCount, apColStart, metaColStart, extraColumns = [] }) {
   ws.getColumn(1).width = 38;  // Resource Name
   ws.getColumn(2).width = 34;  // Contexts
   ws.getColumn(3).width = 38;  // GUID
@@ -31,6 +37,7 @@ export function setColumnWidths(ws, { infoColCount, userCount, apCount, apColSta
   ws.getColumn(metaColStart).width = 5;      // #
   ws.getColumn(metaColStart + 1).width = 24; // Type
   ws.getColumn(metaColStart + 2).width = 30; // Description
+  extraColumns.forEach((_, i) => { ws.getColumn(extraColNum(metaColStart, i)).width = 24; });
 }
 
 // ---------- Header rows ----------
@@ -76,7 +83,7 @@ function writeApBanner(ws, { apCount, apColStart }) {
 }
 
 // Names row: resource info headers + user names + AP names + meta headers.
-export function writeNamesRow(ws, { namesRow, infoColCount, userCount, users, apCount, apColStart, accessPackages, metaColStart }) {
+export function writeNamesRow(ws, { namesRow, infoColCount, userCount, users, apCount, apColStart, accessPackages, metaColStart, extraColumns = [] }) {
   ws.getRow(namesRow).height = 80;
 
   setHeaderCell(ws.getCell(namesRow, 1), 'Resource Name');
@@ -105,6 +112,10 @@ export function writeNamesRow(ws, { namesRow, infoColCount, userCount, users, ap
   setHeaderCell(ws.getCell(namesRow, metaColStart), '#', true);
   setHeaderCell(ws.getCell(namesRow, metaColStart + 1), 'Type', true);
   setHeaderCell(ws.getCell(namesRow, metaColStart + 2), 'Description', true);
+  // Labelled like the on-screen header (display name, never the raw ext.<key>).
+  extraColumns.forEach((attribute, i) => {
+    setHeaderCell(ws.getCell(namesRow, extraColNum(metaColStart, i)), rowKeyLabel(attribute), true);
+  });
 }
 
 // ---------- Data rows ----------
@@ -148,6 +159,13 @@ export function writeResourceRow(ws, group, rowNum, ctx) {
   descCell.value = safeCell(group.description);
   descCell.font = { size: 11 };
   descCell.border = thinBorder();
+
+  (ctx.extraColumns || []).forEach((attribute, i) => {
+    const cell = ws.getCell(rowNum, extraColNum(ctx.metaColStart, i));
+    cell.value = safeCell(attributeCellText(group, attribute));
+    cell.font = { size: 11 };
+    cell.border = thinBorder();
+  });
 
   writeApRoleCells(ws, group, rowNum, ctx);
 }

@@ -1,3 +1,4 @@
 - Added extra resource columns to the matrix: in the Layout step of the matrix wizard, a new **Resource rows** section lets you add any resource attribute (extended attributes included) as a column beside the rows.
 - The matrix rows can now be sorted: choose up to three sort levels in the wizard (resource name, tags & contexts, system, member count, type, description or any resource attribute), saved with the matrix.
 - Every resource-side column header in the matrix (Resource Name, Contexts, #, Type, Description and the extra columns) now sorts the rows with a click; sorting on Contexts orders by the tags first.
+- The matrix Excel export now includes the extra resource columns, after Description, in the order the rows are sorted.
