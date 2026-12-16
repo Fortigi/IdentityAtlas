@@ -45,7 +45,6 @@ export function useCanManageContextPlugins() { return useHasPermission('admin.co
 export function useCanCsvImport()            { return useHasPermission('admin.csv-import'); }
 export function useCanManageReadTokens()     { return useHasPermission('admin.read-tokens'); }
 export function useCanManageFeatureFlags()   { return useHasPermission('admin.feature-flags'); }
-export function useCanSeeAuditLog()          { return useHasPermission('admin.audit-log'); }
 
 // Composite for the "Admin tab" gating. The tab itself is reachable if the
 // user has ANY admin-tier permission — clicking individual subpages still
