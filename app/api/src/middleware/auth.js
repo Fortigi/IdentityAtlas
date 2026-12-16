@@ -229,6 +229,19 @@ export function accessFromClaims(decoded) {
   return { roles, permissions };
 }
 
+// Does this request's caller hold ANY of `required`? The decision behind
+// requirePermission(), for a handler that only changes what it returns (the
+// Dashboard adds a failed run's error text for those who may open its
+// settings). Open when auth is off; an fgr_ read token holds data.read only —
+// the upstream middleware already restricts it to GET + non-admin endpoints.
+export function holdsPermission(req, ...required) {
+  if (!isAuthEnabled()) return true;
+  if (req.readToken) return required.includes('data.read');
+  const perms = req.user?.permissions;
+  if (!perms) return false;
+  return perms.has('*') || required.some(p => perms.has(p));
+}
+
 // Per-route permission gate. Use at the mount line (most routers) or as a
 // per-handler middleware (mixed routers with read GETs + admin POSTs).
 //
@@ -242,24 +255,17 @@ export function requirePermission(...required) {
     throw new Error('requirePermission() requires at least one permission name');
   }
   return function permissionGate(req, res, next) {
-    if (!isAuthEnabled()) return next();
+    if (holdsPermission(req, ...required)) return next();
 
-    // fgr_ read tokens get data.read implicitly. They're already restricted to
-    // GET + non-admin endpoints by the upstream middleware, so the only
-    // permission gate they ever encounter is data.read.
     if (req.readToken) {
-      if (required.includes('data.read')) return next();
       return res.status(403).json({ error: 'Read API keys cannot access this endpoint', required });
     }
-
     const perms = req.user?.permissions;
     if (!perms) {
       // Should not happen — authMiddleware always sets this on a valid JWT.
       // Treat as misconfiguration, deny rather than crash.
       return res.status(403).json({ error: 'No permissions resolved for user', required });
     }
-    if (perms.has('*')) return next();
-    if (required.some(p => perms.has(p))) return next();
 
     return res.status(403).json({
       error: 'Insufficient permissions',

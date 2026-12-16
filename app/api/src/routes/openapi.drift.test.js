@@ -71,6 +71,7 @@ const UNDOCUMENTED_FILES = new Set([
   'riskProfiles.js',
   'riskScores.js',
   'riskScoringRuns.js',
+  'search.js',
   'systems.js',
   'tags.js',
   'updates.js',

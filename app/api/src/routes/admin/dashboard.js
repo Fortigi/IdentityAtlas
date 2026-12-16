@@ -1,5 +1,8 @@
-// Dashboard read endpoints — /api/admin/dashboard-stats (one-shot overview) and
-// /api/admin/dashboard-timeseries (daily snapshot history for the Trends tab).
+// Dashboard read endpoints — /api/admin/dashboard-stats (one-shot overview),
+// /api/admin/dashboard-timeseries (daily snapshot history for the Trends tab),
+// /api/admin/dashboard-attention (what failed, ran late or waits: the Home "!"
+// marker) and /api/admin/dashboard-breakdown (resources and accounts by kind,
+// plus last week's totals for the weekly change).
 //
 // Extracted verbatim from routes/admin.js (audit finding C1). Mounted by
 // routes/admin.js via router.use(), so the public paths are unchanged. No
@@ -7,9 +10,10 @@
 
 import { Router } from 'express';
 import * as db from '../../db/connection.js';
-import { requirePermission } from '../../middleware/auth.js';
+import { requirePermission, holdsPermission } from '../../middleware/auth.js';
 import { ALL_PERMISSION_KEYS } from '../../auth/permissions.js';
 import { riskScoringEnabled } from '../../featureFlags.js';
+import { loadAttention } from '../../dashboard/attention.js';
 
 const router = Router();
 // Shown to every mapped role on the Dashboard; a zero-role caller is refused
@@ -116,6 +120,61 @@ router.get('/admin/dashboard-stats', readDashboard, async (_req, res) => {
   } catch (err) {
     console.error('dashboard-stats failed:', err.message);
     res.status(500).json({ error: 'Failed to fetch dashboard stats' });
+  }
+});
+
+// ─── Needs attention — the "!" marker on the Home page ─────────────────────
+//
+// Failed, late or waiting background work (dashboard/attention.js). Everyone
+// who sees the Dashboard sees the list; a failed run's error text only goes to
+// callers who may open that run's settings.
+router.get('/admin/dashboard-attention', readDashboard, async (req, res) => {
+  if (process.env.USE_SQL !== 'true') return res.json({ items: [] });
+  try {
+    const items = await loadAttention(db.query, { detail: (permission) => holdsPermission(req, permission) });
+    res.json({ items });
+  } catch (err) {
+    console.error('dashboard-attention failed:', err.message);
+    res.status(500).json({ error: 'Failed to check what needs attention' });
+  }
+});
+
+// ─── Dashboard breakdown — the "What is loaded" detail ─────────────────────
+//
+// Resources and accounts by kind, plus the snapshot of a week ago so the totals
+// can say what changed. Counts are of current rows (no soft-deleted history);
+// business roles are left out of the resource kinds — they have their own tile.
+export const BREAKDOWN_SQL = {
+  resourceKinds: `
+    SELECT "resourceType" AS kind, COUNT(*)::int AS count
+      FROM "Resources"
+     WHERE "deletedAt" IS NULL AND "resourceType" IS NOT NULL AND "resourceType" <> 'BusinessRole'
+     GROUP BY "resourceType" ORDER BY count DESC`,
+  accountKinds: `
+    SELECT COALESCE("principalType", 'User') AS kind, COUNT(*)::int AS count
+      FROM "Principals"
+     WHERE "deletedAt" IS NULL
+     GROUP BY 1 ORDER BY count DESC`,
+  weekAgo: `
+    SELECT "snapshotDate"::text AS date, "systems", "resources", "businessRoles", "principals",
+           "identities", "assignments", "governedAssignments", "contexts"
+      FROM "DashboardSnapshots"
+     WHERE "snapshotDate" <= CURRENT_DATE - 7
+     ORDER BY "snapshotDate" DESC LIMIT 1`,
+};
+
+router.get('/admin/dashboard-breakdown', readDashboard, async (_req, res) => {
+  if (process.env.USE_SQL !== 'true') return res.status(503).json({ error: 'SQL not configured' });
+  try {
+    const [resourceKinds, accountKinds, weekAgo] = await Promise.all([
+      db.query(BREAKDOWN_SQL.resourceKinds),
+      db.query(BREAKDOWN_SQL.accountKinds),
+      db.query(BREAKDOWN_SQL.weekAgo),
+    ]);
+    res.json({ resourceKinds: resourceKinds.rows, accountKinds: accountKinds.rows, weekAgo: weekAgo.rows[0] ?? null });
+  } catch (err) {
+    console.error('dashboard-breakdown failed:', err.message);
+    res.status(500).json({ error: 'Failed to fetch dashboard breakdown' });
   }
 });
 

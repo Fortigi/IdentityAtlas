@@ -23,7 +23,7 @@ vi.mock('../config/authConfig.js', () => ({
   getRolePermissions: () => ({}),
 }));
 
-const { requirePermission } = await import('./auth.js');
+const { requirePermission, holdsPermission } = await import('./auth.js');
 
 function makeRes() {
   return {
@@ -97,5 +97,30 @@ describe('requirePermission — fgr_ read tokens', () => {
     const { nextCalled, res } = run(requirePermission('admin.read-tokens'), { readToken: { id: 1, name: 'wb' } });
     expect(nextCalled).toBe(false);
     expect(res.statusCode).toBe(403);
+  });
+});
+
+// The same decision, asked by a handler that only changes what it returns.
+describe('holdsPermission', () => {
+  it('is true for everyone while auth is off', () => {
+    isAuthEnabledMock.mockReturnValue(false);
+    expect(holdsPermission({}, 'admin.crawlers')).toBe(true);
+  });
+
+  it('is true for the wildcard and for any one of the listed permissions', () => {
+    expect(holdsPermission(userWith('*'), 'admin.crawlers')).toBe(true);
+    expect(holdsPermission(userWith('admin.llm'), 'admin.crawlers', 'admin.llm')).toBe(true);
+  });
+
+  it('is false for a caller without it, without resolved permissions, or without a user', () => {
+    expect(holdsPermission(userWith('data.read'), 'admin.crawlers')).toBe(false);
+    expect(holdsPermission({ user: {} }, 'admin.crawlers')).toBe(false);
+    expect(holdsPermission({}, 'data.read')).toBe(false);
+  });
+
+  it('gives a read token data.read and nothing else', () => {
+    const token = { readToken: { id: 1 } };
+    expect(holdsPermission(token, 'data.read')).toBe(true);
+    expect(holdsPermission(token, 'admin.crawlers')).toBe(false);
   });
 });
