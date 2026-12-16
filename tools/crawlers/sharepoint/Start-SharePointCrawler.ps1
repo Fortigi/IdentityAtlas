@@ -34,7 +34,7 @@ $ApiBaseUrl = $ApiBaseUrl.TrimEnd('/')
 $ErrorActionPreference = 'Stop'
 
 foreach ($helper in 'Invoke-CrawlerIngest', 'Get-CrawlerSystemName', 'Get-CapabilityId') { . (Join-Path $PSScriptRoot '..' 'shared' "$helper.ps1") }
-foreach ($part in 'Functions', 'Transform', 'Read', 'Model', 'Phases') { . (Join-Path $PSScriptRoot "SharePointCrawler.$part.ps1") }
+foreach ($part in 'Functions', 'Transform', 'Read', 'Model', 'Activity', 'Phases') { . (Join-Path $PSScriptRoot "SharePointCrawler.$part.ps1") }
 
 $Settings = Resolve-SpoConfig -ConfigPath $ConfigPath
 #endregion Configuration

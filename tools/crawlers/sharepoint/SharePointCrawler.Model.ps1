@@ -20,6 +20,10 @@ function New-SpoModel {
         spGroups = [System.Collections.Generic.List[object]]::new()
         pending = [System.Collections.Generic.List[object]]::new()   # @{ resourceId; resourceType; ref; extra }
         sites = 0; webs = 0; lists = 0; brokenInheritance = 0
+        # Usage evidence (SharePointCrawler.Activity.ps1); stays empty unless includeActivity is on.
+        activity = [System.Collections.Generic.List[object]]::new()           # @{ resourceId; ref; lastModified; items }
+        activityCoverage = [System.Collections.Generic.List[object]]::new()   # @{ resourceId; coveredFrom }
+        activitySkipped = 0
     }
 }
 
@@ -70,6 +74,7 @@ function Add-SpoListNodes {
         $Model.nodes.Add($node)
         $Model.edges.Add((New-SpoContainsEdge -ParentId $WebNodeId -ChildId $node.id -ChildHasUniqueRoleAssignments $unique))
         $Model.lists++
+        if ($le.ContainsKey('lastWriters')) { Add-SpoListActivity -Model $Model -NodeId $node.id -SiteId $SiteId -ListCreated $l.Created -Items $le.lastWriters }
         if ($unique) {
             $Model.brokenInheritance++
             Add-SpoRoleAssignments -Model $Model -NodeId $node.id -NodeName $node.displayName -SiteId $SiteId -RoleAssignments $le.roleAssignments -IncludeLimitedAccess $IncludeLimitedAccess
