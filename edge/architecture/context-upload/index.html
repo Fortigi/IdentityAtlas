@@ -4030,6 +4030,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#what-the-units-are" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the units are
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#finding-resources-by-key" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6511,6 +6522,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#what-the-units-are" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the units are
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#finding-resources-by-key" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6986,6 +7008,33 @@ returns <code>uploadFacts</code>, the <code>factColumns</code> of the list's lat
 shows those attributes under its title. A date cell with no time is stored as
 the day (<code>2026-01-05</code>), so it no longer reads as midnight UTC in another time
 zone.</p>
+<h2 id="what-the-units-are">What the units are<a class="headerlink" href="#what-the-units-are" title="Permanent link">&para;</a></h2>
+<p>"The units are" sets the <code>contextType</code> of the units (<code>mapping.unitKind</code>):
+departments, teams, projects, programmes or other units, the generic unit type. The list
+root and the groups of "Arrange the units by" stay generic units. The choices come
+from the API (<code>unitKinds</code> in the analysis, declared once in
+<code>app/api/src/contexts/unitKinds.js</code>); a mapping saved before this question has
+none, and gets the guess.</p>
+<p>The ontology splits the organisational units in two families (<code>ontology/core.ttl</code>):
+<strong>formal units</strong> (Department, Team, CostCenter, OU, ManagerHierarchy,
+AdministrativeUnit and the generic unit), the standing organisation, and <strong>work units</strong>
+(Project, Program), work with a start and an end. <code>npm run ontology:check</code>
+fails when <code>WORK_UNIT_TYPES</code> in <code>unitKinds.js</code> and the ontology's <code>ia:WorkUnit</code>
+subclasses disagree. <code>GET /api/contexts/:id</code> returns the family as <code>unitFamily</code>
+(<code>formal</code>, <code>work</code>, or null for anything that is not an organisational unit), so
+the UI holds no copy of the list.</p>
+<p><strong>The guess</strong> (<code>guessUnitKind</code> in <code>arrangeGuess.js</code>): a list name with
+<em>programm</em> in it is programmes, with <em>project</em> in it projects; otherwise a list
+with a status column and a date column is projects; else other units.</p>
+<p><strong>The page of a work unit</strong> opens on what its people hold of its own resources
+(<code>GET /api/contexts/:id/unit-access</code>, <code>contexts/unitAccess.js</code>): the people down
+with their role in the project, the resources of its resource half (the context
+linked by <em>Same unit</em>) across, how each person holds each resource (the
+strongest of direct, through a group, eligible; and whether a business role
+gives it), and per resource how many people outside the project hold it too.
+A resource nobody holds, inside the project or out (a folder whose rights sit on its
+permission entries), is left out, and the page says how many. The People list sits open under it. A work unit without a resource half gets
+the team overview, as a formal unit does.</p>
 <h2 id="finding-resources-by-key">Finding resources by key<a class="headerlink" href="#finding-resources-by-key" title="Permanent link">&para;</a></h2>
 <p>A project administration names each project by a code (<code>PRJ-25026</code>), and the
 groups, sites and shares made for a project carry that code in their name —

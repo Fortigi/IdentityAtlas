@@ -7518,6 +7518,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
     class FileServer
     class FileShare
     class Folder
+    class FormalUnit
     class Group
     class GroupOwnership
     class Identity
@@ -7536,6 +7537,8 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
     class Person
     class Principal
     class PrincipalTypeContext
+    class ProgramContext
+    class ProjectContext
     class Resource
     class ResourceClusterContext
     class ResourceOwnership
@@ -7567,12 +7570,13 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
     class TechnicalRole
     class UntypedResource
     class User
+    class WorkUnit
     class WorkloadIdentity
     Agent &lt;|-- AIAgent
     CatalogContext &lt;|-- AccessPackageCatalogContext
     Permission &lt;|-- AccessPermission
     TagContext &lt;|-- ActivityContext
-    OrganizationalUnit &lt;|-- AdministrativeUnitContext
+    FormalUnit &lt;|-- AdministrativeUnitContext
     Principal &lt;|-- Agent
     Application &lt;|-- AppRegistration
     TechnicalRole &lt;|-- AppRole
@@ -7590,9 +7594,9 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
     Context &lt;|-- CatalogContext
     LogicalApplicationContext &lt;|-- ContextRecipeContext
     Permission &lt;|-- ControlPermission
-    OrganizationalUnit &lt;|-- CostCenterContext
+    FormalUnit &lt;|-- CostCenterContext
     AccessPermission &lt;|-- DelegatedPermission
-    OrganizationalUnit &lt;|-- DepartmentContext
+    FormalUnit &lt;|-- DepartmentContext
     TagContext &lt;|-- DutyContext
     AccessPermission &lt;|-- Entitlement
     TechnicalRole &lt;|-- EntraDirectoryRole
@@ -7602,22 +7606,25 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
     Scope &lt;|-- FileServer
     Scope &lt;|-- FileShare
     Scope &lt;|-- Folder
+    OrganizationalUnit &lt;|-- FormalUnit
     Resource &lt;|-- Group
     ControlPermission &lt;|-- GroupOwnership
     Segment &lt;|-- LocationContext
     Context &lt;|-- LogicalApplicationContext
     Software &lt;|-- MachineAccount
     Software &lt;|-- ManagedIdentity
-    OrganizationalUnit &lt;|-- ManagerHierarchyContext
+    FormalUnit &lt;|-- ManagerHierarchyContext
     Permission &lt;|-- NtfsPermission
-    OrganizationalUnit &lt;|-- OrgUnitContext
-    OrganizationalUnit &lt;|-- OrganisationalUnitContext
+    FormalUnit &lt;|-- OrgUnitContext
+    FormalUnit &lt;|-- OrganisationalUnitContext
     Context &lt;|-- OrganizationalUnit
     Segment &lt;|-- OrphanedAccountsContext
     Resource &lt;|-- Other
     Resource &lt;|-- Permission
     Principal &lt;|-- Person
     Segment &lt;|-- PrincipalTypeContext
+    WorkUnit &lt;|-- ProgramContext
+    WorkUnit &lt;|-- ProjectContext
     Segment &lt;|-- ResourceClusterContext
     ControlPermission &lt;|-- ResourceOwnership
     Segment &lt;|-- ResourcePlaneContext
@@ -7643,10 +7650,11 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
     Principal &lt;|-- Software
     Segment &lt;|-- SystemMembershipContext
     Context &lt;|-- TagContext
-    OrganizationalUnit &lt;|-- TeamContext
+    FormalUnit &lt;|-- TeamContext
     Resource &lt;|-- TechnicalRole
     AccessPermission &lt;|-- UntypedResource
     Person &lt;|-- User
+    OrganizationalUnit &lt;|-- WorkUnit
     Software &lt;|-- WorkloadIdentity
     Resource --&gt; Resource : Contains
     Application --&gt; DelegatedPermission : DelegatesScope
@@ -7740,7 +7748,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>Department</code></td>
 <td><code>ia:DepartmentContext</code></td>
 <td>Organizational unit</td>
-<td>Identity, Principal</td>
+<td>Identity, Principal, Resource</td>
 <td>plugin <code>department-from-principal</code>; crawlers <code>demo</code>, <code>odoo</code>, <code>omada</code></td>
 <td>One flat context per distinct Principals.department value (externalId 'dept:<value>'), without hierarchy. The Omada crawler syncs departments of persons under the same value, the Odoo HR crawler syncs its department tree of persons (externalId 'department:<odoo id>', with parent and manager), and the demo dataset writes a department tree of accounts.</td>
 </tr>
@@ -7796,7 +7804,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>OrgUnit</code></td>
 <td><code>ia:OrgUnitContext</code></td>
 <td>Organizational unit</td>
-<td>Identity</td>
+<td>Identity, Principal, Resource</td>
 <td>crawlers <code>csv</code>, <code>midpoint</code>, <code>omada</code></td>
 <td>An organisational unit synced from an IGA or HR source, grouping persons; nested like the source's org tree. The default context type of the Omada, CSV and midPoint crawlers. Not the same value as the OrganisationalUnit the ad-ou-from-dn plugin derives from accounts.</td>
 </tr>
@@ -7823,6 +7831,22 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td>Principal</td>
 <td>plugin <code>principal-type-tree</code></td>
 <td>The accounts of one principalType.</td>
+</tr>
+<tr>
+<td><code>Program</code></td>
+<td><code>ia:ProgramContext</code></td>
+<td>Organizational unit</td>
+<td>Identity, Principal, Resource</td>
+<td>application code</td>
+<td>A programme: several projects run together under one lead, as its people or as its resources. Written by a context upload whose units are programmes.</td>
+</tr>
+<tr>
+<td><code>Project</code></td>
+<td><code>ia:ProjectContext</code></td>
+<td>Organizational unit</td>
+<td>Identity, Principal, Resource</td>
+<td>application code</td>
+<td>A project, as its people (persons or accounts) or as its resources, the halves linked sameUnitAs. Written by a context upload whose units are projects (contexts/upload, mapping.unitKind).</td>
 </tr>
 <tr>
 <td><code>ResourceCluster</code></td>
@@ -7900,7 +7924,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>Team</code></td>
 <td><code>ia:TeamContext</code></td>
 <td>Organizational unit</td>
-<td>Principal, Resource</td>
+<td>Identity, Principal, Resource</td>
 <td>crawler <code>demo</code></td>
 <td>A team below a department, as its people or as the resources it administers (the two linked by sameUnitAs). Only the demo dataset emits it.</td>
 </tr>
