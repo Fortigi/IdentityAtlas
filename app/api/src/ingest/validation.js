@@ -115,7 +115,6 @@ export const SCHEMAS = {
       // object ids (Entra). Everyone else sends the source id here and the
       // ingest resolves it in the principals namespace (normalization.js).
       managerExternalId: { type: 'string', maxLength: 500 },
-      contextId: { type: 'uuid' },
       createdDateTime: { type: 'string' },
       extendedAttributes: { type: 'json' },
       // Profile photo. `photo` arrives base64-encoded (JSON has no binary
@@ -146,7 +145,6 @@ export const SCHEMAS = {
       visibility: { type: 'string', maxLength: 50 },
       enabled: { type: 'boolean' },
       externalId: { type: 'string', maxLength: 500 },
-      contextId: { type: 'uuid' },
       isHidden: { type: 'boolean' },
       governanceResource: { type: 'boolean' },
       extendedAttributes: { type: 'json' },
@@ -262,7 +260,6 @@ export const SCHEMAS = {
       // managerIdentityId and there is no managerId on "Identities".
       managerIdentityId: { type: 'uuid' },
       managerIdentityExternalId: { type: 'string', maxLength: 500 },
-      contextId: { type: 'uuid' },
       extendedAttributes: { type: 'json' },
     },
   },
@@ -303,10 +300,6 @@ export const SCHEMAS = {
       sourceRunId: { type: 'uuid' },
       createdByUser: { type: 'string', maxLength: 255 },
       ownerUserId: { type: 'string', maxLength: 255 },
-      // A context carries both: managerId is the org unit's manager ACCOUNT,
-      // managerIdentityId the same manager as a PERSON.
-      managerExternalId: { type: 'string', maxLength: 500 },
-      managerIdentityExternalId: { type: 'string', maxLength: 500 },
       externalId: { type: 'string', maxLength: 500 },
       directMemberCount: { type: 'number' },
       totalMemberCount: { type: 'number' },
