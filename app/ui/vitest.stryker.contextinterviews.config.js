@@ -45,6 +45,7 @@ export default defineConfig({
       'src/components/EntityTimeline.test.jsx',
       'src/components/EntityTimeline.filter.mount.test.jsx',
       'src/components/links/linkFormat.test.js',
+      'src/components/history/historyFormat.test.js',
     ],
     exclude: ['**/node_modules/**'],
   },

@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createElement as h } from 'react';
 import IdentityDetailPage from './IdentityDetailPage';
+import { SharedViewContext } from '@ui/contexts/SharedViewContext';
+import { ContextOwnerScopeContext } from '@ui/contexts/ContextOwnerScopeContext';
 import {
   renderWithProviders,
   makeAuthFetch,
@@ -63,11 +65,18 @@ const riskData = {
 
 const timeline = { events: [], addedCount: 0, removedCount: 0, changedCount: 0, sinceDays: 90 };
 
+const history = {
+  person: { id: 'id-1', displayName: 'Dana Doe' }, accounts: [{ id: 'p-1', displayName: 'dana@corp.com', system: 'Entra ID' }],
+  employment: [{ validFrom: '2025-02-01', validTo: null, department: 'Engineering', contextId: 'ctx-9', jobTitle: 'Staff Engineer', system: 'HR', manager: null }],
+  access: [], counts: { current: 0, ended: 0, startKnown: 0 }, sourcedSince: null, truncated: false,
+};
+
 // Order: more-specific substrings before the bare detail key.
 function routes(overrides = {}) {
   return makeAuthFetch({
     '/api/risk-scores/identities/id-1': riskData,
     '/api/identities/id-1/timeline': timeline,
+    '/api/identities/id-1/history': history,
     '/api/identities/id-1': detail,
     ...overrides,
   });
@@ -210,5 +219,30 @@ describe('IdentityDetailPage (mounted)', () => {
 
     await screen.findByText('Dana Doe');
     expect(onCacheData).toHaveBeenCalledWith('id-1', 'identity', { core: detail });
+  });
+
+  it('reads the sourced history when the History tab is opened, not before', async () => {
+    const authFetch = routes();
+    renderWithProviders(h(IdentityDetailPage, baseProps), { auth: { authFetch } });
+    const tab = await screen.findByRole('tab', { name: 'History' });
+    expect(authFetch.mock.calls.some(([url]) => String(url).includes('/history'))).toBe(false);
+    await userEvent.setup().click(tab);
+    expect(await screen.findByRole('table', { name: 'Employment history' })).toHaveTextContent('Staff Engineer');
+    expect(authFetch).toHaveBeenCalledWith('/api/identities/id-1/history');
+  });
+
+  it('leaves the History tab out of a shared view', async () => {
+    renderWithProviders(h(SharedViewContext.Provider, { value: true }, h(IdentityDetailPage, baseProps)), { auth: { authFetch: routes() } });
+    expect(await screen.findByRole('tab', { name: /Attributes/ })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'History' })).toBeNull();
+  });
+
+  it('leaves the History tab out for a context owner, whom the API refuses', async () => {
+    renderWithProviders(
+      h(ContextOwnerScopeContext.Provider, { value: { contextId: 'own' } }, h(IdentityDetailPage, baseProps)),
+      { auth: { authFetch: routes() } },
+    );
+    expect(await screen.findByRole('tab', { name: 'Timeline' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'History' })).toBeNull();
   });
 });

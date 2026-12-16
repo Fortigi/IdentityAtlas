@@ -60,8 +60,18 @@ Only what an account holds **itself** is listed. An `Indirect` assignment follow
 
 Analysts and above. It is not on a context owner's allow-list.
 
+## Where it shows in the UI
+
+The page of a person has a tab **History**, next to Timeline (`app/ui/src/components/history/PersonHistory.jsx`). It is read when the tab is opened.
+
+- **Employment:** one row per period, newest first, with the department and the manager as links.
+- **Access:** one row per period, with the resource, the account (when the person has more than one), and From and Until, each with who made the change. A start the source does not state reads "Before the log starts"; an end the log missed reads "Not recorded".
+- What is held without any date is not in the table at first: a button shows it ("Show 41 held without a start date"). On a tenant whose log goes back 30 days that is most of what a person holds, and it would bury the changes.
+- A resource only the log knows is named but not a link. Deleted resources and PIM-eligible periods carry a badge.
+
+The tab is left out of a shared view and for a context owner, whom the API refuses.
+
 ## What it does not do yet
 
 - It does not set the two parts side by side ("gained within two weeks of joining Marketing"). That is the timing signal of the correlation API, which uses the same pairing.
 - Role assignments and app role assignments are not in `AssignmentEvents` yet; only group membership is.
-- There is no page for it yet.

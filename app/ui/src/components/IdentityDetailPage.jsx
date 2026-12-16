@@ -5,8 +5,10 @@ import EntityDetailPage from './EntityDetailPage';
 import InterviewMentions from './contexts/interviews/InterviewMentions';
 import RiskScoreSection from './RiskScoreSection';
 import LinkedAccountsPanel from './LinkedAccountsPanel';
+import PersonHistory from './history/PersonHistory';
 import { buildAttributeEntries } from '@ui/utils/attributeEntries';
 import { useIsSharedView } from '@ui/contexts/SharedViewContext';
+import { useContextOwnerScope } from '@ui/contexts/ContextOwnerScopeContext';
 import { Avatar } from './DepartmentBadges';
 
 const SYSTEM_COLS = new Set([
@@ -79,6 +81,9 @@ export default function IdentityDetailPage({ identityId, cachedData, onCacheData
   const [refreshKey, setRefreshKey] = useState(0);
   // A read-only view (a context owner, a shared matrix) cannot change an account link.
   const readOnly = useIsSharedView();
+  // The sourced history is for analysts: the API refuses a context owner, and a shared view has no call for it.
+  const ownerScope = useContextOwnerScope();
+  const showHistory = !readOnly && !ownerScope;
 
   useEffect(() => {
     (async () => {
@@ -110,11 +115,16 @@ export default function IdentityDetailPage({ identityId, cachedData, onCacheData
     return [
       { key: 'attributes', label: 'Attributes', count: entries.length },
       { key: 'relationships', label: 'Relationships' },
+      showHistory && { key: 'history', label: 'History' },
       { key: 'timeline', label: 'Timeline' },
       { key: 'diff', label: 'Diff' },
       hasRisk && { key: 'risk', label: 'Risk' },
     ];
-  }, [features, riskData]);
+  }, [features, riskData, showHistory]);
+
+  const renderCustomTab = useCallback((key) => (
+    key === 'history' ? <PersonHistory identityId={identityId} authFetch={authFetch} onOpenDetail={onOpenDetail} /> : null
+  ), [identityId, authFetch, onOpenDetail]);
 
   return (
     <EntityDetailPage
@@ -129,6 +139,7 @@ export default function IdentityDetailPage({ identityId, cachedData, onCacheData
       graphCenterLabel="Identity"
       getDisplayName={(data) => data.identity?.displayName}
       getTabs={getTabs}
+      renderCustomTab={renderCustomTab}
       getAttributeEntries={getIdentityAttributeEntries}
       renderHeader={(data) => <IdentityHeader data={data} onOpenDetail={onOpenDetail} />}
       headerCard
