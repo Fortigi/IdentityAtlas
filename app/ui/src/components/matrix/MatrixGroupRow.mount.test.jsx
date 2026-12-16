@@ -522,3 +522,12 @@ describe('MatrixGroupRow — which Indirect badges are keyboard stops', () => {
     expect(explainButtons()).toHaveLength(2);
   });
 });
+
+describe('MatrixGroupRow extra columns', () => {
+  it('adds one cell per extra column after the description, Yes/No for booleans and blank when missing', () => {
+    renderRow({ id: 'r1', displayName: 'Mail', attributes: { 'ext.owner': 'alice', enabled: false } },
+      { extraColumns: ['ext.owner', 'enabled', 'missing'] });
+    const cells = [...screen.getByRole('row').children].slice(-3).map(td => td.textContent);
+    expect(cells).toEqual(['alice', 'No', '']);
+  });
+});

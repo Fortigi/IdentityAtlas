@@ -47,8 +47,20 @@ describe('normalizeMatrixFilter', () => {
       sortHierarchy: { contextId: 'ctx-2' },
       foldOnLoad: true,
       showTrends: true,
+      resourceColumns: ['ext.owner', 'systemId'],
+      resourceSort: [{ attribute: 'contexts', dir: 'desc' }],
     };
     expect(normalizeMatrixFilter(full)).toEqual(full);
+  });
+
+  it('drops unusable resource columns and sort levels, and caps both', () => {
+    const out = normalizeMatrixFilter({
+      resourceColumns: ['a', '', 3, 'b', 'c', 'd', 'e', 'f', 'g'],
+      resourceSort: [{ attribute: 'x' }, { attribute: '' }, null, { attribute: 'y' }, { attribute: 'z' }, { attribute: 'w' }],
+    });
+    expect(out.resourceColumns).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
+    expect(out.resourceSort.map(r => r.attribute)).toEqual(['x', 'y', 'z']);
+    expect(normalizeMatrixFilter({ resourceColumns: 'a' }).resourceColumns).toEqual([]);
   });
 
   it('falls back to defaults for wrongly-typed or unknown values', () => {

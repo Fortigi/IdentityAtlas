@@ -75,4 +75,18 @@ describe('SortableHeader', () => {
     expect(arrows[1]).toHaveClass('text-gray-500');
     expect(arrows[1]).not.toHaveClass('text-blue-700');
   });
+
+  it('passes span, style and title to the cell and keeps trailing controls beside the button', () => {
+    renderWithProviders(
+      <table><thead><tr>
+        <SortableHeader label="Resource" active={false} onSort={() => {}} rowSpan={2} style={{ left: '24px' }}
+          title="Sort by name" trailing={<button type="button">Legend</button>} />
+      </tr></thead></table>,
+    );
+    const th = screen.getByRole('columnheader', { name: /Resource/ });
+    expect(th).toHaveAttribute('rowspan', '2');
+    expect(th.style.left).toBe('24px');
+    expect(within(th).getByRole('button', { name: /Resource/ })).toHaveAttribute('title', 'Sort by name');
+    expect(within(th).getByRole('button', { name: 'Legend' })).toBeInTheDocument();
+  });
 });

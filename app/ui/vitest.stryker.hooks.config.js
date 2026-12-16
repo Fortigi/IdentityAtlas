@@ -30,6 +30,8 @@ export default defineConfig({
       'src/components/matrix/RowParentLabel.mount.test.jsx',
       'src/components/matrix/AccessRoutesCard.mount.test.jsx',
       'src/components/matrix/accessRoutes.helpers.test.js',
+      'src/components/matrix/resourceRowSort.test.js',
+      'src/components/matrix/useResourceRowSort.test.jsx',
     ],
     exclude: ['**/node_modules/**'],
   },

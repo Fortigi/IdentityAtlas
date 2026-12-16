@@ -3,6 +3,7 @@ import { explainerForCell } from './accessRoutes.helpers';
 import { BUSINESS_ROLE_CHIP_CLASS } from './MatrixBadges';
 import CellMarkerStrip from './CellMarkerStrip';
 import MatrixContextsCell from './MatrixContextsCell';
+import { ExtraColumnCells } from './MatrixExtraColumns';
 import { CELL_BOX_STYLE } from './cellMarkers';
 import {
   cellDeviation, heldOutsideRole, holdsBusinessRole, NO_DEVIATION, NO_HELD_OUTSIDE,
@@ -237,6 +238,8 @@ export default function MatrixGroupRow({
   roleExtraCounts,
   roleMissingCounts,
   onToggleRoleFold,
+  // Extra resource columns chosen in the wizard (filter.resourceColumns)
+  extraColumns = [],
   // Optional DnD props (provided by SortableRow wrapper)
   sortableRef,
   sortableStyle,
@@ -430,6 +433,7 @@ export default function MatrixGroupRow({
           title={group.description}>
         <div className="truncate">{group.description}</div>
       </td>
+      <ExtraColumnCells extraColumns={extraColumns} group={group} />
     </tr>
   );
 }

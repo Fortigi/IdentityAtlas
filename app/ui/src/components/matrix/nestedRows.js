@@ -4,6 +4,7 @@
 
 import { MAX_NEST_LEVEL } from '@ui/hooks/useNestedGroupExpand';
 import { contextsFor } from '@ui/utils/resourceContexts';
+import { attributesFor } from './resourceRowSort';
 import { hasNonIndirect } from './matrixModel';
 
 // Member + non-indirect counts for one synthetic nested row.
@@ -32,6 +33,7 @@ function makeNestedGroup(ng, realGid, level, ctx) {
     systemName: ng.systemName || '',
     tags: [],
     contexts: contextsFor(ctx.resourceContextMap, ng.resourceId || ng.groupId),
+    attributes: attributesFor(ctx.resourceAttributeMap, ng.resourceId || ng.groupId),
     isNestedRow: true,
     nestLevel: level + 1,
     parentGroupId: realGid,

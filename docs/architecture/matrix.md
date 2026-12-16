@@ -476,6 +476,28 @@ count of Direct assignments. `▾`/`↳` explode an aggregate back into its memb
 (direct + indirect, or direct only). This is all **client-side** on the flat
 per-subject payload — it changes what is *rendered*, not what is *fetched*.
 
+### Resource rows: extra columns and row order
+
+The row axis has its own layout on the filter, set in the wizard's Layout step
+(**Resource rows**):
+
+- `resourceColumns` — up to 6 resource attributes (real `Resources` columns or
+  `ext.<key>`) shown as columns after # | Type | Description.
+- `resourceSort` — 1–3 `{ attribute, dir }` levels; empty keeps the
+  business-role staircase. Built-in keys read off the row the grid already builds
+  (`displayName`, `contexts` — tags first, then the other contexts —
+  `systemName`, `memberCount`, `resourceType`, `description`); any other key
+  is a resource attribute.
+
+`/matrix/data` (flat grid) ships the attribute values as the
+`resourceAttributes` sidecar — `[{ resourceId, values: { attribute: value } }]`,
+one query over the resources on the grid, only for the attributes those two
+lists name (`matrix/resourceAttributes.js`, resolved through `attrExpr.js`).
+Ordering is client-side (`matrix/resourceRowSort.js`) with the same comparator
+as the subject axis. A column-header click replaces the saved sort for the
+current view and drops a dragged row order; a dragged order still wins over a
+sort. Roll-ups draw their own rows and ignore both fields.
+
 ### Business-role fold (rows)
 
 > **Everything in this section and the five that follow it exists only in a

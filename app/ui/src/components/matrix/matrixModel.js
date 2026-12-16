@@ -5,6 +5,7 @@
 
 import { contextsFor, sidecarFor } from '@ui/utils/resourceContexts';
 import { makeUserComparator, buildSortKeys } from './sortUsers';
+import { attributesFor } from './resourceRowSort';
 
 // Add one subject (deduped by memberId), precomputing its sort-key values.
 function addUser(userMap, d, opts) {
@@ -39,6 +40,7 @@ function addGroup(groupMap, d, opts) {
     tags: opts.groupTagMap?.get(gid.toUpperCase()) || [],
     contexts: contextsFor(opts.resourceContextMap, gid),
     parents: sidecarFor(opts.resourceParentMap, gid),
+    attributes: attributesFor(opts.resourceAttributeMap, gid),
     description: d.resourceDescription || d.groupDescription || '',
     groupType: d.resourceType || d.groupTypeCalculated || '',
     systemName: d.systemName || '',

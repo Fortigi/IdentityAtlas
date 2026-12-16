@@ -53,6 +53,12 @@ describe('buildMatrixModel', () => {
     expect(groups.find(g => g.id === 'r2').parents).toEqual([]);
   });
 
+  it("hangs each row's extra-column values on it, and null on a row without any", () => {
+    const { groups } = buildMatrixModel(data, opts({ resourceAttributeMap: new Map([['R1', { 'ext.owner': 'alice' }]]) }));
+    expect(groups.find(g => g.id === 'r1').attributes).toEqual({ 'ext.owner': 'alice' });
+    expect(groups.find(g => g.id === 'r2').attributes).toBeNull();
+  });
+
   it('counts members per resource row and sorts by membership priority', () => {
     const { groups } = buildMatrixModel(data, opts());
     const r1 = groups.find(g => g.id === 'r1');

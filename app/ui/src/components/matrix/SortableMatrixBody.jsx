@@ -68,6 +68,8 @@ export default function SortableMatrixBody({
   roleExtraCounts,
   roleMissingCounts,
   onToggleRoleFold,
+  // Extra resource columns (filter.resourceColumns)
+  extraColumns,
 }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
@@ -128,6 +130,7 @@ export default function SortableMatrixBody({
     roleExtraCounts,
     roleMissingCounts,
     onToggleRoleFold,
+    extraColumns,
   };
 
   // Render a single row. Rows that belong to another row's block — nested

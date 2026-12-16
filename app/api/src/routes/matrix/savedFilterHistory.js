@@ -56,6 +56,8 @@ const FILTER_PART_BY_KEY = new Map([
   ['sortAttributes', 'view state'],
   ['sortHierarchy', 'view state'],
   ['showTrends', 'view state'],
+  ['resourceColumns', 'view state'],
+  ['resourceSort', 'view state'],
 ]);
 
 // The order parts are listed in, so two events that changed the same things
