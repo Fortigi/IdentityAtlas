@@ -1,0 +1,14 @@
+{
+  "$schema": "./vocabulary.schema.json",
+  "name": "activity-types",
+  "appliesTo": "ActivityObservations.activityType, ActivityCoverage.activityType",
+  "description": "What was done, in the few words usage attribution reasons with. The source's own word (FileUploaded, an event id) travels beside it in activityDetail. Creating is a Write; sharing and changing permissions are Administer.",
+  "values": [
+    { "value": "SignIn" },
+    { "value": "Read" },
+    { "value": "Write" },
+    { "value": "Delete" },
+    { "value": "Execute" },
+    { "value": "Administer" }
+  ]
+}

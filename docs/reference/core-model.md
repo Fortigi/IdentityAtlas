@@ -5,7 +5,7 @@
     Do not edit it by hand: CI fails when it differs from the ontology. How to change the model:
     [Maintaining the Core Ontology](../contributing/maintaining-the-ontology.md).
 
-Ontology `https://identityatlas.io/ontology`, version `4.2.0`. Namespace `https://identityatlas.io/ontology#` (prefix `ia:`).
+Ontology `https://identityatlas.io/ontology`, version `4.3.0`. Namespace `https://identityatlas.io/ontology#` (prefix `ia:`).
 Download the Turtle file for Protégé, a triple store or any RDF/OWL tool: [core.ttl](https://raw.githubusercontent.com/Fortigi/IdentityAtlas/main/ontology/core.ttl).
 
 A column is identified by the property of the same name: `Principals.accountEnabled` is
@@ -326,7 +326,7 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `orphanStatus` | `ia:orphanStatus` | text |  | **Retired.** Orphan-ness is the generated Orphaned Accounts context now; the column is kept in the schema for compatibility. |
 | `primaryPrincipalId` | `ia:primaryPrincipalId` | uuid | → Principals | The person's primary account. |
 | `surname` | `ia:surname` | text |  | Surname. |
-| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
+| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). On activity tables: the source that saw it, which is often not the system the actor belongs to. |
 
 ### Principals
 
@@ -373,7 +373,7 @@ Mapped onto this list from the source data or configuration by: `csv`, `custom-c
 | `riskScore` | `ia:riskScore` | integer |  | Latest risk score, denormalised from RiskScores. |
 | `riskTier` | `ia:riskTier` | text |  | Latest risk tier, denormalised from RiskScores. |
 | `surname` | `ia:surname` | text |  | Surname. |
-| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
+| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). On activity tables: the source that saw it, which is often not the system the actor belongs to. |
 | `updatedAt` | `ia:updatedAt` | timestamp with time zone |  | When the row was last written by the ingest (full-sync reconcile cutoff). |
 
 ### Resources
@@ -442,7 +442,7 @@ Other values arrive from the source data or configuration of: `csv`, `custom-con
 | `resourceType` | `ia:resourceType` | text | open vocabulary | The kind of resource (open vocabulary). On Resources it selects the subclass; on ResourceAssignments it is a denormalised copy used to partition reconciles. |
 | `riskScore` | `ia:riskScore` | integer |  | Latest risk score, denormalised from RiskScores. |
 | `riskTier` | `ia:riskTier` | text |  | Latest risk tier, denormalised from RiskScores. |
-| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
+| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). On activity tables: the source that saw it, which is often not the system the actor belongs to. |
 | `targetNodeId` | `ia:targetNodeId` | text |  | Generated from extendedAttributes.targetNodeId: the node a capability resource applies to. |
 | `updatedAt` | `ia:updatedAt` | timestamp with time zone |  | When the row was last written by the ingest (full-sync reconcile cutoff). |
 | `visibility` | `ia:visibility` | text |  | Visibility as the source reports it (Public / Private for groups). |
@@ -524,7 +524,7 @@ Edge: `contextId` → `principalId` or `identityId`.
 | `contextId` | `ia:contextId` | uuid | → Contexts | The context. Ingest alias: `contextExternalId`. |
 | `createdAt` | `ia:createdAt` | timestamp with time zone |  | When the context row was created. |
 | `identityId` | `ia:identityId` | uuid | → Identities | The person. On ResourceAssignments set instead of principalId for person-level assignments; on ContextInterviews the interviewee, on ContextClaims the person the claim is about, when that is a person. Ingest alias: `identityExternalId`. |
-| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about. Ingest alias: `principalExternalId`, `userExternalId`. |
+| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on ActivityObservations the actor, empty when the source names nobody or the actor is not matched yet (actorRef). Ingest alias: `principalExternalId`, `userExternalId`. |
 | `role` | `ia:role` | text | `Accountable`, `Responsible` | Accountable or Responsible. |
 | `sourceClaimId` | `ia:sourceClaimId` | uuid | → ContextClaims | The interview claim this role was confirmed from. NULL for every other role, and once the interview is deleted. |
 | `updatedAt` | `ia:updatedAt` | timestamp with time zone |  | When the row was last written by the ingest (full-sync reconcile cutoff). |
@@ -551,7 +551,7 @@ Edge: `identityId` → `principalId`.
 | `isPrimary` | `ia:isPrimary` | boolean |  | This is the person's primary account. |
 | `linkConfidence` | `ia:linkConfidence` | integer |  | Account Linking confidence score; NULL for crawler-sourced links. |
 | `linkSignals` | `ia:linkSignals` | jsonb |  | The signals Account Linking matched on. |
-| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about. Ingest alias: `principalExternalId`, `userExternalId`. |
+| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on ActivityObservations the actor, empty when the source names nobody or the actor is not matched yet (actorRef). Ingest alias: `principalExternalId`, `userExternalId`. |
 
 ### PrincipalRelationships
 
@@ -575,10 +575,10 @@ Edge: `principalId` → `relatedPrincipalId`.
 | `extendedAttributes` | `ia:extendedAttributes` | jsonb |  | Source-specific attributes that have no column of their own. |
 | `externalId` | `ia:externalId` | text |  | The object's id in its source system. |
 | `modifiedDateTime` | `ia:modifiedDateTime` | timestamp with time zone |  | When the object was last modified in the source (PrincipalRelationships: when the row was last modified). |
-| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about. Ingest alias: `principalExternalId`, `userExternalId`. |
+| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on ActivityObservations the actor, empty when the source names nobody or the actor is not matched yet (actorRef). Ingest alias: `principalExternalId`, `userExternalId`. |
 | `relatedPrincipalId` | `ia:relatedPrincipalId` | uuid | → Principals | The owner / sponsor. Ingest alias: `relatedPrincipalExternalId`. |
 | `relationshipType` | `ia:relationshipType` | text | `Owner`, `Sponsor`, `SyncedFrom` | The relationship type: one of the ia:typeValue of the properties stored in this edge table. |
-| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
+| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). On activity tables: the source that saw it, which is often not the system the actor belongs to. |
 | `updatedAt` | `ia:updatedAt` | timestamp with time zone |  | When the row was last written by the ingest (full-sync reconcile cutoff). |
 
 ### ResourceAssignments
@@ -604,13 +604,13 @@ Edge: `principalId` or `identityId` → `resourceId`.
 | `origin` | `ia:origin` | text | `Automatic`, `Requested`, `Discovered` | Where the assignment came from, as the source records it. Optional. |
 | `originDetail` | `ia:originDetail` | text |  | The source's own word for the origin. |
 | `policyId` | `ia:policyId` | uuid |  | The assignment policy (AssignmentPolicies.id) behind a governed assignment. AssignmentPolicies is outside the core model. |
-| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about. Ingest alias: `principalExternalId`, `userExternalId`. |
+| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on ActivityObservations the actor, empty when the source names nobody or the actor is not matched yet (actorRef). Ingest alias: `principalExternalId`, `userExternalId`. |
 | `principalType` | `ia:principalType` | text |  | The kind of account. On Principals it selects the subclass; on ResourceAssignments it is a denormalised copy of the holder's type. |
 | `propagationScope` | `ia:propagationScope` | text | `self`, `descendants`, `selfAndDescendants` | Where along a containment hierarchy the assignment applies. |
-| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. Ingest alias: `resourceExternalId`. |
+| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. On an activity observation: the target, the nearest resource the graph models (empty for activity without a target). On activity coverage: the part of the source the coverage holds for (empty for the whole system). Ingest alias: `resourceExternalId`. |
 | `resourceType` | `ia:resourceType` | text |  | The kind of resource (open vocabulary). On Resources it selects the subclass; on ResourceAssignments it is a denormalised copy used to partition reconciles. |
 | `state` | `ia:state` | text |  | The source system's state word for the assignment (for example Delivered). |
-| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
+| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). On activity tables: the source that saw it, which is often not the system the actor belongs to. |
 | `updatedAt` | `ia:updatedAt` | timestamp with time zone |  | When the row was last written by the ingest (full-sync reconcile cutoff). |
 
 ### ResourceRelationships
@@ -642,7 +642,7 @@ Edge: `parentResourceId` → `childResourceId`.
 | `relationshipType` | `ia:relationshipType` | text | `Contains`, `GrantsAccessTo`, `HasAppRole`, `DelegatesScope`, `HasApplicationPermission`, `HasOwnership`, `HasAppOwnership`, `SyncedFrom` | The relationship type: one of the ia:typeValue of the properties stored in this edge table. |
 | `roleName` | `ia:roleName` | text |  | The role the child plays inside the parent (for example the access-package resource role). |
 | `roleOriginSystem` | `ia:roleOriginSystem` | text |  | Where that role is defined. |
-| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
+| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). On activity tables: the source that saw it, which is often not the system the actor belongs to. |
 | `updatedAt` | `ia:updatedAt` | timestamp with time zone |  | When the row was last written by the ingest (full-sync reconcile cutoff). |
 
 ## Knowledge tables
@@ -672,7 +672,7 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | Column | Property | SQL type | Values / references | Description |
 |---|---|---|---|---|
 | `notes` | `ia:notes` | text |  | The reviewer's closing comments on the whole role. May be empty. |
-| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. Ingest alias: `resourceExternalId`. |
+| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. On an activity observation: the target, the nearest resource the graph models (empty for activity without a target). On activity coverage: the part of the source the coverage holds for (empty for the whole system). Ingest alias: `resourceExternalId`. |
 | `reviewedAt` | `ia:reviewedAt` | timestamp with time zone |  | When it was saved: the moment the snapshot shows. |
 | `reviewedBy` | `ia:reviewedBy` | text |  | The signed-in user who saved it (their sign-in name), never a value the request supplied; unknown while sign-in is off. |
 | `reviewedByName` | `ia:reviewedByName` | text |  | That user's display name when they saved it. |
@@ -727,7 +727,7 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `periodFrom` | `ia:periodFrom` | date |  | The start of the period the claim is about, when the interview gives one. |
 | `periodText` | `ia:periodText` | text |  | The period as said (early years, now). |
 | `periodTo` | `ia:periodTo` | date |  | The end of the period the claim is about, when the interview gives one. |
-| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about. Ingest alias: `principalExternalId`, `userExternalId`. |
+| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on ActivityObservations the actor, empty when the source names nobody or the actor is not matched yet (actorRef). Ingest alias: `principalExternalId`, `userExternalId`. |
 | `proposedBy` | `ia:proposedBy` | text | `model`, `analyst` | Who proposed the claim. |
 | `quote` | `ia:quote` | text |  | The words of the transcript the claim rests on, verbatim. |
 | `quoteEnd` | `ia:quoteEnd` | integer |  | Where the quote ends in the stored transcript (exclusive). |
@@ -759,7 +759,7 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `intervieweeName` | `ia:intervieweeName` | text |  | The interviewee's name when the transcript was uploaded; the source keeps it after a crawl removes the account. |
 | `language` | `ia:language` | text |  | The language of the transcript (en, nl). |
 | `model` | `ia:model` | text |  | The model that read it. |
-| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about. Ingest alias: `principalExternalId`, `userExternalId`. |
+| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on ActivityObservations the actor, empty when the source names nobody or the actor is not matched yet (actorRef). Ingest alias: `principalExternalId`, `userExternalId`. |
 | `transcript` | `ia:transcript` | text |  | The transcript as plain text, one line per turn; every quote is a verbatim part of it. |
 
 ### ContextMemberOverrides
@@ -785,7 +785,7 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 
 | Column | Property | SQL type | Values / references | Description |
 |---|---|---|---|---|
-| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. Ingest alias: `resourceExternalId`. |
+| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. On an activity observation: the target, the nearest resource the graph models (empty for activity without a target). On activity coverage: the part of the source the coverage holds for (empty for the whole system). Ingest alias: `resourceExternalId`. |
 | `reviewId` | `ia:reviewId` | uuid | → BusinessRoleCompositionReviews | The review this verdict is part of. On a campaign request: the review that answered it, empty while it waits. |
 | `roundId` | `ia:roundId` | uuid | → ReviewCampaignRounds | The round that asked. |
 
@@ -812,7 +812,7 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 |---|---|---|---|---|
 | `campaignId` | `ia:campaignId` | uuid | → ReviewCampaigns | The campaign this belongs to. |
 | `contextId` | `ia:contextId` | uuid | → Contexts | The context. Ingest alias: `contextExternalId`. |
-| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. Ingest alias: `resourceExternalId`. |
+| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. On an activity observation: the target, the nearest resource the graph models (empty for activity without a target). On activity coverage: the part of the source the coverage holds for (empty for the whole system). Ingest alias: `resourceExternalId`. |
 
 ### ReviewCampaigns
 
@@ -833,7 +833,79 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `startsOn` | `ia:startsOn` | date |  | The first day of the first round. |
 | `steps` | `ia:steps` | jsonb |  | The steps of the review the campaign asks, a JSON array of ia:ReviewStep values, at least one. |
 
+## Activity tables
+
+What a source saw happen, as observations with the period they cover — evidence of use, not part of the graph, and never a way of holding access.
+
+### ActivityCoverage
+
+`ia:ActivityCoverage` · Activity table · What a source was able to see: which activity type, through which observation kind, for which period, for the whole system or for one resource and what it contains, and whether it names the actor. Without coverage the absence of observations means nothing: 'not used' can only be said inside it.
+
+Written by the ingest API as `activity-coverage`.
+
+Identifier: `id` (uuid) — the instance IRI, not a property.
+
+| Column | Property | SQL type | Values / references | Description |
+|---|---|---|---|---|
+| `activityType` | `ia:activityType` | text | `SignIn`, `Read`, `Write`, `Delete`, `Execute`, `Administer` | What was done. On coverage: the activity the source can see. |
+| `actorsKnown` | `ia:actorsKnown` | boolean |  | Whether the source names who did it. When false the resource can be seen to be active, but nobody can say who. |
+| `coveredFrom` | `ia:coveredFrom` | timestamp with time zone |  | Since when the source could see this activity. |
+| `coveredTo` | `ia:coveredTo` | timestamp with time zone |  | Until when: usually the moment the crawler last read the source. |
+| `note` | `ia:note` | text |  | Why the coverage is limited, in words: 'audit log keeps 180 days', 'auditing is off on this share'. |
+| `observationKind` | `ia:observationKind` | text | `Events`, `LastKnown`, `Summary` | How the source knows. On coverage: through which kind of observation the source can see the activity. |
+| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. On an activity observation: the target, the nearest resource the graph models (empty for activity without a target). On activity coverage: the part of the source the coverage holds for (empty for the whole system). Ingest alias: `resourceExternalId`. |
+| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). On activity tables: the source that saw it, which is often not the system the actor belongs to. |
+| `updatedAt` | `ia:updatedAt` | timestamp with time zone |  | When the row was last written by the ingest (full-sync reconcile cutoff). |
+
+### ActivityObservations
+
+`ia:ActivityObservation` · Activity table · What one source saw, for one actor (principalId, or actorRef until it is matched; absent when the source names nobody) and one target (resourceId: the nearest resource the graph models; absent for activity without a target, such as a sign-in to the system), of one activity type and outcome, of one observation kind, in one period. Counted, not an event log. Stored once, at the target: totals for the places above it are derived through Contains. The id is derived by the ingest from source, actor, target, type, outcome, kind and period, so collecting the same period again writes the same rows.
+
+Written by the ingest API as `activity-observations`.
+
+Identifier: `id` (uuid) — the instance IRI, not a property.
+
+| Column | Property | SQL type | Values / references | Description |
+|---|---|---|---|---|
+| `activityDetail` | `ia:activityDetail` | jsonb |  | The source's own words for what happened, with their counts, e.g. {"FileModified": 3, "FileUploaded": 1}. Never file names or single events. |
+| `activityType` | `ia:activityType` | text | `SignIn`, `Read`, `Write`, `Delete`, `Execute`, `Administer` | What was done. On coverage: the activity the source can see. |
+| `actorRef` | `ia:actorRef` | text |  | The source's own name for the actor (a SID, a user principal name) while it has not been matched to an account. Empty when principalId is known or the source names nobody. |
+| `eventCount` | `ia:eventCount` | integer |  | How often it happened in the period. Empty when the source gives no count. |
+| `firstObservedAt` | `ia:firstObservedAt` | timestamp with time zone |  | The first time it happened inside the period, by the source's clock. Empty when the source keeps only the latest moment. |
+| `lastObservedAt` | `ia:lastObservedAt` | timestamp with time zone |  | The last time it happened inside the period, by the source's clock. |
+| `measuredAt` | `ia:measuredAt` | timestamp with time zone |  | When the crawler read it from the source: the second clock, next to when it happened. |
+| `observationKind` | `ia:observationKind` | text | `Events`, `LastKnown`, `Summary` | How the source knows. On coverage: through which kind of observation the source can see the activity. |
+| `outcome` | `ia:outcome` | text | `Success`, `Failure` | Whether it succeeded. Success when the source does not say. |
+| `periodEnd` | `ia:periodEnd` | timestamp with time zone |  | End of the period the row covers (exclusive). |
+| `periodStart` | `ia:periodStart` | timestamp with time zone |  | Start of the period the row covers. Empty exactly when the kind is LastKnown. |
+| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on ActivityObservations the actor, empty when the source names nobody or the actor is not matched yet (actorRef). Ingest alias: `principalExternalId`, `userExternalId`. |
+| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. On an activity observation: the target, the nearest resource the graph models (empty for activity without a target). On activity coverage: the part of the source the coverage holds for (empty for the whole system). Ingest alias: `resourceExternalId`. |
+| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). On activity tables: the source that saw it, which is often not the system the actor belongs to. |
+| `updatedAt` | `ia:updatedAt` | timestamp with time zone |  | When the row was last written by the ingest (full-sync reconcile cutoff). |
+
 ## Value lists
+
+### Activity outcome
+
+`ia:ActivityOutcome` — Whether what was observed succeeded. A refused attempt is evidence too, of a different thing. Used by `ActivityObservations.outcome`.
+
+| Value | Individual | Meaning |
+|---|---|---|
+| `Success` | `ia:ActivityOutcome_Success` | It happened. The default when the source does not say. |
+| `Failure` | `ia:ActivityOutcome_Failure` | It was tried and refused or failed: someone attempted what their access does not allow, or a sign-in failed. |
+
+### Activity type
+
+`ia:ActivityType` — What was done, in the few words usage attribution reasons with. The source's own word is kept in activityDetail. Used by `ActivityCoverage.activityType`, `ActivityObservations.activityType`.
+
+| Value | Individual | Meaning |
+|---|---|---|
+| `SignIn` | `ia:ActivityType_SignIn` | Authenticated, to the system or to one application. |
+| `Read` | `ia:ActivityType_Read` | Opened, viewed, downloaded or listed content. |
+| `Write` | `ia:ActivityType_Write` | Created or changed content. |
+| `Delete` | `ia:ActivityType_Delete` | Removed content. |
+| `Execute` | `ia:ActivityType_Execute` | Ran something: a job, a deployment, a management operation. |
+| `Administer` | `ia:ActivityType_Administer` | Changed who may do what: permissions, sharing, ownership, settings. |
 
 ### Assignment effect
 
@@ -1015,6 +1087,16 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `algorithm` | `ia:MembershipSource_algorithm` | A context-algorithm plugin. |
 | `analyst` | `ia:MembershipSource_analyst` | An analyst, by hand. |
 | `sourceOwner` | `ia:MembershipSource_sourceOwner` | The owner a synced context's source names (ownerUserId), stated as its Accountable by the contexts ingest and kept in step on every sync. Only the ingest writes it, and it replaces or removes only these rows. |
+
+### Observation kind
+
+`ia:ObservationKind` — How the source knows. Rows of different kinds are never added together. Used by `ActivityCoverage.observationKind`, `ActivityObservations.observationKind`.
+
+| Value | Individual | Meaning |
+|---|---|---|
+| `Events` | `ia:ObservationKind_Events` | Counted from an event stream (an audit log) for a fixed period. Periods of one source do not overlap; sending one again replaces it. |
+| `LastKnown` | `ia:ObservationKind_LastKnown` | The source keeps only the latest moment (last modified by, last sign-in). No count, no period; updated in place. |
+| `Summary` | `ia:ObservationKind_Summary` | The source's own total over its own window (a usage report over 30 days). Kept with that window. |
 
 ### Propagation scope
 

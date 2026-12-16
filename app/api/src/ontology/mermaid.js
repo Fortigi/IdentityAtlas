@@ -120,7 +120,8 @@ function foreignKeyArrows(model, node) {
 
 export function coreOverviewDiagram(model) {
   const tables = tableClasses(model);
-  // The graph itself: sources and their claims (ia:Knowledge) are not drawn here.
+  // The graph itself: sources and their claims (ia:Knowledge) and what sources saw
+  // happen (ia:Activity) are not drawn here.
   const nodes = tables.filter(c => layerOf(model, c.local) === 'Node').sort((a, b) => byName(a.local, b.local));
   const edges = tables.filter(c => layerOf(model, c.local) === 'Edge').sort((a, b) => byName(a.table, b.table));
   const lines = ['flowchart LR', ...nodes.map(n => `    ${n.local}["${n.label}<br/><small>${n.table}</small>"]:::${n.local}`)];

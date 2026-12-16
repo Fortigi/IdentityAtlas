@@ -2,6 +2,7 @@
  * Normalization — Type coercion, deterministic GUID generation, extendedAttributes packing.
  */
 import crypto from 'crypto';
+import { stampActivityId } from './activityKeys.js';
 import { categoryForContextType } from '../lib/contextCategories.js';
 
 /**
@@ -274,6 +275,7 @@ export function normalizeRecords(records, coreColumns, options = {}) {
     }
 
     deriveContextCategory(normalized, coreSet);
+    stampActivityId(normalized, coreSet, deterministicGuid);
     stampManagerIdentitySource(normalized, coreSet);
     packExtendedAttributes(normalized, extended);
 

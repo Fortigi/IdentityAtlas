@@ -18,6 +18,7 @@ import {
   PRINCIPAL_TYPES, ASSIGNMENT_TYPES, ASSIGNMENT_ORIGINS, RELATIONSHIP_TYPES,
   PRINCIPAL_RELATIONSHIP_TYPES, CONTEXT_VARIANTS, CONTEXT_TARGET_TYPES,
   CONTEXT_MEMBER_ADDED_BY, CONTEXT_CATEGORIES, CONTEXT_ROLE_TYPES, CONTEXT_RELATIONSHIP_TYPES,
+  ACTIVITY_TYPES, ACTIVITY_OUTCOMES, OBSERVATION_KINDS,
 } from './validation.js';
 
 const VOCAB_DIR = resolveVocabularyDir();
@@ -70,6 +71,12 @@ describe('exported constants are unchanged by moving the lists to JSON', () => {
     expect(CONTEXT_RELATIONSHIP_TYPES).toEqual(['SameUnitAs']);
   });
 
+  it('the activity lists', () => {
+    expect(ACTIVITY_TYPES).toEqual(['SignIn', 'Read', 'Write', 'Delete', 'Execute', 'Administer']);
+    expect(ACTIVITY_OUTCOMES).toEqual(['Success', 'Failure']);
+    expect(OBSERVATION_KINDS).toEqual(['Events', 'LastKnown', 'Summary']);
+  });
+
   it('every export is the vocabulary of the same name — no second list in the code', () => {
     expect(PRINCIPAL_TYPES).toBe(vocabulary('principal-types'));
     expect(ASSIGNMENT_TYPES).toBe(vocabulary('assignment-types'));
@@ -82,6 +89,9 @@ describe('exported constants are unchanged by moving the lists to JSON', () => {
     expect(CONTEXT_CATEGORIES).toBe(vocabulary('context-categories'));
     expect(CONTEXT_ROLE_TYPES).toBe(vocabulary('context-role-types'));
     expect(CONTEXT_RELATIONSHIP_TYPES).toBe(vocabulary('context-relationship-types'));
+    expect(ACTIVITY_TYPES).toBe(vocabulary('activity-types'));
+    expect(ACTIVITY_OUTCOMES).toBe(vocabulary('activity-outcomes'));
+    expect(OBSERVATION_KINDS).toBe(vocabulary('observation-kinds'));
   });
 });
 

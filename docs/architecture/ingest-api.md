@@ -147,9 +147,33 @@ Response — `201 Created`:
 | `POST /api/ingest/contexts` | Contexts | `id` (GUID) | `variant`, `contextType`, `scopeSystemId`, `sourceAlgorithmId` |
 | `POST /api/ingest/context-members` | ContextMembers | `(contextId, memberId)` | `contextId` |
 | `POST /api/ingest/principal-activity` | PrincipalActivity | `(principalId, resourceId, activityType)` | — |
+| `POST /api/ingest/activity-observations` | ActivityObservations | `id`, derived by the server (never sent) | `observationKind`, `periodStart`, `activityType` |
+| `POST /api/ingest/activity-coverage` | ActivityCoverage | `id`, derived by the server (never sent) | `observationKind` |
 | `POST /api/ingest/governance/policies` | AssignmentPolicies | `id` (GUID) | — |
 | `POST /api/ingest/governance/requests` | AssignmentRequests | `id` (GUID) | — |
 | `POST /api/ingest/governance/certifications` | CertificationDecisions | `id` (GUID) | — |
+
+### Activity observations and coverage
+
+What a source saw happen, and what it was able to see ([Usage Evidence](usage-evidence.md)).
+These two endpoints differ from the others in one way: **no id is sent**. The server derives
+it from what makes the row the same row:
+
+- an observation: the system, the actor (`principalId` or `actorRef`), the target
+  (`resourceId`), `activityType`, `outcome`, `observationKind` and `periodStart`;
+- coverage: the system, `resourceId`, `activityType` and `observationKind`.
+
+So uploading the same period again updates the same rows. To replace a period, send it as a
+full sync with its scope, for example
+`"scope": { "observationKind": "Events", "periodStart": "2026-12-16T00:00:00Z" }`: rows of that
+day that are not in the batch are removed, every other day stays. Without a scope a full sync
+replaces everything the system ever sent to the table.
+
+An observation needs an actor, a target or both; `activityType`, `observationKind`,
+`lastObservedAt` and `measuredAt` are always required. `periodStart` is required for
+`Events` and `Summary` and must be absent for `LastKnown`. `outcome` is `Success` when
+left out. The three closed lists are in `tools/crawlers/shared/vocabularies/`
+(`activity-types`, `activity-outcomes`, `observation-kinds`).
 
 ### Context Roles and Context Links
 
