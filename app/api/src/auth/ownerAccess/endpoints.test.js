@@ -167,4 +167,23 @@ describe('the access graph for a context owner', () => {
     await annotateReferences(holdings, refsFor(`/api/access-graph/principal/${ID}/holdings`), access);
     expect(holdings.holdings.map(h => h.accessible)).toEqual([true, false]);
   });
+
+  it('opens who holds access at a resource and marks the place, each holder, its permission and where that is set', async () => {
+    const path = `/api/resources/${ID}/holder-usage`;
+    expect(entityEndpointFor(path)).toMatchObject({ kind: 'resource', id: ID });
+    const body = {
+      place: { id: ID },
+      holders: [
+        { principalId: OTHER, grantId: ID, setOnId: null },
+        { principalId: ID, grantId: OTHER, setOnId: OTHER },
+        { principalId: ID, grantId: OTHER, setOnId: ID },
+      ],
+    };
+    await annotateReferences(body, refsFor(path), access);
+    expect(body.place.accessible).toBe(true);
+    expect(body.holders.map(h => h.accessible)).toEqual([false, true, true]);
+    expect(body.holders.map(h => h.grantAccessible)).toEqual([true, false, false]);
+    // No flag where the permission is set on the place itself: there is nothing to open.
+    expect(body.holders.map(h => h.setOnAccessible)).toEqual([undefined, false, true]);
+  });
 });

@@ -20,9 +20,9 @@
 //   - a refused attempt is not use.
 //
 // "The place it applies to" is the permission's `targetNodeId`; "below" follows
-// Contains edges, as the Activity tab does. A folder that stopped inheriting from
-// its parent is not told apart yet: activity there still counts for a permission
-// set higher up.
+// Contains edges, as the Activity tab does, but not past a folder that stopped
+// inheriting from its parent (the edge carries `propagates = false`): a permission
+// set higher up does not reach there, so activity there was not through it.
 
 import * as db from '../db/connection.js';
 import { SIGN_IN } from '../lib/signInActivity.js';
@@ -32,7 +32,19 @@ export const NOT_USED = 'notUsed';
 export const NOT_MEASURED = 'notMeasured';
 
 // How far up "above" reaches; the bound is what ends a cycle in the data.
-const MAX_DEPTH = 12;
+export const MAX_DEPTH = 12;
+
+/**
+ * SQL condition: a Contains edge (aliased as given) that permissions inherit across.
+ * The crawlers put `propagates = false` on the edge to a place that broke inheritance.
+ */
+export const inheritsAcross = (alias) => `COALESCE((${alias}."extendedAttributes" ->> 'propagates')::boolean, TRUE)`;
+
+/**
+ * SQL condition: a coverage row (aliased as given) that can show absence. Only a
+ * counted period that names the actor can; see the rules above.
+ */
+export const absenceCoverage = (alias) => `${alias}."observationKind" = 'Events' AND ${alias}."actorsKnown" IS TRUE`;
 
 /**
  * SQL: per permission the account holds and per activity type it allows, what was
@@ -69,7 +81,7 @@ export function grantUsageSql() {
       SELECT u.start, rr."parentResourceId", u.depth + 1
         FROM up u
         JOIN "ResourceRelationships" rr ON rr."childResourceId" = u.id AND rr."relationshipType" = 'Contains'
-       WHERE u.depth < ${MAX_DEPTH}
+       WHERE u.depth < ${MAX_DEPTH} AND ${inheritsAcross('rr')}
     ),
     reach AS (SELECT DISTINCT start, id FROM up),
     seen AS (
@@ -93,13 +105,13 @@ export function grantUsageSql() {
       SELECT a.target, ac."activityType", ac."coveredFrom", MIN(a.depth) AS depth
         FROM above a
         JOIN "ActivityCoverage" ac ON ac."resourceId" = a.id
-       WHERE ac."observationKind" = 'Events' AND ac."actorsKnown" IS TRUE
+       WHERE ${absenceCoverage('ac')}
        GROUP BY a.target, ac."activityType", ac."coveredFrom"
       UNION ALL
       SELECT t.target, ac."activityType", ac."coveredFrom", ${MAX_DEPTH + 1}
         FROM targets t
         JOIN "ActivityCoverage" ac ON ac."resourceId" IS NULL AND ac."systemId" = t."systemId"
-       WHERE ac."observationKind" = 'Events' AND ac."actorsKnown" IS TRUE
+       WHERE ${absenceCoverage('ac')}
     ),
     cov AS (
       SELECT DISTINCT ON (d.target, d."activityType") d.target, d."activityType", d."coveredFrom"

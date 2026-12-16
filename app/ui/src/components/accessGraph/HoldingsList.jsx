@@ -5,7 +5,7 @@ import { triggerDownload } from '@ui/utils/download';
 import EntityLink from '@ui/components/EntityLink';
 import { detailTarget } from './accessGraphPresentation';
 import { holdingFacets, filterHoldings, holdingsCsv, syncedNote, hasUsage, HOW_LABELS } from './accessGraphHoldings';
-import { usageText } from './holdingUsage';
+import UseAnswer from '@ui/components/usage/UseAnswer';
 
 const PAGE = 25;
 const HEADERS = ['Name', 'Type', 'How it is held', 'Through'];
@@ -16,26 +16,7 @@ const HOW_CHIP = {
   eligible: 'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
   owner: 'bg-teal-50 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300',
 };
-const USE_CHIP = {
-  used: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
-  notUsed: 'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
-  notMeasured: 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300',
-};
 const cell = 'px-4 py-2 text-sm text-gray-900 dark:text-gray-100 align-top';
-
-// Whether the permission is used. Empty for what has no answer: a group or a role
-// is not a permission on a place, so there is nothing to measure it against.
-function UseCell({ usage }) {
-  const text = usageText(usage);
-  if (!text) return <td className={`${cell} text-gray-500 dark:text-gray-400`}>—</td>;
-  return (
-    <td className={cell}>
-      <span className={`inline-block px-2 rounded-full text-xs font-medium ${USE_CHIP[text.key]}`}>{text.main}</span>
-      {text.detail && <span className="block text-xs text-gray-600 dark:text-gray-400">{text.detail}</span>}
-      {text.also && <span className="block text-xs text-amber-800 dark:text-amber-300">{text.also}</span>}
-    </td>
-  );
-}
 
 function Pills({ label, options, value, onChange }) {
   return (
@@ -65,7 +46,7 @@ function Row({ h, withUse, onOpenDetail }) {
       <td className={cell}>{friendlyLabel(h.type || '')}</td>
       <td className={cell}><span className={`inline-block px-2 rounded-full text-xs font-medium ${HOW_CHIP[h.how] || HOW_CHIP.direct}`}>{HOW_LABELS[h.how] || h.how}</span></td>
       <td className={`${cell} text-gray-700 dark:text-gray-300`}>{h.through.join(', ') || '—'}</td>
-      {withUse && <UseCell usage={h.usage} />}
+      {withUse && <td className={cell}><UseAnswer usage={h.usage} /></td>}
     </tr>
   );
 }

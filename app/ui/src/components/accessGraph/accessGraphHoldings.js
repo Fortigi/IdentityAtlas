@@ -8,7 +8,7 @@
 
 import { friendlyLabel } from '@ui/utils/formatters';
 import { safeCell } from '@ui/utils/excelHelpers';
-import { USAGE_LABELS, USAGE_ORDER, usageKey, usageText } from './holdingUsage';
+import { USAGE_LABELS, USAGE_ORDER, usageKey, usageLine } from './holdingUsage';
 
 export const holdingsUrl = (principalId) => `/api/access-graph/principal/${encodeURIComponent(principalId)}/holdings`;
 
@@ -123,18 +123,12 @@ export function syncedNote(h) {
   return src.system ? `Copy of ${src.label} in ${src.system}` : `Copy of ${src.label}`;
 }
 
-// The Use answer as one cell: "Used, last 14 Dec 2026 · 3 times; Not seen since …: delete".
-function usageCell(h) {
-  const text = usageText(h.usage);
-  return text ? [text.main, text.detail, text.also].filter(Boolean).join('; ') : '';
-}
-
 /** The rows as CSV: every cell through the spreadsheet-formula guard. */
 export function holdingsCsv(rows) {
   const esc = (v) => `"${safeCell(String(v ?? '')).replace(/"/g, '""')}"`;
   const lines = ['Name,Type,System,How,Through,Synced from,Use'];
   for (const h of rows) {
-    lines.push([h.label, friendlyLabel(h.type || ''), h.system || '', HOW_LABELS[h.how] || h.how, h.through.join('; '), syncedNote(h), usageCell(h)].map(esc).join(','));
+    lines.push([h.label, friendlyLabel(h.type || ''), h.system || '', HOW_LABELS[h.how] || h.how, h.through.join('; '), syncedNote(h), usageLine(h.usage)].map(esc).join(','));
   }
   return lines.join('\r\n');
 }

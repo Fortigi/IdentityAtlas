@@ -21,9 +21,10 @@ const router = Router();
 const NO_ACCOUNT_ACTIVITY = { resources: [], truncated: false };
 const NO_RESOURCE_ACTIVITY = { actors: [], coverage: [], truncated: false };
 
-// One handler shape for both: validate the id, answer "nothing recorded" without a
-// database or without the tables, and never leak a database message.
-function activityRoute(fetch, empty, label) {
+// One handler shape for every read about usage (also ./holderUsage.js): validate the
+// id, answer "nothing recorded" without a database or without the tables, and never
+// leak a database message. `what` names the thing in the log line and the error.
+export function usageReadRoute(fetch, empty, what) {
   return async (req, res) => {
     if (!UUID_RE.test(req.params.id)) return res.status(400).json({ error: 'Invalid ID format' });
     if (!useSql) return res.json(empty);
@@ -31,13 +32,13 @@ function activityRoute(fetch, empty, label) {
       return res.json(await fetch(req.params.id));
     } catch (err) {
       if (isMissingSchema(err)) return res.json(empty);
-      console.error(`Error fetching ${label} activity:`, err.message);
-      return res.status(500).json({ error: `Failed to fetch ${label} activity` });
+      console.error(`Error fetching ${what}:`, err.message);
+      return res.status(500).json({ error: `Failed to fetch ${what}` });
     }
   };
 }
 
-router.get('/user/:id/activity/resources', activityRoute(fetchAccountActivity, NO_ACCOUNT_ACTIVITY, 'user'));
-router.get('/resources/:id/activity', activityRoute(fetchResourceActivity, NO_RESOURCE_ACTIVITY, 'resource'));
+router.get('/user/:id/activity/resources', usageReadRoute(fetchAccountActivity, NO_ACCOUNT_ACTIVITY, 'user activity'));
+router.get('/resources/:id/activity', usageReadRoute(fetchResourceActivity, NO_RESOURCE_ACTIVITY, 'resource activity'));
 
 export default router;

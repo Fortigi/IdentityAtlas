@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { USAGE_LABELS, USAGE_ORDER, usageKey, usageText } from './holdingUsage';
+import { USAGE_LABELS, USAGE_ORDER, usageKey, usageLine, usageText } from './holdingUsage';
 import { formatDateOnly } from '@ui/utils/formatters';
 
 const LAST = '2026-12-14T10:15:00.000Z';
@@ -14,6 +14,18 @@ describe('usageKey', () => {
 
   it('has a label for every status the filter offers', () => {
     expect(Object.keys(USAGE_LABELS)).toEqual(USAGE_ORDER);
+  });
+});
+
+describe('usageLine', () => {
+  it('joins the verdict, its detail and what else was not seen into one line', () => {
+    const u = { ...base, status: 'used', lastSeen: LAST, events: 2, usedTypes: ['Read'], idleTypes: ['Delete'], since: SINCE };
+    expect(usageLine(u)).toBe(`Used; read, last ${formatDateOnly(LAST)} · 2 times; Not seen since ${formatDateOnly(SINCE)}: delete`);
+  });
+
+  it('is the verdict alone when there is nothing to add, and empty without an answer', () => {
+    expect(usageLine({ ...base, status: 'notMeasured' })).toBe('Not measured');
+    expect(usageLine(undefined)).toBe('');
   });
 });
 

@@ -29,12 +29,15 @@ const resource = (over = {}) => ({
 });
 
 // Serves /api/resources/:id, and optionally 404s it so the /api/group/:id fallback is exercised.
-function renderPage({ body = resource(), resourcesOk = true, groupBody = null, onOpenDetail = () => {}, ownerScope = null } = {}) {
+function renderPage({ body = resource(), resourcesOk = true, groupBody = null, onOpenDetail = () => {}, ownerScope = null, holderUsage = undefined } = {}) {
   const seen = [];
   const authFetch = makeAuthFetch((url) => {
     const s = String(url);
     seen.push(s);
     if (s.endsWith('/activity')) return { actors: [], coverage: [], truncated: false };
+    if (s.endsWith('/holder-usage') && holderUsage !== undefined) {
+      return holderUsage ?? jsonResponse({ error: 'refused' }, { ok: false, status: 403 });
+    }
     if (s.includes('/api/resources/')) {
       return resourcesOk ? body : jsonResponse({ error: 'gone' }, { ok: false, status: 404 });
     }
@@ -200,6 +203,43 @@ describe('ResourceDetailPage activity tab', () => {
     renderPage({ ownerScope: { contextId: 'c1' } });
     expect(await screen.findByRole('tab', { name: /^Timeline$/ })).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: /^Activity$/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('ResourceDetailPage use of access tab', () => {
+  const usage = { status: 'notUsed', lastSeen: null, events: null, usedTypes: [], idleTypes: ['Read'], since: '2026-12-01T00:00:00Z', unmeasuredTypes: [] };
+  const HOLDERS = {
+    place: { id: 'r1', displayName: 'Invoices', resourceType: 'Folder' }, forPermission: false, truncated: false,
+    holders: [
+      { principalId: 'p1', displayName: 'Joshua', grantId: 'g1', grantName: 'Modify @ Invoices', setOnId: null, setOnName: null, direct: true, usage },
+      { principalId: 'p2', displayName: 'Tessa', grantId: 'g1', grantName: 'Modify @ Invoices', setOnId: null, setOnName: null, direct: false, usage },
+    ],
+  };
+
+  it('asks with the page and offers the tab, with the count, where somebody holds access', async () => {
+    const { seen } = renderPage({ holderUsage: HOLDERS });
+    const tab = await screen.findByRole('tab', { name: /^Use of access/ });
+    expect(tab.textContent).toContain('2');
+    expect(seen).toContain('/api/resources/r1/holder-usage');
+    fireEvent.click(tab);
+    expect(await screen.findByRole('region', { name: 'Use of access' })).toBeInTheDocument();
+    expect(screen.getByText('Joshua')).toBeInTheDocument();
+    expect(screen.getByText('Tessa')).toBeInTheDocument();
+  });
+
+  it('is offered to a context owner too: it is the list an owner decides from', async () => {
+    renderPage({ holderUsage: HOLDERS, ownerScope: { contextId: 'c1' } });
+    expect(await screen.findByRole('tab', { name: /^Use of access/ })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['nobody holds access there', { ...HOLDERS, holders: [] }],
+    ['the request is refused', null],
+    ['the answer has no list (an older server)', { attributes: {} }],
+  ])('is not offered when %s', async (_why, holderUsage) => {
+    renderPage({ holderUsage });
+    expect(await screen.findByRole('tab', { name: /^Timeline$/ })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /^Use of access/ })).not.toBeInTheDocument();
   });
 });
 
