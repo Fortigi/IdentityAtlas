@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { createElement as h } from 'react';
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, cleanup as cleanupAll } from '@testing-library/react';
 import GraphZoomPane from './GraphZoomPane';
 import { renderWithProviders, screen, userEvent } from '@ui/test-utils/renderWithProviders';
 
@@ -94,8 +94,23 @@ describe('GraphZoomPane', () => {
       unmount();
       renderWithProviders(h(GraphZoomPane, { width: 2000, height: 400 }, h('span', null, 'drawing')));
       expect(level()).toBe('100%');
+      cleanupAll();
+      // A drawing smaller than the box grows to fit it, up to fitMax; without fitMax it stays at 100%.
+      renderWithProviders(h(GraphZoomPane, { width: 800, height: 300, fitOnOpen: true, fitMax: 1.4 }, h('span', null, 'drawing')));
+      expect(level()).toBe('125%');
+      cleanupAll();
+      renderWithProviders(h(GraphZoomPane, { width: 800, height: 300, fitOnOpen: true }, h('span', null, 'drawing')));
+      expect(level()).toBe('100%');
     } finally {
       spy.mockRestore();
     }
+  });
+
+  it('center puts the drawing in the middle of the box; by default it sits on the left', () => {
+    const { unmount } = renderWithProviders(h(GraphZoomPane, { width: 400, height: 200, center: true }, h('span', null, 'drawing')));
+    expect(sizer(screen.getByTestId('graph-viewport')).className).toBe('mx-auto');
+    unmount();
+    renderWithProviders(h(GraphZoomPane, { width: 400, height: 200 }, h('span', null, 'drawing')));
+    expect(sizer(screen.getByTestId('graph-viewport')).className).toBe('');
   });
 });

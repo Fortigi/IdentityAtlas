@@ -43,9 +43,11 @@ function useDragPan(ref) {
  * The drawing, zoomable: − / % / + / Fit in the corner, Ctrl (or ⌘) + scroll to
  * zoom around the cursor, and drag the background to pan. The drawing keeps
  * its own size; it is scaled, and the box scrolls over the scaled size.
- * fitOnOpen starts at the level that fits the drawing in the box (a small tile).
+ * fitOnOpen starts at the level that fits the drawing in the box (a small tile),
+ * growing it up to fitMax (100% unless given) when the box is roomier;
+ * center puts a drawing narrower than the box in its middle rather than on its left.
  */
-export default function GraphZoomPane({ width, height, fitOnOpen = false, children }) {
+export default function GraphZoomPane({ width, height, fitOnOpen = false, fitMax = 1, center = false, children }) {
   const ref = useRef(null);
   const [zoom, setZoom] = useState(1);
   const zoomRef = useRef(zoom);
@@ -85,21 +87,21 @@ export default function GraphZoomPane({ width, height, fitOnOpen = false, childr
     return () => el.removeEventListener('wheel', onWheel);
   }, [zoomTo]);
 
-  const fitLevel = useCallback(() => (
-    fitZoom({ width, height }, { width: ref.current?.clientWidth || 0, height: Math.round(window.innerHeight * VIEW_SHARE) })
+  const fitLevel = useCallback((max = 1) => (
+    fitZoom({ width, height }, { width: ref.current?.clientWidth || 0, height: Math.round(window.innerHeight * VIEW_SHARE) }, max)
   ), [width, height]);
-  const fit = () => zoomTo(fitLevel());
+  const fit = () => zoomTo(fitLevel(fitMax));
 
   useLayoutEffect(() => {
-    if (fitOnOpen) zoomTo(fitLevel());
-  }, [fitOnOpen, fitLevel, zoomTo]);
+    if (fitOnOpen) zoomTo(fitLevel(fitMax));
+  }, [fitOnOpen, fitMax, fitLevel, zoomTo]);
   const pan = useDragPan(ref);
 
   return (
     <div className="relative">
       <ZoomControls zoom={zoom} onStep={(dir) => zoomTo(stepZoom(zoomRef.current, dir))} onFit={fit} onReset={() => zoomTo(1)} />
       <div ref={ref} data-testid="graph-viewport" className="overflow-auto max-h-[75vh] cursor-grab active:cursor-grabbing select-none" {...pan}>
-        <div style={{ width: Math.ceil(width * zoom), height: Math.ceil(height * zoom) }}>
+        <div className={center ? 'mx-auto' : undefined} style={{ width: Math.ceil(width * zoom), height: Math.ceil(height * zoom) }}>
           <div style={{ width, height, transform: `scale(${zoom})`, transformOrigin: '0 0' }}>{children}</div>
         </div>
       </div>

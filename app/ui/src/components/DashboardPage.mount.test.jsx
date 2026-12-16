@@ -211,8 +211,8 @@ describe('DashboardPage (mounted)', () => {
   });
 
   // With the access graph on, the overview is drawn as the access graph draws a
-  // detail page: the same cards (buttons named by label and second line), the
-  // same captions, and a card opens its list page. Off, the brain graph stays.
+  // detail page: the same cards (buttons named by label and second line) and
+  // lines in a grid that fits the tile, and a card opens its list page. Off, the brain graph stays.
   describe('the overview drawing', () => {
     it('uses the access graph cards when the accessGraph flag is on', async () => {
       const onNavigate = vi.fn();
@@ -223,8 +223,8 @@ describe('DashboardPage (mounted)', () => {
       expect(screen.getByRole('button', { name: 'Resources, 450' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Contexts, 8' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Systems, 3' })).toBeInTheDocument();
-      expect(screen.getByText('WHO ENDS UP WITH IT')).toBeInTheDocument();
-      expect(screen.getByText('WHAT IT GIVES · WHERE IT BELONGS')).toBeInTheDocument();
+      // A grid, not a left-to-right flow: no side captions.
+      expect(screen.queryByText('WHO ENDS UP WITH IT')).not.toBeInTheDocument();
       expect(screen.getByRole('group', { name: 'Zoom' })).toBeInTheDocument();
       // The centre card is drawn dark, as the focus of an access graph is.
       expect(accounts.className).toMatch(/\bbg-gray-900\b/);

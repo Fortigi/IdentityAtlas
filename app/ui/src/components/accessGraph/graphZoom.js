@@ -18,10 +18,10 @@ export function stepZoom(z, dir) {
   return clampZoom(dir > 0 ? z * STEP : z / STEP);
 }
 
-// The largest level (never above 100%) at which a drawing of `size` fits in `view`.
-export function fitZoom(size, view) {
+// The largest level (never above `max`, 100% unless asked) at which a drawing of `size` fits in `view`.
+export function fitZoom(size, view, max = 1) {
   if (!size.width || !size.height || !view.width || !view.height) return 1;
-  return clampZoom(Math.min(1, view.width / size.width, view.height / size.height));
+  return clampZoom(Math.min(max, view.width / size.width, view.height / size.height));
 }
 
 // The scroll offsets that keep the drawing point under `pointer` (relative to

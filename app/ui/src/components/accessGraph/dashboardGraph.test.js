@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { dashboardGraph, dashboardPageFor, DASHBOARD_FOCUS } from './dashboardGraph';
-import { layoutGraph } from './accessGraphLayout';
-import { REL_STYLES, nodeLook, sideCaptions } from './accessGraphPresentation';
+import { dashboardGraph, dashboardLayout, dashboardPageFor, DASHBOARD_FOCUS, DASHBOARD_GRID } from './dashboardGraph';
+import { NODE_W, NODE_H, pathBetween } from './accessGraphLayout';
+import { REL_STYLES, nodeLook } from './accessGraphPresentation';
 
 const stats = { identities: 1475, principals: 12345, businessRoles: 0, resources: 2_500_000, contexts: 7, systems: 3 };
 const byKey = (g) => Object.fromEntries(g.nodes.map(n => [n.key, n]));
@@ -46,22 +46,56 @@ describe('dashboardGraph', () => {
     ]);
   });
 
-  it('lays out people on the left and what accounts get on the right, resources behind business roles', () => {
-    const layout = layoutGraph(dashboardGraph(stats));
-    expect(layout.side.get('dash:identities')).toBe('up');
-    expect(layout.side.get('dash:roles')).toBe('down');
-    expect(layout.side.get('dash:contexts')).toBe('down');
-    const x = (k) => layout.pos.get(k).x;
-    expect(x('dash:identities')).toBeLessThan(x(DASHBOARD_FOCUS));
-    expect(x('dash:roles')).toBeGreaterThan(x(DASHBOARD_FOCUS));
-    expect(x('dash:resources')).toBeGreaterThan(x('dash:roles'));
-    // Systems sit right of the resources they hold.
-    expect(x('dash:systems')).toBeGreaterThan(x('dash:resources'));
-    expect(layout.side.get('dash:systems')).toBe('down');
-    expect(layout.edges).toHaveLength(7);
-    expect(sideCaptions(DASHBOARD_FOCUS, layout.edges)).toEqual({ up: 'WHO ENDS UP WITH IT', down: 'WHAT IT GIVES · WHERE IT BELONGS' });
+  it('lays the cards out in a 3 × 3 grid: people, accounts, what they get; contexts and systems below', () => {
+    const graph = dashboardGraph(stats);
+    const layout = dashboardLayout(graph);
+    const { col, row, padX, padTop } = DASHBOARD_GRID;
+    const at = (k) => layout.pos.get(k);
+    expect(at('dash:identities')).toEqual({ x: padX, y: padTop + row });
+    expect(at(DASHBOARD_FOCUS)).toEqual({ x: padX + col, y: padTop + row });
+    expect(at('dash:roles')).toEqual({ x: padX + 2 * col, y: padTop });
+    expect(at('dash:resources')).toEqual({ x: padX + 2 * col, y: padTop + row });
+    expect(at('dash:contexts')).toEqual({ x: padX + col, y: padTop + 2 * row });
+    expect(at('dash:systems')).toEqual({ x: padX + 2 * col, y: padTop + 2 * row });
+    expect(layout.width).toBe(2 * padX + 2 * col + NODE_W);
+    expect(layout.height).toBe(padTop + 2 * row + NODE_H + DASHBOARD_GRID.padBottom);
+    // No card overlaps another, and the gaps leave room for a line and its label.
+    const boxes = [...layout.pos.values()];
+    for (const a of boxes) for (const b of boxes) {
+      if (a === b) continue;
+      expect(Math.abs(a.x - b.x) >= NODE_W + 80 || Math.abs(a.y - b.y) >= NODE_H + 40).toBe(true);
+    }
+    // The zoom controls (top right, 8 px in, 32 px tall) stay clear of the top row.
+    expect(Math.min(...boxes.map(p => p.y))).toBeGreaterThanOrEqual(8 + 32 + 8);
+    expect(layout.captions).toEqual([]);
   });
 
+  it('draws the lines between cards in one column from bottom to top, the rest sideways', () => {
+    const layout = dashboardLayout(dashboardGraph(stats));
+    expect(layout.edges).toHaveLength(7);
+    const vertical = layout.edges.filter(e => layout.vertical.has(e)).map(e => `${e.from}>${e.to}`).sort();
+    expect(vertical).toEqual(['dash:principals>dash:contexts', 'dash:resources>dash:systems', 'dash:roles>dash:resources']);
+    for (const e of layout.edges) expect(layout.lane.get(e)).toBe(0);
+  });
+
+  it('hover lights the route to the centre: people on one side, the rest on the other', () => {
+    const graph = dashboardGraph(stats);
+    const layout = dashboardLayout(graph);
+    expect(layout.side.get(DASHBOARD_FOCUS)).toBe('focus');
+    expect(layout.side.get('dash:identities')).toBe('up');
+    expect(layout.side.get('dash:systems')).toBe('down');
+    const lit = pathBetween(layout, 'dash:resources');
+    expect([...lit.nodes].sort()).toEqual(['dash:principals', 'dash:resources', 'dash:roles']);
+    expect(pathBetween(layout, 'dash:identities').nodes.has('dash:roles')).toBe(false);
+  });
+
+  it('leaves out a card the grid has no cell for', () => {
+    const graph = dashboardGraph(stats);
+    const extra = { ...graph, nodes: [...graph.nodes, { key: 'dash:other', kind: 'resource' }], edges: [...graph.edges, { from: 'dash:other', to: DASHBOARD_FOCUS, rel: 'direct' }] };
+    const layout = dashboardLayout(extra);
+    expect(layout.pos.has('dash:other')).toBe(false);
+    expect(layout.edges).toHaveLength(7);
+  });
   it('opens the same list page as the matching stat card', () => {
     expect(dashboardPageFor('dash:identities')).toBe('identities');
     expect(dashboardPageFor(DASHBOARD_FOCUS)).toBe('principals');
