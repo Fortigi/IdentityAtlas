@@ -747,17 +747,35 @@ describe('ContextDetailPage — a unit of an uploaded list', () => {
     expect(read().map(([url]) => url)).toEqual(['/api/contexts/ctx-1/movers']);
   });
 
+  it('has a folded Access to re-evaluate section after Movers, read when it is opened', async () => {
+    const base = routes();
+    const answer = { context: { id: 'ctx-1' }, tree: null, grace: 30, level: 'strong', since: '2026-11-16', former: { total: 0, inGrace: 0, considered: 0 },
+      linked: 0, resources: 0, resourcesTruncated: false, explained: 0, total: 0, truncated: false, flags: [] };
+    const authFetch = vi.fn((url, opts) => (String(url).includes('/reevaluation') ? Promise.resolve(jsonResponse(answer)) : base(url, opts)));
+    renderWithProviders(h(ContextDetailPage, baseProps), { auth: { authFetch } });
+    const fold = await screen.findByRole('region', { name: 'Access to re-evaluate' });
+    expect(screen.getByRole('region', { name: 'Movers' }).compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(fold.compareDocumentPosition(screen.getByRole('region', { name: 'Timeline' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const read = () => authFetch.mock.calls.filter(([url]) => String(url).includes('/reevaluation'));
+    expect(read()).toHaveLength(0);
+    await userEvent.setup().click(within(fold).getByRole('button', { name: /Access to re-evaluate/ }));
+    expect(await within(fold).findByText(/^According to the HR source nobody has left this unit./)).toBeInTheDocument();
+    expect(read().map(([url]) => url)).toEqual(['/api/contexts/ctx-1/reevaluation?limit=200']);
+  });
+
   it('has no Movers section for a context of accounts or resources, nor for a reader', async () => {
     for (const targetType of ['Principal', 'Resource']) {
       const authFetch = routes({ '/api/contexts/ctx-1': { ...generatedDetail, attributes: { ...generatedDetail.attributes, targetType } } });
       const { unmount } = renderWithProviders(h(ContextDetailPage, baseProps), { auth: { authFetch } });
       await screen.findByRole('region', { name: 'Timeline' });
       expect(screen.queryByRole('region', { name: 'Movers' })).toBeNull();
+      expect(screen.queryByRole('region', { name: 'Access to re-evaluate' })).toBeNull();
       unmount();
     }
     renderWithProviders(h(ContextDetailPage, baseProps), { auth: { authFetch: routes(), hasWildcard: false, permissions: new Set(['data.read']) } });
     await screen.findByText('Engineering Cluster');
     expect(screen.queryByRole('region', { name: 'Movers' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Access to re-evaluate' })).toBeNull();
   });
 
   it('has no typical access for a context of resources, nor for a reader', async () => {

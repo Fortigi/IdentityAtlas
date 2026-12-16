@@ -55,13 +55,23 @@ The count of holdings left out this way is in `explained`.
 - `next` is where the employment record has the person after the unit; null when the record ends there (they left the organisation).
 - Flags come strongest link first, then who left longest ago.
 
+## Where it shows in the UI
+
+The page of a context of persons has a folded section **Access to re-evaluate**, after Movers (`app/ui/src/components/reevaluation/ContextReevaluation.jsx`). It is read when the section is opened.
+
+- One sentence says how many people left, how many are still inside the grace period, how many holdings are to re-evaluate and how many are explained by a unit the person is in now.
+- One block per person, in the order of their strongest flag: when they left and where to, then each resource with how it is held (directly, through a group), the members' share and the link strength. **Why** opens the explanation in words.
+- A checkbox adds the resources that are only moderately linked to the unit.
+
+The section is for analysts; a context of accounts or resources does not have it. It only reads: there is no button that removes access or starts a review.
+
 ## Limits
 
 - **At most 50 linked resources are examined** (the strongest links that a former member still holds); `resourcesTruncated` says when there were more. Each takes one extra read.
 - **Former members come from the HR employment history only.** A unit without one (a cluster, a project list) has no former members here.
 - **The unit's link is measured on today's members.** A resource the unit no longer uses is not linked, so it is not flagged.
 - **Contexts of persons only.**
-- **No link to reviews or change requests yet.** The flags are an answer to read; feeding them into a review campaign or a change request is the next step.
+- **No link to reviews or change requests yet.** The flags are an answer to read, on the API and on the page; feeding them into a review campaign or a change request is the next step.
 
 ## Who may call it
 

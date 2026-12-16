@@ -8,6 +8,7 @@ import RiskScoreSection from '@ui/components/RiskScoreSection';
 import FoldSection from '@ui/components/contexts/FoldSection';
 import ContextResourceLinks from '@ui/components/links/ContextResourceLinks';
 import ContextMovers from '@ui/components/movers/ContextMovers';
+import ContextReevaluation from '@ui/components/reevaluation/ContextReevaluation';
 import { isPeopleTree } from '@ui/components/adjustTree/adjustTree.helpers';
 
 // The sections every context page ends with, for the analyst: the Timeline
@@ -62,6 +63,17 @@ export function MoversSection({ contextId, targetType, authFetch, onOpenDetail }
   return (
     <FoldSection title="Movers" testId="movers" summary="Who joined and left, and what they gained and lost after">
       <ContextMovers contextId={contextId} authFetch={authFetch} onOpenDetail={onOpenDetail} />
+    </FoldSection>
+  );
+}
+
+// What people who left a unit of persons still hold of its own: the re-evaluation
+// flags. Read on opening. Persons only: who left comes from the employment history.
+export function ReevaluationSection({ contextId, targetType, authFetch, onOpenDetail }) {
+  if (targetType !== 'Identity') return null;
+  return (
+    <FoldSection title="Access to re-evaluate" testId="reevaluation" summary="What people who left still hold that belongs to this unit">
+      <ContextReevaluation contextId={contextId} authFetch={authFetch} onOpenDetail={onOpenDetail} />
     </FoldSection>
   );
 }
