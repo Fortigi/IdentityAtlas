@@ -1,3 +1,5 @@
+import { listColumnOrderBy } from './listColumns.js';
+
 // Safe ORDER BY builder for the paginated list endpoints (/api/users,
 // /api/resources, /api/identities).
 //
@@ -33,4 +35,13 @@ export function buildOrderBy(sort, dir, allowed, fallback = '"displayName" ASC')
   return col.includes(DIRECTION_PLACEHOLDER)
     ? col.replaceAll(DIRECTION_PLACEHOLDER, direction)
     : `${col} ${direction}`;
+}
+
+// The ORDER BY of a list page that also lets the reader sort by a column they
+// added (lib/listColumns.js): a page's own sort key wins; otherwise an added
+// column that was selected (`listKeys`, see requestedWithSort) sorts by its
+// alias; anything else falls back.
+export function buildListOrderBy(sort, dir, allowed, listKeys, fallback) {
+  if (Object.hasOwn(allowed, sort)) return buildOrderBy(sort, dir, allowed, fallback);
+  return listColumnOrderBy(sort, dir, listKeys) ?? buildOrderBy(sort, dir, allowed, fallback);
 }

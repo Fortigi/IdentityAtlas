@@ -14,7 +14,7 @@ import { useSql, UUID_RE, TARGET_TYPES } from './shared.js';
 import { loadContextRoles } from './roles.js';
 import { OWNER_PRINCIPAL_ORDER } from '../../ingest/contextOwners.js';
 import { withResourceMemberFacts } from '../../contexts/resourceMemberFacts.js';
-import { memberListColumns } from '../../contexts/memberListColumns.js';
+import { memberListColumns, memberOrderBy } from '../../contexts/memberListColumns.js';
 import { parseColumnsParam, attachListColumns } from '../../lib/listColumns.js';
 import { UPLOAD_SYSTEM_TYPE, uploadProvenance } from '../../contexts/upload/lists.js';
 import { withSameUnit } from '../../contexts/sameUnit.js';
@@ -309,11 +309,12 @@ router.get('/contexts/:id/members', async (req, res) => {
     const knowledge = await orgKnowledgeEnabled();
     const includeOverridden = req.query.includeOverridden === 'true' || !knowledge;
 
-    // ?columns= — extra fields and linked items, as on the entity lists (not for a context owner).
+    // ?columns= — extra fields and linked items, as on the entity lists (not for a
+    // context owner); ?sort=&dir= — any shown column, an added one too.
     const columns = parseColumnsParam(req.query);
     const { rows, total, overriddenCount } = await loadMembers(req.params.id, ctx.targetType, {
       limit, offset, search, withTotal: true, includeDescendants, includeOverridden,
-      columns, contextOwner: !!req.user?.contextOwner,
+      columns, contextOwner: !!req.user?.contextOwner, sort: req.query.sort, dir: req.query.dir,
     });
     if (!knowledge) return res.json({ data: plainMembers(rows), total, overriddenCount: 0 });
     res.json({ data: rows, total, overriddenCount });
@@ -367,9 +368,11 @@ router.get('/contexts/:id/people', async (req, res) => {
 // descendant" via a recursive CTE, and the member rows are de-duplicated on
 // memberId (a person could be a direct member of two sub-contexts; we want them
 // once) — the DISTINCT adds a small sort cost but keeps counts and paging right.
+// The page is sorted outside that de-duplication (loadMembers), so it can sort on
+// any column and not only on the id DISTINCT ON needs first.
 function memberScopeSql(includeDescendants) {
   if (!includeDescendants) {
-    return { contextFilter: `cm."contextId" = $1`, distinct: '', orderPrefix: '', countExpr: '*' };
+    return { contextFilter: `cm."contextId" = $1`, distinct: '', distinctOrder: '', countExpr: '*' };
   }
   return {
     contextFilter: `cm."contextId" IN (
@@ -383,7 +386,7 @@ function memberScopeSql(includeDescendants) {
         SELECT id FROM subtree
       )`,
     distinct: 'DISTINCT ON (m.id)',
-    orderPrefix: 'm.id, ',
+    distinctOrder: 'ORDER BY m.id',
     countExpr: 'DISTINCT m.id',
   };
 }
@@ -415,7 +418,7 @@ async function countMembers(from, countExpr, params, includeOverridden) {
 
 export async function loadMembers(contextId, targetType, {
   limit = 100, offset = 0, search = '', withTotal = false, includeDescendants = false, includeOverridden = false,
-  columns = [], contextOwner = false,
+  columns = [], contextOwner = false, sort, dir,
 } = {}) {
   const table = MEMBER_TABLE[targetType];
   if (!table) return withTotal ? { rows: [], total: 0, overriddenCount: 0 } : [];
@@ -424,7 +427,8 @@ export async function loadMembers(contextId, targetType, {
   // table shows for that kind of member (MEMBER_COLUMNS).
   const params = [contextId];
   const searchClause = searchFilter(search, params);
-  const { contextFilter, distinct, orderPrefix, countExpr } = memberScopeSql(includeDescendants);  // A context is a generated view of current state: a soft-deleted principal or
+  const { contextFilter, distinct, distinctOrder, countExpr } = memberScopeSql(includeDescendants);
+  // A context is a generated view of current state: a soft-deleted principal or
   // resource is no longer a member, in the list or in the total.
   const liveClause = SOFT_DELETE_TABLES.has(table) ? ' AND m."deletedAt" IS NULL' : '';
   const from = `
@@ -435,14 +439,17 @@ export async function loadMembers(contextId, targetType, {
        AND cm."memberType" = '${targetType}'${liveClause}
        ${searchClause}`;
 
-
-  // Extra columns the reader picked (row.columns[<key>]), as the entity lists show them.
-  const listCols = await memberListColumns(targetType, columns, { contextOwner });
+  // Extra columns the reader picked (row.columns[<key>]), as the entity lists show
+  // them; the sort is over the output names, so it is applied outside the read.
+  const listCols = await memberListColumns(targetType, columns, { contextOwner, sort });
   const dataSql = `
-    SELECT ${distinct} m.id, m."displayName", ${MEMBER_COLUMNS[targetType]},
-           cm."addedBy", cm."addedAt", cm."roleNames", ${OVERRIDE_COLUMNS}${listCols.selectSql}
-      ${from} ${includeOverridden ? '' : 'AND o.id IS NULL'}
-     ORDER BY ${orderPrefix}m."displayName"
+    SELECT * FROM (
+      SELECT ${distinct} m.id, m."displayName", ${MEMBER_COLUMNS[targetType]},
+             cm."addedBy", cm."addedAt", cm."roleNames", ${OVERRIDE_COLUMNS}${listCols.selectSql}
+        ${from} ${includeOverridden ? '' : 'AND o.id IS NULL'}
+       ${distinctOrder}
+    ) page
+     ORDER BY ${memberOrderBy(targetType, sort, dir, listCols.keys)}
      LIMIT ${parseInt(limit, 10)} OFFSET ${parseInt(offset, 10)}
   `;
   const page = (await db.query(dataSql, params)).rows.map(r => attachListColumns(withOverride(r), listCols.keys));

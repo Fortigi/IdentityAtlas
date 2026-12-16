@@ -49,6 +49,7 @@ export default defineConfig({
       'src/lib/childResources.guard.test.js',
       'src/lib/groupResourceTypes.test.js',
       'src/lib/groupNesting.test.js',
+      'src/lib/listSort.test.js',
     ],
     exclude: ['**/node_modules/**'],
     coverage: { ...base.test.coverage, thresholds: undefined },

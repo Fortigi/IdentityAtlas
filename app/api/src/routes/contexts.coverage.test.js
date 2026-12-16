@@ -445,7 +445,7 @@ describe('GET /contexts/:id/members', () => {
     expect(res.body).toEqual({ data: [{ id: 'm1', displayName: 'Bea Bakker', overridden: null }], total: 11, overriddenCount: 1 });
     const [sql] = query.mock.calls[0];
     expect(sql).toContain('LEFT JOIN "ContextMemberOverrides" o ON o."contextId" = cm."contextId" AND o."memberId" = cm."memberId"');
-    expect(sql).toMatch(/AND o\.id IS NULL\s+ORDER BY/);
+    expect(sql).toMatch(/AND o\.id IS NULL\s+\) page\s+ORDER BY "displayName" ASC, "id" ASC/);
     expect(queryOne.mock.calls[1][0]).toContain('COUNT(*) FILTER (WHERE o.id IS NOT NULL)::int AS overridden');
   });
 

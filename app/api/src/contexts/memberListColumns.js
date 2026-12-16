@@ -8,7 +8,8 @@
 // picker reads (/resource-columns, /user-columns-page, /identity-columns) is
 // not theirs either.
 
-import { buildListColumns } from '../lib/listColumns.js';
+import { buildListColumns, requestedWithSort } from '../lib/listColumns.js';
+import { buildListOrderBy } from '../lib/listSort.js';
 import { getResourceColumns, getPrincipalColumns } from '../db/columnCache.js';
 import { IDENTITY_LIST_COLUMNS } from '../routes/identities/listQuery.js';
 
@@ -26,10 +27,40 @@ const SUBJECTS = {
  * buildListColumns returns it), or none for a context owner, a kind of member
  * without a list page (System), or nothing asked.
  */
-export async function memberListColumns(targetType, requested, { contextOwner = false } = {}) {
+export async function memberListColumns(targetType, requested, { contextOwner = false, sort } = {}) {
   const subject = SUBJECTS[targetType];
-  if (contextOwner || !subject || !requested?.length) return NONE;
-  return buildListColumns(requested, {
+  const asked = requestedWithSort(requested, sort, memberSorts(targetType));
+  if (contextOwner || !subject || !asked.length) return NONE;
+  return buildListColumns(asked, {
     table: subject.table, alias: 'm', colNames: new Set(await subject.colNames()), hasSystem: subject.hasSystem ?? true,
   });
+}
+
+// The member page sorts on the whole result set, before it pages (as the entity
+// lists do, lib/listSort.js). Its own sort keys are the columns the members
+// table shows for that kind of member, by their name in the page query; any
+// other key sorts by an added column (see memberListColumns: the key is then
+// selected too). Ties go by id, so paging stays stable; "no value" sorts last.
+const MEMBER_SORT_COLUMNS = {
+  Resource: ['resourceType', 'description', 'enabled'],
+  Principal: ['email', 'jobTitle', 'principalType', 'accountEnabled'],
+  Identity: ['email', 'jobTitle', 'department'],
+  System: ['description'],
+};
+export const MEMBER_DEFAULT_ORDER = '"displayName" ASC, "id" ASC';
+
+/** The allowlist (lib/listSort.js buildOrderBy) of a member page's own sort keys. */
+export function memberSorts(targetType) {
+  const sorts = { displayName: '"displayName" {dir}, "id" ASC' };
+  for (const col of MEMBER_SORT_COLUMNS[targetType] || []) sorts[col] = `"${col}" {dir} NULLS LAST, "id" ASC`;
+  return sorts;
+}
+
+/**
+ * The ORDER BY of a member page, over the page query's output names: an own
+ * sort key, an added column that was selected (`keys` from memberListColumns),
+ * or the name.
+ */
+export function memberOrderBy(targetType, sort, dir, keys) {
+  return buildListOrderBy(sort, dir, memberSorts(targetType), keys, MEMBER_DEFAULT_ORDER);
 }

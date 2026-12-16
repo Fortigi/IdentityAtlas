@@ -215,20 +215,22 @@ export function chosenMemberColumnKeys(stored, set) {
 }
 
 // A picked field or linked item, from row.columns[<key>] as the entity lists show it.
-const extraColumn = (c) => ({ key: c.key, label: c.label, render: m => muted(formatValue(m.columns?.[c.key])) });
+const extraColumn = (c) => ({ key: c.key, sortKey: c.key, label: c.label, render: m => muted(formatValue(m.columns?.[c.key])) });
 
 // `chosenKeys`: the columns the reader picked (null = the set's defaults).
 // Hiding Business roles also hides the role matrix that stands in for it.
 // `catalog` (memberColumnCatalog) labels the picked extra fields, which follow
 // the set's own columns in catalog order; a picked field shows even where no
-// member on the page has a value, so the reader sees it was added.
+// member on the page has a value, so the reader sees it was added. `sortKey`:
+// what the members API sorts the column on (a stored field or the added
+// column's key); a column worked out per member (owner, counts, roles) has none.
 export function visibleMemberColumns(targetType, members, chosenKeys = null, catalog = []) {
   const set = memberColumnSet(targetType, members);
   const chosen = new Set(chosenKeys ?? defaultMemberColumnKeys(set));
   const fixed = (MEMBER_TABLE_COLUMNS[set] || [])
     .filter(c => chosen.has(c.key))
     .filter(c => members.some(m => hasValue(c.value(m))))
-    .map(c => ({ key: c.key, label: c.label, align: c.align, render: (m, ctx) => (hasValue(c.value(m)) ? c.render(m, ctx) : null) }));
+    .map(c => ({ key: c.key, sortKey: c.filterKey, label: c.label, align: c.align, render: (m, ctx) => (hasValue(c.value(m)) ? c.render(m, ctx) : null) }));
   const extra = catalog.filter(c => c.extra && chosen.has(c.key)).map(extraColumn);
   const roles = set === 'Resource' && chosen.has('businessRoles') ? roleMatrixColumns(members) : [];
   return roles.length ? [...fixed.filter(c => c.key !== 'businessRoles'), ...extra, ...roles] : [...fixed, ...extra];

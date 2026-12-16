@@ -29,6 +29,7 @@ export default defineConfig({
       'src/components/SortableHeader.mount.test.jsx',
       'src/components/ContextRelationshipsTab.columns.mount.test.jsx',
       'src/components/ContextRelationshipsTab.extraColumns.mount.test.jsx',
+      'src/components/ContextRelationshipsTab.sort.mount.test.jsx',
     ],
     exclude: ['**/node_modules/**'],
   },
