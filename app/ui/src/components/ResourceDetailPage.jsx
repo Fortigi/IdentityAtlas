@@ -120,12 +120,10 @@ function ResourceHeader({ data, onOpenDetail }) {
   );
 }
 
-// The tabs this page adds to the shared ones.
-function customTab(key, { resourceId, authFetch, onOpenDetail, holderUsage }) {
-  if (key === 'activity') return <ResourceActivityTab resourceId={resourceId} authFetch={authFetch} onOpenDetail={onOpenDetail} />;
-  if (key === 'use') return <HolderUsageTab data={holderUsage} onOpenDetail={onOpenDetail} />;
-  return null;
-}
+// The two tabs this page adds to the shared ones; it is asked for no other key.
+const customTab = (key, { resourceId, authFetch, onOpenDetail, holderUsage }) => (key === 'use'
+  ? <HolderUsageTab data={holderUsage} onOpenDetail={onOpenDetail} />
+  : <ResourceActivityTab resourceId={resourceId} authFetch={authFetch} onOpenDetail={onOpenDetail} />);
 
 export default function ResourceDetailPage({ resourceId, cachedData, onCacheData, onClose, onOpenDetail }) {
   const { authFetch } = useAuth();

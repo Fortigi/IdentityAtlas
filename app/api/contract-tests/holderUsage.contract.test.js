@@ -71,7 +71,7 @@ async function hold(principalId, resourceId, over = {}) {
   await pool.query(
     `INSERT INTO "ResourceAssignments" ("resourceId", "principalId", "assignmentType", "principalType", "systemId", "propagationScope", "deletedAt")
      VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-    [resourceId, principalId, over.type || 'Direct', over.principalType || 'User', sys, over.scope || null, over.deleted ? new Date() : null]);
+    [resourceId, principalId, over.type || 'Direct', over.principalType || 'User', sys, over.scope || 'selfAndDescendants', over.deleted ? new Date() : null]);
 }
 
 async function observe(over) {

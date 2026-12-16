@@ -101,7 +101,7 @@ export function holderUsageSql() {
       SELECT ra."principalId", g.id AS "grantId", bool_or(ra."assignmentType" = 'Direct') AS direct
         FROM grants g
         JOIN "ResourceAssignments" ra ON ra."resourceId" = g.id AND ra."deletedAt" IS NULL
-         AND (g.depth = 0 OR COALESCE(ra."propagationScope", 'selfAndDescendants') <> 'self')
+         AND (g.depth = 0 OR ra."propagationScope" <> 'self')
         JOIN "Principals" pr ON pr.id = ra."principalId" AND pr."deletedAt" IS NULL
        GROUP BY ra."principalId", g.id
     ),
