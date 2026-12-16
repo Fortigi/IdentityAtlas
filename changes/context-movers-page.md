@@ -1,0 +1,1 @@
+- Added a Movers section to the page of a department or team: who joined and who left, what the joiners gained and the leavers lost in the weeks after, compared with everyone who did not move, and who differs (a joiner without it, a leaver who still has it).
