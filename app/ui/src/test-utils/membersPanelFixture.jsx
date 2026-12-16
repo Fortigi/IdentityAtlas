@@ -8,15 +8,22 @@ import { MembersPanel } from '@ui/components/ContextRelationshipsTab';
 import { visibleMemberColumns } from '@ui/components/ContextRelationshipsTab.helpers';
 import { renderWithProviders } from './renderWithProviders';
 
-/** Renders the members of a `targetType` context; `onOpenDetail` defaults to a spy. */
-export function renderMembersPanel(members, { targetType = 'Resource', onOpenDetail = vi.fn() } = {}) {
+/**
+ * Renders the members of a `targetType` context; `onOpenDetail` defaults to a
+ * spy. `authFetch` answers the field catalogue the Columns dialog reads;
+ * `extraColumns` / `onExtraColumnsChange` stand in for the page's members read.
+ */
+export function renderMembersPanel(members, {
+  targetType = 'Resource', onOpenDetail = vi.fn(), authFetch = vi.fn(), extraColumns, onExtraColumnsChange,
+} = {}) {
   return renderWithProviders(
     <MembersPanel
       contextId="c1" attrs={{ targetType, totalMemberCount: members.length, directMemberCount: members.length }}
       canEditMembers={false} includeDescendants={false} onIncludeDescendantsChange={() => {}}
       memberSearch="" onMemberSearchChange={() => {}} members={members} memberTotal={members.length}
       membersLoading={false} membersError={null} memberPage={0} onMemberPageChange={() => {}} pageSize={50}
-      authFetch={vi.fn()} onMembersChanged={() => {}} onOpenDetail={onOpenDetail}
+      authFetch={authFetch} onMembersChanged={() => {}} onOpenDetail={onOpenDetail}
+      extraColumns={extraColumns} onExtraColumnsChange={onExtraColumnsChange}
     />,
   );
 }

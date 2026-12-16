@@ -1,6 +1,7 @@
 import { useState, useEffect, useReducer, useCallback, useMemo, useRef } from 'react';
 import { useDebouncedValue } from './useDebouncedValue';
 import usePersistedState from './usePersistedState';
+import { filterFieldsFromColumns } from '@ui/components/listColumns.helpers';
 import { useDialog } from '@ui/components/dialogContext';
 import { isExtendedSearchActive } from '@ui/utils/matchedOn';
 import { deleteTagMessage } from '@ui/components/tags/tagOverview';
@@ -332,36 +333,10 @@ export default function useEntityPage({ authFetch, entityType, listEndpoint, col
   const allOnPageSelected = items.length > 0 && selected.size === items.length;
   const hasAnyFilter = activeFilters.length > 0 || debouncedSearch;
 
-  // Build filterFields from availableColumns. Reference-field (relationship)
-  // columns arrive with an API-supplied `label` and a `rel.` key, and otherwise
-  // look exactly like a normal column (a `values` picklist) — so they render as
-  // an ordinary filter with no special UI. Keys that start with `ext.` are
-  // extended-attribute filters — we strip the prefix and tag "(ext)". Real
-  // columns fall through to a humanised label.
-  //
-  // The same `label` channel now also carries the display name of an Entra
-  // directory-extension attribute (#872), so `ext.extension_<appId>_sfTeamID`
-  // reads "sfTeamID" while the filter still sends the full stored key. Only
-  // relabelled keys get one, which is why `ext.userType` still reads
-  // "User Type (ext)".
-  const getFilterFields = useCallback((fieldLabels) => {
-    const humanize = (s) => s.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase()).trim();
-    return availableColumns
-      .filter(col => col.values && col.values.length >= 1 && col.values.length <= 500)
-      .map(col => {
-        if (col.label) {
-          // A reference field may carry the linked account's fields (rel.owners.department …).
-          return col.fields ? { key: col.column, label: col.label, fields: col.fields } : { key: col.column, label: col.label };
-        }
-        if (fieldLabels[col.column]) {
-          return { key: col.column, label: fieldLabels[col.column] };
-        }
-        if (col.column.startsWith('ext.')) {
-          return { key: col.column, label: `${humanize(col.column.slice(4))} (ext)` };
-        }
-        return { key: col.column, label: humanize(col.column) };
-      });
-  }, [availableColumns]);
+  // Build filterFields from availableColumns (listColumns.helpers filterFieldsFromColumns).
+  const getFilterFields = useCallback(
+    (fieldLabels) => filterFieldsFromColumns(availableColumns, fieldLabels),
+    [availableColumns]);
 
   const getOptionsForField = useCallback((fieldKey) => {
     const col = availableColumns.find(c => c.column === fieldKey);

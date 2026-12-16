@@ -10,18 +10,13 @@ import { timedQuery } from '../../perf/sqlTimer.js';
 import { createParams } from '../../db/sqlParams.js';
 import { buildOrderBy } from '../../lib/listSort.js';
 import { useSql, db, hasTable } from './shared.js';
-import { parseTagString, buildIdentityListWhere, fetchIdentitySummary, fetchIdentityColumns } from './listQuery.js';
+import { parseTagString, buildIdentityListWhere, fetchIdentitySummary, fetchIdentityColumns, IDENTITY_LIST_COLUMNS } from './listQuery.js';
 import { parseExtendedSearch, withMatchedOn } from '../../lib/entitySearch.js';
 import { parseColumnsParam, buildListColumns, attachListColumns } from '../../lib/listColumns.js';
 
 const router = Router();
 
-// The Identities columns the filter bar offers (GET /identity-columns) — and so
-// also the ones the list can show as extra table columns (?columns=).
-const FILTER_COLS = [
-  'displayName', 'email', 'department', 'jobTitle',
-  'companyName', 'city', 'country', 'employeeId',
-];
+const FILTER_COLS = IDENTITY_LIST_COLUMNS;
 const FILTER_COL_SET = new Set(FILTER_COLS);
 
 // Columns the Identities page lets you sort by (its TABLE_COLUMNS keys), plus

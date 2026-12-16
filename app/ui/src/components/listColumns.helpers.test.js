@@ -171,3 +171,29 @@ describe('linked fields one step further — a sub-group inside the relation', (
     expect(view.rows.map(r => r.key)).toEqual(['rel.applications.accountable.email']);
   });
 });
+
+describe('filterFieldsFromColumns', () => {
+  it('labels relations, relabelled, extended and plain columns, and skips unusable value lists', async () => {
+    const { filterFieldsFromColumns } = await import('./listColumns.helpers');
+    const fields = filterFieldsFromColumns([
+      { column: 'rel.owners', label: 'Owners', values: ['1'], fields: [{ key: 'rel.owners.department', label: 'Department' }] },
+      { column: 'rel.members', label: 'Members', values: ['1'] },
+      { column: 'ext.extension_abc_team', label: 'team', values: ['x'] },
+      { column: 'ext.userType', values: ['Member'] },
+      { column: 'jobTitle', values: ['Dev'] },
+      { column: 'city', values: ['Delft'] },
+      { column: 'empty', values: [] },
+      { column: 'noValues' },
+      { column: 'tooMany', values: Array.from({ length: 501 }, (_, i) => String(i)) },
+    ], { city: 'Town' });
+    expect(fields).toEqual([
+      { key: 'rel.owners', label: 'Owners', fields: [{ key: 'rel.owners.department', label: 'Department' }] },
+      { key: 'rel.members', label: 'Members' },
+      { key: 'ext.extension_abc_team', label: 'team' },
+      { key: 'ext.userType', label: 'User Type (ext)' },
+      { key: 'jobTitle', label: 'Job Title' },
+      { key: 'city', label: 'Town' },
+    ]);
+    expect(filterFieldsFromColumns(undefined)).toEqual([]);
+  });
+});

@@ -138,6 +138,36 @@ export function extraColumnKeys(chosenKeys, tableColumns) {
   return chosenKeys.filter(k => !own.has(k));
 }
 
+/**
+ * The filter fields (and so the pickable extra columns) a columns endpoint
+ * describes (/api/resource-columns, /api/user-columns-page, /api/identity-columns).
+ * Reference-field (relationship) columns arrive with an API-supplied `label`
+ * and a `rel.` key, and otherwise look exactly like a normal column (a
+ * `values` picklist). Keys that start with `ext.` are extended-attribute
+ * fields — the prefix is stripped and the label tagged "(ext)". Real columns
+ * fall through to a humanised label.
+ *
+ * The same `label` channel also carries the display name of an Entra
+ * directory-extension attribute (#872), so `ext.extension_<appId>_sfTeamID`
+ * reads "sfTeamID" while the filter still sends the full stored key. Only
+ * relabelled keys get one, which is why `ext.userType` still reads
+ * "User Type (ext)".
+ */
+export function filterFieldsFromColumns(availableColumns, fieldLabels = {}) {
+  const humanize = (s) => s.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase()).trim();
+  return (availableColumns || [])
+    .filter(col => col.values && col.values.length >= 1 && col.values.length <= 500)
+    .map(col => {
+      if (col.label) {
+        // A reference field may carry the linked account's fields (rel.owners.department …).
+        return col.fields ? { key: col.column, label: col.label, fields: col.fields } : { key: col.column, label: col.label };
+      }
+      if (fieldLabels[col.column]) return { key: col.column, label: fieldLabels[col.column] };
+      if (col.column.startsWith('ext.')) return { key: col.column, label: `${humanize(col.column.slice(4))} (ext)` };
+      return { key: col.column, label: humanize(col.column) };
+    });
+}
+
 /** Toggle one key in a chosen-keys list. */
 export function toggleColumnKey(chosenKeys, key) {
   return chosenKeys.includes(key) ? chosenKeys.filter(k => k !== key) : [...chosenKeys, key];

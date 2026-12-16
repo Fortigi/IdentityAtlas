@@ -17,6 +17,8 @@ const status = (enabled) => (
 
 import EntityLink from '@ui/components/EntityLink';
 import HeldTick from './HeldTick';
+import { buildColumnCatalog } from './listColumns.helpers';
+import { formatValue } from '@ui/utils/formatters';
 import RoleTypeCell from '@ui/components/businessRoles/RoleTypeCell';
 import ComplianceStatusCell from '@ui/components/accessPackages/ComplianceStatusCell';
 
@@ -41,28 +43,29 @@ export function accountTypeWord(principalType) {
 // its owner and its business roles from contexts/resourceMemberFacts.js). `value` decides whether a
 // row has something to show; `render` draws it; `align: 'right'` for numbers.
 // `key` names the column in the reader's Columns choice; an `optional` column
-// is off until the reader picks it.
+// is off until the reader picks it; `filterKey` is the stored field it shows, so
+// the picker does not offer that field a second time as an extra column.
 // What the added sources say about a unit's people is the People overview's.
 export const MEMBER_TABLE_COLUMNS = {
   Principal: [
-    { key: 'email', label: 'Email', value: m => m.email, render: m => muted(m.email) },
-    { key: 'jobTitle', label: 'Job title', value: m => m.jobTitle, render: m => muted(m.jobTitle) },
-    { key: 'type', label: 'Type', value: m => m.principalType, render: m => pill(accountTypeWord(m.principalType)) },
-    { key: 'status', label: 'Status', value: m => m.accountEnabled, render: m => status(m.accountEnabled) },
+    { key: 'email', filterKey: 'email', label: 'Email', value: m => m.email, render: m => muted(m.email) },
+    { key: 'jobTitle', filterKey: 'jobTitle', label: 'Job title', value: m => m.jobTitle, render: m => muted(m.jobTitle) },
+    { key: 'type', filterKey: 'principalType', label: 'Type', value: m => m.principalType, render: m => pill(accountTypeWord(m.principalType)) },
+    { key: 'status', filterKey: 'accountEnabled', label: 'Status', value: m => m.accountEnabled, render: m => status(m.accountEnabled) },
   ],
   Identity: [
-    { key: 'email', label: 'Email', value: m => m.email, render: m => muted(m.email) },
-    { key: 'jobTitle', label: 'Job title', value: m => m.jobTitle, render: m => muted(m.jobTitle) },
-    { key: 'department', label: 'Department', value: m => m.department, render: m => muted(m.department) },
+    { key: 'email', filterKey: 'email', label: 'Email', value: m => m.email, render: m => muted(m.email) },
+    { key: 'jobTitle', filterKey: 'jobTitle', label: 'Job title', value: m => m.jobTitle, render: m => muted(m.jobTitle) },
+    { key: 'department', filterKey: 'department', label: 'Department', value: m => m.department, render: m => muted(m.department) },
   ],
   Resource: [
-    { key: 'type', label: 'Type', value: m => m.resourceType, render: m => pill(m.resourceType) },
+    { key: 'type', filterKey: 'resourceType', label: 'Type', value: m => m.resourceType, render: m => pill(m.resourceType) },
     // Cut to one line, so a long description does not push the role columns away.
     {
-      key: 'description', label: 'Description', value: m => m.description,
+      key: 'description', filterKey: 'description', label: 'Description', value: m => m.description,
       render: m => <span title={m.description} className="block max-w-[16rem] truncate text-gray-600 dark:text-gray-400">{m.description}</span>,
     },
-    { key: 'status', label: 'Status', value: m => m.enabled, render: m => status(m.enabled) },
+    { key: 'status', filterKey: 'enabled', label: 'Status', value: m => m.enabled, render: m => status(m.enabled) },
     // Owner before Users: a left-aligned name next to the right-aligned count
     // ran the two together. A resolved owner links to the account.
     { key: 'owner', label: 'Owner', value: m => m.ownerDisplayName, render: (m, ctx) => ownerCell(m, ctx) },
@@ -78,7 +81,7 @@ export const MEMBER_TABLE_COLUMNS = {
   BusinessRole: [
     { key: 'type', label: 'Type', value: m => m.businessRole, render: m => <RoleTypeCell accessModel={m.businessRole.accessModel} /> },
     {
-      key: 'description', label: 'Description', value: m => m.description,
+      key: 'description', filterKey: 'description', label: 'Description', value: m => m.description,
       render: m => <span title={m.description} className="block max-w-[16rem] truncate text-gray-600 dark:text-gray-400">{m.description}</span>,
     },
     { key: 'reviewStatus', label: 'Review Status', value: m => m.businessRole, render: m => <span className="text-xs"><ComplianceStatusCell ap={m.businessRole.review} /></span> },
@@ -86,10 +89,10 @@ export const MEMBER_TABLE_COLUMNS = {
     { key: 'users', label: 'Users', align: 'right', value: m => m.businessRole?.userCount, render: m => count(m.businessRole.userCount) },
     { key: 'resources', label: 'Resources', align: 'right', value: m => m.businessRole?.resourceCount, render: m => count(m.businessRole.resourceCount) },
     // Off until the reader picks it: a role that is switched off in its source.
-    { key: 'status', label: 'Status', optional: true, value: m => m.enabled, render: m => status(m.enabled) },
+    { key: 'status', filterKey: 'enabled', label: 'Status', optional: true, value: m => m.enabled, render: m => status(m.enabled) },
   ],
   System: [
-    { key: 'description', label: 'Description', value: m => m.description, render: m => muted(m.description) },
+    { key: 'description', filterKey: 'description', label: 'Description', value: m => m.description, render: m => muted(m.description) },
   ],
 };
 
@@ -166,9 +169,35 @@ export function memberColumnSet(targetType, members) {
   return allRoles ? 'BusinessRole' : targetType;
 }
 
-/** The Columns picker's catalog for a column set: every column, in table order. */
-export function memberColumnCatalog(set) {
-  return (MEMBER_TABLE_COLUMNS[set] || []).map(c => ({ key: c.key, label: c.label, builtIn: !c.optional }));
+// Where the fields and linked items of each kind of member are described — the
+// columns endpoint of the matching entity list. A business role is a resource.
+export const MEMBER_FIELD_SOURCES = {
+  Resource: '/api/resource-columns',
+  BusinessRole: '/api/resource-columns',
+  Principal: '/api/user-columns-page',
+  Identity: '/api/identity-columns',
+};
+
+/**
+ * The Columns picker's catalog for a column set: its own columns, in table
+ * order, then every field and linked item the entity list offers for that kind
+ * of member (`filterFields`, listColumns.helpers filterFieldsFromColumns) that
+ * the table does not already show.
+ */
+export function memberColumnCatalog(set, filterFields = []) {
+  const own = MEMBER_TABLE_COLUMNS[set] || [];
+  const ownEntries = own.map(c => ({ key: c.key, label: c.label, builtIn: !c.optional }));
+  // buildColumnCatalog skips its first column (a list's name link): displayName here.
+  // A kind of member without an entity list (System) has no fields to add.
+  const fields = MEMBER_FIELD_SOURCES[set] ? filterFields : [];
+  const extra = buildColumnCatalog([{ key: 'displayName' }, ...own], fields, null).filter(c => !c.builtIn).map(c => ({ ...c, extra: true }));
+  return own.length ? [...ownEntries, ...extra] : [];
+}
+
+/** The chosen keys the API must supply (row.columns): everything but the set's own columns. */
+export function extraMemberColumnKeys(set, chosenKeys) {
+  const own = new Set((MEMBER_TABLE_COLUMNS[set] || []).map(c => c.key));
+  return (chosenKeys || []).filter(k => !own.has(k));
 }
 
 /** The columns a set shows before the reader changes anything. */
@@ -185,17 +214,24 @@ export function chosenMemberColumnKeys(stored, set) {
   return Array.isArray(keys) ? keys : defaultMemberColumnKeys(set);
 }
 
+// A picked field or linked item, from row.columns[<key>] as the entity lists show it.
+const extraColumn = (c) => ({ key: c.key, label: c.label, render: m => muted(formatValue(m.columns?.[c.key])) });
+
 // `chosenKeys`: the columns the reader picked (null = the set's defaults).
 // Hiding Business roles also hides the role matrix that stands in for it.
-export function visibleMemberColumns(targetType, members, chosenKeys = null) {
+// `catalog` (memberColumnCatalog) labels the picked extra fields, which follow
+// the set's own columns in catalog order; a picked field shows even where no
+// member on the page has a value, so the reader sees it was added.
+export function visibleMemberColumns(targetType, members, chosenKeys = null, catalog = []) {
   const set = memberColumnSet(targetType, members);
   const chosen = new Set(chosenKeys ?? defaultMemberColumnKeys(set));
   const fixed = (MEMBER_TABLE_COLUMNS[set] || [])
     .filter(c => chosen.has(c.key))
     .filter(c => members.some(m => hasValue(c.value(m))))
     .map(c => ({ key: c.key, label: c.label, align: c.align, render: (m, ctx) => (hasValue(c.value(m)) ? c.render(m, ctx) : null) }));
+  const extra = catalog.filter(c => c.extra && chosen.has(c.key)).map(extraColumn);
   const roles = set === 'Resource' && chosen.has('businessRoles') ? roleMatrixColumns(members) : [];
-  return roles.length ? [...fixed.filter(c => c.key !== 'businessRoles'), ...roles] : fixed;
+  return roles.length ? [...fixed.filter(c => c.key !== 'businessRoles'), ...extra, ...roles] : [...fixed, ...extra];
 }
 
 // The action cell of a member row in edit mode (which only a context created
