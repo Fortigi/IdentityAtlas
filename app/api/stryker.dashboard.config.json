@@ -1,0 +1,44 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "_comment": "Mutation testing for the Home page's server side: what needs attention and the search over everything. WHY THESE FILES: both fail silently. attention.js decides when a crawler counts as failed, late or waiting; a mutant that loosens the grace period or reads the wrong timestamp hides a crawler that stopped running, and one that tightens it raises a false alarm on every Home page. globalSearch.js decides which tables and columns are searched and how a term is normalised; a mutant that drops a group or the deleted-account filter returns plausible but wrong results. MUTATOR SET: StringLiteral and ObjectLiteral disabled, matching the sibling configs, so the SQL text is not mutated; that stays the contract tests' job. EXCLUDED: the thin route, see mutationExclusions. NOT YET MEASURED: ships with the feature, so `break` is absent until a first run measures a score; then add it to .github/workflows/js-mutation.yml with the floor a few points under the score. Run: cd app/api && npm run test:mutation:dashboard",
+  "packageManager": "npm",
+  "testRunner": "vitest",
+  "vitest": {
+    "configFile": "vitest.stryker.dashboard.config.js"
+  },
+  "reporters": [
+    "clear-text",
+    "json"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/stryker-dashboard.json"
+  },
+  "mutate": [
+    "src/dashboard/attention.js",
+    "src/search/globalSearch.js"
+  ],
+  "tests_comment": [
+    "Narrow include, same reason as the sibling configs: the mutated files' own unit tests,",
+    "which use a stubbed query function and touch no filesystem."
+  ],
+  "tests": [
+    "src/dashboard/**/*.test.js",
+    "src/search/**/*.test.js"
+  ],
+  "mutationExclusions": {
+    "src/routes/search.js": "Thin route: checks the permission, rejects a term under two characters and hands the rest to globalSearch.js, which is mutated. Its status codes and messages are pinned by routes/search.test.js."
+  },
+  "thresholds": {
+    "high": 90,
+    "low": 70
+  },
+  "concurrency": 2,
+  "timeoutMS": 60000,
+  "disableTypeChecks": false,
+  "mutator": {
+    "excludedMutations": [
+      "StringLiteral",
+      "ObjectLiteral"
+    ]
+  }
+}

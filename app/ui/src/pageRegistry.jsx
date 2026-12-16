@@ -65,10 +65,12 @@ const ReviewsRoute = ({ features }) => (features?.compositionReview === true
 //   2. App.jsx builds the resolved entry as an element (`createElement(route, ctx)`)
 //      rather than calling it (`route(ctx)`), so the user-controlled key never
 //      lands in callee position of an invocation.
-// The context props: { navigate, openDetailTab, forceRefresh, riskScoresRefreshKey,
+// The context props: { navigate, openDetailTab, openSavedMatrix, forceRefresh, riskScoresRefreshKey,
 // onRiskScoresRefresh, features, version }.
 export const PAGE_ROUTES = new Map([
-  ['dashboard',       ({ navigate }) => <DashboardPage onNavigate={navigate} />],
+  ['dashboard',       ({ navigate, openDetailTab, openSavedMatrix }) => (
+    <DashboardPage onNavigate={navigate} onOpenDetail={openDetailTab} onOpenMatrix={openSavedMatrix} />
+  )],
   ['sync-log',        ({ navigate }) => <SyncLogPage navigate={navigate} />],
   ['principals',      ({ openDetailTab }) => <UsersPage onOpenDetail={openDetailTab} />],
   ['resources',       GroupsRoute],

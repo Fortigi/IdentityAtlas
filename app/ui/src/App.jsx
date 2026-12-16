@@ -22,6 +22,7 @@ import AppHeader from './components/app/AppHeader';
 import AppMain from './components/app/AppMain';
 import AppFooter from './components/app/AppFooter';
 import BackendErrorScreen from './components/app/BackendErrorScreen';
+import { savedMatrixLoadArgs } from './components/matrix/shareState';
 
 // The matrix + detail page components are lazy-loaded inside AppMain's regions
 // (MatrixArea / DetailRoute); the static page components resolve through
@@ -249,6 +250,14 @@ export default function App() {
   const pageCtx = {
     navigate,
     openDetailTab,
+    // Open a saved matrix from outside the matrix page (the Home page search):
+    // the same load the matrix's own "Open a matrix" list does.
+    openSavedMatrix: (row) => {
+      const [f, m] = savedMatrixLoadArgs(row);
+      setMatrixFilter(f);
+      setManagedFilter(m);
+      navigate('matrix');
+    },
     forceRefresh,
     riskScoresRefreshKey,
     onRiskScoresRefresh: () => setRiskScoresRefreshKey(k => k + 1),

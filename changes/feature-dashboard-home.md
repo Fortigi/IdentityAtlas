@@ -1,0 +1,5 @@
+- Redesigned the Home page so you can get straight to work: one search box, what is loaded, and where to find out more.
+- Added a "!" marker next to the Home title that appears only when something needs attention: a crawler that failed or did not run on schedule, jobs waiting to start, a context plugin or account-linking run that failed, or an outdated docker-compose file. Clicking it lists what went wrong, and people who may fix it get a link straight to the right Admin page.
+- Added "Search anything" on Home: one box that finds people, accounts, resources, business roles, contexts, tags, systems, saved matrices and reports by name or by any attribute value. It also offers lists such as "84 people where department is Finance", which open the filtered list.
+- Home now shows what is loaded per system (accounts, resources, assignments and last sync) and which kinds of resources and accounts make up the totals, with each total's change over the last week.
+- Added a "Find out more" section with links to the documentation for your version, the website, GitHub and issue reporting, plus the running version and what is new in it.

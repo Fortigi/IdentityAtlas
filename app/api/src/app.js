@@ -55,6 +55,7 @@ import orgChartRouter from './routes/orgChart.js';
 import identitiesRouter from './routes/identities.js';
 import preferencesRouter from './routes/preferences.js';
 import systemsRouter from './routes/systems.js';
+import searchRouter from './routes/search.js';
 import resourcesRouter from './routes/resources.js';
 import accessGraphRouter from './routes/accessGraph.js';
 import attributeLabelsRouter from './routes/attributeLabels.js';
@@ -409,6 +410,7 @@ export function createApp() {
   app.use('/api', authMiddleware, identitiesRouter);
   app.use('/api', authMiddleware, preferencesRouter);
   app.use('/api', authMiddleware, systemsRouter);
+  app.use('/api', authMiddleware, searchRouter);
   app.use('/api', authMiddleware, resourcesRouter);
   // The access graph — behind the experimental accessGraph flag, gated per route.
   app.use('/api', authMiddleware, accessGraphRouter);

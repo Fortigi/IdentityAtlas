@@ -8,6 +8,23 @@ import { TARGET_TEXT } from '@ui/components/tags/tagConversion';
 
 const PAGE_SIZE = 100;
 
+// Where a list page keeps its search / filter state for this browser session
+// (usePersistedState → sessionStorage), per entity type.
+export const listStateKey = (entityType, k) => (entityType ? `iatlas.list.${entityType}.${k}` : null);
+
+// Open a list page already searched or filtered — the Home page's search does
+// this before it navigates ("84 people where department is Finance", "Show all
+// 104"). Writes the same keys the page reads when it mounts; the rest of the
+// page's state (sort, columns) is left as the user had it.
+export function presetListState(entityType, { search = '', extendedSearch = false, filters = [] } = {}) {
+  const put = (k, v) => {
+    try { sessionStorage.setItem(listStateKey(entityType, k), JSON.stringify(v)); } catch { /* best effort */ }
+  };
+  put('search', search);
+  put('extendedSearch', extendedSearch);
+  put('filters', filters);
+}
+
 /**
  * Shared hook for entity pages (Users, Groups).
  * Extracts all common state management, data fetching, filtering, sorting,
@@ -31,7 +48,7 @@ export default function useEntityPage({ authFetch, entityType, listEndpoint, col
   // list page unmounting when a result is opened in a detail tab and remounting
   // when the user comes back (issue #192). `entityType` is stable for the life
   // of the page, so these keys are stable across renders.
-  const skey = (k) => (entityType ? `iatlas.list.${entityType}.${k}` : null);
+  const skey = (k) => listStateKey(entityType, k);
   // Data state
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
