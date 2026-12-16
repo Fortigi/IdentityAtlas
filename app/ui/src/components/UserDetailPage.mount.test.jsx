@@ -37,6 +37,8 @@ function renderPage({ body = user(), identity = null, manager = null, userOk = t
     seen.push(s);
     if (s.includes('/api/identities/by-user/')) return identity ?? jsonResponse(null, { ok: false, status: 404 });
     if (s.includes('/api/org-chart/user/')) return manager ?? jsonResponse(null, { ok: false, status: 404 });
+    if (s.endsWith('/activity/resources')) return { resources: [], truncated: false };
+    if (s.endsWith('/activity')) return { aggregates: [], perApp: [] };
     if (s.includes('/api/user/')) {
       return userOk ? body : jsonResponse({ error: 'gone' }, { ok: false, status: 404 });
     }

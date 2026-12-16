@@ -63,15 +63,18 @@ function Coverage({ coverage }) {
 export default function ResourceActivityTab({ resourceId, authFetch, onOpenDetail }) {
   const data = useActivity(authFetch, `/api/resources/${encodeURIComponent(resourceId)}/activity`, EMPTY);
   if (!data) return null;
+  // An answer without the lists (an older server, a proxy's error page) reads as none.
+  const actors = data.actors || [];
+  const coverage = data.coverage || [];
   return (
     <div className="space-y-4">
-      <Coverage coverage={data.coverage} />
-      <Section title="Who was active" count={data.actors.length || undefined}>
-        {data.actors.length === 0 ? (
-          <p className="text-sm text-gray-600 dark:text-gray-400">{emptyResourceText(data.coverage)}</p>
+      <Coverage coverage={coverage} />
+      <Section title="Who was active" count={actors.length || undefined}>
+        {actors.length === 0 ? (
+          <p className="text-sm text-gray-600 dark:text-gray-400">{emptyResourceText(coverage)}</p>
         ) : (
           <>
-            <ActivityTable rows={data.actors} firstColumn="Account"
+            <ActivityTable rows={actors} firstColumn="Account"
               renderFirst={row => <ActorCell row={row} onOpenDetail={onOpenDetail} />} />
             <TruncatedNote truncated={data.truncated} />
           </>

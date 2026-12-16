@@ -95,6 +95,11 @@ describe('UserActivityTab', () => {
     expect(await screen.findByText(/No activity on resources recorded/)).toBeInTheDocument();
   });
 
+  it('reads an answer without the list as none, instead of failing', async () => {
+    renderTab({ unexpected: true });
+    expect(await screen.findByText(/No activity on resources recorded/)).toBeInTheDocument();
+  });
+
   it('does not ask for a colleague\'s activity on a context owner\'s page', async () => {
     const seen = [];
     renderTab({ resources: [resourceRow], truncated: false }, { ownerScope: { contextId: 'c1' }, seen });
@@ -180,6 +185,12 @@ describe('ResourceActivityTab', () => {
 
   it('does not call an unmeasured resource unused, also when the request fails', async () => {
     renderTab(jsonResponse({ error: 'no' }, { ok: false, status: 403 }));
+    expect(await screen.findByText(/No source reports which usage/)).toBeInTheDocument();
+    expect(screen.getByText(/this does not mean it is unused/)).toBeInTheDocument();
+  });
+
+  it('reads an answer without the lists as nothing measured, instead of failing', async () => {
+    renderTab({ unexpected: true });
     expect(await screen.findByText(/No source reports which usage/)).toBeInTheDocument();
     expect(screen.getByText(/this does not mean it is unused/)).toBeInTheDocument();
   });
