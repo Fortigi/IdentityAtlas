@@ -260,6 +260,7 @@ Describe 'ConvertTo-MidpointCertificationDecision' {
         $rec.reviewedByDisplayName  | Should -Be 'Bob'
         $rec.extendedAttributes.campaign | Should -Be 'Q1 Review'
         $rec.extendedAttributes.caseId   | Should -Be 'c-1'
+        $rec.certificationCampaignId     | Should -Be 'camp-1'
     }
 
     It 'takes only the first work item from an array (a later item does not leak in)' {
@@ -286,5 +287,107 @@ Describe 'ConvertTo-MidpointCertificationDecision' {
         $rec.PSObject.Properties.Name | Should -Not -Contain 'principalDisplayName'
         $rec.PSObject.Properties.Name | Should -Not -Contain 'reviewedBy'
         $rec.justification | Should -Be ''
+    }
+}
+
+Describe 'ConvertTo-MidpointCertificationCampaign' {
+
+    It 'maps the campaign to one run, with its definition as the series' {
+        $rec = ConvertTo-MidpointCertificationCampaign -Campaign ([pscustomobject]@{
+            oid = 'camp-1'; name = [pscustomobject]@{ orig = 'Q1 Review' }; state = 'inReviewStage'
+            startTimestamp = '2026-01-05T08:00:00Z'; endTimestamp = '2026-01-20T08:00:00Z'
+            definitionRef = [pscustomobject]@{ oid = 'def-1' }
+        })
+        $rec.id             | Should -Be 'camp-1'
+        $rec.externalId     | Should -Be 'camp-1'
+        $rec.displayName    | Should -Be 'Q1 Review'
+        $rec.campaignStatus | Should -Be 'inReviewStage'
+        $rec.startDateTime  | Should -Be '2026-01-05T08:00:00Z'
+        $rec.endDateTime    | Should -Be '2026-01-20T08:00:00Z'
+        $rec.seriesId       | Should -Be 'def-1'
+    }
+
+    It 'falls back to the OID for a nameless campaign and leaves unknown fields empty' {
+        $rec = ConvertTo-MidpointCertificationCampaign -Campaign ([pscustomobject]@{ oid = 'camp-2' })
+        $rec.displayName | Should -Be 'camp-2'
+        $null -eq $rec.campaignStatus | Should -BeTrue
+        $null -eq $rec.startDateTime  | Should -BeTrue
+        $null -eq $rec.endDateTime    | Should -BeTrue
+        $rec.PSObject.Properties.Name | Should -Not -Contain 'seriesId'
+    }
+}
+
+Describe 'ConvertTo-MidpointCertificationReviewers' {
+
+    BeforeAll {
+        function New-Wi {
+            param([string]$Assignee, [string]$Original, $Level)
+            $wi = [ordered]@{}
+            if ($Assignee) { $wi['assigneeRef'] = [pscustomobject]@{ oid = $Assignee } }
+            if ($Original) { $wi['originalAssigneeRef'] = [pscustomobject]@{ oid = $Original } }
+            if ($null -ne $Level) { $wi['escalationLevel'] = [pscustomobject]@{ number = $Level } }
+            [pscustomobject]$wi
+        }
+    }
+
+    It 'lists each person once, however many cases they were given' {
+        $camp = [pscustomobject]@{ oid = 'camp-1'; case = @(
+            [pscustomobject]@{ workItem = (New-Wi -Assignee 'rev-1') }
+            [pscustomobject]@{ workItem = @((New-Wi -Assignee 'rev-1'), (New-Wi -Assignee 'rev-2')) }
+        ) }
+        $recs = ConvertTo-MidpointCertificationReviewers -Campaign $camp -UserOidToName @{ 'rev-1' = 'Bob' }
+        @($recs.principalId) | Should -Be @('rev-1', 'rev-2')
+        @($recs.certificationCampaignId) | Should -Be @('camp-1', 'camp-1')
+        $recs[0].principalDisplayName | Should -Be 'Bob'
+        $recs[1].PSObject.Properties.Name | Should -Not -Contain 'principalDisplayName'
+        $recs[0].PSObject.Properties.Name | Should -Not -Contain 'actingPrincipalId'
+        $recs[0].PSObject.Properties.Name | Should -Not -Contain 'redirectReason'
+    }
+
+    It 'records who acts for the person who was asked, as a delegation' {
+        $camp = [pscustomobject]@{ oid = 'camp-1'; case = @(
+            [pscustomobject]@{ workItem = (New-Wi -Assignee 'dep-1' -Original 'rev-1') }
+        ) }
+        $recs = @(ConvertTo-MidpointCertificationReviewers -Campaign $camp -UserOidToName @{ 'rev-1' = 'Bob'; 'dep-1' = 'Carol' })
+        $recs.Count | Should -Be 1
+        $recs[0].principalId                | Should -Be 'rev-1'
+        $recs[0].actingPrincipalId          | Should -Be 'dep-1'
+        $recs[0].actingPrincipalDisplayName | Should -Be 'Carol'
+        $recs[0].redirectReason             | Should -Be 'Delegated'
+    }
+
+    It 'calls it an escalation when the work item has an escalation level' {
+        $camp = [pscustomobject]@{ oid = 'camp-1'; case = @(
+            [pscustomobject]@{ workItem = (New-Wi -Assignee 'boss-1' -Original 'rev-1' -Level 1) }
+        ) }
+        $recs = @(ConvertTo-MidpointCertificationReviewers -Campaign $camp)
+        $recs[0].redirectReason | Should -Be 'Escalated'
+        $recs[0].actingPrincipalId | Should -Be 'boss-1'
+        $recs[0].PSObject.Properties.Name | Should -Not -Contain 'actingPrincipalDisplayName'
+    }
+
+    It 'keeps the first hand-over when a person''s work items went to different people' {
+        $camp = [pscustomobject]@{ oid = 'camp-1'; case = @(
+            [pscustomobject]@{ workItem = (New-Wi -Assignee 'rev-1' -Original 'rev-1' -Level 0) }
+            [pscustomobject]@{ workItem = (New-Wi -Assignee 'dep-1' -Original 'rev-1' -Level 0) }
+            [pscustomobject]@{ workItem = (New-Wi -Assignee 'boss-1' -Original 'rev-1' -Level 2) }
+        ) }
+        $recs = @(ConvertTo-MidpointCertificationReviewers -Campaign $camp)
+        $recs.Count | Should -Be 1
+        $recs[0].actingPrincipalId | Should -Be 'dep-1'
+        $recs[0].redirectReason    | Should -Be 'Delegated'
+    }
+
+    It 'skips work items nobody holds and campaigns without cases' {
+        $camp = [pscustomobject]@{ oid = 'camp-1'; case = @([pscustomobject]@{ workItem = (New-Wi) }, [pscustomobject]@{ outcome = 'accept' }) }
+        @(ConvertTo-MidpointCertificationReviewers -Campaign $camp).Count | Should -Be 0
+        @(ConvertTo-MidpointCertificationReviewers -Campaign ([pscustomobject]@{ oid = 'camp-2' })).Count | Should -Be 0
+    }
+
+    It 'keeps the person who was asked when nobody holds the work item any more' {
+        $camp = [pscustomobject]@{ oid = 'camp-1'; case = @([pscustomobject]@{ workItem = (New-Wi -Original 'rev-1') }) }
+        $recs = @(ConvertTo-MidpointCertificationReviewers -Campaign $camp)
+        $recs[0].principalId | Should -Be 'rev-1'
+        $recs[0].PSObject.Properties.Name | Should -Not -Contain 'actingPrincipalId'
     }
 }

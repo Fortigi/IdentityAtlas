@@ -389,6 +389,7 @@ function New-DemoRealismDecision {
         reviewedByDisplayName       = $reviewer.Name
         reviewDefinitionId          = (New-DemoGuid "review-def-$($Campaign.Key)")
         reviewInstanceId            = (New-DemoGuid "review-inst-$($Campaign.Key)")
+        certificationCampaignId     = (New-DemoGuid "review-inst-$($Campaign.Key)")
         reviewInstanceStatus        = $Campaign.Status
         reviewInstanceStartDateTime = $measuredAt.AddDays(-1 * $Campaign.Start).ToString('o')
         reviewInstanceEndDateTime   = $measuredAt.AddDays(-1 * $Campaign.End).ToString('o')
@@ -403,6 +404,42 @@ function New-DemoRealismDecision {
     return $record
 }
 
+# One review round as a campaign record, plus one reviewer record for everybody
+# who was asked in it: the people named on its decisions, decided or not.
+function Add-DemoRealismCampaign {
+    param(
+        [Parameter(Mandatory)]$State,
+        [Parameter(Mandatory)]$Campaign,
+        [object[]]$Decisions = @()
+    )
+    # A round nobody was reviewed in is not a campaign.
+    if ($Decisions.Count -eq 0) { return }
+    $measuredAt = $State.Realism.MeasuredAt
+    $campaignId = New-DemoGuid "review-inst-$($Campaign.Key)"
+    $State.CertificationCampaigns.Add(@{
+        id                = $campaignId
+        externalId        = $Campaign.Key
+        displayName       = $Campaign.Name
+        campaignType      = 'Manager'
+        campaignStatus    = $Campaign.Status
+        startDateTime     = $measuredAt.AddDays(-1 * $Campaign.Start).ToString('o')
+        endDateTime       = $measuredAt.AddDays(-1 * $Campaign.End).ToString('o')
+        seriesId          = 'toegangsreview'
+        seriesDisplayName = 'Toegangsreview'
+        systemId          = $State.SystemIds['iga']
+    })
+    $asked = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($decision in $Decisions) {
+        if (-not $asked.Add([string]$decision.reviewedBy)) { continue }
+        $State.CertificationReviewers.Add(@{
+            certificationCampaignId = $campaignId
+            principalId             = $decision.reviewedBy
+            principalDisplayName    = $decision.reviewedByDisplayName
+            systemId                = $State.SystemIds['iga']
+        })
+    }
+}
+
 function Add-DemoRealismAttestation {
     param([Parameter(Mandatory)]$State)
 
@@ -415,6 +452,7 @@ function Add-DemoRealismAttestation {
 
     foreach ($campaign in $script:RealismCampaigns) {
         $written = 0
+        $decisions = [System.Collections.Generic.List[object]]::new()
         foreach ($roleKey in $campaign.Roles) {
             if (-not $State.Realism.RoleHolders.ContainsKey($roleKey)) { continue }
             $role = $State.Realism.Roles[$roleKey]
@@ -422,8 +460,10 @@ function Add-DemoRealismAttestation {
                 if ($written -ge $campaign.Limit) { break }
                 $written++
                 $decisionArgs = @{ State = $State; Campaign = $campaign; Role = $role; HolderId = $holderId; Holder = $holders[$holderId]; RoleKey = $roleKey }
-                $State.Certifications.Add((New-DemoRealismDecision @decisionArgs))
+                $decisions.Add((New-DemoRealismDecision @decisionArgs))
             }
         }
+        $State.Certifications.AddRange($decisions)
+        Add-DemoRealismCampaign -State $State -Campaign $campaign -Decisions @($decisions)
     }
 }

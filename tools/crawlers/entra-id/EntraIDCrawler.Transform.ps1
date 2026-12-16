@@ -893,6 +893,42 @@ function ConvertTo-EntraReviewDecisionExtras {
     return $ext
 }
 
+# One review round as a campaign record: the round is the campaign, the review
+# definition it belongs to is its series. The definition's settings that hold for
+# the whole round ride along in extendedAttributes. Pure.
+function ConvertTo-EntraCertificationCampaignRecord {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] $Definition, [Parameter(Mandatory)] $Instance)
+    $ext = [ordered]@{}
+    $default = Get-EntraReviewDefaultDecision -Settings $Definition.settings
+    if ($default) { $ext['defaultDecision'] = $default }
+    if ($null -ne $Definition.settings.autoApplyDecisionsEnabled) { $ext['autoApplyDecisions'] = [bool]$Definition.settings.autoApplyDecisionsEnabled }
+    return @{
+        id                 = $Instance.id
+        externalId         = $Instance.id
+        displayName        = $Definition.displayName
+        campaignType       = 'AccessPackageAssignment'
+        campaignStatus     = $Instance.status
+        startDateTime      = $Instance.startDateTime
+        endDateTime        = $Instance.endDateTime
+        seriesId           = $Definition.id
+        seriesDisplayName  = $Definition.displayName
+        extendedAttributes = $ext
+    }
+}
+
+# Who was asked to review in one round, one record per contacted reviewer. Entra
+# does not say who acted instead of whom, so the acting columns stay empty. Pure.
+function ConvertTo-EntraCertificationReviewerRecords {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] $Instance, [object[]]$Reviewers = @())
+    return @(ConvertTo-EntraContactedReviewerList -Reviewers $Reviewers | ForEach-Object {
+        $rec = @{ certificationCampaignId = $Instance.id; principalId = $_.id; principalDisplayName = $_.displayName }
+        if ($_.userPrincipalName) { $rec['extendedAttributes'] = @{ userPrincipalName = $_.userPrincipalName } }
+        $rec
+    })
+}
+
 # The core columns of one decision record. Verbatim from the inline
 # `$certRecords += @{ ... }` block.
 function New-EntraCertificationDecisionCore {
@@ -912,6 +948,7 @@ function New-EntraCertificationDecisionCore {
         reviewedDateTime            = $d.reviewedDateTime
         reviewDefinitionId          = $Definition.id
         reviewInstanceId            = $Instance.id
+        certificationCampaignId     = $Instance.id
         reviewInstanceStatus        = $Instance.status
         reviewInstanceStartDateTime = $Instance.startDateTime
         reviewInstanceEndDateTime   = $Instance.endDateTime

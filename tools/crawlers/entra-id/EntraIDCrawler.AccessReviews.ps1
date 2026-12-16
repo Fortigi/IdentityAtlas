@@ -213,8 +213,8 @@ function Sync-EntraReviewDefinition {
     }
 }
 
-# One round: skip it when settled, otherwise read its decisions and upload them
-# as a full sync of that round alone.
+# One round: skip it when settled, otherwise read it and upload it: the campaign
+# record, its decisions as a full sync of that round alone, and who was asked.
 function Sync-EntraReviewInstance {
     [CmdletBinding()]
     param($Run, $Definition, $Instance, [string]$ApId)
@@ -223,20 +223,22 @@ function Sync-EntraReviewInstance {
     $stored = if ($Run.State) { $Run.State.ByInstance[$id] } else { $null }
     if (Test-EntraReviewInstanceSettled -Instance $Instance -Stored $stored) { $Run.Stats.unchanged++; return }
     if (Test-EntraReviewRunOutOfTime -Run $Run) { return }
-    $records = Get-EntraReviewInstanceDecisions -Definition $Definition -Instance $Instance -ApId $ApId
-    if ($null -eq $records -or -not (Send-EntraReviewRoundDecisions -SystemId $Run.SystemId -InstanceId $id -Records @($records))) {
+    $round = Get-EntraReviewRound -Definition $Definition -Instance $Instance -ApId $ApId
+    if ($null -eq $round -or -not (Send-EntraReviewRound -SystemId $Run.SystemId -Definition $Definition -Instance $Instance -Round $round)) {
         $Run.Stats.failed++
         return
     }
     $Run.Stats.fetched++
-    $Run.Stats.decisions += @($records).Count
+    $Run.Stats.decisions += $round.Decisions.Count
 }
 
-# All CertificationDecisions records for one round, or $null when the decisions
-# could not be read (so the caller leaves the stored round alone). Graph caps the
-# decisions collection at 100/page (larger $top 400s — rely on @odata.nextLink).
-# The contacted reviewers are only asked for when there are decisions to put them on.
-function Get-EntraReviewInstanceDecisions {
+# One round as read from Graph: its CertificationDecisions records and the
+# reviewers Entra contacted. $null when the decisions could not be read (so the
+# caller leaves the stored round alone). Graph caps the decisions collection at
+# 100/page (larger $top 400s — rely on @odata.nextLink). The contacted reviewers
+# are only asked for when there are decisions; Reviewers is $null when that call
+# failed, which is not the same as "nobody was asked".
+function Get-EntraReviewRound {
     [CmdletBinding()]
     param($Definition, $Instance, [string]$ApId)
     try {
@@ -245,33 +247,60 @@ function Get-EntraReviewInstanceDecisions {
         Write-Host "    Skipping instance $($Instance.id): $(Get-FGGraphErrorDetail $_)" -ForegroundColor Yellow
         return $null
     }
-    $out = [System.Collections.Generic.List[object]]::new()
+    $round = @{ Decisions = [System.Collections.Generic.List[object]]::new(); Reviewers = @() }
     $decisions = @($decisions | Where-Object { $_ })
-    if ($decisions.Count -eq 0) { return ,$out }
-    $contacted = @(Get-EntraReviewContactedReviewers -Definition $Definition -Instance $Instance)
+    if ($decisions.Count -eq 0) { return $round }
+    $contacted = Get-EntraReviewContactedReviewers -Definition $Definition -Instance $Instance
+    # Assigned in two statements: an `if` expression would turn an empty list into $null.
+    $round.Reviewers = $null
+    if ($contacted.Known) { $round.Reviewers = @(ConvertTo-EntraCertificationReviewerRecords -Instance $Instance -Reviewers $contacted.Reviewers) }
     foreach ($d in $decisions) {
-        $out.Add((ConvertTo-EntraCertificationDecisionRecord -Decision $d -Definition $Definition -Instance $Instance -ApId $ApId -ContactedReviewers $contacted))
+        $round.Decisions.Add((ConvertTo-EntraCertificationDecisionRecord -Decision $d -Definition $Definition -Instance $Instance -ApId $ApId -ContactedReviewers $contacted.Reviewers))
     }
-    return ,$out
+    return $round
 }
 
 # The reviewers Entra contacted for one instance — who was asked to decide,
 # whether or not they did. Best effort: an older tenant or a missing permission
-# must not cost the decisions themselves, so a failure is logged and yields none.
+# must not cost the decisions themselves, so a failure is logged and reported as
+# Known = $false (with no reviewers) instead of thrown.
 function Get-EntraReviewContactedReviewers {
     [CmdletBinding()]
     param($Definition, $Instance)
     try {
-        return @(Invoke-FGGetRequest -URI "$($script:EntraReviewGraphBase)/$($Definition.id)/instances/$($Instance.id)/contactedReviewers")
+        $found = @(Invoke-FGGetRequest -URI "$($script:EntraReviewGraphBase)/$($Definition.id)/instances/$($Instance.id)/contactedReviewers")
+        return @{ Known = $true; Reviewers = @($found | Where-Object { $_ }) }
     } catch {
         Write-Host "    No contacted reviewers for instance $($Instance.id): $(Get-FGGraphErrorDetail $_)" -ForegroundColor Yellow
-        return @()
+        return @{ Known = $false; Reviewers = @() }
     }
 }
 
-# Upload one round as a full sync scoped to that round: its stored rows are
-# replaced by these, and no other round is touched. An empty list removes the
-# round. Returns $false (logged) when the upload fails.
+# Upload one round that was read. A round becomes a campaign once it has items
+# to review: with decisions the campaign record goes first (the reviewers and
+# the decisions point at it), without any the round is removed. Returns $false
+# (logged) when an upload fails.
+function Send-EntraReviewRound {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([int]$SystemId, $Definition, $Instance, [hashtable]$Round)
+    $id = [string]$Instance.id
+    if ($Round.Decisions.Count -eq 0) { return (Remove-EntraReviewRound -SystemId $SystemId -InstanceId $id) }
+    try {
+        Invoke-CrawlerIngestBatch -Endpoint 'ingest/governance/certification-campaigns' -SystemId $SystemId -SyncMode 'delta' `
+            -Records @(ConvertTo-EntraCertificationCampaignRecord -Definition $Definition -Instance $Instance) | Out-Null
+    } catch {
+        Write-Host "    Upload of review round $id failed: $($_.Exception.Message)" -ForegroundColor Yellow
+        return $false
+    }
+    if (-not (Send-EntraReviewRoundDecisions -SystemId $SystemId -InstanceId $id -Records @($Round.Decisions))) { return $false }
+    Send-EntraReviewRoundReviewers -SystemId $SystemId -InstanceId $id -Reviewers $Round.Reviewers
+    return $true
+}
+
+# Upload one round's decisions as a full sync scoped to that round: its stored
+# rows are replaced by these, and no other round is touched. An empty list
+# removes them. Returns $false (logged) when the upload fails.
 function Send-EntraReviewRoundDecisions {
     [CmdletBinding()]
     [OutputType([bool])]
@@ -286,6 +315,40 @@ function Send-EntraReviewRoundDecisions {
     }
 }
 
+# Replace who was asked in one round (a full sync scoped to its campaign).
+# Skipped when the reviewers are unknown ($null), so one failed Graph call does
+# not wipe the stored list. A failure is logged and does not fail the round: the
+# decisions are in, and an unfinished round is read again on the next run.
+function Send-EntraReviewRoundReviewers {
+    [CmdletBinding()]
+    param([int]$SystemId, [string]$InstanceId, [object[]]$Reviewers)
+    if ($null -eq $Reviewers) { return }
+    try {
+        Invoke-CrawlerIngestBatch -Endpoint 'ingest/governance/certification-reviewers' -SystemId $SystemId -SyncMode 'full' `
+            -Scope @{ certificationCampaignId = $InstanceId } -Records @($Reviewers) | Out-Null
+    } catch {
+        Write-Host "    Upload of the reviewers of round $InstanceId failed: $($_.Exception.Message)" -ForegroundColor Yellow
+    }
+}
+
+# Remove one stored round: the campaign first (its reviewers go with it), then
+# its decisions. In that order because the stored decisions are how the next run
+# knows the round is still there: when the campaign cannot be removed they stay,
+# and the run after this one tries again. Returns $false (logged) on failure.
+function Remove-EntraReviewRound {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([int]$SystemId, [string]$InstanceId)
+    try {
+        Invoke-CrawlerIngestBatch -Endpoint 'ingest/governance/certification-campaigns' -SystemId $SystemId -SyncMode 'delta' `
+            -DeletedIds @($InstanceId) | Out-Null
+    } catch {
+        Write-Host "    Removal of review round $InstanceId failed: $($_.Exception.Message)" -ForegroundColor Yellow
+        return $false
+    }
+    return (Send-EntraReviewRoundDecisions -SystemId $SystemId -InstanceId $InstanceId -Records @())
+}
+
 # Remove the stored rounds this run neither re-read nor confirmed: their review
 # was deleted in Entra or is no longer scoped to an access package. Only possible
 # when the stored state was known.
@@ -295,7 +358,7 @@ function Remove-EntraVanishedReviewRounds {
     if (-not $Run.State) { return }
     foreach ($id in @($Run.State.ByInstance.Keys)) {
         if ($Run.Keep.Contains([string]$id)) { continue }
-        if (Send-EntraReviewRoundDecisions -SystemId $Run.SystemId -InstanceId $id -Records @()) { $Run.Stats.removed++ }
+        if (Remove-EntraReviewRound -SystemId $Run.SystemId -InstanceId $id) { $Run.Stats.removed++ }
     }
 }
 

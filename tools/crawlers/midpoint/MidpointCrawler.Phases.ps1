@@ -810,10 +810,13 @@ function Add-MidpointReviewCase {
 }
 
 # One campaign's cases → CertificationDecisions. Normalises the case[] shape then
-# delegates each case to Add-MidpointReviewCase. Mutates $Cd/$Seen.
+# delegates each case to Add-MidpointReviewCase. A campaign that yielded at least
+# one decision is added to $Campaigns, with who was asked in $Reviewers.
+# Mutates $Cd/$Seen/$Campaigns/$Reviewers.
 function Add-MidpointReviewCampaign {
     [CmdletBinding()]
-    param($Campaign, $SyncedResourceIds, [hashtable]$UserOidToName, $Cd, $Seen)
+    param($Campaign, $SyncedResourceIds, [hashtable]$UserOidToName, $Cd, $Seen, $Campaigns, $Reviewers)
+    $before = $Cd.Count
     $campOid   = [string]$Campaign.oid
     $campName  = (Get-MidpointString $Campaign.name $campOid)
     $campState = (Get-MidpointString $Campaign.state '')
@@ -822,11 +825,16 @@ function Add-MidpointReviewCampaign {
         Add-MidpointReviewCase -Case $case -CampOid $campOid -CampName $campName -CampState $campState `
             -SyncedResourceIds $SyncedResourceIds -UserOidToName $UserOidToName -Cd $Cd -Seen $Seen
     }
+    if ($Cd.Count -eq $before) { return }
+    $Campaigns.Add((ConvertTo-MidpointCertificationCampaign -Campaign $Campaign))
+    foreach ($r in (ConvertTo-MidpointCertificationReviewers -Campaign $Campaign -UserOidToName $UserOidToName)) { $Reviewers.Add($r) }
 }
 
 # ─── Phase: Reviews → CertificationDecisions ─────────────────────
 # midPoint access-certification campaign cases → CertificationDecisions (needs
-# ?include=case). Only role/service reviews on synced resources are kept.
+# ?include=case). Only role/service reviews on synced resources are kept. The
+# campaigns go first: the reviewers and the decisions point at them. All three
+# are upserts, like the decisions always were.
 function Sync-MidpointReviews {
     [CmdletBinding()]
     param([int]$MidpointSystemId, $SyncedResourceIds, [hashtable]$UserOidToName = @{}, [int]$PageSize = 100)
@@ -837,11 +845,15 @@ function Sync-MidpointReviews {
         Write-Host "  $($campaigns.Count) certification campaigns from midPoint" -ForegroundColor Gray
         $seen = [System.Collections.Generic.HashSet[string]]::new()
         $cd   = [System.Collections.Generic.List[object]]::new()
+        $cc   = [System.Collections.Generic.List[object]]::new()
+        $cr   = [System.Collections.Generic.List[object]]::new()
         foreach ($camp in $campaigns) {
-            Add-MidpointReviewCampaign -Campaign $camp -SyncedResourceIds $SyncedResourceIds -UserOidToName $UserOidToName -Cd $cd -Seen $seen
+            Add-MidpointReviewCampaign -Campaign $camp -SyncedResourceIds $SyncedResourceIds -UserOidToName $UserOidToName -Cd $cd -Seen $seen -Campaigns $cc -Reviewers $cr
         }
+        Send-IngestBatch -Endpoint 'ingest/governance/certification-campaigns' -SystemId $MidpointSystemId -SyncModeOverride 'delta' -Records @($cc) | Out-Null
         $R = Send-IngestBatch -Endpoint 'ingest/governance/certifications' -SystemId $MidpointSystemId -Records @($cd)
-        Write-Host "  CertificationDecisions: +$($R.inserted) ~$($R.updated) -$($R.deleted) (from $($cd.Count) decisions)" -ForegroundColor Green
+        Write-Host "  CertificationDecisions: +$($R.inserted) ~$($R.updated) -$($R.deleted) (from $($cd.Count) decisions in $($cc.Count) campaigns)" -ForegroundColor Green
+        Send-IngestBatch -Endpoint 'ingest/governance/certification-reviewers' -SystemId $MidpointSystemId -SyncModeOverride 'delta' -Records @($cr) | Out-Null
     } catch { Add-PhaseError 'Reviews' $_.Exception.Message }
 }
 
