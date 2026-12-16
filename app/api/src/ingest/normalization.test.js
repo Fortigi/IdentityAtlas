@@ -689,3 +689,74 @@ describe('deterministicGuid — cross-language golden vector', () => {
     expect(deterministicGuid('servicenow-sys10922-principals', '00312886c3c91310693d9e1d0501313d')).toBe('e075a9ed-f860-794b-26c4-eae2d76f13c8');
   });
 });
+
+// ── access-review references (migration 134) ─────────────────────────────────
+
+describe('normalizeRecords — access-review references', () => {
+  const sys = { idGeneration: 'deterministic', systemPrefix: 'sql-7', systemId: 7 };
+  const campaignCols = ['id', 'systemId', 'externalId', 'displayName', 'campaignStatus', 'extendedAttributes'];
+  const decisionCols = ['id', 'systemId', 'resourceId', 'principalId', 'certificationCampaignId', 'reviewedBy', 'decision', 'extendedAttributes'];
+  const reviewerCols = ['certificationCampaignId', 'principalId', 'systemId', 'actingPrincipalId', 'redirectReason', 'extendedAttributes'];
+  const principalCols = ['id', 'externalId', 'displayName', 'systemId', 'extendedAttributes'];
+  const campaign = (externalId) => normalizeRecords([{ externalId, displayName: externalId }], campaignCols,
+    { ...sys, idPrefix: 'sql-7-certification-campaigns' })[0];
+  const account = (externalId) => normalizeRecords([{ externalId, displayName: externalId }], principalCols,
+    { ...sys, idPrefix: 'sql-7-principals' })[0];
+  const decision = (rec) => normalizeRecords([rec], decisionCols, { ...sys, idPrefix: 'sql-7-certifications' })[0];
+  const reviewer = (rec) => normalizeRecords([rec], reviewerCols, { ...sys, idPrefix: 'sql-7-certification-reviewers' })[0];
+
+  it("links a decision to the id its campaign's own row is keyed by", () => {
+    const d = decision({ externalId: 'item-1', certificationCampaignExternalId: 'camp-A', decision: 'Approve' });
+    expect(d.certificationCampaignId).toBe(campaign('camp-A').id);
+    expect(d.certificationCampaignId).not.toBe(campaign('camp-B').id);
+  });
+
+  it('resolves the reviewed account and the account that decided in the principals namespace, each to its own id', () => {
+    const d = decision({ externalId: 'item-1', principalExternalId: 'alice', reviewedByExternalId: 'boss' });
+    expect(d.principalId).toBe(account('alice').id);
+    expect(d.reviewedBy).toBe(account('boss').id);
+    expect(d.reviewedBy).not.toBe(d.principalId);
+  });
+
+  it('does not resolve the deciding account in the campaigns namespace', () => {
+    const d = decision({ externalId: 'item-1', reviewedByExternalId: 'same-key', certificationCampaignExternalId: 'same-key' });
+    expect(d.reviewedBy).not.toBe(d.certificationCampaignId);
+  });
+
+  it('gives a reviewer the person asked and the person it went on to, as two different accounts', () => {
+    const r = reviewer({ certificationCampaignExternalId: 'camp-A', principalExternalId: 'alice', actingPrincipalExternalId: 'bob', redirectReason: 'Forwarded' });
+    expect(r.certificationCampaignId).toBe(campaign('camp-A').id);
+    expect(r.principalId).toBe(account('alice').id);
+    expect(r.actingPrincipalId).toBe(account('bob').id);
+    expect(r.redirectReason).toBe('Forwarded');
+  });
+
+  it('leaves the resolved references out of extendedAttributes and keeps the rest', () => {
+    const d = decision({ externalId: 'item-1', certificationCampaignExternalId: 'camp-A', reviewedByExternalId: 'boss', phase: 'Active' });
+    expect(JSON.parse(d.extendedAttributes)).toEqual({ phase: 'Active' });
+  });
+
+  it('keeps an explicit id over the external one', () => {
+    const explicit = '11111111-2222-3333-4444-555555555555';
+    const d = decision({ externalId: 'item-1', certificationCampaignId: explicit, certificationCampaignExternalId: 'camp-A', reviewedBy: explicit, reviewedByExternalId: 'boss' });
+    expect(d.certificationCampaignId).toBe(explicit);
+    expect(d.reviewedBy).toBe(explicit);
+    // Not resolved, so still visible.
+    expect(JSON.parse(d.extendedAttributes)).toEqual({ certificationCampaignExternalId: 'camp-A', reviewedByExternalId: 'boss' });
+  });
+
+  it('keeps the same names as plain attributes on a table without those columns', () => {
+    const [p] = normalizeRecords(
+      [{ externalId: 'alice', displayName: 'Alice', certificationCampaignExternalId: 'c', reviewedByExternalId: 'r', actingPrincipalExternalId: 'a' }],
+      principalCols, { ...sys, idPrefix: 'sql-7-principals' });
+    expect(p.certificationCampaignId).toBeUndefined();
+    expect(p.reviewedBy).toBeUndefined();
+    expect(p.actingPrincipalId).toBeUndefined();
+    expect(JSON.parse(p.extendedAttributes)).toEqual({ certificationCampaignExternalId: 'c', reviewedByExternalId: 'r', actingPrincipalExternalId: 'a' });
+  });
+
+  it('resolves nothing without deterministic ids', () => {
+    const [d] = normalizeRecords([{ certificationCampaignExternalId: 'camp-A', decision: 'Approve' }], decisionCols, { idGeneration: 'native', systemId: 7 });
+    expect(d.certificationCampaignId).toBeUndefined();
+  });
+});

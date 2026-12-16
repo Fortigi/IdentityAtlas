@@ -24,7 +24,7 @@ The unification uses discriminator columns:
 - `ResourceAssignments.governed = true` — flags governed assignments among all assignments (the `assignmentType` stays one of the three universal values `Direct` / `Indirect` / `Eligible`)
 - `ResourceRelationships.relationshipType = 'Contains'` — identifies resource grants among all relationships
 
-The three governance-specific tables (`AssignmentPolicies`, `AssignmentRequests`, `CertificationDecisions`) contain only data that has no place in the shared model.
+The governance-specific tables (`AssignmentPolicies`, `AssignmentRequests`, `CertificationDecisions`, and the `CertificationCampaigns` and `CertificationReviewers` an access review belongs to) contain only data that has no place in the shared model.
 
 A **catalog** — the container a governance source groups its business roles in — is a synced context of the `Catalog` template (`contextCategory = 'Catalog'`), not a table of its own. Its members are the business roles it holds, the source's catalog properties sit in its `extendedAttributes`, and the people who answer for it are its Accountable and Responsible. The UI calls them **role portfolios**: they have their own **Role portfolios** tab on the Contexts page, and someone who is Accountable or Responsible for one finds it on the same sub-tab of their owner page (see [Context-owner access](../architecture/context-owner-access.md)). Until migration 117 they lived in a `GovernanceCatalogs` table with a `Resources.catalogId` pointer; that table is gone and the next crawl writes the catalogs again as contexts.
 
@@ -129,6 +129,8 @@ The same governance tables absorb data from any IGA platform. The source platfor
 | Policy | Assignment Policy | Assignment Policy | Access Request Config | `AssignmentPolicies` |
 | Request | AP Assignment Request | — | Access Request | `AssignmentRequests` |
 | Certification | Access Review Decision | CRA | Certification | `CertificationDecisions` |
+| Review campaign (one run) | Access Review Instance | Survey | Certification Group / Campaign | `CertificationCampaigns` |
+| Reviewer | Contacted reviewer | Survey assignee | Certifier | `CertificationReviewers` |
 
 ---
 
@@ -248,6 +250,35 @@ The UI differentiates two states that might otherwise appear identical:
 
 - **Not required** — no review policy is configured for this business role
 - **Pending first review** — a review policy exists, but no review instance has been created yet
+
+---
+
+## Campaigns and reviewers
+
+Every governance source runs its access reviews in the same shape, whatever it calls the parts:
+
+| Concept | What it is | Where it is stored |
+|---|---|---|
+| Series | The recurring set-up: "review all managers' teams every quarter" | Named on the campaign (`seriesId`, `seriesDisplayName`); not a table |
+| Campaign | One run of it, with a start and a deadline | `CertificationCampaigns` |
+| Reviewer | Someone the campaign asked | `CertificationReviewers` |
+| Item and decision | One thing reviewed, and what was decided | `CertificationDecisions` |
+
+A decision points at its campaign with `certificationCampaignId`. (Not `campaignId`: that name belongs to Identity Atlas' own review campaigns, which are a standing request with rounds. A source's campaign is one run, so it corresponds to one of those rounds.) It keeps its own `resourceId` and `principalId`, because the campaign is the decision's parent, not the way to the thing reviewed: "when was this access last reviewed" is a lookup on those two columns. An item reviewed in several stages is one row with the final outcome; the stages stay in `extendedAttributes`.
+
+**Who was asked and who acted.** A reviewer row is keyed on the campaign and the account the source asked (`principalId`). When the request went on to someone else, `actingPrincipalId` is who holds it now and `redirectReason` says why:
+
+| `redirectReason` | Meaning |
+|---|---|
+| `Delegated` | The reviewer passed this review to someone else |
+| `Forwarded` | A standing setting sends all of the reviewer's work to someone else |
+| `Reassigned` | An administrator moved the review |
+| `Escalated` | Nobody answered in time, so it moved up |
+
+Both columns are empty when the person asked still holds the review.
+
+!!! note "Being filled in"
+    The tables and their ingest endpoints exist; the Entra ID and midPoint crawlers still write the campaign onto each decision row (`reviewInstance*` columns and `extendedAttributes`) until they are moved over.
 
 ---
 

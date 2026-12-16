@@ -60,6 +60,10 @@ export async function seedEverything(q) {
     await q(`INSERT INTO "${t}" (id,"systemId") VALUES (gen_random_uuid(),$1)`, [sCrawl]);
     exp(t, '"systemId" = $1', [sCrawl], 'removed');
   }
+  const campaign = await one(`INSERT INTO "CertificationCampaigns" ("systemId","displayName") VALUES ($1,'Q4 review') RETURNING id`, [sCrawl]);
+  exp('CertificationCampaigns', 'id = $1', [campaign.id], 'removed');
+  await q(`INSERT INTO "CertificationReviewers" ("certificationCampaignId","principalId","systemId") VALUES ($1,$2,$3)`, [campaign.id, X.P1, sCrawl]);
+  exp('CertificationReviewers', '"certificationCampaignId" = $1', [campaign.id], 'removed');
   await q(`INSERT INTO "DeltaTokens" ("systemId",endpoint,token) VALUES ($1,'/users/delta','tok')`, [sCrawl]);
   exp('DeltaTokens', '"systemId" = $1', [sCrawl], 'removed');
   await q(`INSERT INTO "GraphSyncLog" ("SyncType","Status","systemId") VALUES ('Full','Completed',$1)`, [sCrawl]);
