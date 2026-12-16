@@ -54,6 +54,13 @@ export const MAX_ROLE_NAME = 200;
 // directories, e.g. an Entra account synced from Active Directory). Usually derived by
 // the synced-accounts post-crawl job from exact anchors, but a source may state it too.
 export const PRINCIPAL_RELATIONSHIP_TYPES = vocabulary('principal-relationship-types');
+// Activity (migration 131, docs/architecture/usage-evidence.md): what a source saw
+// happen. activityType is deliberately short: it is the vocabulary usage attribution
+// reasons with, and the source's own word goes in activityDetail. Each list mirrors a
+// CHECK in migration 131; the migration's test fails when the two differ.
+export const ACTIVITY_TYPES = vocabulary('activity-types');
+export const ACTIVITY_OUTCOMES = vocabulary('activity-outcomes');
+export const OBSERVATION_KINDS = vocabulary('observation-kinds');
 // Contexts: how a context came to exist, which kind of node it groups (and a
 // member is), and who added a member. Mirrors the CHECKs in migration 018 (and,
 // for addedBy, 105: one value scheme for members, roles and relationships —
@@ -413,6 +420,61 @@ export const SCHEMAS = {
       extendedAttributes: { type: 'json' },
     },
   },
+  // ActivityObservations: what one source saw, for one actor and one target, of one
+  // kind, in one period. Counted, not an event log. No id is sent: the row's id is
+  // derived from its key (ingest/activityKeys.js), so collecting a period twice
+  // counts once. requiredOneOf rather than required, because these must be present
+  // in delta mode too: the id is made of them.
+  'activity-observations': {
+    required: [],
+    requiredOneOf: [
+      { fields: ['activityType'] },
+      { fields: ['observationKind'] },
+      { fields: ['lastObservedAt'] },
+      { fields: ['measuredAt'] },
+      // Who or what: an actor, a target, or both. Never neither.
+      { fields: ['principalId', 'principalExternalId', 'actorRef', 'resourceId', 'resourceExternalId'] },
+    ],
+    fields: {
+      principalId: { type: 'uuid' },
+      principalExternalId: { type: 'string', maxLength: 500 },
+      actorRef: { type: 'string', maxLength: 500 },
+      resourceId: { type: 'uuid' },
+      resourceExternalId: { type: 'string', maxLength: 500 },
+      activityType: { type: 'string', enum: ACTIVITY_TYPES },
+      activityDetail: { type: 'json' },
+      outcome: { type: 'string', enum: ACTIVITY_OUTCOMES },
+      observationKind: { type: 'string', enum: OBSERVATION_KINDS },
+      periodStart: { type: 'string' },
+      periodEnd: { type: 'string' },
+      firstObservedAt: { type: 'string' },
+      lastObservedAt: { type: 'string' },
+      eventCount: { type: 'number' },
+      measuredAt: { type: 'string' },
+    },
+  },
+  // ActivityCoverage: what a source was able to see. Without it, the absence of
+  // observations means nothing. One row per resource (or the whole system),
+  // activity type and observation kind; the id is derived like an observation's.
+  'activity-coverage': {
+    required: [],
+    requiredOneOf: [
+      { fields: ['activityType'] },
+      { fields: ['observationKind'] },
+      { fields: ['coveredFrom'] },
+      { fields: ['coveredTo'] },
+    ],
+    fields: {
+      resourceId: { type: 'uuid' },
+      resourceExternalId: { type: 'string', maxLength: 500 },
+      activityType: { type: 'string', enum: ACTIVITY_TYPES },
+      observationKind: { type: 'string', enum: OBSERVATION_KINDS },
+      coveredFrom: { type: 'string' },
+      coveredTo: { type: 'string' },
+      actorsKnown: { type: 'boolean' },
+      note: { type: 'string', maxLength: 1000 },
+    },
+  },
 };
 
 // Sentinel UUID used as resourceId on aggregate PrincipalActivity rows.
@@ -436,6 +498,8 @@ export const ENTITY_TABLE_MAP = {
   'governance/requests': 'AssignmentRequests',
   'governance/certifications': 'CertificationDecisions',
   'principal-activity': 'PrincipalActivity',
+  'activity-observations': 'ActivityObservations',
+  'activity-coverage': 'ActivityCoverage',
 };
 
 // Key columns per entity type
@@ -459,6 +523,10 @@ export const ENTITY_KEY_MAP = {
   // upserts via ON CONFLICT across the composite key, so the sentinel and
   // real-resource rows coexist cleanly under one unique constraint.
   'principal-activity': ['principalId', 'resourceId', 'activityType'],
+  // Actor and target are both optional, and a NULL never matches itself in a key:
+  // the rows are keyed on an id derived from the whole key (ingest/activityKeys.js).
+  'activity-observations': ['id'],
+  'activity-coverage': ['id'],
 };
 
 // Scope filter columns per entity type (used for scoped deletes).
@@ -481,6 +549,11 @@ export const ENTITY_SCOPE_MAP = {
   // One access-review round per full sync: the Entra crawler re-reads only the
   // rounds that can still change, so each upload may reconcile only its own round.
   'governance/certifications': ['reviewInstanceId'],
+  // A full sync replaces one partition: one kind of observation, and for counted
+  // events one period. "Sending a period again replaces it" is exactly this scope;
+  // without it a day's upload would delete every other day.
+  'activity-observations': ['observationKind', 'periodStart', 'activityType'],
+  'activity-coverage': ['observationKind'],
 };
 
 /**

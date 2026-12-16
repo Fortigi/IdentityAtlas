@@ -36,6 +36,9 @@ export const VOCABULARY_NAMES = [
   'context-categories',
   'context-role-types',
   'context-relationship-types',
+  'activity-types',
+  'activity-outcomes',
+  'observation-kinds',
 ];
 
 /**

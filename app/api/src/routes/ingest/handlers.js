@@ -255,6 +255,8 @@ router.post('/ingest/governance/policies',      createIngestHandler('governance/
 router.post('/ingest/governance/requests',      createIngestHandler('governance/requests'));
 router.post('/ingest/governance/certifications', createIngestHandler('governance/certifications'));
 router.post('/ingest/principal-activity',       createIngestHandler('principal-activity'));
+router.post('/ingest/activity-observations',    createIngestHandler('activity-observations'));
+router.post('/ingest/activity-coverage',        createIngestHandler('activity-coverage'));
 
 // POST /api/ingest/principals-presence — given a set of Azure AD objectIds and a
 // tenantId, return which of them the crawler has already loaded from Entra ID (as a
