@@ -27,6 +27,7 @@ BeforeAll {
     . (Join-Path $script:entraDir 'EntraIDCrawler.Functions.ps1')
     . (Join-Path $script:entraDir 'EntraIDCrawler.Transform.ps1')
     . (Join-Path $script:entraDir 'EntraIDCrawler.Phases.ps1')
+    . (Join-Path $script:entraDir 'EntraIDCrawler.ReviewRecords.ps1')
     . (Join-Path $script:entraDir 'EntraIDCrawler.AccessReviews.ps1')
 
     $script:ApiKey     = 'fgc_testkey'
