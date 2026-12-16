@@ -3830,6 +3830,88 @@ paths:
           description: Context not found
         '503':
           description: The comparison took too long
+  /contexts/{id}/movers:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Contexts]
+      summary: Who joined and left a unit of persons, and what they gained and lost
+      operationId: getContextMovers
+      description: >
+        For a context of persons: the people whose stint in it started (joiners) or ended (leavers)
+        within the look-back, as the HR source's employment history states it, and per resource how
+        many of the joiners gained it and how many of the leavers lost it within `days` days after
+        the move, as the source's own log of membership changes records it. The net change counts:
+        access that was removed and given back is not a loss. Each is compared with the people in the
+        same tree who did not make the move and had the same change in the same span, with the same
+        cautious `strength` and `level` as `/contexts/{id}/resource-links`. `exceptions` names who
+        differs: joiners who do not hold the resource now, leavers who still do. A move is only
+        measured when the log reaches its window (`measured`). Computed on request, under a
+        statement timeout; nothing is stored.
+      security:
+        - EntraIdBearer: []
+      parameters:
+        - name: days
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 365, default: 90 }
+          description: How many days after a move a change counts as following from it
+        - name: since
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 3650, default: 365 }
+          description: How many days back a move may lie
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+          description: Patterns per direction, strongest first
+        - name: other
+          in: query
+          schema: { type: string, format: uuid }
+          description: Only the joiners who came from this context and the leavers who went to it
+      responses:
+        '200':
+          description: The movers and what they gained and lost
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  context:
+                    type: object
+                    properties:
+                      id: { type: string, format: uuid }
+                      displayName: { type: string }
+                  tree:
+                    type: object
+                    nullable: true
+                    description: The root of the tree whose other people the movers are compared with
+                    properties:
+                      id: { type: string, format: uuid }
+                      displayName: { type: string }
+                  other:
+                    type: object
+                    nullable: true
+                    properties:
+                      id: { type: string, format: uuid }
+                      displayName: { type: string }
+                  window:
+                    type: object
+                    properties:
+                      days: { type: integer }
+                      since: { type: integer }
+                      logSince: { type: string, format: date-time, nullable: true, description: The earliest membership change on record }
+                  joiners: { $ref: '#/components/schemas/ContextMoverSide' }
+                  leavers: { $ref: '#/components/schemas/ContextMoverSide' }
+                  gained: { $ref: '#/components/schemas/ContextMoverPatterns' }
+                  lost: { $ref: '#/components/schemas/ContextMoverPatterns' }
+        '400':
+          description: The id is not a uuid, the context is not of persons, or `other` is not a context id
+        '404':
+          description: Context (or the other context) not found
+        '503':
+          description: The read took too long
   /contexts/{id}/team-overview/{memberId}/ungoverned:
     parameters:
       - name: id
@@ -4822,6 +4904,68 @@ components:
       description: Entra ID JWT token
 
   schemas:
+    ContextMoverSide:
+      type: object
+      description: The joiners or the leavers of a unit
+      properties:
+        total: { type: integer }
+        measured: { type: integer, description: How many moves the log reaches }
+        truncated: { type: boolean }
+        people:
+          type: array
+          items:
+            type: object
+            properties:
+              identityId: { type: string, format: uuid }
+              displayName: { type: string }
+              date: { type: string, format: date, description: The day of the move }
+              from: { $ref: '#/components/schemas/ContextMoverPlace' }
+              to: { $ref: '#/components/schemas/ContextMoverPlace' }
+    ContextMoverPlace:
+      type: object
+      nullable: true
+      description: Where the employment record has the person before (joiners) or after (leavers) the unit; null when it has nothing
+      properties:
+        department: { type: string, nullable: true }
+        contextId: { type: string, format: uuid, nullable: true }
+        managerIdentityId: { type: string, format: uuid, nullable: true }
+        managerName: { type: string, nullable: true }
+    ContextMoverPatterns:
+      type: object
+      description: What the joiners gained, or what the leavers lost
+      properties:
+        total: { type: integer }
+        truncated: { type: boolean }
+        others: { type: integer, description: The people in the tree who did not make the move }
+        patterns:
+          type: array
+          items:
+            type: object
+            properties:
+              resourceId: { type: string, format: uuid }
+              displayName: { type: string }
+              resourceType: { type: string, nullable: true }
+              system: { type: string, nullable: true }
+              deleted: { type: boolean }
+              changed: { type: integer, description: Movers who gained (lost) it in their window }
+              of: { type: integer, description: Measured movers }
+              otherChanged: { type: integer }
+              others: { type: integer }
+              share: { type: number }
+              otherShare: { type: number, nullable: true }
+              lift: { type: number, nullable: true }
+              strength: { type: number, nullable: true }
+              level: { type: string, nullable: true, enum: [strong, moderate, weak] }
+              medianDays: { type: number, nullable: true, description: The typical number of days after the move }
+              exceptionsTotal: { type: integer }
+              exceptions:
+                type: array
+                description: Joiners who do not hold it now, or leavers who still do (at most 50)
+                items:
+                  type: object
+                  properties:
+                    identityId: { type: string, format: uuid }
+                    displayName: { type: string }
     WorkbenchPersonKey:
       type: string
       description: A workbench row — "i:<identity id>" for a person, "p:<account id>" for an account linked to no person.

@@ -32,7 +32,13 @@ import { PERSON_MANAGER_HIERARCHY_ALGORITHM } from './plugins/manager-hierarchy.
 /** Persons whose record ended longest ago are cut off beyond this many. */
 export const FORMER_EMPLOYMENT_LIMIT = 5000;
 
-export const FORMER_EMPLOYMENT_SQL = `
+/**
+ * The stints of a context of persons, as CTEs: `ctx` (the context, and its manager
+ * when it is a reporting-lines node) and `stints` (identityId, systemId, from, to,
+ * open, jobTitle). $1 the context, $2 the person-manager-hierarchy algorithm name.
+ * Shared with contexts/movers.js, which reads who joined and who left.
+ */
+export const STINT_CTES = `
     WITH ctx AS (
       SELECT c.id, c."scopeSystemId",
              CASE WHEN a.name = $2
@@ -65,7 +71,9 @@ export const FORMER_EMPLOYMENT_SQL = `
              (array_agg(n."jobTitle" ORDER BY n."validFrom" DESC))[1] AS "jobTitle"
         FROM numbered n
        GROUP BY n."identityId", n."stint"
-    ),
+    )`;
+
+export const FORMER_EMPLOYMENT_SQL = `${STINT_CTES},
     former AS (
       SELECT s."identityId", count(*)::int AS "stints", min(s."systemId") AS "systemId",
              (array_agg(s."from" ORDER BY s."from" DESC))[1] AS "from",

@@ -1,0 +1,1 @@
+- Added the movers of a unit to the API (`GET /api/contexts/:id/movers`): who joined and who left according to the HR employment history, what the joiners gained and the leavers lost in the weeks after, how that compares with everyone who did not move, and who differs from the pattern (a joiner who does not have it, a leaver who still does).

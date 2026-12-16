@@ -17,6 +17,7 @@
 //   contexts/references.js — GET /contexts/:id/members/:memberId/references (names only)
 //   contexts/teamOverview.js — GET /contexts/:id/team-overview: business roles per person and recent changes
 //   contexts/resourceLinks.js — GET /contexts/:id/resource-links: which resources belong to a unit
+//   contexts/movers.js — GET /contexts/:id/movers: who joined and left a unit, and what they gained and lost
 //   contexts/contextLinks.js — GET /resources/:id/context-links: which contexts explain a resource
 //   contexts/shared.js  — useSql / UUID_RE / TARGET_TYPES + the writeContexts gate
 //
@@ -40,6 +41,7 @@ import workbenchInvestigationsRouter from './contexts/workbenchInvestigations.js
 import referencesRouter from './contexts/references.js';
 import teamOverviewRouter from './contexts/teamOverview.js';
 import resourceLinksRouter from './contexts/resourceLinks.js';
+import moversRouter from './contexts/movers.js';
 import contextLinksRouter from './contexts/contextLinks.js';
 import roleNamesRouter from './contexts/roleNames.js';
 
@@ -60,6 +62,7 @@ router.use(treesRouter);
 router.use(referencesRouter);
 router.use(teamOverviewRouter);
 router.use(resourceLinksRouter);
+router.use(moversRouter);
 router.use(contextLinksRouter);
 router.use(roleNamesRouter);
 
