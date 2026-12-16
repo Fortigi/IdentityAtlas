@@ -84,6 +84,7 @@ not_in_nav: |
 
 extra_css:
   - assets/extra.css
+  - assets/functional-architecture.css
 
 nav:
   - Home: index.md
