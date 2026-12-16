@@ -15,12 +15,15 @@
   },
   "mutate": [
     "src/hooks/useEntityPage.js",
+    "src/hooks/useMemberColumns.js",
     "src/utils/matchedOn.js",
     "src/components/listColumns.helpers.js",
     "src/components/ColumnPicker.jsx",
     "src/components/SortableHeader.jsx"
   ],
   "tests_comment": [
+    "src/hooks/useMemberColumns.js (a context's members table: the Columns choice per kind of list, stored in the browser) is killed by ContextRelationshipsTab.columns.mount.test.jsx, which drives the dialog end to end: untick, opt-in, stored choice per set, reset, malformed storage.",
+    "",
     "Standalone rather than spreading vite.config.js, for the same reason as the other",
     "vitest.stryker.* configs: Stryker sandboxes app/ui alone, so the normal test include",
     "reaching ../../tools/crawlers/** resolves nothing there and aborts the run.",
@@ -51,7 +54,8 @@
     "src/utils/matchedOn.test.js",
     "src/components/listColumns.helpers.test.js",
     "src/components/ColumnPicker.mount.test.jsx",
-    "src/components/SortableHeader.mount.test.jsx"
+    "src/components/SortableHeader.mount.test.jsx",
+    "src/components/ContextRelationshipsTab.columns.mount.test.jsx"
   ],
   "mutationExclusions": {
     "src/components/tags/tagConversion.js": "Wording and small decisions of the convert-tag wizard (pure). Not yet measured: no Stryker run on the Windows box this was written on. components/tags/tagConversion.test.js pins each blocked reason verbatim, the request body for every combination of placement, parent and name, and each step's exit condition on both sides. Candidate for this config’s mutate list.",
