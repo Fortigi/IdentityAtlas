@@ -709,4 +709,34 @@ describe('ContextDetailPage — a unit of an uploaded list', () => {
     await screen.findByText('Engineering Cluster');
     expect(screen.queryByTestId('upload-provenance')).toBeNull();
   });
+
+  it('offers the typical access of a unit of people, compared only once opened', async () => {
+    const base = routes();
+    const links = { context: { id: 'ctx-1' }, tree: { id: 'root', displayName: 'Contoso' }, members: 12, others: 80, total: 1, truncated: false, candidatesTruncated: false,
+      links: [{ resourceId: 'r-1', displayName: 'SG-Engineering', resourceType: 'Group', system: 'Entra ID', holders: 12, share: 1, otherHolders: 1, otherShare: 0.0125, strength: 0.7, level: 'strong' }] };
+    const authFetch = vi.fn((url, opts) => (String(url).includes('/resource-links') ? Promise.resolve(jsonResponse(links)) : base(url, opts)));
+    const onOpenDetail = vi.fn();
+    renderWithProviders(h(ContextDetailPage, { ...baseProps, onOpenDetail }), { auth: { authFetch } });
+    const fold = await screen.findByRole('region', { name: 'Typical access' });
+    // Before the Timeline, and nothing is compared while it is folded.
+    expect(fold.compareDocumentPosition(screen.getByRole('region', { name: 'Timeline' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const read = () => authFetch.mock.calls.filter(([url]) => String(url).includes('/resource-links'));
+    expect(read()).toHaveLength(0);
+    const user = userEvent.setup();
+    await user.click(within(fold).getByRole('button', { name: /Typical access/ }));
+    await user.click(await within(fold).findByRole('button', { name: 'SG-Engineering' }));
+    expect(read().map(([url]) => url)).toEqual(['/api/contexts/ctx-1/resource-links?limit=200']);
+    expect(onOpenDetail).toHaveBeenCalledWith('resource', 'r-1', 'SG-Engineering');
+  });
+
+  it('has no typical access for a context of resources, nor for a reader', async () => {
+    const ofResources = routes({ '/api/contexts/ctx-1': { ...generatedDetail, attributes: { ...generatedDetail.attributes, targetType: 'Resource' } } });
+    const { unmount } = renderWithProviders(h(ContextDetailPage, baseProps), { auth: { authFetch: ofResources } });
+    await screen.findByRole('region', { name: 'Timeline' });
+    expect(screen.queryByRole('region', { name: 'Typical access' })).toBeNull();
+    unmount();
+    renderWithProviders(h(ContextDetailPage, baseProps), { auth: { authFetch: routes(), hasWildcard: false, permissions: new Set(['data.read']) } });
+    await screen.findByText('Engineering Cluster');
+    expect(screen.queryByRole('region', { name: 'Typical access' })).toBeNull();
+  });
 });

@@ -6,6 +6,8 @@ import AccessGraphView from '@ui/components/accessGraph/AccessGraphView';
 import { useFeatureFlags } from '@ui/contexts/FeaturesContext';
 import RiskScoreSection from '@ui/components/RiskScoreSection';
 import FoldSection from '@ui/components/contexts/FoldSection';
+import ContextResourceLinks from '@ui/components/links/ContextResourceLinks';
+import { isPeopleTree } from '@ui/components/adjustTree/adjustTree.helpers';
 
 // The sections every context page ends with, for the analyst: the Timeline
 // (what changed, read only once it is opened), the Diff (the context compared
@@ -35,6 +37,19 @@ export function AccessGraphSection({ contextId, name, authFetch, onOpenDetail })
   return (
     <FoldSection title="Access graph" testId="access-graph" summary="Its members, sub-units and who answers for it" defaultOpen>
       <AccessGraphView entityKind="context" entityId={contextId} entityName={name} authFetch={authFetch} onOpenDetail={onOpenDetail} />
+    </FoldSection>
+  );
+}
+
+// What belongs to a unit of people: the resources its members hold far more
+// often than the rest of its tree, each with a link strength. Only a context of
+// persons or accounts has it; compared on opening (FoldSection renders its body
+// only while open).
+export function TypicalAccessSection({ contextId, targetType, authFetch, onOpenDetail }) {
+  if (!isPeopleTree(targetType)) return null;
+  return (
+    <FoldSection title="Typical access" testId="typical-access" summary="What its members hold far more often than the rest of the tree">
+      <ContextResourceLinks contextId={contextId} authFetch={authFetch} onOpenDetail={onOpenDetail} />
     </FoldSection>
   );
 }

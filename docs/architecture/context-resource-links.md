@@ -62,6 +62,17 @@ The root of a tree gets counts and shares, and no strength: within its own tree 
 
 Asked about an ownership resource directly, the endpoint answers for its owners. Ownership is only left out when the question starts from a context.
 
+## Where it shows in the UI
+
+| Page | Where | What it lists |
+|---|---|---|
+| A context of persons or accounts | The folded section **Typical access**, above the Timeline | The resources linked to the unit, with the members' share, the others' share and the link strength |
+| A resource | The tab **Explained by** | The contexts linked to the resource, each with its tree, both shares, the share of all holders it accounts for, and the link strength. The strongest context of each tree is marked |
+
+Both read their endpoint when opened, and ask for the 200 strongest links. Strong and moderate links are listed; the weak ones wait behind a button, as they are mostly resources that everybody holds.
+
+The section and the tab are for analysts. A reader of a context page, a shared view and a context owner do not get them.
+
 ## Cost
 
 Both comparisons are computed on request and stored nowhere. They run read-only under a 20-second statement timeout. When a read exceeds it, the answer is 503. For a context, pick a smaller unit or a higher `minShare`. For a resource, the cost follows the number of holders, not the size of the trees.
@@ -75,4 +86,3 @@ Any signed-in user with a role. A context owner's scope does not include either 
 - One comparison across trees. Each context is compared within its own tree; whether the department or the project explains a resource better is left to the reader, with `strength` and `coverage` side by side.
 - The timing signal: resources people gain after joining a unit.
 - Marking a leaver's assignments that are strongly linked to the unit they left.
-- A page in the UI. For now both are an API only.

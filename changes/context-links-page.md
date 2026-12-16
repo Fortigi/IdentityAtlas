@@ -1,0 +1,2 @@
+- Added "Typical access" to the page of a context of persons or accounts: the resources its members hold far more often than the rest of its tree, each with a link strength.
+- Added the tab "Explained by" to a resource's page: the contexts whose members hold the resource far more often than the rest of their tree, with the strongest context of each tree marked.

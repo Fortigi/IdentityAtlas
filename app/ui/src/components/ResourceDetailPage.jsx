@@ -3,6 +3,9 @@ import { useAuth } from '@ui/auth/AuthGate';
 import { useIsDark } from '@ui/contexts/ThemeContext';
 import { tagPillStyle } from '@ui/utils/colors';
 import useFeatures from '@ui/hooks/useFeatures';
+import { useIsSharedView } from '@ui/contexts/SharedViewContext';
+import { useContextOwnerScope } from '@ui/contexts/ContextOwnerScopeContext';
+import ResourceContextLinks from './links/ResourceContextLinks';
 import EntityDetailPage from './EntityDetailPage';
 import RiskScoreSection from './RiskScoreSection';
 import { RISK_FIELDS } from './RiskScoreSection.constants.js';
@@ -118,14 +121,24 @@ function ResourceHeader({ data, onOpenDetail }) {
 export default function ResourceDetailPage({ resourceId, cachedData, onCacheData, onClose, onOpenDetail }) {
   const { authFetch } = useAuth();
   const features = useFeatures();
+  // Which contexts explain the resource: not in a shared view, and not for a
+  // context owner, whose scope the API does not open this comparison to.
+  const sharedView = useIsSharedView();
+  const ownerScope = useContextOwnerScope();
+  const explainable = !sharedView && !ownerScope;
 
   const getTabs = useCallback((data, entries) => [
     { key: 'attributes', label: 'Attributes', count: entries.length },
     { key: 'relationships', label: 'Relationships' },
+    explainable && { key: 'explained-by', label: 'Explained by' },
     { key: 'timeline', label: 'Timeline' },
     { key: 'diff', label: 'Diff' },
     (features.riskScoring && data.attributes.riskScore != null) && { key: 'risk', label: 'Risk' },
-  ], [features]);
+  ], [features, explainable]);
+
+  const renderCustomTab = useCallback((key) => (
+    key === 'explained-by' ? <ResourceContextLinks resourceId={resourceId} authFetch={authFetch} onOpenDetail={onOpenDetail} /> : null
+  ), [resourceId, authFetch, onOpenDetail]);
 
   return (
     <EntityDetailPage
@@ -143,6 +156,7 @@ export default function ResourceDetailPage({ resourceId, cachedData, onCacheData
       renderRisk={(data) => (
         <RiskScoreSection attributes={data.attributes} entityType="group" entityId={resourceId} authFetch={authFetch} />
       )}
+      renderCustomTab={renderCustomTab}
       entityLabel="resource"
       onClose={onClose}
       onOpenDetail={onOpenDetail}
