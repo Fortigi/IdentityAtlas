@@ -51,6 +51,10 @@ describe('recoverSystemPrefix', () => {
     expect(recoverSystemPrefix('governance/policies', 'acme-policies').systemPrefix).toBe('acme');
     expect(recoverSystemPrefix('principals', '')).toEqual({ idPrefix: '', systemPrefix: '' });
   });
+  it('recovers the prefix of the two-word certification entities', () => {
+    expect(recoverSystemPrefix('governance/certification-campaigns', 'sql-7-certification-campaigns').systemPrefix).toBe('sql-7');
+    expect(recoverSystemPrefix('governance/certification-reviewers', 'sql-7-certification-reviewers').systemPrefix).toBe('sql-7');
+  });
 });
 
 describe('buildScope', () => {

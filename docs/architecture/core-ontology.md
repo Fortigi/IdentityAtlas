@@ -145,8 +145,11 @@ also pass free values through from source data is recorded too (`ia:passthroughF
 [`ontology/validation.json`](https://github.com/Fortigi/IdentityAtlas/blob/main/ontology/validation.json),
 so a *new* ingest entity type cannot silently fall outside the model:
 
-- the governance satellite tables (AssignmentPolicies, AssignmentRequests, CertificationDecisions)
-  — business roles themselves *are* in the core, as Resources, and their catalogs are Catalog contexts;
+- the governance satellite tables AssignmentPolicies, AssignmentRequests and CertificationDecisions
+  — business roles themselves *are* in the core, as Resources, and their catalogs are Catalog contexts.
+  The access-review campaigns of a source and who they asked (CertificationCampaigns,
+  CertificationReviewers) are in, beside Identity Atlas' own reviews; the decisions join them once
+  the campaign is no longer repeated on every decision row;
 - PrincipalActivity and RiskScores;
 - the values a source passes through: whatever a CSV file, a SQL statement or an Omada / midPoint
   mapping calls its resource and context types. Those are exactly what the dynamic layer is for.

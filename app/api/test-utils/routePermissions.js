@@ -440,6 +440,8 @@ export const ROUTE_PERMISSIONS = Object.freeze({
   'POST /ingest/governance/policies': CRAWLER_KEY,
   'POST /ingest/governance/requests': CRAWLER_KEY,
   'POST /ingest/governance/certifications': CRAWLER_KEY,
+  'POST /ingest/governance/certification-campaigns': CRAWLER_KEY,
+  'POST /ingest/governance/certification-reviewers': CRAWLER_KEY,
   'POST /ingest/principal-activity': CRAWLER_KEY,
   'POST /ingest/principals-presence': CRAWLER_KEY,
   'POST /ingest/count': CRAWLER_KEY,

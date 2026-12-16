@@ -75,6 +75,14 @@ export const CONTEXT_ROLE_TYPES = vocabulary('context-role-types');
 // seen through a different kind of member (its people, its accounts, its resources).
 export const CONTEXT_RELATIONSHIP_TYPES = vocabulary('context-relationship-types');
 
+// Why an access-review request went on from the reviewer the source asked to
+// someone else (CertificationReviewers.redirectReason, migration 134): a
+// delegation of one review, a standing forward of all the person's work, a
+// reassignment by an administrator, or an escalation after no answer. Empty
+// when the person asked still holds it. Add a value to the vocabulary file AND
+// to the CHECK in migration 134 — the migration's test fails when they differ.
+export const CERTIFICATION_REDIRECT_REASONS = vocabulary('certification-redirect-reasons');
+
 // Schema definitions per entity type. Exported read-only for the core ontology
 // check, which verifies every field of the core entities is described there.
 export const SCHEMAS = {
@@ -381,11 +389,16 @@ export const SCHEMAS = {
       resourceId: { type: 'uuid' },
       resourceExternalId: { type: 'string', maxLength: 500 },
       principalId: { type: 'uuid' },
+      principalExternalId: { type: 'string', maxLength: 500 },
       principalDisplayName: { type: 'string', maxLength: 500 },
+      // The campaign this decision was taken in (CertificationCampaigns).
+      certificationCampaignId: { type: 'uuid' },
+      certificationCampaignExternalId: { type: 'string', maxLength: 500 },
       decision: { type: 'string', maxLength: 100 },
       justification: { type: 'string' },
       recommendation: { type: 'string', maxLength: 50 },
       reviewedBy: { type: 'uuid' },
+      reviewedByExternalId: { type: 'string', maxLength: 500 },
       reviewedByDisplayName: { type: 'string', maxLength: 500 },
       reviewedDateTime: { type: 'string' },
       reviewDefinitionId: { type: 'uuid' },
@@ -393,6 +406,48 @@ export const SCHEMAS = {
       reviewInstanceStatus: { type: 'string', maxLength: 50 },
       reviewInstanceStartDateTime: { type: 'string' },
       reviewInstanceEndDateTime: { type: 'string' },
+      extendedAttributes: { type: 'json' },
+    },
+  },
+  // One run of an access review in the source (migration 134). The field order
+  // is the column order of "CertificationCampaigns"; the migration's test keeps
+  // the two the same.
+  'governance/certification-campaigns': {
+    required: ['displayName'],
+    idField: 'id',
+    fields: {
+      id: { type: 'uuid' },
+      externalId: { type: 'string', maxLength: 500 },
+      displayName: { type: 'string', maxLength: 500 },
+      // What the campaign reviews, in the source's words (Manager, Application owner …).
+      campaignType: { type: 'string', maxLength: 100 },
+      campaignStatus: { type: 'string', maxLength: 50 },
+      startDateTime: { type: 'string' },
+      // The deadline.
+      endDateTime: { type: 'string' },
+      // The recurring set-up this run belongs to, as the source identifies it.
+      seriesId: { type: 'string', maxLength: 500 },
+      seriesDisplayName: { type: 'string', maxLength: 500 },
+      extendedAttributes: { type: 'json' },
+    },
+  },
+  // Who a campaign asked, and who the request went on to (migration 134).
+  'governance/certification-reviewers': {
+    required: [],
+    requiredOneOf: [
+      { fields: ['certificationCampaignId', 'certificationCampaignExternalId'] },
+      { fields: ['principalId', 'principalExternalId'] },
+    ],
+    fields: {
+      certificationCampaignId: { type: 'uuid' },
+      certificationCampaignExternalId: { type: 'string', maxLength: 500 },
+      principalId: { type: 'uuid' },
+      principalExternalId: { type: 'string', maxLength: 500 },
+      principalDisplayName: { type: 'string', maxLength: 500 },
+      actingPrincipalId: { type: 'uuid' },
+      actingPrincipalExternalId: { type: 'string', maxLength: 500 },
+      actingPrincipalDisplayName: { type: 'string', maxLength: 500 },
+      redirectReason: { type: 'string', enum: CERTIFICATION_REDIRECT_REASONS },
       extendedAttributes: { type: 'json' },
     },
   },
@@ -435,6 +490,8 @@ export const ENTITY_TABLE_MAP = {
   'governance/policies': 'AssignmentPolicies',
   'governance/requests': 'AssignmentRequests',
   'governance/certifications': 'CertificationDecisions',
+  'governance/certification-campaigns': 'CertificationCampaigns',
+  'governance/certification-reviewers': 'CertificationReviewers',
   'principal-activity': 'PrincipalActivity',
 };
 
@@ -454,6 +511,8 @@ export const ENTITY_KEY_MAP = {
   'governance/policies': ['id'],
   'governance/requests': ['id'],
   'governance/certifications': ['id'],
+  'governance/certification-campaigns': ['id'],
+  'governance/certification-reviewers': ['certificationCampaignId', 'principalId'],
   // PrincipalActivity is keyed on (principalId, resourceId, activityType).
   // Aggregate rows use resourceId = AGG_RESOURCE_ID; the ingest engine
   // upserts via ON CONFLICT across the composite key, so the sentinel and
@@ -480,7 +539,10 @@ export const ENTITY_SCOPE_MAP = {
   'context-members': ['contextId'],
   // One access-review round per full sync: the Entra crawler re-reads only the
   // rounds that can still change, so each upload may reconcile only its own round.
-  'governance/certifications': ['reviewInstanceId'],
+  // certificationCampaignId is the same scope under its new name; inert until a crawler sends it.
+  'governance/certifications': ['reviewInstanceId', 'certificationCampaignId'],
+  // A campaign's reviewers are read per campaign, so each upload reconciles one.
+  'governance/certification-reviewers': ['certificationCampaignId'],
 };
 
 /**
