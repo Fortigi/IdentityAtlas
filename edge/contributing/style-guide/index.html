@@ -4954,6 +4954,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#design-tokens-the-source-of-truth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Design tokens — the source of truth
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#visual-baselines" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Visual baselines
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#status-colours-semantic-keep-consistent" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5927,6 +5949,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../ux/design-tokens-slice-1-acceptance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design Tokens Slice 1: Acceptance Evidence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../architecture/architecture-guidance-review-2026-09/" class="md-nav__link">
         
   
@@ -6401,6 +6451,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#design-tokens-the-source-of-truth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Design tokens — the source of truth
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#visual-baselines" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Visual baselines
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#status-colours-semantic-keep-consistent" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6631,6 +6703,109 @@
 </tbody>
 </table>
 <p>Rationale: green is who we <em>are</em> (it echoes the logo); blue is what you <em>click</em>. The brand green is bright, so use the darker <code>lime-700</code> for any green <strong>text</strong> on white to meet contrast — reserve <code>#65b425</code> for the logo and large/bold accents.</p>
+<h3 id="design-tokens-the-source-of-truth">Design tokens — the source of truth<a class="headerlink" href="#design-tokens-the-source-of-truth" title="Permanent link">&para;</a></h3>
+<p>Those roles are encoded as <strong>design tokens</strong> in <a href="https://github.com/Fortigi/IdentityAtlas/blob/main/app/ui/src/index.css"><code>app/ui/src/index.css</code></a>. That file is where a colour or a type step is changed; both themes follow from it, and no component repeats a value. Each token is declared once per theme as a raw <code>--ia-*</code> custom property (<code>:root</code> = light, <code>.dark</code> = dark) and handed to Tailwind through <code>@theme inline</code>, which is what makes <code>bg-surface</code> / <code>text-text-muted</code> theme-aware without a <code>dark:</code> counterpart.</p>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Light</th>
+<th>Dark</th>
+<th>Replaces</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>primary</code></td>
+<td><code>#2563eb</code> (blue-600)</td>
+<td><code>#1d4ed8</code> (blue-700)</td>
+<td><code>bg-blue-600 dark:bg-blue-700</code></td>
+</tr>
+<tr>
+<td><code>primary-hover</code></td>
+<td><code>#1d4ed8</code> (blue-700)</td>
+<td><code>#2563eb</code> (blue-600)</td>
+<td><code>hover:bg-blue-700 dark:hover:bg-blue-600</code></td>
+</tr>
+<tr>
+<td><code>surface</code></td>
+<td><code>#ffffff</code> (white)</td>
+<td><code>#1f2937</code> (gray-800)</td>
+<td><code>bg-white dark:bg-gray-800</code></td>
+</tr>
+<tr>
+<td><code>surface-raised</code></td>
+<td><code>#f9fafb</code> (gray-50)</td>
+<td><code>#374151</code> (gray-700)</td>
+<td><code>bg-gray-50 dark:bg-gray-700</code></td>
+</tr>
+<tr>
+<td><code>border</code></td>
+<td><code>#e5e7eb</code> (gray-200)</td>
+<td><code>#374151</code> (gray-700)</td>
+<td><code>border-gray-200 dark:border-gray-700</code></td>
+</tr>
+<tr>
+<td><code>text</code></td>
+<td><code>#111827</code> (gray-900)</td>
+<td><code>#ffffff</code> (white)</td>
+<td><code>text-gray-900 dark:text-white</code></td>
+</tr>
+<tr>
+<td><code>text-muted</code></td>
+<td><code>#6b7280</code> (gray-500)</td>
+<td><code>#9ca3af</code> (gray-400)</td>
+<td><code>text-gray-500 dark:text-gray-400</code></td>
+</tr>
+<tr>
+<td><code>brand</code></td>
+<td><code>#65b425</code></td>
+<td><code>#a3e635</code> (lime-400)</td>
+<td>the hardcoded brand green / <code>dark:text-lime-400</code></td>
+</tr>
+<tr>
+<td><code>success</code></td>
+<td><code>#15803d</code> (green-700)</td>
+<td><code>#86efac</code> (green-300)</td>
+<td><code>text-green-700 dark:text-green-300</code></td>
+</tr>
+<tr>
+<td><code>warning</code></td>
+<td><code>#b45309</code> (amber-700)</td>
+<td><code>#fcd34d</code> (amber-300)</td>
+<td><code>text-amber-700 dark:text-amber-300</code></td>
+</tr>
+<tr>
+<td><code>danger</code></td>
+<td><code>#b91c1c</code> (red-700)</td>
+<td><code>#fca5a5</code> (red-300)</td>
+<td><code>text-red-700 dark:text-red-300</code></td>
+</tr>
+<tr>
+<td><code>info</code></td>
+<td><code>#1d4ed8</code> (blue-700)</td>
+<td><code>#93c5fd</code> (blue-300)</td>
+<td><code>text-blue-700 dark:text-blue-300</code></td>
+</tr>
+<tr>
+<td><code>focus-ring</code></td>
+<td><em>derived from</em> <code>primary</code></td>
+<td><code>#60a5fa</code> (blue-400)</td>
+<td>the two <code>:focus-visible</code> hexes</td>
+</tr>
+</tbody>
+</table>
+<p><code>focus-ring</code> is the one derived token: in light mode it is <code>var(--ia-primary)</code>, so recolouring the primary moves the focus ring with it. Dark mode deliberately does <strong>not</strong> derive — the dark primary (blue-700) on the dark surface measures ~2.2:1, below the 3:1 WCAG non-text minimum, where blue-400 clears it at ~5.8:1.</p>
+<p><strong>Type scale.</strong> The same block declares the font-size steps, including a <code>text-2xs</code> (11px) step for dense table and badge text that used to reach for an arbitrary <code>text-[11px]</code>. Prefer a named step over <code>text-[Npx]</code>.</p>
+<p><strong>Guarded by <code>app/ui/src/__tests__/designTokens.guard.test.js</code>:</strong> every token exists in both themes and resolves to a literal colour, every token is exposed through <code>@theme inline</code>, the light focus ring still <em>references</em> <code>primary</code> instead of repeating its hex, the dark focus ring still clears 3:1, and <code>_DARK_SURFACE</code> in <code>utils/colors.js</code> (the backdrop the tag/category pill tints are mixed against) still equals the dark <code>surface</code> token.</p>
+<h3 id="visual-baselines">Visual baselines<a class="headerlink" href="#visual-baselines" title="Permanent link">&para;</a></h3>
+<p><code>app/ui/e2e/screenshots/</code> holds 14 <code>toHaveScreenshot</code> baselines — 7 pages × light/dark — that prove a refactor changed nothing visible. They are rendered in the official Playwright image, tagged after the lockfile's <code>@playwright/test</code> version, which is also the <strong>only</strong> place they may be regenerated:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">cd</span><span class="w"> </span>app/ui
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>npm<span class="w"> </span>run<span class="w"> </span>test:screenshots<span class="w">              </span><span class="c1"># compare</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>npm<span class="w"> </span>run<span class="w"> </span>test:screenshots<span class="w"> </span>--<span class="w"> </span>--runs<span class="w"> </span><span class="m">2</span><span class="w">  </span><span class="c1"># two consecutive runs: the stability proof</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>npm<span class="w"> </span>run<span class="w"> </span>test:screenshots:update<span class="w">       </span><span class="c1"># regenerate</span>
+</code></pre></div>
+<p>Regenerate only when a change is <em>meant</em> to be visible, and review the PNG diff. A baseline is only evidence about a refactor if it predates it: <code>__screenshots__/provenance.json</code> records which build each set was captured from, and the design-token set was captured from <code>main</code> before the tokens landed. See <a href="https://github.com/Fortigi/IdentityAtlas/blob/main/app/ui/e2e/screenshots/README.md"><code>app/ui/e2e/screenshots/README.md</code></a> for what else is pinned and why, and <a href="../../ux/design-tokens-slice-1-acceptance/">Design Tokens Slice 1: Acceptance Evidence</a> for the measured result.</p>
 <h3 id="status-colours-semantic-keep-consistent">Status colours (semantic — keep consistent)<a class="headerlink" href="#status-colours-semantic-keep-consistent" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -6683,7 +6858,7 @@
 <li><strong>Contrast:</strong> coloured text on white uses the <strong>700–800</strong> tier (mid-tone 300–500 fail). Enforced by <code>local/no-low-contrast-text</code>.</li>
 <li><strong>Real controls:</strong> anything clickable is a <code>&lt;button&gt;</code>/<code>&lt;a&gt;</code> — never <code>&lt;div onClick&gt;</code> (no keyboard/role). Icon-only buttons need <code>aria-label</code>.</li>
 <li><strong>Forms:</strong> associate every <code>&lt;label&gt;</code> with its input (<code>htmlFor</code> + <code>id</code>), ideally via the shared <code>Field</code>.</li>
-<li><strong>Focus &amp; motion:</strong> a global <code>:focus-visible</code> ring and <code>prefers-reduced-motion</code> support live in <code>index.css</code>; don't strip focus outlines. A skip-to-content link is in <code>App.jsx</code>.</li>
+<li><strong>Focus &amp; motion:</strong> a global <code>:focus-visible</code> ring (painted from the <code>focus-ring</code> token) and <code>prefers-reduced-motion</code> support live in <code>index.css</code>; don't strip focus outlines. A skip-to-content link is in <code>App.jsx</code>.</li>
 </ul>
 <h2 id="4-components-interaction-patterns">4. Components &amp; interaction patterns<a class="headerlink" href="#4-components-interaction-patterns" title="Permanent link">&para;</a></h2>
 <ul>
@@ -6739,7 +6914,7 @@
 </table>
 <h2 id="6-typography-spacing">6. Typography &amp; spacing<a class="headerlink" href="#6-typography-spacing" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Prefer the Tailwind type scale (<code>text-xs/sm/base/lg</code>) over arbitrary <code>text-[Npx]</code> values.</li>
+<li>Prefer the type scale declared in <code>index.css</code> (<code>text-2xs/xs/sm/base/lg</code>) over arbitrary <code>text-[Npx]</code> values — <code>text-2xs</code> is the named 11px step.</li>
 <li>Buttons: small <code>px-3 py-1.5</code>, default <code>px-4 py-2</code>. Cards: <code>rounded-lg p-4</code> with <code>ring-1</code>/<code>border</code> + the surface/border tokens above.</li>
 </ul>
 <hr />
@@ -6773,6 +6948,11 @@
 <td><code>local/no-off-palette-action</code></td>
 <td>error</td>
 <td>an action button in indigo / green / emerald / teal / violet (a solid <code>bg-{colour}-500…900</code> under <code>text-white</code>) instead of the blue primary. <code>tools/crawlers/</code> is outside the UI's ESLint base path, so <code>src/__tests__/design-system-eslint-rules.test.js</code> runs the same check over the crawler wizards</td>
+</tr>
+<tr>
+<td><code>designTokens.guard.test.js</code></td>
+<td>error</td>
+<td>a design token missing from a theme, not exposed to Tailwind, a light focus ring that stopped deriving from <code>primary</code>, or <code>_DARK_SURFACE</code> drifting from the dark <code>surface</code> token</td>
 </tr>
 <tr>
 <td><strong>PR Hygiene</strong></td>
