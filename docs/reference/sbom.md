@@ -31,7 +31,7 @@ This document lists all major software components, dependencies, and infrastruct
 | Package | Version | Purpose | License |
 |---------|---------|---------|---------|
 | helmet | ^8.3.0 | Security headers middleware | MIT |
-| express-rate-limit | ^8.7.5 | Rate limiting protection | MIT |
+| express-rate-limit | ^8.7.6 | Rate limiting protection | MIT |
 | cors | ^2.8.5 | Cross-Origin Resource Sharing | MIT |
 | jsonwebtoken | ^9.0.2 | JWT token validation | MIT |
 | jwks-rsa | ^4.1.0 | JWKS key retrieval for Entra ID | MIT |
@@ -56,7 +56,7 @@ This document lists all major software components, dependencies, and infrastruct
 |---------|---------|---------|---------|
 | vitest | ^5.0.0 | Unit testing framework | MIT |
 | supertest | ^7.3.2 | HTTP integration testing | MIT |
-| eslint | ^10.16.0 | JavaScript linter | MIT |
+| eslint | ^10.17.0 | JavaScript linter | MIT |
 | eslint-plugin-security | ^4.2.1 | Security-focused lint rules | Apache 2.0 |
 | esbuild | ^0.28.2 | Bundler for desktop launcher build | MIT |
 
@@ -70,7 +70,7 @@ This document lists all major software components, dependencies, and infrastruct
 |---------|---------|---------|---------|
 | react | ^19.3.1 | UI framework | MIT |
 | react-dom | ^19.3.1 | React DOM renderer | MIT |
-| vite | ^8.4.1 | Build tool and dev server | MIT |
+| vite | ^8.4.3 | Build tool and dev server | MIT |
 
 ### Styling
 
@@ -106,7 +106,7 @@ This document lists all major software components, dependencies, and infrastruct
 | Package | Version | Purpose | License |
 |---------|---------|---------|---------|
 | @vitejs/plugin-react | ^6.3.1 | Vite React plugin | MIT |
-| eslint | ^10.16.0 | JavaScript linter | MIT |
+| eslint | ^10.17.0 | JavaScript linter | MIT |
 | eslint-plugin-react-hooks | ^7.1.1 | React hooks linting rules | MIT |
 | eslint-plugin-react-refresh | ^0.5.8 | React refresh linting | MIT |
 | globals | ^17.15.0 | Global variable definitions | MIT |
