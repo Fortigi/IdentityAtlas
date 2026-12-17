@@ -21,11 +21,13 @@ function registryWithUndocumentedRelationship() {
 }
 
 describe('main', () => {
-  it('check passes on the repository and reports the accepted known gaps', () => {
+  // ontology/validation.json accepts no known gaps any more, so a clean check
+  // says only that it passed.
+  it('check passes on the repository with no known gaps to report', () => {
     const { io, out } = capture();
     expect(main(['check'], io)).toBe(0);
     expect(out.error).toEqual([]);
-    expect(out.log).toEqual([expect.stringMatching(/^\d+ known gap\(s\) accepted/), 'Core ontology check passed.']);
+    expect(out.log).toEqual(['Core ontology check passed.']);
   });
 
   it('check fails when the code accepts a relationship type the ontology does not define', () => {

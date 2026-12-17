@@ -1,0 +1,1 @@
+- The ingest API no longer lists five fields it could not store: `contextId` on accounts, resources and persons (membership of a context is sent to `ingest/context-members`), and `managerExternalId` / `managerIdentityExternalId` on a context. No crawler sent them. A value sent under one of these names is kept as an ordinary attribute, as before.

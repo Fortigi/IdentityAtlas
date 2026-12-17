@@ -459,7 +459,7 @@ Version history for the business role resource record. Same format as [`GET /api
 
 ### Contexts
 
-Contexts represent organizational and structural groupings (departments, OUs, manager hierarchies, tags, clusters, etc.). Each context groups exactly one kind of entity, named by its `targetType` (`Identity`, `Principal`, `Resource` or `System`); the `contextType` column discriminates between context types and `variant` says whether it was synced, generated or made by hand.
+Contexts represent organizational and structural groupings (departments, OUs, manager hierarchies, tags, clusters, etc.). Each context groups exactly one kind of entity, named by its `targetType` (`Identity`, `Principal` or `Resource`); the `contextType` column discriminates between context types and `variant` says whether it was synced, generated or made by hand.
 
 | Endpoint | Method | Description |
 |---|---|---|

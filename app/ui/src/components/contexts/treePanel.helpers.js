@@ -81,7 +81,7 @@ export function hasKindFilter(tab) {
   return MIXED_KIND_TABS.has(tab);
 }
 
-const SINGULAR = { People: 'person', Accounts: 'account', Resources: 'resource', Systems: 'system', Members: 'member' };
+const SINGULAR = { People: 'person', Accounts: 'account', Resources: 'resource', Members: 'member' };
 
 // "12 accounts" / "1 account" / "3 people".
 export function countWords(n, targetType) {
@@ -139,7 +139,7 @@ export const SOURCE_OPTIONS = [
   { value: 'generated', label: 'Derived' },
   { value: 'manual', label: 'Created here' },
 ];
-export const KIND_FILTER_OPTIONS = ['Identity', 'Principal', 'Resource', 'System']
+export const KIND_FILTER_OPTIONS = ['Identity', 'Principal', 'Resource']
   .map(value => ({ value, label: memberKindLabel(value) }));
 
 // The tooltip of a curated derived unit — renamed and/or moved by someone here,
