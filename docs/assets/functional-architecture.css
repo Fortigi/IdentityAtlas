@@ -373,3 +373,15 @@
   .ia-size, .ia-view:has(input:checked) .ia-size { min-width: 0; }
   .ia-view label, .ia-view input { display: none; }
 }
+
+/* One diagram on the architecture page: what each source is evidence of, the
+   correlation steps as one list of seven, and the questions as a footer. */
+.ia-plate .ia-proof {
+  display: block;
+  font-size: .9em;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--hue) 70%, var(--text));
+}
+.ia-system-map .ia-level.ia-seven { grid-template-columns: 16em repeat(7,minmax(0,1fr)); }
+.ia-system-map .ia-level.ia-violet { grid-template-columns: 27em repeat(3,1fr); }
+.ia-system-map .ia-questions { grid-column: 1 / -1; margin-top: 1.4em; }

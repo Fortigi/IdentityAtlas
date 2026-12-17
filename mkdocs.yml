@@ -101,6 +101,7 @@ nav:
   # ── The mental models, easiest first. No screens here — just the ideas.
   - Learn:
       - The model:
+          - From Data to Understanding: concepts/from-data-to-understanding.md
           - Functional Architecture: concepts/functional-architecture.md
           - Data Model: concepts/data-model.md
           - The Ontology, Visually: concepts/ontology.md
