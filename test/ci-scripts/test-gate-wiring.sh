@@ -132,13 +132,16 @@ assert "every continue-on-error step in static-gates feeds the Verdict" "" "${un
 #   release-test.yml   ADVISORY. Runs the release test against :edge only on PRs that change the
 #                      release test itself, so a broken harness shows before it is merged. Its real
 #                      job is the weekly run; a PR touching nothing else must not be gated by it.
+#   docs-advisory.yml  ADVISORY. Asks Claude whether a product change leaves a reader guide out of
+#                      date and writes the answer to the run summary. Its one job is
+#                      continue-on-error and fork PRs skip it (no token), so it cannot be required.
 #
 # (Diff coverage used to be its own workflow here. It now lives in pr.yml as the advisory
 # `diff-coverage` job — see section 1 — reusing the suites' lcov instead of re-running them.)
 #
 # Add a new PR-triggered workflow and this fails until it is either aggregated or added here with
 # a reason. That decision is the point of the test.
-ALLOWED="pr.yml pr-integration.yml codeql.yml dor-deploy.yml dor-reset.yml bot-apps-check.yml dependabot-auto-merge.yml release-test.yml"
+ALLOWED="pr.yml pr-integration.yml codeql.yml dor-deploy.yml dor-reset.yml bot-apps-check.yml dependabot-auto-merge.yml release-test.yml docs-advisory.yml"
 unlisted=""
 for f in "$WF"/*.yml; do
   grep -qE '^[[:space:]]+pull_request(_target)?:' "$f" || continue
