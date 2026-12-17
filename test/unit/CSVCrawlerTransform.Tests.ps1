@@ -465,18 +465,20 @@ Describe 'ConvertTo-CsvUserRecord — EmployeeId / GivenName / Surname are schem
 }
 
 Describe 'The assignment vocabulary' {
-    # "Declare once — derive or guard every copy" (CLAUDE.md C2). PowerShell
-    # cannot import ASSIGNMENT_TYPES from app/api/src/ingest/validation.js, so
-    # CSVCrawler.Transform.ps1 holds a copy — and this is the guard that fails CI
-    # when the copy disagrees with it. The crawler DERIVES from the copy (step 6's
-    # reconcile scopes, the shaper's default, the Indirect scope step 6b owns), so
-    # a copy that silently lost a type would silently stop reconciling it.
+    # "Declare once — derive or guard every copy" (CLAUDE.md C2). The values are
+    # declared once in tools/crawlers/shared/vocabularies/assignment-types.json,
+    # which is what ingest's ASSIGNMENT_TYPES (app/api/src/ingest/validation.js)
+    # reads. CSVCrawler.Transform.ps1 holds a copy — and this is the guard that
+    # fails CI when the copy disagrees with it. The crawler DERIVES from the copy
+    # (step 6's reconcile scopes, the shaper's default, the Indirect scope step 6b
+    # owns), so a copy that silently lost a type would silently stop reconciling it.
     BeforeAll {
-        $validationJs = Get-Content (Join-Path $script:repoRoot 'app/api/src/ingest/validation.js') -Raw
-        if ($validationJs -notmatch "export const ASSIGNMENT_TYPES\s*=\s*\[([^\]]+)\]") {
-            throw "Could not find ASSIGNMENT_TYPES in app/api/src/ingest/validation.js — this guard has gone blind."
+        $vocabPath = Join-Path $script:repoRoot 'tools' 'crawlers' 'shared' 'vocabularies' 'assignment-types.json'
+        $vocab = Get-Content $vocabPath -Raw | ConvertFrom-Json
+        $script:IngestAssignmentTypes = @($vocab.values | ForEach-Object { $_.value } | Where-Object { $_ })
+        if ($script:IngestAssignmentTypes.Count -eq 0) {
+            throw "Read no values from $vocabPath — this guard has gone blind."
         }
-        $script:IngestAssignmentTypes = @($Matches[1] -split ',' | ForEach-Object { $_.Trim().Trim("'", '"') } | Where-Object { $_ })
     }
 
     It 'spells exactly the ingest''s ASSIGNMENT_TYPES, in the same order' {
