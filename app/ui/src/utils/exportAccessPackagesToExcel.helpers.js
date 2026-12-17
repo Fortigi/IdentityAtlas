@@ -5,7 +5,7 @@ export function buildApValues(pkg) {
   return [
     pkg.displayName || '',
     pkg.catalogName || '',
-    pkg.category?.name || '',
+    (pkg.tags || []).map(t => t.name).join(', '),
     pkg.assignmentType || '',
     pkg.totalAssignments ?? '',
     pkg.complianceStatus || (pkg.hasReviewConfigured ? 'Pending first review' : 'Not required'),

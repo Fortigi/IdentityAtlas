@@ -94,7 +94,7 @@ Before writing any utility function, helper, constant, or component — **search
 
 **Known shared utilities in `src/utils/` and `src/hooks/`:**
 - `utils/formatters.js` — `formatDate`, `formatDateOnly`, `formatDurationSeconds`, `formatDurationMs`, `formatRelativeTime`, `formatCompactNumber`, `formatBytes` (B…TB — the one byte-size formatter), `formatValue`, `computeHistoryDiffs`, `friendlyLabel`
-- `utils/colors.js` — `TAG_COLORS`, AP color palettes, `getAccessPackageColor`, `TYPE_COLORS`, `tagPillStyle(hex, isDark)` (contrast-safe inline styles for a tag/category pill built from arbitrary hex — use this instead of `color + '20'`), `contrastRatio(a, b)` (WCAG ratio between two `{r,g,b}` colors)
+- `utils/colors.js` — `TAG_COLORS`, AP color palettes, `getAccessPackageColor`, `TYPE_COLORS`, `tagPillStyle(hex, isDark)` (contrast-safe inline styles for a tag pill built from arbitrary hex — use this instead of `color + '20'`), `contrastRatio(a, b)` (WCAG ratio between two `{r,g,b}` colors)
 - `utils/accessPackageStyles.js` — `ASSIGNMENT_TYPE_STYLES` badge classes
 - `utils/attributeEntries.js` — `buildAttributeEntries` (merges core + extendedAttributes)
 - `utils/tierStyles.js` — `TIER_STYLES` (risk tier colors) and `tierClass(tier)` helper
@@ -168,7 +168,7 @@ function MyThing() {
 **Matrix view:**
 - Staircase sort: rows grouped by leftmost AP bucket; unmanaged groups at bottom. Custom drag order persists via versioned localStorage. Bump `ROW_ORDER_VERSION` in `useMatrixRowOrder.js` when changing default sort logic.
 - Owner rows: `(Owner)` rows are separate from D/I/E rows. Synthetic rows use `id: groupId__owner` with `realGroupId` pointing to the original group.
-- AP column order: sorted by category name, then by assignment count within category; uncategorized APs at the end.
+- AP column order: by assignment count (most first), then name; the proposed roles added by "+ Proposed roles" come after every real one.
 
 **Entity detail pages:**
 - Three-region layout: Attributes table (left) + radial relationship graph (right).

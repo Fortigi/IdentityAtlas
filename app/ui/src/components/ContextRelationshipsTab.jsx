@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import ContextMemberPicker from './contexts/ContextMemberPicker';
 import MemberReferences from './contexts/MemberReferences';
 import { NoAccessName, OpenDetailsButton } from './EntityLink';
@@ -8,6 +8,9 @@ import ContextTemplateIcon from './contexts/ContextTemplateIcon';
 import { memberKindNoun } from '@ui/utils/contextStyles';
 import { visibleMemberColumns, memberRowAction } from './ContextRelationshipsTab.helpers';
 import { removeContextMember } from './contexts/memberEdits';
+import ColumnPicker from './ColumnPicker';
+import SortableHeader from './SortableHeader';
+import useMemberColumns from '@ui/hooks/useMemberColumns';
 
 // ─── Sub-units and members ─────────────────────────────────────────────────
 // Two plain sections: the sub-units (each opening its own page) and the
@@ -88,11 +91,23 @@ export function MembersPanel({
   members, memberTotal, membersLoading, membersError,
   memberPage, onMemberPageChange, pageSize,
   authFetch, onMembersChanged, onOpenDetail,
+  extraColumns = [], onExtraColumnsChange, memberSort = null, onMemberSortChange,
 }) {
   const [editing, setEditing] = useState(false);
   const totalPages = Math.ceil(memberTotal / pageSize);
   const editMode = canEditMembers && editing;
   const hasSubUnitMembers = attrs.totalMemberCount > (attrs.directMemberCount || 0);
+  const columnChoice = useMemberColumns(attrs.targetType, members, authFetch);
+  // The picked fields and linked items travel with the members request (?columns=):
+  // tell the page's reader when they differ from what it last asked for. Only
+  // once members are here — before that the column set is not known yet.
+  const wantedExtras = columnChoice.extraKeys.join('\n');
+  const askedExtras = extraColumns.join('\n');
+  useEffect(() => {
+    if (onExtraColumnsChange && members.length > 0 && wantedExtras !== askedExtras) {
+      onExtraColumnsChange(wantedExtras ? wantedExtras.split('\n') : []);
+    }
+  }, [onExtraColumnsChange, members.length, wantedExtras, askedExtras]);
 
   async function removeMember(memberId) {
     if (await removeContextMember(authFetch, contextId, memberId)) onMembersChanged();
@@ -120,6 +135,13 @@ export function MembersPanel({
             className="text-sm border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-1 w-full sm:w-64 bg-white dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-400 dark:focus:ring-blue-500 focus:border-transparent"
             aria-label="Search members"
           />
+          {members.length > 0 && columnChoice.catalog.length > 0 && (
+            <ColumnPicker
+              catalog={columnChoice.catalog} chosenKeys={columnChoice.chosenKeys}
+              onToggle={columnChoice.onToggle} onReset={columnChoice.onReset}
+              subtitle="Pick the columns to show for these members, also fields of linked items (owners, manager). Your choice is kept for every list like this one."
+            />
+          )}
           {canEditMembers && (
             <button type="button" onClick={() => setEditing(e => !e)} aria-pressed={editMode}
               className="rounded bg-gray-200 px-3 py-1 text-sm font-medium text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">
@@ -137,6 +159,8 @@ export function MembersPanel({
 
       <MembersBody
         loading={membersLoading} error={membersError} members={members} attrs={attrs} editMode={editMode} contextId={contextId}
+        chosenColumnKeys={columnChoice.chosenKeys} columnCatalog={columnChoice.catalog}
+        sort={memberSort} onSort={onMemberSortChange}
         includeDescendants={includeDescendants} onOpenDetail={onOpenDetail} onRemove={removeMember}
       />
       {!membersLoading && members.length > 0 && totalPages > 1 && (
@@ -153,10 +177,22 @@ function MembersBody({ loading, error, members, ...tableProps }) {
   return <MembersTable members={members} {...tableProps} />;
 }
 
+// A member table header: a column the API can sort on (`sortKey`) sorts the
+// whole list when pressed, when the page passes `onSort`; any other is its label.
+function MemberHeader({ col, className, sort, onSort, onOpenDetail }) {
+  if (col.sortKey && onSort) {
+    return (
+      <SortableHeader label={col.label} active={sort?.key === col.sortKey} dir={sort?.dir}
+        onSort={() => onSort(col.sortKey)} align={col.align} className={className} />
+    );
+  }
+  return <th className={className}>{col.header ? col.header({ onOpenDetail }) : col.label}</th>;
+}
+
 // The table reads as a two-line card per member on a narrow screen: the name
 // on the first line, the other columns wrapping under it.
-function MembersTable({ members, attrs, editMode, includeDescendants, onOpenDetail, onRemove, contextId }) {
-  const columns = visibleMemberColumns(attrs.targetType, members);
+function MembersTable({ members, attrs, editMode, includeDescendants, onOpenDetail, onRemove, contextId, chosenColumnKeys, columnCatalog, sort, onSort }) {
+  const columns = visibleMemberColumns(attrs.targetType, members, chosenColumnKeys, columnCatalog);
   // A context owner can open a member's references — of this unit's own
   // members, so not while sub-units are included (the API checks membership).
   const withReferences = !!useContextOwnerScope() && !includeDescendants && !editMode;
@@ -174,11 +210,10 @@ function MembersTable({ members, attrs, editMode, includeDescendants, onOpenDeta
       <table className="w-full text-sm">
         <thead className="hidden sm:table-header-group">
           <tr className="text-left text-xs text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-gray-700">
-            <th className={`pb-2 pr-3 align-bottom font-medium ${stickyName}`}>Name</th>
+            <MemberHeader col={{ label: 'Name', sortKey: 'displayName' }} className={`pb-2 pr-3 align-bottom font-medium ${stickyName}`} sort={sort} onSort={onSort} />
             {columns.map(c => (
-              <th key={c.key || c.label} className={`pb-2 pr-3 align-bottom font-medium${c.align === 'right' ? ' text-right' : ''}${c.matrix ? ' px-1 text-center' : ''}`}>
-                {c.header ? c.header({ onOpenDetail }) : c.label}
-              </th>
+              <MemberHeader key={c.key || c.label} col={c} sort={sort} onSort={onSort} onOpenDetail={onOpenDetail}
+                className={`pb-2 pr-3 align-bottom font-medium${c.align === 'right' ? ' text-right' : ''}${c.matrix ? ' px-1 text-center' : ''}`} />
             ))}
             {editMode && <th className="pb-2 font-medium"><span className="sr-only">Actions</span></th>}
           </tr>
