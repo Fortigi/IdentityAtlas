@@ -18,7 +18,7 @@
     "src/utils/matchedOn.js",
     "src/components/listColumns.helpers.js",
     "src/components/ColumnPicker.jsx",
-    "src/components/SortableHeader.jsx"
+    "src/components/ui/TableHeader.jsx"
   ],
   "tests_comment": [
     "Standalone rather than spreading vite.config.js, for the same reason as the other",
@@ -43,7 +43,7 @@
     "",
     "src/components/listColumns.helpers.test.js + src/components/ColumnPicker.mount.test.jsx: the list pages' Columns picker joined this scope — which columns are offered, shown and asked of the API (listColumns.helpers.js) and the dialog's find box and toggles (ColumnPicker.jsx). A wrong decision there silently shows or hides a column. EntityListPage.mount.test.jsx above drives both end to end.",
     "",
-    "src/components/SortableHeader.mount.test.jsx: the one sortable column header every table uses (SortableHeader.jsx) joined this scope with the list pages, its first user. A wrong aria-sort or arrow silently tells a screen reader or a sighted user the list is sorted another way than it is; its own test pins aria-sort in all three states, the arrow per state, alignment and keyboard activation, and EntityListPage.mount.test.jsx drives it through a real list."
+    "src/components/ui/TableHeader.mount.test.jsx: the one sortable column header every table uses (ui/TableHeader.jsx, formerly components/SortableHeader.jsx — moved with the shared component set in #1894, the test moving with it) joined this scope with the list pages, its first user. A wrong aria-sort or arrow silently tells a screen reader or a sighted user the list is sorted another way than it is; its own test pins aria-sort in all three states, the arrow per state, alignment and keyboard activation, and EntityListPage.mount.test.jsx drives it through a real list."
   ],
   "tests": [
     "src/hooks/useEntityPage.test.jsx",
@@ -51,9 +51,17 @@
     "src/utils/matchedOn.test.js",
     "src/components/listColumns.helpers.test.js",
     "src/components/ColumnPicker.mount.test.jsx",
-    "src/components/SortableHeader.mount.test.jsx"
+    "src/components/ui/TableHeader.mount.test.jsx"
   ],
   "mutationExclusions": {
+    "src/components/SortableHeader.jsx": "A one-line re-export shim: the sortable header moved to src/components/ui/TableHeader.jsx (mutated above) in #1894 and this path keeps its five importers compiling until slice 4i (#1904) removes it. There is no behaviour here to mutate — src/__tests__/uiComponentShims.test.jsx pins that the file still re-exports the component and holds no styling of its own.",
+    "src/components/ui/Button.jsx": "The one button of the app (primary / secondary / danger / link, sm / md), the first of the shared component set in #1894. Its only decisions are the variant and size lookups with their fallbacks; Button.mount.test.jsx pins the class set of every variant in both sizes, the unknown-variant and unknown-size fallbacks, type=button vs submit, the ariaLabel name, the layout className passing through and that a disabled button fires nothing, and DangerButton.mount.test.jsx drives it through the compatibility shim. Candidate for this config's mutate list once a Stryker run can measure what it adds to the 402 mutants here.",
+    "src/components/ui/buttonSizes.js": "Two entries and one Object.hasOwn: the button's size scale, kept beside Button.jsx so that file exports a component and nothing else (react-refresh) and so the DangerButton adapter can ask which size names exist rather than repeating them. Button.mount.test.jsx pins both sizes' classes and isButtonSize for a known size, an unknown one and undefined.",
+    "src/components/ui/Badge.jsx": "Presentational: the status pill (neutral / info / success / warning / danger). Its one decision — nothing to say renders nothing, but a zero is a value — plus every variant's classes and the unknown-variant fallback are pinned by Badge.mount.test.jsx.",
+    "src/components/ui/Card.jsx": "Presentational: the container card (surface, border, rounded). Its one decision, a heading element only when a title is given, is pinned by Card.mount.test.jsx together with the token classes and the layout className.",
+    "src/components/ui/Field.jsx": "Presentational: the labelled form row. Its one decision, help text only when there is any, is pinned by Field.mount.test.jsx; moved verbatim from contexts/ModalPrimitives.jsx in #1894.",
+    "src/components/ui/ErrorBox.jsx": "Presentational: the inline failure message. Its one decision, no error renders nothing, is pinned by ErrorBox.mount.test.jsx for empty, null and undefined; moved verbatim from contexts/ModalPrimitives.jsx in #1894.",
+    "src/components/ui/Modal.jsx": "The shared modal panel, moved verbatim from contexts/ModalPrimitives.jsx in #1894. Its keyboard behaviour is src/hooks/useDialogFocus.js, mutated in app/ui/stryker.contextupload.config.json and measured there by ModalPrimitives.mount.test.jsx, which still drives this component through the old import path; Modal.mount.test.jsx adds the width, the subtitle and both backdrop-dismiss paths.",
     "src/components/tags/tagConversion.js": "Wording and small decisions of the convert-tag wizard (pure). Not yet measured: no Stryker run on the Windows box this was written on. components/tags/tagConversion.test.js pins each blocked reason verbatim, the request body for every combination of placement, parent and name, and each step's exit condition on both sides. Candidate for this config’s mutate list.",
     "src/components/tags/ConvertTagWizard.jsx": "Presentational: the three-step convert-tag wizard. No component file in this config is mutation-tested; ConvertTagWizard.mount.test.jsx walks both paths to the POST body, the disabled Next per step, the greyed-out target with its reason, the parent reset on another target, the API refusal and the load failure.",
     "src/components/tags/tagOverview.js": "Pure helpers of the tag bar and the Manage tags overview (mine/others split, quick filters, sorting, the used-in summary, the delete message). Not yet measured: no Stryker run on the Windows box this was written on. components/tags/tagOverview.test.js pins every quick filter, every sorter in both directions with missing values and ties, singular and plural per reference kind, and both delete messages verbatim. Candidate for this config’s mutate list.",

@@ -94,12 +94,13 @@ The same hue therefore often needs *two* tokens — don't reuse a chart-line col
 
 ## 4. Components & interaction patterns
 
-- **Reuse before creating** (repo rule): search for an existing component/util first; 3+ copies of the same markup is a mandatory extraction. Shared primitives live alongside the features today (`contexts/ModalPrimitives.jsx`, `DetailSection.jsx`, `EmptyState.jsx`) and are migrating into a shared set.
+- **Reuse before creating** (repo rule): search for an existing component/util first; 3+ copies of the same markup is a mandatory extraction. The shared set lives in **`app/ui/src/components/ui/`** — `Button`, `TableHeader`, `Badge`, `Card`, `Modal`, `Field`, `ErrorBox`, all built on the tokens above. `contexts/ModalPrimitives.jsx` and `components/SortableHeader.jsx` are re-export shims onto it (removed in #1904); `DetailSection.jsx` and `EmptyState.jsx` still live beside their features.
+- **`className` on a shared component is layout only** — margin, width, alignment. A colour passed in reopens the sprawl `components/ui/` closes; `src/__tests__/uiComponentShims.test.jsx` fails on a raw palette class in that folder, and the ESLint rule follows in #1895.
 - **No native dialogs.** Never use `window.confirm` / `alert` / `prompt` — they're unstyled, not dark-mode aware, and untestable. Use an in-app confirm/toast. Enforced by `local/no-native-dialogs`.
 - **Feedback:** prefer inline messages / a toast over blocking dialogs. Loading/empty/error states should be explicit and, for empty states, offer a next step (`EmptyState` with a CTA).
-- **Buttons:** one primary style (blue). Don't hand-roll new colour/size combos.
-- **Delete buttons:** `DangerButton` from `contexts/ModalPrimitives.jsx` — the word "Delete" (not an icon) in red on a red outline, `ariaLabel` naming what it deletes; `size="md"` beside toolbar buttons. It always opens the in-app `dialog.confirm({ danger: true })` before anything is deleted. (A tag pill's × and a red item in a ⋯ menu are the two established exceptions.)
-- **Sortable table headers:** `SortableHeader.jsx` — a `<button>` inside the `<th>` (Tab + Enter/Space), `aria-sort` on the `<th>`, blue ▲/▼ on the sorted column and a muted ▲ on the others. Never put `onClick` on the `<th>` itself.
+- **Buttons:** `components/ui/Button.jsx` — `variant` `primary`|`secondary`|`danger`|`link`, `size` `md`|`sm`. One primary style (blue); don't hand-roll new colour/size combos.
+- **Delete buttons:** `<Button variant="danger">` from `components/ui/Button.jsx` (`DangerButton` is its shim) — the word "Delete" (not an icon) in red on a red outline, `ariaLabel` naming what it deletes; `size="md"` beside toolbar buttons. It always opens the in-app `dialog.confirm({ danger: true })` before anything is deleted. (A tag pill's × and a red item in a ⋯ menu are the two established exceptions.)
+- **Sortable table headers:** `components/ui/TableHeader.jsx` (`SortableHeader.jsx` is its shim) — a `<button>` inside the `<th>` (Tab + Enter/Space), `aria-sort` on the `<th>`, an `info`-token ▲/▼ on the sorted column and a muted ▲ on the others. Never put `onClick` on the `<th>` itself.
 
 ## 5. Terminology (glossary)
 
