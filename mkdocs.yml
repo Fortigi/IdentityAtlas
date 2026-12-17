@@ -78,7 +78,7 @@ plugins:
 
 # Included in the two architecture pages; not a page of its own.
 exclude_docs: |
-  /concepts/_questions.md
+  /concepts/_questions.inc
 
 # The per-suite HTML coverage reports under docs/coverage/ are generated and
 # committed by .github/workflows/coverage.yml. They're linked from the curated

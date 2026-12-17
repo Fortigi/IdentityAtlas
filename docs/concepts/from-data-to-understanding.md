@@ -146,7 +146,7 @@ Read the diagram from left to right. Select a label to open the relevant guide.
 
 </div>
 
---8<-- "docs/concepts/_questions.md"
+--8<-- "docs/concepts/_questions.inc"
 
 <div class="ia-legend" markdown="span">¹ Proposed or in design</div>
 
