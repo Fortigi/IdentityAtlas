@@ -124,6 +124,7 @@ Before writing any utility function, helper, constant, or component — **search
 
 **Shared e2e helpers in `e2e/`** — a module here is a plain `.js` (never `*.spec.js`, so Playwright's `testMatch` doesn't collect it as an empty suite):
 - `e2e/matrixWizard.js` — `BASE` / `API` (the `E2E_BASE_URL` base URLs), `resourceValue(column, dir)` (one stored resource value, read from the deployment so a spec stays dataset-independent), `matrixColumn(column, entity?)` (an entry of `GET /api/matrix/columns`), and `openAttributePicker(page, 'subjects' | 'resources')` — drives Matrix → Adjust matrix → Next… → "+ Attribute" and returns the picker's Field dropdown. Any spec that reaches the attribute picker uses this rather than re-inlining the click path.
+- `e2e/tokenProof.screens.js` — the design-token proof's contract: `TOKEN_SOURCE_VARS` (the per-theme custom properties `index.css` declares, which `design-token-proof.spec.js` flips), `SENTINELS`, `TABLE_HEADER_MARKER`, and `TOKEN_PROOF_SCREENS` — every routable screen classified per criterion with either a locator or an exempt reason, plus `validateScreenRegistry()`. Adding a page to `pageRegistry.jsx` fails `src/__tests__/tokenProof.screens.guard.test.js` until it is classified here. See [`docs/architecture/design-tokens.md`](../../docs/architecture/design-tokens.md) → "The proof".
 
 If the same logic already exists in one file and you're about to write it in a second, stop and extract it instead. Three or more files with the same code is a mandatory extraction — don't leave it for later.
 

@@ -1,0 +1,3 @@
+- Added a standing CI proof that a style change — primary colour, dark surface, base font size, table header — applies across all main screens from a single file, in light and dark, on the demo dataset.
+- A newly added page now fails the build until it is either covered by that proof or listed as exempt with a reason, so the guarantee can't quietly shrink as the app grows.
+- Every value left in the palette baseline must now say why it is still outside the design-token layer; an unexplained entry fails the build.
