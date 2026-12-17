@@ -4,41 +4,26 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 import setup from '../e2e/global-setup.js';
 import teardown from '../e2e/global-teardown.js';
+import { TARGET_PATTERNS, selectTargets, compare } from './docs-screenshots.lib.mjs';
 
 const out = 'docs-comparison';
 const filter = { rowType: 'principal', orientation: 'rows-as-resources',
   subject: { include: [], exclude: [] }, resource: { include: [], exclude: [] } };
 const targets = [
-  ['dashboard', /\/[Dd]ashboard/, 'dashboard', page => page.getByRole('tab', { name: 'Overview', exact: true }).waitFor()],
-  ['contexts', /\/[Cc]ontext/, 'contexts', page => page.getByRole('button', { name: '+ New', exact: true }).waitFor()],
-  ['matrix', /\/(?:\w*Matrix|matrix)/, 'matrix?filter=' + encodeURIComponent(JSON.stringify(filter)),
+  ['dashboard', TARGET_PATTERNS.dashboard, 'dashboard', page => page.getByRole('tab', { name: 'Overview', exact: true }).waitFor()],
+  ['contexts', TARGET_PATTERNS.contexts, 'contexts', page => page.getByRole('button', { name: '+ New', exact: true }).waitFor()],
+  ['matrix', TARGET_PATTERNS.matrix, 'matrix?filter=' + encodeURIComponent(JSON.stringify(filter)),
     page => page.locator('table').first().waitFor()],
-  ['crawlers', /\/[Cc]rawler|^tools\/crawlers\//, 'admin', async page => {
+  ['crawlers', TARGET_PATTERNS.crawlers, 'admin', async page => {
     await page.getByRole('button', { name: /Add Crawler/ }).first().click();
     await page.getByRole('button', { name: /CSV Import/ }).first().waitFor();
   }],
-  ['user-detail', /\/(accessGraph|[A-Za-z]*DetailPage|[A-Za-z]*Relationships)/, 'principals', async page => {
+  ['user-detail', TARGET_PATTERNS['user-detail'], 'principals', async page => {
     await page.locator('table tbody a, table tbody [role="link"], table tbody button').filter({ hasText: /[A-Z]/ }).first().click();
     await page.getByRole('tab', { name: /Relationships/i }).click();
     await page.getByTestId('graph-viewport').waitFor();
   }],
 ];
-
-function compare(a, b) {
-  let changed = 0;
-  for (let i = 0; i < a.length; i += 4) {
-    const delta = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i+1] - b[i+1]), Math.abs(a[i+2] - b[i+2]));
-    if (delta > 32) {
-      changed++;
-      b[i] = 255;
-      b[i+1] = 0;
-      b[i+2] = 100;
-    } else {
-      b[i+3] = 60;
-    }
-  }
-  return 400 * changed / a.length;
-}
 
 async function capture(browser, [name,, route, ready]) {
   const baseline = readFileSync('../../docs/assets/screenshots/' + name + '.png');
@@ -87,8 +72,8 @@ async function capture(browser, [name,, route, ready]) {
 }
 
 const files = execFileSync('git', ['diff', '--name-only', 'HEAD^1', 'HEAD'], { encoding: 'utf8' }).split('\n');
-const selected = targets.filter(([, pattern]) => files.some(f => f === 'app/ui/scripts/docs-screenshots.mjs' ||
-  ((f.startsWith('app/ui/src/') || f.startsWith('tools/crawlers/')) && !f.includes('.test.') && pattern.test(f))));
+const names = selectTargets(files);
+const selected = targets.filter(([name]) => names.includes(name));
 if (selected.length) {
   mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
