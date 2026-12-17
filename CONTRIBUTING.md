@@ -118,6 +118,18 @@ The Docker integration suite, the Playwright end-to-end tests and the load test 
 CI (`.github/workflows/pr-integration.yml`). Which jobs run depends on the files you
 changed; [CI pipeline](docs/contributing/ci-pipeline.md) lists them.
 
+## Documentation impact
+
+When changing contexts, list columns, the access graph, the matrix or a crawler, update a reader guide for each affected area. The **Documentation impact** check lists the matching pages. Architecture notes alone do not describe the steps a reader takes.
+
+If every uncovered change leaves the documented behaviour intact, add a separate line to the PR description with a specific reason (at least 15 characters). For example:
+
+```text
+Docs-Impact: none - Extracted the matrix sort helper without changing the order or controls.
+```
+
+Editing the description reruns PR Checks. Reviewers should verify the explanation against the diff. The mappings live in `.github/scripts/docs-impact.mjs`.
+
 ## Branches and pull requests
 
 1. Fork the repository and create a branch from `main`, named `feature/<name>` or
