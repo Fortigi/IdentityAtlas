@@ -154,7 +154,7 @@ Select a label to open the relevant guide. The [numbered notes](#scope-and-statu
 
 </div>
 
---8<-- "docs/concepts/_questions.md"
+--8<-- "docs/concepts/_questions.inc"
 
 <div class="ia-legend" markdown="span">¹ Proposed or in design  ·  ² Experimental  ·  ³ Handled in another system</div>
 
