@@ -675,7 +675,7 @@ export default function CrawlersPage({ onNavigate, features }) {
       {configs.length > 0 && (
         <div className="mb-6">
           <h3 className="text-lg font-semibold mb-3 dark:text-white">Configured Crawlers</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {configs.map(c => (
               <CrawlerConfigCard
                 key={c.id}
