@@ -886,6 +886,24 @@ jobs:
         working-directory: app/ui
         run: npm ci
 
+      # Visual baselines (#1893) run first, against the freshly loaded demo
+      # data: the regular suite below may change data, which would move the
+      # pixels. The browsers come from the official Playwright image that
+      # scripts/screenshots.sh runs in, so this step needs no browser install.
+      - name: Visual baselines (two runs — the stability proof)
+        working-directory: app/ui
+        run: npm run test:screenshots -- --runs 2
+
+      - name: Upload the visual diff
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: visual-baselines
+          path: |
+            app/ui/test-results/
+            app/ui/playwright-report/
+          retention-days: 14
+
       - name: Install Playwright browsers
         working-directory: app/ui
         run: npx playwright install --with-deps chromium
