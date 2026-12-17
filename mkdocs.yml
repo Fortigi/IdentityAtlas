@@ -76,6 +76,10 @@ plugins:
   - mike:
       canonical_version: stable
 
+# Included in the two architecture pages; not a page of its own.
+exclude_docs: |
+  /concepts/_questions.md
+
 # The per-suite HTML coverage reports under docs/coverage/ are generated and
 # committed by .github/workflows/coverage.yml. They're linked from the curated
 # Test Coverage page rather than the nav, so silence the "not in nav" warnings.
