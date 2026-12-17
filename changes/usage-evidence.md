@@ -8,3 +8,7 @@
 - Sign-ins are now stored with all other usage, in the activity observations table; the separate sign-in table is gone and existing sign-in data is carried over. The user page, the account list, the activity reports, the application risk report, custom reports and risk scoring read the same sign-in data as before
 - An application that only signs in as itself (application authentication) now shows a last sign-in in lists and reports
 - Removed the ingest endpoint "principal-activity"; a custom crawler that sent sign-ins there sends them to "activity-observations" instead
+- User pages have a new Activity tab: the account's sign-ins (moved there from the Attributes tab) and, below them, what the account did on resources: which resource, what kind of activity, when last, how often, how often refused, and the day it was measured
+- Resource pages have a new Activity tab: first what the source can see of this resource ("measured since", or not measured), then who was active on the resource and on what it contains. A resource whose usage is not measured is never called unused
+- A context owner sees only sign-ins on a user's Activity tab and no Activity tab on resources
+- The "Last sign-in" line at the top of a user page shows again, with the day it was measured

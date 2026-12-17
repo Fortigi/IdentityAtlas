@@ -4,6 +4,7 @@
 // so it's split by entity into focused per-router modules under ./details/:
 //
 //   details/user.js          — /api/user/:id + sub-resources
+//   details/activity.js      — the Activity tab of an account and of a resource
 //   details/group.js         — /api/group/:id + sub-resources
 //   details/accessPackage.js — /api/access-package/:id + sub-resources
 //   details/shared.js        — cleanRow / getPermissionTable / fetchHistory /
@@ -15,6 +16,7 @@
 
 import { Router } from 'express';
 import userRouter from './details/user.js';
+import activityRouter from './details/activity.js';
 import groupRouter from './details/group.js';
 import accessPackageRouter from './details/accessPackage.js';
 import businessRoleOwnersRouter from './details/businessRoleOwners.js';
@@ -23,6 +25,7 @@ import businessRoleCompositionReviewRouter from './details/businessRoleCompositi
 
 const router = Router();
 router.use(userRouter);
+router.use(activityRouter);
 router.use(groupRouter);
 router.use(accessPackageRouter);
 router.use(businessRoleOwnersRouter);

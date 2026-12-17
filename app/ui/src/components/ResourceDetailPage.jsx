@@ -3,6 +3,8 @@ import { useAuth } from '@ui/auth/AuthGate';
 import { useIsDark } from '@ui/contexts/ThemeContext';
 import { tagPillStyle } from '@ui/utils/colors';
 import useFeatures from '@ui/hooks/useFeatures';
+import { useContextOwnerScope } from '@ui/contexts/ContextOwnerScopeContext';
+import ResourceActivityTab from './activity/ResourceActivityTab';
 import EntityDetailPage from './EntityDetailPage';
 import RiskScoreSection from './RiskScoreSection';
 import { RISK_FIELDS } from './RiskScoreSection.constants.js';
@@ -118,14 +120,17 @@ function ResourceHeader({ data, onOpenDetail }) {
 export default function ResourceDetailPage({ resourceId, cachedData, onCacheData, onClose, onOpenDetail }) {
   const { authFetch } = useAuth();
   const features = useFeatures();
+  const ownerScope = useContextOwnerScope();
 
   const getTabs = useCallback((data, entries) => [
     { key: 'attributes', label: 'Attributes', count: entries.length },
     { key: 'relationships', label: 'Relationships' },
+    // Not for a context owner: who did what here is not theirs to read (the API refuses it).
+    !ownerScope && { key: 'activity', label: 'Activity' },
     { key: 'timeline', label: 'Timeline' },
     { key: 'diff', label: 'Diff' },
     (features.riskScoring && data.attributes.riskScore != null) && { key: 'risk', label: 'Risk' },
-  ], [features]);
+  ], [features, ownerScope]);
 
   return (
     <EntityDetailPage
@@ -143,6 +148,9 @@ export default function ResourceDetailPage({ resourceId, cachedData, onCacheData
       renderRisk={(data) => (
         <RiskScoreSection attributes={data.attributes} entityType="group" entityId={resourceId} authFetch={authFetch} />
       )}
+      renderCustomTab={(key) => (key === 'activity'
+        ? <ResourceActivityTab resourceId={resourceId} authFetch={authFetch} onOpenDetail={onOpenDetail} />
+        : null)}
       entityLabel="resource"
       onClose={onClose}
       onOpenDetail={onOpenDetail}

@@ -37,6 +37,8 @@ function renderPage({ body = user(), identity = null, manager = null, userOk = t
     seen.push(s);
     if (s.includes('/api/identities/by-user/')) return identity ?? jsonResponse(null, { ok: false, status: 404 });
     if (s.includes('/api/org-chart/user/')) return manager ?? jsonResponse(null, { ok: false, status: 404 });
+    if (s.endsWith('/activity/resources')) return { resources: [], truncated: false };
+    if (s.endsWith('/activity')) return { aggregates: [], perApp: [] };
     if (s.includes('/api/user/')) {
       return userOk ? body : jsonResponse({ error: 'gone' }, { ok: false, status: 404 });
     }
@@ -159,5 +161,24 @@ describe('UserDetailPage risk tab', () => {
     renderPage();
     expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: /^Risk$/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('UserDetailPage activity', () => {
+  it('names the day the last sign-in was measured on', async () => {
+    const body = user();
+    body.lastActivity = { lastActivityDateTime: '2026-05-04T09:00:00Z', measuredAt: '2026-09-01T06:00:00Z' };
+    renderPage({ body });
+    const line = await screen.findByText(/Last sign-in:/);
+    expect(line.textContent).toMatch(/\(measured on .*2026.*\)$/);
+  });
+
+  it('keeps sign-ins off the Attributes tab and loads them on the Activity tab', async () => {
+    const { seen } = renderPage();
+    const tab = await screen.findByRole('tab', { name: /^Activity$/ });
+    expect(seen).not.toContain('/api/user/u1/activity');
+    tab.click();
+    await waitFor(() => expect(seen).toContain('/api/user/u1/activity'));
+    expect(seen).toContain('/api/user/u1/activity/resources');
   });
 });

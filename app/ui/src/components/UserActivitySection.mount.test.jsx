@@ -45,7 +45,7 @@ function valueOf(label) {
 describe('UserActivitySection — loading and empty states', () => {
   it('fetches the activity for the URL-encoded user id', async () => {
     const { authFetch } = renderSection({ aggregates: [], perApp: [] });
-    await screen.findByText('No activity recorded.');
+    await screen.findByText('No sign-ins recorded.');
     expect(authFetch).toHaveBeenCalledWith('/api/user/user%201%2Fa/activity');
   });
 
@@ -55,30 +55,30 @@ describe('UserActivitySection — loading and empty states', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('says "No activity recorded." when both lists are empty', async () => {
+  it('says "No sign-ins recorded." when both lists are empty', async () => {
     renderSection({ aggregates: [], perApp: [] });
-    expect(await screen.findByText('No activity recorded.')).toBeInTheDocument();
-    expect(screen.getByText('Activity')).toBeInTheDocument();
+    expect(await screen.findByText('No sign-ins recorded.')).toBeInTheDocument();
+    expect(screen.getByText('Sign-ins')).toBeInTheDocument();
   });
 
   it('treats a body missing both lists as empty', async () => {
     renderSection({});
-    expect(await screen.findByText('No activity recorded.')).toBeInTheDocument();
+    expect(await screen.findByText('No sign-ins recorded.')).toBeInTheDocument();
   });
 
   it('shows the empty state when the API answers with an error status', async () => {
     renderSection(jsonResponse({ error: 'boom' }, { ok: false, status: 500 }));
-    expect(await screen.findByText('No activity recorded.')).toBeInTheDocument();
+    expect(await screen.findByText('No sign-ins recorded.')).toBeInTheDocument();
   });
 
   it('shows the empty state when the API answers 200 with a null body', async () => {
     renderSection(jsonResponse(null));
-    expect(await screen.findByText('No activity recorded.')).toBeInTheDocument();
+    expect(await screen.findByText('No sign-ins recorded.')).toBeInTheDocument();
   });
 
   it('shows the empty state when the request itself fails', async () => {
     renderSection(() => { throw new Error('network down'); });
-    expect(await screen.findByText('No activity recorded.')).toBeInTheDocument();
+    expect(await screen.findByText('No sign-ins recorded.')).toBeInTheDocument();
   });
 
   // React no longer warns on a set-state after unmount, so this can only show the
@@ -96,7 +96,7 @@ describe('UserActivitySection — loading and empty states', () => {
     rejectFail(new Error('late'));
     await waitFor(() => expect(json).toHaveBeenCalledTimes(1));
     await new Promise((r) => setTimeout(r, 0));
-    expect(screen.queryByText('No activity recorded.')).toBeNull();
+    expect(screen.queryByText('No sign-ins recorded.')).toBeNull();
   });
 });
 
@@ -209,7 +209,7 @@ describe('UserActivitySection — aggregate block', () => {
       perApp: [],
     });
     expect(await screen.findByText('None recorded')).toBeInTheDocument();
-    expect(screen.queryByText('No activity recorded.')).toBeNull();
+    expect(screen.queryByText('No sign-ins recorded.')).toBeNull();
   });
 
   it('draws one block per activity type', async () => {

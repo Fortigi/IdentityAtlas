@@ -138,14 +138,14 @@ export default function UserActivitySection({ userId, authFetch, onOpenDetail })
   // rather than rendering blank or erroring.
   if (aggregates.length === 0 && perApp.length === 0) {
     return (
-      <Section title="Activity">
-        <p className="text-sm text-gray-600 dark:text-gray-400">No activity recorded.</p>
+      <Section title="Sign-ins">
+        <p className="text-sm text-gray-600 dark:text-gray-400">No sign-ins recorded.</p>
       </Section>
     );
   }
 
   return (
-    <Section title="Activity">
+    <Section title="Sign-ins">
       {aggregates.map(row => <AggregateBlock key={row.activityType} row={row} />)}
       {perApp.length > 0 && <PerAppTable rows={perApp} onOpenDetail={onOpenDetail} />}
     </Section>

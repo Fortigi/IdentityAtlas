@@ -11,7 +11,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('../../db/connection.js');
 import { query } from '../../db/connection.js';
-import { fetchPrincipalActivity, toAggregate } from './userActivity.js';
+import { fetchLastSignIn, fetchPrincipalActivity, toAggregate } from './userActivity.js';
 
 const ID = '11111111-1111-1111-1111-111111111111';
 const APP = '22222222-2222-2222-2222-222222222222';
@@ -123,5 +123,33 @@ describe('fetchPrincipalActivity', () => {
   it('propagates a query failure so the route can decide what it means', async () => {
     query.mockRejectedValue(Object.assign(new Error('relation missing'), { code: '42P01' }));
     await expect(fetchPrincipalActivity(ID)).rejects.toMatchObject({ code: '42P01' });
+  });
+});
+
+describe('fetchLastSignIn', () => {
+  it('returns the newest sign-in and its measurement moment', async () => {
+    query.mockResolvedValue({ rows: [{ lastActivityDateTime: 'when', measuredAt: 'm' }] });
+    await expect(fetchLastSignIn(ID)).resolves.toEqual({ lastActivityDateTime: 'when', measuredAt: 'm' });
+    const [sql, params] = query.mock.calls[0];
+    expect(params).toEqual([ID]);
+    expect(sql).toContain('MAX(ao."lastObservedAt") AS "lastActivityDateTime"');
+    expect(sql).toContain('ao."resourceId" IS NULL');
+    expect(sql).toContain(`ao."outcome" = 'Success'`);
+  });
+
+  it.each([[[{ lastActivityDateTime: null, measuredAt: null }]], [[]]])(
+    'is null when no sign-in is recorded (%j)', async (rows) => {
+      query.mockResolvedValue({ rows });
+      await expect(fetchLastSignIn(ID)).resolves.toBeNull();
+    });
+
+  it('is null on a database without the activity tables', async () => {
+    query.mockRejectedValue({ code: '42P01' });
+    await expect(fetchLastSignIn(ID)).resolves.toBeNull();
+  });
+
+  it('propagates any other failure', async () => {
+    query.mockRejectedValue(new Error('boom'));
+    await expect(fetchLastSignIn(ID)).rejects.toThrow('boom');
   });
 });

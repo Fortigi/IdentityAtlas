@@ -15,7 +15,7 @@ import {
   fetchDirectReportCount, fetchUserContextCount, fetchPrincipalRelationships,
   fetchOwnedResourceCount,
 } from './userDetail.js';
-import { fetchPrincipalActivity } from './userActivity.js';
+import { fetchLastSignIn, fetchPrincipalActivity } from './userActivity.js';
 import { fetchOwnedResources } from '../../lib/ownedResources.js';
 
 const router = Router();
@@ -48,6 +48,7 @@ router.get('/user/:id', async (req, res) => {
     const contextCount = await fetchUserContextCount(pool, res, userId);
     const principalRel = await fetchPrincipalRelationships(pool, userId, res);
     const ownedResourceCount = await fetchOwnedResourceCount(attributes);
+    const lastActivity = await fetchLastSignIn(userId);
 
     res.json({
       attributes,
@@ -62,7 +63,7 @@ router.get('/user/:id', async (req, res) => {
       contextCount,
       ...principalRel,
       ownedResourceCount,
-      lastActivity: null,
+      lastActivity,
     });
   } catch (err) {
     console.error('Error fetching user detail:', err.message);
@@ -124,7 +125,7 @@ router.get('/user/:id/activity', async (req, res) => {
   try {
     res.json(await fetchPrincipalActivity(req.params.id));
   } catch (err) {
-    // A deployment predating migration 017 has no table; that reads as "no
+    // A deployment predating the activity tables has none; that reads as "no
     // activity", the same as an empty one.
     if (isMissingSchema(err)) return res.json({ aggregates: [], perApp: [] });
     console.error('Error fetching user activity:', err.message);

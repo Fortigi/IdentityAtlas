@@ -268,6 +268,27 @@ nothing read it.
 Sign-ins per day (kind `Events`, from the same sign-in log) are a later step. They multiply
 the number of rows by the days kept, so they need a retention rule first.
 
+## Where it shows
+
+User and resource pages have an **Activity** tab, read from `ActivityObservations` and
+`ActivityCoverage` only.
+
+- **User** (`GET /api/user/:id/activity` and `GET /api/user/:id/activity/resources`): the
+  sign-ins, then one row per resource and activity type: last seen, how often (only where
+  the source counted), refused, measured on.
+- **Resource** (`GET /api/resources/:id/activity`): coverage first (declared on the resource
+  itself, else on the nearest resource that contains it, else for the whole system), then one
+  row per account and activity type. Activity on what the resource contains (`Contains`
+  edges) counts for the resource. A logged name without a matching account is shown as that
+  name, not hidden.
+
+The wording follows the vocabulary rule: a count appears only where events were counted, and
+an empty list reads as "not used since" only where coverage is declared. Both lists stop at
+500 rows and say so.
+
+A context owner gets the sign-ins only. The two new endpoints are not in the owner access
+list (`auth/ownerAccess/endpoints.js`), so they answer 403 there, and the pages do not ask.
+
 ## Privacy
 
 Activity is behaviour of named people, a heavier kind of personal data than a list of

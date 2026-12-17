@@ -6,9 +6,9 @@ import InterviewMentions from './contexts/interviews/InterviewMentions';
 import RiskScoreSection from './RiskScoreSection';
 import { RISK_FIELDS } from './RiskScoreSection.constants.js';
 import DeletedBadge from './DeletedBadge';
-import UserActivitySection from './UserActivitySection';
+import UserActivityTab from './activity/UserActivityTab';
 import { buildAttributeEntries } from '@ui/utils/attributeEntries';
-import { formatDate } from '@ui/utils/formatters';
+import { formatDate, formatDateOnly } from '@ui/utils/formatters';
 import { useIsDark } from '@ui/contexts/ThemeContext';
 import { tagPillStyle } from '@ui/utils/colors';
 import { Avatar } from './DepartmentBadges';
@@ -97,7 +97,10 @@ function UserHeader({ data, userId, onOpenDetail }) {
           <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          <span>Last sign-in: {formatDate(lastActivity.lastActivityDateTime)}</span>
+          <span>
+            Last sign-in: {formatDate(lastActivity.lastActivityDateTime)}
+            {lastActivity.measuredAt && ` (measured on ${formatDateOnly(lastActivity.measuredAt)})`}
+          </span>
         </div>
       )}
       {tags?.length > 0 && (
@@ -151,6 +154,7 @@ export default function UserDetailPage({ userId, cachedData, onCacheData, onClos
   const getTabs = useCallback((data, entries) => [
     { key: 'attributes', label: 'Attributes', count: entries.length },
     { key: 'relationships', label: 'Relationships' },
+    { key: 'activity', label: 'Activity' },
     { key: 'timeline', label: 'Timeline' },
     { key: 'diff', label: 'Diff' },
     (features.riskScoring && data.attributes.riskScore != null) && { key: 'risk', label: 'Risk' },
@@ -170,11 +174,11 @@ export default function UserDetailPage({ userId, cachedData, onCacheData, onClos
       getAttributeEntries={getUserAttributeEntries}
       renderHeader={(data) => <UserHeader data={data} userId={userId} onOpenDetail={onOpenDetail} />}
       renderAttributesExtra={() => (
-        <>
-          <UserActivitySection userId={userId} authFetch={authFetch} onOpenDetail={onOpenDetail} />
-          <InterviewMentions holder={{ principalId: userId }} onOpenDetail={onOpenDetail} />
-        </>
+        <InterviewMentions holder={{ principalId: userId }} onOpenDetail={onOpenDetail} />
       )}
+      renderCustomTab={(key) => (key === 'activity'
+        ? <UserActivityTab userId={userId} authFetch={authFetch} onOpenDetail={onOpenDetail} />
+        : null)}
       renderRisk={(data) => (
         <RiskScoreSection attributes={data.attributes} entityType="user" entityId={userId} authFetch={authFetch} />
       )}
