@@ -62,4 +62,33 @@ describe('GovernancePage (mounted)', () => {
     expect(authFetch).toHaveBeenCalledWith('/api/governance/review-compliance?filter=overdue');
     expect(authFetch).not.toHaveBeenCalledWith(expect.stringContaining('categor'));
   });
+
+  it('opens a tile from the keyboard, says so when its list cannot be read, and folds the list away', async () => {
+    const authFetch = routes({ 'governance/review-compliance': jsonResponse('not json', { ok: false, status: 500 }) });
+    authFetch.mockImplementation(async (url) => {
+      if (String(url).includes('review-compliance')) throw new Error('network down');
+      return jsonResponse(summary);
+    });
+    renderWithProviders(h(GovernancePage), { auth: { authFetch } });
+    const user = userEvent.setup();
+    const tile = await screen.findByRole('button', { name: /deadline passed/i });
+    tile.focus();
+    await user.keyboard('{Enter}');
+    expect(authFetch).toHaveBeenCalledWith('/api/governance/review-compliance?filter=overdue');
+    expect(await screen.findByText('No business roles found')).toBeInTheDocument();
+    // The drill-down header folds the list away again.
+    await user.click(screen.getByRole('button', { name: /^▼/ }));
+    expect(screen.getByRole('button', { name: /^▶/ })).toBeInTheDocument();
+    expect(screen.queryByText('No business roles found')).not.toBeInTheDocument();
+  });
+
+  it('with no business roles at all, shows 0% and no compliance bar', async () => {
+    renderWithProviders(h(GovernancePage), {
+      auth: { authFetch: routes({ 'governance/summary': { totalAPs: 0, compliant: 0, overdue: 0, reviewedLate: 0, inProgress: 0 } }) },
+    });
+    expect(await screen.findByText('Certification Compliance')).toBeInTheDocument();
+    expect(screen.getByText('0% on time')).toBeInTheDocument();
+    // Nothing overdue: the tile is not a button.
+    expect(screen.queryByRole('button', { name: /deadline passed/i })).not.toBeInTheDocument();
+  });
 });
