@@ -14,6 +14,10 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './e2e',
+  // The visual baselines are rendered inside the official Playwright image
+  // (playwright.screenshots.config.js); this job runs on the host, so comparing
+  // its pixels against container-rendered baselines would fail every spec.
+  testIgnore: '**/screenshots/**',
   globalSetup: './e2e/global-setup.js',
   globalTeardown: './e2e/global-teardown.js',
   fullyParallel: true,
