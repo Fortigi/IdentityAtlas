@@ -268,6 +268,7 @@ nav:
           - Documentation Remediation Plan: docs-remediation-plan.md
           - Maintenance Backlog: maintenance-backlog.md
           - User Experience Assessment: ux/assessment.md
+          - "Design Tokens Slice 1: Acceptance Evidence": ux/design-tokens-slice-1-acceptance.md
           - Architecture Guidance Review (Sept 2026): architecture/architecture-guidance-review-2026-09.md
           - Architecture Decision Principles: architecture/decision-principles.md
       - Marketing & Press Kit:
