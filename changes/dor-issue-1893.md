@@ -1,0 +1,7 @@
+- UI colours and the type scale are now driven by central design tokens: one place to change a colour or a font-size step, and it applies in both light and dark mode. Nothing looks different yet — this is the foundation the rest of the UI migrates onto.
+- Added a named 11px text step, so dense table and badge text no longer needs one-off pixel sizes.
+- The keyboard focus ring now follows the primary colour in light mode, and keeps its lighter, readable blue on dark backgrounds.
+- UI refactors are now proven pixel-identical: a screenshot check covers the Dashboard, Matrix, Users, a user detail page, Contexts, Reports and Admin → Crawlers in both themes, and a failure leaves the visual diff to review.
+- The screenshots it compares against were taken from the UI as it looked *before* the token change, so they can show whether the change moved anything; each set now records which build it was captured from.
+- One command runs or regenerates them, in the same pinned browser image everywhere, so a check on a laptop and a check in the pipeline compare the same pixels.
+- A guard fails the build if a colour token goes missing from a theme, if the focus ring stops tracking the primary colour, if the dark surface colour drifts out of step with the tag and category pills, or if a screenshot goes missing, is left behind by a removed page, or was taken in the wrong browser or at the wrong window size.
