@@ -15,6 +15,8 @@ You have probably just come from [identityatlas.io](https://identityatlas.io), w
   <figcaption>The permission matrix — who holds what, and how they got it. Shown on the synthetic demo dataset.</figcaption>
 </figure>
 
+[Explore the functional architecture](concepts/functional-architecture.md) in two interactive diagrams. Follow a permission from its source to the matrix, then see where the crawlers, ontology and API fit.
+
 Everything below is arranged easiest-first. You are not expected to read all of it — but each path is in order, and the first page of each assumes nothing.
 
 ---
