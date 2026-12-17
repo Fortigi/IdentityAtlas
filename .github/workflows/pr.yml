@@ -107,6 +107,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Check crawler documentation against manifests
+        run: node .github/scripts/crawler-docs.mjs
+
       - id: check
         run: |
           # Merge queue: there is no "push" to range over. Always run CI.
