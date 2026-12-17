@@ -73,6 +73,20 @@ describe('crawler manifests declare the types their code writes', () => {
     expect(undeclared).toEqual([]);
   });
 
+  // Tolerance (#1885): a manifest may reference a closed vocabulary with a
+  // `{"$vocab": "<list>"}` marker instead of copying it. Markers live in
+  // configSchema and are expanded by crawlerManifests.js; this scan reads
+  // `emits`, which is a per-crawler subset and never a marker — so a converted
+  // manifest is still ordinary JSON to every raw reader, this one included.
+  it('reads manifests that reference a vocabulary instead of copying it', () => {
+    const marked = all.filter(({ manifest }) => JSON.stringify(manifest).includes('$vocab'));
+    expect(marked.length).toBeGreaterThan(0);
+    for (const { dir, manifest } of marked) {
+      expect(JSON.stringify(manifest.emits), dir).not.toContain('$vocab');
+      expect(manifest.emits.principalTypes.length, dir).toBeGreaterThan(0);
+    }
+  });
+
   it('every exempted file still exists', () => {
     for (const rel of Object.keys(NOT_EMISSIONS)) expect(existsSync(join(CRAWLERS, rel)), rel).toBe(true);
   });

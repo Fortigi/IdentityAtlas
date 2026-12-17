@@ -95,7 +95,7 @@ function resolveManagerRefs(rec, normalized, coreSet, sysPrefix) {
  * were copied into every history snapshot. A field that did not resolve (its
  * target was already set) is not returned, and is kept.
  */
-function resolveExternalRefs(rec, normalized, coreSet, sysPrefix) {
+export function resolveExternalRefs(rec, normalized, coreSet, sysPrefix) {
   const resolved = [];
   // A parentExternalId names the record's parent in the SAME entity family, so it
   // must land on whichever parent FK the target table has: a Context's parent is

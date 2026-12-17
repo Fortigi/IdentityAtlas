@@ -48,6 +48,14 @@ const names = (region) => within(region).getAllByRole('row').slice(1).map(r => w
 beforeEach(() => triggerDownload.mockReset());
 
 describe('AccessGraphView — what an account holds', () => {
+  it('a group another system provisioned says what it is a copy of', async () => {
+    const copy = { ...row('APP-Requester', 'Group', 'direct'), system: 'ServiceNow', syncedFrom: { id: 'eg', label: 'APP-Requester', system: 'Entra ID' } };
+    mount({ holdings: { truncated: false, holdings: [copy, row('Sales', 'Group', 'direct')] } });
+    const region = await list();
+    expect(within(region).getByText('Copy of APP-Requester in Entra ID')).toBeInTheDocument();
+    expect(within(region).getAllByText(/^Copy of/)).toHaveLength(1);
+  });
+
   it('the side panel sums it up by kind, with how it is held', async () => {
     mount();
     const groups = (await screen.findByText('27 direct · 2 via a business role · 1 through group nesting')).closest('button');
@@ -120,6 +128,17 @@ describe('AccessGraphView — what an account holds', () => {
     await userEvent.click(pill('What', 'Business roles'));
     await userEvent.click(within(region).getByRole('button', { name: 'All Employees' }));
     expect(onOpenDetail).toHaveBeenLastCalledWith('access-package', 'all-employees', 'All Employees');
+  });
+
+  it('a row a context owner may not open is named, not a link', async () => {
+    const holdings = { ...HOLDINGS, holdings: HOLDINGS.holdings.map(r => (r.label === 'Reader' ? { ...r, accessible: false } : r)) };
+    const { onOpenDetail } = mount({ holdings });
+    const region = await list();
+    await userEvent.click(pill('What', 'App roles'));
+    expect(within(region).getByTitle('No access to details')).toHaveTextContent('Reader');
+    expect(within(region).queryByRole('button', { name: /Reader/ })).not.toBeInTheDocument();
+    await userEvent.click(within(region).getByRole('button', { name: 'Writer' }));
+    expect(onOpenDetail).toHaveBeenCalledWith('resource', 'writer', 'Writer');
   });
 
   it('says so when it is cut short, and when nothing matches', async () => {

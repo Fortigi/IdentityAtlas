@@ -20,7 +20,7 @@
  */
 
 import { test, expect } from '@playwright/test';
-import { readdirSync, existsSync } from 'fs';
+import { readdirSync, existsSync, readFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { execFileSync } from 'child_process';
@@ -45,7 +45,12 @@ function discoverCrawlerMetas() {
     if (!entry.isDirectory()) continue;
     const metaPath = join(CRAWLERS_ROOT, entry.name, 'CrawlerMeta.js');
     if (!existsSync(metaPath)) continue;
-    metas.push(importDefaultExport(metaPath));
+    // Experimental status is declared in the type's crawler.json (the same flag
+    // the picker reads via crawlerMetaRegistry.js), not in CrawlerMeta.js.
+    const manifestPath = join(CRAWLERS_ROOT, entry.name, 'crawler.json');
+    const experimental = existsSync(manifestPath)
+      && JSON.parse(readFileSync(manifestPath, 'utf8')).experimental === true;
+    metas.push({ ...importDefaultExport(metaPath), experimental });
   }
   return metas;
 }
@@ -67,8 +72,21 @@ test.describe('Crawler wizard plugin discovery', () => {
     }
     await addBtn.click();
 
-    for (const meta of metas) {
+    // Experimental types are offered only while the experimentalCrawlers flag is on.
+    const features = await (await page.request.get(`${BASE}/api/features`)).json();
+    const experimentalEnabled = features?.experimentalCrawlers === true;
+
+    // Offered types first, so the picker has rendered before an absence is asserted.
+    const ordered = [...metas].sort((a, b) => Number(a.experimental) - Number(b.experimental));
+    for (const meta of ordered) {
       const typeBtn = page.locator('button').filter({ hasText: meta.name });
+      if (meta.experimental && !experimentalEnabled) {
+        await expect(
+          typeBtn,
+          `"${meta.name}" is experimental (tools/crawlers/${meta.id}/crawler.json) and must not be offered while experimentalCrawlers is off`
+        ).toHaveCount(0);
+        continue;
+      }
       await expect(
         typeBtn,
         `Expected "${meta.name}" (tools/crawlers/${meta.id}/CrawlerMeta.js) in the type picker. If this fails, ` +

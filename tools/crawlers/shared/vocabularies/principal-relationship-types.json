@@ -1,0 +1,11 @@
+{
+  "$schema": "./vocabulary.schema.json",
+  "name": "principal-relationship-types",
+  "appliesTo": "PrincipalRelationships.relationshipType",
+  "description": "Account-to-account links: the responsibility someone carries for another account, and the synced-copy link between the same account in two directories.",
+  "values": [
+    { "value": "Owner" },
+    { "value": "Sponsor" },
+    { "value": "SyncedFrom" }
+  ]
+}

@@ -103,3 +103,71 @@ describe('linked fields — a relation to an account becomes a group', () => {
     expect(view.groups).toEqual([]);
   });
 });
+
+describe('linked fields one step further — a sub-group inside the relation', () => {
+  const FIELDS = [
+    { key: 'city', label: 'City' },
+    { key: 'rel.applications', label: 'Applications', fields: [
+      { key: 'rel.applications.displayName', label: 'Name' },
+      { key: 'rel.applications.accountable.displayName', label: 'Name', via: 'Accountable', viaKey: 'accountable' },
+      { key: 'rel.applications.accountable.email', label: 'Email', via: 'Accountable', viaKey: 'accountable' },
+      { key: 'rel.applications.responsible.displayName', label: 'Name', via: 'Responsible', viaKey: 'responsible' },
+    ] },
+    { key: 'rel.owners', label: 'Owners', fields: [{ key: 'rel.owners.email', label: 'Email' }] },
+  ];
+  const cat = buildColumnCatalog(TABLE, FIELDS, '__userTag');
+
+  it('labels a hop field with the relation and the hop, inside a sub-group of the relation', () => {
+    expect(cat.find(c => c.key === 'rel.applications.accountable.email')).toEqual({
+      group: 'Applications › Accountable', groupKey: 'rel.applications.accountable', builtIn: false,
+      parentGroup: 'Applications', parentGroupKey: 'rel.applications', subGroup: 'Accountable',
+      key: 'rel.applications.accountable.email', label: 'Applications › Accountable › Email', itemLabel: 'Email',
+    });
+    expect(cat.find(c => c.key === 'rel.applications.displayName').parentGroupKey).toBeUndefined();
+  });
+
+  it('shows the relation once at the top, counting the shown columns of its sub-groups too', () => {
+    const view = pickerView(cat, ['rel.applications.accountable.email', 'rel.applications.responsible.displayName', 'rel.owners.email'], null, '');
+    expect(view.groups).toEqual([
+      { key: 'rel.applications', label: 'Applications', chosen: 2 },
+      { key: 'rel.owners', label: 'Owners', chosen: 1 },
+    ]);
+    expect(view.trail).toEqual([]);
+  });
+
+  it('an opened relation lists its own fields, then its sub-groups to open', () => {
+    const view = pickerView(cat, ['rel.applications.accountable.email'], 'rel.applications', '');
+    expect(view.rows.map(r => [r.key, r.label])).toEqual([
+      ['rel.applications', 'Count'], ['rel.applications.displayName', 'Name'],
+    ]);
+    expect(view.groups).toEqual([
+      { key: 'rel.applications.accountable', label: 'Accountable', chosen: 1 },
+      { key: 'rel.applications.responsible', label: 'Responsible', chosen: 0 },
+    ]);
+    expect(view.trail).toEqual([{ key: 'rel.applications', label: 'Applications' }]);
+  });
+
+  it('an opened sub-group lists its fields and the way back up', () => {
+    const view = pickerView(cat, [], 'rel.applications.accountable', '');
+    expect(view.rows.map(r => r.label)).toEqual(['Name', 'Email']);
+    expect(view.groups).toEqual([]);
+    expect(view.trail).toEqual([
+      { key: 'rel.applications', label: 'Applications' },
+      { key: 'rel.applications.accountable', label: 'Accountable' },
+    ]);
+  });
+
+  it('a relation that only has sub-groups still opens, and an unknown group has no trail', () => {
+    const only = buildColumnCatalog([TABLE[0]], [{ key: 'rel.x', label: 'X', fields: [
+      { key: 'rel.x.h.f', label: 'F', via: 'H', viaKey: 'h' },
+    ] }], '__t').filter(c => c.key !== 'rel.x');
+    expect(pickerView(only, [], null, '').groups).toEqual([{ key: 'rel.x', label: 'X', chosen: 0 }]);
+    expect(pickerView(only, [], 'rel.x', '').trail).toEqual([{ key: 'rel.x', label: 'X' }]);
+    expect(pickerView(only, [], 'rel.nope', '').trail).toEqual([]);
+  });
+
+  it('a find text reaches the hop fields by their full label', () => {
+    const view = pickerView(cat, [], null, 'accountable › email');
+    expect(view.rows.map(r => r.key)).toEqual(['rel.applications.accountable.email']);
+  });
+});

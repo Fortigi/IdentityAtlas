@@ -5,6 +5,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { validateCrawlerConfig } from '@api/crawlerManifests.js';
+import { PRINCIPAL_TYPES } from '@api/ingest/validation.js';
 
 const v = (config) => validateCrawlerConfig('midpoint', config);
 
@@ -42,5 +43,23 @@ describe('validateCrawlerConfig (midpoint)', () => {
   });
   it('OAuth2ROPC: errors without username', () => {
     expect(v({ baseUrl: 'https://mp', authMethod: 'OAuth2ROPC', tokenEndpoint: 'https://mp/t', clientId: 'c', clientSecret: 's', password: 'p' })).toMatch(/username/);
+  });
+
+  // identityTypeMapping's principalType references the principal-types
+  // vocabulary instead of listing it (#1885): every value of that list must
+  // pass, and nothing else may.
+  describe('identityTypeMapping principalType', () => {
+    const withMapping = (principalType) => v({
+      baseUrl: 'https://mp', authMethod: 'ApiToken', apiToken: 't',
+      typeMappings: { identityTypeMapping: [{ userType: 'service', principalType }] },
+    });
+
+    it('accepts every principal type the vocabulary holds', () => {
+      for (const principalType of PRINCIPAL_TYPES) expect(withMapping(principalType), principalType).toBeNull();
+    });
+
+    it('rejects a principal type outside it', () => {
+      expect(withMapping('Robot')).toMatch(/principalType/);
+    });
   });
 });

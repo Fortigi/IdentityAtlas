@@ -162,10 +162,18 @@ router.delete('/matrix/saved-filters/:id', async (req, res) => {
 // Check every saved matrix now, and answer with the tally once done. The same
 // check runs by itself after each crawl and when a matrix is saved; this is for
 // the analyst who has just deleted a context and wants to see what that broke.
+// A check runs two COUNTs per saved matrix, so a request that comes in while one
+// is running waits for that run and gets its tally instead of starting another.
+let runningCheck = null;
+export function checkAllOnce() {
+  runningCheck ??= checkSavedMatrices().finally(() => { runningCheck = null; });
+  return runningCheck;
+}
+
 router.post('/matrix/saved-filters/check', async (req, res) => {
   if (!useSql) return res.json({ checked: 0, broken: 0, empty: 0 });
   try {
-    res.json(await checkSavedMatrices());
+    res.json(await checkAllOnce());
   } catch (err) {
     console.error('POST matrix/saved-filters/check failed:', err.message);
     res.status(500).json({ error: 'Failed to check the saved matrices' });
@@ -232,11 +240,15 @@ router.get('/matrix/saved-filters/:id/history', async (req, res) => {
 router.get('/matrix/default-filter', async (req, res) => {
   if (!useSql) return res.json(null);
   try {
+    // Health rides along so the Matrix tab can decline to open a default that
+    // has grown too large to render (`health.tooLargeToOpen`, #1859).
     const row = await db.queryOne(
-      `SELECT id, "name", "description", "filter", "isDefault", "createdBy", "createdAt", "updatedBy", "updatedAt"
-         FROM "SavedMatrixFilters" WHERE "isDefault" = true LIMIT 1`
+      `SELECT f.id, f."name", f."description", f."filter", f."isDefault",
+              f."createdBy", f."createdAt", f."updatedBy", f."updatedAt",${HEALTH_COLUMNS}
+         FROM "SavedMatrixFilters" f${HEALTH_JOIN}
+        WHERE f."isDefault" = true LIMIT 1`
     );
-    res.json(row || null);
+    res.json(row ? withHealth(row) : null);
   } catch (err) {
     console.error('GET matrix/default-filter failed:', err.message);
     res.status(500).json({ error: 'Failed to fetch default filter' });

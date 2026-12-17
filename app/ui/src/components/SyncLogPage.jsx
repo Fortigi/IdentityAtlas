@@ -149,7 +149,7 @@ export default function SyncLogPage({ navigate }) {
   const th = 'text-left px-3 py-2 font-medium text-gray-700 dark:text-gray-300 sticky top-0 bg-gray-50 dark:bg-gray-700 z-10';
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div>
       <div className="flex items-center gap-4 mb-4">
         <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Logs</h2>
         <span className="text-sm text-gray-500 dark:text-gray-400">Crawler syncs, context plugin runs &amp; account linking</span>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NODE_W, NODE_H, edgeGeometry, pathBetween } from './accessGraphLayout';
-import { nodeLook, relStyle, edgeText, clusterLabel, sideCaptions, SYNC_ROLE_TEXT } from './accessGraphPresentation';
+import { nodeLook, relStyle, edgeText, clusterLabel, sideCaptions, SYNC_ROLE_TEXT, holdsOf } from './accessGraphPresentation';
 
 // The drawing: one SVG for the edges, a button per node on top. Hovering a node
 // lights up its route to the focus (and names each step), the rest fades.
@@ -75,7 +75,7 @@ function GraphNode({ node, x, y, isFocus, syncRole, selected, dim, onSelect, onH
       onFocus={() => onHover(node.key)} onBlur={() => onHover(null)}
       className={`absolute flex items-center gap-2 px-2 rounded-lg border text-left transition-opacity hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 ${base} ${stack} ${selected ? 'ring-2 ring-blue-600 ring-offset-2 dark:ring-offset-gray-900' : ''}`}
       style={{ left: x, top: y, width: NODE_W, height: NODE_H, opacity: dim ? 0.3 : 1 }}>
-      <NodeChip photo={node.photo} look={look} />
+      <NodeChip photo={node.photo} look={look} holds={holdsOf(node)} />
       {badge && (
         <span className="absolute -top-2 right-2 px-1.5 rounded-full border text-[10px] leading-[14px] font-semibold bg-blue-50 text-blue-800 border-blue-300 dark:bg-blue-950 dark:text-blue-200 dark:border-blue-700">{badge}</span>
       )}
@@ -89,15 +89,26 @@ function GraphNode({ node, x, y, isFocus, syncRole, selected, dim, onSelect, onH
 
 // The profile photo of an account or person when there is one; otherwise, or
 // when the image cannot be decoded, the icon of its kind. The failure is tied to
-// the src, so a card that later gets another photo shows it.
-function NodeChip({ photo, look }) {
+// the src, so a card that later gets another photo shows it. A context's icon
+// carries a small badge of what its members are (`holds`, holdsOf).
+function NodeChip({ photo, look, holds }) {
   const [failedSrc, setFailedSrc] = useState(null);
   if (photo && failedSrc !== photo) {
     return <img src={photo} alt="" onError={() => setFailedSrc(photo)} className="flex-none w-7 h-7 rounded-full object-cover bg-gray-100 dark:bg-gray-700" />;
   }
   return (
-    <span className={`flex-none w-7 h-7 rounded-md flex items-center justify-center ${look.chip}`}>
-      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={look.icon} /></svg>
+    <span className={`relative flex-none w-7 h-7 rounded-md flex items-center justify-center ${look.chip}`}>
+      <Icon path={look.icon} size={16} />
+      {holds && (
+        <span data-testid="holds-badge" data-holds={holds.word}
+          className={`absolute -bottom-1.5 -right-1.5 w-4 h-4 rounded-full ring-2 ring-white dark:ring-gray-800 flex items-center justify-center ${holds.look.chip}`}>
+          <Icon path={holds.look.icon} size={10} />
+        </span>
+      )}
     </span>
   );
+}
+
+function Icon({ path, size }) {
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={path} /></svg>;
 }

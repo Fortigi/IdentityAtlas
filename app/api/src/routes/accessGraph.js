@@ -2,7 +2,7 @@
 //
 // kind = resource | principal | identity | context. Returns the real nodes and typed
 // relationships around it (src/accessGraph/), walked `depth` rings out:
-//   ?depth=1..4       rings on each side (default 2)
+//   ?depth=1..4       rings on each side (default 2; a context owner 1..2)
 //   ?direction=both|up|down   up = who ends up with it, down = what it gives
 //   ?persons=true     also draw the person behind each account
 // plus, for a resource, how many accounts hold it by assignment type, since the
@@ -11,8 +11,10 @@
 // resource the record is about and says so in `ownershipRecord`.
 //
 // Behind the experimental `accessGraph` flag (gated per route, not on the shared
-// /api mount). Not open to context owners yet: the owner scope refuses paths it
-// does not list, and their pages keep the relationship graph they have.
+// /api mount). A context owner may read the graph of an object they may open
+// (auth/ownerAccess/endpoints.js lists these paths): every node, card member and
+// holding in the answer is marked with whether they may open it, as on their
+// other detail pages.
 //
 // GET /api/access-graph/:kind/:id/cluster lists every member of one stacked card.
 // GET /api/access-graph/principal/:id/holdings lists everything one account holds.
@@ -38,10 +40,16 @@ function nodeError({ kind, id }) {
   return null;
 }
 
+// The deepest graph a reader may ask for. A context owner stops at two rings:
+// further out it would name more objects outside their scope than any of their
+// other pages do (their pages show one step from what they may open).
+export const MAX_DEPTH = 4;
+export const OWNER_MAX_DEPTH = 2;
+
 // Validated query options, or an error string.
-export function parseGraphQuery(query) {
+export function parseGraphQuery(query, { maxDepth = MAX_DEPTH } = {}) {
   const depth = query.depth === undefined ? 2 : Number(query.depth);
-  if (!Number.isInteger(depth) || depth < 1 || depth > 4) return { error: 'depth must be 1 to 4' };
+  if (!Number.isInteger(depth) || depth < 1 || depth > maxDepth) return { error: `depth must be 1 to ${maxDepth}` };
   const direction = query.direction ?? 'both';
   if (!DIRECTIONS.includes(direction)) return { error: `direction must be one of ${DIRECTIONS.join(', ')}` };
   return { depth, direction, persons: query.persons === 'true' };
@@ -51,7 +59,7 @@ router.get('/access-graph/:kind/:id', requireFeature('accessGraph'), async (req,
   const { kind, id } = req.params;
   const bad = nodeError(req.params);
   if (bad) return res.status(400).json({ error: bad });
-  const opts = parseGraphQuery(req.query);
+  const opts = parseGraphQuery(req.query, { maxDepth: req.user?.contextOwner ? OWNER_MAX_DEPTH : MAX_DEPTH });
   if (opts.error) return res.status(400).json({ error: opts.error });
   try {
     const graph = await buildAccessGraph({ focus: nodeKey(kind, id), ...opts }, sqlLoaders);

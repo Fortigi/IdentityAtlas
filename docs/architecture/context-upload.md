@@ -228,6 +228,10 @@ by" turns such columns into the tree (`contexts/upload/levels.js`):
   list, keyed by their path: `__level__:Finished › Platform`. A re-import
   finds them again; a unit that changes group keeps its own id and only moves.
   A key in the file cannot start with `__level__:`.
+- A group carries the column it groups by in `extendedAttributes.groupedBy`.
+  It has no members of its own, so its page lists the units under it
+  (`GET /api/contexts/:id/grouped-units`): each with its member count, who is
+  Accountable and Responsible for it, and the role names of its members.
 - Only units at the top of the list's own hierarchy are arranged; a unit with a
   parent in the list stays under it. A level cannot be the parent column.
 - A group no unit is in any more is not kept, whatever "remove units not in the
@@ -251,6 +255,38 @@ returns `uploadFacts`, the `factColumns` of the list's latest upload; the page
 shows those attributes under its title. A date cell with no time is stored as
 the day (`2026-01-05`), so it no longer reads as midnight UTC in another time
 zone.
+
+## What the units are
+
+"The units are" sets the `contextType` of the units (`mapping.unitKind`):
+departments, teams, projects, programmes or other units, the generic unit type. The list
+root and the groups of "Arrange the units by" stay generic units. The choices come
+from the API (`unitKinds` in the analysis, declared once in
+`app/api/src/contexts/unitKinds.js`); a mapping saved before this question has
+none, and gets the guess.
+
+The ontology splits the organisational units in two families (`ontology/core.ttl`):
+**formal units** (Department, Team, CostCenter, OU, ManagerHierarchy,
+AdministrativeUnit and the generic unit), the standing organisation, and **work units**
+(Project, Program), work with a start and an end. `npm run ontology:check`
+fails when `WORK_UNIT_TYPES` in `unitKinds.js` and the ontology's `ia:WorkUnit`
+subclasses disagree. `GET /api/contexts/:id` returns the family as `unitFamily`
+(`formal`, `work`, or null for anything that is not an organisational unit), so
+the UI holds no copy of the list.
+
+**The guess** (`guessUnitKind` in `arrangeGuess.js`): a list name with
+*programm* in it is programmes, with *project* in it projects; otherwise a list
+with a status column and a date column is projects; else other units.
+
+**The page of a work unit** opens on what its people hold of its own resources
+(`GET /api/contexts/:id/unit-access`, `contexts/unitAccess.js`): the people down
+with their role in the project, the resources of its resource half (the context
+linked by *Same unit*) across, how each person holds each resource (the
+strongest of direct, through a group, eligible; and whether a business role
+gives it), and per resource how many people outside the project hold it too.
+A resource nobody holds, inside the project or out (a folder whose rights sit on its
+permission entries), is left out, and the page says how many. The People list sits open under it. A work unit without a resource half gets
+the team overview, as a formal unit does.
 
 ## Finding resources by key
 

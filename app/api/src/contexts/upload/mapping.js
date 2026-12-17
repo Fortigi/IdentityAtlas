@@ -12,6 +12,7 @@
 import { MEMBER_KINDS, TEMPLATES } from './guess.js';
 import { MAX_ROLE_NAME } from '../../ingest/validation.js';
 import { MAX_LEVELS } from './levels.js';
+import { DEFAULT_UPLOAD_UNIT_KIND, isUploadUnitKind, UPLOAD_UNIT_KINDS } from '../unitKinds.js';
 
 export const MAX_LIST_NAME = 200;
 export const MAX_MEMBER_COLUMNS = 20;
@@ -133,6 +134,17 @@ function checkAttributes(input, known, errors) {
   return out;
 }
 
+// What the units of a list of organisational units are (contexts/unitKinds.js);
+// none for an application list.
+function checkUnitKind(value, template, errors) {
+  if (template !== 'OrganizationalUnit') return null;
+  const v = text(value);
+  if (!v) return DEFAULT_UPLOAD_UNIT_KIND;
+  if (isUploadUnitKind(v)) return v;
+  errors.push(`Choose what the units are: ${UPLOAD_UNIT_KINDS.map(k => k.label.toLowerCase()).join(', ')}.`);
+  return null;
+}
+
 export function checkMapping(input, columns) {
   const m = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
   const known = new Set(columns);
@@ -154,6 +166,7 @@ export function checkMapping(input, columns) {
     findResources: checkFindResources(m.findResources, memberColumns, errors),
     levels: checkLevels(m.levels, known, roles.parentColumn, errors),
     factColumns: checkFacts(m.factColumns, known, errors),
+    unitKind: checkUnitKind(m.unitKind, template, errors),
   };
   // A detail shown on the unit is read from its attributes: keep it as one.
   for (const c of mapping.factColumns) if (!mapping.attributeColumns.includes(c)) mapping.attributeColumns.push(c);

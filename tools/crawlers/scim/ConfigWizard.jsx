@@ -165,7 +165,7 @@ export default function ScimConfigWizard({ onComplete, onCancel, initialConfig, 
         <p className="text-sm font-medium text-gray-700 dark:text-gray-300">{label}</p>
         <button type="button" onClick={() => setSelected(toggleAllAttributes(selected, available))}
           disabled={!available.length}
-          className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline disabled:opacity-40 disabled:no-underline">
+          className="text-xs text-blue-700 dark:text-blue-400 hover:underline disabled:opacity-40 disabled:no-underline">
           Select all
         </button>
       </div>
@@ -239,7 +239,7 @@ export default function ScimConfigWizard({ onComplete, onCancel, initialConfig, 
           <div className="flex items-center justify-between">
             <p className="text-sm text-gray-500 dark:text-gray-400">Choose what to sync from this endpoint.</p>
             <button type="button" onClick={() => fetchDiscovery({ force: true })} disabled={discoLoading}
-              className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline disabled:opacity-40">
+              className="text-xs text-blue-700 dark:text-blue-400 hover:underline disabled:opacity-40">
               {discoLoading ? 'Discovering…' : 'Re-run discovery'}
             </button>
           </div>
@@ -341,7 +341,6 @@ export default function ScimConfigWizard({ onComplete, onCancel, initialConfig, 
           <WizardNav
             onBack={() => setStep(5)} onNext={handleSave} nextDisabled={saving}
             nextLabel={saving ? 'Saving…' : isEdit ? 'Save Changes' : 'Add Crawler'}
-            nextCls="px-4 py-2 bg-green-600 text-white rounded text-sm hover:bg-green-700 disabled:opacity-50"
           />
         </div>
       )}

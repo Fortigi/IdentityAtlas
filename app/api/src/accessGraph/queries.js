@@ -195,9 +195,17 @@ export async function loadContextRing(ids) {
   return { members: members.rows, children: children.rows, roles: roles.rows, same: same.rows };
 }
 
-// One row per current assignment of the account, with the business roles that
-// deliver it, what it comes through when Indirect, and for an ownership record
-// the resource the record is about.
+// GrantsAccessTo: holding the parent implies the child. The only relationship a
+// holding's "through" follows: Contains runs the other way for a nested group.
+const GRANTS_ACCESS_TO = 'GrantsAccessTo';
+const GRANT_LINKS_MAX = 50000;
+
+// { rows, links }. rows: one per current assignment of the account, with the
+// business roles that deliver it, the groups of hers it comes through when
+// Indirect, for an ownership record the resource the record is about, and for
+// a provisioned copy (SyncedFrom) the group it is a copy of.
+// links: the GrantsAccessTo links reachable from what she holds directly, for
+// holdings.js to name the chain an Indirect holding comes through.
 export async function loadHoldingRows(principalId) {
   const r = await db.query(`
     WITH mine AS (
@@ -223,13 +231,39 @@ export async function loadHoldingRows(principalId) {
               FROM "ResourceRelationships" rr
               JOIN "Resources" o ON o.id = rr."parentResourceId" AND o."deletedAt" IS NULL
              WHERE rr."childResourceId" = r.id AND rr."relationshipType" IN (${OWNERSHIP_TYPES_SQL})
-             LIMIT 1) AS owned
+             LIMIT 1) AS owned,
+           (SELECT jsonb_build_object('id', src.id, 'label', src."displayName", 'system', ss."displayName")
+              FROM "ResourceRelationships" sr
+              JOIN "Resources" src ON src.id = sr."parentResourceId" AND src."deletedAt" IS NULL
+              LEFT JOIN "Systems" ss ON ss.id = src."systemId"
+             WHERE sr."childResourceId" = r.id AND sr."relationshipType" = 'SyncedFrom'
+             LIMIT 1) AS "syncedFrom"
       FROM mine m
       JOIN "Resources" r ON r.id = m."resourceId"
       LEFT JOIN "Systems" s ON s.id = r."systemId"
      ORDER BY r."displayName"
      LIMIT ${HOLDINGS_MAX + 1}`, [principalId]);
-  return r.rows;
+  const links = await db.query(`
+    WITH RECURSIVE held AS (
+      SELECT ra."resourceId"
+        FROM "ResourceAssignments" ra
+       WHERE ra."principalId" = $1 AND ra."deletedAt" IS NULL AND ra."assignmentType" = 'Direct'
+    ), links AS (
+      SELECT rr."parentResourceId" AS parent, rr."childResourceId" AS child
+        FROM "ResourceRelationships" rr
+        JOIN held h ON h."resourceId" = rr."parentResourceId"
+       WHERE rr."relationshipType" = '${GRANTS_ACCESS_TO}'
+      UNION
+      SELECT rr."parentResourceId", rr."childResourceId"
+        FROM links l
+        JOIN "ResourceRelationships" rr ON rr."parentResourceId" = l.child
+       WHERE rr."relationshipType" = '${GRANTS_ACCESS_TO}'
+    )
+    SELECT l.parent, l.child, p."displayName" AS "parentLabel"
+      FROM links l
+      JOIN "Resources" p ON p.id = l.parent AND p."deletedAt" IS NULL
+     LIMIT ${GRANT_LINKS_MAX}`, [principalId]);
+  return { rows: r.rows, links: links.rows };
 }
 
 // A row's stored photo bytes as the data URI a node carries (no photo → none).
@@ -265,7 +299,7 @@ export async function loadNodes({ resource = [], principal = [], identity = [], 
         FROM "Identities" i${IDENTITY_PHOTO}
        WHERE i.id = ANY($1::uuid[])`, [identity]) : { rows: [] },
     context.length ? db.query(`
-      SELECT c.id, c."displayName" AS label, c."contextType" AS type, c."contextCategory" AS category
+      SELECT c.id, c."displayName" AS label, c."contextType" AS type, c."contextCategory" AS category, c."targetType" AS holds
         FROM "Contexts" c
        WHERE c.id = ANY($1::uuid[])`, [context]) : { rows: [] },
   ]);

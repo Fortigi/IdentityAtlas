@@ -1,0 +1,11 @@
+{
+  "$schema": "./vocabulary.schema.json",
+  "name": "context-variants",
+  "appliesTo": "Contexts.variant",
+  "description": "How a context came to exist: a source syncs it, a context algorithm derives it, or an analyst made it by hand.",
+  "values": [
+    { "value": "synced" },
+    { "value": "generated" },
+    { "value": "manual" }
+  ]
+}

@@ -54,6 +54,7 @@ classDiagram
     class FileServer
     class FileShare
     class Folder
+    class FormalUnit
     class Group
     class GroupOwnership
     class Identity
@@ -72,6 +73,8 @@ classDiagram
     class Person
     class Principal
     class PrincipalTypeContext
+    class ProgramContext
+    class ProjectContext
     class Resource
     class ResourceClusterContext
     class ResourceOwnership
@@ -85,6 +88,7 @@ classDiagram
     class ScopeContext
     class Segment
     class Service
+    class ServiceNowRole
     class ServicePrincipal
     class ServicePrincipalOwnership
     class SharePermission
@@ -102,12 +106,13 @@ classDiagram
     class TechnicalRole
     class UntypedResource
     class User
+    class WorkUnit
     class WorkloadIdentity
     Agent <|-- AIAgent
     CatalogContext <|-- AccessPackageCatalogContext
     Permission <|-- AccessPermission
     TagContext <|-- ActivityContext
-    OrganizationalUnit <|-- AdministrativeUnitContext
+    FormalUnit <|-- AdministrativeUnitContext
     Principal <|-- Agent
     Application <|-- AppRegistration
     TechnicalRole <|-- AppRole
@@ -125,9 +130,9 @@ classDiagram
     Context <|-- CatalogContext
     LogicalApplicationContext <|-- ContextRecipeContext
     Permission <|-- ControlPermission
-    OrganizationalUnit <|-- CostCenterContext
+    FormalUnit <|-- CostCenterContext
     AccessPermission <|-- DelegatedPermission
-    OrganizationalUnit <|-- DepartmentContext
+    FormalUnit <|-- DepartmentContext
     TagContext <|-- DutyContext
     AccessPermission <|-- Entitlement
     TechnicalRole <|-- EntraDirectoryRole
@@ -137,22 +142,25 @@ classDiagram
     Scope <|-- FileServer
     Scope <|-- FileShare
     Scope <|-- Folder
+    OrganizationalUnit <|-- FormalUnit
     Resource <|-- Group
     ControlPermission <|-- GroupOwnership
     Segment <|-- LocationContext
     Context <|-- LogicalApplicationContext
     Software <|-- MachineAccount
     Software <|-- ManagedIdentity
-    OrganizationalUnit <|-- ManagerHierarchyContext
+    FormalUnit <|-- ManagerHierarchyContext
     Permission <|-- NtfsPermission
-    OrganizationalUnit <|-- OrgUnitContext
-    OrganizationalUnit <|-- OrganisationalUnitContext
+    FormalUnit <|-- OrgUnitContext
+    FormalUnit <|-- OrganisationalUnitContext
     Context <|-- OrganizationalUnit
     Segment <|-- OrphanedAccountsContext
     Resource <|-- Other
     Resource <|-- Permission
     Principal <|-- Person
     Segment <|-- PrincipalTypeContext
+    WorkUnit <|-- ProgramContext
+    WorkUnit <|-- ProjectContext
     Segment <|-- ResourceClusterContext
     ControlPermission <|-- ResourceOwnership
     Segment <|-- ResourcePlaneContext
@@ -165,6 +173,7 @@ classDiagram
     Segment <|-- ScopeContext
     Context <|-- Segment
     Application <|-- Service
+    TechnicalRole <|-- ServiceNowRole
     Software <|-- ServicePrincipal
     ControlPermission <|-- ServicePrincipalOwnership
     Permission <|-- SharePermission
@@ -177,10 +186,11 @@ classDiagram
     Principal <|-- Software
     Segment <|-- SystemMembershipContext
     Context <|-- TagContext
-    OrganizationalUnit <|-- TeamContext
+    FormalUnit <|-- TeamContext
     Resource <|-- TechnicalRole
     AccessPermission <|-- UntypedResource
     Person <|-- User
+    OrganizationalUnit <|-- WorkUnit
     Software <|-- WorkloadIdentity
     Resource --> Resource : Contains
     Application --> DelegatedPermission : DelegatesScope
@@ -195,6 +205,13 @@ classDiagram
     Context --> Context : SameUnitAs
     Principal --> Principal : Sponsor
     Principal --> Principal : SyncedFrom
+    Principal --> Resource : SyncedFrom
+    Resource --> Principal : SyncedFrom
+    Resource --> Resource : SyncedFrom
+    Principal --> Principal : SyncedFrom
+    Principal --> Resource : SyncedFrom
+    Resource --> Principal : SyncedFrom
+    Resource --> Resource : SyncedFrom
 ```
 <!-- END GENERATED: ontology core-classes -->
 
@@ -218,17 +235,19 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `Catalog` | `ia:CatalogContext` | Catalog | Resource | crawler `demo` | A grouping of business roles (resourceType BusinessRole) as the governance source keeps it: an Entra ID access package catalog, another IGA platform's role folder. Its members are the business roles; the source's own catalog properties sit in extendedAttributes. Carries an Accountable (its owner) and Responsible (ContextRoles). Not an application: an application groups the technical resources that make up one system, a catalog groups the roles that hand them out. Replaces the GovernanceCatalogs table and Resources.catalogId (migration 117). |
 | `ContextRecipe` | `ia:ContextRecipeContext` | Logical application | Resource | plugin `context-recipe` | Resources matched by a recipe built in the context assistant, plus the ones pinned by hand. The type says how the context was built; its template (contextCategory) is chosen at save time, an application being the common case. |
 | `CostCenter` | `ia:CostCenterContext` | Organizational unit | Identity | crawler `omada` | A cost center synced from Omada, grouping persons: an org dimension a manager recognises, so an organizational unit. |
-| `Department` | `ia:DepartmentContext` | Organizational unit | Identity, Principal | plugin `department-from-principal`; crawlers `demo`, `omada` | One flat context per distinct Principals.department value (externalId 'dept:<value>'), without hierarchy. The Omada crawler syncs departments of persons under the same value, and the demo dataset writes a department tree of accounts. |
+| `Department` | `ia:DepartmentContext` | Organizational unit | Identity, Principal, Resource | plugin `department-from-principal`; crawlers `demo`, `odoo`, `omada` | One flat context per distinct Principals.department value (externalId 'dept:<value>'), without hierarchy. The Omada crawler syncs departments of persons under the same value, the Odoo HR crawler syncs its department tree of persons (externalId 'department:<odoo id>', with parent and manager), and the demo dataset writes a department tree of accounts. |
 | `Duty` | `ia:DutyContext` | Tag | Identity | application code | A duty people hold beside their daily work (holdsResponsibility: works council, fire warden, a project role), the object of a duty claim. Manual, under one root Duties. |
 | `EntraGroupCategory` | `ia:EntraGroupCategoryContext` | Segment | Resource | plugin `entra-group-category-tree` | The Entra groups of one category (security, Microsoft 365, dynamic …). |
 | `Expertise` | `ia:ExpertiseContext` | Tag | Identity | application code | A domain people know (hasExpertise), the object of an expertise claim. Manual, under one root Expertise. |
 | `Location` | `ia:LocationContext` | Segment | Identity | crawler `omada` | A work location synced from Omada, grouping persons. |
-| `LogicalApplication` | `ia:LogicalApplicationContext` | Logical application | Resource | crawlers `demo`, `mssql` | An application as the business knows it, grouping the technical resources (entitlements, roles, groups) that belong to it. The SQL connector's IdentityIQ preset loads these from the application list. |
-| `ManagerHierarchy` | `ia:ManagerHierarchyContext` | Organizational unit | Principal | plugin `manager-hierarchy` | One generated context per manager of one system's accounts, plus a synthetic root (externalId 'root'). The manager is recorded only in externalId, which holds the manager's Principal id — there is no manager column or member role. Members are the manager's direct reports (Principals.managerId, overridden per account by ManagerHierarchyOverrides); the manager is a member of their own manager's node, not of their own. parentContextId is the node of the manager's own manager, else the root. Accounts with no manager that manage nobody are members of the root; a top-level manager is a member of no node. A managerId that points at no account of the system still becomes a node, named 'Unknown'. A reporting cycle, a self-reference included, leaves a node without a parent: the runner refuses the link that would close the cycle. |
-| `OrgUnit` | `ia:OrgUnitContext` | Organizational unit | Identity | crawlers `csv`, `midpoint`, `omada` | An organisational unit synced from an IGA or HR source, grouping persons; nested like the source's org tree. The default context type of the Omada, CSV and midPoint crawlers. Not the same value as the OrganisationalUnit the ad-ou-from-dn plugin derives from accounts. |
+| `LogicalApplication` | `ia:LogicalApplicationContext` | Logical application | Resource | crawlers `demo`, `mssql`, `servicenow` | An application as the business knows it, grouping the technical resources (entitlements, roles, groups) that belong to it. The SQL connector's IdentityIQ preset loads these from the application list. |
+| `ManagerHierarchy` | `ia:ManagerHierarchyContext` | Organizational unit | Identity, Principal | plugin `manager-hierarchy`, `person-manager-hierarchy` | One generated context per manager of one system's accounts, plus a synthetic root (externalId 'root'). The manager is recorded only in externalId, which holds the manager's Principal id — there is no manager column or member role. Members are the manager's direct reports (Principals.managerId, overridden per account by ManagerHierarchyOverrides); the manager is a member of their own manager's node, not of their own. parentContextId is the node of the manager's own manager, else the root. Accounts with no manager that manage nobody are members of the root; a top-level manager is a member of no node. A managerId that points at no account of the system still becomes a node, named 'Unknown'. A reporting cycle, a self-reference included, leaves a node without a parent: the runner refuses the link that would close the cycle. The person-manager-hierarchy plugin builds the same tree over one system's persons instead (Identities.managerIdentityId, the manager an HR source states): members are persons, and the manager is the node's Accountable. |
+| `OrgUnit` | `ia:OrgUnitContext` | Organizational unit | Identity, Principal, Resource | crawlers `csv`, `midpoint`, `omada` | An organisational unit synced from an IGA or HR source, grouping persons; nested like the source's org tree. The default context type of the Omada, CSV and midPoint crawlers. Not the same value as the OrganisationalUnit the ad-ou-from-dn plugin derives from accounts. |
 | `OrganisationalUnit` | `ia:OrganisationalUnitContext` | Organizational unit | Principal | plugin `ad-ou-from-dn` | An Active Directory OU derived from the accounts' distinguished names, nested like the directory. Crawlers that sync org units (Omada, CSV, midPoint) store 'OrgUnit' instead — a different value the ontology does not define. |
 | `OrphanedAccounts` | `ia:OrphanedAccountsContext` | Segment | Principal | plugin `orphaned-accounts` | Accounts that are not linked to any identity. |
 | `PrincipalType` | `ia:PrincipalTypeContext` | Segment | Principal | plugin `principal-type-tree` | The accounts of one principalType. |
+| `Program` | `ia:ProgramContext` | Organizational unit | Identity, Principal, Resource | application code | A programme: several projects run together under one lead, as its people or as its resources. Written by a context upload whose units are programmes. |
+| `Project` | `ia:ProjectContext` | Organizational unit | Identity, Principal, Resource | application code | A project, as its people (persons or accounts) or as its resources, the halves linked sameUnitAs. Written by a context upload whose units are projects (contexts/upload, mapping.unitKind). |
 | `ResourceCluster` | `ia:ResourceClusterContext` | Segment | Resource | plugin `resource-cluster` | Resources whose names cluster together. |
 | `ResourcePlane` | `ia:ResourcePlaneContext` | Segment | Resource | plugin `resource-type-tree` | Control or data plane below a resource type group. |
 | `ResourceRole` | `ia:ResourceRoleContext` | Segment | Resource | plugin `resource-type-tree` | One role name below a resource plane. |
@@ -238,7 +257,7 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `Scope` | `ia:ScopeContext` | Segment | Resource | plugin `scope-hierarchy` | A node of the scope-hierarchy tree, the root included: one Azure scope (management group, subscription, resource group). The resource's own type is in extendedAttributes.resourceType. |
 | `SystemMembership` | `ia:SystemMembershipContext` | Segment | Principal, Resource | plugin `system-membership-principals`, `system-membership-resources` | The accounts, or the resources, loaded from one system. |
 | `Tag` | `ia:TagContext` | Tag | Identity, Principal, Resource | application code | A manual label (variant 'manual') that the tags API reads and writes. One root per targetType holds them, itself a Tag marked extendedAttributes.tagRoot = true, which the tags API and the GraphTags view leave out. |
-| `Team` | `ia:TeamContext` | Organizational unit | Principal, Resource | crawler `demo` | A team below a department, as its people or as the resources it administers (the two linked by sameUnitAs). Only the demo dataset emits it. |
+| `Team` | `ia:TeamContext` | Organizational unit | Identity, Principal, Resource | crawler `demo` | A team below a department, as its people or as the resources it administers (the two linked by sameUnitAs). Only the demo dataset emits it. |
 
 Other values arrive from the source data or configuration of: `csv`, `custom-connector`, `midpoint`, `mssql`, `omada`.
 
@@ -327,7 +346,7 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `ManagedIdentity` | `ia:ManagedIdentity` | Software | crawlers `demo`, `entra-id`, `ldap` | A system- or user-assigned identity attached to a cloud resource, or an Active Directory (group) managed service account, whose password the platform manages. |
 | `ServicePrincipal` | `ia:ServicePrincipal` | Software | crawlers `demo`, `entra-id`, `omada` | The service principal of an application registration. |
 | `SharedMailbox` | `ia:SharedMailbox` | Person | crawler `demo` | A shared, room or equipment mailbox account. Accepted from CSV, SQL, SCIM and midPoint sources; of the built-in sources only the demo dataset writes it. |
-| `User` | `ia:User` | Person | crawlers `azure-rm`, `csv`, `demo`, `entra-id`, `fileshare`, `ldap`, `midpoint`, `mssql`, `omada`, `scim`, `sharepoint` | An interactive human user account. |
+| `User` | `ia:User` | Person | crawlers `azure-rm`, `csv`, `demo`, `entra-id`, `fileshare`, `ldap`, `midpoint`, `mssql`, `omada`, `scim`, `servicenow`, `sharepoint` | An interactive human user account. |
 | `WorkloadIdentity` | `ia:WorkloadIdentity` | Software | no built-in source | A federated-credential identity used by a workload (a pipeline, a Kubernetes service account). Accepted from CSV, SQL, SCIM and midPoint sources; the Entra crawler deliberately does not classify accounts this way. |
 
 Mapped onto this list from the source data or configuration by: `csv`, `custom-connector`, `midpoint`, `mssql`, `omada`, `scim`.
@@ -388,13 +407,14 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `FileServer` | `ia:FileServer` | Scope | crawler `fileshare` | A Windows (or Samba) file server; Contains its shares. |
 | `FileShare` | `ia:FileShare` | Scope | crawler `fileshare` | One SMB share, which is also the root folder of its tree; Contains its folders. Carries share permissions and the root's NTFS permissions. |
 | `Folder` | `ia:Folder` | Scope | crawler `fileshare` | A folder below a share. The Contains edge into a folder whose inheritance is disabled carries propagates = false. |
-| `Group` | `ia:Group` | Group | crawlers `demo`, `entra-id`, `fileshare`, `ldap`, `scim`, `sharepoint` | A security, distribution or Microsoft 365 group (Entra ID, Active Directory, SCIM). The effective-access engine expands membership through it. |
-| `GroupOwnership` | `ia:GroupOwnership` | Permission | crawlers `demo`, `entra-id`, `ldap` | The owners of a group: Entra group owners, or the managedBy of an Active Directory group. |
+| `Group` | `ia:Group` | Group | crawlers `demo`, `entra-id`, `fileshare`, `ldap`, `scim`, `servicenow`, `sharepoint` | A security, distribution or Microsoft 365 group (Entra ID, Active Directory, SCIM). The effective-access engine expands membership through it. |
+| `GroupOwnership` | `ia:GroupOwnership` | Permission | crawlers `demo`, `entra-id`, `ldap`, `servicenow` | The owners of a group: Entra group owners, or the managedBy of an Active Directory group. |
 | `NtfsPermission` | `ia:NtfsPermission` | Permission | crawler `fileshare` | One NTFS permission level (Full Control, Modify, Read & Execute …, or a deny of one) declared on one share root or folder; folders below inherit it unless their inheritance is disabled. |
 | `Resource` | `ia:UntypedResource` | Permission | crawler `omada` | A resource the source does not classify further. Omada's default for permissions; the source's own type is in extendedAttributes.resourceType. |
 | `ResourceOwnership` | `ia:ResourceOwnership` | Permission | crawler `mssql` | The owners of a resource loaded by the SQL connector; the owned resource's own type is in extendedAttributes.ownedResourceType. |
 | `SAPRole` | `ia:SAPRole` | Technical role | crawler `demo` | An SAP role. Only the demo dataset emits it; a real SAP source would arrive through CSV or SQL with a value of its own choosing. |
 | `Service` | `ia:Service` | Application | crawler `midpoint` | A service (an application or system) as midPoint models it. |
+| `ServiceNowRole` | `ia:ServiceNowRole` | Technical role | crawler `servicenow` | A role in a ServiceNow instance (itil, admin, cmdb_admin, …). Held Direct, or Indirect through a group or a role that contains it. |
 | `ServicePrincipalOwnership` | `ia:ServicePrincipalOwnership` | Permission | crawlers `demo`, `entra-id` | The owners of an enterprise application's service principal. |
 | `SharePermission` | `ia:SharePermission` | Permission | crawler `fileshare` | One share-level permission (Full, Change, Read, or a deny of one) on one share. Effective file access is the narrower of this and the NTFS permission. |
 | `SharePointGroup` | `ia:SharePointGroup` | Group | crawler `sharepoint` | A group that lives in one SharePoint site collection (Owners, Members, Visitors or a custom one). Its members are Entra ID users and groups; the effective-access engine expands membership through it. |
@@ -547,7 +567,7 @@ Edge: `principalId` → `relatedPrincipalId`.
 |---|---|---|---|
 | `Owner` | `ia:owner` | ia:Principal → ia:Principal | The object is an owner of the subject (typically of an AI agent or service principal). |
 | `Sponsor` | `ia:sponsor` | ia:Principal → ia:Principal | The object is a sponsor of the subject (typically of a guest account). |
-| `SyncedFrom` | `ia:syncedFrom` | ia:Principal → ia:Principal | The subject is a synced copy of the object: one account kept in two directories (an Entra ID account synced from Active Directory). Both stay separate principals, because each can hold permissions the other cannot see; the pair belongs to one identity. Derived after every crawl from exact anchors (onPremisesImmutableId = sourceAnchor, onPremisesSecurityIdentifier = objectSid), never from names. Distinct from two accounts of one person (a regular and an admin account), which share only the identity. |
+| `SyncedFrom` | `ia:syncedFrom` | ia:Principal / ia:Resource → ia:Principal / ia:Resource | The subject is a synced copy of the object: one account kept in two directories (an Entra ID account synced from Active Directory). Both stay separate principals, because each can hold permissions the other cannot see; the pair belongs to one identity. Derived after every crawl from exact anchors (onPremisesImmutableId = sourceAnchor, onPremisesSecurityIdentifier = objectSid), never from names. Distinct from two accounts of one person (a regular and an admin account), which share only the identity. In ResourceRelationships the same link ties a group to the group it was provisioned from (childResourceId = the copy, e.g. a ServiceNow group; parentResourceId = the source, e.g. its Entra ID group), stated by the crawler of the target system on an exact anchor, never on names; the copy's membership is managed at the source. |
 
 | Column | Property | SQL type | Values / references | Description |
 |---|---|---|---|---|
@@ -612,13 +632,14 @@ Edge: `parentResourceId` → `childResourceId`.
 | `HasAppRole` | `ia:hasAppRole` | ia:Application → ia:AppRole | An application and one of its app roles. |
 | `HasApplicationPermission` | `ia:hasApplicationPermission` | ia:Application → ia:ApplicationPermission | A client application and an app-only permission it holds. |
 | `HasOwnership` | `ia:hasOwnership` | ia:Resource → ia:GroupOwnership / ia:ResourceOwnership | An owned resource and the ownership resource whose holders are its owners (Entra groups, SQL-connector resources). |
+| `SyncedFrom` | `ia:syncedFrom` | ia:Principal / ia:Resource → ia:Principal / ia:Resource | The subject is a synced copy of the object: one account kept in two directories (an Entra ID account synced from Active Directory). Both stay separate principals, because each can hold permissions the other cannot see; the pair belongs to one identity. Derived after every crawl from exact anchors (onPremisesImmutableId = sourceAnchor, onPremisesSecurityIdentifier = objectSid), never from names. Distinct from two accounts of one person (a regular and an admin account), which share only the identity. In ResourceRelationships the same link ties a group to the group it was provisioned from (childResourceId = the copy, e.g. a ServiceNow group; parentResourceId = the source, e.g. its Entra ID group), stated by the crawler of the target system on an exact anchor, never on names; the copy's membership is managed at the source. |
 
 | Column | Property | SQL type | Values / references | Description |
 |---|---|---|---|---|
 | `childResourceId` | `ia:childResourceId` | uuid | → Resources | The child (target) resource. Ingest alias: `childExternalId`. |
 | `extendedAttributes` | `ia:extendedAttributes` | jsonb |  | Source-specific attributes that have no column of their own. |
 | `parentResourceId` | `ia:parentResourceId` | uuid | → Resources | The parent (source) resource. Ingest alias: `parentExternalId`. |
-| `relationshipType` | `ia:relationshipType` | text | `Contains`, `GrantsAccessTo`, `HasAppRole`, `DelegatesScope`, `HasApplicationPermission`, `HasOwnership`, `HasAppOwnership` | The relationship type: one of the ia:typeValue of the properties stored in this edge table. |
+| `relationshipType` | `ia:relationshipType` | text | `Contains`, `GrantsAccessTo`, `HasAppRole`, `DelegatesScope`, `HasApplicationPermission`, `HasOwnership`, `HasAppOwnership`, `SyncedFrom` | The relationship type: one of the ia:typeValue of the properties stored in this edge table. |
 | `roleName` | `ia:roleName` | text |  | The role the child plays inside the parent (for example the access-package resource role). |
 | `roleOriginSystem` | `ia:roleOriginSystem` | text |  | Where that role is defined. |
 | `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |

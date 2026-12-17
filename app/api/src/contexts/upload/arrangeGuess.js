@@ -1,6 +1,6 @@
 // Context upload — the best guess of how to arrange the units, pure.
 //
-//   guessArrange(profile, mapping) → { levels, factColumns }
+//   guessArrange(profile, mapping) → { levels, factColumns, unitKind }
 //
 // A project or customer list often says whether each row is still going
 // ("Status": Active, On hold, Closed, Cancelled) and who it belongs to ("Owning
@@ -11,8 +11,13 @@
 // Only for a list of organisational units without a parent column of its own: a
 // list that already says its hierarchy keeps it. The analyst can change all of
 // it in the wizard.
+//
+// What the units are (unitKind, contexts/unitKinds.js) is guessed too: a list
+// named for projects or programmes is one; so is a list with a status and a
+// date column (work that starts and ends); anything else is "Other units".
 
 import { says } from './guess.js';
+import { DEFAULT_UPLOAD_UNIT_KIND } from '../unitKinds.js';
 import { MAX_LEVELS } from './levels.js';
 
 const STATUS_WORDS = new Set(['status', 'state', 'stage', 'fase', 'phase', 'toestand', 'staat']);
@@ -41,8 +46,21 @@ export function statusGroups(values) {
   return Object.fromEntries(names.map(v => [v, isFinished(v) ? FINISHED : ACTIVE]));
 }
 
+// Projects or programmes by the list's name, else by a status and a date column.
+export function guessUnitKind(profile, mapping) {
+  if (mapping?.template !== 'OrganizationalUnit') return undefined;
+  const name = String(mapping.listName ?? '');
+  if (/programm/i.test(name)) return 'Program';
+  if (/project/i.test(name)) return 'Project';
+  const free = new Set(mapping.attributeColumns ?? []);
+  const cols = (Array.isArray(profile) ? profile : []).filter(c => free.has(c.name));
+  const work = cols.some(c => says(c.name, STATUS_WORDS)) && cols.some(c => c.shape === 'date');
+  return work ? 'Project' : DEFAULT_UPLOAD_UNIT_KIND;
+}
+
 export function guessArrange(profile, mapping) {
-  const none = { levels: [], factColumns: [] };
+  const unitKind = guessUnitKind(profile, mapping);
+  const none = { levels: [], factColumns: [], ...(unitKind ? { unitKind } : {}) };
   if (mapping?.template !== 'OrganizationalUnit' || mapping.parentColumn) return none;
   const free = new Set(mapping.attributeColumns ?? []);
   const cols = (Array.isArray(profile) ? profile : []).filter(c => free.has(c.name));
@@ -55,5 +73,5 @@ export function guessArrange(profile, mapping) {
   ].filter(Boolean).slice(0, MAX_LEVELS);
   const dates = cols.filter(c => c.shape === 'date');
   const factColumns = [status, ...dates, department].filter(Boolean).map(c => c.name).slice(0, MAX_FACT_GUESS);
-  return { levels, factColumns };
+  return { levels, factColumns, unitKind };
 }

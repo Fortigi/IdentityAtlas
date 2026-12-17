@@ -5,7 +5,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
-import { mountRouter } from '../../test-utils/routeTestKit.js';
+import { mountRouter, mountRouterAs } from '../../test-utils/routeTestKit.js';
 
 process.env.USE_SQL = 'true';
 
@@ -48,6 +48,11 @@ describe('parseGraphQuery', () => {
   });
   it.each([['0'], ['5'], ['1.5'], ['x']])('refuses depth %s', (depth) => {
     expect(parseGraphQuery({ depth }).error).toMatch(/depth/);
+  });
+  it('a lower ceiling refuses what lies above it, and says so', () => {
+    expect(parseGraphQuery({ depth: '2' }, { maxDepth: 2 }).depth).toBe(2);
+    expect(parseGraphQuery({ depth: '3' }, { maxDepth: 2 }).error).toBe('depth must be 1 to 2');
+    expect(parseGraphQuery({ depth: '5' }).error).toBe('depth must be 1 to 4');
   });
   it('refuses an unknown direction', () => {
     expect(parseGraphQuery({ direction: 'sideways' }).error).toMatch(/direction/);
@@ -175,17 +180,20 @@ describe('GET /api/access-graph/principal/:id/holdings', () => {
   });
 
   it('lists what the account holds, shaped, for the account asked for', async () => {
-    db.query.mockResolvedValue({ rows: [
+    db.query.mockResolvedValueOnce({ rows: [
       { id: 'g1', label: 'Sales', type: 'Group', system: 'Entra ID', assignmentType: 'Direct', roles: ['Role A'] },
       { id: 'a1', label: 'Reader', type: 'AppRole', system: 'Entra ID', assignmentType: 'Indirect', through: ['Sales'] },
+    ] }).mockResolvedValueOnce({ rows: [
+      { parent: 'g1', child: 'x1', parentLabel: 'Sales' },
+      { parent: 'x1', child: 'a1', parentLabel: 'itil' },
     ] });
     const res = await request(app).get(url);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ truncated: false, holdings: [
       { id: 'g1', label: 'Sales', type: 'Group', system: 'Entra ID', how: 'role', through: ['Role A'] },
-      { id: 'a1', label: 'Reader', type: 'AppRole', system: 'Entra ID', how: 'nested', through: ['Sales'] },
+      { id: 'a1', label: 'Reader', type: 'AppRole', system: 'Entra ID', how: 'nested', through: ['Sales', 'Sales → itil'] },
     ] });
-    expect(db.query.mock.calls[0][1]).toEqual([ID]);
+    expect(db.query.mock.calls.map(c => c[1])).toEqual([[ID], [ID]]);
   });
 
   it('400 for a bad id, before anything is read', async () => {
@@ -202,5 +210,25 @@ describe('GET /api/access-graph/principal/:id/holdings', () => {
     const res = await request(app).get(url);
     expect(res.status).toBe(500);
     expect(res.body.error).not.toMatch(/relation/);
+  });
+});
+
+describe('a context owner stops two steps out', () => {
+  const owner = mountRouterAs(router, () => ({ oid: 'carla', contextOwner: { contextIds: new Set() } }));
+  const analyst = mountRouterAs(router, () => ({ oid: 'ann' }));
+
+  it('an owner may ask for two rings, not three or all', async () => {
+    expect((await request(owner).get(`/api/access-graph/principal/${ID}?depth=2`)).status).toBe(200);
+    for (const depth of ['3', '4']) {
+      const res = await request(owner).get(`/api/access-graph/principal/${ID}?depth=${depth}`);
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe('depth must be 1 to 2');
+    }
+    expect(buildAccessGraph).toHaveBeenCalledTimes(1);
+  });
+
+  it('anyone else may ask for all four', async () => {
+    expect((await request(analyst).get(`/api/access-graph/principal/${ID}?depth=4`)).status).toBe(200);
+    expect(buildAccessGraph).toHaveBeenCalledWith(expect.objectContaining({ depth: 4 }), expect.anything());
   });
 });

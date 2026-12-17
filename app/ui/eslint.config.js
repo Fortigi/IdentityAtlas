@@ -9,6 +9,7 @@ import noLegacyJargon from './eslint-rules/no-legacy-jargon.js';
 import noHardcodedCrawlerMeta from './eslint-rules/no-hardcoded-crawler-meta.js';
 import noRelativePackageImports from './eslint-rules/no-relative-package-imports.js';
 import noDuplicateDarkColor from './eslint-rules/no-duplicate-dark-color.js';
+import noOffPaletteAction from './eslint-rules/no-off-palette-action.js';
 
 export default [
   { ignores: ['dist', 'playwright-report', 'test-results', 'coverage'] },
@@ -60,6 +61,7 @@ export default [
           'no-hardcoded-crawler-meta': noHardcodedCrawlerMeta,
           'no-relative-package-imports': noRelativePackageImports,
           'no-duplicate-dark-color': noDuplicateDarkColor,
+          'no-off-palette-action': noOffPaletteAction,
         },
       },
     },
@@ -70,6 +72,10 @@ export default [
       // audit's C1/C2/M6 class — the later one silently wins). The missing-hover
       // backlog (`hover:text-X dark:text-Y`) is now cleaned up, so this is an error.
       'local/no-duplicate-dark-color': 'error',
+      // Action buttons are blue (Style Guide § 1): flags a solid indigo / green /
+      // emerald / … fill under white text. tools/crawlers is outside this base
+      // path, so a vitest guard runs the same check over the crawler wizards.
+      'local/no-off-palette-action': 'error',
       'local/no-native-dialogs': 'error',
       'local/no-legacy-jargon': 'error',
       'local/no-hardcoded-crawler-meta': 'error',
@@ -100,7 +106,7 @@ export default [
     // The jargon rule definition, tests, and e2e specs legitimately contain the
     // banned terms (as patterns / assertions / test names) — don't flag them.
     files: ['eslint-rules/**', '**/*.test.{js,jsx}', 'e2e/**'],
-    rules: { 'local/no-legacy-jargon': 'off' },
+    rules: { 'local/no-legacy-jargon': 'off', 'local/no-off-palette-action': 'off' },
   },
   {
     // Playwright E2E tests, the unit tests (Vitest runs them in Node, jsdom or

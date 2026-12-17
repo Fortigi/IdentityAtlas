@@ -44,6 +44,15 @@ describe('SystemsPage (mounted)', () => {
     expect(screen.getByText('Loading systems...')).toBeInTheDocument();
   });
 
+  it('uses the full width and shows up to three system cards side by side', async () => {
+    const { container } = renderWithProviders(h(SystemsPage), { auth: { authFetch: routes() } });
+    await screen.findByText('Contoso Entra');
+    expect([...container.querySelectorAll('[class]')].some(el => /\bmax-w-(5xl|6xl|7xl)\b/.test(el.getAttribute('class')))).toBe(false);
+    const grid = screen.getByText('Contoso Entra').closest('.grid');
+    expect(grid.className).toMatch(/\bmd:grid-cols-2\b/);
+    expect(grid.className).toMatch(/\bxl:grid-cols-3\b/);
+  });
+
   it('lists connected systems after load', async () => {
     renderWithProviders(h(SystemsPage), { auth: { authFetch: routes() } });
 

@@ -41,6 +41,8 @@ describe('contextOwnerVerdict — one context', () => {
     (id) => `/api/contexts/${id}`,
     (id) => `/api/contexts/${id}/members`,
     (id) => `/api/contexts/${id}/role-names`,
+    (id) => `/api/contexts/${id}/grouped-units`,
+    (id) => `/api/contexts/${id}/unit-access`,
     (id) => `/api/contexts/${id}/roles`,
     (id) => `/api/contexts/${id}/relationships`,
     (id) => `/api/contexts/${id}/claims`,
@@ -60,6 +62,21 @@ describe('contextOwnerVerdict — one context', () => {
 
   it.each(shapes.map(s => [s(OTHER)]))('refuses %s for a context outside the scope', (path) => {
     expect(get(path)).toBe(DENY);
+  });
+
+  // includeChildren counts role names over the whole subtree; a variant's
+  // sub-units need not be in scope, so any value goes to the descendant check.
+  it.each([['true'], ['false'], [''], [['true']]])('hands role-names includeChildren=%j to the descendant check', (value) => {
+    expect(get(`/api/contexts/${MINE}/role-names`, { includeChildren: value })).toEqual({ allow: false, resolve: [MINE], descendants: true });
+    expect(get(`/api/contexts/${VARIANT}/role-names`, { includeChildren: value })).toEqual({ allow: false, resolve: [VARIANT], descendants: true });
+  });
+
+  it('refuses role-names with includeChildren for a context outside the scope, before any check', () => {
+    expect(get(`/api/contexts/${OTHER}/role-names`, { includeChildren: 'true' })).toBe(DENY);
+  });
+
+  it('includeChildren widens only role-names: the members read stays a plain allow', () => {
+    expect(get(`/api/contexts/${MINE}/members`, { includeChildren: 'true' })).toBe(ALLOW);
   });
 
   it.each([

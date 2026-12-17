@@ -106,6 +106,13 @@ describe('checkContextTypes', () => {
       expect(run({ registry })).toEqual(['context-type-unused ia:TagContext']);
     });
 
+    it('accepts a type that only a context upload writes', () => {
+      const registry = contextRegistry();
+      registry.contexts.branchedOn.delete('Tag');
+      registry.contexts.uploadTypes = ['Tag'];
+      expect(run({ registry })).toEqual([]);
+    });
+
     it('accepts a produced type that no code compares against', () => {
       const registry = contextRegistry();
       registry.contexts.branchedOn.delete('ManagerHierarchy');
@@ -184,5 +191,31 @@ ia:ContextCategory_Tag a owl:NamedIndividual, ia:ContextCategory ; ia:typeValue 
     const registry = contextRegistry();
     delete plugin(registry).contextCategory;
     expect(run({ ttl: WITH, registry })).toEqual([]);
+  });
+});
+
+describe('checkContextTypes — the work-unit family', () => {
+  const D = 'rdfs:label "x" ; rdfs:comment "x." ; rdfs:isDefinedBy <https://identityatlas.io/ontology>';
+  const WORK_TTL = `${CONTEXT_TTL}
+ia:WorkUnit a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ; ${D} .
+ia:ProjectContext a owl:Class ; rdfs:subClassOf ia:WorkUnit ; ia:typeValue "Project" ; ia:allowedTargetType ia:EntityKind_Principal ; ${D} .`;
+  const withFamily = (over = {}) => {
+    const registry = contextRegistry();
+    Object.assign(registry.contexts, { workUnitTypes: ['Project'], uploadTypes: ['Project'] }, over);
+    return registry;
+  };
+
+  it('finds nothing when the ontology and unitKinds.js agree', () => {
+    expect(run({ ttl: WORK_TTL, registry: withFamily() })).toEqual([]);
+  });
+  it('fails for a work-unit type the code lists but the ontology does not put under ia:WorkUnit', () => {
+    expect(run({ ttl: WORK_TTL, registry: withFamily({ workUnitTypes: ['Project', 'Program'] }) })).toEqual(['work-unit-mismatch Context:Program']);
+    expect(run({ ttl: CONTEXT_TTL, registry: withFamily({ uploadTypes: [] }) })).toEqual(['work-unit-mismatch Context:Project']);
+  });
+  it('fails for a work-unit type the ontology has but the code does not list', () => {
+    expect(run({ ttl: WORK_TTL, registry: withFamily({ workUnitTypes: [] }) })).toEqual(['work-unit-mismatch Context:Project']);
+  });
+  it('fails for a type an upload writes that the ontology does not define', () => {
+    expect(run({ ttl: WORK_TTL, registry: withFamily({ uploadTypes: ['Project', 'Squad'] }) })).toEqual(['context-type-undefined Context:Squad']);
   });
 });

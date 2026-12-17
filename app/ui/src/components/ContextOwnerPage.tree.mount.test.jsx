@@ -98,7 +98,7 @@ describe('ContextOwnerPage: the tree', () => {
 
   it('drops the Sub-units section, because the tree shows them', async () => {
     mount();
-    await screen.findByRole('region', { name: 'Your team' });
+    await screen.findByRole('region', { name: 'Team' });
     await screen.findByRole('tab', { name: /Applications/ });
     expect(await tree().findByText('Development')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Sub-units' })).toBeNull();
@@ -202,5 +202,17 @@ describe('ownerTreeView', () => {
 
   it('has no tabs for an empty tree', () => {
     expect(ownerTreeView([], null, null).tabs).toEqual([]);
+  });
+
+  it('lists a project held as its people and as its resources as one tree, people first', () => {
+    const PPL = 'cccccccc-0000-4000-8000-000000000001';
+    const RES = 'cccccccc-0000-4000-8000-000000000002';
+    const ppl = { ...node(PPL, 'Pentest 2025', 'OrganizationalUnit', 'Identity'), sameUnitAs: [{ id: RES, targetType: 'Resource' }] };
+    const res = { ...node(RES, 'Pentest 2025', 'OrganizationalUnit', 'Resource'), sameUnitAs: [{ id: PPL, targetType: 'Identity' }] };
+    const view = ownerTreeView([res, ppl, FOREST[1]], null, null);
+    expect(view.nodes.map(n => n.id)).toEqual([PPL]);
+    expect(view.tabs.map(t => [t.key, t.count])).toEqual([['OrganizationalUnit', 1], ['LogicalApplication', 1]]);
+    // Opened through "This unit as", the resources half still sits on the Organisation tab.
+    expect(ownerTreeView([res, ppl], RES, 'LogicalApplication').active).toBe('OrganizationalUnit');
   });
 });

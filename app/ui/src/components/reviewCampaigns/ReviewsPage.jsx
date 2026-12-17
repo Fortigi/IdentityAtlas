@@ -93,7 +93,7 @@ function Campaigns() {
 
 export default function ReviewsPage() {
   return (
-    <div className="mx-auto max-w-6xl space-y-4">
+    <div className="space-y-4">
       <div>
         <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Reviews</h2>
         <h3 className="mt-1 text-sm font-semibold text-gray-800 dark:text-gray-200">Review campaigns</h3>

@@ -1,0 +1,12 @@
+{
+  "$schema": "./vocabulary.schema.json",
+  "name": "context-member-added-by",
+  "appliesTo": "ContextMembers.addedBy, ContextRoles.addedBy, ContextRelationships.addedBy",
+  "description": "Who put a member, role or relationship on a context. One value scheme for all three. 'sourceOwner' is the owner a synced context's source names, which only the contexts ingest itself writes.",
+  "values": [
+    { "value": "sync" },
+    { "value": "algorithm" },
+    { "value": "analyst" },
+    { "value": "sourceOwner" }
+  ]
+}

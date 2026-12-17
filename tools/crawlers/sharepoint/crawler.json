@@ -1,5 +1,6 @@
 {
   "type": "sharepoint",
+  "experimental": true,
   "emits": {
     "principalTypes": ["User"],
     "resourceTypes": ["SharePointSite", "SharePointWeb", "SharePointList", "SharePointRoleAssignment", "SharePointGroup", "Group"],

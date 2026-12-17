@@ -66,6 +66,10 @@
  * @property {string} contextCategory    The template every node falls under (see contextCategory on
  *                                        ContextNode for a per-node override). One of CONTEXT_CATEGORIES.
  * @property {Object} parametersSchema    JSON-Schema-ish (required + properties).
+ * @property {boolean} [singleton]        One tree per system: a run that names no instanceKey refreshes
+ *                                        the existing tree instead of building a new one (runner.js
+ *                                        resolveInstanceKey). For plugins fired by other code, such as
+ *                                        orphaned-accounts after every Account Linking run.
  * @property {Function} run               (params, ctx) => Promise<PluginRunResult>
  */
 

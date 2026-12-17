@@ -29,6 +29,7 @@ export const CHILD_RELATIONSHIP_TYPES = [
 export const NOT_CHILD_RELATIONSHIP_TYPES = {
   Contains: 'business role → group and scope → narrower scope; expanded by the containment / group expand',
   GrantsAccessTo: 'inheritance (holding the parent implies the child), not a part-of link',
+  SyncedFrom: 'the child is a copy of the parent in another system (a provisioned group), not a part of it',
 };
 
 export const CHILD_RELATIONSHIP_TYPES_SQL = sqlInList(CHILD_RELATIONSHIP_TYPES);
