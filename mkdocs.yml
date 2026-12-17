@@ -164,6 +164,7 @@ nav:
           - Context-Owner Access: architecture/context-owner-access.md
           - MCP and Relative Permissions: architecture/mcp-authorization.md
           - Data & Maintenance: admin/data-tab.md
+          - Audit Log: admin/audit-log.md
           - Secrets and the Master Key: architecture/secrets-and-master-key.md
           - Back up, Restore & Upgrade: admin/backup-restore-upgrade.md
           - Automatic Updates: admin/auto-updates.md

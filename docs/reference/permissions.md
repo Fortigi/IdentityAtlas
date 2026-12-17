@@ -59,6 +59,7 @@ Permissions are grouped into **Read**, **Export**, **Write**, and **Admin**.
 | `admin.csv-import` | CSV import | `/api/admin/crawler-configs/:id/files` (any upload-supporting crawler type), custom-connector ingest |
 | `admin.read-tokens` | Manage read API keys | `GET/DELETE /api/admin/read-tokens` (list/revoke tokens minted by others) |
 | `admin.feature-flags` | Feature flags | `POST /api/admin/features/toggle` |
+| `admin.audit-log` | Audit log | `GET /api/admin/audit-log`, `GET /api/admin/audit-log/users`, `GET/PUT /api/admin/audit-log/settings` (Admin → Audit Log) |
 | `admin.auth` | Authentication & roles | `GET/PUT/DELETE /api/admin/roles` — edits this very mapping. A self-lockout guard prevents a save that would strip your own `admin.auth`. |
 
 ## Seed (default) role mapping

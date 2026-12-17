@@ -18,6 +18,7 @@ import { dirname, join } from 'path';
 import { readFileSync } from 'fs';
 import { authMiddleware } from './middleware/auth.js';
 import { noteContextUse } from './middleware/contextUse.js';
+import { auditLog, noteSignIn } from './middleware/auditLog.js';
 import { resolveMe, getPrincipalPhoto } from './auth/resolveMe.js';
 import * as dbConnection from './db/connection.js';
 
@@ -358,6 +359,8 @@ export function createApp() {
     if (!isAuthEnabled()) {
       return res.json({ enabled: false, hasWildcard: true, roles: [], permissions: [], me: null, contextOwner: null });
     }
+    // The app asks this when it opens: that is a sign-in, for the audit log.
+    noteSignIn(req);
     const perms = req.user?.permissions || new Set();
     const hasWildcard = perms.has('*');
     const owner = req.user?.contextOwner;
@@ -390,7 +393,8 @@ export function createApp() {
   // Performance metrics routes (auth-protected). This is the first
   // authenticated mount every remaining /api request passes through, so the
   // per-caller limiter runs here exactly once per request.
-  app.use('/api', authMiddleware, authedApiLimiter, perfRouter);
+  // The audit log rides on the same mount, for the same reason: once per request.
+  app.use('/api', authMiddleware, authedApiLimiter, auditLog, perfRouter);
 
   // Which tags and contexts a request filters on, for "last used" in the tag
   // overview. In front of the routers so no list route has to call it.

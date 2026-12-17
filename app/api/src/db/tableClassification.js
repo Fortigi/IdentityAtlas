@@ -55,7 +55,7 @@ export const GROUPS = Object.freeze({
   categories: 'Business-role categories and their assignments',
   judgements: 'Interviews, claims, decisions, change requests, tree adjustments, workbench investigations and role proposals on contexts that are kept',
   overrides: 'Analyst risk-score overrides',
-  audit: 'Audit logs: role changes, crawler audit, MCP tool calls, share access, when tags and contexts were last used, update checks and bot conversations',
+  audit: 'Audit logs: role changes, what people did in the app, crawler audit, MCP tool calls, share access, when tags and contexts were last used, update checks and bot conversations',
   historyKept: 'The change history of everything kept',
 });
 
@@ -164,6 +164,7 @@ export const TABLE_CLASSIFICATION = Object.freeze([
   t('AuthRoleChangeLog', 'audit', 'audit', 'Role-mapping changes.'),
   t('CrawlerAuditLog', 'audit', 'audit', 'What registered crawlers did.'),
   t('McpToolCalls', 'audit', 'audit', 'MCP tool calls.'),
+  t('AuditLog', 'audit', 'audit', 'What people did in Identity Atlas: sign-ins, changes and (when recorded) reads.'),
   t('MatrixShareAccesses', 'audit', 'audit', 'Who opened a matrix share.'),
   t('ContextActivity', 'audit', 'audit', 'When a context or tag was last used and last changed, and by whom. Kept with a kept context; FK CASCADE to Contexts, so the stamp of a removed context goes with it — see ALSO_REMOVED.'),
   t('SavedMatrixOpens', 'audit', 'audit', 'Who opened a saved matrix.'),
