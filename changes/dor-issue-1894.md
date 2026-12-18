@@ -1,0 +1,4 @@
+- Added a shared UI component set (buttons, sortable table headers, badges, cards, modals, form fields and error messages) so every screen draws the same control the same way, in both the light and the dark theme.
+- The shared components are built entirely on the design tokens, so a colour change now happens in one place instead of in every screen that drew that control.
+- Crawler configuration wizards can use the same components as the rest of the app.
+- Existing screens are unchanged: the previous component paths keep working, so nothing moved or looks different — with one exception, the muted sort arrow on an unsorted column is now one tier brighter in dark mode, where it sat below the contrast minimum.
