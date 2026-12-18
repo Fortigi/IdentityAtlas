@@ -9,6 +9,10 @@ name: DoR resume (re-dispatch paused builds)
 # re-apply `ready-to-build` with the BOT app token (a GITHUB_TOKEN label edit would NOT trigger the
 # build workflow), which re-enters dor-build-agent.yml — including its approval gate. The resume-aware
 # flow then continues from the saved branch instead of re-implementing. INERT until DOR_ENABLED=true.
+#
+# A paused build that holds no sidekick needs a free one, so only as many of those as there are free
+# DOR_POOL boxes are re-dispatched per sweep, oldest issue first (dor_sidekick_claim.sh →
+# paused_to_resume). The rest stay paused: re-dispatching them would only park them again.
 
 on:
   schedule:
@@ -25,7 +29,15 @@ jobs:
   resume:
     if: vars.DOR_ENABLED == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
+      - name: Checkout the sidekick-claim helpers
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts/dor_sidekick_claim.sh
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - name: Mint BOT token (label edits that re-trigger the build)
         id: bot
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -34,13 +46,15 @@ jobs:
           private-key: ${{ secrets.DOR_BOT_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           permission-issues: write
-      - name: Re-dispatch every paused issue
+      - name: Re-dispatch the paused issues a sidekick is available for
         env:
           GH_TOKEN: ${{ steps.bot.outputs.token }}
           REPO: ${{ github.repository }}
+          DOR_POOL: ${{ vars.DOR_POOL }}
         run: |
           set -uo pipefail
-          mapfile -t issues < <(gh issue list --repo "$REPO" --state open --label dor-paused --json number --jq '.[].number')
+          source .github/scripts/dor_sidekick_claim.sh
+          mapfile -t issues < <(paused_to_resume)
           if [ "${#issues[@]}" -eq 0 ]; then echo "no paused issues"; exit 0; fi
           for n in "${issues[@]}"; do
             echo "resuming #$n"
