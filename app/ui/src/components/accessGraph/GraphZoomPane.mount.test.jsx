@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createElement as h } from 'react';
 import { fireEvent } from '@testing-library/react';
 import GraphZoomPane from './GraphZoomPane';
@@ -67,10 +67,16 @@ describe('GraphZoomPane', () => {
     const viewport = mount();
     viewport.scrollLeft = 300;
     viewport.scrollTop = 200;
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'A node' }), { button: 0, clientX: 500, clientY: 400 });
+    // A drag captures the pointer, so it goes on when the cursor leaves the
+    // viewport. A pointer made by fireEvent is not one the browser tracks, and
+    // the real setPointerCapture refuses those, so a stand-in takes the call.
+    viewport.setPointerCapture = vi.fn();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'A node' }), { button: 0, pointerId: 7, clientX: 500, clientY: 400 });
     fireEvent.pointerMove(viewport, { clientX: 400, clientY: 300 });
     expect(viewport.scrollLeft).toBe(300);
-    fireEvent.pointerDown(viewport, { button: 0, clientX: 500, clientY: 400 });
+    expect(viewport.setPointerCapture).not.toHaveBeenCalled();
+    fireEvent.pointerDown(viewport, { button: 0, pointerId: 7, clientX: 500, clientY: 400 });
+    expect(viewport.setPointerCapture).toHaveBeenCalledWith(7);
     fireEvent.pointerMove(viewport, { clientX: 400, clientY: 350 });
     expect(viewport.scrollLeft).toBe(400);
     expect(viewport.scrollTop).toBe(250);
@@ -78,8 +84,9 @@ describe('GraphZoomPane', () => {
     fireEvent.pointerMove(viewport, { clientX: 0, clientY: 0 });
     expect(viewport.scrollLeft).toBe(400);
     // A right-button press does not start a drag either.
-    fireEvent.pointerDown(viewport, { button: 2, clientX: 500, clientY: 400 });
+    fireEvent.pointerDown(viewport, { button: 2, pointerId: 7, clientX: 500, clientY: 400 });
     fireEvent.pointerMove(viewport, { clientX: 0, clientY: 0 });
     expect(viewport.scrollLeft).toBe(400);
+    expect(viewport.setPointerCapture).toHaveBeenCalledTimes(1);
   });
 });
