@@ -100,7 +100,7 @@ describe('local/no-raw-palette wiring', () => {
   });
 
   it('takes over a file the moment the baseline stops listing it', async () => {
-    const clean = 'src/components/ui/buttonSizes.js';   // allowlisted, so not a fair probe
+    const clean = 'src/components/ui/buttonStyles.js';   // allowlisted, so not a fair probe
     expect(Object.keys(baselineFiles())).not.toContain(`app/ui/${clean}`);
     // A file that is neither allowlisted nor baselined is enforced.
     expect(Object.keys(baselineFiles())).not.toContain('app/ui/src/components/BrandNew.jsx');

@@ -64,52 +64,52 @@ export default function Summary({ cfg, config, authFetch }) {
   return (
     <div className="mb-3 text-sm">
       {error && (
-        <div className="mb-2 p-2 bg-red-50 border border-red-200 rounded text-red-700 text-xs dark:bg-red-900/20 dark:border-red-700 dark:text-red-300">{error}</div>
+        <div className="mb-2 p-2 bg-danger/10 border border-danger/30 rounded text-danger text-xs">{error}</div>
       )}
 
       {newKey && (
-        <div className="mb-2 p-3 bg-green-50 border border-green-200 rounded-lg dark:bg-green-900/20 dark:border-green-700">
+        <div className="mb-2 p-3 bg-success/10 border border-success/30 rounded-lg">
           <div className="flex items-center justify-between mb-1">
-            <span className="font-semibold text-green-800 text-xs dark:text-green-300">API Key Reset</span>
-            <button onClick={() => setNewKey(null)} className="text-green-600 hover:text-green-800 text-xs dark:text-green-400 dark:hover:text-green-200">Dismiss</button>
+            <span className="font-semibold text-success text-xs">API Key Reset</span>
+            <button onClick={() => setNewKey(null)} className="text-success hover:text-success text-xs">Dismiss</button>
           </div>
-          <p className="text-xs text-green-700 mb-1 dark:text-green-400">Store this key securely. It will not be shown again.</p>
-          <code className="block p-1.5 bg-white border border-gray-200 rounded font-mono text-xs break-all dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200">{newKey}</code>
+          <p className="text-xs text-success mb-1">Store this key securely. It will not be shown again.</p>
+          <code className="block p-1.5 bg-surface border border-border rounded font-mono text-xs break-all">{newKey}</code>
           <CopyButton
             text={newKey}
             label="Copy key"
-            className="mt-2 px-2 py-1 rounded text-xs font-medium text-green-800 dark:text-green-300 bg-white dark:bg-gray-800 border border-green-300 dark:border-green-700 hover:bg-green-100 dark:hover:bg-green-900/30"
+            className="mt-2 px-2 py-1 rounded text-xs font-medium text-success bg-surface border border-success/30 hover:bg-success/20"
           />
         </div>
       )}
 
       <div className="flex items-center gap-2 mb-2">
-        <span className="font-mono text-xs text-gray-500 dark:text-gray-400">{crawler.apiKeyPrefix}...</span>
+        <span className="font-mono text-xs text-text-muted">{crawler.apiKeyPrefix}...</span>
         <button onClick={handleToggleEnabled}
-          className={`px-1.5 py-0.5 rounded-full text-xs font-medium ${crawler.enabled ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'}`}>
+          className={`px-1.5 py-0.5 rounded-full text-xs font-medium ${crawler.enabled ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>
           {crawler.enabled ? 'Enabled' : 'Disabled'}
         </button>
-        <span className="text-xs text-gray-500 dark:text-gray-400">Last used: {formatDate(crawler.lastUsedAt) || '—'}</span>
+        <span className="text-xs text-text-muted">Last used: {formatDate(crawler.lastUsedAt) || '—'}</span>
       </div>
 
       <div className="flex gap-1 mb-2">
-        <button onClick={toggleAudit} className="px-2 py-1 text-xs bg-gray-100 rounded hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">
+        <button onClick={toggleAudit} className="px-2 py-1 text-xs bg-surface-raised rounded hover:bg-border">
           {expandedAudit ? 'Hide Log' : 'Log'}
         </button>
         <button onClick={handleResetKey} disabled={resetting}
-          className="px-2 py-1 text-xs bg-amber-100 text-amber-800 rounded hover:bg-amber-200 disabled:opacity-50 dark:bg-amber-900/30 dark:text-amber-300 dark:hover:bg-amber-900/50">
+          className="px-2 py-1 text-xs bg-warning/10 text-warning rounded hover:bg-warning/20 disabled:opacity-50">
           {resetting ? 'Resetting...' : 'Reset Key'}
         </button>
       </div>
 
       {expandedAudit && (
-        <div className="border border-gray-200 rounded divide-y dark:border-gray-700 dark:divide-gray-700 max-h-48 overflow-y-auto">
+        <div className="border border-border rounded divide-y max-h-48 overflow-y-auto">
           {auditData.data.length === 0 ? (
-            <div className="p-2 text-xs text-gray-500 dark:text-gray-400">No activity yet.</div>
+            <div className="p-2 text-xs text-text-muted">No activity yet.</div>
           ) : auditData.data.map((entry, i) => (
             <div key={i} className="p-2 text-xs flex items-center justify-between gap-2">
-              <span className="font-mono dark:text-gray-300">{entry.action}{entry.endpoint ? ` ${entry.endpoint}` : ''}</span>
-              <span className="flex-shrink-0 text-gray-500 dark:text-gray-400">{entry.statusCode} · {formatDate(entry.timestamp)}</span>
+              <span className="font-mono">{entry.action}{entry.endpoint ? ` ${entry.endpoint}` : ''}</span>
+              <span className="flex-shrink-0 text-text-muted">{entry.statusCode} · {formatDate(entry.timestamp)}</span>
             </div>
           ))}
         </div>

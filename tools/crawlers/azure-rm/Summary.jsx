@@ -7,7 +7,7 @@ export default function Summary({ cfg }) {
       ? `${cfg.subscriptionIds.length} subscription(s)`
       : 'All accessible subscriptions';
   return (
-    <div className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
+    <div className="text-sm text-text-muted space-y-1">
       <div>Tenant ID: <span className="font-mono text-xs">{cfg.tenantId}</span></div>
       <div>Scope: {scope}</div>
       {cfg.includeResourceLevel && <div className="text-xs">Includes individual resources</div>}

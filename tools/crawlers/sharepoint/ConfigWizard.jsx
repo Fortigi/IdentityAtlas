@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import WizardShell from '@ui/components/WizardShell';
+import Button from '@ui/components/ui/Button';
 import { CrawlerField, FIELD_LABEL_CLS, OptionList, WizardNav } from '@ui/components/crawler/wizardFields';
 import { ScheduleSaveStep } from '@ui/components/crawler/wizardSteps';
 import useCrawlerSave from '@ui/components/crawler/useCrawlerSave';
@@ -41,7 +42,7 @@ function AppStep({ form, set, isEdit, onNext }) {
   const kind = certificateKind(form.certificate);
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gray-500 dark:text-gray-400">
+      <p className="text-sm text-text-muted">
         An app registration with a <strong>certificate</strong> (SharePoint Online refuses app-only tokens from a client secret),
         granted the SharePoint application permission <strong>Sites.FullControl.All</strong> — reading who has access needs it —
         and the Microsoft Graph application permissions <strong>Sites.Read.All</strong> and <strong>User.Read.All</strong>. The crawler only reads.
@@ -85,20 +86,20 @@ function SitesStep({ form, set, discovery, onBack, onNext }) {
         <span className={FIELD_LABEL_CLS + ' mb-0'}>Which sites should this crawler read?</span>
         <div className="flex gap-3 text-xs">
           {sites.length > 0 && (
-            <button type="button" onClick={() => setManual(!manual)} className="text-blue-600 dark:text-blue-400 hover:underline">{manual ? 'Pick from the list' : 'Edit URLs by hand'}</button>
+            <Button variant="link" onClick={() => setManual(!manual)}>{manual ? 'Pick from the list' : 'Edit URLs by hand'}</Button>
           )}
-          <button type="button" onClick={() => fetchDiscovery({ force: true })} disabled={discoLoading} className="text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50">
+          <Button variant="link" onClick={() => fetchDiscovery({ force: true })} disabled={discoLoading}>
             {discoLoading ? 'Loading…' : '↻ Refresh'}
-          </button>
+          </Button>
         </div>
       </div>
-      {discoLoading && <p className="text-xs text-gray-500 dark:text-gray-400 italic">Signing in and listing site collections and subsites…</p>}
-      {discoError && <p className="text-xs text-amber-600 dark:text-amber-400">Live discovery unavailable ({discoError}). You can still enter site URLs by hand below.</p>}
-      {disco?.note && <p className="text-xs text-amber-600 dark:text-amber-400">{disco.note}</p>}
+      {discoLoading && <p className="text-xs text-text-muted italic">Signing in and listing site collections and subsites…</p>}
+      {discoError && <p className="text-xs text-warning">Live discovery unavailable ({discoError}). You can still enter site URLs by hand below.</p>}
+      {disco?.note && <p className="text-xs text-warning">{disco.note}</p>}
       {showTree
         ? <SiteScopeTree sites={sites} truncated={disco.truncated} scope={scopeFromForm(form)} onChange={setScope} />
         : <ManualScope form={form} set={set} />}
-      <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
+      <div className="border-t border-border pt-4">
         <OptionList options={SITE_OPTIONS} type="checkbox" name="siteOptions" selected={form} onSelect={(key, checked) => set(key, checked)} />
       </div>
       <WizardNav onBack={onBack} onNext={onNext} />

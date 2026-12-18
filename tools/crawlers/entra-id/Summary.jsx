@@ -13,27 +13,27 @@ export default function Summary({ cfg }) {
   return (
     <div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm mb-3">
-        <div><span className="text-gray-500 dark:text-gray-400">Tenant ID:</span> <span className="font-mono text-xs dark:text-gray-300">{cfg.tenantId || '—'}</span></div>
+        <div><span className="text-text-muted">Tenant ID:</span> <span className="font-mono text-xs">{cfg.tenantId || '—'}</span></div>
         {cfg.authMethod === 'ManagedIdentity' ? (
-          <div className="col-span-2"><span className="text-gray-500 dark:text-gray-400">Sign-in:</span> <span className="dark:text-gray-300">Managed identity</span> <span className="text-xs text-gray-600 dark:text-gray-500">(no secret)</span></div>
+          <div className="col-span-2"><span className="text-text-muted">Sign-in:</span> <span className="text-text">Managed identity</span> <span className="text-xs text-text-muted">(no secret)</span></div>
         ) : (
           <>
-            <div><span className="text-gray-500 dark:text-gray-400">Client ID:</span> <span className="font-mono text-xs dark:text-gray-300">{cfg.clientId || '—'}</span></div>
-            <div><span className="text-gray-500 dark:text-gray-400">Secret:</span> <span className="text-gray-600 dark:text-gray-500">{SECRET_MASK}</span></div>
+            <div><span className="text-text-muted">Client ID:</span> <span className="font-mono text-xs">{cfg.clientId || '—'}</span></div>
+            <div><span className="text-text-muted">Secret:</span> <span className="text-text-muted">{SECRET_MASK}</span></div>
           </>
         )}
         <div>
-          <span className="text-gray-500 dark:text-gray-400">Objects:</span>{' '}
+          <span className="text-text-muted">Objects:</span>{' '}
           {objectLabels.length > 0
-            ? objectLabels.map(l => <span key={l} className="inline-block mr-1 px-1.5 py-0.5 bg-blue-50 text-blue-700 text-xs rounded dark:bg-blue-900/30 dark:text-blue-300">{l}</span>)
-            : <span className="text-gray-600 text-xs dark:text-gray-500">none</span>
+            ? objectLabels.map(l => <span key={l} className="inline-block mr-1 px-1.5 py-0.5 bg-info/10 text-info text-xs rounded">{l}</span>)
+            : <span className="text-text-muted text-xs">none</span>
           }
         </div>
       </div>
 
       {cfg.identityFilter?.attribute && (
-        <div className="text-xs text-gray-500 mb-1 dark:text-gray-400">
-          <span className="px-1.5 py-0.5 bg-purple-50 text-purple-700 rounded dark:bg-purple-900/30 dark:text-purple-300">
+        <div className="text-xs text-text-muted mb-1">
+          <span className="px-1.5 py-0.5 bg-info/10 text-info rounded">
             Identity filter: {cfg.identityFilter.attribute} {cfg.identityFilter.condition}
             {cfg.identityFilter.value && ` "${cfg.identityFilter.value}"`}
             {cfg.identityFilter.values?.length > 0 && ` ${JSON.stringify(cfg.identityFilter.values)}`}
@@ -42,19 +42,19 @@ export default function Summary({ cfg }) {
       )}
 
       {(cfg.customUserAttributes?.length > 0 || cfg.customGroupAttributes?.length > 0 || cfg.identityAttributes?.length > 0) && (
-        <div className="text-xs text-gray-500 flex flex-wrap gap-1 dark:text-gray-400">
+        <div className="text-xs text-text-muted flex flex-wrap gap-1">
           {cfg.identityAttributes?.length > 0 && (
-            <span className="px-1.5 py-0.5 bg-amber-50 text-amber-700 rounded dark:bg-amber-900/30 dark:text-amber-300">
+            <span className="px-1.5 py-0.5 bg-warning/10 text-warning rounded">
               +{cfg.identityAttributes.length} identity attr{cfg.identityAttributes.length > 1 ? 's' : ''}
             </span>
           )}
           {cfg.customUserAttributes?.length > 0 && (
-            <span className="px-1.5 py-0.5 bg-amber-50 text-amber-700 rounded dark:bg-amber-900/30 dark:text-amber-300">
+            <span className="px-1.5 py-0.5 bg-warning/10 text-warning rounded">
               +{cfg.customUserAttributes.length} user attr{cfg.customUserAttributes.length > 1 ? 's' : ''}
             </span>
           )}
           {cfg.customGroupAttributes?.length > 0 && (
-            <span className="px-1.5 py-0.5 bg-amber-50 text-amber-700 rounded dark:bg-amber-900/30 dark:text-amber-300">
+            <span className="px-1.5 py-0.5 bg-warning/10 text-warning rounded">
               +{cfg.customGroupAttributes.length} group attr{cfg.customGroupAttributes.length > 1 ? 's' : ''}
             </span>
           )}

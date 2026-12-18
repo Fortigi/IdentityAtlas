@@ -77,13 +77,15 @@ describe('ScheduleSaveStep', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
-  it('draws the save button as the blue primary, with its dark pair, not green', () => {
+  // The primary token IS the blue pair (blue-600 light / blue-700 dark,
+  // index.css) — since #1896 the step buttons read it from the shared Button
+  // instead of spelling it out, so there is no `dark:` counterpart to assert.
+  it('draws the save button as the blue primary, not green', () => {
     render();
     const save = screen.getByRole('button', { name: 'Add Crawler' });
     expect(save.className).toBe(WIZARD_NEXT_CLS);
-    expect(save.className).toContain('bg-blue-600');
-    expect(save.className).toContain('dark:bg-blue-700');
-    expect(save.className).not.toMatch(/\bbg-green-/);
+    expect(save.className).toContain('bg-primary');
+    expect(save.className).not.toMatch(/\bbg-(?:green|success)\b/);
   });
 });
 

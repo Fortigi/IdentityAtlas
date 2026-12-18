@@ -1,4 +1,5 @@
 import Stepper from '@ui/components/Stepper';
+import Button from '@ui/components/ui/Button';
 
 /**
  * Shared outer wrapper for all crawler ConfigWizard components.
@@ -28,13 +29,12 @@ export default function WizardShell({
   children,
 }) {
   return (
-    <div className="mb-6 p-5 bg-white border border-gray-200 rounded-lg dark:bg-gray-800 dark:border-gray-700">
+    <div className="mb-6 p-5 bg-surface border border-border rounded-lg">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{title}</h3>
-        <button onClick={onCancel} disabled={cancelDisabled}
-          className="text-gray-500 hover:text-gray-700 text-sm dark:text-gray-400 dark:hover:text-gray-200">
+        <h3 className="text-lg font-semibold text-text">{title}</h3>
+        <Button variant="link" size="lg" onClick={onCancel} disabled={cancelDisabled}>
           Cancel
-        </button>
+        </Button>
       </div>
 
       {steps && (
@@ -44,7 +44,7 @@ export default function WizardShell({
       )}
 
       {error && (
-        <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded text-sm dark:bg-red-900/20 dark:border-red-700 dark:text-red-300">
+        <div className="mb-4 p-3 bg-danger/10 border border-danger/30 text-danger rounded text-sm">
           {error}
         </div>
       )}

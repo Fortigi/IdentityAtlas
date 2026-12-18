@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import MappingRows from '@ui/components/MappingRows';
 import WizardShell from '@ui/components/WizardShell';
+import Button from '@ui/components/ui/Button';
 import Combobox from '@ui/components/inputs/Combobox';
 import Select from '@ui/components/inputs/Select';
 import { canSubmitCredentials, buildCredentialFields } from '@ui/utils/crawlerCredentials';
@@ -37,7 +38,7 @@ const SYNC_OPTIONS = [
 
 const RESOURCE_TYPE_OPTIONS  = ['BusinessRole', 'Service', 'Resource', 'Application', 'AppRole', 'Entitlement', 'DelegatedPermission'];
 const PRINCIPAL_TYPE_OPTIONS = ['User', 'ServicePrincipal', 'ManagedIdentity', 'WorkloadIdentity', 'AIAgent', 'ExternalUser', 'SharedMailbox', 'MachineAccount'];
-const FIELD_CLS = 'text-sm border border-gray-300 rounded px-2 py-1 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200';
+const FIELD_CLS = 'text-sm border border-border rounded px-2 py-1';
 
 // ─── Wizard ───────────────────────────────────────────────────────────────────
 
@@ -154,7 +155,7 @@ export default function MidpointConfigWizard({ onComplete, onCancel, initialConf
           />
           <NetworkAccessOptions value={network} onChange={setNetworkFlag} />
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Authentication Method</label>
+            <label className="block text-sm font-medium text-text mb-2">Authentication Method</label>
             <OptionList options={AUTH_METHODS} name="mpAuthMethod" selected={authMethod} onSelect={setAuthMethod} />
           </div>
           <WizardNav onNext={() => setStep(2)} nextDisabled={!canStep1} />
@@ -164,8 +165,8 @@ export default function MidpointConfigWizard({ onComplete, onCancel, initialConf
       {/* Step 2 — Credentials */}
       {step === 2 && (
         <div className="space-y-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Auth method: <span className="font-medium text-gray-700 dark:text-gray-300">{authMethod}</span>
+          <p className="text-sm text-text-muted">
+            Auth method: <span className="font-medium text-text">{authMethod}</span>
             {isEdit && <span className="ml-2 text-xs">(leave secret fields blank to keep the stored value)</span>}
           </p>
           <CredentialFields
@@ -180,37 +181,37 @@ export default function MidpointConfigWizard({ onComplete, onCancel, initialConf
       {step === 3 && (
         <div className="space-y-6">
           <div>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">Choose which midPoint object types to sync. All are enabled by default.</p>
+            <p className="text-sm text-text-muted mb-2">Choose which midPoint object types to sync. All are enabled by default.</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2">
               {SYNC_OPTIONS.map(opt => (
                 <label key={opt.key} className="flex items-start gap-3 cursor-pointer">
                   <input type="checkbox" checked={!!selectedObjects[opt.key]}
                     onChange={e => setSelectedObjects(prev => ({ ...prev, [opt.key]: e.target.checked }))} className="mt-0.5" />
                   <div>
-                    <span className="text-sm font-medium text-gray-800 dark:text-gray-200">{opt.label}</span>
-                    <span className="text-xs text-gray-500 dark:text-gray-400 ml-2">{opt.description}</span>
+                    <span className="text-sm font-medium text-text">{opt.label}</span>
+                    <span className="text-xs text-text-muted ml-2">{opt.description}</span>
                   </div>
                 </label>
               ))}
             </div>
             <div className="mt-3 flex items-center gap-2">
-              <label className="text-sm text-gray-700 dark:text-gray-300">Page size</label>
+              <label className="text-sm text-text">Page size</label>
               <input type="number" min="1" value={pageSize} onChange={e => setPageSize(e.target.value)}
-                className="w-24 border border-gray-200 rounded px-2 py-1 text-sm bg-white dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200" />
-              <span className="text-xs text-gray-500 dark:text-gray-400">objects per REST request (default 100)</span>
+                className="w-24 border border-border rounded px-2 py-1 text-sm bg-surface" />
+              <span className="text-xs text-text-muted">objects per REST request (default 100)</span>
             </div>
           </div>
 
-          <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
+          <div className="border-t border-border pt-4">
             <div className="flex items-center justify-between mb-1">
-              <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Role classification (archetype → resource type)</p>
-              {discoLoading && <span className="text-xs text-gray-600 dark:text-gray-400 italic">Discovering from midPoint…</span>}
+              <p className="text-sm font-medium text-text">Role classification (archetype → resource type)</p>
+              {discoLoading && <span className="text-xs text-text-muted italic">Discovering from midPoint…</span>}
             </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+            <p className="text-xs text-text-muted mb-2">
               Each role is matched by <strong>archetype</strong> first, then by <strong>subtype</strong>; a row with both blank is the catch-all.
               Dropdowns are populated live from the midPoint server. Default: every role → BusinessRole.
             </p>
-            {discoError && <p className="text-xs text-amber-600 dark:text-amber-400 mb-2">{discoError}</p>}
+            {discoError && <p className="text-xs text-warning mb-2">{discoError}</p>}
             <MappingRows
               rows={archetypeMapping}
               onAdd={addArch}
@@ -235,7 +236,7 @@ export default function MidpointConfigWizard({ onComplete, onCancel, initialConf
                 )},
                 { key: 'resourceType', render: (v, onChange) => (
                   <Select value={v} onChange={e => onChange(e.target.value)}
-                    className={FIELD_CLS + ' bg-white'}>
+                    className={FIELD_CLS + ' bg-surface'}>
                     {RESOURCE_TYPE_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
                   </Select>
                 )},
@@ -243,15 +244,15 @@ export default function MidpointConfigWizard({ onComplete, onCancel, initialConf
             />
           </div>
 
-          <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
-            <button onClick={() => setShowAdvanced(a => !a)} className="text-sm text-blue-700 dark:text-blue-400 hover:underline">
+          <div className="border-t border-border pt-4">
+            <Button variant="link" size="lg" onClick={() => setShowAdvanced(a => !a)}>
               {showAdvanced ? '▲ Hide' : '▶ Advanced type mappings (orgs, users)'}
-            </button>
+            </Button>
             {showAdvanced && (
               <div className="mt-3 space-y-5">
                 <div>
-                  <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Org → context type</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">Map an OrgType subtype to a context type. Blank subtype = catch-all (default OrgUnit).</p>
+                  <p className="text-sm font-medium text-text mb-1">Org → context type</p>
+                  <p className="text-xs text-text-muted mb-2">Map an OrgType subtype to a context type. Blank subtype = catch-all (default OrgUnit).</p>
                   <MappingRows
                     rows={orgMapping}
                     onAdd={addOrg}
@@ -275,8 +276,8 @@ export default function MidpointConfigWizard({ onComplete, onCancel, initialConf
                   />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">User → principal type</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">Map a UserType subtype/employeeType to a principal type. Blank = catch-all (default User).</p>
+                  <p className="text-sm font-medium text-text mb-1">User → principal type</p>
+                  <p className="text-xs text-text-muted mb-2">Map a UserType subtype/employeeType to a principal type. Blank = catch-all (default User).</p>
                   <MappingRows
                     rows={idMapping}
                     onAdd={addId}
@@ -294,7 +295,7 @@ export default function MidpointConfigWizard({ onComplete, onCancel, initialConf
                       )},
                       { key: 'principalType', render: (v, onChange) => (
                         <Select value={v} onChange={e => onChange(e.target.value)}
-                          className={FIELD_CLS + ' bg-white'}>
+                          className={FIELD_CLS + ' bg-surface'}>
                           {PRINCIPAL_TYPE_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
                         </Select>
                       )},
@@ -312,7 +313,7 @@ export default function MidpointConfigWizard({ onComplete, onCancel, initialConf
       {/* Step 4 — Schedule */}
       {step === 4 && (
         <div className="space-y-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Schedule automatic syncs (full or delta). Leave empty to run only on demand.</p>
+          <p className="text-sm text-text-muted">Schedule automatic syncs (full or delta). Leave empty to run only on demand.</p>
           <ScheduleList schedules={schedules} onChange={setSchedules} />
           <WizardNav
             onBack={() => setStep(3)} onNext={handleSave} nextDisabled={saving}
