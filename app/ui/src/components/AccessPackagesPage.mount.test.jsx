@@ -6,7 +6,8 @@ import { renderWithProviders, makeAuthFetch, jsonResponse, screen, within, fireE
 
 const TAG_FIN = '11111111-1111-4111-8111-111111111111';
 const TAG_HR = '22222222-2222-4222-8222-222222222222';
-// Business roles are resources: they carry the resource tags (/api/tags?entityType=resource).
+// Business roles are resources: they carry resource tags, and the page lists the
+// ones on business roles (/api/tags?entityType=resource&resourceType=BusinessRole).
 const tags = [
   { id: TAG_FIN, name: 'Finance', color: '#ef4444', assignmentCount: 3, mine: true },
   { id: TAG_HR, name: 'HR', color: '#3b82f6', assignmentCount: 1, mine: true },
@@ -89,9 +90,10 @@ describe('AccessPackagesPage (mounted)', () => {
     // Total count in the header.
     expect(screen.getByText('3 total')).toBeInTheDocument();
 
-    // The resource tags appear in the tag bar, asked for as resource tags.
+    // The business roles' tags appear in the tag bar, not every resource tag.
     expect(screen.getByTitle('3 items tagged — click to filter')).toBeInTheDocument();
-    expect(authFetch).toHaveBeenCalledWith('/api/tags?entityType=resource');
+    expect(authFetch).toHaveBeenCalledWith('/api/tags?entityType=resource&resourceType=BusinessRole');
+    expect(authFetch).not.toHaveBeenCalledWith('/api/tags?entityType=resource');
     // No category anywhere: tags replaced them.
     expect(screen.queryByText(/categor/i)).toBeNull();
 
@@ -466,7 +468,12 @@ describe('AccessPackagesPage columns', () => {
     expect(screen.queryByText('Compliant')).toBeNull();
     expect(listUrls.at(-1)).toContain('columns=["description"]');
     expect(JSON.parse(localStorage.getItem('iatlas.list.businessRole.columns')))
-      .toEqual(['assignmentType', 'userCount', 'resourceCount', 'tags', 'description']);
+      .toEqual(['assignmentType', 'userCount', 'resourceCount', 'description']);
+    // Tags is no choice: it is not offered and stays the last column.
+    fireEvent.click(screen.getByRole('button', { name: /columns/i }));
+    expect(screen.queryByRole('checkbox', { name: /^Tags/ })).toBeNull();
+    const headers = screen.getAllByRole('columnheader');
+    expect(headers.at(-1)).toHaveTextContent(/^Tags$/);
   });
 
   it('asks for a stored choice on the first fetch, and Reset to default brings the page back', async () => {
@@ -475,7 +482,8 @@ describe('AccessPackagesPage columns', () => {
     renderWithProviders(h(AccessPackagesPage, { onOpenDetail: () => {} }), { auth: { authFetch: columnRoutes(listUrls) } });
     await screen.findByText('Payroll Access');
     expect(listUrls[0]).toContain('columns=["description"]');
-    expect(screen.queryByRole('columnheader', { name: 'Tags' })).toBeNull();
+    // Tags show whatever the stored choice says.
+    expect(screen.getByRole('columnheader', { name: 'Tags' })).toBeInTheDocument();
     expect(await screen.findByRole('columnheader', { name: 'Description' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /columns/i }));

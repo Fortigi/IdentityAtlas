@@ -23,7 +23,7 @@ vi.mock('./references.js', () => ({ tagReferences: vi.fn(async () => new Map()) 
 
 import { recordContextChange } from '../../contexts/activity.js';
 import { tagReferences } from './references.js';
-const { default: router, tagOverviewRow } = await import('./crud.js');
+const { default: router, tagOverviewRow, tagKindCountSql } = await import('./crud.js');
 
 let user;
 const app = mountRouterAs(router, () => user);
@@ -77,6 +77,25 @@ describe('GET /tags — the overview', () => {
     expect(sql).toContain('LEFT JOIN "ContextActivity" a ON a."contextId" = t.id');
     expect(sql).not.toContain('WHERE t."entityType"');
     expect(query.mock.calls[0][1]).toEqual([]);
+  });
+
+  it('?resourceType= keeps the tags on that kind of resource, or on nothing yet, and counts that kind', async () => {
+    query.mockResolvedValueOnce({ rows: [] });
+    await request(app).get('/api/tags?entityType=resource&resourceType=BusinessRole');
+    const [sql, params] = query.mock.calls[0];
+    expect(params).toEqual(['resource', 'BusinessRole']);
+    expect(sql).toMatch(/WHERE t\."entityType" = \$1 AND \(\(SELECT COUNT\(\*\) FROM "ContextMembers" cmk[\s\S]*rk\."resourceType" = \$2[\s\S]*\)::int > 0 OR NOT EXISTS \(SELECT 1 FROM "ContextMembers" cm0 WHERE cm0\."contextId" = t\.id\)\)/);
+    expect(sql).toMatch(/rk\."resourceType" = \$2 AND rk\."deletedAt" IS NULL\)::int AS "assignmentCount"/);
+    expect(sql).not.toContain('"GraphTagAssignments"');
+  });
+
+  it('without ?resourceType= counts every assignment and filters on nothing more', async () => {
+    query.mockResolvedValueOnce({ rows: [] });
+    await request(app).get('/api/tags?entityType=resource&resourceType=');
+    const [sql, params] = query.mock.calls[0];
+    expect(params).toEqual(['resource']);
+    expect(sql).toContain('(SELECT COUNT(*) FROM "GraphTagAssignments" ta WHERE ta."tagId" = t.id)::int AS "assignmentCount"');
+    expect(sql).not.toContain('cmk');
   });
 
   it('500 when the references cannot be read', async () => {
@@ -144,5 +163,24 @@ describe('tag writes stamp who changed the tag', () => {
     const res = await request(app).post(`/api/tags/${MINE}/assign-by-filter`).send({ entityType: 'resource' });
     expect(res.body).toEqual({ ok: true, inserted: 5 });
     expect(recordContextChange).toHaveBeenCalledWith(MINE, 'Ann@Example.com');
+  });
+});
+
+describe('tagKindCountSql', () => {
+  const binder = () => { const params = []; return { params, bind: v => { params.push(v); return `$${params.length}`; } }; };
+  it('binds a trimmed kind and reads live resources of it only', () => {
+    const b = binder();
+    const sql = tagKindCountSql(' BusinessRole ', b.bind);
+    expect(b.params).toEqual(['BusinessRole']);
+    expect(sql).toContain('rk."resourceType" = $1 AND rk."deletedAt" IS NULL');
+    expect(sql).toContain('cmk."contextId" = t.id');
+  });
+  it.each([[undefined], [''], ['   '], [['BusinessRole']], ['x'.repeat(101)]])('is null for %j', (kind) => {
+    const b = binder();
+    expect(tagKindCountSql(kind, b.bind)).toBeNull();
+    expect(b.params).toEqual([]);
+  });
+  it('takes a kind of 100 characters', () => {
+    expect(tagKindCountSql('x'.repeat(100), binder().bind)).not.toBeNull();
   });
 });
