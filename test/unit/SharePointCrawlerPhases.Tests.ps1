@@ -83,6 +83,10 @@ Describe 'Read + model against the lab tenant' {
 
     It 'gives every site collection a Site Collection Administrator level and marks custom levels' {
         @($script:model.capabilities.Values | Where-Object { $_.extendedAttributes.capabilityId -eq 'Site Collection Administrator' }).Count | Should -Be 15
+        $allowed = { param($name) @($script:model.capabilities.Values | Where-Object { $_.extendedAttributes.capabilityId -eq $name } | ForEach-Object { $_.enabledActivities -join ',' } | Sort-Object -Unique) }
+        & $allowed 'Site Collection Administrator' | Should -Be @('Read,Write,Delete,Administer')
+        & $allowed 'Read' | Should -Be @('Read')
+        & $allowed 'Edit' | Should -Be @('Read,Write,Delete')
         $custom = @($script:model.capabilities.Values | Where-Object { $_.extendedAttributes.isCustom } | ForEach-Object { $_.extendedAttributes.capabilityId } | Sort-Object -Unique)
         $custom | Should -Be @('Approve', 'Contribute without Delete', 'Read and Approve')
     }

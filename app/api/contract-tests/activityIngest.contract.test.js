@@ -233,3 +233,42 @@ describe('the constraints of migration 131', () => {
     expect((await pool.query(`SELECT 1 FROM "ActivityObservations" WHERE "systemId" = $1`, [gone])).rowCount).toBe(0);
   });
 });
+
+// Migration 132: what holding a permission allows.
+describe('enabledActivities on a resource', () => {
+  const MODIFY = 'cccccccc-0000-0000-0000-0000000000c1';
+  const stored = async () => (await pool.query(`SELECT "enabledActivities" FROM "Resources" WHERE "id" = $1`, [MODIFY])).rows[0]?.enabledActivities;
+  const permission = (over = {}) => ({ id: MODIFY, displayName: 'Invoices: Modify', resourceType: 'NtfsPermission', ...over });
+
+  // The refusal cases update this row: without it an UPDATE touches nothing and refuses nothing.
+  beforeEach(async () => {
+    await upload('resources', [permission()], { syncMode: 'delta' });
+    expect((await pool.query(`SELECT 1 FROM "Resources" WHERE "id" = $1`, [MODIFY])).rowCount).toBe(1);
+  });
+  afterAll(async () => { await pool?.query(`DELETE FROM "Resources" WHERE "id" = $1`, [MODIFY]); });
+
+  it('says nothing unless the crawler does', async () => {
+    expect(await stored()).toBeNull();
+  });
+
+  it('is stored as the list the crawler sent, and replaced by the next upload', async () => {
+    await upload('resources', [permission({ enabledActivities: ['Read', 'Write', 'Delete'] })], { syncMode: 'delta' });
+    expect(await stored()).toEqual(['Read', 'Write', 'Delete']);
+    await upload('resources', [permission({ enabledActivities: ['Read'] })], { syncMode: 'delta' });
+    expect(await stored()).toEqual(['Read']);
+  });
+
+  it('keeps an empty list apart from not saying anything', async () => {
+    await upload('resources', [permission({ enabledActivities: [] })], { syncMode: 'delta' });
+    expect(await stored()).toEqual([]);
+  });
+
+  it.each([
+    ['a value outside the list', '["Read", "Browse"]'],
+    ['a bare string, which containment alone would let through', '"Read"'],
+    ['an object', '{"Read": true}'],
+  ])('refuses %s, also for a writer that is not the ingest', async (_name, value) => {
+    await expect(pool.query(`UPDATE "Resources" SET "enabledActivities" = $2::jsonb WHERE "id" = $1`, [MODIFY, value]))
+      .rejects.toMatchObject({ constraint: 'ck_Resources_enabledActivities' });
+  });
+});

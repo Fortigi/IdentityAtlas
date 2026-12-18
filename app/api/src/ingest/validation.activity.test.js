@@ -96,3 +96,27 @@ describe('activity entities in the ingest maps', () => {
     expect(ENTITY_SCOPE_MAP['activity-coverage']).toEqual(['observationKind']);
   });
 });
+
+describe('enabledActivities on a resource', () => {
+  const check = (enabledActivities) => validateRecords([{ displayName: 'Invoices: Modify', resourceType: 'NtfsPermission', enabledActivities }], 'resources', 'deterministic', 'full');
+
+  it('accepts activity types, in any order, and an empty list', () => {
+    expect(check(['Write', 'Read', 'Delete'])).toEqual({ valid: true, errors: [] });
+    expect(check([]).valid).toBe(true);
+  });
+
+  it('accepts every activity type at once: Full Control', () => {
+    expect(check([...ACTIVITY_TYPES]).valid).toBe(true);
+  });
+
+  it.each([
+    ['a value outside the list', ['Read', 'Browse'], 'must be one of'],
+    ['the right word in the wrong case', ['read'], 'must be one of'],
+    ['a value twice', ['Read', 'Read'], 'holds a value twice'],
+    ['a string instead of a list', 'Read', 'must be a list of strings'],
+  ])('refuses %s', (_name, value, message) => {
+    const result = check(value);
+    expect(result.valid).toBe(false);
+    expect(result.errors.join()).toContain(message);
+  });
+});

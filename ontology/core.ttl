@@ -51,8 +51,8 @@
     a owl:Ontology ;
     dcterms:title "Identity Atlas core ontology"@en ;
     rdfs:comment "The built-in Identity Atlas graph model: systems, accounts (principals), resources, persons (identities) and contexts, and the edge tables that connect them. Describes what the PostgreSQL schema and the ingest API implement today."@en ;
-    owl:versionInfo "4.3.0" ;
-    owl:versionIRI <https://identityatlas.io/ontology/4.3.0> ;
+    owl:versionInfo "4.4.0" ;
+    owl:versionIRI <https://identityatlas.io/ontology/4.4.0> ;
     dcterms:license <https://github.com/Fortigi/IdentityAtlas/blob/main/LICENSE> .
 
 # jsonb columns use rdf:JSON (RDF 1.1 / JSON-LD 1.1). It is not in the OWL 2
@@ -1268,6 +1268,12 @@ ia:governanceResource a owl:DatatypeProperty ; ia:sqlType "boolean" ;
     rdfs:range xsd:boolean ;
     rdfs:label "governanceResource" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The resource is a governance construct that governs other access (business roles)." .
+ia:enabledActivities a owl:DatatypeProperty ; ia:sqlType "jsonb" ;
+    rdfs:domain ia:Resource ;
+    rdfs:range rdf:JSON ;
+    ia:valueScheme ia:ActivityType ;
+    rdfs:label "enabledActivities" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "On a permission resource: the activity types that holding it allows, as a JSON array such as [\"Read\", \"Write\"]. Set by the crawler, which alone knows what a permission level means on its source. An empty array allows no activity. NULL on a resource that is not a permission, and where the source does not say." .
 ia:governed a owl:DatatypeProperty ; ia:sqlType "boolean" ;
     rdfs:domain ia:ResourceAssignment ;
     rdfs:range xsd:boolean ;

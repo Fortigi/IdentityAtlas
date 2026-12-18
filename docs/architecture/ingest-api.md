@@ -175,6 +175,11 @@ An observation needs an actor, a target or both; `activityType`, `observationKin
 left out. The three closed lists are in `tools/crawlers/shared/vocabularies/`
 (`activity-types`, `activity-outcomes`, `observation-kinds`).
 
+A permission says what holding it allows in `enabledActivities` on its resource record: a
+list of activity types such as `["Read", "Write"]`, an empty list when it allows none, left out
+(or `null`) when the source does not say. That is what later ties an observation to the
+access that explains it.
+
 ### Context Roles and Context Links
 
 Who answers for a context, and which contexts are one unit, come in through two small endpoints of their own. They are **additive** by default — not part of the generic engine above: each record is inserted when it is new and skipped otherwise, nothing is updated or removed, so an analyst's roles and links survive every crawl. Rows land as `addedBy='sync'`. A crawler may only write to contexts its system owns (`Contexts.scopeSystemId` = the envelope's `systemId`).

@@ -395,6 +395,18 @@ describe('validateStringListValue', () => {
   it('rejects a value one character too long, but not one exactly at the limit', () => {
     expect(validateStringListValue('roleNames', limits, ['abcdef'], 0)).toEqual(["Record 0: a value of 'roleNames' exceeds max length of 5"]);
   });
+  it('with a closed list: accepts values from it in any order, refuses any other and a repeat', () => {
+    const closed = { maxItems: 3, maxLength: 10, allowed: ['Read', 'Write', 'Delete'] };
+    expect(validateStringListValue('enabledActivities', closed, ['Write', 'Read'], 2)).toEqual([]);
+    expect(validateStringListValue('enabledActivities', closed, [], 2)).toEqual([]);
+    expect(validateStringListValue('enabledActivities', closed, ['Read', 'read'], 2))
+      .toEqual(["Record 2: every value of 'enabledActivities' must be one of: Read, Write, Delete"]);
+    expect(validateStringListValue('enabledActivities', closed, ['Read', 'Read'], 2))
+      .toEqual(["Record 2: 'enabledActivities' holds a value twice"]);
+  });
+  it('without a closed list a repeat is not an error: role names are free text', () => {
+    expect(validateStringListValue('roleNames', limits, ['a', 'a'], 0)).toEqual([]);
+  });
   it('is applied by validateFieldValue to a field that declares stringList, and only to it', () => {
     const def = { type: 'json', stringList: limits };
     expect(validateFieldValue('roleNames', def, 'x', 1, { fields: {} }, 'provided')).toEqual(["Record 1: 'roleNames' must be a list of strings"]);

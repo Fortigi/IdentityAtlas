@@ -83,7 +83,51 @@ Describe 'New-SpoContainsEdge' {
     }
 }
 
+Describe 'Get-SpoEnabledActivities' {
+    # The masks are the ones SharePoint Online gives these levels (read from a real tenant).
+    It 'reads <Name> as <Expected>' -ForEach @(
+        @{ Name = 'Full Control'; High = '2147483647'; Low = '4294967295'; Expected = @('Read', 'Write', 'Delete', 'Administer') }
+        @{ Name = 'Design'; High = '432'; Low = '1012866047'; Expected = @('Read', 'Write', 'Delete') }
+        @{ Name = 'Edit'; High = '432'; Low = '1011030767'; Expected = @('Read', 'Write', 'Delete') }
+        @{ Name = 'Contribute'; High = '432'; Low = '1011028719'; Expected = @('Read', 'Write', 'Delete') }
+        @{ Name = 'Contribute without delete'; High = '432'; Low = '1011028711'; Expected = @('Read', 'Write') }
+        @{ Name = 'Read'; High = '176'; Low = '138612833'; Expected = @('Read') }
+        @{ Name = 'add only (a drop box)'; High = '0'; Low = '2'; Expected = @('Write') }
+        @{ Name = 'edit only'; High = '0'; Low = '4'; Expected = @('Write') }
+        @{ Name = 'manage permissions only'; High = '0'; Low = '33554432'; Expected = @('Administer') }
+        @{ Name = 'manage web only'; High = '0'; Low = '1073741824'; Expected = @('Administer') }
+    ) {
+        $r = Get-SpoEnabledActivities -BasePermissions ([pscustomobject]@{ High = $High; Low = $Low })
+        $r | Should -Be $Expected
+    }
+    It 'reads Limited Access as a level that allows no activity: an empty list, not nothing' {
+        $r = Get-SpoEnabledActivities -BasePermissions ([pscustomobject]@{ High = '48'; Low = '134287360' })
+        , $r | Should -BeOfType [array]
+        $r.Count | Should -Be 0
+    }
+    It 'claims nothing for a level that came without a mask' -ForEach @(
+        @{ Mask = $null }, @{ Mask = [pscustomobject]@{ High = '1' } }, @{ Mask = [pscustomobject]@{ High = '1'; Low = '' } }
+    ) {
+        Get-SpoEnabledActivities -BasePermissions $Mask | Should -Be $null
+    }
+    It 'only names activity types of the shared vocabulary' {
+        $vocabulary = (Get-Content (Join-Path $PSScriptRoot '..' '..' 'tools' 'crawlers' 'shared' 'vocabularies' 'activity-types.json') -Raw | ConvertFrom-Json).values.value
+        $all = Get-SpoEnabledActivities -BasePermissions ([pscustomobject]@{ High = '2147483647'; Low = '4294967295' })
+        $all | Where-Object { $_ -notin $vocabulary } | Should -BeNullOrEmpty
+    }
+}
+
 Describe 'New-SpoRoleAtNodeRecord' {
+    It 'says what the level allows, as a list also when it is one thing, and null when unknown' {
+        $read = New-SpoRoleAtNodeRecord -NodeId 'n1' -NodeName 'x' -RoleName 'Read' -BasePermissions ([pscustomobject]@{ High = '176'; Low = '138612833' })
+        ($read | ConvertTo-Json -Depth 4 -Compress) | Should -Match '"enabledActivities":\["Read"\]'
+        $limited = New-SpoRoleAtNodeRecord -NodeId 'n1' -NodeName 'x' -RoleName 'Limited Access' -BasePermissions ([pscustomobject]@{ High = '48'; Low = '134287360' })
+        ($limited | ConvertTo-Json -Depth 4 -Compress) | Should -Match '"enabledActivities":\[\]'
+        $unknown = New-SpoRoleAtNodeRecord -NodeId 'n1' -NodeName 'x' -RoleName 'Read'
+        $unknown.ContainsKey('enabledActivities') | Should -BeTrue
+        ($unknown | ConvertTo-Json -Depth 4 -Compress) | Should -Match '"enabledActivities":null'
+    }
+
     It 'uses the engine id for (node, permission level) and records the target' {
         $r = New-SpoRoleAtNodeRecord -NodeId 'NODE-1' -NodeName 'HR Portal' -RoleName 'Full Control' -IsCustom $false
         $r.id | Should -Be (Get-CapabilityId -TargetNodeId 'node-1' -CapabilityId 'Full Control')
