@@ -52,6 +52,14 @@ function tenant(over = {}) {
     { contextId: 'org', principalId: null, identityId: 'i1', role: 'Responsible' },
   ];
   const labels = { f: 'Focus', n: 'Nested', br: 'Role', p: 'Parent', ar: 'Role.Read', a: 'App', i1: 'Ines' };
+  // With over.systemRows every account and resource carries its system: Entra
+  // ID (SYS-E, upper case as Postgres may hand a uuid back), owner o1 in AD.
+  const systemOf = (id) => {
+    if (!over.systemRows) return {};
+    return id === 'o1'
+      ? { system: 'Contoso AD', systemId: 'sys-ad', systemType: 'ActiveDirectory' }
+      : { system: 'Entra ID', systemId: 'SYS-E', systemType: 'EntraID' };
+  };
   const calls = [];
   const loaders = {
     loadAssignments: async (ids, side) => { calls.push(['assignments', side, ids]); return assignments.filter(r => ids.includes(side === 'up' ? r.resourceId : r.principalId)); },
@@ -76,8 +84,8 @@ function tenant(over = {}) {
       'resource:f': { contexts: over.focusContexts ?? [], manager: null },
     })[`${kind}:${id}`] ?? { contexts: [], manager: null },
     loadNodes: async ({ resource, principal, identity, context = [] }) => ({
-      resource: resource.filter(id => id !== (over.missing || '')).map(id => ({ id, label: labels[id] || id, type: 'Group', system: 'Entra ID' })),
-      principal: principal.map(id => ({ id, label: `User ${id}`, type: 'User', system: 'Entra ID', ...(id === 'u1' ? { photo: 'data:image/jpeg;base64,AAA' } : {}) })),
+      resource: resource.filter(id => id !== (over.missing || '')).map(id => ({ id, label: labels[id] || id, type: 'Group', system: 'Entra ID', ...systemOf(id) })),
+      principal: principal.map(id => ({ id, label: `User ${id}`, type: 'User', system: 'Entra ID', ...systemOf(id), ...(id === 'u1' ? { photo: 'data:image/jpeg;base64,AAA' } : {}) })),
       identity: identity.map(id => ({ id, label: labels[id] || id, ...(id === 'i1' ? { photo: 'data:image/jpeg;base64,III' } : {}) })),
       context: (over.noContextRows ? [] : context).map(id => ({ id, label: `Context ${id}`, type: 'Department', ...(id === 'c1' ? { category: 'OrganizationalUnit' } : {}), ...(id === 'orgres' ? { holds: 'Resource' } : {}) })),
     }),
@@ -557,5 +565,62 @@ describe('a group provisioned into another system', () => {
     const { loaders } = tenant(pair);
     const g = await buildAccessGraph({ focus: 'resource:eg', depth: 2, direction: 'up' }, loaders);
     expect(g.edges.some(e => e.rel === 'synced')).toBe(false);
+  });
+});
+
+describe('buildAccessGraph — systems', () => {
+  const sys = (g) => g.nodes.filter(n => n.kind === 'system');
+
+  it('draws no system unless asked, though every node knows its system', async () => {
+    const { loaders } = tenant({ systemRows: true });
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 1 }, loaders);
+    expect(sys(g)).toEqual([]);
+    expect(g.edges.some(e => e.rel === 'inSystem')).toBe(false);
+    expect(g.nodes.find(n => n.key === 'principal:u1').systemId).toBe('sys-e');
+  });
+
+  it('puts one card per system on each side: system → node on the left, node → system on the right', async () => {
+    const { loaders } = tenant({ systemRows: true });
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 1, systems: true }, loaders);
+    expect(sys(g).map(n => n.key).sort()).toEqual(['system:down:sys-e', 'system:up:sys-ad', 'system:up:sys-e']);
+    expect(sys(g).find(n => n.key === 'system:up:sys-e')).toEqual({ key: 'system:up:sys-e', kind: 'system', id: 'sys-e', label: 'Entra ID', type: 'EntraID', system: null });
+    expect(sys(g).find(n => n.key === 'system:up:sys-ad')).toMatchObject({ label: 'Contoso AD', type: 'ActiveDirectory' });
+    // Left: who ends up with F (u1, nested group N, the business role) — and owner o1, in AD.
+    expect(edge(g, 'system:up:sys-e', 'principal:u1')?.rel).toBe('inSystem');
+    expect(edge(g, 'system:up:sys-e', 'resource:n')?.rel).toBe('inSystem');
+    expect(edge(g, 'system:up:sys-ad', 'principal:o1')?.rel).toBe('inSystem');
+    expect(edge(g, 'system:up:sys-e', 'principal:o1')).toBeUndefined();
+    // Right: the centre itself and what it gives (P, the app role).
+    expect(edge(g, 'resource:f', 'system:down:sys-e')?.rel).toBe('inSystem');
+    expect(edge(g, 'resource:p', 'system:down:sys-e')?.rel).toBe('inSystem');
+    expect(edge(g, 'resource:ar', 'system:down:sys-e')?.rel).toBe('inSystem');
+    expect(edge(g, 'system:down:sys-e', 'resource:f')).toBeUndefined();
+    // One line per node.
+    expect(g.edges.filter(e => e.rel === 'inSystem' && (e.from === 'principal:u1' || e.to === 'principal:u1'))).toHaveLength(1);
+  });
+
+  it('a person, a context and a stacked card get no system line', async () => {
+    const { loaders } = tenant({ systemRows: true });
+    const g = await buildAccessGraph({ focus: 'principal:u1', depth: 1, persons: true, systems: true }, loaders);
+    const ends = g.edges.filter(e => e.rel === 'inSystem').flatMap(e => [e.from, e.to]);
+    expect(ends.some(k => k.startsWith('identity:') || k.startsWith('context:') || k.startsWith('cluster:'))).toBe(false);
+    // The centre and the reports beside it: the reports were reached on the left.
+    expect(edge(g, 'principal:u1', 'system:down:sys-e')?.rel).toBe('inSystem');
+    expect(edge(g, 'system:up:sys-e', 'principal:r1')?.rel).toBe('inSystem');
+  });
+
+  it('a context\'s members are on its left, so their system is too', async () => {
+    const { loaders } = tenant({ systemRows: true });
+    const g = await buildAccessGraph({ focus: 'context:org', depth: 1, systems: true }, loaders);
+    expect(edge(g, 'system:up:sys-e', 'principal:u1')?.rel).toBe('inSystem');
+    expect(edge(g, 'system:up:sys-e', 'resource:f')?.rel).toBe('inSystem');
+    // o1 is Accountable for org, and lives in AD.
+    expect(sys(g).map(n => n.key).sort()).toEqual(['system:up:sys-ad', 'system:up:sys-e']);
+  });
+
+  it('a node whose system is not known gets no card', async () => {
+    const { loaders } = tenant();
+    const g = await buildAccessGraph({ focus: 'resource:f', depth: 1, systems: true }, loaders);
+    expect(sys(g)).toEqual([]);
   });
 });

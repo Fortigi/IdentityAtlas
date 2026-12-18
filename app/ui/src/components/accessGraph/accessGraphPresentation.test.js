@@ -45,6 +45,8 @@ describe('node looks', () => {
     [{ kind: 'resource', type: 'BusinessRole' }, 'Business Role'],
     [{ kind: 'cluster', memberKind: 'principal' }, 'Accounts'],
     [{ kind: 'cluster', memberKind: 'resource' }, 'Resources'],
+    [{ kind: 'system', type: 'EntraID' }, 'System · EntraID'],
+    [{ kind: 'system', type: null }, 'System'],
   ])('%o reads as %s', (node, label) => {
     expect(typeLabel(node)).toBe(label);
   });
@@ -57,6 +59,19 @@ describe('node looks', () => {
     expect(icon({ kind: 'resource', type: 'AzureRoleAssignment' })).not.toBe(icon({ kind: 'resource', type: 'AppRole' }));
     expect(icon({ kind: 'resource', type: 'SapTransaction' })).toBe(icon({ kind: 'resource' }));
     expect(icon({ kind: 'principal', type: 'ManagedIdentity' })).toBe(icon({ kind: 'principal', type: 'AIAgent' }));
+  });
+
+  it('a system is a card of its own: a database in cyan, the In system line in a colour of its own', () => {
+    const look = nodeLook({ kind: 'system', type: 'EntraID' });
+    expect(look.chip).toContain('bg-cyan-100');
+    for (const other of [{ kind: 'resource' }, { kind: 'context' }, { kind: 'principal' }, { kind: 'identity' }]) {
+      expect(nodeLook(other).icon).not.toBe(look.icon);
+    }
+    expect(relStyle('inSystem')).toMatchObject({ label: 'In system', dash: '2 3' });
+    expect(relText('inSystem')).toBe('In system');
+    // Not a page of its own, and not a centre the API walks from.
+    expect(detailTarget({ kind: 'system' })).toBeNull();
+    expect(canCentre({ kind: 'system' })).toBe(false);
   });
 
   it('only service-type accounts count as non-human', () => {
@@ -128,6 +143,21 @@ describe('accessGraphFindings', () => {
       '1 holder is only eligible (not active yet).',
       'The longest route is 3 steps, from far.',
     ]);
+  });
+  it('a system card is no step on a route: it neither lengthens one nor is named as its start', () => {
+    const withSys = (g) => ({
+      ...g,
+      nodes: [...g.nodes, { key: 'system:up:e', kind: 'system', label: 'Entra ID' }],
+      edges: [...g.edges, ...g.nodes.filter(n => n.kind === 'principal').map(n => ({ from: 'system:up:e', to: n.key, rel: 'inSystem' }))],
+    });
+    const sysNotes = accessGraphFindings(withSys(graph), layoutGraph(withSys(graph)));
+    expect(sysNotes.at(-1)).toEqual({ key: 'principal:far', text: 'The longest route is 3 steps, from far.' });
+    // Two steps plus a system card is three columns, but still two steps: no note.
+    const two = { focus: 'resource:f', nodes: [node('resource:f'), node('resource:g'), node('principal:a')],
+      edges: [{ from: 'principal:a', to: 'resource:g', rel: 'direct' }, { from: 'resource:g', to: 'resource:f', rel: 'direct' }] };
+    const twoLayout = layoutGraph(withSys(two));
+    expect(twoLayout.upCols).toBe(3);
+    expect(accessGraphFindings(withSys(two), twoLayout)).toEqual([]);
   });
   it('says nothing about a plain graph', () => {
     const plain = { focus: 'resource:f', nodes: [node('resource:f'), node('principal:a')], edges: [{ from: 'principal:a', to: 'resource:f', rel: 'direct' }] };

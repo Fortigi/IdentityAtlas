@@ -63,7 +63,8 @@ export default function AccessGraphCanvas({ graph, layout, selected, active, isD
 function GraphNode({ node, x, y, isFocus, syncRole, selected, dim, onSelect, onHover }) {
   const look = nodeLook(node);
   const label = node.kind === 'cluster' ? clusterLabel(node) : node.label;
-  const sub = node.kind === 'cluster' ? (node.opened ? 'Open the list for the rest' : 'Click to show a few') : look.type + (node.system ? ` · ${node.system}` : '');
+  // A node may bring its own second line (the dashboard's counts); else its kind, or a cluster's hint.
+  const sub = node.sub ?? (node.kind === 'cluster' ? (node.opened ? 'Open the list for the rest' : 'Click to show a few') : look.type + (node.system ? ` · ${node.system}` : ''));
   const badge = SYNC_ROLE_TEXT[syncRole];
   const base = isFocus
     ? 'bg-gray-900 border-gray-900 text-white dark:bg-gray-100 dark:border-gray-100 dark:text-gray-900'

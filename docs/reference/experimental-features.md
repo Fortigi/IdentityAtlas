@@ -326,8 +326,12 @@ export to CSV. A context's page has the same graph in an **Access graph** sectio
 context at the centre: its members, its sub-contexts and who is Accountable or Responsible for it on
 the left, its parent context on the right. A unit held as two kinds of member (a project's
 people and its resources) is drawn as one: the other half sits straight under the centre, joined
-by a "Same unit" line. It is experimental
-because it is new and still being shaped.
+by a "Same unit" line. The **Systems** switch above the graph adds the system each account and
+resource lives in, as a card of its own joined by an "In system" line: on the left beyond who
+ends up with it, on the right beyond what it gives. With the access graph turned on, the
+dashboard's overview is drawn in the same way: one card per kind of object with its count,
+Systems among them.
+It is experimental because it is new and still being shaped.
 
 Environment variable: `FEATURE_ACCESS_GRAPH=true`.
 

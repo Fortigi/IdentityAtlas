@@ -18,13 +18,17 @@ function Pills({ label, options, value, onChange }) {
   );
 }
 
-// Steps, persons, and the legend — which doubles as the relation filter.
-export default function AccessGraphToolbar({ depth, maxDepth = Infinity, persons, rels, hidden, isDark, onDepth, onPersons, onToggleRel }) {
+// Steps, persons, systems, and the legend — which doubles as the relation filter.
+export default function AccessGraphToolbar({ depth, maxDepth = Infinity, persons, systems, rels, hidden, isDark, onDepth, onPersons, onSystems, onToggleRel }) {
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
       <Pills label="Depth" options={DEPTHS.filter(([v]) => v <= maxDepth)} value={depth} onChange={onDepth} />
       <button type="button" aria-pressed={persons} onClick={() => onPersons(!persons)} className={pillClass(persons)}>
         Persons behind accounts
+      </button>
+      <button type="button" aria-pressed={systems} onClick={() => onSystems(!systems)} className={pillClass(systems)}
+        title="Draw the system each account and resource lives in">
+        Systems
       </button>
       <div className="flex flex-wrap items-center gap-1 ml-auto" role="group" aria-label="Relations shown">
         {rels.map(rel => {

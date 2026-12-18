@@ -20,6 +20,8 @@ import { docsUrl } from '@ui/utils/docsUrl';
 import StatsPanel from './DashboardStatsPanel';
 import FeatureStatusRow from './DashboardFeatureRow';
 import ComposeFileWarning from './DashboardComposeWarning';
+import DashboardAccessGraph from '@ui/components/accessGraph/DashboardAccessGraph';
+import { useFeatureFlags } from '@ui/contexts/FeaturesContext';
 
 // Lazy-load Trends — keeps the dashboard's first paint cheap (chart code +
 // data hook are only needed when the user clicks the tab).
@@ -43,6 +45,7 @@ function changesUrl(v) {
 export default function DashboardPage({ onNavigate }) {
   const { authFetch } = useAuth();
   const isDark = useIsDark();
+  const accessGraphOn = useFeatureFlags().accessGraph === true;
   const [tab, setTab] = useState('overview');  // 'overview' | 'trends'
 
   // Stats drives the page's loading/error state. A failed stats fetch leaves
@@ -116,17 +119,22 @@ export default function DashboardPage({ onNavigate }) {
 
       {/* Main 2-column layout: brain graph + stats */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-        {/* Brain graph */}
-        <div
-          className="rounded-2xl p-6 flex items-center justify-center relative overflow-hidden shadow-lg ring-1 ring-lime-200/60 dark:ring-gray-700"
-          style={{
-            background: isDark
-              ? '#1f2937'
-              : 'radial-gradient(ellipse at 30% 20%, #ffffff 0%, #f7fee7 50%, #ecfccb 100%)',
-          }}
-        >
-          <BrainGraph stats={stats} loading={loading} isDark={isDark} />
-        </div>
+        {/* With the access graph on, the overview is drawn the way the access
+            graph draws a detail page; otherwise the brain graph. */}
+        {accessGraphOn ? (
+          <DashboardAccessGraph stats={stats} isDark={isDark} onNavigate={onNavigate} />
+        ) : (
+          <div
+            className="rounded-2xl p-6 flex items-center justify-center relative overflow-hidden shadow-lg ring-1 ring-lime-200/60 dark:ring-gray-700"
+            style={{
+              background: isDark
+                ? '#1f2937'
+                : 'radial-gradient(ellipse at 30% 20%, #ffffff 0%, #f7fee7 50%, #ecfccb 100%)',
+            }}
+          >
+            <BrainGraph stats={stats} loading={loading} isDark={isDark} />
+          </div>
+        )}
 
         {/* Stats grid */}
         <StatsPanel

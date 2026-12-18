@@ -5,6 +5,7 @@
 //   ?depth=1..4       rings on each side (default 2; a context owner 1..2)
 //   ?direction=both|up|down   up = who ends up with it, down = what it gives
 //   ?persons=true     also draw the person behind each account
+//   ?systems=true     also draw the system each account and resource lives in
 // plus, for a resource, how many accounts hold it by assignment type, since the
 // graph folds crowds into clusters and leaves derived Indirect rows out.
 // Asked for an ownership record (GroupOwnership, …), it is centred on the
@@ -52,7 +53,7 @@ export function parseGraphQuery(query, { maxDepth = MAX_DEPTH } = {}) {
   if (!Number.isInteger(depth) || depth < 1 || depth > maxDepth) return { error: `depth must be 1 to ${maxDepth}` };
   const direction = query.direction ?? 'both';
   if (!DIRECTIONS.includes(direction)) return { error: `direction must be one of ${DIRECTIONS.join(', ')}` };
-  return { depth, direction, persons: query.persons === 'true' };
+  return { depth, direction, persons: query.persons === 'true', systems: query.systems === 'true' };
 }
 
 router.get('/access-graph/:kind/:id', requireFeature('accessGraph'), async (req, res) => {

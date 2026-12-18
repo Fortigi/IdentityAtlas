@@ -26,6 +26,8 @@ export const REL_STYLES = {
   synced: { label: 'Synced copy', light: '#2563eb', dark: '#93c5fd', dash: '3 3' },
   // One unit held as two kinds of member (a project's people and its resources).
   same: { label: 'Same unit', light: '#4d7c0f', dark: '#a3e635', dash: '3 3' },
+  // The system an account or resource lives in (the Systems toggle).
+  inSystem: { label: 'In system', light: '#0e7490', dark: '#67e8f9', dash: '2 3' },
 };
 const UNKNOWN_REL = { label: 'Related', light: '#64748b', dark: '#94a3b8', dash: 'none' };
 export const relStyle = (rel) => REL_STYLES[rel] || UNKNOWN_REL;
@@ -62,6 +64,7 @@ const ICONS = {
   cube: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5',
   stack: 'M4 8l8-4 8 4-8 4zM4 12l8 4 8-4M4 16l8 4 8-4',
   folder: 'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z',
+  database: 'M4 6c0-1.1 3.6-2 8-2s8 .9 8 2-3.6 2-8 2-8-.9-8-2zM4 6v12c0 1.1 3.6 2 8 2s8-.9 8-2V6M4 12c0 1.1 3.6 2 8 2s8-.9 8-2',
 };
 
 // Tailwind chip colours per family; every pair passes AA in both themes.
@@ -76,6 +79,7 @@ const CHIPS = {
   slate:  'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
   gray:   'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200',
   lime:   'bg-lime-100 text-lime-800 dark:bg-lime-900/40 dark:text-lime-300',
+  cyan:   'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-300',
 };
 
 const NON_HUMAN = new Set(['ServicePrincipal', 'ManagedIdentity', 'WorkloadIdentity', 'AIAgent']);
@@ -113,6 +117,8 @@ export const holdsOf = (node) => (node?.kind === 'context' ? HOLDS[node.holds] ?
 // The words under a node's name: its kind, and the system when it is not obvious.
 export function typeLabel(node) {
   if (node.kind === 'identity') return 'Person';
+  // A system says what kind it is, as the Systems page shows it: "System · EntraID".
+  if (node.kind === 'system') return node.type ? `System · ${node.type}` : 'System';
   if (node.kind === 'cluster') return CLUSTER_NOUNS[node.memberKind]?.title ?? 'Resources';
   // A catalog is a Role portfolio in the app, whatever the source calls it
   // (AccessPackageCatalog). Other contexts keep their type: "Department" or
@@ -135,6 +141,7 @@ export function nodeLook(node) {
   if (node.kind === 'identity') look = { icon: ICONS.person, chip: CHIPS.navy };
   else if (node.kind === 'cluster') look = { icon: ICONS.stack, chip: CHIPS.gray };
   else if (node.kind === 'context') look = { icon: ICONS.folder, chip: CHIPS.lime };
+  else if (node.kind === 'system') look = { icon: ICONS.database, chip: CHIPS.cyan };
   else if (node.kind === 'principal') look = principalLook(node.type);
   else look = resourceLook(node.type);
   return { ...look, type: typeLabel(node) };
@@ -197,8 +204,8 @@ export function howLine(paths, side) {
 
 // The request for one graph: the API kind and id, and the view's options.
 // Always both directions (who has it and what it gives), the API's default.
-export function accessGraphUrl({ kind, id }, { depth, persons }) {
-  return `/api/access-graph/${kind}/${encodeURIComponent(id)}?depth=${depth}&persons=${persons}`;
+export function accessGraphUrl({ kind, id }, { depth, persons, systems = false }) {
+  return `/api/access-graph/${kind}/${encodeURIComponent(id)}?depth=${depth}&persons=${persons}&systems=${systems}`;
 }
 
 // The full list behind a stacked card: its request, its title and its rows

@@ -37,6 +37,10 @@ describe('fitZoom', () => {
 
   it('never blows a small drawing up past 100%', () => {
     expect(fitZoom({ width: 300, height: 200 }, { width: 900, height: 600 })).toBe(1);
+    // Asked to, it grows a small drawing, up to the cap and no further than the box allows.
+    expect(fitZoom({ width: 300, height: 200 }, { width: 900, height: 600 }, 1.4)).toBe(1.4);
+    expect(fitZoom({ width: 800, height: 200 }, { width: 1000, height: 600 }, 1.4)).toBe(1.25);
+    expect(fitZoom({ width: 800, height: 200 }, { width: 600, height: 600 }, 1.4)).toBe(0.75);
   });
 
   it('never goes below the smallest level for a huge drawing', () => {

@@ -3,6 +3,8 @@ import { clampZoom, stepZoom, fitZoom, anchoredScroll, zoomText } from './graphZ
 
 // How much of the window the drawing may take before it scrolls inside itself.
 const VIEW_SHARE = 0.75;
+// The height the zoom controls take, with their margin: kept free when fitting a drawing in a box it fills.
+const CONTROLS_BAND = 48;
 const btn = 'w-8 h-8 flex items-center justify-center text-sm font-semibold text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700 disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600';
 
 const Icon = ({ d }) => (
@@ -43,8 +45,13 @@ function useDragPan(ref) {
  * The drawing, zoomable: − / % / + / Fit in the corner, Ctrl (or ⌘) + scroll to
  * zoom around the cursor, and drag the background to pan. The drawing keeps
  * its own size; it is scaled, and the box scrolls over the scaled size.
+ * fitOnOpen starts at the level that fits the drawing in the box (a small tile),
+ * growing it up to fitMax (100% unless given) when the box is roomier;
+ * fill makes the pane as tall as its box (a dashboard tile): the controls sit in
+ * the box's top-right corner, the drawing in its middle, and a fit leaves the
+ * controls' band free above and below so they never cover a card.
  */
-export default function GraphZoomPane({ width, height, children }) {
+export default function GraphZoomPane({ width, height, fitOnOpen = false, fitMax = 1, fill = false, children }) {
   const ref = useRef(null);
   const [zoom, setZoom] = useState(1);
   const zoomRef = useRef(zoom);
@@ -84,17 +91,23 @@ export default function GraphZoomPane({ width, height, children }) {
     return () => el.removeEventListener('wheel', onWheel);
   }, [zoomTo]);
 
-  const fit = () => {
+  const fitLevel = useCallback((max = 1) => {
     const el = ref.current;
-    zoomTo(fitZoom({ width, height }, { width: el?.clientWidth || 0, height: Math.round(window.innerHeight * VIEW_SHARE) }));
-  };
+    const room = fill && el?.clientHeight ? el.clientHeight - 2 * CONTROLS_BAND : Math.round(window.innerHeight * VIEW_SHARE);
+    return fitZoom({ width, height }, { width: el?.clientWidth || 0, height: room }, max);
+  }, [width, height, fill]);
+  const fit = () => zoomTo(fitLevel(fitMax));
+
+  useLayoutEffect(() => {
+    if (fitOnOpen) zoomTo(fitLevel(fitMax));
+  }, [fitOnOpen, fitMax, fitLevel, zoomTo]);
   const pan = useDragPan(ref);
 
   return (
-    <div className="relative">
+    <div className={fill ? 'relative h-full' : 'relative'}>
       <ZoomControls zoom={zoom} onStep={(dir) => zoomTo(stepZoom(zoomRef.current, dir))} onFit={fit} onReset={() => zoomTo(1)} />
-      <div ref={ref} data-testid="graph-viewport" className="overflow-auto max-h-[75vh] cursor-grab active:cursor-grabbing select-none" {...pan}>
-        <div style={{ width: Math.ceil(width * zoom), height: Math.ceil(height * zoom) }}>
+      <div ref={ref} data-testid="graph-viewport" className={`overflow-auto cursor-grab active:cursor-grabbing select-none ${fill ? 'h-full min-h-[24rem] flex' : 'max-h-[75vh]'}`} {...pan}>
+        <div className={fill ? 'm-auto shrink-0' : undefined} style={{ width: Math.ceil(width * zoom), height: Math.ceil(height * zoom) }}>
           <div style={{ width, height, transform: `scale(${zoom})`, transformOrigin: '0 0' }}>{children}</div>
         </div>
       </div>

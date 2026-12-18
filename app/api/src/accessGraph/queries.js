@@ -281,17 +281,18 @@ const IDENTITY_PHOTO = `
      ORDER BY (p.id = i."primaryPrincipalId") DESC, p.id
      LIMIT 1) ph ON true`;
 
-// Name, type and system of every node the walk reached, and the profile photo
+// Name, type and system (name, id and type) of every node the walk reached, and the profile photo
 // of accounts and persons that have one (48×48, so cheap to carry inline).
 export async function loadNodes({ resource = [], principal = [], identity = [], context = [] }) {
   const [res, pri, idn, ctx] = await Promise.all([
     resource.length ? db.query(`
-      SELECT r.id, r."displayName" AS label, r."resourceType" AS type, s."displayName" AS system
+      SELECT r.id, r."displayName" AS label, r."resourceType" AS type, s."displayName" AS system,
+             s.id AS "systemId", s."systemType"
         FROM "Resources" r LEFT JOIN "Systems" s ON s.id = r."systemId"
        WHERE r.id = ANY($1::uuid[])`, [resource]) : { rows: [] },
     principal.length ? db.query(`
       SELECT p.id, p."displayName" AS label, p."principalType" AS type, s."displayName" AS system,
-             p.photo, p."photoContentType"
+             s.id AS "systemId", s."systemType", p.photo, p."photoContentType"
         FROM "Principals" p LEFT JOIN "Systems" s ON s.id = p."systemId"
        WHERE p.id = ANY($1::uuid[])`, [principal]) : { rows: [] },
     identity.length ? db.query(`

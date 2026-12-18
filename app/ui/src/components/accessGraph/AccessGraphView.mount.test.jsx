@@ -45,8 +45,10 @@ const lastUrl = (authFetch) => String(authFetch.mock.calls.at(-1)[0]);
 
 describe('accessGraphUrl', () => {
   it('asks for the kind, id and every option', () => {
-    expect(accessGraphUrl({ kind: 'principal', id: 'a b' }, { depth: 4, persons: true }))
-      .toBe('/api/access-graph/principal/a%20b?depth=4&persons=true');
+    expect(accessGraphUrl({ kind: 'principal', id: 'a b' }, { depth: 4, persons: true, systems: true }))
+      .toBe('/api/access-graph/principal/a%20b?depth=4&persons=true&systems=true');
+    // Systems are off unless asked for.
+    expect(accessGraphUrl({ kind: 'resource', id: 'x' }, { depth: 1, persons: false })).toBe('/api/access-graph/resource/x?depth=1&persons=false&systems=false');
   });
 });
 
@@ -106,7 +108,7 @@ describe('AccessGraphView', () => {
   it('opens one step out, both ways, with no direction to pick; the options are asked of the API', async () => {
     const { authFetch } = mount();
     await nodeButton('Ines Varga');
-    expect(String(authFetch.mock.calls[0][0])).toBe('/api/access-graph/resource/ff?depth=1&persons=false');
+    expect(String(authFetch.mock.calls[0][0])).toBe('/api/access-graph/resource/ff?depth=1&persons=false&systems=false');
     expect(screen.getByRole('button', { name: '1 step' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByRole('group', { name: 'Show' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Who has it' })).not.toBeInTheDocument();
@@ -114,6 +116,31 @@ describe('AccessGraphView', () => {
     await waitFor(() => expect(lastUrl(authFetch)).toContain('depth=4'));
     await userEvent.click(screen.getByRole('button', { name: 'Persons behind accounts' }));
     await waitFor(() => expect(lastUrl(authFetch)).toContain('persons=true'));
+  });
+
+  it('the Systems toggle asks for the systems and draws each as a card with In system lines', async () => {
+    const sysNode = (side) => ({ key: `system:${side}:e`, kind: 'system', id: 'e', label: 'Entra ID', type: 'EntraID', system: null });
+    const SYS_GRAPH = {
+      ...GRAPH,
+      nodes: [...GRAPH.nodes, sysNode('up'), sysNode('down')],
+      edges: [...GRAPH.edges, { from: 'system:up:e', to: 'principal:ines', rel: 'inSystem' }, { from: F, to: 'system:down:e', rel: 'inSystem' }],
+    };
+    const authFetch = makeAuthFetch((url) => (String(url).includes('systems=true') ? SYS_GRAPH : GRAPH));
+    const { onOpenDetail } = mount({ authFetch });
+    await nodeButton('Ines Varga');
+    const toggle = screen.getByRole('button', { name: 'Systems' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('button', { name: /^Entra ID,/ })).not.toBeInTheDocument();
+    await userEvent.click(toggle);
+    await waitFor(() => expect(lastUrl(authFetch)).toContain('systems=true'));
+    expect(screen.getByRole('button', { name: 'Systems' })).toHaveAttribute('aria-pressed', 'true');
+    const cards = await screen.findAllByRole('button', { name: 'Entra ID, System · EntraID' });
+    expect(cards).toHaveLength(2);
+    // The legend names the new line, and hiding it takes the system cards away.
+    const legend = screen.getByRole('group', { name: 'Relations shown' });
+    await userEvent.click(within(legend).getByRole('button', { name: 'In system' }));
+    expect(screen.queryByRole('button', { name: /^Entra ID,/ })).not.toBeInTheDocument();
+    expect(onOpenDetail).not.toHaveBeenCalled();
   });
 
   it('the legend hides a relation, and what only it reached', async () => {

@@ -31,9 +31,14 @@ export function accessGraphFindings(graph, layout, max = 4) {
     out.push({ key: eligible[0].from, text: `${plural(eligible.length, 'holder is', 'holders are')} only eligible (not active yet).` });
   }
 
-  if (layout.upCols >= 3) {
-    const far = up.find(n => layout.pos.get(n.key).x === Math.min(...up.map(u => layout.pos.get(u.key).x)));
-    out.push({ key: far.key, text: `The longest route is ${layout.upCols} steps, from ${far.label}.` });
+  // A system card sits a column beyond what it holds but is no step on a route,
+  // so the steps are the columns the other nodes take (every column between
+  // them and the centre is taken: a node is one step past its neighbour).
+  const onRoute = up.filter(n => n.kind !== 'system');
+  const steps = new Set(onRoute.map(n => layout.pos.get(n.key).x)).size;
+  if (steps >= 3) {
+    const far = onRoute.find(n => layout.pos.get(n.key).x === Math.min(...onRoute.map(u => layout.pos.get(u.key).x)));
+    out.push({ key: far.key, text: `The longest route is ${steps} steps, from ${far.label}.` });
   }
   return out.slice(0, max);
 }

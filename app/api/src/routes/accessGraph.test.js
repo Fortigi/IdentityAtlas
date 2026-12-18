@@ -40,11 +40,11 @@ beforeEach(() => {
 });
 
 describe('parseGraphQuery', () => {
-  it('defaults to two rings, both directions, no persons', () => {
-    expect(parseGraphQuery({})).toEqual({ depth: 2, direction: 'both', persons: false });
+  it('defaults to two rings, both directions, no persons, no systems', () => {
+    expect(parseGraphQuery({})).toEqual({ depth: 2, direction: 'both', persons: false, systems: false });
   });
   it('reads every option', () => {
-    expect(parseGraphQuery({ depth: '4', direction: 'up', persons: 'true' })).toEqual({ depth: 4, direction: 'up', persons: true });
+    expect(parseGraphQuery({ depth: '4', direction: 'up', persons: 'true', systems: 'true' })).toEqual({ depth: 4, direction: 'up', persons: true, systems: true });
   });
   it.each([['0'], ['5'], ['1.5'], ['x']])('refuses depth %s', (depth) => {
     expect(parseGraphQuery({ depth }).error).toMatch(/depth/);
@@ -59,6 +59,7 @@ describe('parseGraphQuery', () => {
   });
   it('persons is only on for the exact string true', () => {
     expect(parseGraphQuery({ persons: '1' }).persons).toBe(false);
+    expect(parseGraphQuery({ systems: '1' }).systems).toBe(false);
   });
 });
 
@@ -67,7 +68,7 @@ describe('GET /api/access-graph/:kind/:id', () => {
     const res = await request(app).get(`/api/access-graph/resource/${ID}?depth=3&direction=down&persons=true`);
     expect(res.status).toBe(200);
     expect(buildAccessGraph).toHaveBeenCalledWith(
-      { focus: `resource:${ID}`, depth: 3, direction: 'down', persons: true }, expect.any(Object));
+      { focus: `resource:${ID}`, depth: 3, direction: 'down', persons: true, systems: false }, expect.any(Object));
   });
 
   it('a resource carries how many accounts hold it, by assignment type', async () => {

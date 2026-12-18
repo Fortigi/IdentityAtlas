@@ -3,7 +3,7 @@ import {
   syncedEdges, syncedResourceEdges, sameUnitEdges,
   REL, REL_TYPES, nodeKey, assignmentEdge, ownerEdge, accountEdge,
   relationshipEdge, dedupeEdges, isOwnershipResourceType, contextEdge, managerEdge,
-  contextMemberEdge, childContextEdge, contextRoleEdge,
+  contextMemberEdge, childContextEdge, contextRoleEdge, systemKey, systemEdge,
 } from './edges.js';
 
 const G1 = 'AAAAAAAA-0000-0000-0000-000000000001';
@@ -94,7 +94,7 @@ describe('dedupeEdges', () => {
 describe('vocabulary', () => {
   it('lists every relation once', () => {
     expect(new Set(REL_TYPES).size).toBe(REL_TYPES.length);
-    expect(REL_TYPES).toEqual(['direct', 'governed', 'eligible', 'contains', 'partOf', 'grants', 'owner', 'account', 'inContext', 'manager', 'accountable', 'responsible', 'synced', 'same']);
+    expect(REL_TYPES).toEqual(['direct', 'governed', 'eligible', 'contains', 'partOf', 'grants', 'owner', 'account', 'inContext', 'manager', 'accountable', 'responsible', 'synced', 'same', 'inSystem']);
   });
   it('recognises ownership records by type', () => {
     expect(isOwnershipResourceType('GroupOwnership')).toBe(true);
@@ -196,5 +196,18 @@ describe('syncedEdges — one account in two directories', () => {
       { from: a, to: b, rel: 'synced' }, { from: b, to: a, rel: 'synced' }, { from: a, to: b, rel: 'manager' },
     ]);
     expect(out).toEqual([{ from: a, to: b, rel: 'synced' }, { from: a, to: b, rel: 'manager' }]);
+  });
+});
+
+describe('systemKey / systemEdge', () => {
+  it('keys a system card by side, so one system can sit on both sides', () => {
+    expect(systemKey('up', 'ABC')).toBe('system:up:abc');
+    expect(systemKey('down', 'abc')).toBe('system:down:abc');
+    // Anything that is not the left is the right (the centre, the belongs).
+    expect(systemKey('focus', 'abc')).toBe('system:down:abc');
+  });
+  it('runs system → node on the left and node → system elsewhere', () => {
+    expect(systemEdge('principal:u1', 'up', 'S')).toEqual({ from: 'system:up:s', to: 'principal:u1', rel: 'inSystem' });
+    expect(systemEdge('resource:f', 'down', 'S')).toEqual({ from: 'resource:f', to: 'system:down:s', rel: 'inSystem' });
   });
 });
