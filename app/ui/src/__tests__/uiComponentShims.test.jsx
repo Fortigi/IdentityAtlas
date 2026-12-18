@@ -45,7 +45,7 @@ const stripComments = (src) => src
 const source = (file) => readFileSync(file, 'utf8');
 const code = (file) => stripComments(source(file));
 // Every source file in the folder, and the components among them (one
-// component per .jsx; buttonSizes.js is the size scale Button reads).
+// component per .jsx; buttonStyles.js is the class recipe Button reads).
 const uiFiles = () => readdirSync(uiDir)
   .filter(f => /\.jsx?$/.test(f) && !/\.test\./.test(f))
   .map(f => path.join(uiDir, f));

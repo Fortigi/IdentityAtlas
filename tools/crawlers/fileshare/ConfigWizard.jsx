@@ -40,7 +40,7 @@ export function ServerStep({ fields: f, onNext, nextDisabled }) {
         label="Active Directory" optional={!!derived} mono value={f.directoryBaseDn} onChange={f.setDirectoryBaseDn}
         placeholder={derived || 'DC=corp,DC=local'} hint={dnHint}
       />
-      <p className="text-xs text-gray-500 dark:text-gray-400">
+      <p className="text-xs text-text-muted">
         Permissions name accounts by SID. They are matched to the accounts and groups the Active Directory crawler
         loaded, so set that crawler up first.
       </p>

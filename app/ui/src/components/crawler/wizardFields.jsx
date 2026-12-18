@@ -15,20 +15,21 @@
 
 import { useId } from 'react';
 import ScheduleEditor from '@ui/components/ScheduleEditor';
+import Button from '@ui/components/ui/Button';
 
 export const FIELD_INPUT_CLS =
-  'w-full border border-gray-200 rounded px-3 py-2 text-sm bg-white dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200';
+  'w-full border border-border rounded px-3 py-2 text-sm bg-surface text-text';
 export const FIELD_MONO_CLS = FIELD_INPUT_CLS + ' font-mono';
-// The one primary (blue) action button of every crawler wizard step: Next,
-// Save, Test connection. Style Guide § 1: blue is what you click; green is the
-// brand and the "success" status, never an action.
-export const WIZARD_NEXT_CLS =
-  'px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed';
-export const WIZARD_BACK_CLS =
-  'px-4 py-2 bg-gray-100 text-gray-700 rounded text-sm hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300';
 
-export const FIELD_LABEL_CLS = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1';
-const HINT_CLS = 'mt-1 text-xs text-gray-500 dark:text-gray-400';
+// The wizard step buttons used to be exported from here as WIZARD_NEXT_CLS /
+// WIZARD_BACK_CLS class strings. They are gone (#1896): every wizard renders
+// <Button variant=… size="lg"> instead, so the recipe lives only in
+// components/ui/buttonStyles.js. A caller that genuinely cannot render the
+// component asks `buttonClass(…)` for the same string rather than importing a
+// constant from a component module — which the react-refresh lint rule rejects
+// anyway, since a call result is not a constant export.
+export const FIELD_LABEL_CLS = 'block text-sm font-medium text-text mb-1';
+const HINT_CLS = 'mt-1 text-xs text-text-muted';
 
 // One labelled wizard input. `onChange` receives the VALUE, not the event —
 // every call site only ever wanted e.target.value.
@@ -46,7 +47,7 @@ export function CrawlerField({ label, optional, hint, mono, type = 'text', value
     <div>
       <label htmlFor={id} className={FIELD_LABEL_CLS}>
         {label}
-        {optional && <span className="font-normal text-gray-500"> (optional)</span>}
+        {optional && <span className="font-normal text-text-muted"> (optional)</span>}
       </label>
       {rows ? <textarea rows={rows} {...control} /> : <input type={type} {...control} />}
       {children}
@@ -92,8 +93,8 @@ function OptionItems({ options, type, name, selected, onSelect, grid }) {
               className="mt-0.5"
             />
             <div>
-              <span className="text-sm font-medium text-gray-800 dark:text-gray-200">{opt.label}</span>
-              <span className="text-xs text-gray-500 dark:text-gray-400 ml-2">{opt.description}</span>
+              <span className="text-sm font-medium text-text">{opt.label}</span>
+              <span className="text-xs text-text-muted ml-2">{opt.description}</span>
             </div>
           </label>
         );
@@ -126,15 +127,15 @@ export function NetworkAccessOptions({ value, onChange }) {
 }
 
 // The Back / Next (or Save) row that closes every wizard step.
-export function WizardNav({ onBack, onNext, nextDisabled, nextLabel = 'Next →', nextCls, children }) {
+export function WizardNav({ onBack, onNext, nextDisabled, nextLabel = 'Next →', children }) {
   return (
     <div className={onBack ? 'flex justify-between' : 'flex justify-end'}>
-      {onBack && <button onClick={onBack} className={WIZARD_BACK_CLS}>← Back</button>}
+      {onBack && <Button variant="subtle" size="lg" onClick={onBack}>← Back</Button>}
       {children}
       {onNext && (
-        <button onClick={onNext} disabled={nextDisabled} className={nextCls || WIZARD_NEXT_CLS}>
+        <Button size="lg" onClick={onNext} disabled={nextDisabled}>
           {nextLabel}
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -148,7 +149,7 @@ export function ScheduleList({ schedules, onChange, defaultSchedule }) {
   return (
     <>
       {schedules.length === 0 && (
-        <div className="p-4 bg-gray-50 border border-gray-200 rounded text-center text-sm text-gray-500 dark:bg-gray-700/50 dark:border-gray-600 dark:text-gray-400">
+        <div className="p-4 bg-surface-raised border border-border rounded text-center text-sm text-text-muted">
           No schedules configured. The crawler will only run when you click &quot;Run Now&quot;.
         </div>
       )}
@@ -160,12 +161,9 @@ export function ScheduleList({ schedules, onChange, defaultSchedule }) {
           onRemove={() => onChange(schedules.filter((_, idx) => idx !== i))}
         />
       ))}
-      <button
-        onClick={() => onChange([...schedules, add])}
-        className="px-3 py-1.5 text-xs bg-gray-200 rounded hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
-      >
+      <Button variant="subtle" onClick={() => onChange([...schedules, add])}>
         + Add Schedule
-      </button>
+      </Button>
     </>
   );
 }

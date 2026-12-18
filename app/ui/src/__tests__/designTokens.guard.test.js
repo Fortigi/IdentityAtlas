@@ -15,7 +15,9 @@
 //     against the dark surface (the reason the dark ring does NOT derive);
 //   • `_DARK_SURFACE` in utils/colors.js drifting from the dark `surface`
 //     token (D7) — the pill tints are mixed against that constant, so a
-//     recoloured dark surface silently breaks every tag/category pill.
+//     recoloured dark surface silently breaks every tag/category pill;
+//   • a status token whose text no longer clears 4.5:1 on its own 10% tint
+//     (`bg-success/10 text-success`, the Badge / status-pill recipe).
 
 import { describe, it, expect } from 'vitest';
 import { contrastRatio } from '@ui/utils/colors.js';
@@ -123,6 +125,33 @@ describe('design tokens — type scale (D8)', () => {
     for (const step of ['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl']) {
       expect(steps[step], `the ${step} step must be declared in index.css`).toBeDefined();
     }
+  });
+});
+
+// `bg-<status>/10` over a surface: what the browser paints under a status pill.
+const tint = (fg, bg, alpha) => ({
+  r: Math.round(alpha * fg.r + (1 - alpha) * bg.r),
+  g: Math.round(alpha * fg.g + (1 - alpha) * bg.g),
+  b: Math.round(alpha * fg.b + (1 - alpha) * bg.b),
+});
+
+describe('design tokens — status pill contrast', () => {
+  // Badge.jsx and the status pills paint `bg-<status>/10 text-<status>` at
+  // 11–12px, so the text must clear the 4.5:1 WCAG AA small-text minimum on
+  // that tint — on both surfaces a pill sits on, in both themes.
+  it('keeps every status colour readable on its own 10% tint', () => {
+    const failures = [];
+    for (const theme of /** @type {const} */ (['light', 'dark'])) {
+      const t = resolvedTokens(theme);
+      for (const status of ['success', 'warning', 'danger', 'info']) {
+        for (const surface of ['surface', 'surface-raised']) {
+          const fg = rgb(t[status]);
+          const ratio = contrastRatio(fg, tint(fg, rgb(t[surface]), 0.1));
+          if (ratio < 4.5) failures.push(`${theme} ${status} ${t[status]} on its tint over ${surface}: ${ratio.toFixed(2)}:1`);
+        }
+      }
+    }
+    expect(failures, 'status text must clear 4.5:1 on bg-<status>/10').toEqual([]);
   });
 });
 

@@ -6,7 +6,8 @@ import { JobPhasesModal } from './JobPhasesModal';
 import { JOB_PROGRESS_TERMINAL, deriveJobProgressDisplay } from './CrawlersPage.helpers.js';
 import { crawlerMetaFor } from '@ui/utils/crawlerMetaRegistry';
 import { formatSchedule } from '@ui/utils/schedules';
-import { WIZARD_NEXT_CLS } from '@ui/components/crawler/wizardFields';
+import Badge from '@ui/components/ui/Badge';
+import Button from '@ui/components/ui/Button';
 import SelectType, { ExperimentalBadge } from './CrawlersPage.SelectType.jsx';
 
 // Crawler wizard components and their display metadata are auto-discovered by naming convention:
@@ -55,58 +56,57 @@ function CrawlerConfigCard({ config, onRunNow, onEdit, onRemove, onExport, onFor
   const scheduleList = cfg.schedules?.length ? cfg.schedules : (cfg.schedule ? [cfg.schedule] : []);
 
   return (
-    <div className="p-4 bg-white border border-gray-200 rounded-lg dark:bg-gray-800 dark:border-gray-700">
+    <div className="p-4 bg-surface border border-border rounded-lg">
       <div className="mb-3">
         <div className="mb-2">
-          <h4 className="font-semibold text-gray-900 dark:text-white">{config.displayName}</h4>
-          <span className="text-xs text-gray-500 dark:text-gray-400">{config.crawlerType}</span>
+          <h4 className="font-semibold text-text">{config.displayName}</h4>
+          <span className="text-xs text-text-muted">{config.crawlerType}</span>
           {/* An experimental crawler that is already configured keeps running when
               the flag is turned off — the badge stays so its status is visible. */}
           {meta?.experimental && <span className="ml-2 align-middle"><ExperimentalBadge /></span>}
         </div>
         <div className="flex flex-wrap gap-1">
           {supportsRun && (isRunning ? (
-            <button
-              onClick={() => onForceStop(runningJob.id)}
-              className="px-3 py-1 text-xs whitespace-nowrap bg-red-600 text-white rounded hover:bg-red-700"
-            >
+            <Button variant="danger" onClick={() => onForceStop(runningJob.id)} className="whitespace-nowrap">
               Force Stop
-            </button>
+            </Button>
           ) : (
             <>
-              <button
+              <Button
                 onClick={() => onRunNow(config.id, 'delta')}
                 title="Queue a delta run — fetches only what changed since the last successful sync."
-                className="px-3 py-1 text-xs whitespace-nowrap bg-blue-600 text-white rounded hover:bg-blue-700"
+                className="whitespace-nowrap"
               >
                 Run Delta
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="warning"
                 onClick={() => onRunNow(config.id, 'full')}
                 title="Queue a full run — re-fetches everything, resets delta tokens."
-                className="px-3 py-1 text-xs whitespace-nowrap bg-amber-600 text-white rounded hover:bg-amber-700"
+                className="whitespace-nowrap"
               >
                 Run Full
-              </button>
+              </Button>
             </>
           ))}
           {supportsConfigure && (
-            <button onClick={() => onEdit(config)}
-              className="px-3 py-1 text-xs whitespace-nowrap bg-gray-100 rounded hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">
+            <Button variant="subtle" onClick={() => onEdit(config)} className="whitespace-nowrap">
               Configure
-            </button>
+            </Button>
           )}
           {supportsExport && (
-            <button onClick={() => onExport(config)}
+            <Button
+              variant="subtle"
+              onClick={() => onExport(config)}
               title="Download this crawler's configuration as JSON (client secret is stripped)"
-              className="px-3 py-1 text-xs whitespace-nowrap bg-gray-100 rounded hover:bg-gray-200">
+              className="whitespace-nowrap"
+            >
               Export
-            </button>
+            </Button>
           )}
-          <button onClick={() => onRemove(config.id)}
-            className="px-3 py-1 text-xs whitespace-nowrap bg-red-100 text-red-700 rounded hover:bg-red-200 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/40">
+          <Button variant="danger" onClick={() => onRemove(config.id)} className="whitespace-nowrap">
             Remove
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -117,24 +117,25 @@ function CrawlerConfigCard({ config, onRunNow, onEdit, onRemove, onExport, onFor
 
       {/* Schedules */}
       {scheduleList.length > 0 && (
-        <div className="text-xs text-gray-500 mt-2 space-y-1 dark:text-gray-400">
+        <div className="text-xs text-text-muted mt-2 space-y-1">
           {scheduleList.map((s, i) => (
             <div key={i}>
-              <span className="px-1.5 py-0.5 bg-blue-50 text-blue-700 rounded dark:bg-blue-900/30 dark:text-blue-300">
-                Schedule: {formatSchedule(s)}
-              </span>
+              <Badge variant="info">Schedule: {formatSchedule(s)}</Badge>
             </div>
           ))}
         </div>
       )}
 
       {config.lastRunAt && (
-        <div className="text-xs text-gray-500 mt-2 dark:text-gray-400">
+        <div className="text-xs text-text-muted mt-2">
           Last run: {new Date(config.lastRunAt).toLocaleString()}
           {config.lastRunStatus && (
-            <span className={`ml-2 px-1.5 py-0.5 rounded-full ${
-              config.lastRunStatus === 'completed' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'
-            }`}>{config.lastRunStatus}</span>
+            <Badge
+              variant={config.lastRunStatus === 'completed' ? 'success' : 'danger'}
+              className="ml-2"
+            >
+              {config.lastRunStatus}
+            </Badge>
           )}
         </div>
       )}
@@ -144,22 +145,30 @@ function CrawlerConfigCard({ config, onRunNow, onEdit, onRemove, onExport, onFor
 
 // ─── Job Progress Card ────────────────────────────────────────────────────────
 
+// The "stop showing me this card" link, the same on every status card and on
+// the page's error banner. It used to be written out per card in that card's
+// own status colour; one link, in the `info` token, is what the shared Button
+// offers and what the five copies collapse to.
+function DismissButton({ onClick }) {
+  return <Button variant="link" size="lg" onClick={onClick}>Dismiss</Button>;
+}
+
 // Terminal-state cards: completed (green), failed (red), queued (amber). Each is
 // a small presentational shell fed the derived `view` object.
 function JobProgressCompletedCard({ view, onNavigateToMatrix, onDismiss }) {
   return (
-    <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg dark:bg-green-900/20 dark:border-green-700">
+    <div className="mb-6 p-4 bg-success/10 border border-success/30 rounded-lg">
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-xs font-medium text-green-700 uppercase tracking-wide mb-0.5 dark:text-green-400">{view.header}</div>
-          <span className="font-semibold text-green-800 dark:text-green-300">Data loaded successfully!</span>
-          <p className="text-sm text-green-600 mt-1 dark:text-green-400">Your identity data is ready to explore.</p>
+          <div className="text-xs font-medium text-success uppercase tracking-wide mb-0.5">{view.header}</div>
+          <span className="font-semibold text-success">Data loaded successfully!</span>
+          <p className="text-sm text-success mt-1">Your identity data is ready to explore.</p>
         </div>
         <div className="flex gap-2">
           {onNavigateToMatrix && (
-            <button onClick={onNavigateToMatrix} className={WIZARD_NEXT_CLS}>Open Matrix</button>
+            <Button size="lg" onClick={onNavigateToMatrix}>Open Matrix</Button>
           )}
-          {onDismiss && <button onClick={onDismiss} className="text-green-600 hover:text-green-800 text-sm dark:text-green-400 dark:hover:text-green-200">Dismiss</button>}
+          {onDismiss && <DismissButton onClick={onDismiss} />}
         </div>
       </div>
     </div>
@@ -168,14 +177,14 @@ function JobProgressCompletedCard({ view, onNavigateToMatrix, onDismiss }) {
 
 function JobProgressFailedCard({ view, onDismiss }) {
   return (
-    <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg dark:bg-red-900/20 dark:border-red-700">
+    <div className="mb-6 p-4 bg-danger/10 border border-danger/30 rounded-lg">
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-xs font-medium text-red-700 uppercase tracking-wide mb-0.5 dark:text-red-400">{view.header}</div>
-          <span className="font-semibold text-red-800 dark:text-red-300">Job failed</span>
-          <p className="text-sm text-red-600 mt-1 dark:text-red-400">{view.errorMessage}</p>
+          <div className="text-xs font-medium text-danger uppercase tracking-wide mb-0.5">{view.header}</div>
+          <span className="font-semibold text-danger">Job failed</span>
+          <p className="text-sm text-danger mt-1">{view.errorMessage}</p>
         </div>
-        {onDismiss && <button onClick={onDismiss} className="text-red-500 hover:text-red-700 text-sm dark:text-red-400 dark:hover:text-red-200">Dismiss</button>}
+        {onDismiss && <DismissButton onClick={onDismiss} />}
       </div>
     </div>
   );
@@ -186,14 +195,14 @@ function JobProgressFailedCard({ view, onDismiss }) {
 // implies "stuck" when it's just "waiting in line".
 function JobProgressQueuedCard({ view, onDismiss }) {
   return (
-    <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-lg dark:bg-amber-900/20 dark:border-amber-700">
+    <div className="mb-6 p-4 bg-warning/10 border border-warning/30 rounded-lg">
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-xs font-medium text-amber-800 uppercase tracking-wide mb-0.5 dark:text-amber-300">{view.header}</div>
-          <span className="font-semibold text-amber-900 dark:text-amber-300">Queued</span>
-          <p className="text-sm text-amber-700 mt-1 dark:text-amber-400">Waiting for the worker — will start when the current run finishes.</p>
+          <div className="text-xs font-medium text-warning uppercase tracking-wide mb-0.5">{view.header}</div>
+          <span className="font-semibold text-warning">Queued</span>
+          <p className="text-sm text-warning mt-1">Waiting for the worker — will start when the current run finishes.</p>
         </div>
-        {onDismiss && <button onClick={onDismiss} className="text-amber-700 hover:text-amber-900 text-sm dark:text-amber-400 dark:hover:text-amber-200">Dismiss</button>}
+        {onDismiss && <DismissButton onClick={onDismiss} />}
       </div>
     </div>
   );
@@ -203,21 +212,21 @@ function JobProgressQueuedCard({ view, onDismiss }) {
 function JobProgressRunningCard({ view, onDismiss }) {
   const { header, pct, step, detail, secondsSince, staleness, stalenessColor, updatedAt } = view;
   return (
-    <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg dark:bg-blue-900/20 dark:border-blue-700">
+    <div className="mb-6 p-4 bg-info/10 border border-info/30 rounded-lg">
       <div className="flex items-center justify-between mb-1">
-        <div className="text-xs font-medium text-blue-700 uppercase tracking-wide dark:text-blue-400">{header}</div>
-        {onDismiss && <button onClick={onDismiss} className="text-blue-500 hover:text-blue-700 text-xs dark:text-blue-400 dark:hover:text-blue-200">Dismiss</button>}
+        <div className="text-xs font-medium text-info uppercase tracking-wide">{header}</div>
+        {onDismiss && <DismissButton onClick={onDismiss} />}
       </div>
       <div className="flex items-center justify-between mb-2">
-        <span className="font-semibold text-blue-800 dark:text-blue-300">{step}</span>
-        <span className="text-sm text-blue-600 dark:text-blue-400">{pct}%</span>
+        <span className="font-semibold text-info">{step}</span>
+        <span className="text-sm text-info">{pct}%</span>
       </div>
-      <div className="w-full bg-blue-200 rounded-full h-2.5 dark:bg-blue-900/40">
-        <div className="bg-blue-600 h-2.5 rounded-full transition-all duration-500" style={{ width: `${Math.max(pct, 2)}%` }} />
+      <div className="w-full bg-info/20 rounded-full h-2.5">
+        <div className="bg-primary h-2.5 rounded-full transition-all duration-500" style={{ width: `${Math.max(pct, 2)}%` }} />
       </div>
       {(detail || secondsSince != null) && (
         <div className="flex items-center justify-between mt-2 text-xs">
-          <span className="text-blue-700 truncate font-mono dark:text-blue-400">{detail || ''}</span>
+          <span className="text-info truncate font-mono">{detail || ''}</span>
           {secondsSince != null && (
             <span className={`ml-2 flex-shrink-0 ${stalenessColor}`} title={updatedAt?.toLocaleString()}>
               {secondsSince === 0 ? 'just now' : `${secondsSince}s ago`}
@@ -257,30 +266,33 @@ function JobProgress({ job, configLabel, onNavigateToMatrix, onDismiss }) {
 function RecentJobs({ jobs, onForceStop }) {
   const [detailsJob, setDetailsJob] = useState(null);
   if (!jobs || jobs.length === 0) return null;
+  // The status pill's tint, from the status tokens. Not <Badge>: this table's
+  // pills are a size up from it (text-xs, fully rounded), which the visual
+  // baseline for Admin → Crawlers holds in place.
   const statusColors = {
-    queued: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300',
-    running: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
-    completed: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
-    failed: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300',
-    cancelled: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
+    queued: 'bg-warning/10 text-warning',
+    running: 'bg-info/10 text-info',
+    completed: 'bg-success/10 text-success',
+    failed: 'bg-danger/10 text-danger',
+    cancelled: 'bg-surface-raised text-text',
   };
   return (
     <div className="mb-6">
-      <h3 className="text-lg font-semibold mb-3 dark:text-white">Recent Jobs</h3>
-      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden dark:bg-gray-800 dark:border-gray-700">
+      <h3 className="text-lg font-semibold mb-3 text-text">Recent Jobs</h3>
+      <div className="bg-surface rounded-lg border border-border overflow-hidden">
         <table className="w-full text-sm">
-          <thead className="bg-gray-50 dark:bg-gray-700/50">
+          <thead className="bg-surface-raised">
             <tr>
-              <th className="text-left p-3 font-medium dark:text-gray-300">Type</th>
-              <th className="text-left p-3 font-medium dark:text-gray-300">Mode</th>
-              <th className="text-left p-3 font-medium dark:text-gray-300">Status</th>
-              <th className="text-left p-3 font-medium dark:text-gray-300">Created</th>
-              <th className="text-left p-3 font-medium dark:text-gray-300">Duration</th>
-              <th className="text-left p-3 font-medium dark:text-gray-300">Error</th>
-              <th className="text-left p-3 font-medium w-16 dark:text-gray-300"></th>
+              <th className="text-left p-3 font-medium text-text">Type</th>
+              <th className="text-left p-3 font-medium text-text">Mode</th>
+              <th className="text-left p-3 font-medium text-text">Status</th>
+              <th className="text-left p-3 font-medium text-text">Created</th>
+              <th className="text-left p-3 font-medium text-text">Duration</th>
+              <th className="text-left p-3 font-medium text-text">Error</th>
+              <th className="text-left p-3 font-medium w-16 text-text"></th>
             </tr>
           </thead>
-          <tbody className="divide-y dark:divide-gray-700">
+          <tbody className="divide-y divide-border">
             {jobs.map(j => {
               const duration = j.startedAt && j.completedAt
                 ? formatDurationHMS(Math.round((new Date(j.completedAt) - new Date(j.startedAt)) / 1000))
@@ -296,28 +308,25 @@ function RecentJobs({ jobs, onForceStop }) {
               // jobs won't have it — show '—'.
               const jobSyncMode = j.config?._syncMode;
               const modeBadge = jobSyncMode === 'full'
-                ? <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300" title="Full: re-fetches everything from the source, ignores any stored delta tokens.">full</span>
+                ? <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-warning/10 text-warning" title="Full: re-fetches everything from the source, ignores any stored delta tokens.">full</span>
                 : jobSyncMode === 'delta'
-                  ? <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 dark:bg-slate-700/40 dark:text-slate-300" title="Delta: fetches only what changed since the last successful run.">delta</span>
-                  : <span className="text-gray-600 text-xs">—</span>;
+                  ? <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-surface-raised text-text-muted" title="Delta: fetches only what changed since the last successful run.">delta</span>
+                  : <span className="text-text-muted text-xs">—</span>;
               return (
                 <tr key={j.id}>
-                  <td className="p-3 font-medium dark:text-gray-200">{j.jobType}</td>
+                  <td className="p-3 font-medium text-text">{j.jobType}</td>
                   <td className="p-3">{modeBadge}</td>
                   <td className="p-3"><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[j.status] || ''}`}>{j.status}</span></td>
-                  <td className="p-3 text-gray-500 dark:text-gray-400">{new Date(j.createdAt).toLocaleString()}</td>
-                  <td className="p-3 text-gray-500 dark:text-gray-400">{duration}</td>
-                  <td className="p-3 text-red-500 text-xs truncate max-w-64 dark:text-red-400">
+                  <td className="p-3 text-text-muted">{new Date(j.createdAt).toLocaleString()}</td>
+                  <td className="p-3 text-text-muted">{duration}</td>
+                  <td className="p-3 text-danger text-xs truncate max-w-64">
                     {isTerminal ? (j.errorMessage || '—') : (
-                      <button onClick={() => onForceStop?.(j.id)} className="px-2 py-0.5 text-xs bg-red-100 text-red-700 rounded hover:bg-red-200 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/40">Force Stop</button>
+                      <Button variant="danger" size="sm" onClick={() => onForceStop?.(j.id)}>Force Stop</Button>
                     )}
                   </td>
                   <td className="p-3">
                     {hasDetails && (
-                      <button
-                        onClick={() => setDetailsJob(j)}
-                        className="px-2 py-0.5 text-xs bg-gray-100 text-gray-700 rounded hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
-                      >Details</button>
+                      <Button variant="subtle" size="sm" onClick={() => setDetailsJob(j)}>Details</Button>
                     )}
                   </td>
                 </tr>
@@ -334,12 +343,10 @@ function RecentJobs({ jobs, onForceStop }) {
 // ─── Getting Started Card ─────────────────────────────────────────────────────
 function GettingStarted({ onAddCrawler }) {
   return (
-    <div className="mb-8 p-6 bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl text-center dark:from-emerald-900/20 dark:to-teal-900/20 dark:border-emerald-700">
-      <h2 className="text-xl font-bold text-emerald-900 mb-2 dark:text-emerald-300">Welcome to Identity Atlas</h2>
-      <p className="text-emerald-700 mb-4 dark:text-emerald-400">No identity data loaded yet. Add a crawler to get started.</p>
-      <button onClick={onAddCrawler} className="px-6 py-3 bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 text-white rounded-lg font-medium">
-        Add Crawler
-      </button>
+    <div className="mb-8 p-6 bg-success/10 border border-success/30 rounded-xl text-center">
+      <h2 className="text-xl font-bold text-success mb-2">Welcome to Identity Atlas</h2>
+      <p className="text-success mb-4">No identity data loaded yet. Add a crawler to get started.</p>
+      <Button size="lg" onClick={onAddCrawler}>Add Crawler</Button>
     </div>
   );
 }
@@ -594,14 +601,14 @@ export default function CrawlersPage({ onNavigate, features }) {
 
   // ── Render ────────────────────────────────────────────────────
 
-  if (loading) return <div className="p-6 text-gray-500 dark:text-gray-400">Loading...</div>;
+  if (loading) return <div className="p-6 text-text-muted">Loading...</div>;
 
   const showGettingStarted = status && !status.hasData && configs.length === 0 && !wizardStep;
 
   return (
     <div className="p-6">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Crawlers</h1>
+        <h1 className="text-2xl font-bold text-text">Crawlers</h1>
         {!wizardStep && (
           <div className="flex gap-2">
             <input
@@ -611,23 +618,23 @@ export default function CrawlersPage({ onNavigate, features }) {
               style={{ display: 'none' }}
               onChange={handleImportFile}
             />
-            <button onClick={() => importFileRef.current?.click()}
+            <Button
+              variant="secondary"
+              size="lg"
+              onClick={() => importFileRef.current?.click()}
               title="Import a crawler configuration from a previously exported JSON file"
-              className="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 text-sm font-medium">
+            >
               Import
-            </button>
-            <button onClick={() => setWizardStep('select')}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium">
-              Add Crawler
-            </button>
+            </Button>
+            <Button size="lg" onClick={() => setWizardStep('select')}>Add Crawler</Button>
           </div>
         )}
       </div>
 
       {error && (
-        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-center justify-between dark:bg-red-900/20 dark:border-red-700">
-          <span className="text-red-700 text-sm dark:text-red-300">{error}</span>
-          <button onClick={() => setError(null)} className="text-red-500 hover:text-red-700 text-sm dark:text-red-400 dark:hover:text-red-200">Dismiss</button>
+        <div className="mb-4 p-3 bg-danger/10 border border-danger/30 rounded-lg flex items-center justify-between">
+          <span className="text-danger text-sm">{error}</span>
+          <DismissButton onClick={() => setError(null)} />
         </div>
       )}
 
@@ -660,7 +667,7 @@ export default function CrawlersPage({ onNavigate, features }) {
       {wizardStep === 'crawler-wizard' && (() => {
         const CrawlerWizard = getCrawlerWizard(wizardCrawlerType);
         return CrawlerWizard ? (
-          <Suspense fallback={<div className="p-4 text-sm text-gray-500 dark:text-gray-400">Loading…</div>}>
+          <Suspense fallback={<div className="p-4 text-sm text-text-muted">Loading…</div>}>
             <CrawlerWizard
               onComplete={() => { setWizardStep(null); setEditingConfig(null); fetchConfigs(); fetchJobs(); }}
               onCancel={() => { setWizardStep(null); setEditingConfig(null); }}
@@ -675,7 +682,7 @@ export default function CrawlersPage({ onNavigate, features }) {
       {/* Configured crawlers */}
       {configs.length > 0 && (
         <div className="mb-6">
-          <h3 className="text-lg font-semibold mb-3 dark:text-white">Configured Crawlers</h3>
+          <h3 className="text-lg font-semibold mb-3 text-text">Configured Crawlers</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {configs.map(c => (
               <CrawlerConfigCard
@@ -709,20 +716,10 @@ export default function CrawlersPage({ onNavigate, features }) {
 
       {confirmDialog && (
         <Modal title="Confirm" onClose={() => setConfirmDialog(null)} width={360} dismissOnBackdrop={false}>
-          <p className="text-sm text-gray-700 dark:text-gray-300 mb-4">{confirmDialog.message}</p>
+          <p className="text-sm text-text mb-4">{confirmDialog.message}</p>
           <div className="flex gap-2 justify-end">
-            <button
-              onClick={() => setConfirmDialog(null)}
-              className="px-3 py-1 text-xs rounded bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={confirmDialog.onConfirm}
-              className="px-3 py-1 text-xs rounded bg-red-600 text-white hover:bg-red-700"
-            >
-              Confirm
-            </button>
+            <Button variant="subtle" onClick={() => setConfirmDialog(null)}>Cancel</Button>
+            <Button variant="danger" onClick={confirmDialog.onConfirm}>Confirm</Button>
           </div>
         </Modal>
       )}

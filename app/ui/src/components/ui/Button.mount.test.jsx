@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-// The one button: four variants, two sizes, all painted from the design
+// The one button: six variants, three sizes, all painted from the design
 // tokens — a raw palette class here is the sprawl coming back.
 import { describe, it, expect, vi } from 'vitest';
 import { renderWithProviders, screen, userEvent } from '@ui/test-utils/renderWithProviders';
 import Button from '@ui/components/ui/Button';
-import { isButtonSize } from '@ui/components/ui/buttonSizes';
+import { buttonClass, isButtonSize } from '@ui/components/ui/buttonStyles';
 
 const button = (name) => screen.getByRole('button', { name });
 
@@ -12,24 +12,41 @@ const button = (name) => screen.getByRole('button', { name });
 const VARIANT_CLASSES = {
   primary: ['bg-primary', 'text-white', 'hover:bg-primary-hover'],
   secondary: ['border-border', 'bg-surface', 'text-text', 'hover:bg-surface-raised'],
+  subtle: ['bg-surface-raised', 'text-text', 'hover:bg-border'],
+  warning: ['border-warning/40', 'text-warning', 'hover:bg-warning/10'],
   danger: ['border-danger/40', 'text-danger', 'hover:bg-danger/10'],
   link: ['text-info', 'hover:underline'],
 };
 
 describe('Button — variants and sizes', () => {
   for (const [variant, classes] of Object.entries(VARIANT_CLASSES)) {
-    it(`renders the ${variant} variant in both sizes from its pinned classes`, () => {
+    it(`renders the ${variant} variant in all three sizes from its pinned classes`, () => {
       const { unmount } = renderWithProviders(<Button variant={variant}>Save</Button>);
       expect(button('Save')).toHaveClass(...classes, 'px-3', 'py-1', 'text-xs', 'rounded', 'disabled:opacity-50');
       unmount();
-      renderWithProviders(<Button variant={variant} size="sm">Save</Button>);
-      expect(button('Save')).toHaveClass(...classes, 'px-2', 'py-0.5');
+      const small = renderWithProviders(<Button variant={variant} size="sm">Save</Button>);
+      expect(button('Save')).toHaveClass(...classes, 'px-2', 'py-0.5', 'text-xs', 'rounded');
+      small.unmount();
+      // lg is the wizard / page-header button: it brings its own text step and
+      // corner, so no caller has to fight the md ones through className.
+      renderWithProviders(<Button variant={variant} size="lg">Save</Button>);
+      expect(button('Save')).toHaveClass(...classes, 'px-4', 'py-2', 'text-sm', 'rounded-lg');
+      expect(button('Save').className).not.toMatch(/\btext-xs\b/);
     });
   }
 
   it('gives the link variant no background or border of its own', () => {
     renderWithProviders(<Button variant="link">Show all</Button>);
     expect(button('Show all').className).not.toMatch(/\b(bg-|border)/);
+  });
+
+  // subtle is secondary minus the outline: a filled button that recedes. The
+  // absent border is load-bearing — it is what lets a quiet button sit in a
+  // table row without changing its height.
+  it('gives the subtle variant a fill but no border', () => {
+    renderWithProviders(<Button variant="subtle">Details</Button>);
+    expect(button('Details')).toHaveClass('bg-surface-raised');
+    expect(button('Details').className).not.toMatch(/(?:^|\s)border(?:\s|$)/);
   });
 
   it('falls back to primary and md rather than rendering an unstyled button', () => {
@@ -40,8 +57,20 @@ describe('Button — variants and sizes', () => {
   it('knows which size names it accepts, so a caller can keep its own default', () => {
     expect(isButtonSize('sm')).toBe(true);
     expect(isButtonSize('md')).toBe(true);
+    expect(isButtonSize('lg')).toBe(true);
     expect(isButtonSize('huge')).toBe(false);
     expect(isButtonSize(undefined)).toBe(false);
+  });
+
+  // The crawler wizards export their Next / Back class strings for the one
+  // consumer that still styles a <button> by hand (#1896). Those strings are
+  // buttonClass() calls, so this is what keeps them from drifting into a
+  // second recipe.
+  it('hands out the same recipe as a string for a caller that cannot render it', () => {
+    renderWithProviders(<Button variant="secondary" size="lg" className="w-full">Back</Button>);
+    expect(button('Back').className).toBe(buttonClass('secondary', 'lg', 'w-full'));
+    expect(buttonClass()).toBe(buttonClass('primary', 'md'));
+    expect(buttonClass('ghost', 'huge')).toBe(buttonClass('primary', 'md'));
   });
 
   it('uses no raw Tailwind palette class in any variant', () => {

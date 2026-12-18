@@ -10,7 +10,7 @@
 // string reappears in this file.
 
 import Button from '@ui/components/ui/Button';
-import { isButtonSize } from '@ui/components/ui/buttonSizes';
+import { isButtonSize } from '@ui/components/ui/buttonStyles';
 
 export { default as Modal } from '@ui/components/ui/Modal';
 export { default as Field } from '@ui/components/ui/Field';

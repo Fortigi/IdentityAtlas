@@ -100,7 +100,10 @@ describe('local/no-raw-palette wiring', () => {
   });
 
   it('takes over a file the moment the baseline stops listing it', async () => {
-    const clean = 'src/components/ui/buttonSizes.js';   // allowlisted, so not a fair probe
+    // Allowlisted AND carrying no palette class of its own, so not a fair probe:
+    // Button.jsx holds the component, buttonStyles.js holds the recipe (#1896),
+    // which is why the baseline grandfathers the latter and not this one.
+    const clean = 'src/components/ui/Button.jsx';
     expect(Object.keys(baselineFiles())).not.toContain(`app/ui/${clean}`);
     // A file that is neither allowlisted nor baselined is enforced.
     expect(Object.keys(baselineFiles())).not.toContain('app/ui/src/components/BrandNew.jsx');
