@@ -66,12 +66,22 @@ const MANAGER_EXTERNAL_REFS = [
   { field: 'managerIdentityExternalId', target: 'managerIdentityId', ns: 'identities' },
 ];
 
-// The manager references of one record, resolved only into a column the target
+// Access-review references (migration 134): a decision's or a reviewer's
+// campaign, the account that took a decision, and the account a review request
+// went on to. Column-gated like the manager references, so a feed that happens
+// to carry one of these names on another entity keeps it as an attribute.
+const CERTIFICATION_EXTERNAL_REFS = [
+  { field: 'certificationCampaignExternalId', target: 'certificationCampaignId', ns: 'certification-campaigns' },
+  { field: 'reviewedByExternalId',      target: 'reviewedBy',        ns: 'principals' },
+  { field: 'actingPrincipalExternalId', target: 'actingPrincipalId', ns: 'principals' },
+];
+
+// The references of one record that are resolved only into a column the target
 // table actually has (see MANAGER_EXTERNAL_REFS). Mutates `normalized`; returns
 // the fields it resolved.
-function resolveManagerRefs(rec, normalized, coreSet, sysPrefix) {
+function resolveColumnGatedRefs(rec, normalized, coreSet, sysPrefix) {
   const resolved = [];
-  for (const { field, target, ns } of MANAGER_EXTERNAL_REFS) {
+  for (const { field, target, ns } of [...MANAGER_EXTERNAL_REFS, ...CERTIFICATION_EXTERNAL_REFS]) {
     if (rec[field] && coreSet.has(target) && !normalized[target]) {
       normalized[target] = deterministicGuid(`${sysPrefix}-${ns}`, String(rec[field]));
       resolved.push(field);
@@ -121,7 +131,7 @@ export function resolveExternalRefs(rec, normalized, coreSet, sysPrefix) {
     }
   }
 
-  resolved.push(...resolveManagerRefs(rec, normalized, coreSet, sysPrefix));
+  resolved.push(...resolveColumnGatedRefs(rec, normalized, coreSet, sysPrefix));
 
   // A context-member's memberId namespace depends on what kind of entity it is.
   if (rec.memberExternalId && !normalized.memberId) {

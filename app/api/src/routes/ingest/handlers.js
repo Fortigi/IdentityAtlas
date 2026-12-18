@@ -254,6 +254,8 @@ router.post('/ingest/context-members',          createIngestHandler('context-mem
 router.post('/ingest/governance/policies',      createIngestHandler('governance/policies'));
 router.post('/ingest/governance/requests',      createIngestHandler('governance/requests'));
 router.post('/ingest/governance/certifications', createIngestHandler('governance/certifications'));
+router.post('/ingest/governance/certification-campaigns', createIngestHandler('governance/certification-campaigns'));
+router.post('/ingest/governance/certification-reviewers', createIngestHandler('governance/certification-reviewers'));
 router.post('/ingest/principal-activity',       createIngestHandler('principal-activity'));
 
 // POST /api/ingest/principals-presence — given a set of Azure AD objectIds and a

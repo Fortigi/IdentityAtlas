@@ -78,6 +78,18 @@ erDiagram
         uuid id PK
         uuid resourceId FK
     }
+    CertificationCampaigns {
+        uuid id PK
+        string displayName
+        int systemId FK
+    }
+    CertificationReviewers {
+        uuid actingPrincipalId FK
+        uuid certificationCampaignId FK
+        uuid principalId FK
+        string redirectReason "Delegated, Forwarded, Reassigned, Escalated"
+        int systemId FK
+    }
     ChangeRequests {
         uuid id PK
         uuid basisClaimId FK
@@ -224,6 +236,11 @@ erDiagram
 
     BusinessRoleCompositionReviews |o--o{ BusinessRoleCompositionReviewSteps : "reviewId"
     Resources |o--o{ BusinessRoleCompositionReviews : "resourceId"
+    Systems |o--o{ CertificationCampaigns : "systemId"
+    Principals |o--o{ CertificationReviewers : "actingPrincipalId"
+    CertificationCampaigns |o--o{ CertificationReviewers : "certificationCampaignId"
+    Principals |o--o{ CertificationReviewers : "principalId"
+    Systems |o--o{ CertificationReviewers : "systemId"
     ContextClaims |o--o{ ChangeRequests : "basisClaimId"
     Contexts |o--o{ ChangeRequests : "contextId"
     Identities |o--o{ ChangeRequests : "memberId"
