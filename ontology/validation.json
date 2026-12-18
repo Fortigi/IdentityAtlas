@@ -12,14 +12,6 @@
       "reason": "The ingest accepts extendedAttributes on identity members but IdentityMembers has no extendedAttributes column, so the value cannot be stored."
     },
     {
-      "code": "ingest-type-mismatch", "subject": "resource-assignments.policyId",
-      "reason": "Ingest validates policyId as free text (maxLength 255) but ResourceAssignments.policyId is uuid, so a non-uuid policy id passes validation and fails at insert."
-    },
-    {
-      "code": "ingest-type-mismatch", "subject": "resource-assignments-identity.policyId",
-      "reason": "Same as resource-assignments.policyId, on the identity-level assignment endpoint."
-    },
-    {
       "code": "fk-type-mismatch", "subject": "ia:memberId",
       "reason": "ContextMembers.memberId is uuid and Systems.id is integer, yet memberType/targetType admit 'System' (migration 018 CHECK, ingest enum). A System member cannot reference its system by id; routes/contexts/read.js compares them as text, which never matches."
     }

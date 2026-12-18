@@ -677,3 +677,27 @@ describe('SCHEMAS — fields that had no column', () => {
     expect(SCHEMAS.identities.fields.managerIdentityExternalId).toEqual({ type: 'string', maxLength: 500 });
   });
 });
+
+// ResourceAssignments.policyId is a uuid column. Validated as free text, a
+// policy id that is not one passed validation and failed the whole batch at
+// insert, with a database error instead of a message naming the record.
+describe('validateRecords — an assignment\'s policyId', () => {
+  const POLICY = '11111111-2222-3333-4444-555555555555';
+  const principalLevel = { resourceId: POLICY, principalId: POLICY, assignmentType: 'Direct' };
+  const personLevel = { resourceId: POLICY, identityId: POLICY, assignmentType: 'Direct' };
+
+  it.each([
+    ['resource-assignments', principalLevel],
+    ['resource-assignments-identity', personLevel],
+  ])('%s takes a uuid and names the record that sends anything else', (entity, record) => {
+    expect(validateRecords([{ ...record, policyId: POLICY }], entity)).toEqual({ valid: true, errors: [] });
+    const r = validateRecords([{ ...record, policyId: POLICY }, { ...record, policyId: 'policy-7' }], entity);
+    expect(r.valid).toBe(false);
+    expect(r.errors).toEqual(["Record 1: 'policyId' must be a valid UUID"]);
+  });
+
+  it('stays optional', () => {
+    expect(validateRecords([principalLevel], 'resource-assignments').valid).toBe(true);
+    expect(validateRecords([{ ...principalLevel, policyId: null }], 'resource-assignments').valid).toBe(true);
+  });
+});
