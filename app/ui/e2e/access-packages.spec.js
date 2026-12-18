@@ -17,7 +17,7 @@ test.describe('Access Packages Page', () => {
   });
 
   test('search input is present', async ({ page }) => {
-    const searchInput = page.getByPlaceholder(/Search by name or catalog/i);
+    const searchInput = page.getByPlaceholder(/Search by name or role portfolio/i);
     await expect(searchInput).toBeVisible();
   });
 

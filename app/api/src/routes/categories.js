@@ -4,6 +4,9 @@ import { createParams, likeContains } from '../db/sqlParams.js';
 import { lastReviewCtes } from '../lib/businessRoleReview.js';
 import { catalogJoinSql } from '../lib/businessRoleCatalog.js';
 import { ACCESS_MODEL_AGGREGATES, deriveAccessModel, deriveControl, holderCountSql, resourceCountSql } from '../lib/businessRoleAccessModel.js';
+import { parseColumnsParam, buildListColumns, attachListColumns } from '../lib/listColumns.js';
+import { businessRoleColumns } from '../lib/businessRoleColumns.js';
+import { getResourceColumns } from '../db/columnCache.js';
 
 const router = Router();
 const useSql = process.env.USE_SQL === 'true';
@@ -247,6 +250,13 @@ router.get('/access-packages', async (req, res) => {
 
     const { params, whereSql } = buildAccessPackagesWhere(req.query, search);
 
+    // Columns the user added to the table — a business role is a Resources row,
+    // so any field lib/businessRoleColumns.js offers reads as on Resources.
+    // The column lookup is only needed (and only made) when columns were asked for.
+    const requestedCols = parseColumnsParam(req.query);
+    const colNames = requestedCols.length ? new Set((await getResourceColumns(p)).map(c => c.name)) : new Set();
+    const listCols = buildListColumns(requestedCols, { table: 'resources', alias: 'ap', colNames });
+
     params.push(limit);
     const limitIdx = params.length;
     params.push(offset);
@@ -300,7 +310,7 @@ router.get('/access-packages', async (req, res) => {
              COALESCE(pc."hasReviewConfigured", false) AS "hasReviewConfigured",
              pc."inRule", pc."inRequest", pc."inAssigned",
              pc."outRule", pc."outReview", pc."outExpiry", pc."outManual"
-             ${reviewCols}
+             ${reviewCols}${listCols.selectSql}
         FROM "Resources" ap
         ${catalogJoinSql('ap.id')}
         LEFT JOIN ac ON ap.id::text = ac."resourceId"::text
@@ -325,7 +335,7 @@ router.get('/access-packages', async (req, res) => {
     const dataRes = await db.query(dataSql, params);
     const countRes = await db.query(countSql, params.slice(0, params.length - 2));
 
-    const data = dataRes.rows.map(r => {
+    const data = dataRes.rows.map(row => attachListColumns(row, listCols.keys)).map(r => {
       const assignmentType = listAssignmentType(r);
       const accessModel = deriveAccessModel(r);
       return {
@@ -353,6 +363,7 @@ router.get('/access-packages', async (req, res) => {
         hasReviewConfigured: !!r.hasReviewConfigured,
         reviewerInfo: r.reviewerInfo || null,
         missedReviewsCount: r.missedReviewsCount || 0,
+        ...(r.columns ? { columns: r.columns } : {}),
       };
     });
 
@@ -360,6 +371,19 @@ router.get('/access-packages', async (req, res) => {
   } catch (err) {
     console.error('GET /access-packages failed:', err.message);
     res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// ─── GET /api/access-package-columns ─────────────────────────────
+// The fields the Business roles page can add as columns (lib/businessRoleColumns.js),
+// in the shape of the other list pages' columns endpoints.
+router.get('/access-package-columns', async (req, res) => {
+  try {
+    if (!useSql) return res.json([]);
+    return res.json(await businessRoleColumns());
+  } catch (err) {
+    console.error('GET /access-package-columns failed:', err.message);
+    return res.json([]);
   }
 });
 

@@ -2,9 +2,10 @@ import IncludeDeletedToggle from '@ui/components/IncludeDeletedToggle';
 import { ACCESS_FILTERS, WAYS } from '@ui/components/businessRoles/accessModel';
 
 
-// Search box + how-gained-or-lost filter + "Include deleted" + "Clear all" (shown only when filtering).
+// Search box + how-gained-or-lost filter + "Include deleted" + "Clear all" (shown only when filtering);
+// on the right "Import owners" (when allowed) and the Columns button (`columnPicker`).
 export default function AccessPackagesFilterBar({
-  search, setSearch, typeFilter, setTypeFilter, includeDeleted, setIncludeDeleted, hasAnyFilter, onClearAll, onImportOwners,
+  search, setSearch, typeFilter, setTypeFilter, includeDeleted, setIncludeDeleted, hasAnyFilter, onClearAll, onImportOwners, columnPicker,
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2 mb-3 text-sm">
@@ -12,8 +13,8 @@ export default function AccessPackagesFilterBar({
         type="text"
         value={search}
         onChange={e => setSearch(e.target.value)}
-        aria-label="Search business roles by name or catalog"
-        placeholder="Search by name or catalog..."
+        aria-label="Search business roles by name or role portfolio"
+        placeholder="Search by name or role portfolio..."
         className="px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-xs w-56 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500"
       />
       <select
@@ -41,12 +42,15 @@ export default function AccessPackagesFilterBar({
           </button>
         </>
       )}
-      {onImportOwners && (
-        <button type="button" onClick={onImportOwners}
-          className="ml-auto px-2 py-1 rounded text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-300 dark:border-gray-600">
-          Import owners
-        </button>
-      )}
+      <div className="ml-auto flex items-center gap-2">
+        {onImportOwners && (
+          <button type="button" onClick={onImportOwners}
+            className="px-2 py-1 rounded text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-300 dark:border-gray-600">
+            Import owners
+          </button>
+        )}
+        {columnPicker}
+      </div>
     </div>
   );
 }

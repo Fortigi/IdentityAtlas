@@ -14,6 +14,8 @@ import AccessPackagesTable from './accessPackages/AccessPackagesTable';
 import Pagination from './Pagination';
 import BusinessRoleOwnerImport from './businessRoles/BusinessRoleOwnerImport';
 import { matchesAccessFilter } from './businessRoles/accessModel';
+import ColumnPicker from './ColumnPicker';
+import useBusinessRoleColumns from './accessPackages/useBusinessRoleColumns';
 
 const PAGE_SIZE = 100;
 
@@ -63,6 +65,10 @@ export default function AccessPackagesPage({ onOpenDetail }) {
 
   const fetchVersion = useRef(0);
 
+  // Columns: the page's own and any the user added (fetched via ?columns=).
+  const roleColumns = useBusinessRoleColumns(authFetch);
+  const extraColumnsParam = roleColumns.extraKeys.length ? JSON.stringify(roleColumns.extraKeys) : '';
+
 
   // Reset page & selection when filters or sort change — during render via a
   // composite-signature compare, so no synchronous setState lives in an effect.
@@ -99,6 +105,7 @@ export default function AccessPackagesPage({ onOpenDetail }) {
       }
     }
     if (includeDeleted) params.set('includeDeleted', 'true');
+    if (extraColumnsParam) params.set('columns', extraColumnsParam);
     if (sortCol) {
       params.set('sortCol', sortCol);
       params.set('sortDir', sortDir);
@@ -113,7 +120,7 @@ export default function AccessPackagesPage({ onOpenDetail }) {
       })
       .catch((err) => console.error('Failed to fetch access packages:', err))
       .finally(() => { if (version === fetchVersion.current) setLoading(false); });
-  }, [page, debouncedSearch, categoryFilter, includeDeleted, sortCol, sortDir, authFetch]);
+  }, [page, debouncedSearch, categoryFilter, includeDeleted, extraColumnsParam, sortCol, sortDir, authFetch]);
 
   useEffect(() => { fetchPackages(); }, [fetchPackages]);
 
@@ -300,6 +307,14 @@ export default function AccessPackagesPage({ onOpenDetail }) {
         hasAnyFilter={hasAnyFilter}
         onClearAll={() => { setCategoryFilter(null); setTypeFilter(null); setSearch(''); }}
         onImportOwners={canImportOwners ? () => setImportingOwners(true) : undefined}
+        columnPicker={(
+          <ColumnPicker
+            catalog={roleColumns.catalog}
+            chosenKeys={roleColumns.chosenKeys}
+            onToggle={roleColumns.toggle}
+            onReset={roleColumns.reset}
+          />
+        )}
       />
       {importingOwners && <BusinessRoleOwnerImport onClose={() => setImportingOwners(false)} />}
 
@@ -324,6 +339,7 @@ export default function AccessPackagesPage({ onOpenDetail }) {
       ) : (
         <AccessPackagesTable
           packages={sortedPackages}
+          columns={roleColumns.shownColumns}
           categories={categories}
           selected={selected}
           allOnPageSelected={allOnPageSelected}

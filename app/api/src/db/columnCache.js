@@ -224,7 +224,8 @@ async function columnStats(table) {
 
 // The single-pass branch: unpivot several columns into (col, val) pairs with
 // one scan, then keep the alphabetically first `pageSize + 1` per column.
-export function sharedColumnPass(table, columns, pageSize) {
+// `where` narrows the rows read (see discoverScopedColumnValues).
+export function sharedColumnPass(table, columns, pageSize, where = '') {
   const pairs = columns
     .map(c => `('${c.name}', ${columnValueExpr(c.rawName)})`)
     .join(', ');
@@ -232,7 +233,7 @@ export function sharedColumnPass(table, columns, pageSize) {
        SELECT col, val, row_number() OVER (PARTITION BY col ORDER BY val) AS rn FROM (
          SELECT DISTINCT v.col, v.val FROM "${table}",
            LATERAL (VALUES ${pairs}) AS v(col, val)
-          WHERE v.val IS NOT NULL AND v.val <> ''
+          WHERE v.val IS NOT NULL AND v.val <> ''${andWhere(where)}
        ) d
      ) z WHERE rn <= ${pageSize + 1}`;
 }
@@ -322,14 +323,14 @@ export async function discoverExtendedAttrKeys(table, maxKeys = MAX_EXTENDED_ATT
 // Keys are still ranked by how many rows carry them and capped at `maxKeys`,
 // and `value #>> '{}'` renders a scalar exactly as `->>` did: booleans become
 // 'true'/'false', numbers their printed form.
-export function extendedAttrValuesSql(table, pageSize, maxKeys) {
+export function extendedAttrValuesSql(table, pageSize, maxKeys, where = '') {
   return `WITH pairs AS (
        SELECT e.key AS col, e.value #>> '{}' AS val, count(*) AS rows
          FROM "${table}" t, LATERAL jsonb_each(
                 CASE WHEN jsonb_typeof(t."extendedAttributes") = 'object'
                      THEN t."extendedAttributes" END) e
         WHERE jsonb_typeof(e.value) IN ('string', 'number', 'boolean')
-          AND e.key ~ '${EXT_KEY_SQL_RE}'
+          AND e.key ~ '${EXT_KEY_SQL_RE}'${andWhere(where)}
         GROUP BY 1, 2
      ), keys AS (
        SELECT col, row_number() OVER (ORDER BY sum(rows) DESC, col) AS krank
@@ -348,6 +349,28 @@ export async function discoverExtendedAttrValues(table, pageSize = valuePageSize
   if (!SAFE_IDENT_RE.test(table)) throw new Error(`Invalid table name: ${table}`);
   const max = Number.isInteger(maxKeys) && maxKeys > 0 ? maxKeys : MAX_EXTENDED_ATTR_KEYS;
   return runValueUnion([extendedAttrValuesSql(table, pageSize, max)], pageSize);
+}
+
+// A row filter for the value passes above, appended as one more AND term.
+function andWhere(where) {
+  return where ? `\n          AND (${where})` : '';
+}
+
+// The distinct values of a table's columns and extendedAttributes keys among
+// the rows `where` selects, in one pass each: the Business roles page offers
+// what business roles carry, not every resource's attributes. `where` is a
+// fixed fragment from code, never request text. Not cached: a scoped set is
+// small, and it is asked for once per page load.
+export async function discoverScopedColumnValues(table, columns, where, pageSize = valuePageSize()) {
+  if (!SAFE_IDENT_RE.test(table)) throw new Error(`Invalid table name: ${table}`);
+  const filterable = columns.filter(c => FILTERABLE_TYPES.has(c.type) && SAFE_IDENT_RE.test(c.rawName));
+  // Two queries, as for the unscoped preload: the ext pass is a WITH query,
+  // which cannot be a branch of a UNION.
+  const [base, ext] = await Promise.all([
+    filterable.length ? runValueUnion([sharedColumnPass(table, filterable, pageSize, where)], pageSize) : { values: {}, truncated: {} },
+    runValueUnion([extendedAttrValuesSql(table, pageSize, MAX_EXTENDED_ATTR_KEYS, where)], pageSize),
+  ]);
+  return mergeValueSets(base, ext);
 }
 
 // Search the distinct values of ONE column for a substring — the escape hatch

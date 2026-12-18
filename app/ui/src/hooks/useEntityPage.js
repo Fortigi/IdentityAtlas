@@ -5,6 +5,7 @@ import { useDialog } from '@ui/components/dialogContext';
 import { isExtendedSearchActive } from '@ui/utils/matchedOn';
 import { deleteTagMessage } from '@ui/components/tags/tagOverview';
 import { TARGET_TEXT } from '@ui/components/tags/tagConversion';
+import { filterFieldsFromColumns } from '@ui/components/listColumns.helpers';
 
 const PAGE_SIZE = 100;
 
@@ -344,24 +345,7 @@ export default function useEntityPage({ authFetch, entityType, listEndpoint, col
   // reads "sfTeamID" while the filter still sends the full stored key. Only
   // relabelled keys get one, which is why `ext.userType` still reads
   // "User Type (ext)".
-  const getFilterFields = useCallback((fieldLabels) => {
-    const humanize = (s) => s.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase()).trim();
-    return availableColumns
-      .filter(col => col.values && col.values.length >= 1 && col.values.length <= 500)
-      .map(col => {
-        if (col.label) {
-          // A reference field may carry the linked account's fields (rel.owners.department …).
-          return col.fields ? { key: col.column, label: col.label, fields: col.fields } : { key: col.column, label: col.label };
-        }
-        if (fieldLabels[col.column]) {
-          return { key: col.column, label: fieldLabels[col.column] };
-        }
-        if (col.column.startsWith('ext.')) {
-          return { key: col.column, label: `${humanize(col.column.slice(4))} (ext)` };
-        }
-        return { key: col.column, label: humanize(col.column) };
-      });
-  }, [availableColumns]);
+  const getFilterFields = useCallback((fieldLabels) => filterFieldsFromColumns(availableColumns, fieldLabels), [availableColumns]);
 
   const getOptionsForField = useCallback((fieldKey) => {
     const col = availableColumns.find(c => c.column === fieldKey);
