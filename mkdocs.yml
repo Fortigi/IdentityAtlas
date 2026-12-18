@@ -84,6 +84,7 @@ not_in_nav: |
 
 extra_css:
   - assets/extra.css
+  - assets/functional-architecture.css
 
 nav:
   - Home: index.md
@@ -100,6 +101,7 @@ nav:
   # ── The mental models, easiest first. No screens here — just the ideas.
   - Learn:
       - The model:
+          - Functional Architecture: concepts/functional-architecture.md
           - Data Model: concepts/data-model.md
           - The Ontology, Visually: concepts/ontology.md
           - Governance & Business Roles: concepts/governance-model.md
