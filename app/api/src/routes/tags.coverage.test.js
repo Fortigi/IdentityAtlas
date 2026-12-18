@@ -507,6 +507,17 @@ describe('GET /users', () => {
     expect(res.body.data[0]).not.toHaveProperty('_lc0');
   });
 
+  it('?sort=tags orders users by their tag names and does not answer them', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: VALID, displayName: 'Jan', tagString: null, extendedAttributes: null, _tagSort: 'VIP' }] })
+      .mockResolvedValueOnce({ rows: [{ total: 1 }] });
+    const res = await request(app).get('/api/users?sort=tags&dir=asc');
+    const sql = String(query.mock.calls[0][0]);
+    expect(sql).toMatch(/tcm\."memberType" = 'Principal' AND tcm\."memberId" = u\.id\) AS "_tagSort"/);
+    expect(sql).toContain('ORDER BY "_tagSort" ASC NULLS LAST, "id" ASC');
+    expect(res.body.data[0]).not.toHaveProperty('_tagSort');
+  });
+
   it('without ?columns= the rows carry no columns object', async () => {
     query
       .mockResolvedValueOnce({ rows: [{ id: VALID, displayName: 'Jan', tagString: null, extendedAttributes: null }] })

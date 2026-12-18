@@ -186,12 +186,16 @@ describe('AccessPackagesPage (mounted)', () => {
     expect(authFetch).toHaveBeenCalledWith(expect.stringContaining('sortDir=asc'));
   });
 
-  it('shows each role\'s tags as pills in a Tags column that does not sort', async () => {
-    renderWithProviders(h(AccessPackagesPage), { auth: { authFetch: routes() } });
+  it('shows each role\'s tags as pills in a Tags column that sorts on the server', async () => {
+    const authFetch = routes();
+    renderWithProviders(h(AccessPackagesPage), { auth: { authFetch } });
     await screen.findByText('Payroll Access');
     const header = screen.getByRole('columnheader', { name: 'Tags' });
     expect(header).toHaveClass('text-left');
-    expect(within(header).queryByRole('button')).toBeNull();
+    expect(header).toHaveAttribute('aria-sort', 'none');
+    fireEvent.click(within(header).getByRole('button', { name: 'Tags' }));
+    await waitFor(() => expect(authFetch).toHaveBeenCalledWith(expect.stringMatching(/sortCol=tags&sortDir=asc/)));
+    expect(screen.getByRole('columnheader', { name: 'Tags' })).toHaveAttribute('aria-sort', 'ascending');
     const row = screen.getByText('Payroll Access').closest('tr');
     expect(within(row).getByText('Finance')).toHaveAttribute('style', expect.stringContaining('background-color'));
     expect(within(row).getByText('HR')).toBeInTheDocument();
@@ -473,7 +477,7 @@ describe('AccessPackagesPage columns', () => {
     fireEvent.click(screen.getByRole('button', { name: /columns/i }));
     expect(screen.queryByRole('checkbox', { name: /^Tags/ })).toBeNull();
     const headers = screen.getAllByRole('columnheader');
-    expect(headers.at(-1)).toHaveTextContent(/^Tags$/);
+    expect(headers.at(-1)).toHaveTextContent(/^Tags/);
   });
 
   it('asks for a stored choice on the first fetch, and Reset to default brings the page back', async () => {

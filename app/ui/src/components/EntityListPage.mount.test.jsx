@@ -443,6 +443,17 @@ describe('EntityListPage columns picker', () => {
     expect(screen.getByRole('columnheader', { name: /Department/ })).toHaveAttribute('aria-sort', 'ascending');
   });
 
+  it('the Tags column sorts on the server and turns round on a second press', async () => {
+    renderWithColumns(af());
+    const tags = await screen.findByRole('columnheader', { name: 'Tags' });
+    expect(tags).toHaveAttribute('aria-sort', 'none');
+    fireEvent.click(within(tags).getByRole('button', { name: 'Tags' }));
+    await waitFor(() => expect(listUrls.at(-1)).toMatch(/sort=tags&dir=asc/));
+    fireEvent.click(within(screen.getByRole('columnheader', { name: 'Tags' })).getByRole('button'));
+    await waitFor(() => expect(listUrls.at(-1)).toMatch(/sort=tags&dir=desc/));
+    expect(screen.getByRole('columnheader', { name: 'Tags' })).toHaveAttribute('aria-sort', 'descending');
+  });
+
   it('Reset to default brings the page columns back and stops asking for extras', async () => {
     localStorage.setItem('iatlas.list.user.columns', JSON.stringify(['city']));
     renderWithColumns(af());
