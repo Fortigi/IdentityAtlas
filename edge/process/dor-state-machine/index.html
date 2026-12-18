@@ -7165,7 +7165,7 @@ seven-day-old tree. If the run is stale, discard it and re-dispatch, in this ord
 <tr>
 <td><strong>Paused</strong></td>
 <td>Usage limit, work is safe on the branch</td>
-<td>Nothing — <code>dor-resume</code> picks it up within 6h. <code>workflow_dispatch</code> it if you are impatient</td>
+<td>Nothing — <code>dor-resume</code> picks it up within 6h. <code>workflow_dispatch</code> it if you are impatient. A build paused for want of a free sidekick is only picked up once a <code>DOR_POOL</code> box is free, oldest issue first</td>
 </tr>
 <tr>
 <td><strong><code>needs-vouch</code></strong></td>

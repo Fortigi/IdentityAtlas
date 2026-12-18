@@ -6675,7 +6675,7 @@ Ubuntu 24.04 · git 2.43 · Docker 29.6 / compose 5.3 · gh 2.97 · Node 22 · c
   skN holds this issue's build env"</code>). A build stamps this label on the issue it is holding, and the
   reset / feedback workflows dispatch off it.</li>
 <li>Add <strong><code>skN</code></strong> to the <strong><code>DOR_POOL</code></strong> repo variable (space-separated, e.g. <code>sk3 sk5 sk6 sk7 sk8</code>). New
-  builds are routed only to pool boxes no open issue claims. Take a box <strong>out</strong> of <code>DOR_POOL</code> while its
+  builds are routed only to pool boxes no open issue claims, and a build claims its box (the <code>sk:</code> label) the moment it is routed, so builds approved together spread over the free boxes. Take a box <strong>out</strong> of <code>DOR_POOL</code> while its
   runner is offline: GitHub can't tell the workflow which runners are up without an Administration
   credential, so a build routed to an offline box just queues.</li>
 </ul>
