@@ -1,25 +1,35 @@
+import Button from '@ui/components/ui/Button';
+
 // Names-row cell for a collapsed aggregate column: shows the user COUNT plus two
 // explode controls — ▾ = all members (direct + indirect), ↳ = direct only.
+//
+// The cell is tinted with the `info` token, the one the grid uses everywhere for
+// "this column is folded"; the count repeats it as text so the tint is never the
+// only thing saying so.
 export default function MatrixAggregateNameCell({ user, rowSpan, onToggleMembers }) {
   return (
     <th
       rowSpan={rowSpan}
-      className="sticky top-0 z-20 border-b border-r border-gray-200 dark:border-gray-600 px-0 py-0 text-center bg-indigo-50 dark:bg-indigo-900/20"
+      className="sticky top-0 z-20 border-b border-r border-border px-0 py-0 text-center bg-info/10"
       style={{ height: '100px', width: '24px', minWidth: '24px', verticalAlign: 'bottom' }}
       title={`${user.userCount} ${user.userCount === 1 ? 'user' : 'users'} in ${user.value || '(none)'}`}
     >
       <div className="flex flex-col items-center justify-end h-full pb-1 gap-0.5">
-        <span className="text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">{user.userCount}</span>
-        <button
+        <span className="text-3xs font-semibold text-info">{user.userCount}</span>
+        <Button
+          variant="quiet"
+          size="glyph"
           onClick={(e) => { e.stopPropagation(); onToggleMembers?.(user.sortKeys, user.level, 'all'); }}
-          className="w-4 h-4 flex items-center justify-center text-[10px] leading-none text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 shrink-0"
           title="Show all members here (direct + indirect)"
-        >▾</button>
-        <button
+          ariaLabel="Show all members here (direct + indirect)"
+        >▾</Button>
+        <Button
+          variant="quiet"
+          size="glyph"
           onClick={(e) => { e.stopPropagation(); onToggleMembers?.(user.sortKeys, user.level, 'direct'); }}
-          className="w-4 h-4 flex items-center justify-center text-[10px] leading-none text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 shrink-0"
           title="Show direct members at this level only"
-        >↳</button>
+          ariaLabel="Show direct members at this level only"
+        >↳</Button>
       </div>
     </th>
   );

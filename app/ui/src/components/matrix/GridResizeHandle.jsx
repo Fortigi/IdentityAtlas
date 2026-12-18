@@ -1,4 +1,5 @@
 import { RESIZE_STEP } from '@ui/hooks/useResizableGridHeight';
+import Button from '@ui/components/ui/Button';
 
 // The grip under the matrix grid: drag it to give the grid more (or less) of
 // the window than the measured fit gives it, double-click — or use "Fit to
@@ -25,21 +26,20 @@ export default function GridResizeHandle({ isCustom, onStartDrag, onResizeBy, on
         onPointerDown={(e) => { e.preventDefault(); onStartDrag(e.clientY); }}
         onDoubleClick={onReset}
         onKeyDown={onKeyDown}
-        className="cursor-ns-resize touch-none px-6 py-1 rounded group focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        className="cursor-ns-resize touch-none px-6 py-1 rounded group"
       >
+        {/* The grip itself: the border token, which is exactly the rule colour
+            the grid above it is drawn in, darkening to the muted text token on
+            hover so it reads as grabbable. */}
         <span
-          className="block h-1 w-10 rounded-full bg-gray-300 group-hover:bg-gray-400 dark:bg-gray-600 dark:group-hover:bg-gray-500"
+          className="block h-1 w-10 rounded-full bg-border group-hover:bg-text-muted"
           aria-hidden="true"
         />
       </button>
       {isCustom && (
-        <button
-          type="button"
-          onClick={onReset}
-          className="text-[11px] text-gray-600 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400 underline decoration-dotted"
-        >
+        <Button variant="link" size="sm" onClick={onReset}>
           Fit to window
-        </button>
+        </Button>
       )}
     </div>
   );

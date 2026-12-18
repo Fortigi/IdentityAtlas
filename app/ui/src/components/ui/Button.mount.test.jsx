@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The one button: six variants, three sizes, all painted from the design
+// The one button: seven variants, four sizes, all painted from the design
 // tokens — a raw palette class here is the sprawl coming back.
 import { describe, it, expect, vi } from 'vitest';
 import { renderWithProviders, screen, userEvent } from '@ui/test-utils/renderWithProviders';
@@ -12,7 +12,9 @@ const button = (name) => screen.getByRole('button', { name });
 const VARIANT_CLASSES = {
   primary: ['bg-primary', 'text-white', 'hover:bg-primary-hover'],
   secondary: ['border-border', 'bg-surface', 'text-text', 'hover:bg-surface-raised'],
+  selected: ['border-info/40', 'bg-info/10', 'text-info', 'hover:bg-info/20'],
   subtle: ['bg-surface-raised', 'text-text', 'hover:bg-border'],
+  quiet: ['text-text-muted', 'hover:text-info'],
   warning: ['border-warning/40', 'text-warning', 'hover:bg-warning/10'],
   danger: ['border-danger/40', 'text-danger', 'hover:bg-danger/10'],
   link: ['text-info', 'hover:underline'],
@@ -55,11 +57,48 @@ describe('Button — variants and sizes', () => {
   });
 
   it('knows which size names it accepts, so a caller can keep its own default', () => {
+    expect(isButtonSize('glyph')).toBe(true);
+    expect(isButtonSize('icon')).toBe(true);
     expect(isButtonSize('sm')).toBe(true);
     expect(isButtonSize('md')).toBe(true);
     expect(isButtonSize('lg')).toBe(true);
     expect(isButtonSize('huge')).toBe(false);
     expect(isButtonSize(undefined)).toBe(false);
+  });
+
+  // The two square buttons (#1897): a fixed box with the mark centred in it and
+  // no padding of its own. Padding is what would make them not-square, so its
+  // absence is the point — as is the centring, which travels with the size so a
+  // caller never re-types it as a layout className.
+  const SQUARES = {
+    icon: ['h-6', 'w-6', 'text-xs'],
+    glyph: ['h-4', 'w-4', 'text-3xs', 'leading-none'],
+  };
+  for (const [size, classes] of Object.entries(SQUARES)) {
+    it(`sizes the ${size} button as a square with the mark centred and no padding`, () => {
+      renderWithProviders(<Button size={size} ariaLabel="Fold all columns">▤</Button>);
+      const el = button('Fold all columns');
+      expect(el).toHaveClass(...classes, 'inline-flex', 'items-center', 'justify-center', 'shrink-0', 'rounded');
+      expect(el.className).not.toMatch(/\bp[xy]?-/);
+    });
+  }
+
+  // The grid chevron sits inside a 24px data cell: a fill or a border on it
+  // would redraw the cell, so `quiet` must stay text-only.
+  it('gives the quiet variant no fill and no border', () => {
+    renderWithProviders(<Button variant="quiet" size="glyph" ariaLabel="Expand">▸</Button>);
+    expect(button('Expand')).toHaveClass('text-text-muted', 'hover:text-info');
+    expect(button('Expand').className).not.toMatch(/\b(bg-|border-)/);
+  });
+
+  // The pressed state of a toggle. It must read as "on" against the idle
+  // secondary beside it, which is the tint — not just a different text colour.
+  it('tints the selected variant where secondary is plain', () => {
+    const { unmount } = renderWithProviders(<Button variant="selected" size="icon" ariaLabel="Unfold">▤</Button>);
+    expect(button('Unfold')).toHaveClass('bg-info/10', 'text-info');
+    unmount();
+    renderWithProviders(<Button variant="secondary" size="icon" ariaLabel="Unfold">▤</Button>);
+    expect(button('Unfold').className).not.toContain('bg-info/10');
   });
 
   // The crawler wizards export their Next / Back class strings for the one

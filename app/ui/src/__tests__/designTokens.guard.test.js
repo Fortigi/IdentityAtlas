@@ -17,7 +17,10 @@
 //     token (D7) — the pill tints are mixed against that constant, so a
 //     recoloured dark surface silently breaks every tag/category pill;
 //   • a status token whose text no longer clears 4.5:1 on its own 10% tint
-//     (`bg-success/10 text-success`, the Badge / status-pill recipe).
+//     (`bg-success/10 text-success`, the Badge / status-pill recipe);
+//   • a dense grid step (3xs–6xs, #1897) that changed size or grew a
+//     line-height — those steps replaced bare `text-[Npx]` values inside
+//     fixed-height boxes, so a line-height here re-flows the matrix.
 
 import { describe, it, expect } from 'vitest';
 import { contrastRatio } from '@ui/utils/colors.js';
@@ -124,6 +127,40 @@ describe('design tokens — type scale (D8)', () => {
     expect(steps['2xs'].lineHeight).toBeDefined();
     for (const step of ['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl']) {
       expect(steps[step], `the ${step} step must be declared in index.css`).toBeDefined();
+    }
+  });
+
+  // The dense end of the scale (#1897). The matrix grid's micro-typography —
+  // rotated column labels, the D/I/E swatch letters, the marker dots — used to
+  // be ~68 bare `text-[Npx]` values across the grid files. Each named step must
+  // keep the exact size it replaced, or the grid re-flows.
+  const DENSE_STEPS = { '3xs': '0.625rem', '4xs': '0.5625rem', '5xs': '0.5rem', '6xs': '0.4375rem' };
+
+  it('names the dense grid steps at the sizes they replaced', () => {
+    const steps = fontSizeSteps();
+    for (const [name, size] of Object.entries(DENSE_STEPS)) {
+      expect(steps[name], `a text-${name} step must exist`).toBeDefined();
+      expect(steps[name].size, `text-${name} must stay at ${size}`).toBe(size);
+    }
+  });
+
+  it('leaves the dense grid steps without a line-height', () => {
+    const steps = fontSizeSteps();
+    const withLineHeight = Object.keys(DENSE_STEPS).filter(name => steps[name]?.lineHeight !== undefined);
+    expect(
+      withLineHeight,
+      'the dense steps sit in fixed-height, often rotated boxes that bring their own leading; '
+      + 'a line-height here re-flows the matrix grid',
+    ).toEqual([]);
+  });
+
+  it('keeps the scale strictly descending from 2xs down', () => {
+    const steps = fontSizeSteps();
+    const rem = (name) => parseFloat(steps[name].size);
+    const ladder = ['2xs', '3xs', '4xs', '5xs', '6xs'];
+    for (let i = 1; i < ladder.length; i++) {
+      expect(rem(ladder[i]), `text-${ladder[i]} must be smaller than text-${ladder[i - 1]}`)
+        .toBeLessThan(rem(ladder[i - 1]));
     }
   });
 });
