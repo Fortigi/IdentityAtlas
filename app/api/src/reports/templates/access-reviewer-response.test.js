@@ -171,9 +171,11 @@ describe('the template', () => {
     for (const c of report.charts) expect(keys.has(c.category) && (!c.value || keys.has(c.value))).toBe(true);
   });
 
-  it('reads who was asked once per round, and counts only decisions a person made', () => {
-    expect(REVIEWER_ROUNDS_SQL).toContain(`DISTINCT ON ("resourceId", round)`);
-    expect(REVIEWER_ROUNDS_SQL).toContain(`jsonb_typeof(ext->'contactedReviewers') = 'array'`);
+  it('reads who was asked from the campaign\'s reviewers, and counts only decisions a person made', () => {
+    expect(REVIEWER_ROUNDS_SQL).toContain('JOIN "CertificationReviewers" rv ON rv."certificationCampaignId" = r.campaign');
+    // Whoever holds a handed-on review is the one who was asked.
+    expect(REVIEWER_ROUNDS_SQL).toContain('lower(COALESCE(rv."actingPrincipalId", rv."principalId")::text) AS key');
+    expect(REVIEWER_ROUNDS_SQL).not.toContain('contactedReviewers');
     expect(REVIEWER_ROUNDS_SQL).toContain('FROM d WHERE human');
     expect(REVIEWER_ROUNDS_SQL).toContain('FULL JOIN decided x');
   });

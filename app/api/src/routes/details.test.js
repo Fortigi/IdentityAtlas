@@ -263,33 +263,36 @@ describe('details — optional-schema sub-queries are swallowed and the detail s
   });
 });
 
-describe('access-package detail — compliance status of the latest review instance', () => {
-  // The compliance CTE (db.query) drives a small state machine; the _history
-  // count query (also db.query) must not be mistaken for it, so route by SQL.
-  const withCompliance = (row) => {
+describe('access-package detail — review status of the newest campaign', () => {
+  // The status comes from the one shared definition (lib/businessRoleReview.js,
+  // checked against PostgreSQL in contract-tests/businessRoleReview.contract.test.js).
+  // The _history count query (also db.query) must not be mistaken for it, so route by SQL.
+  const withReview = (rows) => {
     stageQuery.mockResolvedValue({ recordset: [GENERIC] });
     dbQuery.mockImplementation((sql) =>
-      /reviewInstanceId/.test(sql)
-        ? Promise.resolve({ rows: [row] })
+      /"LatestCampaign"/.test(sql)
+        ? Promise.resolve({ rows })
         : Promise.resolve({ rows: [], rowCount: 0 }));
   };
-  const PAST = '2020-01-01T00:00:00Z';
-  const FUTURE = '2999-01-01T00:00:00Z';
 
-  const scenarios = [
-    ['Compliant', { deadline: PAST, notReviewed: 0, late: 0 }],
-    ['In Progress', { deadline: FUTURE, notReviewed: 2, late: 0 }],
-    ['Missed', { deadline: PAST, notReviewed: 2, late: 0 }],
-    ['Reviewed Late', { deadline: PAST, notReviewed: 0, late: 1 }],
-  ];
-  for (const [expected, row] of scenarios) {
-    it(`reports "${expected}"`, async () => {
-      withCompliance(row);
-      const res = await request(app).get(`/api/access-package/${VALID_ID}`);
-      expect(res.status).toBe(200);
-      expect(res.body.complianceStatus).toBe(expected);
-    });
-  }
+  it('shows the status and days overdue of the role\'s review', async () => {
+    withReview([{ resourceId: VALID_ID.toLowerCase(), complianceStatus: 'Missed', reviewDeadline: '2020-01-01T00:00:00Z', daysOverdue: 41 }]);
+    const res = await request(app).get(`/api/access-package/${VALID_ID}`);
+    expect(res.status).toBe(200);
+    expect(res.body.complianceStatus).toBe('Missed');
+    expect(res.body.daysOverdue).toBe(41);
+    // Asked for this one role only.
+    const call = dbQuery.mock.calls.find(([sql]) => /"LatestCampaign"/.test(sql));
+    expect(call[1]).toEqual([[VALID_ID]]);
+  });
+
+  it('shows no status for a role that was never reviewed', async () => {
+    withReview([]);
+    const res = await request(app).get(`/api/access-package/${VALID_ID}`);
+    expect(res.status).toBe(200);
+    expect(res.body.complianceStatus).toBeNull();
+    expect(res.body.daysOverdue).toBe(0);
+  });
 });
 
 // Soft delete on the user side (migration 040). SQL-blind mock — this pins the SQL

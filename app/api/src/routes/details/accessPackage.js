@@ -154,15 +154,18 @@ router.get('/access-package/:id/reviews', async (req, res) => {
     const pool = await db.getPool();
     const r = await timedQuery(pool, 'ap-reviews', res, `
       SELECT
-        id, "reviewInstanceId", "reviewDefinitionId",
-        "principalDisplayName",
-        "reviewedByDisplayName",
-        "reviewedDateTime", decision, justification, "recommendation",
-        "reviewInstanceStartDateTime", "reviewInstanceEndDateTime",
-        "reviewInstanceStatus"
-      FROM "CertificationDecisions"
-      WHERE "resourceId" = $1
-      ORDER BY "reviewedDateTime" DESC
+        d.id, d."certificationCampaignId",
+        d."principalDisplayName",
+        d."reviewedByDisplayName",
+        d."reviewedDateTime", d.decision, d.justification, d."recommendation",
+        c."displayName"    AS "campaignDisplayName",
+        c."startDateTime"  AS "campaignStartDateTime",
+        c."endDateTime"    AS "campaignEndDateTime",
+        c."campaignStatus"
+      FROM "CertificationDecisions" d
+      LEFT JOIN "CertificationCampaigns" c ON c.id = d."certificationCampaignId"
+      WHERE d."resourceId" = $1
+      ORDER BY d."reviewedDateTime" DESC
     `, [req.params.id]);
     res.json(r.rows);
   } catch {

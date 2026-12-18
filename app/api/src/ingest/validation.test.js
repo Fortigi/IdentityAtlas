@@ -548,14 +548,23 @@ describe('ENTITY_SCOPE_MAP — assignment scopes', () => {
 // delete must stay inside that round, or every upload would wipe the decisions of
 // all the finished rounds it deliberately did not re-read.
 describe('ENTITY_SCOPE_MAP — certification scope', () => {
-  it('narrows a certifications full sync to one review round, and only that', async () => {
+  it('narrows a certifications full sync to one campaign, and only that', async () => {
     const { ENTITY_SCOPE_MAP } = await import('./validation.js');
     const { buildScope } = await import('../routes/ingest/helpers.js');
     const scope = buildScope(
-      { reviewInstanceId: 'inst-7', reviewDefinitionId: 'def-1', decision: 'Approve' },
+      { certificationCampaignId: 'camp-7', reviewInstanceId: 'inst-7', decision: 'Approve' },
       ENTITY_SCOPE_MAP['governance/certifications'],
     );
-    expect(scope).toEqual({ reviewInstanceId: 'inst-7' });
+    expect(scope).toEqual({ certificationCampaignId: 'camp-7' });
+  });
+
+  it('no longer takes the round a decision used to repeat', async () => {
+    const { SCHEMAS } = await import('./validation.js');
+    const fields = Object.keys(SCHEMAS['governance/certifications'].fields);
+    for (const gone of ['reviewDefinitionId', 'reviewInstanceId', 'reviewInstanceStatus', 'reviewInstanceStartDateTime', 'reviewInstanceEndDateTime']) {
+      expect(fields).not.toContain(gone);
+    }
+    expect(fields).toContain('certificationCampaignId');
   });
 });
 

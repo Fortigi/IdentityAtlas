@@ -19,7 +19,7 @@
       - A review whose definition is Completed and whose stored rounds are all
         final is skipped without even listing its rounds.
       - Each re-read round is uploaded on its own, as a full sync scoped to that
-        round (reviewInstanceId), so rounds that were not re-read keep their rows.
+        round (certificationCampaignId), so rounds that were not re-read keep their rows.
       - Stored rounds that no longer exist in Entra are removed at the end.
       - The phase has a time budget. When it runs out, what was not reached is
         kept as stored, and a cursor makes the next run start where this one
@@ -39,14 +39,14 @@ $script:EntraReviewBudgetMinutes   = 30
 # Returns @{ ByInstance = @{ id = @{ definitionId; status } }; ByDefinition = @{ defId = List[@{ id; status }] } }.
 function ConvertTo-EntraCertificationState {
     [CmdletBinding()]
-    param([object[]]$Instances = @())
+    param([object[]]$Campaigns = @())
     $byInstance   = @{}
     $byDefinition = @{}
-    foreach ($i in @($Instances)) {
-        if (-not $i -or -not $i.reviewInstanceId) { continue }
-        $id     = [string]$i.reviewInstanceId
-        $defId  = [string]$i.reviewDefinitionId
-        $status = [string]$i.reviewInstanceStatus
+    foreach ($i in @($Campaigns)) {
+        if (-not $i -or -not $i.id) { continue }
+        $id     = [string]$i.id
+        $defId  = [string]$i.seriesId
+        $status = [string]$i.campaignStatus
         $byInstance[$id] = @{ definitionId = $defId; status = $status }
         if (-not $byDefinition.ContainsKey($defId)) { $byDefinition[$defId] = [System.Collections.Generic.List[object]]::new() }
         $byDefinition[$defId].Add(@{ id = $id; status = $status })
@@ -54,7 +54,8 @@ function ConvertTo-EntraCertificationState {
     return @{ ByInstance = $byInstance; ByDefinition = $byDefinition }
 }
 
-# The rounds the API already stores for this system, or $null when it cannot say.
+# The rounds the API already stores for this system (its campaigns: a round is
+# stored as a campaign once its decisions are in), or $null when it cannot say.
 # $null means "know nothing": every round is read again and nothing is removed.
 function Get-EntraCertificationState {
     [CmdletBinding()]
@@ -62,7 +63,7 @@ function Get-EntraCertificationState {
     try {
         $r = Invoke-RestMethod -Uri "$ApiBaseUrl/crawlers/certification-state?systemId=$SystemId" -Method Get `
             -Headers @{ 'Authorization' = "Bearer $ApiKey" } -TimeoutSec 60
-        return ConvertTo-EntraCertificationState -Instances @($r.instances)
+        return ConvertTo-EntraCertificationState -Campaigns @($r.campaigns)
     } catch {
         Write-Host "  (stored review state unavailable — every review round is read again this run)" -ForegroundColor DarkGray
         return $null
@@ -255,7 +256,7 @@ function Get-EntraReviewRound {
     $round.Reviewers = $null
     if ($contacted.Known) { $round.Reviewers = @(ConvertTo-EntraCertificationReviewerRecords -Instance $Instance -Reviewers $contacted.Reviewers) }
     foreach ($d in $decisions) {
-        $round.Decisions.Add((ConvertTo-EntraCertificationDecisionRecord -Decision $d -Definition $Definition -Instance $Instance -ApId $ApId -ContactedReviewers $contacted.Reviewers))
+        $round.Decisions.Add((ConvertTo-EntraCertificationDecisionRecord -Decision $d -Instance $Instance -ApId $ApId))
     }
     return $round
 }
@@ -277,15 +278,18 @@ function Get-EntraReviewContactedReviewers {
 }
 
 # Upload one round that was read. A round becomes a campaign once it has items
-# to review: with decisions the campaign record goes first (the reviewers and
-# the decisions point at it), without any the round is removed. Returns $false
-# (logged) when an upload fails.
+# to review: without decisions it is removed. With decisions they go first and
+# the campaign record after them, because the stored campaign is how the next
+# run knows the round is in (and, when it is final, need not be read again): a
+# campaign must never be there before its decisions are. The reviewers come
+# last; they point at the campaign. Returns $false (logged) when an upload fails.
 function Send-EntraReviewRound {
     [CmdletBinding()]
     [OutputType([bool])]
     param([int]$SystemId, $Definition, $Instance, [hashtable]$Round)
     $id = [string]$Instance.id
     if ($Round.Decisions.Count -eq 0) { return (Remove-EntraReviewRound -SystemId $SystemId -InstanceId $id) }
+    if (-not (Send-EntraReviewRoundDecisions -SystemId $SystemId -InstanceId $id -Records @($Round.Decisions))) { return $false }
     try {
         Invoke-CrawlerIngestBatch -Endpoint 'ingest/governance/certification-campaigns' -SystemId $SystemId -SyncMode 'delta' `
             -Records @(ConvertTo-EntraCertificationCampaignRecord -Definition $Definition -Instance $Instance) | Out-Null
@@ -293,12 +297,11 @@ function Send-EntraReviewRound {
         Write-Host "    Upload of review round $id failed: $($_.Exception.Message)" -ForegroundColor Yellow
         return $false
     }
-    if (-not (Send-EntraReviewRoundDecisions -SystemId $SystemId -InstanceId $id -Records @($Round.Decisions))) { return $false }
     Send-EntraReviewRoundReviewers -SystemId $SystemId -InstanceId $id -Reviewers $Round.Reviewers
     return $true
 }
 
-# Upload one round's decisions as a full sync scoped to that round: its stored
+# Upload one round's decisions as a full sync scoped to its campaign: its stored
 # rows are replaced by these, and no other round is touched. An empty list
 # removes them. Returns $false (logged) when the upload fails.
 function Send-EntraReviewRoundDecisions {
@@ -307,7 +310,7 @@ function Send-EntraReviewRoundDecisions {
     param([int]$SystemId, [string]$InstanceId, [object[]]$Records = @())
     try {
         Invoke-CrawlerIngestBatch -Endpoint 'ingest/governance/certifications' -SystemId $SystemId -SyncMode 'full' `
-            -Scope @{ reviewInstanceId = $InstanceId } -Records @($Records) | Out-Null
+            -Scope @{ certificationCampaignId = $InstanceId } -Records @($Records) | Out-Null
         return $true
     } catch {
         Write-Host "    Upload of review round $InstanceId failed: $($_.Exception.Message)" -ForegroundColor Yellow
@@ -331,22 +334,23 @@ function Send-EntraReviewRoundReviewers {
     }
 }
 
-# Remove one stored round: the campaign first (its reviewers go with it), then
-# its decisions. In that order because the stored decisions are how the next run
-# knows the round is still there: when the campaign cannot be removed they stay,
+# Remove one stored round: its decisions first, then the campaign (its reviewers
+# go with it). In that order because the stored campaign is how the next run
+# knows the round is still there: when the decisions cannot be removed it stays,
 # and the run after this one tries again. Returns $false (logged) on failure.
 function Remove-EntraReviewRound {
     [CmdletBinding()]
     [OutputType([bool])]
     param([int]$SystemId, [string]$InstanceId)
+    if (-not (Send-EntraReviewRoundDecisions -SystemId $SystemId -InstanceId $InstanceId -Records @())) { return $false }
     try {
         Invoke-CrawlerIngestBatch -Endpoint 'ingest/governance/certification-campaigns' -SystemId $SystemId -SyncMode 'delta' `
             -DeletedIds @($InstanceId) | Out-Null
+        return $true
     } catch {
         Write-Host "    Removal of review round $InstanceId failed: $($_.Exception.Message)" -ForegroundColor Yellow
         return $false
     }
-    return (Send-EntraReviewRoundDecisions -SystemId $SystemId -InstanceId $InstanceId -Records @())
 }
 
 # Remove the stored rounds this run neither re-read nor confirmed: their review

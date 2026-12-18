@@ -1,6 +1,6 @@
 // Static checks on migration 135. What it derives from stored decisions is
 // verified against PostgreSQL in
-// contract-tests/certificationCampaignsBackfill.contract.test.js.
+// contract-tests/certificationCampaignsUpgrade.contract.test.js.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join, dirname } from 'path';

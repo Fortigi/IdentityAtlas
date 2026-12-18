@@ -401,11 +401,6 @@ export const SCHEMAS = {
       reviewedByExternalId: { type: 'string', maxLength: 500 },
       reviewedByDisplayName: { type: 'string', maxLength: 500 },
       reviewedDateTime: { type: 'string' },
-      reviewDefinitionId: { type: 'uuid' },
-      reviewInstanceId: { type: 'uuid' },
-      reviewInstanceStatus: { type: 'string', maxLength: 50 },
-      reviewInstanceStartDateTime: { type: 'string' },
-      reviewInstanceEndDateTime: { type: 'string' },
       extendedAttributes: { type: 'json' },
     },
   },
@@ -537,10 +532,9 @@ export const ENTITY_SCOPE_MAP = {
   'principal-relationships': ['relationshipType'],
   'contexts': ['variant', 'contextType', 'scopeSystemId', 'sourceAlgorithmId'],
   'context-members': ['contextId'],
-  // One access-review round per full sync: the Entra crawler re-reads only the
-  // rounds that can still change, so each upload may reconcile only its own round.
-  // certificationCampaignId is the same scope under its new name; inert until a crawler sends it.
-  'governance/certifications': ['reviewInstanceId', 'certificationCampaignId'],
+  // One access-review campaign per full sync: the Entra crawler re-reads only the
+  // rounds that can still change, so each upload may reconcile only its own campaign.
+  'governance/certifications': ['certificationCampaignId'],
   // A campaign's reviewers are read per campaign, so each upload reconciles one.
   'governance/certification-reviewers': ['certificationCampaignId'],
 };

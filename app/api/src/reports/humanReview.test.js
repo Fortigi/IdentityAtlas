@@ -45,9 +45,9 @@ describe('approval and denial', () => {
 });
 
 describe('reviewRoundKeySql', () => {
-  it('prefers the instance id, then the midPoint campaign, then one round per role', () => {
-    expect(reviewRoundKeySql('z')).toBe(
-      `COALESCE(z."reviewInstanceId"::text, z."extendedAttributes"->>'campaignOid', '')`);
+  it('is the campaign, and one round per role for decisions that name none', () => {
+    expect(reviewRoundKeySql('z')).toBe(`COALESCE(z."certificationCampaignId"::text, '')`);
+    expect(reviewRoundKeySql()).toBe(`COALESCE(d."certificationCampaignId"::text, '')`);
   });
 });
 

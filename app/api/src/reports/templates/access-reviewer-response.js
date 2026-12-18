@@ -4,8 +4,10 @@
 // looks at, this one says WHO was asked and did not answer, and who reliably
 // does. One row per reviewer.
 //
-// "Asked" comes from the reviewers each review round contacted (the Entra ID
-// crawler stores them on the decisions as `extendedAttributes.contactedReviewers`).
+// "Asked" comes from the reviewers of each review campaign
+// ("CertificationReviewers"). When a reviewer's work went on to someone else
+// (delegated, forwarded, reassigned, escalated), the person who holds it now is
+// the one counted as asked: they are the one who can answer.
 // "Answered" means the person made at least one decision in that round
 // themselves — by the rule in ../humanReview.js, so a decision the platform
 // applied because nobody responded is not theirs. A reviewer who decided in a
@@ -110,36 +112,36 @@ export default {
 // ─── The reads ────────────────────────────────────────────────────────────
 
 // One row per (reviewer, review round): asked (contacted) and/or what they
-// decided themselves in it. The contacted list is repeated on every decision of
-// a round, so it is read once per round (DISTINCT ON) rather than per decision.
+// decided themselves in it. The reviewers of a campaign are joined once per
+// (role, round) the campaign has decisions on.
 // A reviewer is keyed on their id, lowercased; a source that only records a
 // name (CSV) is keyed on 'name:<name>' so it still folds per person.
 export const REVIEWER_ROUNDS_SQL = `
   WITH d AS (
     SELECT d."resourceId", ${reviewRoundKeySql('d')} AS round,
-           d."reviewInstanceStatus" AS status, d."reviewInstanceEndDateTime" AS "endsAt",
+           d."certificationCampaignId" AS campaign,
+           c."campaignStatus" AS status, c."endDateTime" AS "endsAt",
            d."reviewedBy", d."reviewedByDisplayName", d."reviewedDateTime", d.decision, d.justification,
-           d."extendedAttributes" AS ext,
            ${humanDecisionSql('d')} AS human,
            ${approvalSql('d')} AS approved,
            ${denialSql('d')} AS denied
       FROM "CertificationDecisions" d
+      LEFT JOIN "CertificationCampaigns" c ON c.id = d."certificationCampaignId"
   ),
   rounds AS (
     SELECT "resourceId", round, MAX("endsAt") AS "endsAt", MAX(status) AS status
       FROM d GROUP BY "resourceId", round
   ),
-  lists AS (
-    SELECT DISTINCT ON ("resourceId", round) "resourceId", round, ext->'contactedReviewers' AS list
-      FROM d
-     WHERE jsonb_typeof(ext->'contactedReviewers') = 'array'
-     ORDER BY "resourceId", round
+  reviewed AS (
+    SELECT DISTINCT "resourceId", round, campaign FROM d WHERE campaign IS NOT NULL
   ),
   contacted AS (
-    SELECT DISTINCT l."resourceId", l.round, lower(c->>'id') AS key,
-           c->>'displayName' AS name, c->>'userPrincipalName' AS upn
-      FROM lists l CROSS JOIN LATERAL jsonb_array_elements(l.list) c
-     WHERE COALESCE(c->>'id', '') <> ''
+    SELECT DISTINCT r."resourceId", r.round,
+           lower(COALESCE(rv."actingPrincipalId", rv."principalId")::text) AS key,
+           COALESCE(rv."actingPrincipalDisplayName", rv."principalDisplayName") AS name,
+           CASE WHEN rv."actingPrincipalId" IS NULL THEN rv."extendedAttributes"->>'userPrincipalName' END AS upn
+      FROM reviewed r
+      JOIN "CertificationReviewers" rv ON rv."certificationCampaignId" = r.campaign
   ),
   decided AS (
     SELECT "resourceId", round,
