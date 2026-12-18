@@ -14,6 +14,7 @@ import { bumpSyncVersion } from '../../lib/syncVersion.js';
 import { breakCycles } from '../../contexts/cycleGuard.js';
 import { createViewRefreshCoordinator, matrixRefreshDebounceMs } from '../../ingest/viewRefresh.js';
 import { refreshContextAssignmentCounts } from '../../contexts/assignmentCounts.js';
+import { expandGroupHeldGrants } from '../../ingest/groupGrantExpansion.js';
 
 const router = Router();
 
@@ -108,10 +109,29 @@ router.get('/ingest/refresh-views', (req, res) => {
   res.json(viewRefresh.status());
 });
 
+// Hand the grants groups hold down to their members (#1785) before the views
+// are rebuilt, so the rebuild already shows them. Non-fatal: a failure keeps the
+// previous derivation and the views still refresh.
+export async function deriveGroupHeldGrants() {
+  try {
+    const r = await expandGroupHeldGrants();
+    if (r.status === 'capped') {
+      console.warn(`Group-grant expansion skipped: ${r.desired} rows would exceed the cap of ${r.maxRows} (GROUP_GRANT_EXPANSION_MAX_ROWS); the previous rows stay`);
+    } else {
+      console.log(`Group-grant expansion: ${r.desired} derived rows (+${r.inserted} ~${r.updated} -${r.deleted})`);
+    }
+    return r;
+  } catch (err) {
+    console.warn('Group-grant expansion failed (non-fatal):', err.message);
+    return null;
+  }
+}
+
 // Everything that follows an ingest: rebuild the matrix views, then the cheap
 // bookkeeping that depends on them. A failure of the view refresh fails the run;
 // the bookkeeping steps stay best-effort, as before.
 export async function refreshAfterIngest() {
+  await deriveGroupHeldGrants();
   await refreshMatrixViews();
 
   // Mark every system that has synced data with the current timestamp so the

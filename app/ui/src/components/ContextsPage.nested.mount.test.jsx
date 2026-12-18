@@ -41,7 +41,7 @@ function api({ detail = (id) => (ALL[id] ? { attributes: ALL[id], subContexts: [
 }
 
 function mount(opts) {
-  sessionStorage.setItem('iatlas.contexts.selected', JSON.stringify({ 'OrganizationalUnit:Principal': 'org' }));
+  sessionStorage.setItem('iatlas.contexts.selected', JSON.stringify({ OrganizationalUnit: 'org' }));
   const authFetch = api(opts);
   renderWithProviders(h(ContextsPage, { onOpenDetail: vi.fn() }), { auth: { authFetch } });
   return { authFetch, user: userEvent.setup() };
@@ -70,7 +70,7 @@ describe('ContextsPage — a nested node of a derived tree', () => {
   });
 
   it('a failed people read says so instead of passing for an empty unit', async () => {
-    sessionStorage.setItem('iatlas.contexts.selected', JSON.stringify({ 'OrganizationalUnit:Principal': 'eng' }));
+    sessionStorage.setItem('iatlas.contexts.selected', JSON.stringify({ OrganizationalUnit: 'eng' }));
     const base = api();
     const authFetch = vi.fn((url, opts) => (String(url).startsWith('/api/contexts/eng/people')
       ? Promise.resolve(jsonResponse({ error: 'boom' }, { ok: false, status: 503 }))

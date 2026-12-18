@@ -20,6 +20,7 @@ import {
   emitNodeRows,
 } from './engine.helpers.js';
 import { createLru } from './lru.js';
+import { GROUP_RESOURCE_TYPES } from '../lib/groupResourceTypes.js';
 
 export const DEFAULTS = {
   maxDepth: 50,
@@ -28,12 +29,8 @@ export const DEFAULTS = {
   cacheMaxEntries: 5000,
 };
 
-// Resource types that can act as principals — i.e. a member "belongs to" them. A membership
-// edge is a ResourceAssignment whose resourceId is one of these and whose principalId is the
-// member. Extend as more group-like sources land (Azure AD groups, Omada usergroups, ...).
-// NOTE (P1): this list is the current interpretation of "group"; the nested-group parity tests
-// (slice 6) validate it against the legacy endpoint's behavior.
-export const GROUP_RESOURCE_TYPES = ['Group'];
+// Declared in lib/groupResourceTypes.js; re-exported so existing importers keep working.
+export { GROUP_RESOURCE_TYPES };
 
 // ── Minimal count-bounded LRU ────────────────────────────────────────────────
 const cache = createLru(DEFAULTS.cacheMaxEntries);

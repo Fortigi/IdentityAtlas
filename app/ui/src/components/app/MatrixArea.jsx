@@ -22,7 +22,7 @@ const ProposedMatrix = lazy(() => import('@ui/components/matrix/ProposedMatrix')
 export default function MatrixArea({
   rollup, data, matrixFilter, counts, managedFilter, setManagedFilter,
   shareUrl, refreshing, onOpenDetail, onAdjustFilter, setMatrixFilter,
-  accessPackageGroups, managedByPackages, resourceContexts, groupTagMap, hasData,
+  accessPackageGroups, managedByPackages, resourceContexts, resourceParents, groupTagMap, hasData,
   onWizardApply, onShareView,
 }) {
   // "+ Proposed roles" reads saved workbench investigations: an analyst's, never a
@@ -37,7 +37,7 @@ export default function MatrixArea({
   const [proposedOn, setProposedOn] = useState(false);
   // What the plain grid and the grid with proposals on top both take.
   const gridProps = {
-    resourceContexts, filter: matrixFilter, counts, managedFilter, setManagedFilter, groupTagMap,
+    resourceContexts, resourceParents, filter: matrixFilter, counts, managedFilter, setManagedFilter, groupTagMap,
     refreshing, shareUrl, onOpenDetail, onAdjustFilter, onLoadSaved: onWizardApply, hasData, onShareView,
   };
   return (

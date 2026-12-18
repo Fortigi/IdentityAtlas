@@ -38,6 +38,12 @@ export const EMPTY_FILTER = {
   // default; a property of the matrix, saved with it — so it must survive being
   // adjusted, which it did not while the normaliser dropped it (#1202).
   includeInheritedAccess: false,
+  // Widen the resource axis along group grants: also the groups that give
+  // access to the filtered resources (and the groups nested in them), and/or
+  // what the filtered groups give access to. Off by default; a property of the
+  // matrix, saved with it.
+  includeGrantingGroups: false,
+  includeGrantedResources: false,
   // Roll-up: aggregate the subject (column) axis by this attribute. null = off.
   rollup: null,
   // What the roll-up shows (only when rollup is set):
@@ -133,6 +139,8 @@ export function normalizeMatrixFilter(f) {
     includeBusinessRoles: src.includeBusinessRoles === true,
     // Strict for the same reason: the API reads only a real `true`.
     includeInheritedAccess: src.includeInheritedAccess === true,
+    includeGrantingGroups: src.includeGrantingGroups === true,
+    includeGrantedResources: src.includeGrantedResources === true,
     rollup: text(src.rollup),
     rollupContent: oneOf(src.rollupContent, ['resources-and-roles', 'resources-only', 'roles-only']),
     rollupMetric: oneOf(src.rollupMetric, ['count', 'percent']),

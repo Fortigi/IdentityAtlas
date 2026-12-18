@@ -12,6 +12,8 @@ import PeopleSection from '@ui/components/contexts/people/PeopleSection';
 import AttentionLine from '@ui/components/contexts/AttentionLine';
 import { SubUnitsList, MembersPanel } from '@ui/components/ContextRelationshipsTab';
 import { useOrgKnowledge } from '@ui/hooks/useOrgKnowledge';
+import UnitTeamPeople from '@ui/components/contextOwner/UnitTeamPeople';
+import ProjectAccess from '@ui/components/contextOwner/ProjectAccess';
 
 // ─── The body of a unit's or an application's page ───────────────────────
 // In reading order: the analyst's attention line, People, the members as their
@@ -31,7 +33,22 @@ function scrollTo(id) {
   requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
 }
 
-export default function ProfileBody({ contextId, attrs, profile, subContexts, analyst, membersEditable, openEntity, openContext, onOpenDetail, peopleVersion, onMembersChanged, members, proposals, onOpenRole }) {
+// A unit of people opens on the team overview, for every reader, with the People
+// list folded under it. A project or programme (unitFamily 'work', set by the
+// API) opens on what its people hold of its own resources instead, with the list
+// folded under it too; without a resource half it falls back to the team overview.
+function UnitPeople({ contextId, work, onOpenDetail, opened, setOpened, children }) {
+  const onOpenChange = (v) => setOpened(o => ({ ...o, people: v }));
+  const team = <UnitTeamPeople contextId={contextId} onOpenDetail={onOpenDetail} open={!!opened} onOpenChange={onOpenChange}>{children}</UnitTeamPeople>;
+  if (!work) return team;
+  return (
+    <ProjectAccess contextId={contextId} onOpenDetail={onOpenDetail} fallback={team} open={!!opened} onOpenChange={onOpenChange}>
+      {children}
+    </ProjectAccess>
+  );
+}
+
+export default function ProfileBody({ contextId, attrs, profile, subContexts, analyst, membersEditable, openEntity, openContext, peopleVersion, onMembersChanged, members, proposals, onOpenRole }) {
   const ctx = useContextClaims();
   const knowledge = useOrgKnowledge();
   const [peopleFilter, setPeopleFilter] = useState('current');
@@ -44,9 +61,14 @@ export default function ProfileBody({ contextId, attrs, profile, subContexts, an
 
   const open = openContradictions(ctx?.contradictions);
   function decide() {
-    if (open.some(isPersonContradiction)) { setPeopleFilter('decide'); scrollTo(ids.people); } else openSection('know');
+    if (open.some(isPersonContradiction)) { setPeopleFilter('decide'); openSection('people'); } else openSection('know');
   }
   const peopleMembers = PEOPLE_TARGETS.has(attrs.targetType);
+  const people = (
+    <PeopleSection id={ids.people} attrs={attrs} filter={peopleFilter} onFilterChange={setPeopleFilter} version={peopleVersion}
+      canEditMembers={peopleMembers && membersEditable} onOpenDetail={openEntity} onMembersChanged={onMembersChanged} hideWhenEmpty={!peopleMembers} />
+  );
+  const unitOfPeople = peopleMembers && attrs.contextCategory === 'OrganizationalUnit';
 
   return (
     <>
@@ -54,10 +76,11 @@ export default function ProfileBody({ contextId, attrs, profile, subContexts, an
         <AttentionLine toDecide={open.length} toReview={proposedClaims(ctx?.claims).length} toCorrect={requests.open.length}
           onDecide={decide} onReview={() => setReviewing(true)} onCorrect={() => openSection('changes')} />
       )}
-      <PeopleSection id={ids.people} attrs={attrs} filter={peopleFilter} onFilterChange={setPeopleFilter} version={peopleVersion}
-        canEditMembers={peopleMembers && membersEditable} onOpenDetail={openEntity} onMembersChanged={onMembersChanged} hideWhenEmpty={!peopleMembers} />
+      {unitOfPeople
+        ? <UnitPeople contextId={contextId} work={attrs.unitFamily === 'work'} onOpenDetail={openEntity} opened={opened.people} setOpened={setOpened}>{people}</UnitPeople>
+        : people}
       {!peopleMembers && <MembersPanel {...members} title={profile.membersLabel} />}
-      <WhatWeKnow id={ids.know} title={knowledge ? 'What we know' : 'Details'} attrs={attrs} profile={profile} analyst={analyst} onOpenDetail={onOpenDetail} {...fold('know')} />
+      <WhatWeKnow id={ids.know} title={knowledge ? 'What we know' : 'Details'} attrs={attrs} analyst={analyst} {...fold('know')} />
       {onOpenRole && <ProposedRolesSection id={`proposed-roles-${contextId}`} contextId={contextId} list={proposals} onOpenRole={onOpenRole} />}
       {analyst && <SourcesSection id={ids.sources} contextId={contextId} {...fold('sources')} />}
       {analyst && <ChangeRequestsPanel id={ids.changes} requests={requests} {...fold('changes')} />}

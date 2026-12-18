@@ -108,6 +108,23 @@ describe('GET /identities', () => {
     expect(res.body.available).toBe(true);
   });
 
+  it('?columns= adds a filter column but never a system (identities have none)', async () => {
+    connection.query.mockResolvedValueOnce({ rows: [] }); // colCheck: no HR columns
+    mockReq.query
+      .mockResolvedValueOnce({ recordset: [{ totalIdentities: 1 }] })
+      .mockResolvedValueOnce({ recordset: [] })
+      .mockResolvedValueOnce({ recordset: [{ total: 1 }] })
+      .mockResolvedValueOnce({ recordset: [{ id: VALID_ID, displayName: 'Alice', tagString: null, _lc0: 'Utrecht' }] });
+    const cols = encodeURIComponent(JSON.stringify(['__system', 'city', 'extendedAttributes']));
+    const res = await request(app).get(`/identities?columns=${cols}`);
+    expect(res.status).toBe(200);
+    const dataSql = mockReq.query.mock.calls[3][0];
+    expect(dataSql).toContain('i."city" AS "_lc0"');
+    expect(dataSql).not.toContain('"Systems"');
+    expect(dataSql).not.toContain('"_lc1"');
+    expect(res.body.data[0].columns).toEqual({ city: 'Utrecht' });
+  });
+
   it('returns 500 when a query rejects', async () => {
     mockReq.query.mockRejectedValueOnce(new Error('boom'));
     const res = await request(app).get('/identities');

@@ -17,13 +17,15 @@ import { useState, useEffect } from 'react';
  * @template T
  * @param {string|null|undefined} key - sessionStorage key (null/'' disables persistence)
  * @param {T} initialValue - value used when nothing is stored yet
+ * @param {{ local?: boolean }} [options] - local: keep it in localStorage instead,
+ *   so it outlives the browser session (a user preference, not page state)
  * @returns {[T, import('react').Dispatch<import('react').SetStateAction<T>>]}
  */
-export default function usePersistedState(key, initialValue) {
+export default function usePersistedState(key, initialValue, { local = false } = {}) {
   const [value, setValue] = useState(() => {
     if (!key) return initialValue;
     try {
-      const raw = sessionStorage.getItem(key);
+      const raw = (local ? localStorage : sessionStorage).getItem(key);
       return raw == null ? initialValue : JSON.parse(raw);
     } catch {
       // Corrupt JSON or storage disabled — fall back to the default.
@@ -36,11 +38,11 @@ export default function usePersistedState(key, initialValue) {
   useEffect(() => {
     if (!key) return;
     try {
-      sessionStorage.setItem(key, JSON.stringify(value));
+      (local ? localStorage : sessionStorage).setItem(key, JSON.stringify(value));
     } catch {
       // Quota exceeded or storage unavailable — persistence is best-effort.
     }
-  }, [key, value]);
+  }, [key, value, local]);
 
   return [value, setValue];
 }

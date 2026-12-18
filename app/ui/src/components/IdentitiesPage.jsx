@@ -20,10 +20,14 @@ const FIELD_LABELS = {
 
 const TABLE_COLUMNS = [
   { key: 'displayName',       label: 'Name' },
-  { key: 'primaryAccountUpn', label: 'Email' },
-  { key: 'accountCount',      label: 'Accounts' },
-  { key: 'department',        label: 'Department' },
-  { key: 'jobTitle',          label: 'Job Title' },
+  { key: 'primaryAccountUpn', label: 'Email', filterKey: 'email',
+    renderCell: (i) => <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs font-mono">{i.primaryAccountUpn || ''}</td> },
+  { key: 'accountCount',      label: 'Accounts', filterKey: 'rel.accounts',
+    renderCell: (i) => <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs">{i.accountCount ?? ''}</td> },
+  { key: 'department',        label: 'Department',
+    renderCell: (i) => <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs">{i.department || ''}</td> },
+  { key: 'jobTitle',          label: 'Job Title',
+    renderCell: (i) => <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs">{i.jobTitle || ''}</td> },
 ];
 
 export default function IdentitiesPage({ onOpenDetail }) {
@@ -41,14 +45,6 @@ export default function IdentitiesPage({ onOpenDetail }) {
           onClick={() => openDetail?.('identity', i.id, i.displayName)}>
           {i.displayName}
         </td>
-      )}
-      renderDataCells={(i) => (
-        <>
-          <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs font-mono">{i.primaryAccountUpn || ''}</td>
-          <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs">{i.accountCount ?? ''}</td>
-          <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs">{i.department || ''}</td>
-          <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs">{i.jobTitle || ''}</td>
-        </>
       )}
       searchPlaceholder="Search by name, email, job title, employee ID..."
       onOpenDetail={onOpenDetail}

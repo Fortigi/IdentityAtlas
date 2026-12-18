@@ -164,7 +164,7 @@ Describe 'Sync-EntraAttributeDisplayNames' {
         Mock Invoke-IngestAPI { $script:sent = $Body; return @{ systemIds = @(1) } }
 
         $key = "extension_${script:AppA}_sfTeamID"
-        Sync-EntraAttributeDisplayNames -TenantId 'tenant-1' -CustomUserAttributes @($key) | Out-Null
+        Sync-EntraAttributeDisplayNames -TenantId 'tenant-1' -SystemDisplayName 'HR Entra' -CustomUserAttributes @($key) | Out-Null
 
         Should -Invoke Invoke-IngestAPI -Times 1 -Exactly
         $script:sent.syncMode                                            | Should -Be 'delta'
@@ -173,10 +173,22 @@ Describe 'Sync-EntraAttributeDisplayNames' {
         $script:sent.records[0].extendedAttributes.attributeDisplayNames[$key] | Should -Be 'sfTeamID'
     }
 
+    It 'carries the registered display name, which the NOT NULL column needs even on an upsert' {
+        # Without it Postgres rejected the record on every run ("null value in column
+        # displayName of relation Systems"): NOT NULL is checked on the proposed row
+        # before ON CONFLICT turns the insert into an update.
+        Mock Invoke-IngestAPI { $script:sent = $Body; return @{ systemIds = @(1) } }
+
+        Sync-EntraAttributeDisplayNames -TenantId 'tenant-1' -SystemDisplayName 'HR Entra' `
+            -CustomUserAttributes @("extension_${script:AppA}_sfTeamID") | Out-Null
+
+        $script:sent.records[0].displayName | Should -Be 'HR Entra'
+    }
+
     It 'sends nothing at all when no configured attribute is extension-shaped' {
         Mock Invoke-IngestAPI { $script:sent = $Body }
 
-        $map = Sync-EntraAttributeDisplayNames -TenantId 'tenant-1' -CustomUserAttributes @('employeeId', 'costCentre')
+        $map = Sync-EntraAttributeDisplayNames -TenantId 'tenant-1' -SystemDisplayName 'HR Entra' -CustomUserAttributes @('employeeId', 'costCentre')
 
         Should -Invoke Invoke-IngestAPI -Times 0 -Exactly
         $map.Count | Should -Be 0
@@ -185,7 +197,7 @@ Describe 'Sync-EntraAttributeDisplayNames' {
     It 'does not throw when the ingest call fails — labels are cosmetic' {
         Mock Invoke-IngestAPI { throw 'API unreachable' }
 
-        { Sync-EntraAttributeDisplayNames -TenantId 'tenant-1' `
+        { Sync-EntraAttributeDisplayNames -TenantId 'tenant-1' -SystemDisplayName 'HR Entra' `
             -CustomUserAttributes @("extension_${script:AppA}_sfTeamID") } | Should -Not -Throw
     }
 }

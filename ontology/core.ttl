@@ -48,8 +48,8 @@
     a owl:Ontology ;
     dcterms:title "Identity Atlas core ontology"@en ;
     rdfs:comment "The built-in Identity Atlas graph model: systems, accounts (principals), resources, persons (identities) and contexts, and the edge tables that connect them. Describes what the PostgreSQL schema and the ingest API implement today."@en ;
-    owl:versionInfo "2.4.0" ;
-    owl:versionIRI <https://identityatlas.io/ontology/2.4.0> ;
+    owl:versionInfo "4.2.0" ;
+    owl:versionIRI <https://identityatlas.io/ontology/4.2.0> ;
     dcterms:license <https://github.com/Fortigi/IdentityAtlas/blob/main/LICENSE> .
 
 # jsonb columns use rdf:JSON (RDF 1.1 / JSON-LD 1.1). It is not in the OWL 2
@@ -200,7 +200,7 @@ ia:ResourceRelationship a owl:Class ; rdfs:subClassOf ia:Edge ;
 
 ia:PrincipalRelationship a owl:Class ; rdfs:subClassOf ia:Edge ;
     rdfs:label "Principal relationship" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "A responsibility link between two accounts: relatedPrincipalId is the Owner / Sponsor OF principalId." ;
+    rdfs:comment "A link between two accounts: relatedPrincipalId is the Owner / Sponsor OF principalId, or the account principalId is a synced copy OF (SyncedFrom)." ;
     ia:table "PrincipalRelationships" ; ia:ingestEntity "principal-relationships" ;
     ia:typeColumn "relationshipType" ;
     ia:sourceProperty ia:principalId ; ia:targetProperty ia:relatedPrincipalId .
@@ -274,7 +274,7 @@ ia:Agent a owl:Class ; rdfs:subClassOf ia:Principal ; ia:template true ;
 
 ia:User a owl:Class ; rdfs:subClassOf ia:Person ; ia:typeValue "User" ;
     ia:accountabilityDefault ia:Accountability_Personal ;
-    ia:emittedBy "azure-rm", "csv", "demo", "entra-id", "midpoint", "mssql", "omada", "scim" ;
+    ia:emittedBy "azure-rm", "csv", "demo", "entra-id", "fileshare", "ldap", "midpoint", "mssql", "omada", "scim", "servicenow", "sharepoint" ;
     rdfs:label "User" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "An interactive human user account." .
 ia:ServicePrincipal a owl:Class ; rdfs:subClassOf ia:Software ; ia:typeValue "ServicePrincipal" ;
@@ -284,13 +284,18 @@ ia:ServicePrincipal a owl:Class ; rdfs:subClassOf ia:Software ; ia:typeValue "Se
     rdfs:comment "The service principal of an application registration." .
 ia:ManagedIdentity a owl:Class ; rdfs:subClassOf ia:Software ; ia:typeValue "ManagedIdentity" ;
     ia:accountabilityDefault ia:Accountability_Autonomous ;
-    ia:emittedBy "demo", "entra-id" ;
+    ia:emittedBy "demo", "entra-id", "ldap" ;
     rdfs:label "Managed identity" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "A system- or user-assigned identity attached to a cloud resource." .
+    rdfs:comment "A system- or user-assigned identity attached to a cloud resource, or an Active Directory (group) managed service account, whose password the platform manages." .
 ia:WorkloadIdentity a owl:Class ; rdfs:subClassOf ia:Software ; ia:typeValue "WorkloadIdentity" ;
     ia:accountabilityDefault ia:Accountability_Autonomous ;
     rdfs:label "Workload identity" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "A federated-credential identity used by a workload (a pipeline, a Kubernetes service account). Accepted from CSV, SQL, SCIM and midPoint sources; the Entra crawler deliberately does not classify accounts this way." .
+ia:MachineAccount a owl:Class ; rdfs:subClassOf ia:Software ; ia:typeValue "MachineAccount" ;
+    ia:accountabilityDefault ia:Accountability_Autonomous ;
+    ia:emittedBy "ldap" ;
+    rdfs:label "Machine account" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A computer/server's own directory account (e.g. an Active Directory computer account), a security principal in its own right. Written by the LDAP crawler for computer accounts, and accepted from CSV, SQL, SCIM and midPoint sources." .
 # --8<-- [start:ai-agent]
 ia:AIAgent a owl:Class ; rdfs:subClassOf ia:Agent ; ia:typeValue "AIAgent" ;
     ia:emittedBy "demo", "entra-id" ;
@@ -334,9 +339,9 @@ ia:Other a owl:Class ; rdfs:subClassOf ia:Resource ; ia:template true ;
 
 ia:Group a owl:Class ; rdfs:subClassOf ia:Resource ; ia:typeValue "Group" ;
     ia:template true ; ia:expandsAccess true ;
-    ia:emittedBy "demo", "entra-id", "scim" ;
+    ia:emittedBy "demo", "entra-id", "fileshare", "ldap", "scim", "servicenow", "sharepoint" ;
     rdfs:label "Group" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "A security or Microsoft 365 group. The effective-access engine expands membership through it." .
+    rdfs:comment "A security, distribution or Microsoft 365 group (Entra ID, Active Directory, SCIM). The effective-access engine expands membership through it." .
 ia:EntraDirectoryRole a owl:Class ; rdfs:subClassOf ia:TechnicalRole ; ia:typeValue "EntraDirectoryRole" ;
     ia:emittedBy "demo", "entra-id" ;
     rdfs:label "Entra directory role" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
@@ -371,9 +376,9 @@ ia:ControlPermission a owl:Class ; rdfs:subClassOf ia:Permission ; ia:expandsAcc
     rdfs:label "Control permission" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "A right over another object: owning it, administering it. The object is named by a relationship from it to this resource (hasOwnership, hasAppOwnership), so owner and member of a group refer to the same group. Holding a control permission never makes the holder a member of what it controls. Each type is one resource per controlled object, named after it, held through a Direct assignment. The list is app/api/src/lib/ownershipTypes.js." .
 ia:GroupOwnership a owl:Class ; rdfs:subClassOf ia:ControlPermission ; ia:typeValue "GroupOwnership" ;
-    ia:emittedBy "demo", "entra-id" ;
+    ia:emittedBy "demo", "entra-id", "ldap", "servicenow" ;
     rdfs:label "Group ownership" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "The owners of an Entra group." .
+    rdfs:comment "The owners of a group: Entra group owners, or the managedBy of an Active Directory group." .
 ia:ServicePrincipalOwnership a owl:Class ; rdfs:subClassOf ia:ControlPermission ; ia:typeValue "ServicePrincipalOwnership" ;
     ia:emittedBy "demo", "entra-id" ;
     rdfs:label "Service principal ownership" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
@@ -412,6 +417,46 @@ ia:AzureRoleAssignment a owl:Class ; rdfs:subClassOf ia:TechnicalRole ; ia:typeV
     ia:emittedBy "azure-rm", "demo" ;
     rdfs:label "Azure role at a scope" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "One Azure RBAC role at one scope (role definition + scope); holders have it Direct, or Indirect through a group or an inherited scope." .
+ia:FileServer a owl:Class ; rdfs:subClassOf ia:Scope ; ia:typeValue "FileServer" ;
+    ia:emittedBy "fileshare" ;
+    rdfs:label "File server" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A Windows (or Samba) file server; Contains its shares." .
+ia:FileShare a owl:Class ; rdfs:subClassOf ia:Scope ; ia:typeValue "FileShare" ;
+    ia:emittedBy "fileshare" ;
+    rdfs:label "File share" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "One SMB share, which is also the root folder of its tree; Contains its folders. Carries share permissions and the root's NTFS permissions." .
+ia:Folder a owl:Class ; rdfs:subClassOf ia:Scope ; ia:typeValue "Folder" ;
+    ia:emittedBy "fileshare" ;
+    rdfs:label "Folder" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A folder below a share. The Contains edge into a folder whose inheritance is disabled carries propagates = false." .
+ia:SharePermission a owl:Class ; rdfs:subClassOf ia:Permission ; ia:typeValue "SharePermission" ;
+    ia:emittedBy "fileshare" ;
+    rdfs:label "Share permission" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "One share-level permission (Full, Change, Read, or a deny of one) on one share. Effective file access is the narrower of this and the NTFS permission." .
+ia:NtfsPermission a owl:Class ; rdfs:subClassOf ia:Permission ; ia:typeValue "NtfsPermission" ;
+    ia:emittedBy "fileshare" ;
+    rdfs:label "NTFS permission" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "One NTFS permission level (Full Control, Modify, Read & Execute …, or a deny of one) declared on one share root or folder; folders below inherit it unless their inheritance is disabled." .
+ia:SharePointSite a owl:Class ; rdfs:subClassOf ia:Scope ; ia:typeValue "SharePointSite" ;
+    ia:emittedBy "sharepoint" ;
+    rdfs:label "SharePoint site collection" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A SharePoint site collection (its root web); Contains its subsites and its lists with their own permissions." .
+ia:SharePointWeb a owl:Class ; rdfs:subClassOf ia:Scope ; ia:typeValue "SharePointWeb" ;
+    ia:emittedBy "sharepoint" ;
+    rdfs:label "SharePoint subsite" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A subsite (web) below a site collection. When it breaks inheritance, the Contains edge to it carries propagates false." .
+ia:SharePointList a owl:Class ; rdfs:subClassOf ia:Scope ; ia:typeValue "SharePointList" ;
+    ia:emittedBy "sharepoint" ;
+    rdfs:label "SharePoint list or library" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A list or document library. When it breaks inheritance, the Contains edge to it carries propagates false." .
+ia:SharePointRoleAssignment a owl:Class ; rdfs:subClassOf ia:TechnicalRole ; ia:typeValue "SharePointRoleAssignment" ;
+    ia:emittedBy "sharepoint" ;
+    rdfs:label "SharePoint permission level at a site, subsite or list" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "One permission level (Full Control, Edit, Read, a custom level, or Site Collection Administrator) at one site, subsite or list; holders have it Direct, or Indirect through a group or an inherited parent." .
+ia:SharePointGroup a owl:Class ; rdfs:subClassOf ia:Group ; ia:typeValue "SharePointGroup" ;
+    ia:emittedBy "sharepoint" ;
+    rdfs:label "SharePoint group" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A group that lives in one SharePoint site collection (Owners, Members, Visitors or a custom one). Its members are Entra ID users and groups; the effective-access engine expands membership through it." .
 ia:Service a owl:Class ; rdfs:subClassOf ia:Application ; ia:typeValue "Service" ;
     ia:emittedBy "midpoint" ;
     rdfs:label "Service" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
@@ -432,6 +477,10 @@ ia:CRMRole a owl:Class ; rdfs:subClassOf ia:TechnicalRole ; ia:typeValue "CRMRol
     ia:emittedBy "demo" ;
     rdfs:label "CRM role" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "A role in a CRM system. Only the demo dataset emits it." .
+ia:ServiceNowRole a owl:Class ; rdfs:subClassOf ia:TechnicalRole ; ia:typeValue "ServiceNowRole" ;
+    ia:emittedBy "servicenow" ;
+    rdfs:label "ServiceNow role" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A role in a ServiceNow instance (itil, admin, cmdb_admin, …). Held Direct, or Indirect through a group or a role that contains it." .
 
 # ─── Closed value lists ───────────────────────────────────────────────────────
 
@@ -462,6 +511,16 @@ ia:AssignmentOrigin_Requested a owl:NamedIndividual, ia:AssignmentOrigin ; ia:ty
 ia:AssignmentOrigin_Discovered a owl:NamedIndividual, ia:AssignmentOrigin ; ia:typeValue "Discovered" ;
     rdfs:label "Discovered" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Found on the target system without a recorded reason." .
+
+ia:ManagerIdentitySource a owl:Class ;
+    rdfs:label "Manager source" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "How a person's manager was set. A manager the source sent always wins over a derived one." .
+ia:ManagerIdentitySource_Source a owl:NamedIndividual, ia:ManagerIdentitySource ; ia:typeValue "Source" ;
+    rdfs:label "Source" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The source sent the person-level manager itself." .
+ia:ManagerIdentitySource_Derived a owl:NamedIndividual, ia:ManagerIdentitySource ; ia:typeValue "Derived" ;
+    rdfs:label "Derived" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Derived from the managers of the person's linked accounts." .
 
 ia:AssignmentEffect a owl:Class ;
     rdfs:label "Assignment effect" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
@@ -518,6 +577,54 @@ ia:Accountability_Autonomous a owl:NamedIndividual, ia:Accountability ; ia:typeV
     rdfs:label "Autonomous" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Acts on its own permissions; answered for through an Owner or Sponsor link." .
 
+ia:BusinessRoleControl a owl:Class ;
+    rdfs:label "Business role control" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The primary type of a business role, and of one person's holding of it: whether anyone decides who holds it, and so whether its holders need a periodic review. Derived from the role's ways in and out (ia:AccessWayIn, ia:AccessWayOut) and from the policies behind an assignment, not stored. The ways in and out stay as the detail underneath." .
+ia:BusinessRoleControl_Automatic a owl:NamedIndividual, ia:BusinessRoleControl ; ia:typeValue "Automatic" ;
+    rdfs:label "Rule based" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Rule based only: a rule hands the role out and a rule takes it away. No person decides who holds it, so it needs no periodic review of its holders, only a review of what it contains. Applies to a role and to one person's holding of it." .
+ia:BusinessRoleControl_Manual a owl:NamedIndividual, ia:BusinessRoleControl ; ia:typeValue "Manual" ;
+    rdfs:label "Manual" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Request and approval, or assigned by hand, including a hybrid with a removal rule: a person decides who holds it, so it needs a periodic review of at least the holders a rule does not both add and remove. Applies to a role and to one person's holding of it." .
+ia:BusinessRoleControl_Unknown a owl:NamedIndividual, ia:BusinessRoleControl ; ia:typeValue "Unknown" ;
+    rdfs:label "Unknown" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The data the source provides does not say how the role is assigned." .
+
+ia:AccessWayIn a owl:Class ;
+    rdfs:label "Way into a business role" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "How a person can come to hold a ia:BusinessRole. A role has any number of these at once; they are derived from its assignment policies (app/api/src/lib/businessRoleAccessModel.js), not stored." .
+ia:AccessWayIn_Rule a owl:NamedIndividual, ia:AccessWayIn ; ia:typeValue "Rule" ;
+    rdfs:label "Rule" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A rule hands the role to everyone who matches it." .
+ia:AccessWayIn_Request a owl:NamedIndividual, ia:AccessWayIn ; ia:typeValue "Request" ;
+    rdfs:label "Request" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Someone can request the role, for themselves or for another person, with or without approval." .
+ia:AccessWayIn_Assigned a owl:NamedIndividual, ia:AccessWayIn ; ia:typeValue "Assigned" ;
+    rdfs:label "Assigned" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "An administrator assigns the role directly." .
+ia:AccessWayIn_Unknown a owl:NamedIndividual, ia:AccessWayIn ; ia:typeValue "Unknown" ;
+    rdfs:label "Unknown" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The source does not say how the role is gained." .
+
+ia:AccessWayOut a owl:Class ;
+    rdfs:label "Way out of a business role" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "How a person can lose a ia:BusinessRole. A role has any number of these at once, or none when its policies state that nothing removes access; derived from its assignment policies, not stored." .
+ia:AccessWayOut_Rule a owl:NamedIndividual, ia:AccessWayOut ; ia:typeValue "Rule" ;
+    rdfs:label "Rule" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The role is removed when a person no longer matches a rule. Independent of how the role was gained." .
+ia:AccessWayOut_Review a owl:NamedIndividual, ia:AccessWayOut ; ia:typeValue "Review" ;
+    rdfs:label "Review" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "An access review can remove the role." .
+ia:AccessWayOut_Expiry a owl:NamedIndividual, ia:AccessWayOut ; ia:typeValue "Expiry" ;
+    rdfs:label "Expiry" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "An assignment ends by itself after a date or a duration." .
+ia:AccessWayOut_Manual a owl:NamedIndividual, ia:AccessWayOut ; ia:typeValue "Manual" ;
+    rdfs:label "Manual" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Someone can request the role's removal, for themselves or for another person." .
+ia:AccessWayOut_Unknown a owl:NamedIndividual, ia:AccessWayOut ; ia:typeValue "Unknown" ;
+    rdfs:label "Unknown" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The source does not say how the role is lost." .
+
 ia:ContextCategory a owl:Class ;
     rdfs:label "Context category" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The template a context falls under, stored per row (Contexts.contextCategory). Each value denotes the ia:template class of that name." .
@@ -533,13 +640,16 @@ ia:ContextCategory_Tag a owl:NamedIndividual, ia:ContextCategory ; ia:typeValue 
 ia:ContextCategory_Segment a owl:NamedIndividual, ia:ContextCategory ; ia:typeValue "Segment" ; ia:denotesTemplate ia:Segment ;
     rdfs:label "Segment" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "A grouping by an attribute or an analysis." .
+ia:ContextCategory_Catalog a owl:NamedIndividual, ia:ContextCategory ; ia:typeValue "Catalog" ; ia:denotesTemplate ia:CatalogContext ;
+    rdfs:label "Catalog" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A grouping of business roles, as the governance source keeps it." .
 
 ia:ContextRoleType a owl:Class ;
     rdfs:label "Context role" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "What a person is to a context. Only an OrganizationalUnit or a LogicalApplication carries roles." .
+    rdfs:comment "What a person is to a context. Only an OrganizationalUnit, a LogicalApplication or a Catalog carries roles." .
 ia:ContextRoleType_Accountable a owl:NamedIndividual, ia:ContextRoleType ; ia:typeValue "Accountable" ;
     rdfs:label "Accountable" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "Answers for the unit or application: its manager or owner. At most one per context." .
+    rdfs:comment "Answers for the unit, application or catalog: its manager or owner. At most one per context." .
 ia:ContextRoleType_Responsible a owl:NamedIndividual, ia:ContextRoleType ; ia:typeValue "Responsible" ;
     rdfs:label "Responsible" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Does the work the accountable person delegated. Any number per context." .
@@ -692,8 +802,8 @@ ia:MembershipSource_sourceOwner a owl:NamedIndividual, ia:MembershipSource ; ia:
     rdfs:comment "The owner a synced context's source names (ownerUserId), stated as its Accountable by the contexts ingest and kept in step on every sync. Only the ingest writes it, and it replaces or removes only these rows." .
 
 # ─── Context types (open vocabulary; the ones the application itself knows) ───
-# Templates: OrganizationalUnit, LogicalApplication, Tag, Segment, stored per row
-# in contextCategory. The two with one built-in type are that type's own class
+# Templates: OrganizationalUnit, LogicalApplication, Tag, Segment, Catalog, stored
+# per row in contextCategory. The two with one built-in type are that type's own class
 # (ia:LogicalApplicationContext, ia:TagContext). A tree's root is a context
 # without a parent, not a type of its own; the tags root is a Tag with
 # extendedAttributes.tagRoot.
@@ -701,9 +811,36 @@ ia:MembershipSource_sourceOwner a owl:NamedIndividual, ia:MembershipSource ; ia:
 ia:OrganizationalUnit a owl:Class ; rdfs:subClassOf ia:Context ; ia:template true ;
     rdfs:label "Organizational unit" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Organisation structure: a department, a team, a manager's reports, an OU, a cost center, a project or a program. Groups persons or their accounts, or the resources that belong to such a unit — each a separate context, linked as variants by sameUnitAs; may form a tree; may carry an Accountable and Responsible (ContextRoles); the entry point for manager-led role mining." .
+# The two families of organizational unit. Not templates: the template stays
+# OrganizationalUnit (one page profile, one tab). The family says how a unit is
+# read: a formal unit is the standing structure people report into, read as a
+# team and the business roles it holds; a work unit is temporary work with a
+# start and an end, read as its people, their role in it, and what they hold of
+# its own resources. The code reads the family from contexts/unitKinds.js
+# WORK_UNIT_TYPES; a contextType that is not a work unit counts as formal.
+ia:FormalUnit a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ;
+    rdfs:label "Formal unit" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The standing structure of the organisation: a department, a team, a manager's reports, an OU, a cost center, an administrative unit. People report into it; it lasts until the organisation is changed." .
+ia:WorkUnit a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ;
+    rdfs:label "Work unit" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Temporary work with a start and an end: a project or a programme. People take part in it beside their place in the formal structure, each with a role in it (ContextMembers.roleNames); it often has resources of its own (a resource context linked sameUnitAs). Its page reads as who takes part, in which role, and what they hold of its resources." .
+ia:ProjectContext a owl:Class ; rdfs:subClassOf ia:WorkUnit ; ia:typeValue "Project" ;
+    ia:allowedTargetType ia:EntityKind_Identity, ia:EntityKind_Principal, ia:EntityKind_Resource ;
+    rdfs:label "Project" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A project, as its people (persons or accounts) or as its resources, the halves linked sameUnitAs. Written by a context upload whose units are projects (contexts/upload, mapping.unitKind)." .
+ia:ProgramContext a owl:Class ; rdfs:subClassOf ia:WorkUnit ; ia:typeValue "Program" ;
+    ia:allowedTargetType ia:EntityKind_Identity, ia:EntityKind_Principal, ia:EntityKind_Resource ;
+    rdfs:label "Programme" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A programme: several projects run together under one lead, as its people or as its resources. Written by a context upload whose units are programmes." .
 ia:Segment a owl:Class ; rdfs:subClassOf ia:Context ; ia:template true ;
     rdfs:label "Segment" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "A grouping by a shared attribute or an analysis (by type, by system, risky consent, a cluster, a recipe). Membership is computed and read-only; no manager, no moving." .
+ia:CatalogContext a owl:Class ; rdfs:subClassOf ia:Context ; ia:typeValue "Catalog" ;
+    ia:template true ;
+    ia:emittedBy "demo" ;
+    ia:allowedTargetType ia:EntityKind_Resource ;
+    rdfs:label "Catalog" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A grouping of business roles (resourceType BusinessRole) as the governance source keeps it: an Entra ID access package catalog, another IGA platform's role folder. Its members are the business roles; the source's own catalog properties sit in extendedAttributes. Carries an Accountable (its owner) and Responsible (ContextRoles). Not an application: an application groups the technical resources that make up one system, a catalog groups the roles that hand them out. Replaces the GovernanceCatalogs table and Resources.catalogId (migration 117)." .
 
 # A crawler or an analyst may store any contextType (Omada's OrgUnit, a SQL
 # source's LogicalApplication …). Defined here are the values the code gives a
@@ -712,20 +849,20 @@ ia:Segment a owl:Class ; rdfs:subClassOf ia:Context ; ia:template true ;
 # compare against. ia:allowedTargetType: the kind of entity such a context groups.
 
 # --8<-- [start:manager-hierarchy]
-ia:ManagerHierarchyContext a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ; ia:typeValue "ManagerHierarchy" ;
-    ia:producedBy "manager-hierarchy" ; ia:allowedTargetType ia:EntityKind_Principal ;
+ia:ManagerHierarchyContext a owl:Class ; rdfs:subClassOf ia:FormalUnit ; ia:typeValue "ManagerHierarchy" ;
+    ia:producedBy "manager-hierarchy", "person-manager-hierarchy" ; ia:allowedTargetType ia:EntityKind_Principal, ia:EntityKind_Identity ;
     rdfs:label "Manager hierarchy node" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "One generated context per manager of one system's accounts, plus a synthetic root (externalId 'root'). The manager is recorded only in externalId, which holds the manager's Principal id — there is no manager column or member role. Members are the manager's direct reports (Principals.managerId, overridden per account by ManagerHierarchyOverrides); the manager is a member of their own manager's node, not of their own. parentContextId is the node of the manager's own manager, else the root. Accounts with no manager that manage nobody are members of the root; a top-level manager is a member of no node. A managerId that points at no account of the system still becomes a node, named 'Unknown'. A reporting cycle, a self-reference included, leaves a node without a parent: the runner refuses the link that would close the cycle." .
+    rdfs:comment "One generated context per manager of one system's accounts, plus a synthetic root (externalId 'root'). The manager is recorded only in externalId, which holds the manager's Principal id — there is no manager column or member role. Members are the manager's direct reports (Principals.managerId, overridden per account by ManagerHierarchyOverrides); the manager is a member of their own manager's node, not of their own. parentContextId is the node of the manager's own manager, else the root. Accounts with no manager that manage nobody are members of the root; a top-level manager is a member of no node. A managerId that points at no account of the system still becomes a node, named 'Unknown'. A reporting cycle, a self-reference included, leaves a node without a parent: the runner refuses the link that would close the cycle. The person-manager-hierarchy plugin builds the same tree over one system's persons instead (Identities.managerIdentityId, the manager an HR source states): members are persons, and the manager is the node's Accountable." .
 # --8<-- [end:manager-hierarchy]
-ia:OrganisationalUnitContext a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ; ia:typeValue "OrganisationalUnit" ;
+ia:OrganisationalUnitContext a owl:Class ; rdfs:subClassOf ia:FormalUnit ; ia:typeValue "OrganisationalUnit" ;
     ia:producedBy "ad-ou-from-dn" ; ia:allowedTargetType ia:EntityKind_Principal ;
     rdfs:label "Organisational unit (from DN)" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "An Active Directory OU derived from the accounts' distinguished names, nested like the directory. Crawlers that sync org units (Omada, CSV, midPoint) store 'OrgUnit' instead — a different value the ontology does not define." .
-ia:DepartmentContext a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ; ia:typeValue "Department" ;
-    ia:emittedBy "demo", "omada" ;
-    ia:producedBy "department-from-principal" ; ia:allowedTargetType ia:EntityKind_Identity, ia:EntityKind_Principal ;
+ia:DepartmentContext a owl:Class ; rdfs:subClassOf ia:FormalUnit ; ia:typeValue "Department" ;
+    ia:emittedBy "demo", "odoo", "omada" ;
+    ia:producedBy "department-from-principal" ; ia:allowedTargetType ia:EntityKind_Identity, ia:EntityKind_Principal, ia:EntityKind_Resource ;
     rdfs:label "Department" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "One flat context per distinct Principals.department value (externalId 'dept:<value>'), without hierarchy. The Omada crawler syncs departments of persons under the same value, and the demo dataset writes a department tree of accounts." .
+    rdfs:comment "One flat context per distinct Principals.department value (externalId 'dept:<value>'), without hierarchy. The Omada crawler syncs departments of persons under the same value, the Odoo HR crawler syncs its department tree of persons (externalId 'department:<odoo id>', with parent and manager), and the demo dataset writes a department tree of accounts." .
 ia:OrphanedAccountsContext a owl:Class ; rdfs:subClassOf ia:Segment ; ia:typeValue "OrphanedAccounts" ;
     ia:producedBy "orphaned-accounts" ; ia:allowedTargetType ia:EntityKind_Principal ;
     rdfs:label "Orphaned accounts" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
@@ -794,9 +931,9 @@ ia:DutyContext a owl:Class ; rdfs:subClassOf ia:TagContext ; ia:typeValue "Duty"
     rdfs:comment "A duty people hold beside their daily work (holdsResponsibility: works council, fire warden, a project role), the object of a duty claim. Manual, under one root Duties." .
 
 # Context types that crawlers write (ia:emittedBy = the crawler's manifest type).
-ia:OrgUnitContext a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ; ia:typeValue "OrgUnit" ;
+ia:OrgUnitContext a owl:Class ; rdfs:subClassOf ia:FormalUnit ; ia:typeValue "OrgUnit" ;
     ia:emittedBy "csv", "midpoint", "omada" ;
-    ia:allowedTargetType ia:EntityKind_Identity ;
+    ia:allowedTargetType ia:EntityKind_Identity, ia:EntityKind_Principal, ia:EntityKind_Resource ;
     rdfs:label "Org unit" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "An organisational unit synced from an IGA or HR source, grouping persons; nested like the source's org tree. The default context type of the Omada, CSV and midPoint crawlers. Not the same value as the OrganisationalUnit the ad-ou-from-dn plugin derives from accounts." .
 ia:LocationContext a owl:Class ; rdfs:subClassOf ia:Segment ; ia:typeValue "Location" ;
@@ -804,23 +941,28 @@ ia:LocationContext a owl:Class ; rdfs:subClassOf ia:Segment ; ia:typeValue "Loca
     ia:allowedTargetType ia:EntityKind_Identity ;
     rdfs:label "Location" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "A work location synced from Omada, grouping persons." .
-ia:CostCenterContext a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ; ia:typeValue "CostCenter" ;
+ia:CostCenterContext a owl:Class ; rdfs:subClassOf ia:FormalUnit ; ia:typeValue "CostCenter" ;
     ia:emittedBy "omada" ;
     ia:allowedTargetType ia:EntityKind_Identity ;
     rdfs:label "Cost center" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "A cost center synced from Omada, grouping persons: an org dimension a manager recognises, so an organizational unit." .
 ia:LogicalApplicationContext a owl:Class ; rdfs:subClassOf ia:Context ; ia:typeValue "LogicalApplication" ;
     ia:template true ;
-    ia:emittedBy "demo", "mssql" ;
+    ia:emittedBy "demo", "mssql", "servicenow" ;
     ia:allowedTargetType ia:EntityKind_Resource ;
     rdfs:label "Logical application" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "An application as the business knows it, grouping the technical resources (entitlements, roles, groups) that belong to it. The SQL connector's IdentityIQ preset loads these from the application list." .
-ia:TeamContext a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ; ia:typeValue "Team" ;
+ia:AccessPackageCatalogContext a owl:Class ; rdfs:subClassOf ia:CatalogContext ; ia:typeValue "AccessPackageCatalog" ;
+    ia:emittedBy "entra-id" ;
+    ia:allowedTargetType ia:EntityKind_Resource ;
+    rdfs:label "Access package catalog" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "An Entra ID entitlement-management catalog, grouping its access packages (business roles). Synced, one per catalog; its id is the catalog's id. extendedAttributes holds catalogType, state, isExternallyVisible and the source's created/modified times. Its roles come from the catalog's role assignments: a single Catalog owner is the Accountable, several owners are each Responsible, and every Access package manager and Access package assignment manager is Responsible." .
+ia:TeamContext a owl:Class ; rdfs:subClassOf ia:FormalUnit ; ia:typeValue "Team" ;
     ia:emittedBy "demo" ;
-    ia:allowedTargetType ia:EntityKind_Principal, ia:EntityKind_Resource ;
+    ia:allowedTargetType ia:EntityKind_Identity, ia:EntityKind_Principal, ia:EntityKind_Resource ;
     rdfs:label "Team" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "A team below a department, as its people or as the resources it administers (the two linked by sameUnitAs). Only the demo dataset emits it." .
-ia:AdministrativeUnitContext a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ; ia:typeValue "AdministrativeUnit" ;
+ia:AdministrativeUnitContext a owl:Class ; rdfs:subClassOf ia:FormalUnit ; ia:typeValue "AdministrativeUnit" ;
     ia:emittedBy "demo" ;
     ia:allowedTargetType ia:EntityKind_Principal ;
     rdfs:label "Administrative unit" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
@@ -876,6 +1018,10 @@ ia:sponsor a owl:ObjectProperty ; ia:typeValue "Sponsor" ; ia:storedIn ia:Princi
     rdfs:domain ia:Principal ; rdfs:range ia:Principal ;
     rdfs:label "sponsor" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The object is a sponsor of the subject (typically of a guest account)." .
+ia:syncedFrom a owl:ObjectProperty ; ia:typeValue "SyncedFrom" ; ia:storedIn ia:PrincipalRelationship, ia:ResourceRelationship ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Principal ia:Resource ) ] ; rdfs:range [ a owl:Class ; owl:unionOf ( ia:Principal ia:Resource ) ] ;
+    rdfs:label "synced from" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The subject is a synced copy of the object: one account kept in two directories (an Entra ID account synced from Active Directory). Both stay separate principals, because each can hold permissions the other cannot see; the pair belongs to one identity. Derived after every crawl from exact anchors (onPremisesImmutableId = sourceAnchor, onPremisesSecurityIdentifier = objectSid), never from names. Distinct from two accounts of one person (a regular and an admin account), which share only the identity. In ResourceRelationships the same link ties a group to the group it was provisioned from (childResourceId = the copy, e.g. a ServiceNow group; parentResourceId = the source, e.g. its Entra ID group), stated by the crawler of the target system on an exact anchor, never on names; the copy's membership is managed at the source." .
 
 # ─── Columns ──────────────────────────────────────────────────────────────────
 # One property per column name, named exactly like the column. rdfs:domain lists
@@ -954,11 +1100,6 @@ ia:capabilityId a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:range xsd:string ;
     rdfs:label "capabilityId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Generated from extendedAttributes.capabilityId for the effective-access engine." .
-ia:catalogId a owl:DatatypeProperty ; ia:sqlType "uuid" ;
-    rdfs:domain ia:Resource ;
-    rdfs:range xsd:string ;
-    rdfs:label "catalogId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "The governance catalog (GovernanceCatalogs.id) a business role belongs to. GovernanceCatalogs is outside the core model." .
 ia:childResourceId a owl:ObjectProperty ; ia:sqlType "uuid" ;
     rdfs:domain ia:ResourceRelationship ;
     rdfs:range ia:Resource ;
@@ -981,7 +1122,7 @@ ia:complianceState a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:label "complianceState" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The source system's compliance verdict for the assignment." .
 ia:contextId a owl:ObjectProperty ; ia:sqlType "uuid" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:ContextMember ia:ContextRole ia:ContextRelationship ia:Interview ia:Claim ia:MemberOverride ia:ChangeRequest ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:ContextMember ia:ContextRole ia:ContextRelationship ia:Interview ia:Claim ia:MemberOverride ia:ChangeRequest ia:ReviewCampaignScope ) ] ;
     rdfs:range ia:Context ;
     ia:ingestAlias "contextExternalId" ;
     rdfs:label "contextId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
@@ -998,6 +1139,11 @@ ia:role a owl:DatatypeProperty ; ia:sqlType "text" ;
     ia:valueScheme ia:ContextRoleType ;
     rdfs:label "role" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Accountable or Responsible." .
+ia:roleNames a owl:DatatypeProperty ; ia:sqlType "jsonb" ;
+    rdfs:domain ia:ContextMember ;
+    rdfs:range rdf:JSON ;
+    rdfs:label "roleNames" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "What the member does in the context, in its source's own words: a JSON array of strings such as [\"Project manager\", \"Team member\"]. Open-ended and not a responsibility: who answers for the context is ia:ContextRole. NULL when the source names no role." .
 ia:relatedContextId a owl:ObjectProperty ; ia:sqlType "uuid" ;
     rdfs:domain ia:ContextRelationship ;
     rdfs:range ia:Context ;
@@ -1014,7 +1160,7 @@ ia:country a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:label "country" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The person's country." .
 ia:createdAt a owl:DatatypeProperty ; ia:sqlType "timestamp with time zone" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Context ia:ContextRole ia:ContextRelationship ia:Interview ia:Claim ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Context ia:ContextRole ia:ContextRelationship ia:Interview ia:Claim ia:ReviewCampaign ) ] ;
     rdfs:range xsd:dateTime ;
     rdfs:label "createdAt" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "When the context row was created." .
@@ -1033,6 +1179,11 @@ ia:deletedAt a owl:DatatypeProperty ; ia:sqlType "timestamp with time zone" ;
     rdfs:range xsd:dateTime ;
     rdfs:label "deletedAt" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Soft-delete tombstone: set when the source stopped reporting the row; NULL while live." .
+ia:derived a owl:DatatypeProperty ; ia:sqlType "boolean" ;
+    rdfs:domain ia:ResourceAssignment ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "derived" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The row was derived by Identity Atlas, not sent by a source: an Indirect assignment for a member of a group that holds the resource. No source reconcile removes it; a source sending the same key takes it over." .
 ia:department a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Principal ia:Identity ) ] ;
     rdfs:range xsd:string ;
@@ -1057,7 +1208,7 @@ ia:directorySystemId a owl:ObjectProperty ; ia:sqlType "integer" ;
     rdfs:domain ia:System ;
     rdfs:range ia:System ;
     rdfs:label "directorySystemId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "The directory system whose principals this system references but does not own (Azure RM -> Entra ID)." .
+    rdfs:comment "The directory system whose principals this system references but does not own (Azure RM -> Entra ID; a file server -> Active Directory)." .
 ia:displayName a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( ia:System ia:Principal ia:Resource ia:Identity ia:Context ia:IdentityMember ) ] ;
     rdfs:range xsd:string ;
@@ -1217,6 +1368,12 @@ ia:managerIdentityId a owl:ObjectProperty ; ia:sqlType "uuid" ;
     ia:ingestAlias "managerIdentityExternalId" ;
     rdfs:label "managerIdentityId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The manager as a PERSON." .
+ia:managerIdentitySource a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:Identity ;
+    rdfs:range xsd:string ;
+    ia:valueScheme ia:ManagerIdentitySource ;
+    rdfs:label "managerIdentitySource" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "How managerIdentityId was set: sent by the source, or derived from the person's linked accounts. Set by the ingest, never sent." .
 ia:memberId a owl:ObjectProperty ; ia:sqlType "uuid" ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( ia:ContextMember ia:MemberOverride ia:ChangeRequest ) ] ;
     rdfs:range [ a owl:Class ; owl:unionOf ( ia:Identity ia:Resource ia:Principal ia:System ) ] ;
@@ -1332,11 +1489,11 @@ ia:resourceCount a owl:DatatypeProperty ; ia:sqlType "integer" ;
     rdfs:label "resourceCount" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Stored count of resources in this context." .
 ia:resourceId a owl:ObjectProperty ; ia:sqlType "uuid" ;
-    rdfs:domain ia:ResourceAssignment ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:ResourceAssignment ia:CompositionReview ia:ReviewCampaignScope ia:ReviewCampaignRequest ) ] ;
     rdfs:range ia:Resource ;
     ia:ingestAlias "resourceExternalId" ;
     rdfs:label "resourceId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "The resource that is held." .
+    rdfs:comment "The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about." .
 ia:resourceType a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Resource ia:ResourceAssignment ) ] ;
     rdfs:range xsd:string ;
@@ -1404,10 +1561,10 @@ ia:syncEnabled a owl:DatatypeProperty ; ia:sqlType "boolean" ;
     rdfs:label "syncEnabled" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Whether the system is synced." .
 ia:systemId a owl:ObjectProperty ; ia:sqlType "integer" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Principal ia:Resource ia:ResourceAssignment ia:ResourceRelationship ia:PrincipalRelationship ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Principal ia:Resource ia:ResourceAssignment ia:ResourceRelationship ia:PrincipalRelationship ia:Identity ) ] ;
     rdfs:range ia:System ;
     rdfs:label "systemId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "The system that sourced the row." .
+    rdfs:comment "The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking)." .
 ia:systemType a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:domain ia:System ;
     rdfs:range xsd:string ;
@@ -1526,10 +1683,10 @@ ia:model a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:label "model" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The model that read it." .
 ia:createdBy a owl:DatatypeProperty ; ia:sqlType "text" ;
-    rdfs:domain ia:Interview ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Interview ia:ReviewCampaign ) ] ;
     rdfs:range xsd:string ;
     rdfs:label "createdBy" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "Who uploaded it." .
+    rdfs:comment "Who uploaded it. On a review campaign: who set it up." .
 ia:claimKind a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:domain ia:Claim ;
     rdfs:range xsd:string ;
@@ -1760,3 +1917,205 @@ ia:closedReason a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:range xsd:string ;
     rdfs:label "closedReason" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Why it was closed, in one sentence." .
+
+# ─── Composition reviews ─────────────────────────────────────────────────────
+# Somebody walked through a business role step by step — who answers for it,
+# its lifecycle, the permissions it contains — gave each step a verdict and
+# signed. Each review is its own record, linked to the role, at one moment, with
+# a picture of the role as it was then — so a later reader sees what was
+# reviewed, not what the role holds today. A review with findings is a review
+# too; it changes nothing on the role.
+
+ia:CompositionReview a owl:Class ; rdfs:subClassOf ia:Knowledge ;
+    rdfs:label "Composition review" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "One review of a business role (resourceId, an ia:Resource of resourceType BusinessRole), signed by one signed-in person (reviewedBy, reviewedByName) at one moment (reviewedAt): a verdict per step (ia:CompositionReviewStep), closing notes, and a snapshot of the role as it was then — its type and ways in and out, its holder count, who answered for it, who approved requests and reviewed the holders, its policies with their rules and the resources it contained. Signing is not agreeing: a review whose steps are all good found nothing, any other found something. Reviews are only added, never changed: the newest is the role's current one, and what changed since is the difference between its snapshot and the role now. Deleted with the role. A review grants and removes nothing." ;
+    ia:table "BusinessRoleCompositionReviews" ; ia:identifierColumn "id" ; ia:identifierSqlType "uuid" .
+
+ia:notes a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:CompositionReview ;
+    rdfs:range xsd:string ;
+    rdfs:label "notes" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The reviewer's closing comments on the whole role. May be empty." .
+ia:reviewedBy a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:CompositionReview ;
+    rdfs:range xsd:string ;
+    rdfs:label "reviewedBy" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The signed-in user who saved it (their sign-in name), never a value the request supplied; unknown while sign-in is off." .
+ia:reviewedByName a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:CompositionReview ;
+    rdfs:range xsd:string ;
+    rdfs:label "reviewedByName" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "That user's display name when they saved it." .
+ia:reviewedAt a owl:DatatypeProperty ; ia:sqlType "timestamp with time zone" ;
+    rdfs:domain ia:CompositionReview ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "reviewedAt" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "When it was saved: the moment the snapshot shows." .
+ia:snapshot a owl:DatatypeProperty ; ia:sqlType "jsonb" ;
+    rdfs:domain ia:CompositionReview ;
+    rdfs:range rdf:JSON ;
+    rdfs:label "snapshot" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The role as it was reviewed, a versioned JSON object: role {displayName, description, catalogName, holderCount}, type {control, waysIn, waysOut, reviewGap}, resources [{id, displayName, resourceType, systemName, roleName}], policies [{id, displayName, waysIn, waysOut, targetRule, requiresApproval, expiration}], owners [{role, displayName, derivedFrom, principalId, identityId}], participants [{policyId, participation, subjectType, displayName, principalId, groupId, managerLevel, isFallback, stage}]." .
+
+ia:CompositionReviewStep a owl:Class ; rdfs:subClassOf ia:Knowledge ;
+    rdfs:label "Composition review step" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The verdict a composition review (reviewId) gives one step: who answers for the role, its lifecycle, the permissions it contains, or the improvements role mining suggests. One row per step, at most one per step in a review; the steps a review has are the steps that were asked. A change says what should change (remark) or, on the ownership step, who it should be (proposal). On the improvements step the verdict follows from the reviewer's decision on each suggestion, kept in proposal. Never changed after it is saved, and deleted with its review." ;
+    ia:table "BusinessRoleCompositionReviewSteps" ; ia:identifierColumn "id" ; ia:identifierSqlType "uuid" .
+
+ia:ReviewStep a owl:Class ;
+    rdfs:label "Review step" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A part of a business role that a composition review judges." .
+ia:ReviewStep_ownership a owl:NamedIndividual, ia:ReviewStep ; ia:typeValue "ownership" ;
+    rdfs:label "ownership" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Who is Accountable and Responsible for the role." .
+ia:ReviewStep_lifecycle a owl:NamedIndividual, ia:ReviewStep ; ia:typeValue "lifecycle" ;
+    rdfs:label "lifecycle" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "How people get, keep and lose the role: its rules, who approves a request and who reviews the holders." .
+ia:ReviewStep_contents a owl:NamedIndividual, ia:ReviewStep ; ia:typeValue "contents" ;
+    rdfs:label "contents" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The permissions the role contains." .
+ia:ReviewStep_improvements a owl:NamedIndividual, ia:ReviewStep ; ia:typeValue "improvements" ;
+    rdfs:label "improvements" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "What role mining suggests to make the role better, only when it is at least 95% sure: a permission every holder has themselves that nobody else has and no business role contains (or, new since the last review, one within 95% of that), or for a role handed out by hand a rule on department, job title or company that picks the people who hold it. The reviewer proposes or declines each suggestion, or asks about it. Nothing suggested is an answer too." .
+
+ia:ReviewVerdict a owl:Class ;
+    rdfs:label "Review verdict" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "What a reviewer says about one step of a composition review." .
+ia:ReviewVerdict_good a owl:NamedIndividual, ia:ReviewVerdict ; ia:typeValue "good" ;
+    rdfs:label "good" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Nothing to change." .
+ia:ReviewVerdict_needsChange a owl:NamedIndividual, ia:ReviewVerdict ; ia:typeValue "needsChange" ;
+    rdfs:label "needsChange" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Something should change: the remark says what, or the proposal says who." .
+ia:ReviewVerdict_notUnderstood a owl:NamedIndividual, ia:ReviewVerdict ; ia:typeValue "notUnderstood" ;
+    rdfs:label "notUnderstood" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The reviewer cannot judge what they read; the remark may hold their question." .
+
+ia:reviewId a owl:ObjectProperty ; ia:sqlType "uuid" ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:CompositionReviewStep ia:ReviewCampaignRequest ) ] ;
+    rdfs:range ia:CompositionReview ;
+    rdfs:label "reviewId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The review this verdict is part of. On a campaign request: the review that answered it, empty while it waits." .
+ia:step a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:CompositionReviewStep ;
+    rdfs:range xsd:string ;
+    ia:valueScheme ia:ReviewStep ;
+    rdfs:label "step" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Which part of the role was judged." .
+ia:verdict a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:CompositionReviewStep ;
+    rdfs:range xsd:string ;
+    ia:valueScheme ia:ReviewVerdict ;
+    rdfs:label "verdict" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "What the reviewer said about it." .
+ia:remark a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:CompositionReviewStep ;
+    rdfs:range xsd:string ;
+    rdfs:label "remark" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The change the reviewer proposes (needsChange) or their question (notUnderstood). Empty when the step is good. On the improvements step: what the reviewer adds to the suggestions they propose, or their question about one." .
+ia:proposal a owl:DatatypeProperty ; ia:sqlType "jsonb" ;
+    rdfs:domain ia:CompositionReviewStep ;
+    rdfs:range rdf:JSON ;
+    rdfs:label "proposal" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "On the ownership step with the verdict needsChange: the owners as the reviewer says they should be, each picked from the directory — { accountable: { principalId | identityId, displayName } | null, responsible: [{ principalId | identityId, displayName }] }. On the improvements step, whatever the verdict: the suggestions as role mining made them when the review was signed, each with the reviewer's decision — { suggestions: [{ key, kind (addPermission | automaticRule), confidence, exact, ..., decision (adopt | decline | notUnderstood) }], declinedBefore, since }; empty when nothing was suggested. A proposal: the review changes nobody and nothing." .
+
+# ─── Review campaigns ────────────────────────────────────────────────────────
+# A campaign asks the people who answer for a set of business roles to review
+# them: which steps, which roles, once or on a schedule. Each time it asks is a
+# round; each role in a round is a request, answered by a composition review.
+# Who is asked is never stored: it is whoever is Accountable for the role when
+# you look. Experimental, with the composition review.
+
+ia:ReviewCampaign a owl:Class ; rdfs:subClassOf ia:Knowledge ;
+    rdfs:label "Review campaign" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A standing request to review business roles: which steps of a composition review (steps), asked of whom (askedRoles: today only the Accountable), from which day (startsOn), once or again every intervalMonths months, with dueDays days per round. Its scope is its ia:ReviewCampaignScope rows. Ended campaigns (endedAt) ask nobody any more. A campaign grants and removes nothing." ;
+    ia:table "ReviewCampaigns" ; ia:identifierColumn "id" ; ia:identifierSqlType "uuid" .
+
+ia:ReviewCampaignScope a owl:Class ; rdfs:subClassOf ia:Knowledge ;
+    rdfs:label "Review campaign scope" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "One thing a review campaign (campaignId) is about: a business role by itself (resourceId), or every business role in a role portfolio (contextId, a Catalog context) — exactly one of the two. A portfolio is read again when each round starts, so a role added to it joins the next round. Deleted with the role or the portfolio." ;
+    ia:table "ReviewCampaignScopes" ; ia:identifierColumn "id" ; ia:identifierSqlType "uuid" .
+
+ia:ReviewCampaignRound a owl:Class ; rdfs:subClassOf ia:Knowledge ;
+    rdfs:label "Review campaign round" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "One time a review campaign (campaignId) asked: its number, when it started (startsAt) and when it is due (dueAt, the end of its last day). Made the first time somebody looks on or after its first day; rounds nobody looked at are skipped. Only the newest round of a campaign is open." ;
+    ia:table "ReviewCampaignRounds" ; ia:identifierColumn "id" ; ia:identifierSqlType "uuid" .
+
+ia:ReviewCampaignRequest a owl:Class ; rdfs:subClassOf ia:Knowledge ;
+    rdfs:label "Review campaign request" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "One business role (resourceId) to review in one round (roundId), at most once per round. Asked of whoever is Accountable for the role at the moment of looking; a role with nobody Accountable has nobody to ask. Answered by the composition review of that person (reviewId) that judged every step the campaign asks; while reviewId is empty it waits, or is late once its round is due. Deleted with the role." ;
+    ia:table "ReviewCampaignRequests" ; ia:identifierColumn "id" ; ia:identifierSqlType "uuid" .
+
+ia:ReviewKind a owl:Class ;
+    rdfs:label "Review kind" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "What a review campaign reviews." .
+ia:ReviewKind_BusinessRoleComposition a owl:NamedIndividual, ia:ReviewKind ; ia:typeValue "BusinessRoleComposition" ;
+    rdfs:label "BusinessRoleComposition" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The composition review of a business role: who answers for it, its lifecycle and what it contains." .
+
+ia:name a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:ReviewCampaign ;
+    rdfs:range xsd:string ;
+    rdfs:label "name" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "What the campaign is called." .
+ia:reviewKind a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:ReviewCampaign ;
+    rdfs:range xsd:string ;
+    ia:valueScheme ia:ReviewKind ;
+    rdfs:label "reviewKind" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "What the campaign reviews." .
+ia:steps a owl:DatatypeProperty ; ia:sqlType "jsonb" ;
+    rdfs:domain ia:ReviewCampaign ;
+    rdfs:range rdf:JSON ;
+    rdfs:label "steps" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The steps of the review the campaign asks, a JSON array of ia:ReviewStep values, at least one." .
+ia:askedRoles a owl:DatatypeProperty ; ia:sqlType "jsonb" ;
+    rdfs:domain ia:ReviewCampaign ;
+    rdfs:range rdf:JSON ;
+    rdfs:label "askedRoles" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Whose review is asked, a JSON array of owner roles. Today always [\"Accountable\"]." .
+ia:startsOn a owl:DatatypeProperty ; ia:sqlType "date" ;
+    rdfs:domain ia:ReviewCampaign ;
+    rdfs:range xsd:date ;
+    rdfs:label "startsOn" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The first day of the first round." .
+ia:intervalMonths a owl:DatatypeProperty ; ia:sqlType "integer" ;
+    rdfs:domain ia:ReviewCampaign ;
+    rdfs:range xsd:integer ;
+    rdfs:label "intervalMonths" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "After how many months it asks again: 1, 3, 6 or 12. Empty: it asks once." .
+ia:dueDays a owl:DatatypeProperty ; ia:sqlType "integer" ;
+    rdfs:domain ia:ReviewCampaign ;
+    rdfs:range xsd:integer ;
+    rdfs:label "dueDays" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "How many days a round has, 1 to 365." .
+ia:endedAt a owl:DatatypeProperty ; ia:sqlType "timestamp with time zone" ;
+    rdfs:domain ia:ReviewCampaign ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "endedAt" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "When the campaign was stopped. Empty while it runs." .
+ia:campaignId a owl:ObjectProperty ; ia:sqlType "uuid" ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:ReviewCampaignScope ia:ReviewCampaignRound ) ] ;
+    rdfs:range ia:ReviewCampaign ;
+    rdfs:label "campaignId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The campaign this belongs to." .
+ia:number a owl:DatatypeProperty ; ia:sqlType "integer" ;
+    rdfs:domain ia:ReviewCampaignRound ;
+    rdfs:range xsd:integer ;
+    rdfs:label "number" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Which round of its campaign this is, from 1. A campaign that asks once has only round 1." .
+ia:startsAt a owl:DatatypeProperty ; ia:sqlType "timestamp with time zone" ;
+    rdfs:domain ia:ReviewCampaignRound ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "startsAt" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The first day of the round." .
+ia:dueAt a owl:DatatypeProperty ; ia:sqlType "timestamp with time zone" ;
+    rdfs:domain ia:ReviewCampaignRound ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "dueAt" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "When the round is due: the end of its last day." .
+ia:roundId a owl:ObjectProperty ; ia:sqlType "uuid" ;
+    rdfs:domain ia:ReviewCampaignRequest ;
+    rdfs:range ia:ReviewCampaignRound ;
+    rdfs:label "roundId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The round that asked." .

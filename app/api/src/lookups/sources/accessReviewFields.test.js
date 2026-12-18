@@ -8,6 +8,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('../../db/connection.js');
+// The owners' attributes come from a discovery with its own cache and tests
+// (lib/linkedFields.test.js); here it is the list it hands over.
+vi.mock('../../lib/linkedFields.js', async (orig) => ({
+  ...(await orig()),
+  linkedAccountFieldList: vi.fn(async () => [
+    { field: 'department', label: 'Department' },
+    { field: 'ext.costCenter', label: 'Cost center' },
+    { field: 'ext.a,b', label: 'a,b' },
+  ]),
+}));
 import { query } from '../../db/connection.js';
 import source, { clearFieldCache, matches } from './access-review-fields.js';
 import { coreFields } from '../../reports/accessReviewFields.js';
@@ -33,7 +43,13 @@ beforeEach(() => {
 describe('access-review-fields lookup — search', () => {
   it('offers the built-in fields without a context, and asks the database nothing', async () => {
     const options = await source.search({ q: '', limit: 50 });
-    expect(values(options)).toEqual(coreFields().map(f => f.key));
+    // The built-ins, then the owners' own attributes (a key that cannot travel
+    // in a comma-joined list is not offered).
+    expect(values(options)).toEqual([...coreFields().map(f => f.key), 'entitlement.owner.ext.costCenter']);
+    expect(options.at(-1)).toEqual({
+      value: 'entitlement.owner.ext.costCenter', label: 'Entitlement owner › Cost center',
+      hint: 'Entitlement owner attribute', group: 'Entitlement owner', itemLabel: 'Cost center',
+    });
     expect(options.find(o => o.value === 'context.name').hint).toBe('Context field');
     expect(options.find(o => o.value === 'entitlement.system').hint).toBe('Entitlement field');
     expect(query).not.toHaveBeenCalled();
@@ -52,8 +68,12 @@ describe('access-review-fields lookup — search', () => {
     ]);
     expect(options.find(o => o.value === 'context.ext.cmdbReference')).toEqual({
       value: 'context.ext.cmdbReference', label: 'Context · cmdbReference',
-      hint: 'Context attribute · on 1 of 2 contexts',
+      hint: 'Context attribute · on 1 of 2 contexts', group: 'Context', itemLabel: 'cmdbReference',
     });
+    // The picker groups the rest the same way; the entitlement's own fields stay ungrouped.
+    expect(options.find(o => o.value === 'entitlement.ext.certfrequency')).toMatchObject({ group: 'Entitlement attributes', itemLabel: 'certfrequency' });
+    expect(options.find(o => o.value === 'entitlement.ownerEmail')).toMatchObject({ group: 'Entitlement owner', itemLabel: 'Email' });
+    expect(options.find(o => o.value === 'entitlement.system').group).toBeUndefined();
     expect(options.find(o => o.value === 'entitlement.ext.certfrequency').hint)
       .toBe('Entitlement attribute · on 38,201 of 39,072 resources');
     // Both reads are scoped to the picked contexts and capped.
@@ -83,6 +103,10 @@ describe('access-review-fields lookup — search', () => {
     expect(await source.search({ q: '', limit: 3, params })).toHaveLength(3);
   });
 
+  it('is a closed list a column picker may ask for whole', () => {
+    expect(source.maxLimit).toBe(1000);
+  });
+
   it('discovers once per set of contexts while someone is typing', async () => {
     const params = { contexts: [C2, C1] };
     await source.search({ q: 'c', limit: 50, params });
@@ -101,8 +125,8 @@ describe('access-review-fields lookup — resolve', () => {
       ids: ['entitlement.owner', 'context.ext.cmdbReference', 'nonsense', 'entitlement.ext.a,b'],
     });
     expect(options).toEqual([
-      { value: 'entitlement.owner', label: 'Entitlement owner', hint: 'Entitlement field' },
-      { value: 'context.ext.cmdbReference', label: 'Context · cmdbReference', hint: 'Context attribute' },
+      { value: 'entitlement.owner', label: 'Entitlement owner', hint: 'Entitlement field', group: 'Entitlement owner', itemLabel: 'Name' },
+      { value: 'context.ext.cmdbReference', label: 'Context · cmdbReference', hint: 'Context attribute', group: 'Context', itemLabel: 'cmdbReference' },
     ]);
     expect(query).not.toHaveBeenCalled();
   });

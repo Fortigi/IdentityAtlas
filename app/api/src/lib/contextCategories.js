@@ -10,6 +10,7 @@
 // this list exists.
 
 import { CONTEXT_CATEGORIES } from '../ingest/validation.js';
+import { WORK_UNIT_TYPES } from '../contexts/unitKinds.js';
 
 export const CONTEXT_TYPE_CATEGORY = Object.freeze({
   ManagerHierarchy: 'OrganizationalUnit',
@@ -19,6 +20,8 @@ export const CONTEXT_TYPE_CATEGORY = Object.freeze({
   Team: 'OrganizationalUnit',
   AdministrativeUnit: 'OrganizationalUnit',
   CostCenter: 'OrganizationalUnit',
+  // Projects and programmes (contexts/unitKinds.js), written by the list upload.
+  ...Object.fromEntries(WORK_UNIT_TYPES.map(t => [t, 'OrganizationalUnit'])),
   LogicalApplication: 'LogicalApplication',
   ContextRecipe: 'LogicalApplication',
   Tag: 'Tag',
@@ -34,6 +37,8 @@ export const CONTEXT_TYPE_CATEGORY = Object.freeze({
   RiskyAppConsent: 'Segment',
   ResourceCluster: 'Segment',
   Location: 'Segment',
+  Catalog: 'Catalog',
+  AccessPackageCatalog: 'Catalog',
 });
 
 /** The template for a contextType, or null when the value is not a known one. */
@@ -43,7 +48,11 @@ export function categoryForContextType(contextType) {
 }
 
 // The templates whose contexts have people who answer for them (ContextRoles,
-// migration 095): an organizational unit and a logical application. A Segment
-// or a Tag carries no roles. Shared by the roles API and the ingest, which
+// migration 095): an organizational unit, a logical application and a catalog
+// of business roles (its owners). A Segment or a Tag carries no roles. Shared by the roles API and the ingest, which
 // states a synced owner as the Accountable (ingest/contextOwners.js).
-export const ROLE_BEARING_CATEGORIES = new Set(['OrganizationalUnit', 'LogicalApplication']);
+export const ROLE_BEARING_CATEGORIES = new Set(['OrganizationalUnit', 'LogicalApplication', 'Catalog']);
+
+// The templates with a full page of their own: the people overview, interviews
+// and an Accountable suggestion. A catalog has roles but none of these.
+export const PROFILED_CATEGORIES = new Set(['OrganizationalUnit', 'LogicalApplication']);

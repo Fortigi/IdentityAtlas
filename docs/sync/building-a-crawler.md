@@ -221,6 +221,14 @@ Two rules for a crawler in this position:
    in "to be safe" silently overwrites the directory's — `accountEnabled = $true` on an Azure RM
    stub used to re-enable every disabled user with an Azure role, once per run.
 
+
+**Active Directory is a directory too.** A system whose `tenantId` equals the lower-cased base DN an
+Active Directory (LDAP) crawler registered under (`dc=corp,dc=local`) is linked to that AD system the
+same way — `DIRECTORY_SYSTEM_TYPES` in `app/api/src/ingest/systemBoundary.js` lists both directory
+types. Windows ACLs name their trustees by SID, not by objectGUID, so such a crawler resolves them with
+`POST /ingest/directory-sids` (`{ systemId, sids: [...] }` → `{ directoryLinked, matches: { <SID>:
+{ id, kind: 'principal'|'resource', type, displayName } } }`) and references the ids it gets back. The
+file-share crawler is the worked example.
 ---
 
 ## The Ingest API
@@ -230,7 +238,7 @@ Two rules for a crawler in this position:
 - **Swagger UI:** `<ApiBaseUrl>/docs` (e.g. `http://localhost:3001/api/docs`) — interactive, try-it-out enabled
 - **Raw spec:** `<ApiBaseUrl>/openapi.json`
 
-As of this writing the ingest surface covers: `/ingest/systems`, `/ingest/principals`, `/ingest/resources`, `/ingest/resource-assignments`, `/ingest/resource-assignments-identity`, `/ingest/resource-relationships`, `/ingest/principal-relationships`, `/ingest/identities`, `/ingest/identity-members`, `/ingest/contexts`, `/ingest/context-members`, `/ingest/governance/catalogs`, `/ingest/governance/policies`, `/ingest/governance/requests`, `/ingest/governance/certifications`, and `/ingest/refresh-views` — see [Data Model](../concepts/data-model.md) and [Governance Model](../concepts/governance-model.md) for what each table represents. Don't hand-roll a request shape from memory or by copying another crawler — check the spec first (it's hand-maintained in `app/api/src/openapi.yaml`, lint-checked by Spectral in CI for internal consistency, but not auto-generated from the route handlers, so treat the live route's validation as the final authority if the two ever disagree).
+As of this writing the ingest surface covers: `/ingest/systems`, `/ingest/principals`, `/ingest/resources`, `/ingest/resource-assignments`, `/ingest/resource-assignments-identity`, `/ingest/resource-relationships`, `/ingest/principal-relationships`, `/ingest/identities`, `/ingest/identity-members`, `/ingest/contexts`, `/ingest/context-members`, `/ingest/governance/policies`, `/ingest/governance/requests`, `/ingest/governance/certifications`, and `/ingest/refresh-views` — see [Data Model](../concepts/data-model.md) and [Governance Model](../concepts/governance-model.md) for what each table represents. Don't hand-roll a request shape from memory or by copying another crawler — check the spec first (it's hand-maintained in `app/api/src/openapi.yaml`, lint-checked by Spectral in CI for internal consistency, but not auto-generated from the route handlers, so treat the live route's validation as the final authority if the two ever disagree).
 
 ---
 

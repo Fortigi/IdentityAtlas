@@ -55,10 +55,20 @@ beforeEach(() => {
 // ─── GET /contexts (list roots) ──────────────────────────────────────
 describe('GET /contexts', () => {
   it('returns the root contexts', async () => {
-    query.mockResolvedValueOnce({ rows: [{ id: ID, displayName: 'Root' }] });
+    query.mockResolvedValueOnce({ rows: [{ id: ID, displayName: 'Root' }] })
+      .mockResolvedValueOnce({ rows: [{ of: ID, id: ID2, targetType: 'Resource', displayName: 'Root', totalMemberCount: 3 }] });
     const res = await request(app).get('/api/contexts');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ data: [{ id: ID, displayName: 'Root' }], total: 1 });
+    // Each root says which trees hold the same unit as another kind of member.
+    expect(res.body).toEqual({ data: [{ id: ID, displayName: 'Root', sameUnitAs: [{ id: ID2, targetType: 'Resource', displayName: 'Root', totalMemberCount: 3 }] }], total: 1 });
+    expect(query.mock.calls[1][0]).toContain('SameUnitAs');
+    expect(query.mock.calls[1][1]).toEqual([[ID]]);
+  });
+
+  it('a search lists the matches without their linked trees', async () => {
+    query.mockResolvedValueOnce({ rows: [] });
+    await request(app).get('/api/contexts?search=Root');
+    expect(query).toHaveBeenCalledTimes(1);
   });
 
   it('applies targetType / variant / contextType / scopeSystemId filters', async () => {
@@ -89,7 +99,8 @@ describe('GET /contexts', () => {
   // data. The resolution itself is pinned against a real database in
   // contract-tests/contexts-routes.contract.test.js.
   it('resolves the owner in the query and hands the principal back with the row', async () => {
-    query.mockResolvedValueOnce({ rows: [{ id: ID, ownerUserId: 'IIQ-4711', ownerPrincipalId: ID2, ownerDisplayName: 'Leo M. Cohen' }] });
+    query.mockResolvedValueOnce({ rows: [{ id: ID, ownerUserId: 'IIQ-4711', ownerPrincipalId: ID2, ownerDisplayName: 'Leo M. Cohen' }] })
+      .mockResolvedValueOnce({ rows: [] });
     const res = await request(app).get('/api/contexts');
     expect(query.mock.calls[0][0]).toContain(OWNER_JOIN);
     expect(query.mock.calls[0][0]).toContain(OWNER_COLUMNS);
@@ -140,7 +151,8 @@ describe('GET /contexts', () => {
   // category and filter on it; the matrix's "By Manager Hierarchy" sort lists
   // roots by the plugin that produced them.
   it('returns contextCategory and filters on a valid ?contextCategory', async () => {
-    query.mockResolvedValueOnce({ rows: [{ id: ID, contextCategory: 'LogicalApplication' }] });
+    query.mockResolvedValueOnce({ rows: [{ id: ID, contextCategory: 'LogicalApplication' }] })
+      .mockResolvedValueOnce({ rows: [] });
     const res = await request(app).get('/api/contexts?contextCategory=LogicalApplication');
     const [sql, params] = query.mock.calls[0];
     expect(sql).toContain('c."contextCategory",');
@@ -195,10 +207,12 @@ describe('GET /contexts/tree', () => {
   });
 
   it('returns the requested subtree when root is valid', async () => {
-    query.mockResolvedValueOnce({ rows: [{ id: ID, parentContextId: null, displayName: 'R', totalMemberCount: 0 }] });
+    query.mockResolvedValueOnce({ rows: [{ id: ID, parentContextId: null, displayName: 'R', totalMemberCount: 0 }] })
+      .mockResolvedValueOnce({ rows: [] });
     const res = await request(app).get(`/api/contexts/tree?root=${ID}`);
     expect(res.status).toBe(200);
     expect(res.body[0].id).toBe(ID);
+    expect(res.body[0].sameUnitAs).toEqual([]);
     expect(query.mock.calls[0][1]).toEqual([ID]);
   });
 
@@ -232,6 +246,8 @@ describe('GET /contexts/:id', () => {
     expect(res.body.attributes).toMatchObject({ id: ID, contextCategory: 'OrganizationalUnit' });
     expect(res.body.members).toEqual([{ id: 'm1', displayName: 'Member', overridden: null }]);
     expect(res.body.attributes.overriddenMemberCount).toBe(0);
+    // An organizational unit without a work type is formal structure (contexts/unitKinds.js).
+    expect(res.body.attributes.unitFamily).toBe('formal');
     expect(res.body.subContexts).toEqual([{ id: ID2, displayName: 'Sub' }]);
     expect(res.body.roles).toEqual([{ id: ID3, role: 'Accountable', principalId: 'p1', identityId: null, displayName: 'Boss', addedBy: 'algorithm' }]);
     expect(query.mock.calls[2][0]).toContain('FROM "ContextRoles" r');
@@ -407,11 +423,11 @@ describe('GET /contexts/:id/members', () => {
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual([{
       id: ID2, displayName: 'ENT_A', resourceType: 'Entitlement',
-      holderCount: 7, ownerDisplayName: 'Gone Person', ownerEmployeeId: null, ownerEmail: null,
+      holderCount: 7, businessRoles: [], ownerDisplayName: 'Gone Person', ownerEmployeeId: null, ownerEmail: null,
       ownerPrincipalId: null, overridden: null,
     }]);
-    // Page, holders, owner links — no read per row, and no reference read without an ownerId.
-    expect(query).toHaveBeenCalledTimes(3);
+    // Page, holders, owner links, business roles — no read per row, and no reference read without an ownerId.
+    expect(query).toHaveBeenCalledTimes(4);
   });
 
   it('adds nothing to members that are not resources', async () => {

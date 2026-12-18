@@ -179,3 +179,45 @@ describe('LinkedAccountsPanel — deleted account', () => {
     expect(within(rowFor('Dana Doe')).queryByText('Deleted in source')).not.toBeInTheDocument();
   });
 });
+
+describe('LinkedAccountsPanel — an account kept in two directories', () => {
+  // Ann's AD account, its synced copy in Entra, and her separate cloud admin account.
+  const adAnn = {
+    principalId: 'ad-ann', displayName: 'Ann Lee (AD)', systemDisplayName: 'Active Directory (corp)',
+    accountType: 'Regular', userAccountEnabled: true, linkConfidence: 100,
+    syncedWith: [{ principalId: 'en-ann', role: 'sourceOf' }],
+  };
+  const enAnn = {
+    principalId: 'en-ann', displayName: 'Ann Lee (Entra)', systemDisplayName: 'Entra ID', isPrimary: true,
+    accountType: 'Regular', userAccountEnabled: true, linkConfidence: null,
+    syncedWith: [{ principalId: 'ad-ann', role: 'copyOf' }],
+  };
+  const cloudAdmin = {
+    principalId: 'cadm-ann', displayName: 'Ann Lee (cloud admin)', systemDisplayName: 'Entra ID',
+    accountType: 'Admin', userAccountEnabled: true, linkConfidence: 95, syncedWith: [],
+  };
+
+  it('draws the two halves next to each other, source first, each saying where the other lives', () => {
+    renderPanel({ members: [enAnn, cloudAdmin, adAnn] });
+    const order = ['Ann Lee (AD)', 'Ann Lee (Entra)', 'Ann Lee (cloud admin)'];
+    const rows = screen.getAllByRole('row').slice(1);
+    const names = order.slice().sort((a, b) => rows.indexOf(rowFor(a)) - rows.indexOf(rowFor(b)));
+    expect(names).toEqual(['Ann Lee (AD)', 'Ann Lee (Entra)', 'Ann Lee (cloud admin)']);
+    expect(within(rowFor('Ann Lee (AD)')).getByText('Same account, synced to Entra ID')).toBeInTheDocument();
+    expect(within(rowFor('Ann Lee (Entra)')).getByText('Same account, synced from Active Directory (corp)')).toBeInTheDocument();
+    expect(within(rowFor('Ann Lee (cloud admin)')).queryByText(/Same account/)).not.toBeInTheDocument();
+    // The pair shares one body; the separate admin account has its own.
+    expect(rowFor('Ann Lee (AD)').parentElement).toBe(rowFor('Ann Lee (Entra)').parentElement);
+    expect(rowFor('Ann Lee (cloud admin)').parentElement).not.toBe(rowFor('Ann Lee (AD)').parentElement);
+  });
+
+  it('says how many accounts there are when rows and accounts differ', () => {
+    renderPanel({ members: [enAnn, cloudAdmin, adAnn] });
+    expect(screen.getByText('2 accounts; one is kept in two directories (marked in blue).')).toBeInTheDocument();
+  });
+
+  it('adds no summary when every row is its own account', () => {
+    renderPanel();
+    expect(screen.queryByText(/kept in two directories/)).not.toBeInTheDocument();
+  });
+});

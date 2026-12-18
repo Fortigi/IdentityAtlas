@@ -43,6 +43,21 @@ describe('MatrixGroupRow nested-group expansion', () => {
     expect(onToggleExpand).toHaveBeenCalledWith('g1');
   });
 
+  it('an application row offers its roles and permissions instead of nested groups', () => {
+    const onToggleExpand = vi.fn();
+    const app = { ...baseGroup, id: 'app1', displayName: 'Identity Atlas (prod)', groupType: 'Application' };
+    const { unmount } = renderRow(app, {
+      groupsWithNested: new Set(['app1']), expandedGroups: new Set(), loadingNested: new Set(), onToggleExpand,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Show its roles and permissions' }));
+    expect(onToggleExpand).toHaveBeenCalledWith('app1');
+    expect(screen.queryByTitle('Expand nested groups')).toBeNull();
+    unmount();
+
+    renderRow(app, { groupsWithNested: new Set(['app1']), expandedGroups: new Set(['app1']), loadingNested: new Set() });
+    expect(screen.getByRole('button', { name: 'Hide its roles and permissions' })).toHaveTextContent('▼');
+  });
+
   it('shows an expanded toggle when the group is expanded', () => {
     renderRow(baseGroup, {
       groupsWithNested: new Set(['g1']),

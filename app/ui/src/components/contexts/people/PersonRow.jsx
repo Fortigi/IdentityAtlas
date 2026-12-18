@@ -56,10 +56,16 @@ function OwnerName({ person, open, onToggle, onOpenDetail }) {
   );
 }
 
+// The role: what the member list says they do here ("Project manager · Team
+// member"), and the role an interview gave, each when there is one.
 function RoleCell({ person }) {
   const earlier = person.status === 'cameBack' ? earlierRolesText(person.rejoined) : '';
+  const named = person.roleNames || [];
   return (
     <>
+      {named.length > 0 && (
+        <span className="block text-gray-700 dark:text-gray-300" title="The role the member list gives" data-testid="person-role-names">{named.join(' · ')}</span>
+      )}
       {person.role && <span className={`text-gray-700 dark:text-gray-300 ${factClass(person.role.status)}`}>{person.role.value}</span>}
       {earlier && <span className="block text-xs text-gray-600 dark:text-gray-400">earlier: {earlier}</span>}
     </>

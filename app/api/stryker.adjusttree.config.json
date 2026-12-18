@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
-  "_comment": "Mutation testing for Adjust tree (docs/architecture/adjust-tree.md): tree keys, validating and describing adjustments, recognising a re-keyed unit or renamed value, the apply/undo handlers, the service that re-applies a tree after every rebuild, the read views and the attention list, the routes, and the manager hierarchy's layout options (choosing the top, naming from members, splitting by department, Not placed). WHY THESE FILES: an adjustment that is silently dropped, followed to the wrong unit, or applied twice moves people and units in a tree that access reviews and reports read -- and it repeats on every crawl. MUTATOR SET: StringLiteral and ObjectLiteral disabled like the sibling configs, so SQL text is not mutated; the SQL is the job of contract-tests/treeAdjustments.contract.test.js. KNOWN GAP: the database-bound handlers (apply.js, applySplit.js, applyCommon.js, undo.js, service.js, view.js, attention.js) are exercised end to end only by that contract test, so their unit-run mutation score will be low until they get unit tests over a fake runner. Run: cd app/api && npm run test:mutation:adjusttree NOT YET MEASURED: break is deliberately absent until a first run measures a score.",
+  "_comment": "Mutation testing for Adjust tree (docs/architecture/adjust-tree.md): tree keys, validating and describing adjustments, recognising a re-keyed unit or renamed value, the apply/undo handlers, the service that re-applies a tree after every rebuild, the read views and the attention list, the routes, and the manager hierarchy's layout options (choosing the top, naming from members, splitting by department, Not placed), and the person-manager-hierarchy plugin that builds the same tree over persons from an HR source. WHY THESE FILES: an adjustment that is silently dropped, followed to the wrong unit, or applied twice moves people and units in a tree that access reviews and reports read -- and it repeats on every crawl. MUTATOR SET: StringLiteral and ObjectLiteral disabled like the sibling configs, so SQL text is not mutated; the SQL is the job of contract-tests/treeAdjustments.contract.test.js. KNOWN GAP: the database-bound handlers (apply.js, applySplit.js, applyCommon.js, undo.js, service.js, view.js, attention.js) are exercised end to end only by that contract test, so their unit-run mutation score will be low until they get unit tests over a fake runner. Run: cd app/api && npm run test:mutation:adjusttree NOT YET MEASURED: break is deliberately absent until a first run measures a score.",
   "packageManager": "npm",
   "testRunner": "vitest",
   "vitest": {
@@ -28,7 +28,26 @@
     "src/contexts/adjustments/view.js",
     "src/contexts/plugins/manager-hierarchy.layout.js",
     "src/contexts/plugins/manager-hierarchy.options.js",
-    "src/routes/contexts/trees.js"
+    "src/routes/contexts/trees.js",
+    "src/contexts/plugins/manager-hierarchy.population.js",
+    "src/contexts/plugins/treeSettings.js",
+    "src/contexts/plugins/person-manager-hierarchy.js"
+  ],
+  "tests_comment": [
+    "Explicit file list rather than a directory glob, same reason as the sibling stryker vitest",
+    "configs: Stryker copies app/api into a temp sandbox, so a test that reads the real",
+    "filesystem outside it fails the dry run. These tests read only their own module's",
+    "neighbour (the migration test reads 104_context_tree_adjustments.sql inside the sandbox)."
+  ],
+  "tests": [
+    "src/contexts/adjustments/*.test.js",
+    "src/contexts/plugins/manager-hierarchy.layout.test.js",
+    "src/contexts/plugins/manager-hierarchy.test.js",
+    "src/contexts/plugins/manager-hierarchy.population.test.js",
+    "src/contexts/plugins/person-manager-hierarchy.test.js",
+    "src/contexts/plugins/treeSettings.test.js",
+    "src/routes/contexts/trees.test.js",
+    "src/db/migrations/104_context_tree_adjustments.test.js"
   ],
   "thresholds": {
     "high": 90,

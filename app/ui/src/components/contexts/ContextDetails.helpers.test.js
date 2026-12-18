@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { hiddenDetailKeys, detailEntries, detailLabel, provenanceText, extendedLabel, detailValue } from './ContextDetails.helpers';
-import { formatDate } from '@ui/utils/formatters';
+import { hiddenDetailKeys, detailEntries, detailLabel, provenanceText, extendedLabel, detailValue, unitFacts } from './ContextDetails.helpers';
+import { formatDate, formatUtcDay } from '@ui/utils/formatters';
 
 const keys = (entries) => entries.map(([k]) => k);
 
@@ -105,5 +105,17 @@ describe('the aliases attribute', () => {
     expect(detailValue(mixed)).toBe(mixed);
     expect(detailValue('2019')).toBe('2019');
     expect(detailValue(null)).toBeNull();
+  });
+});
+
+describe('unitFacts (the details at the top of a unit of an uploaded list)', () => {
+  it('lists the ticked columns the unit has a value for, a day as a date', () => {
+    const attrs = { uploadFacts: ['Status', 'Start date', 'Budget', 'Gone', 'Dept'], extendedAttributes: { Status: ' Active ', 'Start date': '2026-01-05', Budget: 12, Dept: '  ' } };
+    expect(unitFacts(attrs)).toEqual([{ label: 'Status', value: 'Active' }, { label: 'Start date', value: formatUtcDay('2026-01-05') }]);
+  });
+  it('is empty for any other context', () => {
+    expect(unitFacts({ extendedAttributes: { Status: 'x' } })).toEqual([]);
+    expect(unitFacts({ uploadFacts: ['Status'], extendedAttributes: null })).toEqual([]);
+    expect(unitFacts(null)).toEqual([]);
   });
 });

@@ -65,6 +65,15 @@ describe('parseFilter', () => {
     expect(parseFilter({ filter: { includeBusinessRoles: 1 } }).includeBusinessRoles).toBe(false);
   });
 
+  it('reads the related-access flags independently, as real booleans only', () => {
+    const up = parseFilter({ filter: { includeGrantingGroups: true } });
+    expect([up.includeGrantingGroups, up.includeGrantedResources]).toEqual([true, false]);
+    const down = parseFilter({ filter: { includeGrantedResources: true } });
+    expect([down.includeGrantingGroups, down.includeGrantedResources]).toEqual([false, true]);
+    const stray = parseFilter({ filter: { includeGrantingGroups: 'true', includeGrantedResources: 1 } });
+    expect([stray.includeGrantingGroups, stray.includeGrantedResources]).toEqual([false, false]);
+  });
+
   it('reads rollupLevel as a whole number of fold levels, or no cap at all', () => {
     // The cap truncates the fold's attribute list. A value that survived as 0
     // or NaN would truncate it to nothing and serve a one-column matrix, so
@@ -214,6 +223,68 @@ describe('buildSubqueries', () => {
     // …and the fragment the queries actually embed is still non-null.
     buildEntity.mockReturnValue({ sql: '(SELECT id FROM "Resources" WHERE …)', warnings: [] });
     expect(built.resource(createParams().bind).sql).not.toBeNull();
+  });
+
+  // ── Related access (groups that grant / what groups grant) ──────────
+  // The real SQL is pinned in matrix/relatedAccess.test.js and against
+  // postgres in contract-tests/matrixRelatedAccess.contract.test.js; here: when
+  // buildSubqueries wraps the fragment, and that every param lands exactly once
+  // in the order the SQL references it.
+  const scopedResource = ({ entity, include, bind }) => {
+    if (entity !== 'Resource') return { sql: null, warnings: [] };
+    const parts = [];
+    if (include?.length) parts.push(`inc = ${bind('INC')}`);
+    parts.push(`exc <> ${bind('EXC')}`);
+    return { sql: `(SELECT id FROM "Resources" WHERE ${parts.join(' AND ')})`, warnings: ['rw'] };
+  };
+  const SCOPED = { include: [{ kind: 'attribute', field: 'resourceType', values: ['AzureRoleAssignment'] }], exclude: [] };
+
+  it('wraps the scoped resource fragment in the group-grant walk when asked', async () => {
+    buildEntity.mockImplementation(scopedResource);
+    const built = await buildSubqueries(parseFilter({ filter: { resource: SCOPED, includeGrantingGroups: true } }));
+    const { params, bind } = createParams();
+    const out = built.resource(bind);
+    expect(out.sql).toMatch(/^\(WITH RECURSIVE base AS \(SELECT id FROM "Resources" WHERE inc = \$1 AND exc <> \$2\)/);
+    expect(out.sql).toContain('granting(id)');
+    expect(out.sql).not.toContain('granted(id)');
+    // The keep-fragment is the excludes alone, rendered after the base: no
+    // include param a second time, so a widened row is not forced back into
+    // the include set (which would undo the widening).
+    expect(out.sql).toContain('AND r.id IN (SELECT id FROM "Resources" WHERE exc <> $3)');
+    expect(params).toEqual(['INC', 'EXC', 'EXC']);
+    expect(out.warnings).toEqual(['rw']);
+  });
+
+  it('walks down for "what these groups grant", and both ways when both are on', async () => {
+    buildEntity.mockImplementation(scopedResource);
+    const down = await buildSubqueries(parseFilter({ filter: { resource: SCOPED, includeGrantedResources: true } }));
+    const downSql = down.resource(createParams().bind).sql;
+    expect(downSql).toContain('granted(id)');
+    expect(downSql).not.toContain('granting(id)');
+
+    const both = await buildSubqueries(parseFilter({ filter: { resource: SCOPED, includeGrantingGroups: true, includeGrantedResources: true } }));
+    const bothSql = both.resource(createParams().bind).sql;
+    expect(bothSql).toContain('granting(id)');
+    expect(bothSql).toContain('granted(id)');
+  });
+
+  it('leaves an unscoped resource axis alone — every resource is in already', async () => {
+    // No user condition: the probe returns null. The rendered fragment (the
+    // visibility clause alone) must come back untouched, without a walk over
+    // every assignment in the tenant.
+    buildEntity.mockImplementation(({ entity, extraClauses }) => (
+      entity === 'Resource' && extraClauses?.length ? { sql: '(VISIBLE)', warnings: [] } : { sql: null, warnings: [] }));
+    const built = await buildSubqueries(parseFilter({ filter: { includeGrantingGroups: true, includeGrantedResources: true } }));
+    expect(built.resource(createParams().bind).sql).toBe('(VISIBLE)');
+    expect(built.hasResource).toBe(false);
+  });
+
+  it('does not widen when the flags are off or not real booleans', async () => {
+    buildEntity.mockImplementation(scopedResource);
+    for (const flags of [{}, { includeGrantingGroups: 'true', includeGrantedResources: 1 }]) {
+      const built = await buildSubqueries(parseFilter({ filter: { resource: SCOPED, ...flags } }));
+      expect(built.resource(createParams().bind).sql).not.toContain('WITH RECURSIVE');
+    }
   });
 
   it('routes identity rowType to the Identity subject entity', async () => {

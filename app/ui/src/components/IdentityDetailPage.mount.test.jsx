@@ -97,6 +97,20 @@ describe('IdentityDetailPage (mounted)', () => {
     expect(screen.getByText('Staff Engineer')).toBeInTheDocument();
     // Context link rendered.
     expect(screen.getByRole('button', { name: 'Engineering' })).toBeInTheDocument();
+    // No photo: the ID badge and no image.
+    expect(screen.getByText('ID')).toBeInTheDocument();
+    expect(document.querySelector('img')).toBeNull();
+  });
+
+  it('shows the person\'s photo in the header, not as an attribute', async () => {
+    const photo = 'data:image/jpeg;base64,AAAA';
+    const withPhoto = { ...detail, identity: { ...detail.identity, photoDataUri: photo } };
+    renderWithProviders(h(IdentityDetailPage, baseProps), { auth: { authFetch: routes({ '/api/identities/id-1': withPhoto }) } });
+
+    expect(await screen.findByText('Dana Doe')).toBeInTheDocument();
+    expect(document.querySelector('img').getAttribute('src')).toBe(photo);
+    expect(screen.queryByText('ID')).toBeNull();
+    expect(screen.queryByText(photo)).toBeNull();
   });
 
   it('opens the context detail when the header context link is clicked', async () => {

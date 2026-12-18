@@ -15,12 +15,14 @@ import { loadContextRoles } from './roles.js';
 import { OWNER_PRINCIPAL_ORDER } from '../../ingest/contextOwners.js';
 import { withResourceMemberFacts } from '../../contexts/resourceMemberFacts.js';
 import { UPLOAD_SYSTEM_TYPE, uploadProvenance } from '../../contexts/upload/lists.js';
+import { withSameUnit } from '../../contexts/sameUnit.js';
 import { loadPeople, loadListedPeople } from '../../contexts/interviews/peopleLoad.js';
 import { claimStatusesFor } from './interviews.js';
-import { ROLE_BEARING_CATEGORIES } from '../../lib/contextCategories.js';
+import { PROFILED_CATEGORIES } from '../../lib/contextCategories.js';
 import { overriddenMemberCount } from '../../contexts/interviews/memberOverrides.js';
 import { OVERRIDE_COLUMNS, OVERRIDE_JOIN, withOverride } from '../../contexts/interviews/overrideRows.js';
 import { orgKnowledgeEnabled } from '../../featureFlags.js';
+import { unitFamilyOf } from '../../contexts/unitKinds.js';
 import { SOFT_DELETE_TABLES } from '../../ingest/engine.js';
 
 const router = Router();
@@ -42,7 +44,8 @@ const MEMBER_TABLE = {
 // the context's members table shows (email and job title for people and
 // accounts, type and description for resources). A resource's extendedAttributes
 // are read only for its owner reference and are not returned: a resource member
-// also gets holderCount and its owner, from contexts/resourceMemberFacts.js.
+// also gets holderCount and its owner (and, when it is a business role, its
+// type, last review and counts), from contexts/resourceMemberFacts.js.
 export const MEMBER_COLUMNS = {
   Identity:  'm.email, m."jobTitle", m.department',
   Resource:  'm."resourceType", m.description, m.enabled, m."extendedAttributes"',
@@ -151,7 +154,8 @@ router.get('/contexts', async (req, res) => {
        ${search ? `LIMIT ${SEARCH_LIMIT}` : ''}
     `, params);
 
-    const data = withMatchedOn('context', r.rows, search, { extended });
+    // The roots say which other trees hold the same units, so the pane draws one tree per unit.
+    const data = withMatchedOn('context', search ? r.rows : await withSameUnit(db, r.rows), search, { extended });
     res.json({ data, total: data.length });
   } catch (err) {
     console.error('GET /contexts failed:', err.message);
@@ -195,6 +199,8 @@ router.get('/contexts/tree', async (req, res) => {
     }
 
     if (rows.length === 0) return res.json([]);
+    // One subtree: each unit says which contexts hold it as another kind of member.
+    if (rootParam) await withSameUnit(db, rows);
 
     // Build nested structure by parentContextId.
     const byId = new Map();
@@ -252,6 +258,8 @@ router.get('/contexts/:id', async (req, res) => {
     `, [req.params.id]);
 
     if (!attr) return res.status(404).json({ error: 'Context not found' });
+    // Formal structure or temporary work (contexts/unitKinds.js): how the page reads it.
+    attr.unitFamily = unitFamilyOf(attr);
 
     // A context of an uploaded list says where it came from: its first and latest upload.
     if (attr.scopeSystemType === UPLOAD_SYSTEM_TYPE) Object.assign(attr, await uploadProvenance(db, attr.scopeSystemId));
@@ -338,7 +346,7 @@ router.get('/contexts/:id/people', async (req, res) => {
   try {
     const ctx = await db.queryOne(`SELECT id, "targetType", "contextCategory" FROM "Contexts" WHERE id = $1`, [req.params.id]);
     if (!ctx) return res.status(404).json({ error: 'Context not found' });
-    if (!ROLE_BEARING_CATEGORIES.has(ctx.contextCategory)) {
+    if (!PROFILED_CATEGORIES.has(ctx.contextCategory)) {
       return res.status(400).json({ error: 'The people overview is for an organizational unit or a logical application.' });
     }
     res.json(await orgKnowledgeEnabled()
@@ -425,7 +433,7 @@ export async function loadMembers(contextId, targetType, { limit = 100, offset =
 
   const dataSql = `
     SELECT ${distinct} m.id, m."displayName", ${MEMBER_COLUMNS[targetType]},
-           cm."addedBy", cm."addedAt", ${OVERRIDE_COLUMNS}
+           cm."addedBy", cm."addedAt", cm."roleNames", ${OVERRIDE_COLUMNS}
       ${from} ${includeOverridden ? '' : 'AND o.id IS NULL'}
      ORDER BY ${orderPrefix}m."displayName"
      LIMIT ${parseInt(limit, 10)} OFFSET ${parseInt(offset, 10)}

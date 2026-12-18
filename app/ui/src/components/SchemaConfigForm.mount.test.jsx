@@ -224,6 +224,32 @@ describe('FieldInput', () => {
     expect(screen.getByText('a1')).toBeInTheDocument();
   });
 
+  it('renders an x-columnPicker lookup as chips plus the column dialog, and clears the parameter with the last chip', async () => {
+    const onChange = vi.fn();
+    const authFetch = makeAuthFetch({
+      '/api/lookups/': { source: 'x', q: '', data: [{ value: 'a1', label: 'Alpha' }, { value: 'b1', label: 'Beta' }] },
+    });
+    renderWithProviders(
+      <FieldInput id="cols" prop={{ title: 'Columns', 'x-lookup': 'fields', 'x-columnPicker': true, default: ['b1'] }}
+        value={['a1']} onChange={onChange} />,
+      { auth: { authFetch } },
+    );
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove Alpha' }));
+    expect(onChange).toHaveBeenLastCalledWith(undefined);
+    fireEvent.click(screen.getByRole('button', { name: 'Choose…' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to default' }));
+    expect(onChange).toHaveBeenLastCalledWith(['b1']);
+  });
+
+  it('shows an x-columnPicker field with a scalar value and no default as empty', () => {
+    renderWithProviders(
+      <FieldInput id="cols" prop={{ 'x-lookup': 'fields', 'x-columnPicker': true }} value="a1" onChange={() => {}} />,
+      { auth: { authFetch: makeAuthFetch({ '/api/lookups/': { source: 'x', q: '', data: [] } }) } },
+    );
+    expect(screen.getByText('Nothing chosen.')).toBeInTheDocument();
+  });
+
   it('hands a lookup the other form values it depends on, from the whole form', async () => {
     // The field picker of the access review offers the attributes of the
     // contexts picked one field up — so the form, not the field, has to supply them.

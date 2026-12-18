@@ -213,13 +213,7 @@ function Send-ScimBatch {
 function Complete-ScimRun {
     [CmdletBinding()]
     param()
-    Update-CrawlerProgress -Step 'Refreshing views' -Pct 95
-    try {
-        Invoke-IngestAPI -Endpoint 'ingest/refresh-views' -Body @{} | Out-Null
-        Write-Host "  Views refreshed" -ForegroundColor Green
-    } catch {
-        Write-Host "  View refresh failed (non-critical): $($_.Exception.Message)" -ForegroundColor Yellow
-    }
+    Invoke-CrawlerViewRefresh | Out-Null
     Update-CrawlerProgress -Step 'Completed' -Pct 100
     if ($Script:phaseErrors.Count -gt 0) {
         throw "SCIM sync completed with errors: $($Script:phaseErrors -join '; ')"

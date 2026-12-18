@@ -20,7 +20,8 @@ export const TARGET_TYPE_META = {
   System:    { label: 'System',    badgeClass: 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-300 dark:border-yellow-700' },
 };
 
-// The four context templates (phase B of the ontology) plus "Other" for a
+// The five context templates (phase B of the ontology, Catalog since
+// migration 117) plus "Other" for a
 // context whose contextCategory is null (a contextType the backfill did not
 // know). Hues stay clear of the variant (blue/emerald/amber) and target-type
 // (purple/orange/sky/yellow) metas so the three dimensions never look alike.
@@ -46,10 +47,16 @@ export const CATEGORY_META = {
     description: 'A slice of the data: a location, a type, a system membership.',
     badgeClass: 'bg-lime-100 text-lime-800 border-lime-200 dark:bg-lime-900/30 dark:text-lime-300 dark:border-lime-700',
   },
+  Catalog: {
+    label: 'Role portfolio', groupLabel: 'Role portfolios',
+    description: 'A set of business roles that its owners answer for, as the governance source groups them (an Entra ID access package catalog).',
+    badgeClass: 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-700',
+  },
 };
 
-// Grouping order in the tree selector: the four templates, then Other.
-export const CATEGORY_ORDER = ['OrganizationalUnit', 'LogicalApplication', 'Tag', 'Segment', 'Other'];
+// Grouping order in the tree selector: the templates, then Other. Role portfolios sit
+// next to Applications: one groups business roles, the other technical resources.
+export const CATEGORY_ORDER = ['OrganizationalUnit', 'LogicalApplication', 'Catalog', 'Tag', 'Segment', 'Other'];
 
 // The kind of member a context holds, in the words the template screens use:
 // people (identities), accounts (principals), resources. A unit exists as one
@@ -75,6 +82,31 @@ export function memberKindNoun(targetType, count = 2) {
   const [one, many] = MEMBER_KIND_NOUNS[targetType] || ['member', 'members'];
   return count === 1 ? one : many;
 }
+
+// How each kind of member is drawn wherever a unit shows its kinds — the tree's
+// counts, "This unit as" — with the icon and colour the access graph gives a
+// person, an account and a resource (accessGraphPresentation.js nodeLook), so a
+// kind looks the same in the tree, on the page and in the graph. Icon paths are
+// 24×24 outlines stroked with currentColor.
+export const MEMBER_KIND_LOOK = {
+  Identity: {
+    icon: 'M3 6h18v12H3zM8.5 12.5a2 2 0 100-4 2 2 0 000 4zM5.5 16a3 3 0 016 0M14 10h4M14 13h4',
+    chip: 'bg-blue-900 text-white dark:bg-blue-200 dark:text-blue-900',
+    text: 'text-blue-900 dark:text-blue-200',
+  },
+  Principal: {
+    icon: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 20a8 8 0 0116 0',
+    chip: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+    text: 'text-blue-700 dark:text-blue-300',
+  },
+  Resource: {
+    icon: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5',
+    chip: 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200',
+    text: 'text-gray-700 dark:text-gray-300',
+  },
+};
+
+export const memberKindLook = (targetType) => MEMBER_KIND_LOOK[targetType] || MEMBER_KIND_LOOK.Resource;
 
 // ─── Context type in words ──────────────────────────────────────────────
 // The stored contextType is a code (ManagerHierarchy, ADMINISTRATIVEUNIT…).
@@ -164,8 +196,17 @@ export function sourceDescription(attrs) {
 
 // The one-line subtitle under a context's name: what it is and where it came
 // from — "Department · imported from Fortigi Demo HR".
+// The column a grouping of an uploaded list groups by ("Owning department"),
+// or null for any other context (contexts/upload/levels.js on the API).
+export function groupedByOf(attrs) {
+  const g = attrs?.extendedAttributes?.groupedBy;
+  return typeof g === 'string' && g.trim() ? g.trim() : null;
+}
+
 export function contextSubtitle(attrs) {
-  const text = [contextTypeLabel(attrs?.contextType), sourceDescription(attrs)].filter(Boolean).join(' · ');
+  const groupedBy = groupedByOf(attrs);
+  const kind = groupedBy ? `group by ${groupedBy}` : contextTypeLabel(attrs?.contextType);
+  const text = [kind, sourceDescription(attrs)].filter(Boolean).join(' · ');
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 

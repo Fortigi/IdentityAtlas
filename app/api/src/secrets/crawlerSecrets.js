@@ -1,7 +1,7 @@
 // Vault helpers for crawler credentials.
 //
 // Every credential field a crawler config can carry — clientSecret, password,
-// apiToken, cookieString — is vaulted per config, one row per field, keyed
+// apiToken, cookieString, certificate — is vaulted per config, one row per field, keyed
 // `crawler-config:<configId>:<field>` (SEC-2026-09 M-10). None of them is ever
 // persisted in CrawlerConfigs.config or CrawlerJobs.config.
 //
@@ -22,8 +22,8 @@ const configFieldKey = (id, field) => `crawler-config:${id}:${field}`;
 const jobKey = (id) => `crawler-job:${id}:clientSecret`;
 const jobCredsKey = (id) => `crawler-job:${id}:credentials`;
 
-// Non-clientSecret credential fields (Omada / OData / midPoint / SCIM).
-export const OTHER_SECRET_FIELDS = ['password', 'apiToken', 'cookieString'];
+// Non-clientSecret credential fields (Omada / OData / midPoint / SCIM; certificate = SharePoint).
+export const OTHER_SECRET_FIELDS = ['password', 'apiToken', 'cookieString', 'certificate'];
 // Every credential field vaulted per config.
 export const CONFIG_SECRET_FIELDS = ['clientSecret', ...OTHER_SECRET_FIELDS];
 

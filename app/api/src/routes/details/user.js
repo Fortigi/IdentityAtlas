@@ -74,7 +74,9 @@ router.get('/user/:id', async (req, res) => {
 // GET /api/user/:id/principal-relationships — owners / sponsors and
 // their reverse (agents owned / guests sponsored). One handler for all
 // four directions (migration 057):
-//   ?type=Owner|Sponsor  — which link kind (default Owner)
+//   ?type=Owner|Sponsor|SyncedFrom — which link kind (default Owner). SyncedFrom
+//                          (migration 126): the account this one is a synced copy of,
+//                          or with reverse=true the copies of this account.
 //   ?reverse=true        — I'm the related principal (owner/sponsor); return
 //                          the subjects (agents I own / guests I sponsor).
 //                          Default false — I'm the subject; return my owners/sponsors.
@@ -82,7 +84,7 @@ router.get('/user/:id', async (req, res) => {
 router.get('/user/:id/principal-relationships', async (req, res) => {
   if (!UUID_RE.test(req.params.id)) return res.status(400).json({ error: 'Invalid ID format' });
   if (!useSql) return res.json([]);
-  const type = req.query.type === 'Sponsor' ? 'Sponsor' : 'Owner';
+  const type = ['Sponsor', 'SyncedFrom'].includes(req.query.type) ? req.query.type : 'Owner';
   const reverse = req.query.reverse === 'true';
   // reverse=false: match on principalId (subject), join the related principal.
   // reverse=true:  match on relatedPrincipalId, join the subject principal.
@@ -95,9 +97,11 @@ router.get('/user/:id/principal-relationships', async (req, res) => {
     // current ones — the count on GET /user/:id includes live counterparties only.
     const r = await timedQuery(pool, 'user-principal-relationships-list', res, `SELECT p.id AS "principalId", p."displayName", p."principalType",
                      p."accountEnabled", pr."relationshipType",
+                     s."displayName" AS "systemDisplayName",
                      (p."deletedAt" IS NOT NULL) AS "deleted", p."deletedAt"
                 FROM "PrincipalRelationships" pr
                 JOIN "Principals" p ON p.id = pr."${joinCol}"
+                LEFT JOIN "Systems" s ON s.id = p."systemId"
                WHERE pr."${matchCol}"::text = $1 AND pr."relationshipType" = $2
                ORDER BY "deleted", p."displayName"`, [req.params.id, type]);
     res.json(r.rows);

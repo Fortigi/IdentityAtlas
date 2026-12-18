@@ -145,7 +145,8 @@ function renderBuilder({
 }
 
 const entitySelect = () => screen.getByRole('combobox', { name: 'Report on' });
-const columnPill = (label) => screen.getByRole('button', { name: label });
+/** Whether a column is on: a picked column is a chip with a remove button. */
+const columnShown = (label) => screen.queryByRole('button', { name: `Remove ${label}` }) !== null;
 
 describe('ReportBuilderPage', () => {
   it('opens a new report on an empty definition built from the entity defaults, and runs nothing', async () => {
@@ -157,9 +158,9 @@ describe('ReportBuilderPage', () => {
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('');
     expect(screen.queryAllByRole('button', { name: 'Remove condition' })).toHaveLength(0);
     // Exactly the entity's defaultColumns — 'Department' is offered but not on.
-    expect(columnPill('Display name')).toHaveAttribute('aria-pressed', 'true');
-    expect(columnPill('Sign-in name')).toHaveAttribute('aria-pressed', 'true');
-    expect(columnPill('Department')).toHaveAttribute('aria-pressed', 'false');
+    expect(columnShown('Display name')).toBe(true);
+    expect(columnShown('Sign-in name')).toBe(true);
+    expect(columnShown('Department')).toBe(false);
     expect(screen.getByText('Preview the report to see how it reads.')).toBeInTheDocument();
 
     await settle();
@@ -177,8 +178,8 @@ describe('ReportBuilderPage', () => {
     // The saved definition, not a blank one: its condition and its columns.
     expect(screen.getByRole('combobox', { name: 'Operator' })).toHaveValue('contains');
     expect(screen.getByRole('textbox', { name: 'Display name value' })).toHaveValue('Fortigi');
-    expect(columnPill('Department')).toHaveAttribute('aria-pressed', 'true');
-    expect(columnPill('Sign-in name')).toHaveAttribute('aria-pressed', 'false');
+    expect(columnShown('Department')).toBe(true);
+    expect(columnShown('Sign-in name')).toBe(false);
 
     await waitFor(() => expect(bodies(authFetch, RUN)).toHaveLength(1));
     await settle(); // a second preview for the same definition would have landed by now

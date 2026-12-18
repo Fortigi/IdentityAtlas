@@ -19,6 +19,7 @@ import {
   validateAssignmentXor,
   validateIdField,
   validateFieldValue,
+  validateStringListValue,
   validateFieldConstraints,
   validateRecord,
 } from './validation.helpers.js';
@@ -372,5 +373,31 @@ describe('validateFieldValue — base64', () => {
 
   it('accepts an empty string (nothing to decode, nothing to corrupt)', () => {
     expect(validateFieldValue('photo', def, '', 0, {}, 'native')).toEqual([]);
+  });
+});
+
+// ── validateStringListValue ──────────────────────────────────────────────────
+
+describe('validateStringListValue', () => {
+  const limits = { maxItems: 2, maxLength: 5 };
+  it('accepts a list of short strings, and an empty list', () => {
+    expect(validateStringListValue('roleNames', limits, ['a', 'bcdef'], 3)).toEqual([]);
+    expect(validateStringListValue('roleNames', limits, [], 3)).toEqual([]);
+  });
+  it('rejects a string, an object, and a list holding a non-string', () => {
+    for (const val of ['Tester', { a: 1 }, ['ok', 7]]) {
+      expect(validateStringListValue('roleNames', limits, val, 3)).toEqual(["Record 3: 'roleNames' must be a list of strings"]);
+    }
+  });
+  it('rejects one value too many, but not exactly the maximum', () => {
+    expect(validateStringListValue('roleNames', limits, ['a', 'b', 'c'], 0)).toEqual(["Record 0: 'roleNames' holds more than 2 values"]);
+  });
+  it('rejects a value one character too long, but not one exactly at the limit', () => {
+    expect(validateStringListValue('roleNames', limits, ['abcdef'], 0)).toEqual(["Record 0: a value of 'roleNames' exceeds max length of 5"]);
+  });
+  it('is applied by validateFieldValue to a field that declares stringList, and only to it', () => {
+    const def = { type: 'json', stringList: limits };
+    expect(validateFieldValue('roleNames', def, 'x', 1, { fields: {} }, 'provided')).toEqual(["Record 1: 'roleNames' must be a list of strings"]);
+    expect(validateFieldValue('extendedAttributes', { type: 'json' }, 'x', 1, { fields: {} }, 'provided')).toEqual([]);
   });
 });

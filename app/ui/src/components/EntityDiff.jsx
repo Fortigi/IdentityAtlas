@@ -1,3 +1,4 @@
+import { pillClass } from '@ui/utils/pillStyles';
 import { useMemo, useState } from 'react';
 import { formatDate, formatDateOnly } from '@ui/utils/formatters';
 import useEntityDiff from '@ui/hooks/useEntityDiff';
@@ -13,11 +14,6 @@ import {
 
 const DEFAULT_DAYS = 30;
 
-const pill = active => `px-2 py-0.5 rounded text-xs font-medium transition-colors ${
-  active
-    ? 'bg-blue-600 text-white dark:bg-blue-700'
-    : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'
-}`;
 
 function MomentPicker({ at, preset, onPreset, onDate }) {
   return (
@@ -25,7 +21,7 @@ function MomentPicker({ at, preset, onPreset, onDate }) {
       <div className="flex gap-1" role="group" aria-label="Compare with">
         {DIFF_PRESETS.map(p => (
           <button key={p.days} type="button" aria-pressed={preset === p.days}
-            onClick={() => onPreset(p.days)} className={pill(preset === p.days)}>
+            onClick={() => onPreset(p.days)} className={pillClass(preset === p.days)}>
             {p.label} ago
           </button>
         ))}

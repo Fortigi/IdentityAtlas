@@ -16,6 +16,7 @@ import { buildEntitySubquery, collectContextIds } from '../../matrix/filterSql.j
 import { resourceMeta, buildAssignmentExprs } from '../../db/matrixHelpers.js';
 import { GROUP_PRINCIPAL_TYPE } from '../../lib/principalTypes.js';
 import { shouldHideDefaultResourceTypes, visibleResourceTypesSql } from '../../lib/resourceVisibility.js';
+import { relatedAccessOf, relatedAccessSql, wantsRelatedAccess } from '../../matrix/relatedAccess.js';
 
 export const ROW_TYPES = new Set(['principal', 'identity']);
 export const SAFE_IDENT_RE = /^[a-zA-Z0-9_]+$/;
@@ -130,6 +131,12 @@ export function parseFilter(body) {
     // shared matrix renders the same rows for everyone (see
     // lib/resourceVisibility.js).
     includeBusinessRoles: f.includeBusinessRoles === true,
+    // Widen the resource axis along group grants: also the groups that give
+    // access to the in-scope resources, and/or what in-scope groups give access
+    // to (matrix/relatedAccess.js). Part of the matrix definition, like the flag
+    // above.
+    includeGrantingGroups: f.includeGrantingGroups === true,
+    includeGrantedResources: f.includeGrantedResources === true,
     // Serve the attribute fold as a server-aggregated layered view (counts +
     // expand-in-place) rather than a flat per-subject grid — set by the wizard
     // for matrices too large to ship every row. Uses sortAttributes as the tree.
@@ -231,11 +238,8 @@ export async function buildSubqueries(filter) {
     validColumns: resourceColSet,
     contextTypes,
   };
-  const resource = (bind) => buildEntitySubquery({
-    ...resourceArgs,
-    bind,
-    extraClauses: hideDefaults ? [visibleResourceTypesSql()] : [],
-  });
+  const visibility = hideDefaults ? [visibleResourceTypesSql()] : [];
+  const scopedResource = (bind) => buildEntitySubquery({ ...resourceArgs, bind, extraClauses: visibility });
 
   // Warnings + fragment-presence flags are bind-independent — compute once with
   // a throwaway binder. hasSubject/hasResource let callers guard on "is there a
@@ -247,6 +251,18 @@ export async function buildSubqueries(filter) {
   const subjectBuilt = subject(t.bind);
   const resourceBuilt = buildEntitySubquery({ ...resourceArgs, bind: t.bind });
   const warnings = [...subjectBuilt.warnings, ...resourceBuilt.warnings];
+
+  // Related access widens a scope the analyst set; on an unscoped axis every
+  // resource is already in, so there is nothing to add and no walk to pay for.
+  const widen = resourceBuilt.sql != null && wantsRelatedAccess(filter);
+  const resource = widen
+    ? (bind) => {
+      const base = scopedResource(bind);
+      // The excludes (and default visibility) also bound what the walk reaches.
+      const keep = buildEntitySubquery({ ...resourceArgs, include: [], bind, extraClauses: visibility });
+      return { ...base, sql: relatedAccessSql(base.sql, keep.sql, relatedAccessOf(filter)) };
+    }
+    : scopedResource;
 
   return {
     subject,

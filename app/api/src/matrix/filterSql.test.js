@@ -1,7 +1,7 @@
 // Unit tests for matrix/filterSql.js — pure logic, no DB needed.
 
 import { describe, it, expect } from 'vitest';
-import { buildEntitySubquery, collectContextIds } from './filterSql.js';
+import { buildEntitySubquery, collectContextIds, conditionRoleNames, MAX_CONDITION_ROLES } from './filterSql.js';
 import { createParams } from '../db/sqlParams.js';
 
 const PRINCIPAL_COLS = new Set(['displayName', 'department', 'jobTitle', 'email']);
@@ -352,5 +352,35 @@ describe('collectContextIds rejects malformed conditions', () => {
       resource: { include: [{ kind: 'context', contextId: CTX_RESOURCE }], exclude: [] },
     });
     expect(ids).toEqual([CTX_RESOURCE]);
+  });
+});
+
+describe('a context condition with role names ("every Project manager")', () => {
+  const flat = (sql) => sql.replace(/--[^\n]*/g, '').replace(/\s+/g, ' ');
+
+  it('keeps only the members with one of the roles, in the context alone or the whole subtree', () => {
+    for (const includeChildren of [false, true]) {
+      const out = buildPrincipal([{ kind: 'context', contextId: CTX_PRINCIPAL, includeChildren, roleNames: ['Project manager', 'Test lead'] }]);
+      const roles = out.params.indexOf(out.params.find(p => Array.isArray(p))) + 1;
+      expect(out.params[roles - 1]).toEqual(['Project manager', 'Test lead']);
+      expect(flat(out.sql)).toContain(`AND "roleNames" ?| $${roles}::text[] )`);
+    }
+  });
+
+  it('without role names the clause is the plain membership, as before', () => {
+    for (const roleNames of [undefined, [], ['  ', 7]]) {
+      const out = buildPrincipal([{ kind: 'context', contextId: CTX_PRINCIPAL, includeChildren: false, roleNames }]);
+      expect(out.sql).not.toContain('roleNames');
+      expect(out.params).toEqual([CTX_PRINCIPAL, 'Principal']);
+    }
+  });
+
+  it('cleans what it is given: trimmed, each once, no blanks or non-strings, capped', () => {
+    expect(conditionRoleNames({ roleNames: [' Architect ', 'Architect', '', null, 3, 'Tester'] })).toEqual(['Architect', 'Tester']);
+    expect(conditionRoleNames({ roleNames: 'Architect' })).toEqual([]);
+    expect(conditionRoleNames(null)).toEqual([]);
+    const many = Array.from({ length: MAX_CONDITION_ROLES + 5 }, (_, i) => `r${i}`);
+    expect(conditionRoleNames({ roleNames: many })).toHaveLength(MAX_CONDITION_ROLES);
+    expect(conditionRoleNames({ roleNames: ['x'.repeat(250)] })[0]).toHaveLength(200);
   });
 });

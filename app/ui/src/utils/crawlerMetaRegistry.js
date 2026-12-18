@@ -8,9 +8,29 @@
 
 const _crawlerMetaModules = import.meta.glob('../../../../tools/crawlers/*/CrawlerMeta.js', { eager: true });
 
-export const CRAWLER_TYPES = Object.values(_crawlerMetaModules).map(m => ({ ...m.default, available: true }));
+// Experimental status is declared ONCE, in the type's crawler.json — the same flag
+// the API reads (crawlerManifests.isExperimentalType) to refuse a new config while
+// the `experimentalCrawlers` feature flag is off. The picker filter and the badge
+// derive it from there, so the two layers cannot disagree.
+const _manifestModules = import.meta.glob('../../../../tools/crawlers/*/crawler.json', { eager: true, import: 'default' });
 
-// Crawler types flagged `experimental: true` in their CrawlerMeta.js — built and
+const folderOf = path => path.slice(0, path.lastIndexOf('/'));
+
+// Pure so it can be tested against fixtures: pairs each CrawlerMeta.js with the
+// crawler.json in the same folder and takes `experimental` from the manifest only.
+export function buildCrawlerTypes(metaModules, manifestModules) {
+  const experimentalByFolder = new Map(
+    Object.entries(manifestModules).map(([path, manifest]) => [folderOf(path), manifest?.experimental === true]),
+  );
+  return Object.entries(metaModules).map(([path, m]) => {
+    const { experimental: _ignored, ...meta } = m.default;
+    return { ...meta, available: true, experimental: experimentalByFolder.get(folderOf(path)) ?? false };
+  });
+}
+
+export const CRAWLER_TYPES = buildCrawlerTypes(_crawlerMetaModules, _manifestModules);
+
+// Crawler types flagged `"experimental": true` in their crawler.json — built and
 // tested, but only lightly exercised against real-world endpoints. Shown on the
 // Admin → Experimental tab so an operator can see exactly what the flag covers.
 export function experimentalCrawlerTypes(types = CRAWLER_TYPES) {

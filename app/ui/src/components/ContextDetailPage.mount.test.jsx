@@ -84,11 +84,50 @@ describe('ContextDetailPage — no owner chip; who answers for it is the Account
     expect(screen.queryByTestId('unmatched-owner')).toBeNull();
   });
 
+  it('does not cap its width, beside the tree or as a page of its own', async () => {
+    const { container } = renderWithProviders(h(ContextDetailPage, baseProps), { auth: { authFetch: unitWithOwner({}) } });
+    await screen.findByText(generatedDetail.attributes.displayName);
+    expect([...container.querySelectorAll('[class]')].some(el => /\bmax-w-(5xl|6xl|7xl)\b/.test(el.getAttribute('class')))).toBe(false);
+  });
+
   it('says the source names an owner nobody matches, while no Accountable is set', async () => {
     const authFetch = unitWithOwner({ ownerUserId: '10000737', ownerPrincipalId: null, ownerDisplayName: null });
     renderWithProviders(h(ContextDetailPage, baseProps), { auth: { authFetch } });
     expect(await screen.findByTestId('unmatched-owner')).toHaveTextContent('The source names “10000737” as the owner; no account found.');
     expect(screen.queryByText(/Owner:/)).toBeNull();
+  });
+});
+
+describe('ContextDetailPage — a catalog of business roles', () => {
+  const catalog = {
+    attributes: {
+      id: 'ctx-1', variant: 'synced', targetType: 'Resource', contextType: 'AccessPackageCatalog', contextCategory: 'Catalog',
+      displayName: 'Finance catalog', scopeSystemName: 'EntraID', directMemberCount: 1, totalMemberCount: 1,
+    },
+    subContexts: [],
+  };
+  const roles = [
+    { id: 'r1', role: 'Accountable', principalId: 'p-own', identityId: null, displayName: 'Olga Owner', addedBy: 'sync' },
+    { id: 'r2', role: 'Responsible', principalId: 'p-mgr', identityId: null, displayName: 'Max Manager', addedBy: 'sync' },
+  ];
+
+  it('names its owner and the people responsible for it, and lists its roles as members', async () => {
+    const authFetch = makeAuthFetch({
+      '/api/contexts/ctx-1/roles': roles,
+      '/api/contexts/ctx-1/members': { total: 1, data: [{ id: 'br-1', displayName: 'Finance Approver', resourceType: 'BusinessRole', addedBy: 'sync' }] },
+      '/api/contexts/ctx-1/timeline': timeline,
+      '/api/risk-scores/contexts/ctx-1': riskData,
+      '/api/contexts/ctx-1': catalog,
+    });
+    renderWithProviders(h(ContextDetailPage, baseProps), { auth: { authFetch } });
+    expect(await screen.findByRole('button', { name: 'Olga Owner' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Max Manager' })).toBeInTheDocument();
+    expect(screen.getAllByText('Owner').length).toBeGreaterThan(0);
+    expect(await screen.findByText('Finance Approver')).toBeInTheDocument();
+    // The generic page: no unit profile, so no people overview and no role suggestions.
+    const asked = authFetch.mock.calls.map(([u]) => String(u));
+    expect(asked.some(u => u.includes('/people'))).toBe(false);
+    expect(asked.some(u => u.includes('/roles/suggestions'))).toBe(false);
   });
 });
 
@@ -151,6 +190,29 @@ describe('ContextDetailPage — the template in the header', () => {
     expect(block.closest('.rounded-lg')).toHaveTextContent('Engineering Cluster');
     // A unit of people reads its people, not the members list.
     expect(authFetch).not.toHaveBeenCalledWith(expect.stringContaining('/api/contexts/ctx-1/members'));
+  });
+});
+
+describe('ContextDetailPage — a grouping of an uploaded list', () => {
+  it('lists the units under it, each with who answers for it, instead of members and roles of its own', async () => {
+    const onOpenDetail = vi.fn();
+    const authFetch = makeAuthFetch({
+      '/api/contexts/ctx-1/grouped-units': { data: [{ id: 'p-1', displayName: 'Privileged access', members: 14, accountable: ['Sara'], responsible: ['Bas'], roles: [{ name: 'Test lead', members: 2 }] }], truncated: false },
+      '/api/contexts/ctx-1/relationships': [],
+      '/api/risk-scores/contexts/ctx-1': riskData,
+      '/api/contexts/ctx-1/timeline': timeline,
+      '/api/contexts/ctx-1': { attributes: { ...generatedDetail.attributes, contextCategory: 'OrganizationalUnit', contextType: 'OrganizationalUnit', extendedAttributes: { groupedBy: 'Owning department' } }, subContexts: [] },
+    });
+    renderWithProviders(h(ContextDetailPage, { ...baseProps, onOpenDetail }), { auth: { authFetch } });
+    const list = await screen.findByTestId('grouped-units');
+    await waitFor(() => expect(list).toHaveTextContent('1 unit · 14 members'));
+    expect(list).toHaveTextContent('Sara');
+    expect(list).toHaveTextContent('Test lead 2');
+    expect(screen.getByTestId('context-subtitle')).toHaveTextContent(/^Group by Owning department/);
+    expect(screen.queryByTestId('context-people')).toBeNull();
+    expect(authFetch).not.toHaveBeenCalledWith(expect.stringContaining('/api/contexts/ctx-1/roles'));
+    await userEvent.setup().click(within(list).getByRole('button', { name: 'Privileged access' }));
+    expect(onOpenDetail).toHaveBeenCalledWith('context', 'p-1', 'Privileged access');
   });
 });
 

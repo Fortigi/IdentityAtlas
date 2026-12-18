@@ -5,10 +5,11 @@ import { useState, useEffect, useReducer, useCallback, useMemo, useRef } from 'r
 // and matrix auto-open effects below can dispatch instead of setState.
 const setStateReducer = (s, a) => (typeof a === 'function' ? a(s) : a);
 import { useMatrix } from './hooks/useMatrix';
+import { useRecordMatrixOpened } from '@ui/hooks/useRecordMatrixOpened';
 import { useHashPage } from './hooks/useHashPage';
 import { useDetailTabs } from './hooks/useDetailTabs';
 import { useAuth } from './auth/AuthGate';
-import { useCanSeeAdminTab } from './auth/usePermissions';
+import { useCanSeeAdminTab, useHasPermission } from './auth/usePermissions';
 import { useTheme } from './hooks/useTheme';
 import { useAttributeLabels } from './hooks/useAttributeLabels';
 import { ThemeContext } from './contexts/ThemeContext';
@@ -16,7 +17,7 @@ import { FeaturesContext } from './contexts/FeaturesContext';
 import { computeNavTabs, availableOptionalTabs } from './utils/navTabs';
 import ErrorBoundary from './components/ErrorBoundary';
 import { resolvePageRoute } from './pageRegistry';
-import { isDetailPage, wizardOpening } from './App.helpers';
+import { isDetailPage, shouldAutoOpenDefault, wizardOpening } from './App.helpers';
 import AppHeader from './components/app/AppHeader';
 import AppMain from './components/app/AppMain';
 import AppFooter from './components/app/AppFooter';
@@ -83,11 +84,17 @@ export default function App() {
   // How it opens this time: on which step, and whether as a fresh matrix (#1202).
   const [wizardMode, setWizardMode] = useReducer(setStateReducer, wizardOpening());
 
-  const { data, rollup, counts, accessPackageGroups, managedByPackages, resourceContexts, groupTagMap, loading, refreshing, error, forceRefresh, hasData, defaultFilter, refetchPreChecks } = useMatrix(matrixFilter);
+  const { data, rollup, counts, accessPackageGroups, managedByPackages, resourceContexts, resourceParents, groupTagMap, loading, refreshing, error, forceRefresh, hasData, defaultFilter, refetchPreChecks } = useMatrix(matrixFilter);
+  // "Last opened" on the saved-matrix list: stamped whenever a saved matrix
+  // becomes the one on screen, whichever door it came through.
+  useRecordMatrixOpened(matrixFilter?.savedFilterId);
   const { account, me, logout, authFetch } = useAuth();
   const [page, navigate] = useHashPage();
   const [moduleVersion, setModuleVersion] = useState(null);
-  const [features, setFeatures] = useState({ riskScoring: true, accountLinking: true });
+  // Until /api/features answers, an off-by-default (experimental) flag is absent —
+  // unknown, so its tabs stay hidden rather than flashing in. Account linking is on
+  // by default, so it starts on.
+  const [features, setFeatures] = useState({ accountLinking: true });
   const [visibleTabs, setVisibleTabs] = useState(null); // null = loading, [] = loaded
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsRef = useRef(null);
@@ -104,10 +111,12 @@ export default function App() {
   // than to let them find a locked one. The Auth → Roles & Permissions
   // page inside Admin further self-gates by admin.auth.
   const canSeeAdmin = useCanSeeAdminTab();
+  // Reviews (review campaigns) is for whoever may manage them.
+  const canSeeReviews = useHasPermission('data.write.review-campaigns');
 
   const navTabs = useMemo(
-    () => computeNavTabs({ features, visibleTabs, canSeeAdmin }),
-    [features, visibleTabs, canSeeAdmin]
+    () => computeNavTabs({ features, visibleTabs, canSeeAdmin, canSeeReviews }),
+    [features, visibleTabs, canSeeAdmin, canSeeReviews]
   );
 
   // Available optional tabs (respecting feature flags)
@@ -124,7 +133,7 @@ export default function App() {
   }, []);
 
   // Re-fetch features whenever the user navigates — picks up runtime toggle changes
-  // from the admin Risk Scoring sub-tab so the feature-gated Risk Scores / Identities
+  // from Admin → Experimental so the feature-gated Risk Scores / Identities
   // tabs appear or disappear without a hard reload.
   useEffect(() => {
     fetch('/api/features').then(r => r.json()).then(d => setFeatures(d)).catch(() => {});
@@ -169,7 +178,8 @@ export default function App() {
   const { detailTabs, detailCacheRef, onCacheData, openDetailTab, closeDetailTab, replaceDetailTab } = useDetailTabs(page, navigate);
 
   // When the user lands on the matrix tab without an applied filter:
-  //  - If a default filter is seeded (e.g. demo data): auto-apply it, no wizard.
+  //  - If a default filter is seeded (e.g. demo data): auto-apply it, no wizard —
+  //    unless it has grown too large to render; then the list shows, saying so (#1859).
   //  - If there IS data but no default filter: do nothing — the empty state is
   //    the "Open a matrix" list (saved matrices + New matrix), not a wizard
   //    thrown open on arrival (#1202).
@@ -196,7 +206,7 @@ export default function App() {
     if (hasData === null || defaultFilter === undefined) return;
     if (hasData === false) return; // don't lock out — DB may get data after import
     autoOpenFiredRef.current = true;
-    if (defaultFilter) {
+    if (shouldAutoOpenDefault(defaultFilter)) {
       // skip wizard, apply saved default — restore its managed-state toggle too
       const { managed: savedManaged, ...f } = defaultFilter.filter || {};
       // Tagged with its id so a twin with identical content (a share made off
@@ -256,7 +266,7 @@ export default function App() {
   const matrixProps = {
     rollup, data, matrixFilter, counts, managedFilter, setManagedFilter,
     shareUrl, refreshing, onOpenDetail: openDetailTab, setMatrixFilter,
-    accessPackageGroups, managedByPackages, resourceContexts, groupTagMap, hasData,
+    accessPackageGroups, managedByPackages, resourceContexts, resourceParents, groupTagMap, hasData,
     wizardOpen,
     wizardMode,
     onAdjustFilter: (options) => { setWizardMode(wizardOpening(options)); setWizardOpen(true); },

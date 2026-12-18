@@ -1,4 +1,5 @@
 import MatrixCell from './MatrixCell';
+import { explainerForCell } from './accessRoutes.helpers';
 import { BUSINESS_ROLE_CHIP_CLASS } from './MatrixBadges';
 import CellMarkerStrip from './CellMarkerStrip';
 import MatrixContextsCell from './MatrixContextsCell';
@@ -9,7 +10,16 @@ import {
 import { getAccessPackageColor } from '@ui/utils/colors';
 import { isApCategoryBoundary, apLeftBorderClass, isProposedStart, PROPOSED_GAP_STYLE } from './MatrixColumnHeaders.helpers';
 import { getApRoleBadge } from '@ui/utils/accessPackageStyles';
+import RowParentLabel from './RowParentLabel';
 import { useIsDark } from '@ui/contexts/ThemeContext';
+
+// What the row's expand chevron says. An application grants nothing itself and
+// opens to its parts (app roles, permissions, owners); every other row opens to
+// what its members inherit, as it always has.
+function expandToggleLabel(groupType, expanded) {
+  if (groupType === 'Application') return expanded ? 'Hide its roles and permissions' : 'Show its roles and permissions';
+  return expanded ? 'Collapse nested groups' : 'Expand nested groups';
+}
 
 // Fold affordance state for this row, or null when the row is not a foldable
 // business role (only roles that are present in the grid AND grant at least one
@@ -176,7 +186,7 @@ function ResourceNameCell({
             expanded={isExpanded}
             loading={isLoadingNested}
             onClick={() => onToggleExpand?.(realGidForExpand)}
-            label={isExpanded ? 'Collapse nested groups' : 'Expand nested groups'}
+            label={expandToggleLabel(group.groupType, isExpanded)}
           />
         )}
         {(group.isNestedRow || isRoleChild) && (
@@ -185,9 +195,12 @@ function ResourceNameCell({
         {/* The bare display name, on an element of its own: the name cell also
             carries fold/expand toggles, the nesting elbow and the BR chips, so
             scraping the cell's text no longer yields the name. */}
-        <div data-row-name className="truncate cursor-pointer hover:text-blue-600 dark:hover:text-blue-400"
-          onClick={() => onOpenDetail?.('resource', group.realGroupId || group.id, group.displayName)}>
-          {group.displayName}
+        <div className="min-w-0">
+          <div data-row-name className="truncate cursor-pointer hover:text-blue-600 dark:hover:text-blue-400"
+            onClick={() => onOpenDetail?.('resource', group.realGroupId || group.id, group.displayName)}>
+            {group.displayName}
+          </div>
+          <RowParentLabel parents={group.parents} onOpenDetail={onOpenDetail} />
         </div>
         <RoleOwnerChip owners={group.roleOwners} onOpenDetail={onOpenDetail} />
         <RoleFoldChip fold={roleFold} />
@@ -208,6 +221,8 @@ export default function MatrixGroupRow({
   managedFilter,
   onOpenDetail,
   onExplainInherited,
+  // (cellKey) => whether that cell's Indirect badge can be explained; none: all can.
+  canExplainInherited,
   // Nested group expansion props
   groupsWithNested,
   expandedGroups,
@@ -361,7 +376,7 @@ export default function MatrixGroupRow({
             heldOutsideCount={heldOutside.count}
             heldOutsideNames={group.roleGrantedBy}
             heldOutsideHoldsRole={heldOutside.holdsGrantingRole}
-            onExplainInherited={onExplainInherited}
+            onExplainInherited={explainerForCell(cellKey, onExplainInherited, canExplainInherited)}
           />
         );
       })}

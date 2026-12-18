@@ -122,6 +122,46 @@ Every account that was loaded. The sub-tabs split them by kind: **Users**, **Ser
 
 Click a name to open the account's [detail tab](#detail-tabs).
 
+### Tags
+
+The tag row above the list shows the tags **you** made. Tags made by colleagues sit behind
+**Tags by others (N)**: click it to show them, click again to hide them. The tag the list is filtered
+on is always shown, whoever made it.
+
+**Manage tags** opens every tag of the list in one table:
+
+| Column | What it tells you |
+|---|---|
+| **Tagged** | How many rows carry the tag. |
+| **Created by**, **Created** | Who made the tag and when. *unknown* means nobody was recorded: the tag predates this, or sign-in was off. |
+| **Last changed** | When the tag was last renamed or had rows added or removed. Hover for the person. |
+| **Last used** | When someone last filtered a list, a matrix or a report on the tag. Hover for the person. Recorded from the version that introduced the overview, so *never* can mean "not since then". |
+| **Used in** | The saved matrices and report views that filter on the tag. Hover for their names. |
+
+Search by name or creator, sort on any column, and use the quick filters (**Mine**, **By others**,
+**Empty**, **Never used**) to find tags to clean up. **Delete** removes a tag from every row; when a
+saved matrix or report view still uses it, the confirmation names them first.
+
+#### Converting a tag
+
+A tag that is really a department or an application can become one. **Convert** in the overview
+opens a wizard:
+
+1. **What it becomes**: an **organisation unit** or an **application**. An application groups
+   resources, so that choice is only offered for a tag on resources.
+2. **Where it goes**: on its own at the top level, or under an existing unit or application that
+   groups the same kind of member. Search by name to find one inside a tree.
+3. **Confirm**: change the name if you want, and read what is about to happen.
+
+The tag keeps everything it tagged. Saved matrices and report views that filter on it keep working.
+It leaves the tag row and the tag filter of the lists, loses its colour, and from then on is found
+under **Contexts**, where it can get people who are accountable and responsible for it.
+
+Converting is one way: a unit or an application cannot be turned back into a tag. It needs the
+*Build contexts* permission.
+
+The same tag row and overview are on the Resources and Identities tabs.
+
 ### Filtering on relationships
 
 The **+ Add filter** list holds a row's relationships next to its ordinary attributes, and they work
@@ -179,7 +219,7 @@ Accounts, resources, business roles and identities ranked by a risk score from 0
 from *None* to *Critical*. Open a record's **Risk** view to see what produced its score and, as an
 analyst, to adjust it with a written reason.
 
-An administrator switches the feature on and sets it up under **Admin → Risk Scoring**. Scoring needs
+Risk scoring is [experimental](../reference/experimental-features.md#risk-scoring): an administrator switches it on under **Admin → Experimental** and sets it up under **Admin → Risk Scoring**. Scoring needs
 an active set of classifiers; once there is one, the scores are recalculated after every crawl, and
 can also be run by hand from **Admin → Risk Scoring**. Until scores have been computed the tab says so
 and offers to run the scoring.
@@ -229,12 +269,12 @@ The Admin tab groups the administrative pages. You only see the ones your permis
 | **Crawlers** | Add, configure, schedule and run the crawlers that load data |
 | **Plugins** | Manage the rules that derive contexts, and their runs |
 | **Account Linking** | Set the rules that link accounts to people |
-| **Risk Scoring** | Switch risk scoring on and set up the risk profile and classifiers |
-| **LLM Settings** | Choose the language model that risk scoring uses |
+| **Risk Scoring** | Set up the risk profile and classifiers, and run scoring (only while risk scoring is switched on) |
+| **Risk Scoring LLM** | Choose the language model that risk scoring uses (only while risk scoring is switched on) |
 | **Performance** | See how fast the application answers |
 | **Authentication** | Set up single sign-on |
 | **Roles & Permissions** | Decide which roles from your identity provider get which permissions in the app |
-| **Data** | Export and import curated data, and clean the database |
+| **Data** | Excel Power Query export, history retention, and cleaning the database |
 | **Shared Matrices** | See which matrices are shared by link, with whom, and revoke them (shown while matrix sharing is on) |
 | **Experimental** | Switch on features that are built and tested but not yet proven in the field |
 | **Updates** | Automatic updates and the version history |

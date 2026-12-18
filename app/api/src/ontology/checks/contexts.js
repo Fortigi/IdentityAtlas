@@ -15,8 +15,12 @@
 //     under ia:Context, and a plugin's contextCategory is one of them with every
 //     type it emits beneath it;
 //   - each defined context type is produced by a plugin, written by a crawler
-//     (ia:emittedBy, checked in ./crawlers.js) or compared against —
-//     the ontology does not collect values nothing in the code knows about.
+//     (ia:emittedBy, checked in ./crawlers.js), written by a context upload or
+//     compared against — the ontology does not collect values nothing in the
+//     code knows about;
+//   - the types under ia:WorkUnit are exactly contexts/unitKinds.js
+//     WORK_UNIT_TYPES, the list the API reads a unit's family from, and each
+//     type a context upload writes is defined.
 
 import { isSubClassOf, schemeMembers, typedSubclasses } from '../model.js';
 
@@ -64,15 +68,34 @@ function checkProducers(byValue, plugins) {
   return out;
 }
 
-function checkUsage(byValue, branchedOn) {
+function checkUsage(byValue, branchedOn, written = []) {
   const out = [];
   for (const [value, where] of branchedOn) {
     if (!byValue.has(value)) out.push(err('context-type-undefined', `Context:${value}`, `the code compares against "${value}" (${where.join(', ')}) but it is not a subclass of ia:Context in the ontology`));
   }
   for (const cls of byValue.values()) {
-    if (cls.producedBy.length === 0 && cls.emittedBy.length === 0 && !branchedOn.has(cls.typeValue)) {
+    if (cls.producedBy.length === 0 && cls.emittedBy.length === 0 && !branchedOn.has(cls.typeValue) && !written.includes(cls.typeValue)) {
       out.push(err('context-type-unused', `ia:${cls.local}`, `"${cls.typeValue}" is neither emitted by a plugin or a crawler nor compared against anywhere in the code`));
     }
+  }
+  return out;
+}
+
+// The work-unit family agrees with the code in both directions; every type an
+// upload writes is defined.
+function checkUnitFamilies(model, byValue, { workUnitTypes, uploadTypes }) {
+  const out = [];
+  if (workUnitTypes) {
+    const inOntology = model.classes.has('WorkUnit') ? typedSubclasses(model, 'WorkUnit').map(c => c.typeValue) : [];
+    for (const v of workUnitTypes.filter(x => !inOntology.includes(x))) {
+      out.push(err('work-unit-mismatch', `Context:${v}`, `contexts/unitKinds.js WORK_UNIT_TYPES has "${v}" but it is not a subclass of ia:WorkUnit in the ontology`));
+    }
+    for (const v of inOntology.filter(x => !workUnitTypes.includes(x))) {
+      out.push(err('work-unit-mismatch', `Context:${v}`, `the ontology puts "${v}" under ia:WorkUnit but contexts/unitKinds.js WORK_UNIT_TYPES does not list it`));
+    }
+  }
+  for (const v of (uploadTypes ?? []).filter(x => !byValue.has(x))) {
+    out.push(err('context-type-undefined', `Context:${v}`, `a context upload writes "${v}" (contexts/unitKinds.js UPLOAD_UNIT_KINDS) but it is not a subclass of ia:Context in the ontology`));
   }
   return out;
 }
@@ -124,7 +147,8 @@ export function checkContextTypes(model, registry) {
   return [
     ...plugins.flatMap(p => checkPlugin(model, byValue, p)),
     ...checkProducers(byValue, plugins),
-    ...checkUsage(byValue, branchedOn),
+    ...checkUsage(byValue, branchedOn, registry.contexts.uploadTypes),
+    ...checkUnitFamilies(model, byValue, registry.contexts),
     ...checkCategoryScheme(model),
     ...checkPluginCategories(model, byValue, plugins),
   ];

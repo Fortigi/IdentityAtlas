@@ -45,6 +45,21 @@ describe('ResourcesPage (GroupsPage)', () => {
     expect(onOpenDetail).toHaveBeenCalledWith('resource', 'g1', 'Finance Admins');
   });
 
+  it('cuts a long description off inside its cell, so it cannot widen the column', async () => {
+    const long = 'Grants full administrative access to every SAP client in the landscape';
+    renderPage([{ id: 'g4', displayName: 'SAP Admins', resourceType: 'AppRole', description: long }]);
+
+    const text = await screen.findByText(long);
+    // A table cell ignores max-width: the limit and the one-line cut-off must sit on a
+    // block inside it, or the unwrapped text sets the width of the whole column.
+    expect(text.tagName).toBe('DIV');
+    expect(text.className).toMatch(/\bmax-w-xs\b/);
+    expect(text.className).toMatch(/\btruncate\b/);
+    expect(text).toHaveAttribute('title', long);
+    const cell = text.closest('td');
+    expect(cell.className).not.toMatch(/max-w|truncate/);
+  });
+
   it('falls back to groupTypeCalculated when resourceType is absent', async () => {
     renderPage([{ id: 'g2', displayName: 'Legacy Group', groupTypeCalculated: 'Security' }]);
 

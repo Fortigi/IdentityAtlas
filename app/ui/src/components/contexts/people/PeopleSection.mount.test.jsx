@@ -17,7 +17,7 @@ const person = (over) => ({ roles: [], role: null, rejoined: null, left: null, d
 const ANN = person({ key: 'principalId:p-ann', status: 'current', principalId: 'p-ann', displayName: 'Ann Example', roles: ['Accountable', 'Responsible'], role: { value: 'Lead architect', status: 'confirmed' }, sources: ['list', 'interview'], liveEntitlements: 1234, linkedEntitlements: 3 });
 const CLEO = person({ key: 'principalId:p-cleo', status: 'cameBack', principalId: 'p-cleo', displayName: 'Cleo Back', role: { value: 'architect', status: 'proposed' },
   rejoined: { quote: 'Cleo is back since May', intervieweeName: 'Iris Interviewee', interviewedAt: '2026-10-01', earlier: [{ value: 'junior developer' }, { value: 'tester' }] } });
-const DANA = person({ key: 'identityId:i-dana', status: 'notConfirmed', identityId: 'i-dana', displayName: 'Dana Said', sources: ['interview', 'text'], contradictions: ['memberNotListed:m-dana'] });
+const DANA = person({ roleNames: ['Project manager', 'Team member'], key: 'identityId:i-dana', status: 'notConfirmed', identityId: 'i-dana', displayName: 'Dana Said', sources: ['interview', 'text'], contradictions: ['memberNotListed:m-dana'] });
 const BOB = person({ key: 'principalId:p-bob', status: 'leftDecided', former: true, principalId: 'p-bob', displayName: 'Bob Sample', decision: DECISION, stillListed: true, sources: ['list', 'file'], liveEntitlements: 210, linkedEntitlements: 0 });
 const KAREL = person({ key: 'name:karel', status: 'left', former: true, displayName: 'Karel', sources: ['interview'], liveEntitlements: null, linkedEntitlements: null,
   left: { quote: 'Karel has left', intervieweeName: 'Iris Interviewee', interviewedAt: '2026-10-01' } });
@@ -70,7 +70,7 @@ describe('one row per person', () => {
     expect(rows().map(cells)).toEqual([
       ['Ann ExampleAccountableResponsibleCurrent', 'Current', 'Lead architect', 'listinterview', '1,2343 here', ''],
       ['Cleo BackCame back', 'Came back', 'architectearlier: Junior developer → Tester', 'list', '0', ''],
-      ['Dana SaidNot confirmed', 'Not confirmed', '', 'interviewnotes', '0', ''],
+      ['Dana SaidNot confirmed', 'Not confirmed', 'Project manager · Team member', 'interviewnotes', '0', ''],
     ]);
     expect(screen.getByRole('heading', { name: /People/ })).toHaveTextContent('People 3 current · 2 former');
   });
@@ -86,6 +86,8 @@ describe('one row per person', () => {
     expect(within(row('Ann Example')).getByText('Lead architect').className).not.toContain('border-dashed');
     expect(within(row('Ann Example')).getByText('list')).toHaveAttribute('title', 'Listed by Customer list (upload)');
     expect(within(row('Dana Said')).getByText('notes')).toHaveAttribute('title', 'In notes someone added');
+    expect(within(row('Dana Said')).getByTestId('person-role-names')).toHaveAttribute('title', 'The role the member list gives');
+    expect(within(row('Ann Example')).queryByTestId('person-role-names')).toBeNull();
   });
 
   it('the former: left (decided) with the decision, left with what was said, a dash for nobody matched', async () => {

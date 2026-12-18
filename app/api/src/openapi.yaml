@@ -208,22 +208,6 @@ paths:
         '201':
           $ref: '#/components/responses/IngestSuccess'
 
-  /ingest/governance/catalogs:
-    post:
-      tags: [Ingest]
-      summary: Ingest governance catalogs
-      operationId: ingestGovernanceCatalogs
-      description: Upsert governance catalogs (access-package catalogs / IGA sources).
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/IngestEnvelope'
-      responses:
-        '201':
-          $ref: '#/components/responses/IngestSuccess'
-
   /ingest/governance/policies:
     post:
       tags: [Ingest]
@@ -496,21 +480,40 @@ paths:
                 $ref: '#/components/schemas/RotateResult'
 
   # ─── Admin Authentication ──────────────────────────────────────
-  /admin/context-owner-access:
+  /context-owner/tree:
     get:
-      tags: [Authentication]
-      summary: Read the context-owner switches
-      operationId: getContextOwnerAccess
+      tags: [Contexts]
+      summary: The signed-in context owner's own contexts as a tree
+      operationId: getContextOwnerTree
       description: >
-        Whether people who are Accountable or Responsible for a context may sign in without an
-        Identity Atlas role and see that context, its report and its workflows (`enabled`), and
-        whether they may also use the MCP server under the same scope (`mcp`, effective only while
-        `enabled` is on). Both off by default. Requires `admin.auth`.
+        The contexts the caller is Accountable or Responsible for and the sub-units below them,
+        nested. Empty for anyone who is not signed in as a context owner.
       security:
         - EntraIdBearer: []
       responses:
         '200':
-          description: The current setting
+          description: The roots of the tree, each with its children
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: object, additionalProperties: true }
+  /admin/context-owner-access:
+    get:
+      tags: [Authentication]
+      summary: Read the relative-permission grid
+      operationId: getContextOwnerAccess
+      description: >
+        What a person gets because they are Accountable or Responsible for something, without an
+        Identity Atlas role: one row per role-bearing context template and one for business roles,
+        each split by Accountable and Responsible. `subjects` lists the rows and the capabilities
+        each has; `policy` is the grid in force. Everything is off by default; before the grid is
+        first saved it stands for the switches it replaced. Requires `admin.auth`.
+      security:
+        - EntraIdBearer: []
+      responses:
+        '200':
+          description: The grid's rows and the policy in force
           content:
             application/json:
               schema:
@@ -519,16 +522,16 @@ paths:
           $ref: '#/components/responses/Forbidden'
     put:
       tags: [Authentication]
-      summary: Turn context-owner access, or context owners' MCP use, on or off
+      summary: Save the relative-permission grid
       operationId: setContextOwnerAccess
       description: >
-        Send `enabled`, `mcp`, or both; a field left out keeps its value. Takes effect on the
-        next request; no restart. A context owner can only read their own contexts, all
-        sub-units below them, and the contexts linked to them as variants of the same unit: each
-        context's members, the people and resources those members relate to, timeline, risk
-        score and report downloads. Every other endpoint answers 403 for them. With `mcp` on,
-        the MCP server answers them under exactly that scope (every query, search and report),
-        and every result says it is restricted. Requires `admin.auth`.
+        Saves the whole grid; a subject, role or capability left out is off. `subUnits` and
+        `mcp` are saved off where `view` is off in that row; `review` stands on its own. Takes
+        effect on the next request; no restart. `view` lets an owner sign in and read only what
+        they answer for (a context's members, what they hold, its report; a business role's page
+        and its composition reviews); `subUnits` adds every sub-unit below a context; `mcp` lets
+        the MCP server answer them under the same scope, every result saying it is restricted;
+        `review` lets them sign off a business role's composition review. Requires `admin.auth`.
       security:
         - EntraIdBearer: []
       requestBody:
@@ -537,21 +540,19 @@ paths:
           application/json:
             schema:
               type: object
-              minProperties: 1
+              required: [policy]
               properties:
-                enabled:
-                  type: boolean
-                mcp:
-                  type: boolean
+                policy:
+                  $ref: '#/components/schemas/RelativePermissionPolicy'
       responses:
         '200':
-          description: The saved setting
+          description: The saved grid
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ContextOwnerAccess'
         '400':
-          description: "Neither `enabled` nor `mcp` is given, or one is not a boolean"
+          description: "`policy` is missing or not an object, names an unknown subject, role or capability, or holds a value that is not a boolean"
         '403':
           $ref: '#/components/responses/Forbidden'
         '500':
@@ -710,6 +711,37 @@ paths:
           description: Effective-access result (effective, badge, decisiveAce)
         '400':
           description: Missing required parameter, or unknown resolution policy
+
+  /resources/{id}/access-routes:
+    get:
+      tags: [Effective Access]
+      summary: How one principal comes to hold one resource
+      operationId: getResourceAccessRoutes
+      description: >
+        Every route by which the principal holds the resource: assigned to the principal itself,
+        or through a chain of groups, from the group the principal is a member of up to the group
+        that holds the resource. Only declared memberships are followed (not derived Indirect
+        rows); a group nested in another as a Contains relationship between the two groups (how the
+        AD/LDAP crawler stores nesting) counts as a membership, and when the resource is itself a
+        group, each group it contains that the principal reaches is a route. A route is governed when its grant or any membership on it is governed. A context
+        owner may call it for any resource they can open; groups they may not open are marked
+        `accessible: false`.
+      security:
+        - EntraIdBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: principalId
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The routes (`routes[]` with `kind`, `governed`, `eligible`, `grant`, `groups[]`) and `truncated`
+        '400':
+          description: principalId is missing
 
   /resource/{id}/effective-access:
     get:
@@ -2526,7 +2558,22 @@ paths:
                         shape: { type: string }
                         filled: { type: integer }
                         distinct: { type: integer }
+                        values:
+                          type: array
+                          nullable: true
+                          description: Every distinct value with its row count, most used first; null past 50 distinct values.
+                          items:
+                            type: object
+                            properties:
+                              value: { type: string }
+                              count: { type: integer }
                   guess: { $ref: '#/components/schemas/ContextUploadMapping' }
+                  limits:
+                    type: object
+                    description: The most levels and details the mapping may name.
+                    properties:
+                      levels: { type: integer }
+                      facts: { type: integer }
                   aiUsed: { type: boolean }
                   aiFields: { type: array, items: { type: string } }
                   existingList:
@@ -2554,7 +2601,10 @@ paths:
       description: >
         Applies the mapping to the draft without writing: contexts to create, update, leave
         unchanged and those of the list not in this file; member match statistics with the first
-        50 unmatched values; row errors (an empty key, a key with two names, a parent loop) and
+        50 unmatched values; when resources are found by key, `resources` (counts by key, by
+        number and by name, units without, and the first 50 matches of each kind); `holders`
+        (how many units get an Accountable, and how many Responsibles, from member columns marked
+        so); row errors (an empty key, a key with two names, a parent loop) and
         warnings (a parent not in the list).
       security:
         - EntraIdBearer: []
@@ -2626,6 +2676,12 @@ paths:
                       removed: { type: integer }
                       notInFile: { type: integer }
                   members: { type: object }
+                  holders:
+                    type: object
+                    description: From the member columns marked Accountable or Responsible.
+                    properties:
+                      accountable: { type: integer, description: Units that got an Accountable }
+                      responsible: { type: integer, description: Responsibles written }
         '400':
           description: The mapping is incomplete or rows cannot be imported (details lists them)
         '403':
@@ -2634,6 +2690,84 @@ paths:
           description: A list with this name was uploaded before; choose it to update it
         '410':
           description: The draft expired; upload the file again
+  /contexts/uploads/{listId}/contents:
+    get:
+      tags: [Contexts]
+      summary: What deleting an uploaded list would remove
+      operationId: getContextUploadContents
+      description: >
+        Counts the list's trees, units and memberships, and what people recorded on those units
+        (members added by hand, interviews, claims, member decisions, investigations). Reads only.
+        Needs `data.write.contexts`.
+      security:
+        - EntraIdBearer: []
+      parameters:
+        - { name: listId, in: path, required: true, schema: { type: integer }, description: The list's system id }
+      responses:
+        '200':
+          description: The counts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  listId: { type: integer }
+                  displayName: { type: string }
+                  contents:
+                    type: object
+                    properties:
+                      trees: { type: integer, description: Root contexts of the list (one per kind of member) }
+                      units: { type: integer, description: Contexts under those roots }
+                      memberships: { type: integer }
+                      membersAddedByHand: { type: integer, description: Memberships an analyst added on these units }
+                      interviews: { type: integer }
+                      claims: { type: integer }
+                      memberDecisions: { type: integer, description: '"Marked former" decisions on these units' }
+                      investigations: { type: integer }
+        '403':
+          description: The caller may not write contexts
+        '404':
+          description: No uploaded list has this id
+  /contexts/uploads/{listId}:
+    delete:
+      tags: [Contexts]
+      summary: Delete an uploaded list
+      operationId: deleteContextUpload
+      description: >
+        Deletes the list's contexts (every tree), with their memberships, roles, variant links and
+        what was recorded on them, then the list's system and its upload runs, in one transaction.
+        The accounts, people and resources the list pointed at are not touched. Only a system of
+        type `Upload` can be deleted this way. Cannot be undone; uploading the file again makes
+        the list anew. Needs `data.write.contexts`.
+      security:
+        - EntraIdBearer: []
+      parameters:
+        - { name: listId, in: path, required: true, schema: { type: integer }, description: The list's system id }
+      responses:
+        '200':
+          description: The list is deleted; the counts say what went
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  listId: { type: integer }
+                  displayName: { type: string }
+                  deleted:
+                    type: object
+                    properties:
+                      trees: { type: integer, description: Root contexts of the list (one per kind of member) }
+                      units: { type: integer, description: Contexts under those roots }
+                      memberships: { type: integer }
+                      membersAddedByHand: { type: integer, description: Memberships an analyst added on these units }
+                      interviews: { type: integer }
+                      claims: { type: integer }
+                      memberDecisions: { type: integer, description: '"Marked former" decisions on these units' }
+                      investigations: { type: integer }
+        '403':
+          description: The caller may not write contexts
+        '404':
+          description: No uploaded list has this id
   /contexts/tree:
     get:
       tags: [Contexts]
@@ -3420,6 +3554,267 @@ paths:
           description: The caller may not write contexts
         '404':
           description: No such context
+  /contexts/{id}/role-names:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Contexts]
+      summary: The role names a context's members have there
+      operationId: getContextRoleNames
+      description: >
+        Every role name the members of the context carry (ContextMembers.roleNames, from an
+        uploaded list's role columns), with how many members have it, most used first (at most
+        200). With includeChildren the whole subtree is counted, a member once per name. Backs the
+        matrix's "as role" choice on a context condition, whose `roleNames` keeps only the members
+        with one of those roles.
+      security:
+        - EntraIdBearer: []
+      parameters:
+        - name: includeChildren
+          in: query
+          schema: { type: string, enum: ['true', 'false'], default: 'false' }
+      responses:
+        '200':
+          description: The role names
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name: { type: string }
+                        members: { type: integer }
+        '400':
+          description: The id is not a uuid
+  /contexts/{id}/grouped-units:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Contexts]
+      summary: The units under a grouping of an uploaded list
+      operationId: getContextGroupedUnits
+      description: >
+        A grouping ("Active › Quality Assurance", made by an upload's "Arrange the units by"; its
+        extendedAttributes.groupedBy names the column) has no members of its own. This lists the
+        units under it, groupings deeper down passed through: each with its member count, who is
+        Accountable and Responsible for it, and the role names its members have there, most used
+        first. At most 500, with truncated when there were more.
+      security:
+        - EntraIdBearer: []
+      responses:
+        '200':
+          description: The units under the grouping
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  truncated: { type: boolean }
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        displayName: { type: string }
+                        members: { type: integer }
+                        accountable: { type: array, items: { type: string } }
+                        responsible: { type: array, items: { type: string } }
+                        roles:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              name: { type: string }
+                              members: { type: integer }
+        '400':
+          description: The id is not a uuid
+  /contexts/{id}/unit-access:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Contexts]
+      summary: What the people of a unit hold of the unit's own resources
+      operationId: getContextUnitAccess
+      description: >
+        For a unit held as people and as resources (contexts linked SameUnitAs, as a project list
+        makes them): its people (at most 200) with the role they have in it, the resources of its
+        resource half (at most 100), how each person holds each resource (the strongest of their
+        accounts' current Direct, Indirect or Eligible assignments, governed when any is), and per
+        resource how many people outside the unit hold it. A resource nobody holds, inside the
+        unit or out, is left out; unheld counts those. resourceContexts is empty for a unit
+        without a resource half.
+      security:
+        - EntraIdBearer: []
+      responses:
+        '200':
+          description: The people, the resources and who holds what
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resourceContexts:
+                    type: array
+                    items: { type: object, properties: { id: { type: string, format: uuid }, displayName: { type: string } } }
+                  people:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        kind: { type: string, enum: [identity, user] }
+                        displayName: { type: string }
+                        roleNames: { type: array, items: { type: string } }
+                  resources:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        displayName: { type: string }
+                        resourceType: { type: string, nullable: true }
+                        system: { type: string, nullable: true }
+                  holdings:
+                    type: object
+                    description: memberId → resourceId → { how (Direct, Indirect, Eligible), governed }
+                    additionalProperties: true
+                  others:
+                    type: object
+                    description: resourceId → how many people outside the unit hold it
+                    additionalProperties: { type: integer }
+                  unheld: { type: integer, description: 'Resources of the unit nobody holds, left out of resources' }
+                  truncated: { type: boolean }
+        '400':
+          description: The id is not a uuid
+  /contexts/{id}/team-overview:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Contexts]
+      summary: A unit's direct members, their business roles and recent changes
+      operationId: getContextTeamOverview
+      description: >
+        For an organizational unit of people: which business roles each direct member holds, how
+        many of their permissions no business role of theirs covers, and who joined, left or
+        gained or lost a business role in the window. Never lists the permissions themselves.
+      security:
+        - EntraIdBearer: []
+      parameters:
+        - name: sinceDays
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 365, default: 30 }
+      responses:
+        '200':
+          description: The team overview
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sinceDays: { type: integer }
+                  people:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        displayName: { type: string }
+                        kind: { type: string, enum: [user, identity] }
+                        permissions: { type: integer }
+                        ungoverned: { type: integer }
+                  roles:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        displayName: { type: string }
+                        holders: { type: array, items: { type: string, format: uuid } }
+                        origins:
+                          type: object
+                          description: Per holder, how they got the role (Automatic, Requested, or null when the source does not say) and the source's own word
+                          additionalProperties:
+                            type: object
+                            properties:
+                              origin: { type: string, nullable: true, enum: [Automatic, Requested, Discovered, null] }
+                              originDetail: { type: string, nullable: true }
+                  changes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        at: { type: string, format: date-time }
+                        type: { type: string, enum: [joined, left, role-added, role-removed] }
+                        personKind: { type: string }
+                        personId: { type: string, format: uuid }
+                        personName: { type: string }
+                        roleName: { type: string }
+                  totalPeople: { type: integer }
+                  truncated: { type: boolean }
+        '400':
+          description: Not a unit of people, or an invalid id
+        '404':
+          description: No such context
+  /contexts/{id}/team-overview/{memberId}/ungoverned:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: memberId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Contexts]
+      summary: One team member's permissions that no business role of theirs covers
+      description: >-
+        Lists the permissions a member of this context holds outside their
+        business roles, by name and capped at 500. Access held only by
+        inheritance through a group in one of their roles counts as covered;
+        a direct grant on the same resource stays ungoverned.
+      operationId: getContextMemberUngoverned
+      security:
+        - EntraIdBearer: []
+      responses:
+        '200':
+          description: The ungoverned permissions, by name (at most 500)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        displayName: { type: string }
+                        resourceType: { type: string }
+                        how: { type: string, enum: [Direct, Indirect, Eligible] }
+                  truncated: { type: boolean }
+        '400':
+          description: An invalid id
+        '404':
+          description: Not a member of this context
   /contexts/{id}/people:
     parameters:
       - name: id
@@ -4520,16 +4915,42 @@ components:
                     targetType: { type: string }
     ContextOwnerAccess:
       type: object
-      required: [enabled, mcp]
+      required: [subjects, policy]
       properties:
-        enabled:
-          type: boolean
-          description: True when context owners may sign in and see their own contexts
-        mcp:
-          type: boolean
-          description: >
-            The stored "context owners may also use the MCP server" switch. It only has effect while
-            `enabled` is on (and the MCP server itself is switched on).
+        subjects:
+          type: array
+          description: The grid's rows, in order
+          items:
+            type: object
+            required: [subject, kind, capabilities]
+            properties:
+              subject:
+                type: string
+                description: A role-bearing context template (e.g. OrganizationalUnit, LogicalApplication) or BusinessRole
+              kind:
+                type: string
+                enum: [context, businessRole]
+              capabilities:
+                type: array
+                items:
+                  type: string
+                  enum: [view, subUnits, mcp, review]
+        policy:
+          $ref: '#/components/schemas/RelativePermissionPolicy'
+    RelativePermissionPolicy:
+      type: object
+      description: >
+        Subject → role (Accountable / Responsible) → capability → boolean. Context templates have
+        view, subUnits and mcp; BusinessRole has view and review.
+      additionalProperties:
+        type: object
+        properties:
+          Accountable:
+            type: object
+            additionalProperties: { type: boolean }
+          Responsible:
+            type: object
+            additionalProperties: { type: boolean }
     ContextCategory:
       type: string
       description: The template a context follows. Null means "Other" (a type the templates do not cover).
@@ -4562,7 +4983,52 @@ components:
               column: { type: string }
               kind: { type: string, enum: [Identity, Principal, Resource] }
               shape: { type: string, enum: [list, long] }
+              role:
+                type: string
+                nullable: true
+                maxLength: 200
+                description: >
+                  The role the column's members have in their unit ("Project manager"), kept on each
+                  membership as roleNames. Empty or null for none.
+              responsibility:
+                type: string
+                nullable: true
+                enum: [Accountable, Responsible, null]
+                description: >
+                  The column's people or accounts answer for their unit. At most one column is
+                  Accountable (and then not the Owner column too); a unit with several takes the
+                  first. Not for a column of resources.
         attributeColumns: { type: array, items: { type: string } }
+        findResources:
+          type: object
+          nullable: true
+          description: >
+            Find each unit's resources by its key (a code like PRJ-25026 in a resource's name,
+            however it is spelled; the number alone when every key shares a prefix) and, with
+            byName, by name. The resources go into a linked resources tree. Null or absent = off.
+          properties:
+            enabled: { type: boolean, description: false turns it off }
+            byName: { type: boolean, default: false }
+        levels:
+          type: array
+          maxItems: 3
+          description: >
+            Arrange the units by these columns, outermost first: each level puts a unit under a group
+            named after its value in the column, or the group the value is renamed to. Not the parent column.
+          items:
+            type: object
+            properties:
+              column: { type: string }
+              groups:
+                type: object
+                nullable: true
+                additionalProperties: { type: string }
+                description: 'Value → group name, e.g. { "Closed": "Finished" }.'
+        factColumns:
+          type: array
+          maxItems: 6
+          items: { type: string }
+          description: The columns shown at the top of each unit's page; kept as attributes too.
     ContextRelationshipType:
       type: string
       enum: [SameUnitAs]
@@ -4571,6 +5037,18 @@ components:
       description: One context as the list and the detail return it.
       properties:
         id: { type: string, format: uuid }
+        sameUnitAs:
+          type: array
+          description: >
+            On the roots list (not a search) and a subtree read with ?root: the contexts linked
+            SameUnitAs to this one, the same unit held as another kind of member.
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              targetType: { type: string }
+              displayName: { type: string }
+              totalMemberCount: { type: integer, nullable: true }
         variant: { type: string, enum: [synced, generated, manual] }
         targetType: { type: string, enum: [Identity, Resource, Principal, System] }
         contextType: { type: string }
@@ -4628,8 +5106,21 @@ components:
       properties:
         id: { type: string }
         displayName: { type: string, nullable: true }
+        businessRoles:
+          type: array
+          description: For a resource member, the live business roles that contain it, by name.
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              displayName: { type: string }
         addedBy: { type: string, enum: [sync, algorithm, analyst] }
         addedAt: { type: string, format: date-time }
+        roleNames:
+          type: array
+          nullable: true
+          items: { type: string }
+          description: What the member does here, in the source's words ("Project manager"); null when it names none.
         overridden: { $ref: '#/components/schemas/ContextMemberOverrideDecision' }
         holderCount:
           type: integer
@@ -4671,6 +5162,7 @@ components:
         accountDeleted: { type: boolean }
         roles: { type: array, items: { $ref: '#/components/schemas/ContextRoleType' }, description: The roles they hold here }
         role: { $ref: '#/components/schemas/ContextMemberRoleFact' }
+        roleNames: { type: array, items: { type: string }, description: What the member list says they do here; empty when it names nothing }
         rejoined: { $ref: '#/components/schemas/ContextMemberRejoinFact' }
         left: { $ref: '#/components/schemas/ContextMemberClaimFact' }
         decision: { $ref: '#/components/schemas/ContextMemberOverrideDecision' }

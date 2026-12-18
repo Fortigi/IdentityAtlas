@@ -53,6 +53,16 @@ describe('pageRegistry', () => {
     expect(resolvePageRoute('reports')(ctx).props.onOpenDetail).toBe(ctx.openDetailTab);
   });
 
+  it('renders the Reviews page only while Composition review is on, a notice otherwise', () => {
+    const on = resolvePageRoute('reviews')({ ...ctx, features: { compositionReview: true } });
+    expect(on.type).not.toBe('p');
+    for (const features of [{}, { compositionReview: false }, undefined]) {
+      const off = resolvePageRoute('reviews')({ ...ctx, features });
+      expect(off.type).toBe('p');
+      expect(off.props.children).toBe('Reviews are not switched on for this installation.');
+    }
+  });
+
   it('renders the systems page without needing any context', () => {
     // The systems entry takes no ctx — calling it with undefined must not throw.
     expect(isValidElement(resolvePageRoute('systems')())).toBe(true);
@@ -80,7 +90,19 @@ describe('pageRegistry', () => {
   });
 
   it('remounts the risk-scores page when the refresh key changes', () => {
-    expect(resolvePageRoute('risk-scores')(ctx).key).toBe(String(ctx.riskScoresRefreshKey));
-    expect(resolvePageRoute('risk-scores')(ctx).props.onOpenDetail).toBe(ctx.openDetailTab);
+    const on = { ...ctx, features: { riskScoring: true } };
+    expect(resolvePageRoute('risk-scores')(on).key).toBe(String(ctx.riskScoresRefreshKey));
+    expect(resolvePageRoute('risk-scores')(on).props.onOpenDetail).toBe(ctx.openDetailTab);
+  });
+
+  // Risk scoring is experimental: a #risk-scores link shows no risk page while
+  // the flag is off, unreported, or anything but a real true.
+  it('renders a notice instead of the risk-scores page unless risk scoring is on', () => {
+    for (const features of [{ riskScoring: false }, {}, undefined, { riskScoring: 'true' }]) {
+      const el = resolvePageRoute('risk-scores')({ ...ctx, features });
+      expect(el.type).toBe('p');
+      expect(el.props.children).toMatch(/not switched on/);
+      expect(el.props.onOpenDetail).toBeUndefined();
+    }
   });
 });

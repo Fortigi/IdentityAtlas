@@ -12,6 +12,7 @@ import { useState } from 'react';
 import ContextPicker from '@ui/components/contexts/ContextPicker';
 import { variantMeta, targetTypeMeta } from '@ui/utils/contextStyles';
 import AttributePicker from './AttributePicker';
+import ContextRolePicker from './ContextRolePicker';
 import { axisHeadings } from './MatrixFilterWizard.helpers';
 import { ChoiceGroup, CheckboxToggle, Disclosure } from './wizardControls';
 
@@ -68,6 +69,7 @@ export function WizardResourcesStep({ filter, onFlagChange, ...conditionProps })
         includeHint="No include filters — every resource matches."
         {...conditionProps}
       />
+      <RelatedAccessOptions filter={filter} onFlagChange={onFlagChange} />
       {/* Open when the option is already on, so a setting that changes the
           matrix is never hidden behind a closed disclosure. */}
       <Disclosure label="More options" defaultOpen={!!filter.includeInheritedAccess}>
@@ -82,6 +84,41 @@ export function WizardResourcesStep({ filter, onFlagChange, ...conditionProps })
         </CheckboxToggle>
       </Disclosure>
     </div>
+  );
+}
+
+// The resource conditions are AND'd, so they can name "the Azure roles" but not
+// "the Azure roles and the groups that give access to them" — and a group is
+// the only row its members' access through it shows on. These widen the axis
+// along group grants instead (app/api/src/matrix/relatedAccess.js).
+function RelatedAccessOptions({ filter, onFlagChange }) {
+  const on = filter.includeGrantingGroups || filter.includeGrantedResources;
+  const unscoped = filter.resource.include.length === 0 && filter.resource.exclude.length === 0;
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Related access</legend>
+      <CheckboxToggle
+        label="Also show the groups that grant this access"
+        checked={!!filter.includeGrantingGroups}
+        onChange={(v) => onFlagChange('includeGrantingGroups', v)}
+      >
+        Adds every group that holds one of the resources above, including groups nested inside
+        it. Each group&apos;s row shows who gets the access through it.
+      </CheckboxToggle>
+      <CheckboxToggle
+        label="Also show what these groups grant"
+        checked={!!filter.includeGrantedResources}
+        onChange={(v) => onFlagChange('includeGrantedResources', v)}
+      >
+        Adds every resource that a group above holds, directly or through the groups it is a
+        member of.
+      </CheckboxToggle>
+      {on && unscoped && (
+        <p className="text-[11px] text-amber-700 dark:text-amber-300">
+          Add a resource filter first — without one every resource is already shown.
+        </p>
+      )}
+    </fieldset>
   );
 }
 
@@ -202,6 +239,8 @@ function ContextConditionRow({ cond, contextMeta, onRemove, onUpdate }) {
           />
           <span>incl. descendants</span>
         </label>
+        <ContextRolePicker contextId={cond.contextId} includeChildren={cond.includeChildren} value={cond.roleNames}
+          onChange={(roleNames) => onUpdate({ roleNames })} />
       </span>
       <RemoveButton onClick={onRemove} />
     </div>

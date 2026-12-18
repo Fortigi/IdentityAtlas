@@ -1,0 +1,52 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "_comment": "Mutation testing for the access graph (accessGraph flag): the code that decides which nodes and edges the Relationships-tab graph shows around a focus record — how far it walks, in which direction, which edges join two nodes, and when persons are folded in. A wrong comparison here does not crash anything; it quietly draws access that is not there, or leaves out access that is. build.js and edges.js are pure (the loaders are injected), and their own unit tests drive them without a database, so they run clean in the Stryker sandbox. MUTATOR SET: StringLiteral and ObjectLiteral disabled, matching the auth and effective-access configs. Run: cd app/api && npm run test:mutation:accessgraph MUTATION FLOOR: `break` is a few points under the measured score and only ratchets up; enforced by the weekly .github/workflows/js-mutation.yml, never on a PR. Measured 85.0% (176 killed, 30 survived, 1 without coverage) when the floor was set to 82.",
+  "packageManager": "npm",
+  "testRunner": "vitest",
+  "vitest": {
+    "configFile": "vitest.stryker.accessgraph.config.js"
+  },
+  "reporters": [
+    "clear-text",
+    "json"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/stryker-accessgraph.json"
+  },
+  "mutate": [
+    "src/accessGraph/build.js",
+    "src/accessGraph/edges.js",
+    "src/accessGraph/holdings.js"
+  ],
+  "tests_comment": [
+    "Narrow include, for the same reason as vitest.stryker.auth.config.js: Stryker copies app/api",
+    "into a temp sandbox, so any test that reads the real filesystem or the crawler manifests",
+    "at ../../tools/crawlers resolves a path that does not exist there, fails the dry run, and",
+    "aborts the whole run before a single mutant is evaluated.",
+    "",
+    "Narrow include rather than a growing exclude list: an excluded test that happened to be",
+    "some mutant's only killer would surface as a false survivor, which is worse than",
+    "measuring less."
+  ],
+  "tests": [
+    "src/accessGraph/**/*.test.js"
+  ],
+  "mutationExclusions": {
+    "src/accessGraph/queries.js": "The SQL loaders build.js is handed (sqlLoaders): parameterised SELECT statements and a row-to-node mapping, nothing that decides which nodes or edges appear — that is build.js and edges.js, which are mutated here with the loaders injected. With StringLiteral off the SQL text is not mutated anyway; whether the statements return the right rows is the job of contract-tests/accessGraph.contract.test.js, which runs them against real PostgreSQL.",
+    "src/routes/accessGraph.js": "Thin HTTP layer: validates kind/id/depth/direction and hands off to buildAccessGraph. It imports the route stack (featureFlags, db/connection, routes/resources/detail.js), which does not load inside the Stryker sandbox. Every branch is pinned by src/routes/accessGraph.test.js with discriminating inputs (each bad kind, id, depth bound and direction, the 404, the resource-only summary and the 500), and parseGraphQuery is unit-tested there directly."
+  },
+  "thresholds": {
+    "high": 90,
+    "low": 70,
+    "break": 82
+  },
+  "concurrency": 2,
+  "timeoutMS": 60000,
+  "disableTypeChecks": false,
+  "mutator": {
+    "excludedMutations": [
+      "StringLiteral",
+      "ObjectLiteral"
+    ]
+  }
+}

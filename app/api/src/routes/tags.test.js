@@ -27,10 +27,11 @@ beforeEach(() => { query.mockReset(); queryOne.mockReset(); });
 
 describe('tags', () => {
   it('GET /tags returns the rows', async () => {
-    query.mockResolvedValueOnce({ rows: [{ id: VALID, name: 'PII', color: '#3b82f6' }] });
+    query.mockResolvedValueOnce({ rows: [{ id: VALID, name: 'PII', color: '#3b82f6', createdBy: 'ann@example.com' }] });
+    query.mockResolvedValue({ rows: [] }); // nothing saved refers to it
     const res = await request(app).get('/api/tags');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual([{ id: VALID, name: 'PII', color: '#3b82f6' }]);
+    expect(res.body).toEqual([{ id: VALID, name: 'PII', color: '#3b82f6', createdBy: 'ann@example.com', mine: false, usedIn: [] }]);
   });
 
   it('POST /tags 400 when name/entityType are missing', async () => {

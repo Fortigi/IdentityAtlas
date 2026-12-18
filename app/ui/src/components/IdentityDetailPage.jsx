@@ -7,10 +7,11 @@ import RiskScoreSection from './RiskScoreSection';
 import LinkedAccountsPanel from './LinkedAccountsPanel';
 import { buildAttributeEntries } from '@ui/utils/attributeEntries';
 import { useIsSharedView } from '@ui/contexts/SharedViewContext';
+import { Avatar } from './DepartmentBadges';
 
 const SYSTEM_COLS = new Set([
   'SysStartTime', 'SysEndTime', 'ValidFrom', 'ValidTo',
-  'displayName', 'contextId', 'contextDisplayName',
+  'displayName', 'contextId', 'contextDisplayName', 'photoDataUri',
 ]);
 
 async function fetchIdentityData({ entityId, authFetch }) {
@@ -45,7 +46,9 @@ function IdentityHeader({ data, onOpenDetail }) {
   const hrAccount = members?.find(m => m.isHrAuthoritative);
   return (
     <div className="flex items-center gap-3">
-      <div className="w-10 h-10 rounded-lg bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-sm font-bold">ID</div>
+      {identity.photoDataUri
+        ? <Avatar name={identity.displayName} photo={identity.photoDataUri} size="w-10 h-10" />
+        : <div className="w-10 h-10 rounded-lg bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-sm font-bold">ID</div>}
       <div>
         <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">{identity.displayName}</h2>
         <div className="flex items-center gap-3 mt-1">

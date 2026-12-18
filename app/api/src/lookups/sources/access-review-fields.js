@@ -12,7 +12,10 @@
 // rarely the column anyone meant.
 
 import * as db from '../../db/connection.js';
-import { coreFields, isOfferableAttributeKey, resolveField } from '../../reports/accessReviewFields.js';
+import {
+  coreFields, isOfferableAttributeKey, resolveField, ownerAttributeField, fieldGroup,
+} from '../../reports/accessReviewFields.js';
+import { linkedAccountFieldList } from '../../lib/linkedFields.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -33,7 +36,24 @@ export function clearFieldCache() { cache.clear(); }
 
 const scopeOf = key => (key.startsWith('context.') ? 'Context' : 'Entitlement');
 
-const coreOption = ({ key, label }) => ({ value: key, label, hint: `${scopeOf(key)} field` });
+// Every option says which linked item it belongs to, so the column picker can
+// put "Entitlement owner › Department" one click under "Entitlement owner".
+const withGroup = (option) => {
+  const g = fieldGroup(option.value, option.label);
+  return g ? { ...option, ...g } : option;
+};
+const coreOption = ({ key, label }) => withGroup({ value: key, label, hint: `${scopeOf(key)} field` });
+
+// The owning accounts' own attributes. Discovered across all accounts (cached
+// in lib/linkedFields.js), not per context: owners are people, wherever their
+// entitlements sit.
+async function ownerAttributeOptions() {
+  const fields = (await linkedAccountFieldList()).filter(f => f.field.startsWith('ext.'));
+  return fields
+    .map(f => ownerAttributeField(f.field, f.label))
+    .filter(Boolean)
+    .map(field => withGroup({ value: field.key, label: field.label, hint: 'Entitlement owner attribute' }));
+}
 
 /**
  * Scalar extendedAttributes keys of the picked contexts and of the resources
@@ -70,11 +90,11 @@ async function discover(contextIds) {
     .filter(r => isOfferableAttributeKey(r.key))
     .map(r => {
       const field = resolveField(`${prefix}${r.key}`);
-      return {
+      return withGroup({
         value: field.key,
         label: field.label,
         hint: `${scopeOf(prefix)} attribute · on ${r.n.toLocaleString('en-US')} of ${r.total.toLocaleString('en-US')} ${noun}`,
-      };
+      });
     });
   const value = [...options(ctx.rows, 'context.ext.', 'contexts'), ...options(ent.rows, 'entitlement.ext.', 'resources')];
 
@@ -92,13 +112,18 @@ export function matches(option, q) {
 export default {
   name: 'access-review-fields',
   displayName: 'Access review fields',
+  // A closed list the column picker shows whole: built-ins, the owners'
+  // attributes, and up to 300 context + 300 resource attributes.
+  maxLimit: 1000,
 
   // Built-in fields first, then what the data holds. Without a context there
   // is nothing to discover, and the built-ins are still a complete answer.
   async search({ q = '', limit = 20, params = {} }) {
     const contextIds = (params.contexts || []).filter(id => UUID.test(String(id)));
-    const discovered = contextIds.length ? await discover(contextIds) : [];
-    return [...coreFields().map(coreOption), ...discovered]
+    const [discovered, owner] = await Promise.all([
+      contextIds.length ? discover(contextIds) : [], ownerAttributeOptions(),
+    ]);
+    return [...coreFields().map(coreOption), ...owner, ...discovered]
       .filter(option => matches(option, q))
       .slice(0, limit);
   },
@@ -108,7 +133,7 @@ export default {
   // still has to read as a name rather than as a raw key.
   async resolve({ ids = [] }) {
     return ids.map(resolveField).filter(Boolean).map(field => (field.attribute
-      ? { value: field.key, label: field.label, hint: `${scopeOf(field.key)} attribute` }
+      ? withGroup({ value: field.key, label: field.label, hint: `${scopeOf(field.key)} attribute` })
       : coreOption(field)));
   },
 };

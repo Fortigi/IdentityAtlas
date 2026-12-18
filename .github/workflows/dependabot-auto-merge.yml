@@ -17,19 +17,24 @@
 # person. They are rare among production dependencies — nothing on this line has
 # had one in months — so this is not a queue anybody has to tend.
 #
-# ── Why pull_request_target ─────────────────────────────────────────────────
-# A `pull_request` run against a Dependabot PR gets a READ-ONLY GITHUB_TOKEN and
-# cannot enable auto-merge. `pull_request_target` runs in the context of the
-# base branch with a writable token.
+# ── Why pull_request, with permissions raised ───────────────────────────────
+# A Dependabot-triggered `pull_request` run gets a read-only GITHUB_TOKEN by
+# default, but the `permissions:` block below raises it, which is what GitHub's
+# own Dependabot auto-merge recipe does. This used to run on
+# `pull_request_target`; GitHub blocks that trigger on public repositories
+# since 2 Dec 2026 unless an Actions policy allows it.
 #
-# That trigger is dangerous when a workflow checks out and executes PR code,
-# because the code would run with those write permissions. This one never checks
-# out the PR at all — it reads metadata and calls the GitHub API, nothing more.
-# Do not add `actions/checkout` here.
+# The job below only acts when Dependabot both opened the PR and triggered the
+# run, and it never checks out the PR — it reads metadata and calls the GitHub
+# API, nothing more. Do not add `actions/checkout` here.
+#
+# A `pull_request` run reads this file from the PR's merge ref, so each
+# release/** branch runs its own copy of it: a release line needs this change
+# cherry-picked before its Dependabot PRs merge themselves again.
 name: Dependabot auto-merge
 
 on:
-  pull_request_target:
+  pull_request:
     branches:
       - 'release/**'
 

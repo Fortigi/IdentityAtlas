@@ -103,6 +103,108 @@ describe('useExpandableGraph — category expansion', () => {
   });
 });
 
+describe('useExpandableGraph — switching branches', () => {
+  const af = () => makeAuthFetch({
+    '/api/user/u1/memberships': [{ resourceId: 'g1', resourceDisplayName: 'Finance', membershipType: 'Direct' }],
+    '/api/user/u1/contexts': [{ id: 'c1', displayName: 'Sales' }],
+  });
+  const click = (result, node) => act(async () => { await result.current.handleNodeClick(node); });
+
+  it('a click on a sibling category replaces the open one: list and heading follow', async () => {
+    const { result } = setup({ authFetch: af() });
+    await click(result, { key: 'assignments-direct', kind: 'category' });
+    await click(result, { key: 'contexts', kind: 'category' });
+
+    expect(result.current.expandedPath).toEqual(['contexts']);
+    expect(result.current.activeListLabel).toBe('Contexts');
+    expect(result.current.activeListItems.map((i) => i.key)).toEqual(['context:c1']);
+    const by = Object.fromEntries(result.current.nodesWithExpansion.map((n) => [n.key, n]));
+    expect(by.contexts.children).toHaveLength(1);
+    expect(by['assignments-direct'].children).toBeUndefined();
+  });
+
+  it('a click on a root category while an item is drilled into drops the deeper steps', async () => {
+    const fetch = makeAuthFetch({
+      '/api/user/u1/memberships': [{ resourceId: 'g1', resourceDisplayName: 'Finance', membershipType: 'Direct' }],
+      '/api/user/u1/contexts': [{ id: 'c1', displayName: 'Sales' }],
+      '/api/resources/g1': { assignmentByType: { Direct: 1 }, contextCount: 0 },
+    });
+    const { result } = setup({ authFetch: fetch });
+    await click(result, { key: 'assignments-direct', kind: 'category' });
+    await click(result, result.current.activeListItems[0]);
+    expect(result.current.pathDepth).toBe(2);
+
+    // The drilled-into group has a "contexts" ring node too; depth says which was clicked.
+    await click(result, { key: 'contexts', kind: 'category', depth: 0 });
+    expect(result.current.expandedPath).toEqual(['contexts']);
+    expect(result.current.activeListItems.map((i) => i.key)).toEqual(['context:c1']);
+  });
+});
+
+describe('useExpandableGraph — the same key open at two depths (nested groups)', () => {
+  // A group page: Direct Members → nested group g2 → ITS Direct Members.
+  const ROOT = [{ key: 'members-direct', label: 'Direct Members', count: 1, kind: 'category' }];
+  const NESTED = { principalId: 'g2', principalKind: 'resource', principalResourceType: 'Group', principalDisplayName: 'Nested', assignmentType: 'Direct' };
+  const fetch = () => makeAuthFetch({
+    '/api/resources/g2/assignments': [{ principalId: 'p9', principalKind: 'principal', principalDisplayName: 'Zed', assignmentType: 'Direct' }],
+    '/api/resources/g2': { assignmentByType: { Direct: 1 }, contextCount: 0 },
+    '/api/resources/g1/assignments': [NESTED],
+  });
+  function setupGroup() {
+    const authFetch = fetch();
+    const { wrapper } = makeWrapper({ auth: { authFetch } });
+    return renderHook(() => useExpandableGraph({
+      rootEntityKind: 'resource', rootEntityId: 'g1', rootExtras: {}, rootNodes: ROOT, authFetch,
+    }), { wrapper }).result;
+  }
+  const click = (result, node) => act(async () => { await result.current.handleNodeClick(node); });
+
+  async function drillToNestedMembers(result) {
+    await click(result, { key: 'members-direct', kind: 'category', depth: 0 });
+    const nested = result.current.activeListItems[0];
+    expect(nested).toMatchObject({ key: 'resource:g2', entityKind: 'resource', resourceType: 'Group' });
+    await click(result, { ...nested, depth: 1 });
+    await click(result, { key: 'members-direct', kind: 'category', depth: 2 });
+  }
+
+  it('opens the nested group\'s own members instead of collapsing the root category', async () => {
+    const result = setupGroup();
+    await drillToNestedMembers(result);
+    expect(result.current.expandedPath).toEqual(['members-direct', 'resource:g2', 'members-direct']);
+    expect(result.current.activeListLabel).toBe('Direct Members → Nested → Direct Members');
+    expect(result.current.activeListItems.map((i) => i.key)).toEqual(['user:p9']);
+  });
+
+  it('a second click on the deeper node collapses only that level', async () => {
+    const result = setupGroup();
+    await drillToNestedMembers(result);
+    await click(result, { key: 'members-direct', kind: 'category', depth: 2 });
+    expect(result.current.expandedPath).toEqual(['members-direct', 'resource:g2']);
+  });
+
+  it('a click on the root node of that key collapses everything', async () => {
+    const result = setupGroup();
+    await drillToNestedMembers(result);
+    await click(result, { key: 'members-direct', kind: 'category', depth: 0 });
+    expect(result.current.expandedPath).toEqual([]);
+  });
+
+  it('without a depth the deepest ring holding the key is used', async () => {
+    const result = setupGroup();
+    await click(result, { key: 'members-direct', kind: 'category' });
+    await click(result, result.current.activeListItems[0]);
+    await click(result, { key: 'members-direct', kind: 'category' });
+    expect(result.current.expandedPath).toEqual(['members-direct', 'resource:g2', 'members-direct']);
+  });
+
+  it('a node on no ring is appended under what is open', async () => {
+    const result = setupGroup();
+    await click(result, { key: 'members-direct', kind: 'category' });
+    await click(result, { key: 'contexts', kind: 'category' });
+    expect(result.current.expandedPath).toEqual(['members-direct', 'contexts']);
+  });
+});
+
 describe('useExpandableGraph — item drill-down', () => {
   it('drills into an expandable item, fetching its core and attaching category children', async () => {
     const af = makeAuthFetch({

@@ -191,6 +191,18 @@ export function validateBase64Value(field, def, val, i) {
   return [];
 }
 
+/**
+ * Constraints for a JSON field that must be a list of strings (def.stringList:
+ * { maxItems, maxLength }), such as a context member's roleNames. Split out of
+ * validateFieldValue for the same reason as validateBase64Value.
+ */
+export function validateStringListValue(field, { maxItems, maxLength }, val, i) {
+  if (!Array.isArray(val) || val.some(v => typeof v !== 'string')) return [`Record ${i}: '${field}' must be a list of strings`];
+  if (val.length > maxItems) return [`Record ${i}: '${field}' holds more than ${maxItems} values`];
+  if (val.some(v => v.length > maxLength)) return [`Record ${i}: a value of '${field}' exceeds max length of ${maxLength}`];
+  return [];
+}
+
 export function validateFieldValue(field, def, val, i, schema, idGeneration) {
   const errors = [];
 
@@ -216,6 +228,9 @@ export function validateFieldValue(field, def, val, i, schema, idGeneration) {
   }
   if (def.type === 'base64') {
     errors.push(...validateBase64Value(field, def, val, i));
+  }
+  if (def.stringList) {
+    errors.push(...validateStringListValue(field, def.stringList, val, i));
   }
 
   return errors;

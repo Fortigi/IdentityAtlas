@@ -49,14 +49,15 @@ flowchart LR
     Context -->|"ContextRoles"| Principal
     Context -->|"ContextRoles"| Identity
     Identity -->|"IdentityMembers"| Principal
-    Principal -->|"PrincipalRelationships<br/><small>Owner, Sponsor</small>"| Principal
+    Principal -->|"PrincipalRelationships<br/><small>Owner, Sponsor, SyncedFrom</small>"| Principal
     Principal -->|"ResourceAssignments"| Resource
     Identity -->|"ResourceAssignments"| Resource
-    Resource -->|"ResourceRelationships<br/><small>Contains, DelegatesScope, GrantsAccessTo, HasAppOwnership, HasAppRole, HasApplicationPermission, HasOwnership</small>"| Resource
+    Resource -->|"ResourceRelationships<br/><small>Contains, DelegatesScope, GrantsAccessTo, HasAppOwnership, HasAppRole, HasApplicationPermission, HasOwnership, SyncedFrom</small>"| Resource
     Context -.->|"parentContextId"| Context
     Context -.->|"scopeSystemId"| System
     Identity -.->|"managerIdentityId"| Identity
     Identity -.->|"primaryPrincipalId"| Principal
+    Identity -.->|"systemId"| System
     Principal -.->|"managerId"| Principal
     Principal -.->|"systemId"| System
     Resource -.->|"systemId"| System
@@ -87,9 +88,9 @@ Resource is a `Group`, an `AppRole`, a `BusinessRole` …; a Context is a `Manag
 
 Each kind of node has **types**: a value in its type column (`principalType`, `resourceType`,
 `contextType`) that says what sort of account, resource or grouping a row is. Above the types sit
-14 **templates**: three kinds of account (Person, Software, Agent), seven kinds of resource (Group,
-TechnicalRole, Permission, Application, Scope, BusinessRole, Other) and four kinds of grouping
-(OrganizationalUnit, LogicalApplication, Tag, Segment). The diagrams below
+15 **templates**: three kinds of account (Person, Software, Agent), seven kinds of resource (Group,
+TechnicalRole, Permission, Application, Scope, BusinessRole, Other) and five kinds of grouping
+(OrganizationalUnit, LogicalApplication, Tag, Segment, Catalog). The diagrams below
 show every type the ontology defines, grouped by its **template**: the level at which Identity Atlas
 reasons about it. The type is the source's own word; the template says what the product does with
 it. The small text under a type names the crawlers and plugins that write it.
@@ -115,15 +116,16 @@ flowchart LR
       direction LR
       t_ExternalUser["ExternalUser<br/><small>demo, omada</small>"]:::Principal
       t_SharedMailbox["SharedMailbox<br/><small>demo</small>"]:::Principal
-      t_User["User<br/><small>azure-rm, csv, demo, entra-id, midpoint, mssql, omada, scim</small>"]:::Principal
+      t_User["User<br/><small>azure-rm, csv, demo, entra-id, fileshare, ldap, midpoint, mssql, omada, scim, servicenow, sharepoint</small>"]:::Principal
       t_ExternalUser ~~~ t_SharedMailbox ~~~ t_User
     end
     subgraph g_Software["Software"]
       direction LR
-      t_ManagedIdentity["ManagedIdentity<br/><small>demo, entra-id</small>"]:::Principal
+      t_MachineAccount["MachineAccount<br/><small>ldap</small>"]:::Principal
+      t_ManagedIdentity["ManagedIdentity<br/><small>demo, entra-id, ldap</small>"]:::Principal
       t_ServicePrincipal["ServicePrincipal<br/><small>demo, entra-id, omada</small>"]:::Principal
       t_WorkloadIdentity["WorkloadIdentity"]:::Principal
-      t_ManagedIdentity ~~~ t_ServicePrincipal ~~~ t_WorkloadIdentity
+      t_MachineAccount ~~~ t_ManagedIdentity ~~~ t_ServicePrincipal ~~~ t_WorkloadIdentity
     end
     root --> g_Agent
     root --> g_Person
@@ -160,7 +162,9 @@ flowchart LR
     end
     subgraph g_Group["Group"]
       direction LR
-      t_Group["Group<br/><small>demo, entra-id, scim</small>"]:::Resource
+      t_Group["Group<br/><small>demo, entra-id, fileshare, ldap, scim, servicenow, sharepoint</small>"]:::Resource
+      t_SharePointGroup["SharePointGroup<br/><small>sharepoint</small>"]:::Resource
+      t_Group ~~~ t_SharePointGroup
     end
     subgraph g_Permission["Permission"]
       direction LR
@@ -168,12 +172,15 @@ flowchart LR
       t_ApplicationPermission["ApplicationPermission<br/><small>entra-id</small>"]:::Resource
       t_DelegatedPermission["DelegatedPermission<br/><small>demo, entra-id</small>"]:::Resource
       t_Entitlement["Entitlement<br/><small>midpoint, mssql</small>"]:::Resource
-      t_GroupOwnership["GroupOwnership<br/><small>demo, entra-id</small>"]:::Resource
+      t_GroupOwnership["GroupOwnership<br/><small>demo, entra-id, ldap, servicenow</small>"]:::Resource
+      t_NtfsPermission["NtfsPermission<br/><small>fileshare</small>"]:::Resource
       t_Resource["Resource<br/><small>omada</small>"]:::Resource
       t_ResourceOwnership["ResourceOwnership<br/><small>mssql</small>"]:::Resource
       t_ServicePrincipalOwnership["ServicePrincipalOwnership<br/><small>demo, entra-id</small>"]:::Resource
+      t_SharePermission["SharePermission<br/><small>fileshare</small>"]:::Resource
       t_ApplicationOwnership ~~~ t_ApplicationPermission ~~~ t_DelegatedPermission ~~~ t_Entitlement
-      t_GroupOwnership ~~~ t_Resource ~~~ t_ResourceOwnership ~~~ t_ServicePrincipalOwnership
+      t_GroupOwnership ~~~ t_NtfsPermission ~~~ t_Resource ~~~ t_ResourceOwnership
+      t_ServicePrincipalOwnership ~~~ t_SharePermission
     end
     subgraph g_Scope["Scope"]
       direction LR
@@ -182,7 +189,15 @@ flowchart LR
       t_AzureResourceGroup["AzureResourceGroup<br/><small>azure-rm, demo</small>"]:::Resource
       t_AzureScope["AzureScope<br/><small>azure-rm, demo</small>"]:::Resource
       t_AzureSubscription["AzureSubscription<br/><small>azure-rm</small>"]:::Resource
+      t_FileServer["FileServer<br/><small>fileshare</small>"]:::Resource
+      t_FileShare["FileShare<br/><small>fileshare</small>"]:::Resource
+      t_Folder["Folder<br/><small>fileshare</small>"]:::Resource
+      t_SharePointList["SharePointList<br/><small>sharepoint</small>"]:::Resource
+      t_SharePointSite["SharePointSite<br/><small>sharepoint</small>"]:::Resource
+      t_SharePointWeb["SharePointWeb<br/><small>sharepoint</small>"]:::Resource
       t_AzureManagementGroup ~~~ t_AzureResource ~~~ t_AzureResourceGroup ~~~ t_AzureScope
+      t_AzureSubscription ~~~ t_FileServer ~~~ t_FileShare ~~~ t_Folder
+      t_SharePointList ~~~ t_SharePointSite ~~~ t_SharePointWeb
     end
     subgraph g_TechnicalRole["Technical role"]
       direction LR
@@ -191,7 +206,10 @@ flowchart LR
       t_CRMRole["CRMRole<br/><small>demo</small>"]:::Resource
       t_EntraDirectoryRole["EntraDirectoryRole<br/><small>demo, entra-id</small>"]:::Resource
       t_SAPRole["SAPRole<br/><small>demo</small>"]:::Resource
+      t_ServiceNowRole["ServiceNowRole<br/><small>servicenow</small>"]:::Resource
+      t_SharePointRoleAssignment["SharePointRoleAssignment<br/><small>sharepoint</small>"]:::Resource
       t_AppRole ~~~ t_AzureRoleAssignment ~~~ t_CRMRole ~~~ t_EntraDirectoryRole
+      t_SAPRole ~~~ t_ServiceNowRole ~~~ t_SharePointRoleAssignment
     end
     root --> g_Application
     root --> g_BusinessRole
@@ -224,23 +242,31 @@ that belong to them, linked as two variants of one unit by `SameUnitAs`.
 ```mermaid
 flowchart LR
     root["Context<br/><small>contextType</small>"]:::Context
+    subgraph g_CatalogContext["Catalog"]
+      direction LR
+      t_AccessPackageCatalog["AccessPackageCatalog<br/><small>entra-id</small>"]:::Context
+      t_Catalog["Catalog<br/><small>demo</small>"]:::Context
+      t_AccessPackageCatalog ~~~ t_Catalog
+    end
     subgraph g_LogicalApplicationContext["Logical application"]
       direction LR
       t_ContextRecipe["ContextRecipe<br/><small>context-recipe</small>"]:::Context
-      t_LogicalApplication["LogicalApplication<br/><small>demo, mssql</small>"]:::Context
+      t_LogicalApplication["LogicalApplication<br/><small>demo, mssql, servicenow</small>"]:::Context
       t_ContextRecipe ~~~ t_LogicalApplication
     end
     subgraph g_OrganizationalUnit["Organizational unit"]
       direction LR
       t_AdministrativeUnit["AdministrativeUnit<br/><small>demo</small>"]:::Context
       t_CostCenter["CostCenter<br/><small>omada</small>"]:::Context
-      t_Department["Department<br/><small>department-from-principal, demo, omada</small>"]:::Context
-      t_ManagerHierarchy["ManagerHierarchy<br/><small>manager-hierarchy</small>"]:::Context
+      t_Department["Department<br/><small>department-from-principal, demo, odoo, omada</small>"]:::Context
+      t_ManagerHierarchy["ManagerHierarchy<br/><small>manager-hierarchy, person-manager-hierarchy</small>"]:::Context
       t_OrgUnit["OrgUnit<br/><small>csv, midpoint, omada</small>"]:::Context
       t_OrganisationalUnit["OrganisationalUnit<br/><small>ad-ou-from-dn</small>"]:::Context
+      t_Program["Program"]:::Context
+      t_Project["Project"]:::Context
       t_Team["Team<br/><small>demo</small>"]:::Context
       t_AdministrativeUnit ~~~ t_CostCenter ~~~ t_Department ~~~ t_ManagerHierarchy
-      t_OrgUnit ~~~ t_OrganisationalUnit ~~~ t_Team
+      t_OrgUnit ~~~ t_OrganisationalUnit ~~~ t_Program ~~~ t_Project
     end
     subgraph g_Segment["Segment"]
       direction LR
@@ -268,6 +294,7 @@ flowchart LR
       t_Tag["Tag"]:::Context
       t_Activity ~~~ t_Duty ~~~ t_Expertise ~~~ t_Tag
     end
+    root --> g_CatalogContext
     root --> g_LogicalApplicationContext
     root --> g_OrganizationalUnit
     root --> g_Segment

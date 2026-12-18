@@ -117,6 +117,18 @@ describe('ownerMatrixVerdict — the application matrix (bounded on the resource
     expect(v.filter).not.toHaveProperty('rollup');
     expect(v.filter).not.toHaveProperty('includeInheritedAccess');
   });
+
+  it('strips related access — it would widen the columns past their application', () => {
+    const v = verdict({ filter: {
+      resource: { include: [ctx(MY_RESOURCES)] },
+      includeGrantingGroups: true, includeGrantedResources: true,
+    } });
+    expect(v.ok).toBe(true);
+    expect(v.filter).not.toHaveProperty('includeGrantingGroups');
+    expect(v.filter).not.toHaveProperty('includeGrantedResources');
+    // The anchor itself is untouched — only the widening goes.
+    expect(v.filter.resource.include).toHaveLength(1);
+  });
 });
 
 describe('ownerMatrixVerdict — with sub-contexts', () => {

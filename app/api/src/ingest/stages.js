@@ -44,6 +44,7 @@ import crypto from 'crypto';
 import { markInitialLoad, markInitialLoadForAll } from './initialLoad.js';
 import * as db from '../db/connection.js';
 import { resolveActiveColumns, discoverColumns, scopedDelete, scopeLiveCount, markGovernanceMemberships, SOFT_DELETE_TABLES } from './engine.js';
+import { DERIVED_TABLE, DERIVED_TAKEOVER } from './derivedAssignments.js';
 import { bulkInsertIntoTemp } from './tempTableHelpers.js';
 import { createSerializedRunner } from '../lib/serializedRunner.js';
 
@@ -383,7 +384,10 @@ async function updateChanged(client, stage, nonKey) {
   const revive = SOFT_DELETE_TABLES.has(stage.tableName) ? ['t."deletedAt" IS NOT NULL'] : [];
   if (revive.length) set.push('"deletedAt" = NULL');
   if (tableCols.has('updatedAt') && !writable.some(c => c.name === 'updatedAt')) set.push('"updatedAt" = now()');
-  const when = [...changed, ...revive];
+  // A key the API had derived from a group's grant is taken over by the source.
+  const takeover = stage.tableName === DERIVED_TABLE && tableCols.has('derived');
+  if (takeover) set.push(DERIVED_TAKEOVER);
+  const when = [...changed, ...revive, ...(takeover ? ['t."derived"'] : [])];
   if (set.length === 0 || when.length === 0) return 0;
   const res = await client.query(`
     UPDATE "${stage.tableName}" t SET ${set.join(', ')}

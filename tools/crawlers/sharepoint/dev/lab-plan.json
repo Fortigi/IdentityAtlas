@@ -1,0 +1,275 @@
+{
+  "$comment": "IIDemos SharePoint lab. Read by Invoke-SharePointLabSeed.ps1 (creates it in a tenant) and by Test-SharePointFixtures.ps1 (serves it as a canned tenant). Members: user:<upn>, group:<Entra group display name>, spgroup:<SharePoint group of this site>, everyone, everyoneExceptExternal. Planted findings are marked with a 'finding' note.",
+  "tenantName": "iidemos",
+  "sites": [
+    {
+      "url": "/sites/intranet", "title": "IIDemos Intranet", "template": "communication", "owner": "daan.smit@iidemos.com",
+      "admins": ["daan.smit@iidemos.com"],
+      "groups": [
+        { "name": "IIDemos Intranet Owners", "role": "Full Control", "members": ["group:SP-Intranet-Owners"] },
+        { "name": "IIDemos Intranet Members", "role": "Edit", "members": ["group:SP-Intranet-Editors"] },
+        { "name": "IIDemos Intranet Visitors", "role": "Read", "members": ["everyoneExceptExternal"] }
+      ],
+      "lists": [
+        { "title": "News Archive", "template": 101, "files": ["2026-01 Kickoff.docx", "2026-03 New office Berlin.docx"] }
+      ]
+    },
+    {
+      "url": "/sites/hr", "title": "HR Portal", "template": "team", "owner": "alexis.martinez@iidemos.com",
+      "admins": ["alexis.martinez@iidemos.com"],
+      "customRoles": [ { "name": "Contribute without Delete", "base": "Contribute", "removeDelete": true, "description": "Add and edit items, never delete them." } ],
+      "groups": [
+        { "name": "HR Portal Owners", "role": "Full Control", "members": ["group:SP-HR-Owners", "user:alexis.martinez@iidemos.com"] },
+        { "name": "HR Portal Members", "role": "Edit", "members": ["group:SP-HR-Members"] },
+        { "name": "HR Portal Visitors", "role": "Read", "members": ["group:SP-HR-Visitors"] },
+        { "name": "HR Confidential", "role": "Contribute without Delete", "members": ["group:TEAM-People-Operations", "user:arjun.king@iidemos.com"] }
+      ],
+      "lists": [
+        { "title": "Policies", "template": 101, "files": ["Employee handbook 2026.pdf", "Leave policy.docx"] },
+        { "title": "Personnel Files", "template": 101, "unique": true, "files": ["E0042 contract.pdf", "E0117 contract.pdf", "E0213 review 2025.docx"],
+          "permissions": [ { "member": "spgroup:HR Portal Owners", "role": "Full Control" }, { "member": "group:TEAM-HR-Business-Partners", "role": "Edit" } ] }
+      ],
+      "subsites": [
+        { "url": "payroll", "title": "Payroll", "unique": true,
+          "permissions": [
+            { "member": "spgroup:HR Portal Owners", "role": "Full Control" },
+            { "member": "group:TEAM-Payroll", "role": "Edit" },
+            { "member": "user:joshua.mitchell@iidemos.com", "role": "Read", "finding": "direct user assignment: a Finance team lead reads payroll outside any group" }
+          ],
+          "lists": [
+            { "title": "Salaries 2026", "template": 101, "unique": true, "files": ["Salaries Jan.xlsx", "Salaries Feb.xlsx", "Bonus plan.xlsx"],
+              "permissions": [
+                { "member": "group:TEAM-Payroll", "role": "Full Control" },
+                { "member": "user:abigail.wilson@iidemos.com", "role": "Read", "finding": "a Sales contractor can read every salary" }
+              ] }
+          ] },
+        { "url": "recruitment", "title": "Recruitment",
+          "lists": [
+            { "title": "Candidates", "template": 100, "unique": true,
+              "permissions": [ { "member": "group:TEAM-Talent-Acquisition", "role": "Edit" }, { "member": "spgroup:HR Portal Owners", "role": "Full Control" } ] }
+          ] }
+      ]
+    },
+    {
+      "url": "/sites/finance", "title": "Finance", "template": "team", "owner": "joshua.mitchell@iidemos.com",
+      "admins": ["joshua.mitchell@iidemos.com", "kayla.kim@iidemos.com"],
+      "groups": [
+        { "name": "Finance Owners", "role": "Full Control", "members": ["group:SP-Finance-Owners"] },
+        { "name": "Finance Members", "role": "Edit", "members": ["group:SP-Finance-Members"] },
+        { "name": "Finance Visitors", "role": "Read", "members": ["group:SP-Finance-Visitors"] }
+      ],
+      "lists": [
+        { "title": "Invoices", "template": 101, "files": ["INV-2026-0001.pdf", "INV-2026-0002.pdf"] },
+        { "title": "Annual Reports", "template": 101, "unique": true, "files": ["Annual report 2025.pdf"],
+          "permissions": [ { "member": "spgroup:Finance Owners", "role": "Full Control" }, { "member": "group:BU-CFO", "role": "Read" }, { "member": "group:DEP-Management", "role": "Read" } ] },
+        { "title": "Budget 2026", "template": 101, "unique": true, "files": ["Budget 2026 v3.xlsx"],
+          "permissions": [
+            { "member": "spgroup:Finance Owners", "role": "Full Control" },
+            { "member": "user:Fabien@iidemos.com", "role": "Edit", "finding": "a disabled (leaver) account still holds Edit" }
+          ] }
+      ],
+      "subsites": [
+        { "url": "controlling", "title": "Controlling" },
+        { "url": "treasury", "title": "Treasury", "unique": true,
+          "permissions": [ { "member": "spgroup:Finance Owners", "role": "Full Control" }, { "member": "group:TEAM-Treasury", "role": "Edit" } ],
+          "lists": [ { "title": "Bank Mandates", "template": 101, "files": ["Mandate ING.pdf"] } ] }
+      ]
+    },
+    {
+      "url": "/sites/sales", "title": "Sales Hub", "template": "team", "owner": "abigail.johnson@iidemos.com",
+      "admins": ["abigail.johnson@iidemos.com"],
+      "groups": [
+        { "name": "Sales Hub Owners", "role": "Full Control", "members": ["group:SP-Sales-Owners"] },
+        { "name": "Sales Hub Members", "role": "Edit", "members": ["group:SP-Sales-Members"] },
+        { "name": "Sales Hub Visitors", "role": "Read", "members": ["group:SP-Sales-Visitors", "group:DEP-CustomerSuccess"] }
+      ],
+      "lists": [
+        { "title": "Contracts", "template": 101, "unique": true, "files": ["MSA Acme.pdf", "MSA Globex.pdf"],
+          "permissions": [
+            { "member": "group:ROLE-Sales-Director", "role": "Full Control" },
+            { "member": "group:DEP-Legal", "role": "Read" },
+            { "member": "user:aisha.allen@iidemos.com", "role": "Full Control", "finding": "direct Full Control for one team lead next to the role group" }
+          ] }
+      ],
+      "subsites": [
+        { "url": "benelux", "title": "Sales Benelux", "unique": true,
+          "permissions": [ { "member": "spgroup:Sales Hub Owners", "role": "Full Control" }, { "member": "group:TEAM-Sales-Benelux", "role": "Edit" } ] },
+        { "url": "dach", "title": "Sales DACH", "unique": true,
+          "permissions": [ { "member": "spgroup:Sales Hub Owners", "role": "Full Control" }, { "member": "group:TEAM-Sales-DACH", "role": "Edit" } ] },
+        { "url": "north-america", "title": "Sales North America" }
+      ]
+    },
+    {
+      "url": "/sites/engineering", "title": "Engineering", "template": "team", "owner": "annelies.vermeulen@iidemos.com",
+      "admins": ["annelies.vermeulen@iidemos.com"],
+      "groups": [
+        { "name": "Engineering Owners", "role": "Full Control", "members": ["group:SP-Engineering-Owners"] },
+        { "name": "Engineering Members", "role": "Edit", "members": ["group:SP-Engineering-Members", "group:DEP-Development"] },
+        { "name": "Engineering Visitors", "role": "Read", "members": ["group:SP-Engineering-Visitors"] }
+      ],
+      "lists": [ { "title": "Design Docs", "template": 101, "files": ["ADR-001 Event bus.md", "ADR-002 Postgres.md"] } ],
+      "subsites": [
+        { "url": "platform", "title": "Platform", "unique": true,
+          "permissions": [ { "member": "spgroup:Engineering Owners", "role": "Full Control" }, { "member": "group:SP-Platform-Members", "role": "Edit" }, { "member": "group:TEAM-Site-Reliability", "role": "Edit" } ],
+          "subsites": [
+            { "url": "runbooks", "title": "Runbooks", "unique": true,
+              "permissions": [
+                { "member": "group:TEAM-Site-Reliability", "role": "Full Control" },
+                { "member": "user:abigail.clarke@iidemos.com", "role": "Full Control", "finding": "a contractor holds Full Control on production runbooks" }
+              ],
+              "lists": [ { "title": "Production Runbooks", "template": 101, "files": ["Failover DB.md", "Rotate certificates.md"] } ] }
+          ] },
+        { "url": "architecture", "title": "Architecture" }
+      ]
+    },
+    {
+      "url": "/sites/legal", "title": "Legal", "template": "team", "owner": "james.hall@iidemos.com",
+      "admins": ["james.hall@iidemos.com"],
+      "groups": [
+        { "name": "Legal Owners", "role": "Full Control", "members": ["group:SP-Legal-Owners"] },
+        { "name": "Legal Members", "role": "Edit", "members": ["group:SP-Legal-Members"] },
+        { "name": "Legal Visitors", "role": "Read", "members": ["group:SP-Legal-Visitors"] }
+      ],
+      "lists": [
+        { "title": "Litigation", "template": 101, "unique": true, "files": ["Case 2025-07.pdf"],
+          "permissions": [ { "member": "group:TEAM-Legal", "role": "Full Control" } ] },
+        { "title": "NDA Templates", "template": 101, "files": ["Mutual NDA.docx", "One-way NDA.docx"] }
+      ]
+    },
+    {
+      "url": "/sites/it", "title": "IT Service Desk", "template": "team", "owner": "brandon.miller@iidemos.com",
+      "admins": ["brandon.miller@iidemos.com", "gijs.dijkstra@iidemos.com"],
+      "groups": [
+        { "name": "IT Service Desk Owners", "role": "Full Control", "members": ["group:SP-IT-Owners"] },
+        { "name": "IT Service Desk Members", "role": "Edit", "members": ["group:SP-IT-Members"] },
+        { "name": "IT Service Desk Visitors", "role": "Read", "members": ["group:SP-IT-Visitors"] },
+        { "name": "IT Legacy Admins", "role": null, "members": [], "finding": "empty group that still holds Full Control on admin tools" }
+      ],
+      "lists": [
+        { "title": "Credentials Archive", "template": 101, "unique": true, "files": ["old-vpn-psk.txt", "switch-configs.zip"],
+          "permissions": [
+            { "member": "group:ROLE-System-Administrator", "role": "Full Control" },
+            { "member": "user:gijs.dijkstra@iidemos.com", "role": "Full Control", "finding": "direct assignment on a credentials list" }
+          ] }
+      ],
+      "subsites": [
+        { "url": "admin-tools", "title": "Admin Tools", "unique": true,
+          "permissions": [ { "member": "group:ROLE-System-Administrator", "role": "Full Control" }, { "member": "spgroup:IT Legacy Admins", "role": "Full Control" } ] }
+      ]
+    },
+    {
+      "url": "/sites/marketing", "title": "Marketing", "template": "communication", "owner": "amelia.white@iidemos.com",
+      "admins": ["amelia.white@iidemos.com"],
+      "groups": [
+        { "name": "Marketing Owners", "role": "Full Control", "members": ["group:SP-Marketing-Owners"] },
+        { "name": "Marketing Members", "role": "Edit", "members": ["group:SP-Marketing-Members"] },
+        { "name": "Marketing Visitors", "role": "Read", "members": ["group:SP-Marketing-Visitors"] }
+      ],
+      "lists": [
+        { "title": "Brand Assets", "template": 101, "unique": true, "files": ["Logo.svg", "Brand book.pdf"],
+          "permissions": [ { "member": "spgroup:Marketing Owners", "role": "Full Control" }, { "member": "group:TEAM-Brand-and-Content", "role": "Edit" }, { "member": "everyoneExceptExternal", "role": "Read" } ] },
+        { "title": "Campaigns", "template": 101, "files": ["Q1 campaign plan.pptx"] }
+      ]
+    },
+    {
+      "url": "/sites/boardroom", "title": "Boardroom", "template": "team", "owner": "daan.smit@iidemos.com",
+      "admins": ["daan.smit@iidemos.com"],
+      "groups": [
+        { "name": "Boardroom Owners", "role": "Full Control", "members": ["group:SP-Boardroom", "user:daan.smit@iidemos.com"] },
+        { "name": "Boardroom Members", "role": "Edit", "members": ["group:SP-Management-Members"] },
+        { "name": "Boardroom Visitors", "role": "Read", "members": ["everyoneExceptExternal"], "finding": "a confidential board site readable by every employee" }
+      ],
+      "lists": [
+        { "title": "Board Minutes", "template": 101, "files": ["Board 2026-01.docx", "Board 2026-02.docx", "M&A shortlist.xlsx"] }
+      ]
+    },
+    {
+      "url": "/sites/security", "title": "Security Operations", "template": "team", "owner": "iris.kuipers@iidemos.com",
+      "admins": ["iris.kuipers@iidemos.com"],
+      "customRoles": [ { "name": "Read and Approve", "base": "Read", "addApprove": true, "description": "Read, and approve items that need approval." } ],
+      "groups": [
+        { "name": "Security Operations Owners", "role": "Full Control", "members": ["group:SP-Security-Owners"] },
+        { "name": "Security Operations Members", "role": "Edit", "members": ["group:SP-Security-Members"] },
+        { "name": "Security Operations Visitors", "role": "Read", "members": ["group:SP-Security-Visitors"] },
+        { "name": "Security Reviewers", "role": "Read and Approve", "members": ["group:ROLE-Security-Architect"] }
+      ],
+      "lists": [
+        { "title": "Pentest Reports", "template": 101, "unique": true, "files": ["Pentest 2025 final.pdf"],
+          "permissions": [ { "member": "group:TEAM-Security-Operations", "role": "Edit" }, { "member": "group:ROLE-Security-Architect", "role": "Read" } ] }
+      ],
+      "subsites": [
+        { "url": "incident-response", "title": "Incident Response", "unique": true,
+          "permissions": [ { "member": "group:TEAM-Security-Operations", "role": "Full Control" }, { "member": "spgroup:Security Operations Owners", "role": "Full Control" } ] }
+      ]
+    },
+    {
+      "url": "/sites/product", "title": "Product", "template": "team", "owner": "ashley.king@iidemos.com",
+      "admins": ["ashley.king@iidemos.com"],
+      "groups": [
+        { "name": "Product Owners", "role": "Full Control", "members": ["group:SP-Product-Owners"] },
+        { "name": "Product Members", "role": "Edit", "members": ["group:SP-Product-Members"] },
+        { "name": "Product Visitors", "role": "Read", "members": ["group:SP-Product-Visitors", "group:DEP-Sales"] }
+      ],
+      "lists": [ { "title": "Specs", "template": 101, "files": ["Spec portal v2.docx"] } ],
+      "subsites": [ { "url": "roadmap", "title": "Roadmap" } ]
+    },
+    {
+      "url": "/sites/support", "title": "Customer Support", "template": "team", "owner": "alfie.hall@iidemos.com",
+      "admins": ["alfie.hall@iidemos.com"],
+      "groups": [
+        { "name": "Customer Support Owners", "role": "Full Control", "members": ["group:SP-Support-Owners"] },
+        { "name": "Customer Support Members", "role": "Edit", "members": ["group:SP-Support-Members"] },
+        { "name": "Customer Support Visitors", "role": "Read", "members": ["group:SP-Support-Visitors"] }
+      ],
+      "lists": [
+        { "title": "Escalations", "template": 100, "unique": true,
+          "permissions": [ { "member": "group:TEAM-Escalations", "role": "Edit" }, { "member": "spgroup:Customer Support Owners", "role": "Full Control" } ] }
+      ],
+      "subsites": [
+        { "url": "knowledge-base", "title": "Knowledge Base", "unique": true,
+          "permissions": [ { "member": "spgroup:Customer Support Members", "role": "Edit" }, { "member": "everyoneExceptExternal", "role": "Read" } ],
+          "lists": [ { "title": "Articles", "template": 101, "files": ["Reset MFA.md", "VPN on macOS.md"] } ] }
+      ]
+    },
+    {
+      "url": "/sites/facilities", "title": "Facilities", "template": "communication", "owner": "joost.kuipers@iidemos.com",
+      "admins": ["joost.kuipers@iidemos.com"],
+      "groups": [
+        { "name": "Facilities Owners", "role": "Full Control", "members": ["group:SP-Facilities-Owners"] },
+        { "name": "Facilities Members", "role": "Edit", "members": ["group:SP-Facilities-Members"] },
+        { "name": "Facilities Visitors", "role": "Read", "members": ["group:SP-Facilities-Visitors"] }
+      ],
+      "lists": [ { "title": "Floor Plans", "template": 101, "files": ["Amsterdam 3F.pdf", "Utrecht 1F.pdf"] } ]
+    },
+    {
+      "url": "/sites/policies", "title": "Company Policies", "template": "communication", "owner": "daan.smit@iidemos.com",
+      "admins": ["daan.smit@iidemos.com"],
+      "customRoles": [ { "name": "Approve", "base": "Edit", "addApprove": true, "description": "Edit and approve policy pages." } ],
+      "groups": [
+        { "name": "Company Policies Owners", "role": "Full Control", "members": ["group:SP-Intranet-Owners"] },
+        { "name": "Policy Approvers", "role": "Approve", "members": ["group:SP-Policies-Approvers"] },
+        { "name": "Company Policies Visitors", "role": "Read", "members": ["everyoneExceptExternal"] }
+      ],
+      "lists": [
+        { "title": "Drafts", "template": 101, "unique": true, "files": ["Remote work policy draft.docx"],
+          "permissions": [ { "member": "spgroup:Policy Approvers", "role": "Edit" }, { "member": "spgroup:Company Policies Owners", "role": "Full Control" } ] }
+      ]
+    },
+    {
+      "url": "/sites/data", "title": "Data & Analytics", "template": "team", "owner": "iris.kuipers@iidemos.com",
+      "admins": ["iris.kuipers@iidemos.com"],
+      "groups": [
+        { "name": "Data & Analytics Owners", "role": "Full Control", "members": ["group:SP-Data-Owners"] },
+        { "name": "Data & Analytics Members", "role": "Edit", "members": ["group:SP-Data-Members"] },
+        { "name": "Data & Analytics Visitors", "role": "Read", "members": ["group:SP-Data-Visitors"] },
+        { "name": "Data Export Ops", "role": null, "members": [], "finding": "orphaned, empty group with Full Control on customer exports" }
+      ],
+      "subsites": [
+        { "url": "exports", "title": "Customer Exports", "unique": true,
+          "permissions": [ { "member": "group:TEAM-Data-Engineering", "role": "Edit" }, { "member": "spgroup:Data Export Ops", "role": "Full Control" }, { "member": "spgroup:Data & Analytics Owners", "role": "Full Control" } ],
+          "lists": [ { "title": "Export Files", "template": 101, "unique": true, "files": ["customers-2026-11.csv"],
+            "permissions": [ { "member": "group:TEAM-Data-Engineering", "role": "Edit" }, { "member": "user:abigail.taylor@iidemos.com", "role": "Read", "finding": "a frontend contractor reads full customer exports" } ] } ] }
+      ]
+    }
+  ]
+}

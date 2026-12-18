@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://identityatlas.io/schemas/vocabulary.schema.json",
+  "title": "Identity Atlas closed vocabulary",
+  "description": "One closed value list. The hand-edited source of a list the application enforces: the ingest validation reads it (app/api/src/ingest/vocabularies.js), crawler config schemas reference it with a {\"$vocab\": \"<name>\"} marker, and `npm run ontology:check` compares it with ontology/core.ttl. Adding a value is an edit here plus a description in core.ttl — never a second list elsewhere.",
+  "type": "object",
+  "required": ["name", "description", "values"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Points editors at this schema. Not read at run time."
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The list's name, matching its file name. This is what a {\"$vocab\": \"<name>\"} marker names."
+    },
+    "appliesTo": {
+      "type": "string",
+      "description": "The column (or columns) this list closes, e.g. \"Principals.principalType\"."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the list means, in one or two sentences. The per-value prose lives in ontology/core.ttl, which this file is checked against — don't copy it here."
+    },
+    "values": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The accepted values, in the order consumers present them. Order is part of the contract: the ingest exports and the expanded crawler enums follow it.",
+      "items": { "$ref": "#/definitions/entry" }
+    }
+  },
+  "definitions": {
+    "entry": {
+      "type": "object",
+      "required": ["value"],
+      "additionalProperties": false,
+      "description": "One accepted value. `value` is the only semantic field — it is what the database stores and what every consumer compares against. The presentation fields are optional and exist for the UI maps that still hand-keep them (#1887).",
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The stored value, exactly as the database holds it."
+        },
+        "label": {
+          "type": "string",
+          "description": "Presentation: the human-readable name to show instead of the raw value."
+        },
+        "description": {
+          "type": "string",
+          "description": "Presentation: a short help text to show beside the value."
+        },
+        "icon": {
+          "type": "string",
+          "description": "Presentation: the icon key a UI map uses for this value."
+        },
+        "color": {
+          "type": "string",
+          "description": "Presentation: the colour key a UI map uses for this value."
+        }
+      }
+    }
+  }
+}

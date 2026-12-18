@@ -130,6 +130,11 @@ export async function buildInheritedFlatRows(p, built, rowType, subjectCols) {
   const out = [];
   for (const e of rows) {
     const u = byId.get(e.principalId);
+    // A group holder has no column of its own. Its members are holders in their
+    // own right: the post-ingest group-grant expansion (#1785,
+    // ingest/groupGrantExpansion.js) stores a derived Indirect row per member,
+    // with the grant's effect and propagationScope, so the engine folds the
+    // group's role down the scope tree for each of them.
     if (!u || u.principalType === GROUP_PRINCIPAL_TYPE) continue;
     for (const m of holderMembers(u, rowType, identByPrincipal)) {
       out.push(buildFlatRow(e, u, nodeById, dynCols, m));
@@ -271,6 +276,7 @@ export async function buildInheritedRollupCounts(p, built, rowType, rollupAttr, 
   const groupSets = new Map();           // gv -> Set principal
   for (const e of rows) {
     const meta = gvBy.get(e.principalId);
+    // Group holders: see buildInheritedFlatRows — their members carry derived rows (#1785).
     if (!meta || meta.pt === GROUP_PRINCIPAL_TYPE) continue;
     const gv = meta.gv || '(none)';
     stampResource(resources, e, nodeById);

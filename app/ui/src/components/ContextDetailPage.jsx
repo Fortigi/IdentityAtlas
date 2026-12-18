@@ -1,14 +1,17 @@
 import { useEffect, useReducer, useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import ContextDetailHeader from './ContextDetailHeader';
-import { profileFor } from './contexts/profiles/profiles';
+import { profileFor, roleWordsFor } from './contexts/profiles/profiles';
 import ContextDetails from './contexts/ContextDetails';
 import ContextPeople from './contexts/ContextPeople';
 import UploadProvenance from './contexts/UploadProvenance';
+import UnitFacts from './contexts/UnitFacts';
+import GroupedUnits from './contexts/GroupedUnits';
+import { groupedByOf } from '@ui/utils/contextStyles';
 import ContextEditModal from './contexts/ContextEditModal';
 import ContextRelationshipsTab from './ContextRelationshipsTab';
 import ProfileBody from './contexts/page/ProfileBody';
-import { TimelineSection, DiffSection, RiskSection } from './contexts/page/PageSections';
+import { TimelineSection, DiffSection, RiskSection, AccessGraphSection } from './contexts/page/PageSections';
 import useFeatures from '@ui/hooks/useFeatures';
 import { useHasPermission } from '@ui/auth/usePermissions';
 import { useIsSharedView } from '@ui/contexts/SharedViewContext';
@@ -45,12 +48,13 @@ import { workbenchRouteId } from './workbench/workbench.link';
 // Standalone, document.title is the unit name. A unit or an application sits in
 // one ClaimsProvider, shared by its header, People, What we know and Sources.
 //
+// `treeBeside`: a tree next to the page shows the sub-units, so it does not list them.
 // `embedded`: rendered inside the Contexts page's right pane — no close
 // button (onClose then only runs after a delete), an "Open as page" item
 // (onOpenAsPage(attrs)) instead. `refreshKey` re-reads the context when the
 // tree beside it changed it; `onEdited` tells the page an edit here did.
 
-export default function ContextDetailPage({ contextId, onCacheData, onClose, onOpenDetail, embedded = false, onOpenAsPage, refreshKey, onEdited }) {
+export default function ContextDetailPage({ contextId, onCacheData, onClose, onOpenDetail, embedded = false, onOpenAsPage, refreshKey, onEdited, treeBeside = false }) {
   const { authFetch } = useAuth();
   const features = useFeatures();
   const dialog = useDialog();
@@ -82,7 +86,7 @@ export default function ContextDetailPage({ contextId, onCacheData, onClose, onO
   }
 
   const attrs = detail.attributes;
-  const subContexts = detail.subContexts || [];
+  const subContexts = shownSubUnits(detail, treeBeside);
   const profile = profileFor(attrs.contextCategory);
   const { editable, membersEditable } = contextPageView({ analyst, attrs });
   const refreshAll = () => { m.fetchMembers(); fetchDetail(); bumpPeople(); onEdited?.(); };
@@ -103,12 +107,14 @@ export default function ContextDetailPage({ contextId, onCacheData, onClose, onO
 
   return (
     <WithClaims contextId={contextId} profile={profile} onDecided={afterDecision}>
-      <div className="max-w-7xl mx-auto space-y-4">
+      {/* No width cap: beside the tree the pane is narrow already, and on its own the page uses the screen. */}
+      <div className="space-y-4">
         <ContextDetailHeader attrs={attrs} onOpenDetail={openEntity} openContext={openContext} addInformation={!!profile && analyst}
           onOpenWorkbench={workbenchOpener({ analyst, knowledge, attrs, openEntity })} proposedCount={proposalCount(investigations)}
           {...headerActions({ analyst, editable, embedded: embedded && !sharedView, attrs, onClose: close, onOpenAsPage, onEdit: () => setEditing(true), onAddSubUnit })}>
           <WhoAnswers profile={profile} attrs={attrs} onOpenDetail={openEntity} onRolesChanged={bumpPeople} />
         </ContextDetailHeader>
+        <UnitFacts attrs={attrs} />
         <UploadProvenance attrs={attrs} />
 
         {editing && (
@@ -125,34 +131,46 @@ export default function ContextDetailPage({ contextId, onCacheData, onClose, onO
           membersEditable={membersEditable} openEntity={openEntity} openContext={openContext} onOpenDetail={onOpenDetail} peopleVersion={peopleVersion}
           onMembersChanged={refreshAll} members={members}
           proposals={investigations} onOpenRole={workbenchOpener({ analyst, knowledge, attrs, openEntity, role: true })} />
-        <AnalystFoot analyst={analyst} contextId={contextId} authFetch={authFetch} onOpenDetail={openEntity}
+        <AnalystFoot analyst={analyst} contextId={contextId} name={attrs.displayName} authFetch={authFetch} onOpenDetail={openEntity}
           riskData={riskShown(features, riskData) ? riskData : null} />
       </div>
     </WithClaims>
   );
 }
 
+// The sub-units the page lists: none when a tree beside it already shows them.
+function shownSubUnits(detail, treeBeside) {
+  return treeBeside ? [] : (detail.subContexts || []);
+}
+
 // Who answers for a unit or an application, under the name (ContextPeople, in
 // the profile's words); nothing for any other context.
+// Who answers for a unit, an application or a catalog; role suggestions only
+// where the page has a profile (they come with its claims).
+// A grouping of an uploaded list has nobody of its own: its units have.
 function WhoAnswers({ profile, attrs, onOpenDetail, onRolesChanged }) {
-  if (!profile) return null;
+  const words = roleWordsFor(attrs.contextCategory);
+  if (!words || groupedByOf(attrs)) return null;
   return (
-    <ContextPeople attrs={attrs} onOpenDetail={onOpenDetail} heading={null} accountableLabel={profile.accountableLabel}
-      noun={profile.noun} suggest onRolesChanged={onRolesChanged} />
+    <ContextPeople attrs={attrs} onOpenDetail={onOpenDetail} heading={null} accountableLabel={words.accountableLabel}
+      noun={words.noun} suggest={!!profile} onRolesChanged={onRolesChanged} />
   );
 }
 
-// A unit's or an application's sections, or the generic page's.
+// A grouping's units, a unit's or an application's sections, or the generic page's.
 function PageBody({ profile, ...props }) {
+  if (groupedByOf(props.attrs)) return <GroupedUnits contextId={props.contextId} openContext={props.openContext} />;
   if (profile) return <ProfileBody profile={profile} {...props} />;
   return <GenericBody attrs={props.attrs} analyst={props.analyst} subContexts={props.subContexts} members={props.members} openContext={props.openContext} />;
 }
 
-// The analyst's foot of the page: the Timeline, the Diff, and the Risk score when there is one.
-function AnalystFoot({ analyst, contextId, authFetch, onOpenDetail, riskData }) {
+// The analyst's foot of the page: the access graph (when switched on), the
+// Timeline, the Diff, and the Risk score when there is one.
+function AnalystFoot({ analyst, contextId, name, authFetch, onOpenDetail, riskData }) {
   if (!analyst) return null;
   return (
     <>
+      <AccessGraphSection contextId={contextId} name={name} authFetch={authFetch} onOpenDetail={onOpenDetail} />
       <TimelineSection contextId={contextId} authFetch={authFetch} onOpenDetail={onOpenDetail} />
       <DiffSection contextId={contextId} authFetch={authFetch} onOpenDetail={onOpenDetail} />
       <RiskSection contextId={contextId} riskData={riskData} authFetch={authFetch} />

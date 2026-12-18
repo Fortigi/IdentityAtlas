@@ -1,0 +1,481 @@
+#Requires -Modules @{ ModuleName='Pester'; ModuleVersion='5.0.0' }
+<#
+.SYNOPSIS
+    Pester unit tests for the incremental access-review phase of the Entra ID
+    crawler (EntraIDCrawler.AccessReviews.ps1 + Sync-EntraGovernanceReviews).
+
+.DESCRIPTION
+    The access-review API is throttled to roughly one call per 17 s on a large
+    tenant, so the phase must not re-read finished review rounds, must never
+    lose stored rounds it did not re-read, and must stop within a time budget
+    and resume where it stopped. Every test below pins one of those promises.
+
+    Graph (Invoke-FGGetRequest), the ingest boundary (Invoke-CrawlerIngestBatch)
+    and the stored-state / cursor calls are mocked; the decision logic and the
+    record shapers run for real.
+
+.USAGE
+    Invoke-Pester -Path test/unit/EntraIDCrawlerAccessReviews.Tests.ps1 -Output Detailed
+#>
+
+BeforeAll {
+    $script:repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+    $script:entraDir = Join-Path $script:repoRoot 'tools' 'crawlers' 'entra-id'
+
+    . (Join-Path $script:repoRoot 'tools' 'crawlers' 'shared' 'Invoke-CrawlerIngest.ps1')
+    . (Join-Path $script:repoRoot 'tools' 'crawlers' 'shared' 'Invoke-CrawlerDeltaToken.ps1')
+    . (Join-Path $script:entraDir 'EntraIDCrawler.Functions.ps1')
+    . (Join-Path $script:entraDir 'EntraIDCrawler.Transform.ps1')
+    . (Join-Path $script:entraDir 'EntraIDCrawler.Phases.ps1')
+    . (Join-Path $script:entraDir 'EntraIDCrawler.AccessReviews.ps1')
+
+    $script:ApiKey     = 'fgc_testkey'
+    $script:ApiBaseUrl = 'https://example.test/api'
+    $script:JobId      = 0
+
+    function Invoke-FGGetRequest { param([string]$URI, [int]$MaxRetries, [int]$TimeoutSec) }
+
+    $script:ap = '11111111-2222-3333-4444-555555555555'
+
+    # An access-package-scoped review definition.
+    function New-TestDef {
+        param([string]$Id, [string]$Status = 'InProgress', [bool]$AutoApply = $false)
+        [pscustomobject]@{
+            id            = $Id
+            displayName   = "Review $Id"
+            status        = $Status
+            resourceScope = [pscustomobject]@{ query = "/identityGovernance/entitlementManagement/accessPackages/$($script:ap)/assignments" }
+            settings      = [pscustomobject]@{ autoApplyDecisionsEnabled = $AutoApply }
+        }
+    }
+
+    # Stored state as the API returns it: one row per round.
+    function New-TestState {
+        param([object[]]$Rows)
+        # @(@('i1', 'rd1', 'Applied')) flattens to one row's three strings: re-wrap it.
+        if ($Rows.Count -gt 0 -and $Rows[0] -is [string]) { $Rows = @(, $Rows) }
+        ConvertTo-EntraCertificationState -Instances @($Rows | ForEach-Object {
+            [pscustomobject]@{ reviewInstanceId = $_[0]; reviewDefinitionId = $_[1]; reviewInstanceStatus = $_[2] }
+        })
+    }
+
+    # One decision per round, named after the round, so uploads are traceable.
+    function Set-TestDecisions {
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/instances/([^/]+)/decisions' } -MockWith {
+            $null = $URI -match '/instances/([^/]+)/decisions'
+            @([pscustomobject]@{ id = "dec-$($Matches[1])"; decision = 'Approve'; principal = [pscustomobject]@{ id = 'u1'; displayName = 'Alice' } })
+        }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'contactedReviewers' } -MockWith { @() }
+    }
+
+    function Reset-ReviewTestState {
+        $script:phaseErrors = [System.Collections.Generic.List[string]]::new()
+        $script:phases      = [System.Collections.Generic.List[object]]::new()
+        $script:sent        = [System.Collections.Generic.List[object]]::new()
+        $script:said        = [System.Collections.Generic.List[string]]::new()
+        Mock Write-Host { $script:said.Add([string]$Object) }
+        Mock Invoke-CrawlerIngestBatch -MockWith {
+            $script:sent.Add([pscustomobject]@{ Endpoint = $Endpoint; SyncMode = $SyncMode; Scope = $Scope; Records = @($Records) })
+            @{ inserted = @($Records).Count; updated = 0; deleted = 0 }
+        }
+        Mock Get-FGDeltaToken -MockWith { $null }
+        Mock Set-FGDeltaToken -MockWith { }
+        Mock Remove-FGDeltaToken -MockWith { }
+    }
+
+    # The rounds that were uploaded, as "<roundId>:<recordCount>".
+    function Get-Uploads {
+        @($script:sent | Where-Object { $_.Endpoint -eq 'ingest/governance/certifications' } |
+            ForEach-Object { "$($_.Scope.reviewInstanceId):$(@($_.Records).Count)" })
+    }
+}
+
+Describe 'ConvertTo-EntraCertificationState' {
+    It 'indexes the stored rounds by round and by review, and drops rows without a round id' {
+        $s = ConvertTo-EntraCertificationState -Instances @(
+            [pscustomobject]@{ reviewInstanceId = 'i1'; reviewDefinitionId = 'd1'; reviewInstanceStatus = 'Applied' }
+            [pscustomobject]@{ reviewInstanceId = 'i2'; reviewDefinitionId = 'd1'; reviewInstanceStatus = $null }
+            [pscustomobject]@{ reviewInstanceId = 'i3'; reviewDefinitionId = 'd2'; reviewInstanceStatus = 'Completed' }
+            [pscustomobject]@{ reviewInstanceId = $null; reviewDefinitionId = 'd3'; reviewInstanceStatus = 'Applied' }
+        )
+        @($s.ByInstance.Keys | Sort-Object) | Should -Be @('i1', 'i2', 'i3')
+        $s.ByInstance['i1'].status | Should -Be 'Applied'
+        $s.ByInstance['i2'].status | Should -Be ''
+        $s.ByInstance['i3'].definitionId | Should -Be 'd2'
+        @($s.ByDefinition['d1'].id) | Should -Be @('i1', 'i2')
+        $s.ByDefinition.ContainsKey('d3') | Should -BeFalse
+    }
+}
+
+Describe 'Get-EntraCertificationState' {
+    It 'asks the API for this system and indexes the answer' {
+        Mock Invoke-RestMethod -MockWith {
+            [pscustomobject]@{ instances = @([pscustomobject]@{ reviewInstanceId = 'i1'; reviewDefinitionId = 'd1'; reviewInstanceStatus = 'Applied' }) }
+        }
+        $s = Get-EntraCertificationState -SystemId 42
+        $s.ByInstance['i1'].status | Should -Be 'Applied'
+        Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter { $Uri -eq 'https://example.test/api/crawlers/certification-state?systemId=42' }
+    }
+
+    It 'returns $null — "know nothing" — when the API cannot answer' {
+        Mock Write-Host { }
+        Mock Invoke-RestMethod -MockWith { throw '404' }
+        Get-EntraCertificationState -SystemId 42 | Should -BeNullOrEmpty
+    }
+}
+
+Describe 'Test-EntraReviewInstanceSettled' {
+    It 'is settled only when finished AND unchanged since it was stored' -ForEach @(
+        @{ now = 'Completed';  stored = 'Completed';  expected = $true }
+        @{ now = 'Applied';    stored = 'Applied';    expected = $true }
+        @{ now = 'Applied';    stored = 'Completed';  expected = $false }  # auto-apply ran since: read once more
+        @{ now = 'InProgress'; stored = 'InProgress'; expected = $false }  # reviewers still deciding
+        @{ now = 'Completed';  stored = '';           expected = $false }  # stored rows disagreed on the status
+    ) {
+        Test-EntraReviewInstanceSettled -Instance ([pscustomobject]@{ status = $now }) -Stored @{ status = $stored } | Should -Be $expected
+    }
+
+    It 'is never settled when the round is not stored' {
+        Test-EntraReviewInstanceSettled -Instance ([pscustomobject]@{ status = 'Applied' }) -Stored $null | Should -BeFalse
+    }
+}
+
+Describe 'Test-EntraReviewDefinitionSettled' {
+    It 'skips a Completed review whose stored rounds are all final' {
+        $def = New-TestDef -Id 'rd1' -Status 'Completed'
+        Test-EntraReviewDefinitionSettled -Definition $def -Known @(@{ status = 'Completed' }, @{ status = 'Applied' }) | Should -BeTrue
+    }
+
+    It 'does not skip a review that is still running, even when every stored round is final' {
+        $def = New-TestDef -Id 'rd1' -Status 'InProgress'
+        Test-EntraReviewDefinitionSettled -Definition $def -Known @(@{ status = 'Applied' }) | Should -BeFalse
+    }
+
+    It 'does not skip a Completed review it has no stored rounds for' {
+        Test-EntraReviewDefinitionSettled -Definition (New-TestDef -Id 'rd1' -Status 'Completed') -Known @() | Should -BeFalse
+    }
+
+    It 'does not skip a Completed review with a round that is not final' {
+        $def = New-TestDef -Id 'rd1' -Status 'Completed'
+        Test-EntraReviewDefinitionSettled -Definition $def -Known @(@{ status = 'Applied' }, @{ status = 'InProgress' }) | Should -BeFalse
+    }
+
+    It 'treats a Completed round of an auto-applying review as not final yet, but an Applied one as final' {
+        $def = New-TestDef -Id 'rd1' -Status 'Completed' -AutoApply $true
+        Test-EntraReviewDefinitionSettled -Definition $def -Known @(@{ status = 'Completed' }) | Should -BeFalse
+        Test-EntraReviewDefinitionSettled -Definition $def -Known @(@{ status = 'Applied' }) | Should -BeTrue
+    }
+}
+
+Describe 'Get-EntraReviewDefinitionOrder' {
+    BeforeAll {
+        $script:defs = @('rd-c', 'rd-a', 'rd-b') | ForEach-Object { [pscustomobject]@{ id = $_ } }
+    }
+
+    It 'sorts by id without a cursor' {
+        @((Get-EntraReviewDefinitionOrder -Definitions $script:defs).id) | Should -Be @('rd-a', 'rd-b', 'rd-c')
+    }
+
+    It 'starts right after the cursor and wraps around' {
+        @((Get-EntraReviewDefinitionOrder -Definitions $script:defs -Cursor 'rd-a').id) | Should -Be @('rd-b', 'rd-c', 'rd-a')
+    }
+
+    It 'starts after where the cursor would sit when that review is gone' {
+        @((Get-EntraReviewDefinitionOrder -Definitions $script:defs -Cursor 'rd-bb').id) | Should -Be @('rd-c', 'rd-a', 'rd-b')
+    }
+
+    It 'starts at the beginning when the cursor is past the last review' {
+        @((Get-EntraReviewDefinitionOrder -Definitions $script:defs -Cursor 'rd-z').id) | Should -Be @('rd-a', 'rd-b', 'rd-c')
+    }
+
+    It 'orders ordinally, as the cursor is compared' {
+        @((Get-EntraReviewDefinitionOrder -Definitions @([pscustomobject]@{ id = 'a' }, [pscustomobject]@{ id = 'B' })).id) | Should -Be @('B', 'a')
+    }
+
+    It 'returns nothing for no definitions' {
+        @(Get-EntraReviewDefinitionOrder -Definitions @()).Count | Should -Be 0
+    }
+}
+
+Describe 'Sync-EntraGovernanceReviews (incremental)' {
+    BeforeEach { Reset-ReviewTestState }
+
+    It 'reads only the rounds that can still change, skips finished reviews, and removes vanished rounds' {
+        # rd1: a running recurring review. i1 finished and stored as such (skip);
+        #      i2 still running (read); i4 new and finished (read).
+        # rd2: a Completed review whose only round is stored as Applied (not even listed).
+        # i9:  stored for a review that no longer exists in Entra (removed).
+        Mock Get-EntraCertificationState -MockWith {
+            New-TestState -Rows @(@('i1', 'rd1', 'Applied'), @('i2', 'rd1', 'InProgress'), @('i3', 'rd2', 'Applied'), @('i9', 'rd9', 'Completed'))
+        }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'definitions\?' } -MockWith { @((New-TestDef -Id 'rd1'), (New-TestDef -Id 'rd2' -Status 'Completed')) }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'rd1/instances\?' } -MockWith {
+            @([pscustomobject]@{ id = 'i1'; status = 'Applied' }, [pscustomobject]@{ id = 'i2'; status = 'InProgress' }, [pscustomobject]@{ id = 'i4'; status = 'Completed' })
+        }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'rd2/instances\?' } -MockWith { throw 'must not be listed' }
+        Set-TestDecisions
+
+        Sync-EntraGovernanceReviews -SystemId 3
+
+        $script:phaseErrors.Count | Should -Be 0
+        @(Get-Uploads | Sort-Object) | Should -Be @('i2:1', 'i4:1', 'i9:0')
+        @($script:sent | Where-Object { $_.SyncMode -ne 'full' }).Count | Should -Be 0
+        Should -Invoke Invoke-FGGetRequest -ParameterFilter { $URI -match '/decisions' } -Exactly -Times 2
+        Should -Invoke Invoke-FGGetRequest -ParameterFilter { $URI -match 'rd2/instances' } -Exactly -Times 0
+        ($script:said -join "`n") | Should -Match ([regex]::Escape('Review rounds: 2 read (2 decisions), 1 finished and unchanged, 1 finished review(s) skipped, 0 failed, 1 removed'))
+    }
+
+    It 'uploads each round as a full sync scoped to that round, carrying its own decisions' {
+        Mock Get-EntraCertificationState -MockWith { New-TestState -Rows @() }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'definitions\?' } -MockWith { @(New-TestDef -Id 'rd1') }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'rd1/instances\?' } -MockWith {
+            @([pscustomobject]@{ id = 'i1'; status = 'InProgress' }, [pscustomobject]@{ id = 'i2'; status = 'Completed' })
+        }
+        Set-TestDecisions
+
+        Sync-EntraGovernanceReviews -SystemId 3
+
+        $byRound = @{}; foreach ($s in $script:sent) { $byRound[$s.Scope.reviewInstanceId] = $s }
+        $byRound['i1'].Records[0].id | Should -Be 'dec-i1'
+        $byRound['i1'].Records[0].reviewInstanceId | Should -Be 'i1'
+        $byRound['i2'].Records[0].id | Should -Be 'dec-i2'
+        $byRound['i2'].Records[0].resourceId | Should -Be $script:ap
+    }
+
+    It 'keeps a stored round whose decisions cannot be read, instead of emptying it' {
+        Mock Get-EntraCertificationState -MockWith { New-TestState -Rows @(@('i1', 'rd1', 'InProgress')) }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'definitions\?' } -MockWith { @(New-TestDef -Id 'rd1') }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'rd1/instances\?' } -MockWith { @([pscustomobject]@{ id = 'i1'; status = 'InProgress' }) }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/decisions' } -MockWith { throw 'HTTP 400 bad decisions' }
+
+        Sync-EntraGovernanceReviews -SystemId 3
+
+        @(Get-Uploads).Count | Should -Be 0
+        ($script:said -join "`n") | Should -Match '0 read \(0 decisions\), 0 finished and unchanged, 0 finished review\(s\) skipped, 1 failed, 0 removed'
+    }
+
+    It 'keeps the stored rounds of a review whose rounds cannot be listed' {
+        Mock Get-EntraCertificationState -MockWith { New-TestState -Rows @(@('i1', 'rd1', 'Applied'), @('i2', 'rd1', 'InProgress')) }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'definitions\?' } -MockWith { @(New-TestDef -Id 'rd1') }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'rd1/instances\?' } -MockWith { throw 'HTTP 429 gave up' }
+
+        Sync-EntraGovernanceReviews -SystemId 3
+
+        @(Get-Uploads).Count | Should -Be 0
+    }
+
+    It 'removes a stored round that its (still existing) review no longer lists' {
+        Mock Get-EntraCertificationState -MockWith { New-TestState -Rows @(@('i1', 'rd1', 'Applied'), @('i-old', 'rd1', 'Applied')) }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'definitions\?' } -MockWith { @(New-TestDef -Id 'rd1') }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'rd1/instances\?' } -MockWith { @([pscustomobject]@{ id = 'i1'; status = 'Applied' }) }
+
+        Sync-EntraGovernanceReviews -SystemId 3
+
+        @(Get-Uploads) | Should -Be @('i-old:0')
+    }
+
+    It 'reads every round and removes nothing when the stored state is unknown' {
+        Mock Get-EntraCertificationState -MockWith { $null }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'definitions\?' } -MockWith { @(New-TestDef -Id 'rd1' -Status 'Completed') }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'rd1/instances\?' } -MockWith {
+            @([pscustomobject]@{ id = 'i1'; status = 'Applied' }, [pscustomobject]@{ id = 'i2'; status = 'Applied' })
+        }
+        Set-TestDecisions
+
+        Sync-EntraGovernanceReviews -SystemId 3
+
+        @(Get-Uploads | Sort-Object) | Should -Be @('i1:1', 'i2:1')
+    }
+
+    It 'empties a round that has no decisions any more, without asking for its reviewers' {
+        Mock Get-EntraCertificationState -MockWith { New-TestState -Rows @(@('i1', 'rd1', 'InProgress')) }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'definitions\?' } -MockWith { @(New-TestDef -Id 'rd1') }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'rd1/instances\?' } -MockWith { @([pscustomobject]@{ id = 'i1'; status = 'Completed' }) }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/decisions' } -MockWith { @() }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'contactedReviewers' } -MockWith { @() }
+
+        Sync-EntraGovernanceReviews -SystemId 3
+
+        @(Get-Uploads) | Should -Be @('i1:0')
+        Should -Invoke Invoke-FGGetRequest -ParameterFilter { $URI -match 'contactedReviewers' } -Exactly -Times 0
+    }
+
+    It 'counts a round whose upload fails as failed and carries on with the next' {
+        Mock Get-EntraCertificationState -MockWith { New-TestState -Rows @() }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'definitions\?' } -MockWith { @(New-TestDef -Id 'rd1') }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'rd1/instances\?' } -MockWith {
+            @([pscustomobject]@{ id = 'i1'; status = 'InProgress' }, [pscustomobject]@{ id = 'i2'; status = 'InProgress' })
+        }
+        Set-TestDecisions
+        Mock Invoke-CrawlerIngestBatch -ParameterFilter { $Scope.reviewInstanceId -eq 'i1' } -MockWith { throw 'HTTP 500' }
+
+        Sync-EntraGovernanceReviews -SystemId 3
+
+        @(Get-Uploads) | Should -Be @('i2:1')
+        ($script:said -join "`n") | Should -Match '1 read \(1 decisions\).*1 failed'
+    }
+
+    It 'removes nothing when the definitions cannot be listed' {
+        Mock Get-EntraCertificationState -MockWith { New-TestState -Rows @(@('i1', 'rd1', 'Applied')) }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'definitions\?' } -MockWith { throw 'Graph 400' }
+
+        Sync-EntraGovernanceReviews -SystemId 3
+
+        @(Get-Uploads).Count | Should -Be 0
+        $script:phaseErrors[0] | Should -BeLike 'Governance/AccessReviews:*'
+    }
+}
+
+Describe 'Sync-EntraGovernanceReviews (time budget and cursor)' {
+    BeforeEach {
+        Reset-ReviewTestState
+        $script:clock = [datetime]'2026-12-07T01:00:00'
+        Mock Get-Date -ParameterFilter { -not $Format } -MockWith { $script:clock }
+    }
+
+    It 'stops at the budget, keeps what it did not reach, and saves where it stopped' {
+        Mock Get-EntraCertificationState -MockWith { New-TestState -Rows @(@('i3', 'rd3', 'InProgress')) }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'definitions\?' } -MockWith { @((New-TestDef -Id 'rd1'), (New-TestDef -Id 'rd2'), (New-TestDef -Id 'rd3')) }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'rd1/instances\?' } -MockWith { @([pscustomobject]@{ id = 'i1'; status = 'InProgress' }) }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'rd2/instances\?' } -MockWith {
+            @([pscustomobject]@{ id = 'i2a'; status = 'InProgress' }, [pscustomobject]@{ id = 'i2b'; status = 'InProgress' })
+        }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'rd3/instances\?' } -MockWith { throw 'must not be listed' }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'contactedReviewers' } -MockWith { @() }
+        # Reading round i2a uses up the budget (30 minutes).
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/decisions' } -MockWith {
+            if ($URI -match 'i2a') { $script:clock = $script:clock.AddMinutes(31) }
+            @([pscustomobject]@{ id = 'd'; decision = 'Approve' })
+        }
+
+        Sync-EntraGovernanceReviews -SystemId 3
+
+        # rd1 and i2a were read; i2b and rd3 were not reached. rd3's stored round stays.
+        @(Get-Uploads | Sort-Object) | Should -Be @('i1:1', 'i2a:1')
+        Should -Invoke Invoke-FGGetRequest -ParameterFilter { $URI -match 'rd3/instances' } -Exactly -Times 0
+        # rd2 was not finished, so the next run starts after rd1 — and re-reads rd2.
+        Should -Invoke Set-FGDeltaToken -Exactly -Times 1 -ParameterFilter { $Endpoint -eq 'accessReviews/definitions/cursor' -and $Token -eq 'rd1' }
+        Should -Invoke Remove-FGDeltaToken -Exactly -Times 0
+        ($script:said -join "`n") | Should -Match 'Time budget for access reviews reached'
+    }
+
+    It 'starts after the saved cursor and clears it once every review was reached' {
+        Mock Get-FGDeltaToken -ParameterFilter { $Endpoint -eq 'accessReviews/definitions/cursor' } -MockWith { 'rd1' }
+        Mock Get-EntraCertificationState -MockWith { New-TestState -Rows @() }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'definitions\?' } -MockWith { @((New-TestDef -Id 'rd1'), (New-TestDef -Id 'rd2')) }
+        $script:listed = [System.Collections.Generic.List[string]]::new()
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/instances\?' } -MockWith {
+            $null = $URI -match 'definitions/([^/]+)/instances'
+            $script:listed.Add($Matches[1]); @()
+        }
+
+        Sync-EntraGovernanceReviews -SystemId 3
+
+        @($script:listed) | Should -Be @('rd2', 'rd1')
+        Should -Invoke Remove-FGDeltaToken -Exactly -Times 1 -ParameterFilter { $Endpoint -eq 'accessReviews/definitions/cursor' }
+        Should -Invoke Set-FGDeltaToken -Exactly -Times 0
+    }
+
+    It 'leaves the cursor alone when there was none and every review was reached' {
+        Mock Get-EntraCertificationState -MockWith { New-TestState -Rows @() }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'definitions\?' } -MockWith { @(New-TestDef -Id 'rd1') }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/instances\?' } -MockWith { @() }
+
+        Sync-EntraGovernanceReviews -SystemId 3
+
+        Should -Invoke Remove-FGDeltaToken -Exactly -Times 0
+        Should -Invoke Set-FGDeltaToken -Exactly -Times 0
+    }
+
+    It 'keeps the old cursor when the budget runs out inside the very first review' {
+        Mock Get-EntraCertificationState -MockWith { New-TestState -Rows @() }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'definitions\?' } -MockWith { @(New-TestDef -Id 'rd1') }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'rd1/instances\?' } -MockWith {
+            $script:clock = $script:clock.AddMinutes(31)
+            @([pscustomobject]@{ id = 'i1'; status = 'InProgress' })
+        }
+
+        Sync-EntraGovernanceReviews -SystemId 3
+
+        @(Get-Uploads).Count | Should -Be 0
+        Should -Invoke Set-FGDeltaToken -Exactly -Times 0
+        Should -Invoke Remove-FGDeltaToken -Exactly -Times 0
+    }
+}
+
+Describe 'Sync-EntraGovernanceReviews (reporting)' {
+    BeforeEach { Reset-ReviewTestState; Mock Get-EntraCertificationState -MockWith { New-TestState -Rows @() } }
+
+    It 'reports how many definitions were skipped, why, and how many were kept' {
+        # One definition of each kind makes all three numbers distinct; two no-scope
+        # against one no-match tells the two counters apart.
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'definitions\?' } -MockWith {
+            @(
+                (New-TestDef -Id 'rd1')                                                                               # kept
+                [pscustomobject]@{ id = 'rd2'; displayName = 'Quarterly'; descriptionForReviewers = 'SENTINEL-DEF-BODY' } # no scope
+                [pscustomobject]@{ id = 'rd4' }                                                                       # no scope
+                [pscustomobject]@{ id = 'rd3'; scope = [pscustomobject]@{ query = '/users' } }                        # no AP id
+            )
+        }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/instances\?' } -MockWith { @() }
+
+        Sync-EntraGovernanceReviews -SystemId 3
+
+        $out = $script:said -join "`n"
+        $out | Should -Match ([regex]::Escape('4 total; skipped 2 (no scope) + 1 (no access-package id) = 3 skipped; kept 1'))
+        # Two sample lines for three skips: the sample is a budget, not a per-skip log.
+        @($script:said | Where-Object { $_ -match 'sample skip' }) | Should -HaveCount 2
+        # SEC-2026-09 L-10: the sample names the definition, never the raw Graph object.
+        $out | Should -Match ([regex]::Escape("def rd2 'Quarterly'"))
+        $out | Should -Not -Match 'SENTINEL-DEF-BODY'
+    }
+
+    It 'writes progress to the transcript every 25 definitions' {
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'definitions\?' } -MockWith {
+            1..26 | ForEach-Object { [pscustomobject]@{ id = ('rd{0:d2}' -f $_) } }
+        }
+        Sync-EntraGovernanceReviews -SystemId 3
+        @($script:said | Where-Object { $_ -match 'Access reviews: \d+ of 26 definitions' }) | Should -Be @('  Access reviews: 1 of 26 definitions...', '  Access reviews: 26 of 26 definitions...')
+    }
+}
+
+Describe 'Get-EntraReviewInstanceDecisions' {
+    BeforeEach { Mock Write-Host { } }
+
+    It 'stamps the reviewers each round contacted on that round''s decisions' {
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'instances/inst1/decisions' } -MockWith { @([pscustomobject]@{ id = 'd1' }, [pscustomobject]@{ id = 'd2' }) }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'instances/inst2/decisions' } -MockWith { @([pscustomobject]@{ id = 'd3' }) }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'instances/inst1/contactedReviewers' } -MockWith {
+            @([pscustomobject]@{ id = 'r-ann'; displayName = 'Ann'; userPrincipalName = 'ann@x' })
+        }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'instances/inst2/contactedReviewers' } -MockWith {
+            @([pscustomobject]@{ id = 'r-bob'; displayName = 'Bob' }, [pscustomobject]@{ id = 'r-cy'; displayName = 'Cy' })
+        }
+        $def = New-TestDef -Id 'rd1'
+
+        $r1 = Get-EntraReviewInstanceDecisions -Definition $def -Instance ([pscustomobject]@{ id = 'inst1' }) -ApId 'ap-1'
+        $r2 = Get-EntraReviewInstanceDecisions -Definition $def -Instance ([pscustomobject]@{ id = 'inst2' }) -ApId 'ap-1'
+
+        $r1.Count | Should -Be 2
+        foreach ($r in $r1) { @($r.extendedAttributes.contactedReviewers.id) | Should -Be @('r-ann') }
+        @($r2[0].extendedAttributes.contactedReviewers.id) | Should -Be @('r-bob', 'r-cy')
+    }
+
+    It 'keeps the decisions when the contacted-reviewers call fails' {
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/decisions' } -MockWith { @([pscustomobject]@{ id = 'd1'; decision = 'Deny' }) }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'contactedReviewers' } -MockWith { throw 'HTTP 403' }
+
+        $recs = Get-EntraReviewInstanceDecisions -Definition (New-TestDef -Id 'rd1') -Instance ([pscustomobject]@{ id = 'inst1' }) -ApId 'ap-1'
+
+        $recs.Count | Should -Be 1
+        $recs[0].decision | Should -Be 'Deny'
+        $recs[0].extendedAttributes.Contains('contactedReviewers') | Should -BeFalse
+    }
+
+    It 'returns an empty list (not $null) for a round without decisions' {
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/decisions' } -MockWith { @() }
+        $recs = Get-EntraReviewInstanceDecisions -Definition (New-TestDef -Id 'rd1') -Instance ([pscustomobject]@{ id = 'inst1' }) -ApId 'ap-1'
+        $null -eq $recs | Should -BeFalse
+        $recs.Count | Should -Be 0
+    }
+}

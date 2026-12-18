@@ -39,6 +39,22 @@ export function changeLine(change) {
 
 // The saved-matrix list's right-hand label: when it last changed and by whom.
 // The actor is dropped rather than guessed when the row predates attribution.
+// The saved-matrix list's "Last opened" cell. A matrix with no open on record
+// says exactly that — opens are only recorded from the release that added them,
+// so "never" would be a claim nobody can back.
+export function lastOpenedLine({ lastOpenedAt, lastOpenedBy } = {}, relative) {
+  if (!lastOpenedAt) return 'No open recorded';
+  return lastOpenedBy ? `${relative} by ${lastOpenedBy}` : relative;
+}
+
+// The detail behind that cell, shown on hover: how often, and by how many.
+export function openCountLine({ openCount, openerCount } = {}) {
+  const opens = Number(openCount) || 0;
+  if (opens === 0) return '';
+  const people = Number(openerCount) || 0;
+  return `Opened ${opens} ${opens === 1 ? 'time' : 'times'} by ${people} ${people === 1 ? 'person' : 'people'}`;
+}
+
 export function lastChangedLine({ updatedAt, updatedBy } = {}, relative) {
   if (!updatedAt) return '';
   return updatedBy ? `Changed ${relative} by ${updatedBy}` : `Changed ${relative}`;

@@ -14,19 +14,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useDialog } from '@ui/components/dialogContext';
-import { sharedWithLabel } from './shareState';
-
-// Asks before deleting; resolves true when the analyst confirmed.
-function confirmDeleteSavedMatrix(dialog, row) {
-  return dialog.confirm({
-    title: 'Delete this saved matrix?',
-    message: row.shared
-      ? `"${row.name}" is shared. ${sharedWithLabel(row.recipientCount)} — deleting it stops their link working. This affects everyone in the org.`
-      : `"${row.name}" is visible to everyone in the org, and deleting it affects them all.`,
-    confirmLabel: 'Delete matrix',
-    danger: true,
-  });
-}
+import { confirmDeleteSavedMatrix, sharedWithLabel } from './shareState';
 
 const ITEM = 'block w-full px-3 py-1.5 text-left text-xs hover:bg-gray-50 dark:hover:bg-gray-700/50';
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { splitValues, singleValue, cleanValue, lookupTokens, isLookupCell } from './cellValues.js';
+import { splitValues, singleValue, cleanValue, lookupTokens, isLookupCell, isSurnameGiven } from './cellValues.js';
 
 describe('splitValues — plain cells', () => {
   it.each([
@@ -13,6 +13,34 @@ describe('splitValues — plain cells', () => {
     [null, []],
   ])('%j → %j', (cell, expected) => {
     expect(splitValues(cell)).toEqual(expected);
+  });
+});
+
+describe('splitValues — one "Surname, Given" name stays whole', () => {
+  it.each([
+    ['Dijkstra, Ruben', ['Dijkstra, Ruben']],
+    ['  van der Berg, Jan ', ['van der Berg, Jan']],
+    ['Jansen, J.', ['Jansen, J.']],
+    ['Prins, Jan-Peter', ['Prins, Jan-Peter']],
+    ['Brümmel, Zoë', ['Brümmel, Zoë']],
+    // Two words after the comma: two people.
+    ['Jan Jansen, Piet Pieters', ['Jan Jansen', 'Piet Pieters']],
+    // An address, two commas, a cut-off name or a long first part: split as before.
+    ['a@x.nl, b@x.nl', ['a@x.nl', 'b@x.nl']],
+    ['Doe, John, Roe', ['Doe', 'John', 'Roe']],
+    ['Taylor,', ['Taylor']],
+    ['one two three four five, Jan', ['one two three four five', 'Jan']],
+    ['Doe, 12', ['Doe', '12']],
+  ])('%j → %j', (cell, expected) => {
+    expect(splitValues(cell)).toEqual(expected);
+  });
+
+  it('isSurnameGiven: four words before the comma at most, one word after it', () => {
+    expect(isSurnameGiven('a b c d, Jan')).toBe(true);
+    expect(isSurnameGiven('a b c d e, Jan')).toBe(false);
+    expect(isSurnameGiven('Doe,John')).toBe(true);
+    expect(isSurnameGiven('Doe, ')).toBe(false);
+    expect(isSurnameGiven(null)).toBe(false);
   });
 });
 

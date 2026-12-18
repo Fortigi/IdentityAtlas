@@ -12,12 +12,16 @@ import {
   validateEnvelopeOptions,
   validateRecord,
 } from './validation.helpers.js';
+import { vocabulary } from './vocabularies.js';
 
-// The type lists below are exported so the core ontology check
-// (src/ontology/, `npm run ontology:check`) reads the model from the code that
-// enforces it instead of from a second hand-kept copy. Adding a value here
-// without describing it in /ontology/core.ttl fails CI.
-export const PRINCIPAL_TYPES = ['User', 'ServicePrincipal', 'ManagedIdentity', 'WorkloadIdentity', 'AIAgent', 'ExternalUser', 'SharedMailbox'];
+// The type lists below are the closed vocabularies, read at module init from
+// their one editable source — the JSON files under
+// tools/crawlers/shared/vocabularies/ (see ./vocabularies.js). Add a value
+// THERE, never to a second list here or in a crawler schema. They stay exported
+// so the core ontology check (src/ontology/, `npm run ontology:check`) reads the
+// model from the code that enforces it: a value in the JSON that
+// /ontology/core.ttl does not describe — or the other way round — fails CI.
+export const PRINCIPAL_TYPES = vocabulary('principal-types');
 // Hard rule (assignment-model redesign): an assignment is only ever one of the
 // three universal "how" values. Everything that used to be its own type is now
 // modelled differently — ownership is a Direct membership on a GroupOwnership
@@ -26,41 +30,50 @@ export const PRINCIPAL_TYPES = ['User', 'ServicePrincipal', 'ManagedIdentity', '
 // DirectoryRoleEligible) collapse to Direct/Indirect/Eligible + resourceType.
 // Ingest REJECTS any other value; assignmentTypes.guard.test.js statically
 // scans the crawlers so a retired type can't be reintroduced at the source.
-export const ASSIGNMENT_TYPES = ['Direct', 'Indirect', 'Eligible'];
+export const ASSIGNMENT_TYPES = vocabulary('assignment-types');
 // Where an assignment came from, as the source records it: a rule or birthright
 // policy assigned it, it was requested, or the source just found it on the
 // target system. Optional: a source that does not say leaves it out, which is
 // not the same as Discovered. A closed list like assignmentType because it is a
 // universal reading; the source's own word travels beside it as `originDetail`.
-// Add a value here AND to the CHECK in migration 082 — the migration's test
-// fails when the two differ. Neither field belongs in ENTITY_KEY_MAP or
-// ENTITY_SCOPE_MAP: a grant whose origin changes is the same row, updated.
-export const ASSIGNMENT_ORIGINS = ['Automatic', 'Requested', 'Discovered'];
-export const RELATIONSHIP_TYPES = ['Contains', 'GrantsAccessTo', 'DelegatesScope', 'HasAppRole', 'HasOwnership', 'HasAppOwnership', 'HasApplicationPermission'];
+// Add a value to the vocabulary file AND to the CHECK in migration 082 — the
+// migration's test fails when the two differ. Neither field belongs in
+// ENTITY_KEY_MAP or ENTITY_SCOPE_MAP: a grant whose origin changes is the same
+// row, updated.
+export const ASSIGNMENT_ORIGINS = vocabulary('assignment-origins');
+export const RELATIONSHIP_TYPES = vocabulary('relationship-types');
+// A context member's role names (context-members roleNames): at most this many, each this long.
+export const MAX_ROLE_NAMES = 20;
+export const MAX_ROLE_NAME = 200;
 // Principal→principal links (see migrations/057_principal_relationships.sql).
 // A closed allow-list like assignmentType: ownership of an AI agent and
 // sponsorship of a guest are the two responsibility links between two Principals.
-// Add a value here (and to the CHECK in migration 057) to introduce a new kind —
-// ingest REJECTS anything else.
-export const PRINCIPAL_RELATIONSHIP_TYPES = ['Owner', 'Sponsor'];
+// Add a value to the vocabulary file (and to the CHECK in migration 057) to
+// introduce a new kind — ingest REJECTS anything else.
+// SyncedFrom: principalId is a synced copy of relatedPrincipalId (the same account in two
+// directories, e.g. an Entra account synced from Active Directory). Usually derived by
+// the synced-accounts post-crawl job from exact anchors, but a source may state it too.
+export const PRINCIPAL_RELATIONSHIP_TYPES = vocabulary('principal-relationship-types');
 // Contexts: how a context came to exist, which kind of node it groups (and a
 // member is), and who added a member. Mirrors the CHECKs in migration 018 (and,
 // for addedBy, 105: one value scheme for members, roles and relationships —
 // 'sourceOwner' is the owner a synced context's source names, which only the
 // contexts ingest itself writes, on ContextRoles).
-export const CONTEXT_VARIANTS = ['synced', 'generated', 'manual'];
-export const CONTEXT_TARGET_TYPES = ['Identity', 'Resource', 'Principal', 'System'];
-export const CONTEXT_MEMBER_ADDED_BY = ['sync', 'algorithm', 'analyst', 'sourceOwner'];
+export const CONTEXT_VARIANTS = vocabulary('context-variants');
+export const CONTEXT_TARGET_TYPES = vocabulary('context-target-types');
+export const CONTEXT_MEMBER_ADDED_BY = vocabulary('context-member-added-by');
 // The template a context falls under (ontology/core.ttl, the ia:template classes
 // below ia:Context; docs/architecture/context-templates-phase-b.md). Nullable in
-// the database: a synced value nobody has placed yet shows as "Other".
-export const CONTEXT_CATEGORIES = ['OrganizationalUnit', 'LogicalApplication', 'Tag', 'Segment'];
+// the database: a synced value nobody has placed yet shows as "Other". Catalog
+// (migration 117): a grouping of business roles, such as an Entra ID access
+// package catalog.
+export const CONTEXT_CATEGORIES = vocabulary('context-categories');
 // Who answers for a context: at most one Accountable, any number Responsible.
 // A context→person link, never access (migration 095 CHECK).
-export const CONTEXT_ROLE_TYPES = ['Accountable', 'Responsible'];
+export const CONTEXT_ROLE_TYPES = vocabulary('context-role-types');
 // Context→context links (migration 095 CHECK). SameUnitAs: two contexts are one unit
 // seen through a different kind of member (its people, its accounts, its resources).
-export const CONTEXT_RELATIONSHIP_TYPES = ['SameUnitAs'];
+export const CONTEXT_RELATIONSHIP_TYPES = vocabulary('context-relationship-types');
 
 // Schema definitions per entity type. Exported read-only for the core ontology
 // check, which verifies every field of the core entities is described there.
@@ -134,7 +147,6 @@ export const SCHEMAS = {
       enabled: { type: 'boolean' },
       externalId: { type: 'string', maxLength: 500 },
       contextId: { type: 'uuid' },
-      catalogId: { type: 'uuid' },
       isHidden: { type: 'boolean' },
       governanceResource: { type: 'boolean' },
       extendedAttributes: { type: 'json' },
@@ -314,22 +326,8 @@ export const SCHEMAS = {
       memberId: { type: 'uuid' },
       memberExternalId: { type: 'string', maxLength: 500 },
       addedBy: { type: 'string', enum: CONTEXT_MEMBER_ADDED_BY },
-    },
-  },
-  'governance/catalogs': {
-    required: ['displayName'],
-    idField: 'id',
-    fields: {
-      id: { type: 'uuid' },
-      displayName: { type: 'string', maxLength: 500 },
-      description: { type: 'string' },
-      catalogType: { type: 'string', maxLength: 50 },
-      externalId: { type: 'string', maxLength: 500 },
-      isExternallyVisible: { type: 'boolean' },
-      enabled: { type: 'boolean' },
-      createdDateTime: { type: 'string' },
-      modifiedDateTime: { type: 'string' },
-      extendedAttributes: { type: 'json' },
+      // The member's role(s) here, in the source's words: ["Project manager"].
+      roleNames: { type: 'json', stringList: { maxItems: MAX_ROLE_NAMES, maxLength: MAX_ROLE_NAME } },
     },
   },
   'governance/policies': {
@@ -341,6 +339,18 @@ export const SCHEMAS = {
       displayName: { type: 'string', maxLength: 500 },
       description: { type: 'string' },
       allowedTargetScope: { type: 'string', maxLength: 255 },
+      hasAutoAddRule: { type: 'boolean' },
+      hasAutoRemoveRule: { type: 'boolean' },
+      hasAccessReview: { type: 'boolean' },
+      allowsRequest: { type: 'boolean' },
+      allowsDirectAssignment: { type: 'boolean' },
+      allowsRemovalRequest: { type: 'boolean' },
+      requiresApproval: { type: 'boolean' },
+      hasExpiration: { type: 'boolean' },
+      expiration: { type: 'json' },
+      targetRule: { type: 'string' },
+      participants: { type: 'json' },
+      automaticRequestSettings: { type: 'json' },
       policyConditions: { type: 'json' },
       reviewSettings: { type: 'json' },
       extendedAttributes: { type: 'json' },
@@ -353,6 +363,7 @@ export const SCHEMAS = {
       id: { type: 'uuid' },
       resourceId: { type: 'uuid' },
       requestorId: { type: 'uuid' },
+      requestor: { type: 'json' },
       requestType: { type: 'string', maxLength: 50 },
       requestState: { type: 'string', maxLength: 50 },
       requestStatus: { type: 'string', maxLength: 50 },
@@ -421,7 +432,6 @@ export const ENTITY_TABLE_MAP = {
   'identity-members': 'IdentityMembers',
   'contexts': 'Contexts',
   'context-members': 'ContextMembers',
-  'governance/catalogs': 'GovernanceCatalogs',
   'governance/policies': 'AssignmentPolicies',
   'governance/requests': 'AssignmentRequests',
   'governance/certifications': 'CertificationDecisions',
@@ -441,7 +451,6 @@ export const ENTITY_KEY_MAP = {
   'identity-members': ['identityId', 'principalId'],
   'contexts': ['id'],
   'context-members': ['contextId', 'memberId'],
-  'governance/catalogs': ['id'],
   'governance/policies': ['id'],
   'governance/requests': ['id'],
   'governance/certifications': ['id'],
@@ -469,6 +478,9 @@ export const ENTITY_SCOPE_MAP = {
   'principal-relationships': ['relationshipType'],
   'contexts': ['variant', 'contextType', 'scopeSystemId', 'sourceAlgorithmId'],
   'context-members': ['contextId'],
+  // One access-review round per full sync: the Entra crawler re-reads only the
+  // rounds that can still change, so each upload may reconcile only its own round.
+  'governance/certifications': ['reviewInstanceId'],
 };
 
 /**

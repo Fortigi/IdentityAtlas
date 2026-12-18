@@ -10,6 +10,7 @@ For the architecture rationale, sizing, and ops notes see [azure-deployment.md](
 
 - An App Service for Linux Containers running the Identity Atlas web image
 - A Postgres Flexible Server (random admin password kept in Key Vault; firewall limited to the web app's outbound IP addresses, or reachable only through a private endpoint with `networkMode=private`)
+- Optionally, a web app that cannot be reached from the internet at all, only from your own network: `networkMode=internal`, see [Internal mode](./azure-deployment.md#internal-mode-no-access-from-the-internet)
 - A Container App worker that polls Microsoft Graph on a schedule
 - Key Vault, Storage Account (for `/data/uploads`), Log Analytics
 - Entra ID single sign-on enforced on every API endpoint — **no anonymous access**
@@ -34,7 +35,7 @@ Total time: **~15 minutes**.
 
 | Scope | Role |
 |-------|------|
-| Subscription | `Owner` (or `Contributor` + the ability to assign Key Vault access policies) |
+| Subscription | `Owner` (or `Contributor` + `Role Based Access Control Administrator`/`User Access Administrator`: the template creates the Key Vault role assignments) |
 | Entra directory | `Application Administrator` (or `Cloud Application Administrator` + `Application Developer`) |
 
 Both roles are granted by your tenant admin under **Entra ID → Roles and administrators**.
@@ -167,7 +168,7 @@ The Web App restarts automatically (~30 seconds). Refresh the app URL — you'll
 ### Quick smoke test
 
 - No yellow "Authentication is disabled" banner (it only shows if you explicitly set `AUTH_ENABLED=false`)
-- **Admin** sub-tabs visible (signed in with the `Admin` role): Crawlers · Plugins · Account Linking · Risk Scoring · LLM Settings · Performance · Authentication · Roles & Permissions · Data · Experimental · Updates · About
+- **Admin** sub-tabs visible (signed in with the `Admin` role): Crawlers · Plugins · Account Linking · Performance · Authentication · Roles & Permissions · Data · Experimental · Updates · About (Risk Scoring and Risk Scoring LLM appear only once risk scoring is switched on under Experimental)
 - **Authentication** shows the current sign-in settings but cannot change them — on Azure you change them in the Web App's environment variables (see [Changing something later](#changing-something-later))
 
 ### Common first-sign-in issues
@@ -250,7 +251,7 @@ Resource Group → top menu **Delete resource group** → type the name to confi
 
 ## Restricting which users can sign in
 
-Any user in the tenant may be able to sign in, but signing in gives nothing by itself. A user without a role sees no data: every screen is replaced by a page that tells them to ask for a role. The one exception is a context owner, and only if you turn on [context-owner access](../admin/authentication.md#relative-permissions-letting-context-owners-in). You decide who gets in by assigning roles:
+Any user in the tenant may be able to sign in, but signing in gives nothing by itself. A user without a role sees no data: every screen is replaced by a page that tells them to ask for a role. The one exception is a context owner, and only if you turn on [context-owner access](../admin/authentication.md#relative-permissions-letting-owners-in). You decide who gets in by assigning roles:
 
 1. **App Registration → App roles → Create app role** — besides `Admin` (Step 2), add the roles you need. Use the names Identity Atlas knows: `RoleMiner` and `Servicedesk` are built in, and you can map other names under **Admin → Roles & Permissions**. A role name that is not in that mapping grants nothing.
 2. **Enterprise applications → your app → Users and groups** — assign users / groups to those roles

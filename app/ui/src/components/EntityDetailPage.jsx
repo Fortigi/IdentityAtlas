@@ -10,6 +10,9 @@ import useTimeline from '@ui/hooks/useTimeline';
 import { useIsSharedView } from '@ui/contexts/SharedViewContext';
 import { useContextOwnerScope } from '@ui/contexts/ContextOwnerScopeContext';
 import { getRootNodes } from './entityGraphShape';
+import AccessGraphView from './accessGraph/AccessGraphView';
+import { API_KIND } from './accessGraph/accessGraphPresentation';
+import { useFeatureFlags } from '@ui/contexts/FeaturesContext';
 
 // Tabs a recipient of a share link sees (#1166). The analyst-only tabs — the
 // change Timeline, the Diff and the Risk panel with its override controls — are dropped:
@@ -74,8 +77,18 @@ function AttributesTab({ data, attributeEntries, renderAttributesBefore, renderA
   return <AttributesTable entries={attributeEntries} />;
 }
 
-// Relationships tab body — radial graph plus the expanded-items list / empty state.
-function RelationshipsTab({ data, graph, graphCenterLabel, getDisplayName, renderRelationshipsExtra, onOpenDetail }) {
+// Relationships tab body — the access graph when it is switched on for this
+// reader (the accessGraph flag; not yet for a share recipient), else the radial graph plus the expanded-items list / empty state.
+function RelationshipsTab({ data, graph, graphCenterLabel, getDisplayName, renderRelationshipsExtra, onOpenDetail, accessGraph }) {
+  if (accessGraph) {
+    return (
+      <div className="space-y-4">
+        <AccessGraphView key={`${accessGraph.entityKind}:${accessGraph.entityId}`} {...accessGraph}
+          entityName={getDisplayName(data)} onOpenDetail={onOpenDetail} />
+        {renderRelationshipsExtra?.(data, graph)}
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
       <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-3">
@@ -111,6 +124,16 @@ function RelationshipsTab({ data, graph, graphCenterLabel, getDisplayName, rende
   );
 }
 
+// The body of whichever tab is open.
+function ActiveTabPanel({ tab, data, attributes, relationships, timeline, diff, renderRisk, renderCustomTab, openTab }) {
+  if (tab === 'attributes') return <AttributesTab data={data} {...attributes} />;
+  if (tab === 'relationships') return <RelationshipsTab data={data} {...relationships} />;
+  if (tab === 'timeline') return <EntityTimeline {...timeline} />;
+  if (tab === 'diff') return <EntityDiff {...diff} />;
+  if (tab === 'risk') return renderRisk?.(data) ?? null;
+  return renderCustomTab?.(tab, data, openTab) ?? null;
+}
+
 /**
  * Shared scaffold for entity detail pages (Resource, User, AccessPackage, Identity).
  *
@@ -135,6 +158,9 @@ function RelationshipsTab({ data, graph, graphCenterLabel, getDisplayName, rende
  *   renderAttributesExtra optional: (data) => JSX — rendered below AttributesTable
  *   renderRelationshipsExtra optional: (data, graph) => JSX — rendered below ExpandedItemsList
  *   renderRisk            optional: (data) => JSX — risk tab content
+ *   initialTab            optional: the tab to open on (default 'attributes'); a tab the
+ *                         reader does not get falls back to Attributes
+ *   renderCustomTab       optional: (key, data, openTab) => JSX — a tab of the caller's own
  *   onRetry               optional: () => void — shows Retry button in error state
  *   entityLabel           lowercase string for loading/error text
  *   onClose               () => void
@@ -159,6 +185,8 @@ export default function EntityDetailPage({
   renderAttributesExtra,
   renderRelationshipsExtra,
   renderRisk,
+  initialTab = 'attributes',
+  renderCustomTab,
   onRetry,
   entityLabel,
   onClose,
@@ -169,12 +197,14 @@ export default function EntityDetailPage({
   // dispatches (not useState setters) keep that clear of set-state-in-effect.
   const [loading, setLoading] = useReducer((_, v) => v, !cachedData?.core);
   const [error, setError] = useReducer((_, v) => v, null);
-  const [activeTab, setActiveTab] = useState('attributes');
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [timelineDays, setTimelineDays] = useState(90);
   // The share recipient's narrowed tabs; not on a context owner's page.
   const sharedView = useIsSharedView();
   const ownerScope = useContextOwnerScope();
   const narrowTabs = sharedView && !ownerScope;
+  // A context owner gets it too (the API marks what they may open); a share link's recipient not yet.
+  const accessGraphOn = useFeatureFlags().accessGraph === true && !narrowTabs && Boolean(API_KIND[entityKind]);
 
   useEffect(() => {
     if (!refreshKey && cachedData?.core) return;
@@ -231,49 +261,27 @@ export default function EntityDetailPage({
   const tabs = narrowTabs
     ? allTabs.filter(t => t && SHARED_VIEW_TABS.has(t.key))
     : allTabs;
+  // The share view narrows the tabs, so the one asked for may not be there.
+  const shownTab = tabs.some(t => t && t.key === activeTab) ? activeTab : 'attributes';
 
   return (
-    <div className="max-w-7xl mx-auto">
+    <div>
       <DetailHeader headerCard={headerCard} renderHeader={renderHeader} data={data} onClose={onClose} />
 
-      <TabBar tabs={tabs} active={activeTab} onChange={setActiveTab} />
+      <TabBar tabs={tabs} active={shownTab} onChange={setActiveTab} />
 
       <div className="mt-4">
-        {activeTab === 'attributes' && (
-          <AttributesTab
-            data={data}
-            attributeEntries={attributeEntries}
-            renderAttributesBefore={renderAttributesBefore}
-            renderAttributesExtra={renderAttributesExtra}
-          />
-        )}
-
-        {activeTab === 'relationships' && (
-          <RelationshipsTab
-            data={data}
-            graph={graph}
-            graphCenterLabel={graphCenterLabel}
-            getDisplayName={getDisplayName}
-            renderRelationshipsExtra={renderRelationshipsExtra}
-            onOpenDetail={onOpenDetail}
-          />
-        )}
-
-        {activeTab === 'timeline' && (
-          <EntityTimeline
-            events={timeline.events}
-            loading={timeline.loading}
-            sinceDays={timelineDays}
-            onSinceDaysChange={setTimelineDays}
-            onOpenDetail={onOpenDetail}
-          />
-        )}
-
-        {activeTab === 'diff' && (
-          <EntityDiff entityKind={entityKind} entityId={entityId} authFetch={authFetch} onOpenDetail={onOpenDetail} />
-        )}
-
-        {activeTab === 'risk' && renderRisk?.(data)}
+        <ActiveTabPanel
+          tab={shownTab}
+          data={data}
+          attributes={{ attributeEntries, renderAttributesBefore, renderAttributesExtra }}
+          relationships={{ graph, graphCenterLabel, getDisplayName, renderRelationshipsExtra, onOpenDetail, accessGraph: accessGraphOn ? { entityKind, entityId, authFetch } : null }}
+          timeline={{ events: timeline.events, loading: timeline.loading, sinceDays: timelineDays, onSinceDaysChange: setTimelineDays, onOpenDetail }}
+          diff={{ entityKind, entityId, authFetch, onOpenDetail }}
+          renderRisk={renderRisk}
+          renderCustomTab={renderCustomTab}
+          openTab={setActiveTab}
+        />
       </div>
     </div>
   );

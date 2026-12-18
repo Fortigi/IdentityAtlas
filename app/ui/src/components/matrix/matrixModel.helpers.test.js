@@ -46,6 +46,13 @@ describe('buildMatrixModel', () => {
     expect(managedMap.has('r1|u2')).toBe(false);
   });
 
+  it("hangs each row's parent on it, matched case-insensitively, and none on a row without one", () => {
+    const parent = { id: 'app-prod', displayName: 'Identity Atlas', distinguisher: '3f2a8c1d' };
+    const { groups } = buildMatrixModel(data, opts({ resourceParentMap: new Map([['R1', [parent]]]) }));
+    expect(groups.find(g => g.id === 'r1').parents).toEqual([parent]);
+    expect(groups.find(g => g.id === 'r2').parents).toEqual([]);
+  });
+
   it('counts members per resource row and sorts by membership priority', () => {
     const { groups } = buildMatrixModel(data, opts());
     const r1 = groups.find(g => g.id === 'r1');

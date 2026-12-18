@@ -25,7 +25,7 @@ const SYNC_OPTIONS = [
   { key: 'groupMembers', label: 'Group members', description: 'Memberships, including nested groups' },
 ];
 
-const PRINCIPAL_TYPE_OPTIONS = ['User', 'ServicePrincipal', 'ManagedIdentity', 'WorkloadIdentity', 'AIAgent', 'ExternalUser', 'SharedMailbox'];
+const PRINCIPAL_TYPE_OPTIONS = ['User', 'ServicePrincipal', 'ManagedIdentity', 'WorkloadIdentity', 'AIAgent', 'ExternalUser', 'SharedMailbox', 'MachineAccount'];
 const FIELD_CLS = 'text-sm border border-gray-300 rounded px-2 py-1 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200';
 const CRAWLER_TYPE = 'scim';
 const EMPTY_DISCOVERY = { resourceTypes: [], userAttributes: [], groupAttributes: [] };
@@ -165,7 +165,7 @@ export default function ScimConfigWizard({ onComplete, onCancel, initialConfig, 
         <p className="text-sm font-medium text-gray-700 dark:text-gray-300">{label}</p>
         <button type="button" onClick={() => setSelected(toggleAllAttributes(selected, available))}
           disabled={!available.length}
-          className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline disabled:opacity-40 disabled:no-underline">
+          className="text-xs text-blue-700 dark:text-blue-400 hover:underline disabled:opacity-40 disabled:no-underline">
           Select all
         </button>
       </div>
@@ -239,7 +239,7 @@ export default function ScimConfigWizard({ onComplete, onCancel, initialConfig, 
           <div className="flex items-center justify-between">
             <p className="text-sm text-gray-500 dark:text-gray-400">Choose what to sync from this endpoint.</p>
             <button type="button" onClick={() => fetchDiscovery({ force: true })} disabled={discoLoading}
-              className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline disabled:opacity-40">
+              className="text-xs text-blue-700 dark:text-blue-400 hover:underline disabled:opacity-40">
               {discoLoading ? 'Discovering…' : 'Re-run discovery'}
             </button>
           </div>
@@ -341,7 +341,6 @@ export default function ScimConfigWizard({ onComplete, onCancel, initialConfig, 
           <WizardNav
             onBack={() => setStep(5)} onNext={handleSave} nextDisabled={saving}
             nextLabel={saving ? 'Saving…' : isEdit ? 'Save Changes' : 'Add Crawler'}
-            nextCls="px-4 py-2 bg-green-600 text-white rounded text-sm hover:bg-green-700 disabled:opacity-50"
           />
         </div>
       )}

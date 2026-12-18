@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { validateSpec, resolveColumn, availableColumns, groupableFields, MAX_LIMIT, MAX_IN_VALUES } from './spec.js';
+import { validateSpec, resolveColumn, availableColumns, groupableFields, linkedColumns, resolveGroupBy, MAX_LIMIT, MAX_IN_VALUES } from './spec.js';
+import { ENTITIES } from './catalog.js';
 
 const values = { principalType: ['ServicePrincipal', 'User'], userType: ['Guest', 'Member'], resourceType: ['Group'] };
 
@@ -114,9 +115,35 @@ describe('columns', () => {
   it('resolves one-relation fields and many-relation aggregates only', () => {
     expect(resolveColumn('account', 'manager.displayName').kind).toBe('oneRelationField');
     expect(resolveColumn('account', 'memberOf.names').kind).toBe('manyNames');
-    expect(resolveColumn('account', 'memberOf.displayName')).toBeNull();
+    // A field of every related record: its distinct values in one cell.
+    expect(resolveColumn('account', 'memberOf.displayName'))
+      .toEqual({ key: 'memberOf.displayName', label: 'Member of groups › Name', kind: 'manyField', relation: 'memberOf', field: 'displayName' });
+    expect(resolveColumn('account', 'memberOf.nope')).toBeNull();
     expect(resolveColumn('account', 'manager.count')).toBeNull();
     expect(resolveColumn('account', 'manager.displayName.x')).toBeNull();
+  });
+
+  it('groups every field of every related record per relation, for the picker to open one at a time', () => {
+    const groups = linkedColumns('group');
+    expect(groups.map(g => g.relation)).toEqual(Object.keys(ENTITIES.group.relations));
+    const owners = groups.find(g => g.relation === 'owners');
+    expect(owners).toMatchObject({ label: 'Owners', cardinality: 'many' });
+    expect(owners.columns).toContainEqual({ key: 'owners.department', label: 'Department', groupable: true });
+    // A date would make a group per record: it is a column, not a "Count per".
+    expect(owners.columns.find(c => c.key === 'owners.createdDateTime')).not.toHaveProperty('groupable');
+    expect(owners.columns.map(c => c.key)).not.toContain('owners.id');
+    // Every key it offers is one the compiler accepts.
+    for (const g of groups) for (const c of g.columns) expect(resolveColumn('group', c.key)).not.toBeNull();
+    expect(linkedColumns('user').find(g => g.relation === 'manager').columns).toContainEqual({ key: 'manager.department', label: 'Department', groupable: true });
+  });
+
+  it("offers the related records' own attributes too, marked as discovered", () => {
+    const ext = { account: { 'ext.costCenter': { label: 'Cost center', type: 'text', discovered: true, sql: () => '' } } };
+    const owners = linkedColumns('group', ext).find(g => g.relation === 'owners');
+    expect(owners.columns).toContainEqual({ key: 'owners.ext.costCenter', label: 'Cost center', discovered: true, groupable: true });
+    expect(resolveColumn('group', 'owners.ext.costCenter', ext)).toMatchObject({ kind: 'manyField', field: 'ext.costCenter', label: 'Owners › Cost center' });
+    expect(resolveColumn('group', 'owners.ext.costCenter')).toBeNull();
+    expect(resolveColumn('group', 'compare.similarity.x')).toBeNull();
   });
 
   it('offers the business roles of an account, the way it always has for a group', () => {
@@ -254,6 +281,27 @@ describe('discovered attributes', () => {
   });
 });
 
+describe('resolveGroupBy', () => {
+  it('names a field of the record by its own label, and a related one by relation and field', () => {
+    expect(resolveGroupBy('user', 'department')).toMatchObject({ key: 'department', label: 'Department' });
+    expect(resolveGroupBy('user', 'department')).not.toHaveProperty('relation');
+    expect(resolveGroupBy('user', 'manager.department')).toMatchObject({
+      key: 'manager.department', label: 'Manager › Department', relation: 'manager', field: 'department', cardinality: 'one',
+    });
+    expect(resolveGroupBy('group', 'owners.ext.costCenter', OWNER_EXT)).toMatchObject({
+      label: 'Owners › Cost center', relation: 'owners', field: 'ext.costCenter', cardinality: 'many', def: { type: 'text' },
+    });
+  });
+
+  it('returns null for what is not a field', () => {
+    for (const ref of [undefined, 42, 'nope', 'manager', 'manager.', 'manager.id', 'nope.department']) {
+      expect(resolveGroupBy('user', ref)).toBeNull();
+    }
+  });
+});
+
+const OWNER_EXT = { account: { 'ext.costCenter': { label: 'Cost center', type: 'text', discovered: true, sql: () => '' } } };
+
 describe('grouping', () => {
   it('keeps a groupBy on a field of the entity', () => {
     const { ok, spec, errors } = validateSpec({ entity: 'users', groupBy: 'department' }, values);
@@ -282,10 +330,23 @@ describe('grouping', () => {
 
   it('refuses an unknown field, a relation and anything that is not a field name', () => {
     expect(validateSpec({ entity: 'user', groupBy: 'nope' }, values).errors[0])
-      .toBe('"nope" is not a field of user, so a report cannot be grouped on it');
+      .toBe('"nope" is not a field of user or of a related record, so a report cannot be grouped on it');
     expect(validateSpec({ entity: 'user', groupBy: 'memberOf' }, values).ok).toBe(false);
     expect(validateSpec({ entity: 'user', groupBy: { field: 'department' } }, values).errors[0])
       .toBe('groupBy must be the name of a field');
+  });
+
+  it('groups on a field of a related record, one or many', () => {
+    expect(validateSpec({ entity: 'user', groupBy: 'manager.department' }, values).spec.groupBy).toBe('manager.department');
+    expect(validateSpec({ entity: 'group', groupBy: 'owners.department' }, values).spec.groupBy).toBe('owners.department');
+    expect(validateSpec({ entity: 'group', groupBy: 'owners.ext.costCenter' }, values, OWNER_EXT).spec.groupBy).toBe('owners.ext.costCenter');
+  });
+
+  it('refuses a related date, an unknown related field, the related id and an unknown relation', () => {
+    expect(validateSpec({ entity: 'group', groupBy: 'owners.createdDateTime' }, values).errors[0]).toContain('holds a date');
+    for (const groupBy of ['owners.nope', 'owners.id', 'nope.department', 'owners.ext.costCenter']) {
+      expect(validateSpec({ entity: 'group', groupBy }, values).errors[0]).toContain('is not a field of group or of a related record');
+    }
   });
 
   it('refuses to group a report that compares sets', () => {

@@ -37,18 +37,25 @@ BeforeAll {
     . (Join-Path $script:entraDir 'EntraIDCrawler.Functions.ps1')
     # ConvertTo-*/New-* pure record shapers the phases call.
     . (Join-Path $script:entraDir 'EntraIDCrawler.Transform.ps1')
+    . (Join-Path $script:entraDir 'EntraIDCrawler.GovernanceOrigin.ps1')
+    . (Join-Path $script:entraDir 'EntraIDCrawler.GovernanceParticipants.ps1')
+    . (Join-Path $script:entraDir 'EntraIDCrawler.GovernanceRequests.ps1')
+    . (Join-Path $script:entraDir 'EntraIDCrawler.Catalogs.ps1')
     # App-role record shapers live in their own file (extracted for the ratchets).
     . (Join-Path $script:entraDir 'EntraIDCrawler.AppRoles.ps1')
     # Get-EntraDeltaSelect — builds the $select the full fetches prime their
     # delta tokens with. Without it the priming call throws inside the phase's
     # try/catch and the token silently never gets primed.
     . (Join-Path $script:entraDir 'EntraIDCrawler.DeltaSelect.ps1')
+    . (Join-Path $script:entraDir 'EntraIDCrawler.UserDelta.ps1')
     # Get-FGServicePrincipalType (pure SDK classifier) — used by
     # ConvertTo-EntraServicePrincipalRecord inside the ServicePrincipals phase.
     . (Join-Path $script:repoRoot 'tools' 'powershell-sdk' 'helpers' 'Get-FGServicePrincipalType.ps1')
     # The unit under test.
     . (Join-Path $script:entraDir 'EntraIDCrawler.Phases.ps1')
-    # Get-EntraAccessReviewCertRecords + the per-instance fetches (own file, file-length ratchet).
+    # Add-/Send-EntraContainsRelationships — the run's one merged Contains batch (#1335).
+    . (Join-Path $script:entraDir 'EntraIDCrawler.ContainsEdges.ps1')
+    # The access-review phase (incremental; own file, file-length ratchet) — its tests are in EntraIDCrawlerAccessReviews.Tests.ps1.
     . (Join-Path $script:entraDir 'EntraIDCrawler.AccessReviews.ps1')
     # Sync-EntraAppOwners + its helpers live in their own file (extracted for the ratchets).
     . (Join-Path $script:entraDir 'EntraIDCrawler.AppOwners.ps1')
@@ -99,6 +106,7 @@ BeforeAll {
         $script:phaseErrors = [System.Collections.Generic.List[string]]::new()
         $script:phases      = [System.Collections.Generic.List[object]]::new()
         $script:sent        = [System.Collections.Generic.List[object]]::new()
+        Reset-EntraContainsEdges
     }
 
     # MockWith body for Send-IngestBatch: captures every upload so tests can
@@ -987,6 +995,54 @@ Describe 'Sync-EntraAssignments' {
         $script:phaseErrors.Count | Should -Be 0
     }
 
+    It 'uploads group-in-group nesting as Contains resource-relationships (#1335)' {
+        Mock Get-FGGroupChildrenParallel -ParameterFilter { $ChildPath -eq 'members' } -MockWith {
+            @{ records = @(
+                # u1 is a user member of g1; g2 is a GROUP member of g1: the nesting edge.
+                @{ resourceId = 'g1'; principalId = 'u1'; assignmentType = 'Direct'; resourceType = 'Group'; principalType = 'User' }
+                @{ resourceId = 'g1'; principalId = 'g2'; assignmentType = 'Direct'; resourceType = 'Group'; principalType = 'Group' }
+              ); errorCount = 0 }
+        }
+        Mock Get-FGGroupChildrenParallel -ParameterFilter { $ChildPath -eq 'owners' } -MockWith { @{ records = @(); errorCount = 0 } }
+        $groups = @(
+            [pscustomobject]@{ id = 'g1'; displayName = 'Parent Group' }
+            [pscustomobject]@{ id = 'g2'; displayName = 'Nested Group' }
+        )
+
+        Sync-EntraAssignments -SystemId 1 -Groups $groups -Timings ([ordered]@{})
+        Send-EntraContainsRelationships -SystemId 1 -NestingEnabled $true -GovernanceEnabled $false
+
+        $nesting = Get-Sent { $_.Endpoint -eq 'ingest/resource-relationships' -and $_.Scope.relationshipType -eq 'Contains' }
+        $nesting.Count | Should -Be 1
+        $nesting[0].SyncMode | Should -Be 'full'
+        $nesting[0].Records.Count | Should -Be 1          # only the group edge, not the user row
+        $nesting[0].Records[0].parentResourceId | Should -Be 'g1'
+        $nesting[0].Records[0].childResourceId  | Should -Be 'g2'
+        $nesting[0].Records[0].relationshipType | Should -Be 'Contains'
+    }
+
+    It 'sends nesting and access-package edges in ONE Contains batch, so neither full sync deletes the other (#1335)' {
+        Mock Get-FGGroupChildrenParallel -ParameterFilter { $ChildPath -eq 'members' } -MockWith {
+            @{ records = @(@{ resourceId = 'g1'; principalId = 'g2'; assignmentType = 'Direct'; resourceType = 'Group'; principalType = 'Group' }); errorCount = 0 }
+        }
+        Mock Get-FGGroupChildrenParallel -ParameterFilter { $ChildPath -eq 'owners' } -MockWith { @{ records = @(); errorCount = 0 } }
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'accessPackages/ap1' } -MockWith {
+            [pscustomobject]@{ accessPackageResourceRoleScopes = @(
+                [pscustomobject]@{ accessPackageResourceScope = [pscustomobject]@{ originId = 'g1' }; accessPackageResourceRole = [pscustomobject]@{ displayName = 'Member'; originSystem = 'AadGroup' } }
+            ) }
+        }
+
+        Sync-EntraAssignments -SystemId 1 -Groups @([pscustomobject]@{ id = 'g1'; displayName = 'G1' }) -Timings ([ordered]@{})
+        Sync-EntraGovernanceResourceScopes -AccessPackages @([pscustomobject]@{ id = 'ap1'; displayName = 'AP1' })
+        Send-EntraContainsRelationships -SystemId 1 -NestingEnabled $true -GovernanceEnabled $true
+
+        $batches = Get-Sent { $_.Endpoint -eq 'ingest/resource-relationships' -and $_.Scope.relationshipType -ne 'HasOwnership' }
+        $batches.Count | Should -Be 1
+        $batches[0].SyncMode | Should -Be 'full'
+        $pairs = @($batches[0].Records | ForEach-Object { "$($_.parentResourceId)>$($_.childResourceId)" }) | Sort-Object
+        $pairs | Should -Be @('ap1>g1', 'g1>g2')
+    }
+
     It 'records a phase failure when the member fetch throws' {
         Mock Get-FGGroupChildrenParallel -MockWith { throw 'runspace boom' }
 
@@ -994,6 +1050,8 @@ Describe 'Sync-EntraAssignments' {
 
         $script:phaseErrors | Should -HaveCount 1
         $script:phaseErrors[0] | Should -BeLike 'Assignments:*'
+        # A failed fetch collects no nesting, so the merged batch cannot full-sync it away.
+        $null -eq $script:entraContainsEdges.nesting | Should -BeTrue
     }
 
     It 'runs the member/owner record-builders and warns on groups that failed after retries' {
@@ -1481,24 +1539,7 @@ Describe 'Resolve-EntraAccessReviewApId' {
 Describe 'Governance phases' {
     BeforeEach { Reset-PhaseTestState; Mock Send-IngestBatch -MockWith $script:SendMock }
 
-    It 'Sync-EntraGovernanceCatalogs uploads catalogs + BusinessRole resources and returns the access packages' {
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'accessPackageCatalogs' } -MockWith {
-            @([pscustomobject]@{ id = 'c1'; displayName = 'Cat'; isPublished = $true })
-        }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'entitlementManagement/accessPackages\?' } -MockWith {
-            @([pscustomobject]@{ id = 'ap1'; displayName = 'AP1'; catalogId = 'c1' })
-        }
-
-        $aps = Sync-EntraGovernanceCatalogs -SystemId 2
-
-        (Get-Sent { $_.Endpoint -eq 'ingest/governance/catalogs' })[0].Records.Count | Should -Be 1
-        (Get-Sent { $_.Scope.resourceType -eq 'BusinessRole' -and $_.Endpoint -eq 'ingest/resources' })[0].Records.Count | Should -Be 1
-        # Returns only the access packages, not the ingest results.
-        @($aps).Count | Should -Be 1
-        @($aps).id | Should -Contain 'ap1'
-    }
-
-    It 'Sync-EntraGovernanceResourceScopes uploads deduped Contains relationships' {
+    It 'Sync-EntraGovernanceResourceScopes collects deduped Contains relationships (sent later, merged)' {
         Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'accessPackages/ap1' } -MockWith {
             [pscustomobject]@{ accessPackageResourceRoleScopes = @(
                 [pscustomobject]@{ accessPackageResourceScope = [pscustomobject]@{ originId = 'grp1' }; accessPackageResourceRole = [pscustomobject]@{ displayName = 'Member'; originSystem = 'AadGroup' } }
@@ -1507,10 +1548,31 @@ Describe 'Governance phases' {
             ) }
         }
         $aps = @([pscustomobject]@{ id = 'ap1'; displayName = 'AP1' })
-        Sync-EntraGovernanceResourceScopes -SystemId 1 -AccessPackages $aps
+        Sync-EntraGovernanceResourceScopes -AccessPackages $aps
 
-        (Get-Sent { $_.Scope.relationshipType -eq 'Contains' })[0].Records.Count | Should -Be 1
+        # Not sent by the phase itself: a second Contains full sync would delete
+        # the group-nesting edges (#1335). It is collected for the merged batch.
+        (Get-Sent { $_.Endpoint -eq 'ingest/resource-relationships' }).Count | Should -Be 0
+        $script:entraContainsEdges.accessPackages.Count | Should -Be 1
+        $script:entraContainsEdges.accessPackages[0].parentResourceId | Should -Be 'ap1'
+        $script:entraContainsEdges.accessPackages[0].childResourceId | Should -Be 'grp1'
         $script:phaseErrors.Count | Should -Be 0
+    }
+
+    It 'Sync-EntraGovernanceResourceScopes collects nothing when every package fetch fails, so stored rows are kept' {
+        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'accessPackages/ap1' } -MockWith { throw 'AP fetch 504' }
+        Sync-EntraGovernanceResourceScopes -AccessPackages @([pscustomobject]@{ id = 'ap1'; displayName = 'AP1' })
+
+        $script:entraContainsEdges.accessPackages | Should -BeNullOrEmpty
+        $null -eq $script:entraContainsEdges.accessPackages | Should -BeTrue
+    }
+
+    It 'Sync-EntraGovernanceResourceScopes collects an empty set when the tenant has no access packages' {
+        Sync-EntraGovernanceResourceScopes -AccessPackages @()
+
+        # Empty but collected: "there are none", so the full sync may clear old rows.
+        $null -eq $script:entraContainsEdges.accessPackages | Should -BeFalse
+        @($script:entraContainsEdges.accessPackages).Count | Should -Be 0
     }
 
     It 'Sync-EntraGovernanceResourceScopes skips an access package whose detail fetch fails' {
@@ -1521,10 +1583,10 @@ Describe 'Governance phases' {
         }
         Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'accessPackages/apBad' } -MockWith { throw 'AP fetch 504' }
         $aps = @([pscustomobject]@{ id = 'apBad'; displayName = 'Bad AP' }, [pscustomobject]@{ id = 'apGood'; displayName = 'Good AP' })
-        Sync-EntraGovernanceResourceScopes -SystemId 1 -AccessPackages $aps
+        Sync-EntraGovernanceResourceScopes -AccessPackages $aps
 
         # The good AP still produced its relationship; the failing AP was skipped, not fatal.
-        (Get-Sent { $_.Scope.relationshipType -eq 'Contains' })[0].Records.Count | Should -Be 1
+        $script:entraContainsEdges.accessPackages.Count | Should -Be 1
         $script:phaseErrors.Count | Should -Be 0
     }
 
@@ -1552,37 +1614,43 @@ Describe 'Governance phases' {
         $script:phaseErrors.Count | Should -Be 0
     }
 
-    It 'Get-EntraAccessReviewCertRecords builds decision records and skips failed instances' {
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'definitions/rd1/instances\?' } -MockWith {
-            @([pscustomobject]@{ id = 'inst1'; status = 'Applied' })
+    It 'Sync-EntraGovernanceRequests uploads only the open requests' {
+        Mock Invoke-FGGetRequestStream -ParameterFilter { $URI -match 'assignmentRequests' } -MockWith {
+            [pscustomobject]@{ id = 'r-open'; state = 'pendingApproval'; accessPackage = [pscustomobject]@{ id = 'ap1' } }
+            [pscustomobject]@{ id = 'r-done'; state = 'delivered'; accessPackage = [pscustomobject]@{ id = 'ap1' } }
         }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'instances/inst1/decisions' } -MockWith {
-            @([pscustomobject]@{ id = 'dec1'; principal = [pscustomobject]@{ id = 'u1'; displayName = 'U' }; decision = 'Approve' })
-        }
-        $def = [pscustomobject]@{ id = 'rd1' }
-        $recs = Get-EntraAccessReviewCertRecords -Definition $def -ApId 'ap1'
+        Mock Invoke-CrawlerIngestBatch -MockWith $script:SendMock
+        Sync-EntraGovernanceRequests -SystemId 1
 
-        @($recs).Count | Should -Be 1
-        @($recs)[0].resourceId | Should -Be 'ap1'
-        @($recs)[0].principalId | Should -Be 'u1'
+        $sent = @(Get-Sent { $_.Endpoint -eq 'ingest/governance/requests' })
+        $sent.Count | Should -Be 1
+        @($sent[0].Records).Count | Should -Be 1
+        @($sent[0].Records)[0].id | Should -Be 'r-open'
+        $script:phaseErrors.Count | Should -Be 0
     }
 
-    It 'Sync-EntraGovernanceReviews uploads certification decisions for AP-scoped reviews' {
-        $uuid = '11111111-1111-1111-1111-111111111111'
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'accessReviews/definitions\?' } -MockWith {
-            @(
-                [pscustomobject]@{ id = 'rd1'; resourceScope = [pscustomobject]@{ query = "/accessPackages/$uuid/x" } }
-                [pscustomobject]@{ id = 'rd2' }   # no scope -> skipped
-            )
+    It 'Sync-EntraGovernanceRequests sends a full empty load, which clears decided requests' {
+        Mock Invoke-FGGetRequestStream -ParameterFilter { $URI -match 'assignmentRequests' } -MockWith {
+            [pscustomobject]@{ id = 'r-done'; state = 'denied'; accessPackage = [pscustomobject]@{ id = 'ap1' } }
         }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'definitions/rd1/instances\?' } -MockWith { @([pscustomobject]@{ id = 'inst1'; status = 'Applied' }) }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'instances/inst1/decisions' } -MockWith {
-            @([pscustomobject]@{ id = 'dec1'; principal = [pscustomobject]@{ id = 'u1' }; decision = 'Approve' })
-        }
-        Sync-EntraGovernanceReviews -SystemId 1
+        Mock Invoke-CrawlerIngestBatch -MockWith $script:SendMock
+        Sync-EntraGovernanceRequests -SystemId 1
 
-        (Get-Sent { $_.Endpoint -eq 'ingest/governance/certifications' })[0].Records.Count | Should -Be 1
-        $script:phaseErrors.Count | Should -Be 0
+        $sent = @(Get-Sent { $_.Endpoint -eq 'ingest/governance/requests' })
+        $sent.Count | Should -Be 1
+        $sent[0].SyncMode | Should -Be 'full'
+        @($sent[0].Records).Count | Should -Be 0
+        # -SkipWhenEmpty would turn this load into no call at all.
+        Should -Invoke Invoke-CrawlerIngestBatch -Times 1 -Exactly -ParameterFilter { -not $SkipWhenEmpty }
+    }
+
+    It 'Sync-EntraGovernanceRequests sends nothing when Graph fails, so open requests are kept' {
+        Mock Invoke-FGGetRequestStream -ParameterFilter { $URI -match 'assignmentRequests' } -MockWith { throw 'HTTP 403' }
+        Mock Invoke-CrawlerIngestBatch -MockWith $script:SendMock
+        Sync-EntraGovernanceRequests -SystemId 1
+
+        @(Get-Sent { $_.Endpoint -eq 'ingest/governance/requests' }).Count | Should -Be 0
+        @($script:phaseErrors | Where-Object { $_ -like 'Governance/AssignmentRequests:*' }).Count | Should -Be 1
     }
 
     It 'Sync-EntraGovernance runs all sub-phases and records the phase timing' {
@@ -1591,6 +1659,10 @@ Describe 'Governance phases' {
         Mock Invoke-FGGetRequestStream -MockWith { @() }
         Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'assignmentPolicies' } -MockWith { @() }
         Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'accessReviews/definitions\?' } -MockWith { @() }
+        # The access-review phase asks the API what it already stores; no API here.
+        Mock Get-EntraCertificationState -MockWith { $null }
+        Mock Get-FGDeltaToken -MockWith { $null }
+        Mock Invoke-CrawlerIngestBatch -MockWith $script:SendMock
 
         $timings = [ordered]@{}
         Sync-EntraGovernance -SystemId 1 -Timings $timings
@@ -1599,6 +1671,7 @@ Describe 'Governance phases' {
         # Sub-phases report individually; no top-level 'Governance' Write-Phase.
         @($script:phases.name) | Should -Not -Contain 'Governance'
         @($script:phases.name) | Should -Contain 'Governance/ResourceScopes'
+        @($script:phases.name) | Should -Contain 'Governance/AssignmentRequests'
         @($script:phases.name) | Should -Contain 'Governance/AccessReviews'
     }
 
@@ -1611,129 +1684,6 @@ Describe 'Governance phases' {
         # Outer catch is silent (no phase error), still records the timing.
         $script:phaseErrors.Count | Should -Be 0
         $timings.Contains('Governance') | Should -BeTrue
-    }
-}
-
-# ─── Sync-EntraGovernanceReviews + Get-EntraAccessReviewCertRecords ─────────────
-Describe 'Sync-EntraGovernanceReviews' {
-    BeforeEach { Reset-PhaseTestState; Mock Send-IngestBatch -MockWith $script:SendMock }
-
-    It 'walks AP-scoped review definitions and uploads certification decisions' {
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'accessReviews/definitions\?' } -MockWith { @([pscustomobject]@{ id = 'rd1' }) }
-        Mock Resolve-EntraAccessReviewApId -MockWith { @{ apId = 'ap-1' } }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/instances\?' } -MockWith { @([pscustomobject]@{ id = 'inst1' }) }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/decisions' } -MockWith {
-            @([pscustomobject]@{ id = 'dec1'; decision = 'Approve'; principal = [pscustomobject]@{ id = 'u1'; displayName = 'Alice' } })
-        }
-        Sync-EntraGovernanceReviews -SystemId 3
-        (Get-Sent { $_.Endpoint -eq 'ingest/governance/certifications' }).Count | Should -BeGreaterThan 0
-        $script:phaseErrors.Count | Should -Be 0
-    }
-
-    It 'skips definitions with no access-package id and uploads nothing' {
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'accessReviews/definitions\?' } -MockWith { @([pscustomobject]@{ id = 'rd1' }) }
-        Mock Resolve-EntraAccessReviewApId -MockWith { @{ apId = $null; reason = 'nomatch'; queryStrings = @('someQuery') } }
-        Sync-EntraGovernanceReviews -SystemId 3
-        (Get-Sent { $_.Endpoint -eq 'ingest/governance/certifications' }).Count | Should -Be 0
-        $script:phaseErrors.Count | Should -Be 0
-    }
-
-    It 'reports how many definitions were skipped, why, and how many were kept' {
-        # This summary is the only place the noScope / noApMatch tally is ever
-        # shown, and nothing asserted it — so every counter start and every + and -
-        # in the arithmetic was free. One definition of each kind makes all three
-        # numbers distinct (1, 1, 2 skipped, 1 kept), which no single-outcome
-        # fixture can do: with only "kept" cases the tally is 0 + 0 = 0 either way.
-        $script:said = [System.Collections.Generic.List[string]]::new()
-        Mock Write-Host { $script:said.Add([string]$Object) }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'accessReviews/definitions\?' } -MockWith {
-            @(
-                [pscustomobject]@{ id = 'rd1' }   # kept
-                [pscustomobject]@{ id = 'rd2'; displayName = 'Quarterly'; descriptionForReviewers = 'SENTINEL-DEF-BODY' }   # skipped: no scope
-                [pscustomobject]@{ id = 'rd4' }   # skipped: no scope (TWO of them, deliberately)
-                [pscustomobject]@{ id = 'rd3' }   # skipped: scope, but no AP id in it
-            )
-        }
-        # Deliberately ASYMMETRIC: two no-scope against one no-match. With one of each the
-        # tally reads "1 (no scope) + 1 (no access-package id)" either way round, so the
-        # branch that decides WHICH counter to bump cannot be told from its opposite.
-        Mock Resolve-EntraAccessReviewApId -MockWith {
-            switch ($Definition.id) {
-                'rd1'   { @{ apId = 'ap-1' } }
-                'rd2'   { @{ apId = $null; reason = 'noscope' } }
-                'rd4'   { @{ apId = $null; reason = 'noscope' } }
-                default { @{ apId = $null; reason = 'nomatch'; queryStrings = @('someQuery') } }
-            }
-        }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/instances\?' } -MockWith { @([pscustomobject]@{ id = 'inst1' }) }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/decisions' } -MockWith {
-            @([pscustomobject]@{ id = 'dec1'; decision = 'Approve'; principal = [pscustomobject]@{ id = 'u1'; displayName = 'Alice' } })
-        }
-
-        Sync-EntraGovernanceReviews -SystemId 3
-
-        $out = $script:said -join "`n"
-        $out | Should -Match ([regex]::Escape('4 total; skipped 2 (no scope) + 1 (no access-package id) = 3 skipped; kept 1'))
-        # THREE skips but only TWO sample lines: the sample budget is two, and it is a
-        # budget rather than a per-skip log. Starting the counter anywhere but zero spends
-        # one before the first skip happens; raising the ceiling logs every skip, which on
-        # a tenant with hundreds of unmatched definitions is what the budget exists to stop.
-        @($script:said | Where-Object { $_ -match 'sample skip' }) | Should -HaveCount 2
-        # SEC-2026-09 L-10: the sample names the definition; it no longer dumps the raw
-        # Graph object (reviewer text, scopes, people) into the job transcript.
-        $out | Should -Match ([regex]::Escape("def rd2 'Quarterly'"))
-        $out | Should -Not -Match 'SENTINEL-DEF-BODY'
-    }
-
-    It 'records a phase failure when the definitions fetch throws' {
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'accessReviews/definitions\?' } -MockWith { throw 'Graph 400' }
-        Sync-EntraGovernanceReviews -SystemId 3
-        $script:phaseErrors[0] | Should -BeLike 'Governance/AccessReviews:*'
-    }
-
-    It 'Get-EntraAccessReviewCertRecords skips an instance whose decisions call fails' {
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/instances\?' } -MockWith { @([pscustomobject]@{ id = 'inst1' }) }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/decisions' } -MockWith { throw 'HTTP 400 bad decisions' }
-        @(Get-EntraAccessReviewCertRecords -Definition ([pscustomobject]@{ id = 'rd1' }) -ApId 'ap-1').Count | Should -Be 0
-    }
-
-    It 'stamps the reviewers the instance contacted on every decision of that instance' {
-        # Two instances with DIFFERENT reviewer lists: a fetch that ignored the
-        # instance id, or reused the first list, puts the wrong person on inst2.
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/instances\?' } -MockWith {
-            @([pscustomobject]@{ id = 'inst1' }, [pscustomobject]@{ id = 'inst2' })
-        }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'instances/inst1/decisions' } -MockWith {
-            @([pscustomobject]@{ id = 'd1' }, [pscustomobject]@{ id = 'd2' })
-        }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'instances/inst2/decisions' } -MockWith {
-            @([pscustomobject]@{ id = 'd3' })
-        }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'instances/inst1/contactedReviewers' } -MockWith {
-            @([pscustomobject]@{ id = 'r-ann'; displayName = 'Ann'; userPrincipalName = 'ann@x' })
-        }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'instances/inst2/contactedReviewers' } -MockWith {
-            @([pscustomobject]@{ id = 'r-bob'; displayName = 'Bob' }, [pscustomobject]@{ id = 'r-cy'; displayName = 'Cy' })
-        }
-
-        $recs = @(Get-EntraAccessReviewCertRecords -Definition ([pscustomobject]@{ id = 'rd1' }) -ApId 'ap-1')
-
-        $recs.Count | Should -Be 3
-        foreach ($r in $recs[0..1]) { @($r.extendedAttributes.contactedReviewers.id) | Should -Be @('r-ann') }
-        @($recs[2].extendedAttributes.contactedReviewers.id) | Should -Be @('r-bob', 'r-cy')
-        Should -Invoke Invoke-FGGetRequest -ParameterFilter { $URI -match 'contactedReviewers' } -Exactly -Times 2
-    }
-
-    It 'keeps the decisions when the contacted-reviewers call fails' {
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/instances\?' } -MockWith { @([pscustomobject]@{ id = 'inst1' }) }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match '/decisions' } -MockWith { @([pscustomobject]@{ id = 'd1'; decision = 'Deny' }) }
-        Mock Invoke-FGGetRequest -ParameterFilter { $URI -match 'contactedReviewers' } -MockWith { throw 'HTTP 403' }
-
-        $recs = @(Get-EntraAccessReviewCertRecords -Definition ([pscustomobject]@{ id = 'rd1' }) -ApId 'ap-1')
-
-        $recs.Count | Should -Be 1
-        $recs[0].decision | Should -Be 'Deny'
-        $recs[0].extendedAttributes.Contains('contactedReviewers') | Should -BeFalse
     }
 }
 
@@ -1799,6 +1749,36 @@ Describe 'ConvertTo-EntraIdentityRecord' {
         $rec.extendedAttributes['costCenter'] | Should -Be 'CC1'
         $rec.extendedAttributes.ContainsKey('empty') | Should -BeFalse
     }
+
+    It 'maps the manager relationship to managerIdentityId (issue #1216)' {
+        $u = [pscustomobject]@{
+            id          = 'aaaaaaaa-0000-0000-0000-000000000001'
+            displayName = 'Bob Chen'
+            mail        = 'bob@x'
+            manager     = [pscustomobject]@{ id = 'aaaaaaaa-0000-0000-0000-000000000099' }
+        }
+        $rec = ConvertTo-EntraIdentityRecord -User $u
+        $rec['managerIdentityId'] | Should -Be 'aaaaaaaa-0000-0000-0000-000000000099'
+    }
+
+    It 'omits managerIdentityId when the user has no manager' {
+        $u = [pscustomobject]@{
+            id          = 'aaaaaaaa-0000-0000-0000-000000000002'
+            displayName = 'Anna Bakker'
+            mail        = 'anna@x'
+        }
+        (ConvertTo-EntraIdentityRecord -User $u).ContainsKey('managerIdentityId') | Should -BeFalse
+    }
+
+    It 'omits managerIdentityId when the manager expand came back without an id' {
+        $u = [pscustomobject]@{
+            id          = 'aaaaaaaa-0000-0000-0000-000000000003'
+            displayName = 'Cara Diaz'
+            mail        = 'cara@x'
+            manager     = [pscustomobject]@{ displayName = 'Deleted Manager' }
+        }
+        (ConvertTo-EntraIdentityRecord -User $u).ContainsKey('managerIdentityId') | Should -BeFalse
+    }
 }
 
 # ─── Get-EntraUserData ──────────────────────────────────────────────────────────
@@ -1833,7 +1813,7 @@ Describe 'Get-EntraUserData' {
         Get-EntraUserData -SystemId 1 -SyncMode 'full' -UserSelect 'id,displayName,department,signInActivity,userType' | Out-Null
 
         Should -Invoke Invoke-FGGetDeltaRequest -Exactly 1 -ParameterFilter {
-            $URI -eq 'https://graph.microsoft.com/beta/users/delta?$select=id,displayName,department,userType'
+            $URI -eq 'https://graph.microsoft.com/beta/users/delta?$select=id,displayName,department,userType,manager'
         }
     }
 
@@ -1861,7 +1841,7 @@ Describe 'Get-EntraUserData' {
         $data = Get-EntraUserData -SystemId 1 -SyncMode 'delta' -UserSelect 'id'
         $data.deltaHit | Should -BeFalse
         @($data.users).Count | Should -Be 1
-        Should -Invoke Remove-FGDeltaToken -Exactly 1
+        Should -Invoke Remove-FGDeltaToken -Exactly 1 -ParameterFilter { $Endpoint -eq 'users/delta/manager' }
     }
 }
 
@@ -1938,8 +1918,40 @@ Describe 'Sync-EntraPrincipals' {
         $p = Get-Sent { $_.Scope.principalType -eq 'User' }
         $p[0].Records.Count | Should -Be 2
         $p[0].SyncMode | Should -Be 'full'
-        Should -Invoke Set-FGDeltaToken -Exactly 1 -ParameterFilter { $Token -eq 'primed' }
+        # Stored under the manager-tracking key (#1627), never the legacy one.
+        Should -Invoke Set-FGDeltaToken -Exactly 1 -ParameterFilter { $Token -eq 'primed' -and $Endpoint -eq 'users/delta/manager' }
         $timings.Contains('Principals') | Should -BeTrue
+        $script:phaseErrors.Count | Should -Be 0
+    }
+
+    It 'a delta run sends manager changes as their own batch, and the users without managerId (#1627)' {
+        # Three users that discriminate: a new manager, a cleared one, and one
+        # whose manager did not change. Only the first two may reach the manager
+        # batch, and the user batch must carry no managerId at all — so an
+        # unchanged manager is never overwritten.
+        Mock Get-FGDeltaToken -MockWith { if ($Endpoint -eq 'users/delta/manager') { 'stored-token' } }
+        Mock Invoke-FGGetDeltaRequest -MockWith {
+            @{ value = @(
+                [pscustomobject]@{ id = 'u-set'; displayName = 'Set'; 'manager@delta' = @([pscustomobject]@{ id = 'mgr-new' }) }
+                [pscustomobject]@{ id = 'u-clr'; displayName = 'Clr'; 'manager@delta' = @([pscustomobject]@{ id = 'mgr-old'; '@removed' = [pscustomobject]@{ reason = 'changed' } }) }
+                [pscustomobject]@{ id = 'u-same'; displayName = 'Same' }
+                [pscustomobject]@{ id = 'u-gone'; '@removed' = [pscustomobject]@{ reason = 'deleted' } }
+              ); deltaToken = 'next-token' }
+        }
+
+        Sync-EntraPrincipals -SystemId 5 -SyncMode 'delta' -Timings ([ordered]@{})
+
+        $p = @(Get-Sent { $_.Endpoint -eq 'ingest/principals' })
+        $p.Count | Should -Be 2
+        $p[0].SyncMode | Should -Be 'delta'
+        @($p[0].Records).id | Should -Be @('u-set', 'u-clr', 'u-same')
+        @($p[0].Records | Where-Object { $_.ContainsKey('managerId') }).Count | Should -Be 0
+        $p[1].SyncMode | Should -Be 'delta'
+        @($p[1].Records).id | Should -Be @('u-set', 'u-clr')
+        $p[1].Records[0]['managerId'] | Should -Be 'mgr-new'
+        $p[1].Records[1].ContainsKey('managerId') | Should -BeTrue
+        $p[1].Records[1]['managerId'] | Should -Be $null
+        Should -Invoke Set-FGDeltaToken -Exactly 1 -ParameterFilter { $Token -eq 'next-token' -and $Endpoint -eq 'users/delta/manager' }
         $script:phaseErrors.Count | Should -Be 0
     }
 

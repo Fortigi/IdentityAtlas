@@ -9,6 +9,7 @@ import { describe, it, expect } from 'vitest';
 import {
   ALLOW, DENY, CONTEXT_OWNER_DENIED, REPORT_EXPORT_PATH, UNIT_REPORT_EXPORT_PATH, SHELL_PATHS,
   contextOwnerVerdict, reportExportVerdict, requestedContexts, memberReferencesVerdict,
+  ownedRoleVerdict,
 } from './contextOwnerScope.js';
 
 const MINE = 'aaaaaaaa-0000-4000-8000-000000000001';
@@ -23,9 +24,10 @@ describe('contextOwnerVerdict — the shell', () => {
     expect(get(path)).toBe(ALLOW);
   });
 
-  it('lists exactly the five shell reads', () => {
+  it('lists exactly the shell reads', () => {
     expect([...SHELL_PATHS].sort()).toEqual([
-      '/api/attribute-labels', '/api/auth-me', '/api/features', '/api/preferences', '/api/version',
+      '/api/attribute-labels', '/api/auth-me', '/api/context-owner/tree', '/api/features', '/api/preferences',
+      '/api/review-requests/mine', '/api/version',
     ]);
   });
 
@@ -38,10 +40,14 @@ describe('contextOwnerVerdict — one context', () => {
   const shapes = [
     (id) => `/api/contexts/${id}`,
     (id) => `/api/contexts/${id}/members`,
+    (id) => `/api/contexts/${id}/role-names`,
+    (id) => `/api/contexts/${id}/grouped-units`,
+    (id) => `/api/contexts/${id}/unit-access`,
     (id) => `/api/contexts/${id}/roles`,
     (id) => `/api/contexts/${id}/relationships`,
     (id) => `/api/contexts/${id}/claims`,
     (id) => `/api/contexts/${id}/people`,
+    (id) => `/api/contexts/${id}/team-overview`,
     (id) => `/api/contexts/${id}/timeline`,
     (id) => `/api/risk-scores/contexts/${id}`,
   ];
@@ -56,6 +62,21 @@ describe('contextOwnerVerdict — one context', () => {
 
   it.each(shapes.map(s => [s(OTHER)]))('refuses %s for a context outside the scope', (path) => {
     expect(get(path)).toBe(DENY);
+  });
+
+  // includeChildren counts role names over the whole subtree; a variant's
+  // sub-units need not be in scope, so any value goes to the descendant check.
+  it.each([['true'], ['false'], [''], [['true']]])('hands role-names includeChildren=%j to the descendant check', (value) => {
+    expect(get(`/api/contexts/${MINE}/role-names`, { includeChildren: value })).toEqual({ allow: false, resolve: [MINE], descendants: true });
+    expect(get(`/api/contexts/${VARIANT}/role-names`, { includeChildren: value })).toEqual({ allow: false, resolve: [VARIANT], descendants: true });
+  });
+
+  it('refuses role-names with includeChildren for a context outside the scope, before any check', () => {
+    expect(get(`/api/contexts/${OTHER}/role-names`, { includeChildren: 'true' })).toBe(DENY);
+  });
+
+  it('includeChildren widens only role-names: the members read stays a plain allow', () => {
+    expect(get(`/api/contexts/${MINE}/members`, { includeChildren: 'true' })).toBe(ALLOW);
   });
 
   it.each([
@@ -93,8 +114,15 @@ describe('contextOwnerVerdict — everything else', () => {
     '/api/reports/application-access-review/rows', '/api/reports/stale-accounts/export',
     '/api/reports/unit-members/rows', '/api/reports/unit-members/export/', '/api/reports/unit-members',
     '/api/admin/roles', '/api/admin/context-owner-access', '/api/matrix/shares/resolve', '/api/permissions',
+    // The matrix's row expand (a group's inherited access, an application's
+    // parts) reaches resources outside an owner's context, so it stays closed.
+    '/api/groups-with-nested', `/api/group/${MINE}/nested-groups`,
   ])('refuses GET %s', (path) => {
     expect(get(path, { contexts: MINE })).toBe(DENY);
+  });
+
+  it('refuses the POST form of the row expand too', () => {
+    expect(contextOwnerVerdict({ method: 'POST', path: `/api/group/${MINE}/nested-groups` }, scope)).toBe(DENY);
   });
 });
 
@@ -182,6 +210,10 @@ describe('the references of a member', () => {
 
   it('is null (not its business) for any other path', () => {
     expect(memberReferencesVerdict(`/api/contexts/${MINE}/members`, scope)).toBeNull();
+    const member = 'bbbbbbbb-0000-4000-8000-000000000001';
+    expect(memberReferencesVerdict(`/api/contexts/${MINE}/team-overview/${member}/ungoverned`, scope)).toEqual({ allow: false, member: { contextId: MINE, memberId: member } });
+    expect(memberReferencesVerdict(`/api/contexts/${OTHER}/team-overview/${member}/ungoverned`, scope)).toBe(DENY);
+    expect(memberReferencesVerdict(`/api/contexts/${MINE}/team-overview/${member}/ungoverned/`, scope)).toBeNull();
   });
 });
 
@@ -279,4 +311,40 @@ describe('requestedContexts', () => {
 
 it('the refusal text names the rule', () => {
   expect(CONTEXT_OWNER_DENIED).toBe('Context owners can only open their own context');
+});
+
+describe('a business role\'s composition reviews', () => {
+  const ROLE = 'dddddddd-0000-4000-8000-000000000001';
+  const path = `/api/access-package/${ROLE}/composition-reviews`;
+  const verdict = (method, p = path) => contextOwnerVerdict({ method, path: p, query: {} }, scope);
+
+  it('hands reading and saving to the caller, for the role in the path', () => {
+    expect(verdict('GET')).toEqual({ allow: false, ownedRole: ROLE });
+    expect(verdict('POST')).toEqual({ allow: false, ownedRole: ROLE });
+  });
+
+  it('denies every other method, and every other shape of the path', () => {
+    expect(verdict('PUT')).toBe(DENY);
+    expect(verdict('DELETE')).toBe(DENY);
+    expect(verdict('POST', `${path}/`)).toBe(DENY);
+    expect(verdict('POST', `/api/access-package/${ROLE}/owners`)).toBe(DENY);
+    expect(verdict('POST', '/api/access-package/not-a-uuid/composition-reviews')).toBe(DENY);
+  });
+
+  it('lets the people lookup of a review be read, never written', () => {
+    expect(verdict('GET', `${path}/people`)).toEqual({ allow: false, ownedRole: ROLE });
+    expect(verdict('POST', `${path}/people`)).toBe(DENY);
+    expect(verdict('GET', `${path}/people/`)).toBe(DENY);
+    expect(verdict('GET', `${path}/users`)).toBe(DENY);
+  });
+
+  it('lets the role-mining suggestions of a review be read, never written', () => {
+    expect(verdict('GET', `${path}/improvements`)).toEqual({ allow: false, ownedRole: ROLE });
+    expect(verdict('POST', `${path}/improvements`)).toBe(DENY);
+    expect(verdict('GET', `${path}/improvements/x`)).toBe(DENY);
+  });
+
+  it('ownedRoleVerdict is null for any other path', () => {
+    expect(ownedRoleVerdict('GET', `/api/access-package/${ROLE}`)).toBeNull();
+  });
 });

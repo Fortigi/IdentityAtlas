@@ -7,6 +7,7 @@
 
 import { Router } from 'express';
 import { effectiveAccess, effectiveAccessAtNode } from '../effectiveAccess/engine.js';
+import { accessRoutes } from '../effectiveAccess/accessRoutes.js';
 
 const router = Router();
 
@@ -68,6 +69,22 @@ router.get('/effective-access/resolve', async (req, res) => {
     }
     console.error('effective-access resolve failed:', errLabel(err));
     return res.status(500).json({ error: 'effective-access resolve failed' });
+  }
+});
+
+// GET /api/resources/:id/access-routes?principalId=
+// Every route by which the principal holds the resource: directly, or through
+// a chain of groups. Feeds the matrix cell's "how does this person have it"
+// card. Lives under resources/:id so a context owner may call it for any
+// resource they can open (auth/ownerAccess/endpoints.js).
+router.get('/resources/:id/access-routes', async (req, res) => {
+  const principalId = req.query.principalId ? String(req.query.principalId) : '';
+  if (!principalId) return res.status(400).json({ error: 'principalId is a required query parameter' });
+  try {
+    return res.json(await accessRoutes(String(req.params.id), principalId));
+  } catch (err) {
+    console.error('access-routes failed:', errLabel(err));
+    return res.status(500).json({ error: 'access-routes failed' });
   }
 });
 

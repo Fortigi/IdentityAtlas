@@ -31,6 +31,8 @@ describe('normalizeMatrixFilter', () => {
       resource: { include: [], exclude: [{ kind: 'attribute', field: 'resourceType', values: ['Group'] }] },
       includeBusinessRoles: true,
       includeInheritedAccess: true,
+      includeGrantingGroups: true,
+      includeGrantedResources: true,
       rollup: 'department',
       rollupContent: 'roles-only',
       rollupMetric: 'percent',
@@ -57,6 +59,8 @@ describe('normalizeMatrixFilter', () => {
       resource: { include: 'nope', exclude: null },
       includeBusinessRoles: 'yes',   // not a real boolean → off
       includeInheritedAccess: 1,     // not a real boolean → off
+      includeGrantingGroups: 'true', // not a real boolean → off
+      includeGrantedResources: 1,    // not a real boolean → off
       rollup: 42,
       rollupContent: 'everything',
       rollupMetric: 'ratio',
@@ -93,6 +97,21 @@ describe('normalizeMatrixFilter', () => {
     expect(normalizeMatrixFilter({ includeInheritedAccess: true }).includeInheritedAccess).toBe(true);
     expect(normalizeMatrixFilter({ includeInheritedAccess: 'true' }).includeInheritedAccess).toBe(false);
     expect(normalizeMatrixFilter({}).includeInheritedAccess).toBe(false);
+  });
+
+  it('keeps each related-access direction through an adjust, independently', () => {
+    // Dropped here, a matrix saved with the option reopened with the box
+    // unticked and the next save wrote it off (the #1202 trap above).
+    const up = normalizeMatrixFilter({ includeGrantingGroups: true });
+    expect([up.includeGrantingGroups, up.includeGrantedResources]).toEqual([true, false]);
+    const down = normalizeMatrixFilter({ includeGrantedResources: true });
+    expect([down.includeGrantingGroups, down.includeGrantedResources]).toEqual([false, true]);
+  });
+
+  it('counts a related-access change as a different matrix', () => {
+    const base = matrixFilterFingerprint({ rowType: 'principal' });
+    expect(matrixFilterFingerprint({ rowType: 'principal', includeGrantingGroups: true })).not.toBe(base);
+    expect(matrixFilterFingerprint({ rowType: 'principal', includeGrantedResources: true })).not.toBe(base);
   });
 
   it('leaves the trends panel off unless the matrix asked for it (#1202)', () => {

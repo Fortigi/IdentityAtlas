@@ -12,6 +12,7 @@ import { isMissingSchema } from '../db/schemaErrors.js';
 import { buildResourceContextsSql } from '../matrix/resourceContexts.js';
 import { parseResourceListParams, buildResourceListWhere, mapResourceRow } from './resources/list.js';
 import { withMatchedOn } from '../lib/entitySearch.js';
+import { parseColumnsParam, buildListColumns, attachListColumns } from '../lib/listColumns.js';
 import {
   fetchResourceAttributes, mergeResourceRiskScore, fetchResourceTags, fetchMemberBreakdown,
   fetchAccessPackageCount, fetchParentResourceCount, fetchResourceHistoryCount, fetchResourceContextCount,
@@ -65,14 +66,16 @@ router.get('/resources', async (req, res) => {
     // past page 1; the same expression orders the page window and the outer
     // tag-resolving select, both over the page CTE's output aliases.
     const orderBy = buildOrderBy(req.query.sort, req.query.dir, RESOURCE_SORTS);
+    // Columns the user added to the table (any filterable field) — see lib/listColumns.js.
+    const listCols = buildListColumns(parseColumnsParam(req.query), { table: 'resources', alias: 'r', colNames });
     const baseSql = `
       WITH page AS (
         SELECT r.id, r."displayName", r."description", r."resourceType", r."governanceResource",
                r."systemId", r."enabled",
                r."createdDateTime", r."extendedAttributes",
                r."mail", r."visibility", r."externalId",
-               r."catalogId", r."isHidden", r."modifiedDateTime",
-               r."riskScore", r."riskTier", r."deletedAt"
+               r."isHidden", r."modifiedDateTime",
+               r."riskScore", r."riskTier", r."deletedAt"${listCols.selectSql}
           FROM "Resources" r
           ${resourceTagJoin}
          WHERE ${where}
@@ -89,7 +92,7 @@ router.get('/resources', async (req, res) => {
        ORDER BY ${orderBy}`;
     const dataResult = await db.query(baseSql, params);
 
-    const data = withMatchedOn('resource', dataResult.rows.map(mapResourceRow), parsed.search, {
+    const data = withMatchedOn('resource', dataResult.rows.map(row => attachListColumns(mapResourceRow(row), listCols.keys)), parsed.search, {
       extended: parsed.extendedSearch,
     });
 
@@ -157,23 +160,39 @@ router.get('/resources/:id/contexts', async (req, res) => {
 });
 
 // ─── GET /api/resources/:id/assignments ─────────────────────────
-// Get principals assigned to this resource, with assignment type. History (the
-// assignment or the principal soft-deleted in the source) stays in the list but
+// Get the holders of this resource, with assignment type. History (the
+// assignment or the holder soft-deleted in the source) stays in the list but
 // carries `deleted` + `deletedAt` and sorts after current rows.
+// A holder is usually an account, but a group nested in a group is a row whose
+// principalId is that group's Resources id. Such a row says so (`principalKind`
+// = 'resource', with `principalResourceType`) and takes its name from Resources.
+// The holder is a resource when no account has the id, or when the assignment
+// names a group (sources spell that 'Group' or '#microsoft.graph.group'); an
+// account that shares its id with a resource (a service principal and its
+// enterprise app) stays an account.
 router.get('/resources/:id/assignments', async (req, res) => {
   if (!UUID_RE.test(req.params.id)) return res.status(400).json({ error: 'Invalid ID format' });
   if (!useSql) return res.json([]);
   try {
     const pool = await db.getPool();
     const r = await timedQuery(pool, 'resource-assignments', res, `
-        SELECT ra."principalId", p."displayName" AS "principalDisplayName", p.email,
-               p."principalType", ra."assignmentType", ra.state, ra."assignmentStatus",
-               (ra."deletedAt" IS NOT NULL OR p."deletedAt" IS NOT NULL) AS "deleted",
-               LEAST(ra."deletedAt", p."deletedAt") AS "deletedAt"
+        SELECT ra."principalId",
+               CASE WHEN hr.id IS NOT NULL THEN 'resource' ELSE 'principal' END AS "principalKind",
+               hr."resourceType" AS "principalResourceType",
+               COALESCE(hr."displayName", p."displayName") AS "principalDisplayName", p.email,
+               COALESCE(p."principalType", ra."principalType") AS "principalType",
+               ra."assignmentType", ra.state, ra."assignmentStatus",
+               (ra."deletedAt" IS NOT NULL OR h."deletedAt" IS NOT NULL) AS "deleted",
+               LEAST(ra."deletedAt", h."deletedAt") AS "deletedAt"
         FROM "ResourceAssignments" ra
         LEFT JOIN "Principals" p ON ra."principalId" = p.id
+        LEFT JOIN "Resources" hr ON hr.id = ra."principalId"
+             AND (p.id IS NULL OR ra."principalType" ILIKE '%group%')
+        CROSS JOIN LATERAL (
+          SELECT CASE WHEN hr.id IS NOT NULL THEN hr."deletedAt" ELSE p."deletedAt" END AS "deletedAt"
+        ) h
         WHERE ra."resourceId" = $1
-        ORDER BY "deleted", ra."assignmentType", p."displayName"
+        ORDER BY "deleted", ra."assignmentType", "principalDisplayName"
       `, [req.params.id]);
     res.json(r.rows);
   } catch (err) {

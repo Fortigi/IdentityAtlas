@@ -89,7 +89,7 @@ function EntityTable({ entities, entityType, onOpenDetail }) {
     ],
     group: [],
     'business-role': [
-      { key: 'catalogName', label: 'Catalog', render: e => e.catalogName || '\u2014' },
+      { key: 'catalogName', label: 'Role portfolio', render: e => e.catalogName || '\u2014' },
     ],
     'context': [
       { key: 'department', label: 'Department', render: e => e.department || '\u2014' },
@@ -529,7 +529,7 @@ export default function RiskScoringPage({ onOpenDetail }) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
+    <div className="space-y-6">
       <RiskScoringHeader totalOverrides={totalOverrides} scoredAt={summary?.scoredAt} canRun={canRun} running={running} onRun={runScoring} />
 
       {s && <RiskDistributionRow s={s} />}

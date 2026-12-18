@@ -101,6 +101,88 @@ describe('Upload a list', () => {
     expect(bodyOf(authFetch, 'uploads/apply')).toMatchObject({ uploadDraftId: 'draft-1', removeMissing: false });
   });
 
+  it('asks what the units are, starting from the guess, and sends the choice', async () => {
+    const unitKinds = [{ contextType: 'Department', label: 'Departments' }, { contextType: 'Project', label: 'Projects' }, { contextType: 'OrgUnit', label: 'Other units' }];
+    const authFetch = api({ 'uploads/analyze': { ...ANALYSIS, unitKinds, guess: { ...GUESS, unitKind: 'Project' } } });
+    const { user } = mount({}, authFetch);
+    await user.click(await screen.findByRole('button', { name: /^Upload a list/ }));
+    await user.click(screen.getByText('Next ▸'));
+    await user.upload(await screen.findByLabelText('List file'), csvFile());
+    await user.click(screen.getByRole('button', { name: 'Read the file ▸' }));
+
+    const kind = await screen.findByRole('combobox', { name: 'The units are' });
+    expect(kind).toHaveValue('Project');
+    expect(within(kind).getAllByRole('option').map(o => o.textContent)).toEqual(['Departments', 'Projects', 'Other units']);
+    await user.selectOptions(kind, 'Department');
+    await user.click(screen.getByRole('button', { name: 'Preview ▸' }));
+    await waitFor(() => expect(bodyOf(authFetch, 'uploads/preview').mapping.unitKind).toBe('Department'));
+  });
+
+  it('without the unit kinds from the server the question is not asked', async () => {
+    const { user } = mount();
+    await user.click(await screen.findByRole('button', { name: /^Upload a list/ }));
+    await user.click(screen.getByText('Next ▸'));
+    await user.upload(await screen.findByLabelText('List file'), csvFile());
+    await user.click(screen.getByRole('button', { name: 'Read the file ▸' }));
+    await screen.findByRole('combobox', { name: 'Name' });
+    expect(screen.queryByRole('combobox', { name: 'The units are' })).toBeNull();
+  });
+
+  it('finding resources by key: the option goes into the mapping sent, and the preview lists what was found', async () => {
+    const stats = {
+      resources: 3, byKey: 1, byNumber: 1, byName: 1, ambiguous: 1, unitsWith: 2, unitsWithout: 1,
+      samples: [{ key: 'PRJ-1', unit: 'Alpha', resource: 'prj_1 site', resourceType: 'Group', how: 'key' }, { key: 'PRJ-2', unit: 'Beta', resource: '2-share', resourceType: 'Folder', how: 'number' }],
+      nameSamples: [{ key: 'PRJ-3', unit: 'Kafka platform', resource: 'PRJ-Kafka-Platform', resourceType: 'Group', how: 'name' }],
+      ambiguousSamples: [{ resource: 'Customer Portal', resourceType: 'Group' }],
+      unitsWithoutSamples: [{ key: 'PRJ-4', unit: 'Delta' }],
+    };
+    const authFetch = api({ 'uploads/preview': { ...PREVIEW, resources: stats } });
+    const { user } = mount({}, authFetch);
+    await user.click(await screen.findByRole('button', { name: /^Upload a list/ }));
+    await user.click(screen.getByText('Next ▸'));
+    await user.upload(await screen.findByLabelText('List file'), csvFile());
+    await user.click(screen.getByRole('button', { name: 'Read the file ▸' }));
+    // The list already has a resources column: finding resources fills that tree, no third one.
+    expect(await screen.findByRole('checkbox', { name: "Find each unit's resources by its key" })).not.toBeChecked();
+    expect(screen.queryByRole('checkbox', { name: 'Also by name' })).toBeNull();
+    await user.click(screen.getByRole('checkbox', { name: "Find each unit's resources by its key" }));
+    await user.click(screen.getByRole('checkbox', { name: 'Also by name' }));
+    expect(screen.getByText('Trees: Klanten and Klanten · Resources.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Preview ▸' }));
+
+    expect(bodyOf(authFetch, 'uploads/preview').mapping.findResources).toEqual({ byName: true });
+    expect(await screen.findByTestId('upload-resources')).toHaveTextContent('Resources: 3 found for 2 units (1 by key, 1 by number, 1 by name) · 1 unit without · 1 ambiguous');
+    const byName = screen.getByTestId('upload-resources-by-name');
+    expect(byName).toHaveAttribute('open');
+    expect(within(byName).getByText(/PRJ-Kafka-Platform/)).toHaveTextContent('PRJ-Kafka-Platform (Group) → PRJ-3 Kafka platform');
+    const byKey = screen.getByTestId('upload-resources-by-key');
+    expect(byKey).not.toHaveAttribute('open');
+    expect(within(byKey).getByText(/2-share/)).toHaveTextContent('2-share (Folder) → PRJ-2 Beta — by number');
+    expect(within(screen.getByTestId('upload-resources-ambiguous')).getByText('Customer Portal')).toBeInTheDocument();
+    expect(within(screen.getByTestId('upload-resources-without')).getByText('PRJ-4 — Delta')).toBeInTheDocument();
+  });
+
+  it('role names and who answers: typed and chosen per column, sent in the mapping, counted in the preview', async () => {
+    const authFetch = api({ 'uploads/preview': { ...PREVIEW, holders: { accountable: 2, responsible: 0 } } });
+    const { user } = mount({}, authFetch);
+    await user.click(await screen.findByRole('button', { name: /^Upload a list/ }));
+    await user.click(screen.getByText('Next ▸'));
+    await user.upload(await screen.findByLabelText('List file'), csvFile());
+    await user.click(screen.getByRole('button', { name: 'Read the file ▸' }));
+    // Resources answer for nothing: their choice is off.
+    expect(await screen.findByRole('combobox', { name: 'Does Applicaties answer for the unit' })).toBeDisabled();
+    await user.type(screen.getByRole('textbox', { name: 'Role of Gebruikers' }), 'Team member');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Does Gebruikers answer for the unit' }), 'Accountable');
+    // The guess's Owner column gives the Accountable too: the preview waits until one is cleared.
+    expect(screen.getByText('The Accountable comes from the Owner column or from "Gebruikers", not both.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Preview ▸' })).toBeDisabled();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Owner' }), '');
+    await user.click(screen.getByRole('button', { name: 'Preview ▸' }));
+
+    expect(bodyOf(authFetch, 'uploads/preview').mapping.memberColumns[0]).toMatchObject({ column: 'Gebruikers', role: 'Team member', responsibility: 'Accountable' });
+    expect(await screen.findByTestId('upload-holders')).toHaveTextContent('Who answers: Accountable for 2 units');
+  });
+
   it('a preview with row errors cannot be imported, and an API refusal shows its reasons', async () => {
     const authFetch = api({
       'uploads/preview': { ...PREVIEW, errors: ['Row 2: the key "K1" is also on row 1 with another name ("A" and "B").'] },

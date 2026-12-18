@@ -36,6 +36,17 @@ function Send-IngestBatch {
         -Records $Records -DeletedIds $DeletedIds -BatchSize $BatchSize -SkipWhenEmpty
 }
 
+# The display name of this run's Entra ID System: the crawler's own name, or the
+# type + tenant label for an unnamed run (#1240). Every ingest/systems record the
+# run sends carries it — the column is NOT NULL, and Postgres checks that before
+# an upsert can fall through to the existing row.
+function Get-EntraSystemDisplayName {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([string]$TenantId, [string]$ConfigName)
+    return Get-CrawlerSystemName -TypeDefault "Entra ID ($TenantId)" -ConfigName $ConfigName
+}
+
 # HTTP status code off a caught error's response, or $null if unavailable.
 function Get-FGHttpStatus {
     [CmdletBinding()]
@@ -292,6 +303,26 @@ function Invoke-FGGroupChildFetch {
     }
 }
 
+# The functions a parallel runspace needs to run Invoke-FGGroupChildFetch: the
+# fetch itself and every crawler helper it calls. Runspaces inherit none of the
+# caller's functions, so a helper missing here only fails when its branch runs —
+# the error path (Get-FGHttpStatus, Test-TransientHttpStatus) was missing, and one
+# failed group fetch then failed the whole Assignments phase. A guard test checks
+# this list against the commands the fetch actually calls.
+$script:FGParallelFetchFunctions = @('Invoke-FGGroupChildFetch', 'Get-FGHttpStatus', 'Test-TransientHttpStatus')
+
+# name -> function body for $script:FGParallelFetchFunctions, to re-create in a runspace.
+function Get-FGParallelFetchFunctionDefs {
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param()
+    $defs = @{}
+    foreach ($name in $script:FGParallelFetchFunctions) {
+        $defs[$name] = (Get-Command -Name $name -CommandType Function -ErrorAction Stop).ScriptBlock.ToString()
+    }
+    return $defs
+}
+
 # Run Invoke-FGGroupChildFetch across a batch of groups in parallel runspaces.
 # The fetch function is re-established inside each runspace via $using (runspaces
 # don't inherit the caller's functions). Isolated behind its own function so the
@@ -308,10 +339,12 @@ function Invoke-FGGroupChildBatchParallel {
         [int]$ThrottleLimit = 16
     )
 
-    $fetchDef = ${function:Invoke-FGGroupChildFetch}.ToString()
+    $defs = Get-FGParallelFetchFunctionDefs
     $Batch | ForEach-Object -Parallel {
-        ${function:Invoke-FGGroupChildFetch} = $using:fetchDef
-        Invoke-FGGroupChildFetch -Group $_ -Token $using:Token -ChildPath $using:ChildPath -EntityType $using:EntityType -Select $using:Select
+        $group  = $_
+        $fnDefs = $using:defs
+        $fnDefs.Keys | ForEach-Object { Set-Item -Path "function:$_" -Value $fnDefs[$_] }
+        Invoke-FGGroupChildFetch -Group $group -Token $using:Token -ChildPath $using:ChildPath -EntityType $using:EntityType -Select $using:Select
     } -ThrottleLimit $ThrottleLimit
 }
 
@@ -541,14 +574,52 @@ function Format-FGDelegatedPermissionName {
 }
 
 # Split a Graph /delta response into the live records and the @removed tombstone
-# ids. Shared by the users and service-principal delta fetches, which did this
-# identical split inline. Returns @{ items; removedIds }.
+# ids. Shared by the users and service-principal delta fetches. Returns
+# @{ items; removedIds; duplicates }.
+#
+# Graph may return one object more than once in a delta round (documented: an
+# object that changes while the pages are walked shows up again on a later
+# page, sometimes with only the changed properties). Sending both copies puts
+# one id twice in a batch, which the ingest upsert rejects ("ON CONFLICT DO
+# UPDATE command cannot affect row a second time") and fails the whole phase.
+# So each id comes out once: the properties of every copy merged, later pages
+# winning, and the last occurrence deciding whether the object is live or
+# removed.
 function Split-FGDeltaResponse {
     [CmdletBinding()]
     param($Response)
-    $items   = @($Response.value | Where-Object { -not $_.'@removed' })
-    $removed = @($Response.value | Where-Object { $_.'@removed' } | ForEach-Object { $_.id })
-    return @{ items = $items; removedIds = $removed }
+    $live       = [ordered]@{}
+    $removed    = [ordered]@{}
+    $duplicates = 0
+    foreach ($obj in @($Response.value)) {
+        if ($null -eq $obj) { continue }
+        $id = [string]$obj.id
+        if ($live.Contains($id) -or $removed.Contains($id)) { $duplicates++ }
+        if ($obj.'@removed') {
+            $live.Remove($id)
+            $removed[$id] = $true
+            continue
+        }
+        $removed.Remove($id)
+        $live[$id] = if ($live.Contains($id)) { Merge-FGDeltaObject -Earlier $live[$id] -Later $obj } else { $obj }
+    }
+    if ($duplicates -gt 0) {
+        Write-Host "  (merged $duplicates repeated object(s) in the delta response)" -ForegroundColor DarkGray
+    }
+    return @{ items = @($live.Values); removedIds = @($removed.Keys); duplicates = $duplicates }
+}
+
+# One delta object built from two copies of it: every property of the earlier
+# copy, overwritten by the properties the later copy carries. Neither input is
+# modified.
+function Merge-FGDeltaObject {
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param($Earlier, $Later)
+    $merged = [ordered]@{}
+    foreach ($p in $Earlier.PSObject.Properties) { $merged[$p.Name] = $p.Value }
+    foreach ($p in $Later.PSObject.Properties) { $merged[$p.Name] = $p.Value }
+    return [pscustomobject]$merged
 }
 
 # Fold one PIM eligibility batch into $RecordsList (by reference) and return the

@@ -11,6 +11,7 @@ import { isMissingSchema } from '../../db/schemaErrors.js';
 import { toPhotoDataUri } from '../../auth/resolveMe.js';
 import { cleanRow, countHistory } from './shared.js';
 import { countOwnedResources } from '../../lib/ownedResources.js';
+import { riskScoringEnabled } from '../../featureFlags.js';
 
 // 1. Current attributes from Principals (+ parsed extendedAttributes). Returns
 //    null when the user doesn't exist (handler → 404).
@@ -35,8 +36,10 @@ export async function fetchUserAttributes(pool, res, userId) {
 }
 
 // 1b. Risk score — stored in RiskScores keyed by (entityId, entityType). Merge
-//     onto attributes so the detail page's Risk tab can render.
+//     onto attributes so the detail page's Risk tab can render. Nothing is
+//     merged while risk scoring is off.
 export async function mergeUserRiskScore(attributes, userId) {
+  if (!(await riskScoringEnabled())) return;
   try {
     const rs = await db.query(
       `SELECT "riskScore", "riskTier", "riskDirectScore", "riskMembershipScore",
@@ -144,7 +147,8 @@ export async function fetchUserContextCount(pool, res, userId) {
   } catch (e) { if (!isMissingSchema(e)) throw e; return 0; /* ContextMembers may not exist on older deployments */ }
 }
 
-// Principal→principal relationships (migration 057): the four directional counts,
+// Principal→principal relationships (migration 057): the directional counts (owners,
+// sponsors and, since migration 126, the synced copy / source of this account),
 // plus the "linked resource" (the enterprise-app Resource an AI agent / service
 // principal shares its id with). Both best-effort — absent on older deployments.
 //
@@ -155,13 +159,15 @@ export async function fetchUserContextCount(pool, res, userId) {
 // grouped scan here because that registry has no sponsored-guests relation and
 // four correlated subqueries would read the link table four times.
 export async function fetchPrincipalRelationships(pool, userId, res) {
-  const counts = { ownerCount: 0, sponsorCount: 0, ownedAgentCount: 0, sponsoredGuestCount: 0 };
+  const counts = { ownerCount: 0, sponsorCount: 0, ownedAgentCount: 0, sponsoredGuestCount: 0, syncedFromCount: 0, syncedCopyCount: 0 };
   try {
     const r = await timedQuery(pool, 'user-principal-relationships', res, `SELECT
                 COUNT(*) FILTER (WHERE pr."principalId"::text = $1        AND pr."relationshipType" = 'Owner')::int   AS "ownerCount",
                 COUNT(*) FILTER (WHERE pr."principalId"::text = $1        AND pr."relationshipType" = 'Sponsor')::int AS "sponsorCount",
                 COUNT(*) FILTER (WHERE pr."relatedPrincipalId"::text = $1 AND pr."relationshipType" = 'Owner')::int   AS "ownedAgentCount",
-                COUNT(*) FILTER (WHERE pr."relatedPrincipalId"::text = $1 AND pr."relationshipType" = 'Sponsor')::int AS "sponsoredGuestCount"
+                COUNT(*) FILTER (WHERE pr."relatedPrincipalId"::text = $1 AND pr."relationshipType" = 'Sponsor')::int AS "sponsoredGuestCount",
+                COUNT(*) FILTER (WHERE pr."principalId"::text = $1        AND pr."relationshipType" = 'SyncedFrom')::int AS "syncedFromCount",
+                COUNT(*) FILTER (WHERE pr."relatedPrincipalId"::text = $1 AND pr."relationshipType" = 'SyncedFrom')::int AS "syncedCopyCount"
                 FROM "PrincipalRelationships" pr
                 JOIN "Principals" cp
                   ON cp.id = CASE WHEN pr."principalId"::text = $1 THEN pr."relatedPrincipalId" ELSE pr."principalId" END

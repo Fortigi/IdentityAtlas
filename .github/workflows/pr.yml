@@ -236,6 +236,11 @@ jobs:
               - 'tools/scale-dataset/**'
               # The core ontology is checked by the API suite (unit check + contract test).
               - 'ontology/**'
+              # The JS mutation-scope declarations and their generated Vitest configs are
+              # checked by the API suite (src/mutationScopes/, src/mutationScope.guard.test.js).
+              - 'app/*/stryker.*.config.json'
+              - 'app/*/vitest.stryker.*.config.js'
+              - '.ci/js-mutation-scope-baseline.json'
             ui:
               - 'app/ui/src/**'
               - 'app/ui/package.json'
@@ -332,7 +337,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
         with:
           node-version: '24'
           cache: 'npm'
@@ -507,7 +512,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
         with:
           node-version: '24'
           cache: 'npm'
@@ -524,6 +529,13 @@ jobs:
       - name: Core ontology check
         working-directory: app/api
         run: npm run ontology:check
+
+      # Each app/{api,ui}/vitest.stryker.<scope>.config.js is generated from its
+      # stryker.<scope>.config.json (#1696). Also asserted inside the suite
+      # (src/mutationScopes/mutationScopes.guard.test.js); this step names the failure.
+      - name: Mutation scope check
+        working-directory: app/api
+        run: npm run mutation-scopes:check
 
       - name: Run Vitest (with coverage)
         id: tests
@@ -574,7 +586,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
         with:
           node-version: '24'
           cache: 'npm'
@@ -626,7 +638,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
         with:
           node-version: '24'
           cache: 'npm'
@@ -652,7 +664,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
         with:
           node-version: '24'
           cache: 'npm'
@@ -800,7 +812,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
         with:
           node-version: '24'
 
@@ -817,7 +829,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
         with:
           node-version: '24'
 
@@ -853,12 +865,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
         with:
           node-version: '24'
 
       - name: Enable Socket Firewall
-        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f # v1.3.2
+        uses: socketdev/action@9ba0dc64cc8718a5e775c1cbcad779f4788bf6a6 # v1.4.0
         with:
           mode: firewall-free
 
@@ -980,7 +992,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
         with:
           node-version: '24'
           cache: npm
@@ -1023,7 +1035,7 @@ jobs:
         if: >-
           always() && hashFiles('reports/pscomplexity.sarif') != '' &&
           github.event.pull_request.head.repo.full_name == github.repository
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           sarif_file: reports/pscomplexity.sarif
           category: pscomplexity
@@ -1046,6 +1058,7 @@ jobs:
         run: |
           bash test/ci-scripts/test-path-gates.sh
           bash test/ci-scripts/test-assert-test-secrets.sh
+          bash test/ci-scripts/test-wait-for-demo-job.sh
           bash test/ci-scripts/test-crawler-scope.sh
           bash test/ci-scripts/test-commit-range.sh
           bash test/ci-scripts/test-dor-gate-notice.sh
@@ -1067,6 +1080,8 @@ jobs:
           bash test/ci-scripts/test-recent-changes.sh
           bash test/ci-scripts/test-gate-wiring.sh
           bash test/ci-scripts/test-coverage-reuse.sh
+          bash test/ci-scripts/test-screenshots-script.sh
+          bash test/ci-scripts/test-security-review-seal.sh
 
       # The two Python tools that render and feed the Test Coverage docs page.
       # Both are run only by post-merge workflows (coverage.yml, js-mutation.yml),
@@ -1185,7 +1200,7 @@ jobs:
       # ── OpenAPI lint (scope: openapi) ───────────────────────────────────────
       - name: Setup Node.js (for Spectral)
         if: always() && (env.ALL == 'true' || needs.filter.outputs.openapi == 'true')
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
         with:
           node-version: '24'
 

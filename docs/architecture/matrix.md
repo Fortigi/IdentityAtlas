@@ -12,7 +12,7 @@ outcome: You can read any cell in the matrix and say exactly how that access is 
     Assumes you have read **[The app at a glance](../ui/overview.md)**.
     Brand new? Start at [The words you need first](../start/glossary.md).
 
-> Companion to [`013_matrix_matviews_and_indexes.sql`](https://github.com/Fortigi/IdentityAtlas/blob/main/app/api/src/db/migrations/013_matrix_matviews_and_indexes.sql), [`024_matrix_view_all_assignment_types.sql`](https://github.com/Fortigi/IdentityAtlas/blob/main/app/api/src/db/migrations/024_matrix_view_all_assignment_types.sql), [`046_owner_as_resource.sql`](https://github.com/Fortigi/IdentityAtlas/blob/main/app/api/src/db/migrations/046_owner_as_resource.sql), [`049_governed_intent_rows.sql`](https://github.com/Fortigi/IdentityAtlas/blob/main/app/api/src/db/migrations/049_governed_intent_rows.sql), [`061_business_role_covers_itself.sql`](https://github.com/Fortigi/IdentityAtlas/blob/main/app/api/src/db/migrations/061_business_role_covers_itself.sql).
+> Companion to [`013_matrix_matviews_and_indexes.sql`](https://github.com/Fortigi/IdentityAtlas/blob/main/app/api/src/db/migrations/013_matrix_matviews_and_indexes.sql), [`024_matrix_view_all_assignment_types.sql`](https://github.com/Fortigi/IdentityAtlas/blob/main/app/api/src/db/migrations/024_matrix_view_all_assignment_types.sql), [`046_owner_as_resource.sql`](https://github.com/Fortigi/IdentityAtlas/blob/main/app/api/src/db/migrations/046_owner_as_resource.sql), [`049_governed_intent_rows.sql`](https://github.com/Fortigi/IdentityAtlas/blob/main/app/api/src/db/migrations/049_governed_intent_rows.sql), [`061_business_role_covers_itself.sql`](https://github.com/Fortigi/IdentityAtlas/blob/main/app/api/src/db/migrations/061_business_role_covers_itself.sql), [`112_live_business_roles_govern.sql`](https://github.com/Fortigi/IdentityAtlas/blob/main/app/api/src/db/migrations/112_live_business_roles_govern.sql).
 
 ## The grid
 
@@ -44,6 +44,32 @@ Two ways to see the rows anyway:
 | A resource-scope include condition on `resourceType` naming the type | The wizard's "+ Attribute" picker. Explicit scope wins, so a deliberate "which business roles do people hold" matrix stays buildable. |
 
 The **"Business roles only"** roll-up is unaffected: its rows come from `vw_UserPermissionAssignmentViaBusinessRole` keyed by business role, not from the resource axis. Ownership types are deliberately *not* on the deny-list — see "Owner rows are their own resource" below.
+
+## Related access — widening the resource axis along group grants
+
+The resource conditions are AND'd, so they can name a set of resources ("every Azure role") but not "those resources **and** the groups that give access to them". That second set is what an analyst needs when access is granted to a group: a group is never a column (see [Why groups don't appear as columns](#why-groups-dont-appear-as-columns)), so its own row is the only place the matrix shows who gets access through it. Filtering on the role type drops the groups; filtering on `Group` lists every group in the tenant.
+
+Two flags on the filter widen the axis instead, in [`app/api/src/matrix/relatedAccess.js`](https://github.com/Fortigi/IdentityAtlas/blob/main/app/api/src/matrix/relatedAccess.js):
+
+| Flag | Wizard label | Adds |
+|------|--------------|------|
+| `includeGrantingGroups` | *Also show the groups that grant this access* | Every resource that is the **principal** of an assignment on an in-scope resource (a group holding it), recursively — so groups nested inside a holder come along |
+| `includeGrantedResources` | *Also show what these groups grant* | Every resource an in-scope resource holds **as a principal**, recursively — so what a group gets through the groups it is a member of comes along |
+
+Rules:
+
+- **It's the same choke point as row visibility.** `buildSubqueries` wraps the resource fragment, so the flat grid, roll-ups, counts, preview and nested-group expand all see the widened set. That is what lets a granting group's row expand into the role it holds under the same filter.
+- **The holder is matched on `Resources`, not on `principalType`.** Sources spell a group principal differently (`#microsoft.graph.group` from Entra, `Group` from Azure RM).
+- **Group nesting stored as `Contains` counts as a grant too.** The AD/LDAP crawler stores Domain Admins inside Administrators only as a `Contains` link between the two groups (`lib/groupNesting.js`); the walk treats the containing group as the resource and the contained group as its holder.
+- **Each step is an index lookup per found row (`LATERAL`).** A hash join reads the whole assignments table once per nesting level, which is cheap on a demo tenant and not at 40M rows. The planner's estimate for the lookup form is high enough that PostgreSQL JIT-compiles the query (a few hundred ms on small data); that is a database setting, not the walk's cost.
+- **Both walks start from the analyst's own scope.** "Down" is never run from what "up" found — that would turn "who gets this role" into "everything those groups grant".
+- **`UNION`, not `UNION ALL`, in the recursive terms**, so a nesting cycle ends the walk.
+- **Excludes and default visibility bound the widened set too.** An excluded group stays out, and a business role reached through a grant stays hidden unless the matrix opted in.
+- **An unscoped axis is left alone.** With no user condition every resource is already in; the walk is skipped rather than run over every assignment in the tenant.
+- **Not for owners.** A context owner's application matrix is anchored on their context; widening would reach resources outside it, so `auth/ownerAccess/matrixFilter.js` strips both flags.
+- **The scope-statistics timeline does not widen.** It rebuilds scope from `_history` (`matrix/scopeHistory.js`) and still counts the analyst's own scope; the live counts include the widened rows.
+
+This is query-time widening of which **rows** appear. It does not change any **cell**. The cells of a granting group's members come from [group-grant expansion](group-grant-expansion.md): after every ingest, each member of a group that holds a grant gets a stored `Indirect` row on it, whatever the source.
 
 ## Data source
 
@@ -97,6 +123,16 @@ join backs `GET /api/resources/:id/contexts`. Rows are server-sorted by
 collapses the rest behind a `+N` toggle, while the flat grid's Excel export
 writes the full comma-joined list.
 
+It also returns `resourceParents: [{ resourceId, parents: [{ id, displayName, resourceType,
+relationshipType, appId?, distinguisher? }] }]`: the resource each row belongs to, so a row can
+show "in <application>" (#1783). Only the relationship types in
+`app/api/src/lib/childResources.js` count: `HasAppRole`, `DelegatesScope`,
+`HasApplicationPermission` and the two ownership links. `Contains` and `GrantsAccessTo` do
+not, because they link a resource to something it is reached through, not to what it is part
+of. When two different parents in one answer share a name, each gets a `distinguisher`: the
+first 8 characters of its appId, or of its id when it has none. A context owner's answer marks
+each parent `accessible`, as the detail endpoints do.
+
 Only **Resource-targeted** memberships appear — an Identity- or Principal-targeted
 context (a department, an org unit) is a property of the people in a group, not of
 the group, and never shows on a resource row. The column is display-only: filtering
@@ -131,14 +167,18 @@ The rationale: the *resource type* already says what *kind* of membership it is 
 
 **Cell coloring is independent.** `managedByAccessPackage` is true when the account holds a business role that contains the row's resource (the coverage join in migration 049), so the business-role colour marks governed cells regardless of the badge.
 
+**Only a live role colours anything.** A business role deleted in the source keeps its row with `deletedAt` stamped (`Resources` is a soft-delete table), and resources reconcile independently of assignments — so a tombstoned role can still have a live membership row. [`112_live_business_roles_govern.sql`](https://github.com/Fortigi/IdentityAtlas/blob/main/app/api/src/db/migrations/112_live_business_roles_govern.sql) requires the governance resource (and, on the `Contains` arm, the contained resource) to be live in **both** derivations — the coverage matview and the `soll` CTE behind `managedByAccessPackage` — so a cell whose only governing role is gone reads as ungoverned everywhere at once: no colour, out of the **Governed** view, out of the governed share in the scope statistics. Before that fix a deleted role kept governing every resource it contained, which is the worst direction to be wrong in for an access reviewer: the access that just lost its control looked like access that already had one.
+
 The three-letter alphabet was chosen for an explicit reason: **`E` (Eligible) is not "current access"**. A user with an Eligible row could activate via PIM but right now has nothing. Folding `Eligible` into `Direct` would misrepresent reality and was rejected in design discussion.
 
 ## Expand semantics
 
 A group can appear as a *principal* of other resources — that's how nested group membership and group-assigned app roles work. The matrix grid hides these rows (the column `INNER JOIN`s `Principals`, and groups live in `Resources`). The **expand** affordance surfaces them:
 
-- `GET /api/groups-with-nested` — returns every group ID that is itself a principal on at least one row in `ResourceAssignments` (any `assignmentType`).
-- `GET /api/group/:id/nested-groups` — returns every resource that group is a principal on, plus the user-level memberships of those resources.
+- `GET /api/groups-with-nested` — returns every group ID that is itself a principal on at least one row in `ResourceAssignments` (any `assignmentType`), or that another group `Contains`.
+- `GET /api/group/:id/nested-groups` — returns every resource that group is a principal on and every group that contains it, plus the user-level memberships of those resources.
+
+Group nesting is stored two ways: as the inner group being a member of the outer one (the Entra crawler) and as a `Contains` relationship between the two groups (the core model; the only form the AD/LDAP crawler writes, e.g. Domain Admins inside Administrators). Both are followed; the one definition of the second form is `lib/groupNesting.js`, shared with the access-route walk.
 
 Clicking the chevron on a group row fans out:
 1. **Nested parent groups** — groups this one is a member of. Members of the row's group inherit them.
@@ -351,7 +391,31 @@ matrix (`wizardOpening` in `App.helpers.js`, `initialStep` on the wizard).
 
 With no matrix on screen the tab shows **Open a matrix** (`OpenMatrixList`):
 every saved matrix, one click to open, plus New matrix. The org default still
-auto-applies; the wizard is no longer thrown open on arrival.
+auto-applies; the wizard is no longer thrown open on arrival. The exception is a
+default whose last health check found it past `MAX_AUTO_OPEN_CELLS` (subjects ×
+resources, `savedFilterHealth.js`): the grid draws every column, so such a
+matrix hangs the browser before anything shows (#1859). `GET
+/api/matrix/default-filter` returns its `health.tooLargeToOpen`, the tab then
+shows the list instead, and the list says why (`tooLargeDefaultNote`). It can
+still be opened from the list by hand.
+
+The list is a table (`SavedMatrixTable`, with the searching and sorting in
+`openMatrixListModel.js`) and doubles as the place saved matrices are tidied
+up. Three things ride along on `GET /api/matrix/saved-filters` for it:
+
+- `mine`: whether the caller made the matrix, decided against the same actor
+  string a save is attributed to.
+- `lastOpenedAt` / `lastOpenedBy` / `openCount` / `openerCount`: read from
+  `SavedMatrixOpens` (migration 125) and `MatrixShareAccesses` together
+  (`savedFilterUsage.js`). `useRecordMatrixOpened` in `App.jsx` stamps an open
+  whenever the applied filter's `savedFilterId` changes, which covers every way
+  a saved matrix reaches the screen.
+- `health`: the outcome of the last check (`savedFilterHealth.js`, stored in
+  `SavedMatrixHealth`, migration 126). The check runs the filter through the
+  same `buildSubqueries` the grid uses, so "broken" is exactly the warnings the
+  matrix itself reports, plus a missing roll-up or sort context. It runs as the
+  last post-crawl job, after a save, and on `POST /api/matrix/saved-filters/check`.
+  A check is only current while the matrix's `updatedAt` is the one it looked at.
 
 It was two stacked bars, with the scope-statistics panel under them, which put
 three bars and ~240px between the tab bar and the first row of data — the

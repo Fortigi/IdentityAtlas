@@ -61,6 +61,10 @@ simulate_filter() {
     { [[ "$f" = "app/api/package-lock.json" ]]          && api="true"; } || true
     { [[ "$f" =~ ^app/desktop/[^/]*\.cjs$ ]]           && api="true"; } || true
     { [[ "$f" =~ ^app/desktop/[^/]*\.test\.js$ ]]      && api="true"; } || true
+    # mutation-scope declarations + their generated Vitest configs (#1696)
+    { [[ "$f" =~ ^app/[^/]+/stryker\.[^/]*\.config\.json$ ]]       && api="true"; } || true
+    { [[ "$f" =~ ^app/[^/]+/vitest\.stryker\.[^/]*\.config\.js$ ]] && api="true"; } || true
+    { [[ "$f" = ".ci/js-mutation-scope-baseline.json" ]] && api="true"; } || true
 
     # ui scope
     { [[ "$f" =~ ^app/ui/src/ ]]                        && ui="true"; } || true
@@ -86,6 +90,7 @@ simulate_filter() {
     { [[ "$f" = "app/api/Dockerfile" ]]                 && integration="true"; } || true
     { [[ "$f" = "setup/docker/Dockerfile.powershell" ]] && integration="true"; } || true
     { [[ "$f" =~ ^docker-compose ]]                     && integration="true"; } || true
+    { [[ "$f" = ".github/scripts/wait_for_demo_job.sh" ]] && integration="true"; } || true
 
     # e2e scope — drives both halves, so both trees matter
     { [[ "$f" =~ ^app/ui/src/ ]]                        && e2e="true"; } || true
@@ -96,6 +101,7 @@ simulate_filter() {
     { [[ "$f" =~ ^tools/crawlers/.*\.jsx$ ]]            && e2e="true"; } || true
     { [[ "$f" =~ ^app/api/src/ ]]                       && e2e="true"; } || true
     { [[ "$f" = "app/api/Dockerfile" ]]                 && e2e="true"; } || true
+    { [[ "$f" = ".github/scripts/wait_for_demo_job.sh" ]] && e2e="true"; } || true
 
     # load_soak scope
     { [[ "$f" =~ ^app/api/src/ ]]                       && load_soak="true"; } || true
@@ -226,6 +232,14 @@ assert "integration: runs (compose)"  "true"  "$integration"
 assert "load-soak: runs (compose)"    "true"  "$load_soak"
 assert "e2e: skips for compose-only"  "false" "$e2e"  # compose doesn't trigger browser tests
 
+# ── Scenario: the demo-data loader both integration and e2e call (#1642)
+echo ""
+echo "── Scenario: .github/scripts/wait_for_demo_job.sh change ──"
+simulate_filter ".github/scripts/wait_for_demo_job.sh"
+assert "integration: runs (demo loader)" "true"  "$integration"
+assert "e2e: runs (demo loader)"         "true"  "$e2e"
+assert "load-soak: skips (not its loader)" "false" "$load_soak"
+
 # ── Scenario 10: Housekeeping only — nothing should run
 echo ""
 echo "── Scenario: housekeeping files only ──"
@@ -281,6 +295,19 @@ simulate_filter "app/ui/package-lock.json"
 assert "unit-ui: runs"              "true"  "$ui"
 assert "unit-js (API): skips"       "false" "$api"
 assert "integration: skips"         "false" "$integration"
+
+# ── Scenario: a mutation scope edited on its own (#1696)
+# The scope guard and the generated-config check live in the API suite, so a PR touching only
+# a UI scope's declaration must still run it — and nothing that runs the app.
+echo ""
+echo "── Scenario: mutation scope declaration only"
+simulate_filter "app/ui/stryker.pilot.config.json
+app/ui/vitest.stryker.pilot.config.js"
+assert "unit-js (API): runs"        "true"  "$api"
+assert "unit-ui: skips"             "false" "$ui"
+assert "e2e: skips"                 "false" "$e2e"
+simulate_filter "app/ui/stryker.conf.js"
+assert "unit-js (API): skips for a non-scope file" "false" "$api"
 
 # ── Scenario: the load-soak job's own scripts
 # The soak skipped unnoticed for months (#721); a change to it is verified only by running it.

@@ -5,7 +5,7 @@
     Do not edit it by hand: CI fails when it differs from the ontology. How to change the model:
     [Maintaining the Core Ontology](../contributing/maintaining-the-ontology.md).
 
-Ontology `https://identityatlas.io/ontology`, version `2.4.0`. Namespace `https://identityatlas.io/ontology#` (prefix `ia:`).
+Ontology `https://identityatlas.io/ontology`, version `4.2.0`. Namespace `https://identityatlas.io/ontology#` (prefix `ia:`).
 Download the Turtle file for Protégé, a triple store or any RDF/OWL tool: [core.ttl](https://raw.githubusercontent.com/Fortigi/IdentityAtlas/main/ontology/core.ttl).
 
 A column is identified by the property of the same name: `Principals.accountEnabled` is
@@ -20,6 +20,7 @@ in it: [Core Ontology](../architecture/core-ontology.md).
 classDiagram
     direction LR
     class AIAgent
+    class AccessPackageCatalogContext
     class AccessPermission
     class ActivityContext
     class AdministrativeUnitContext
@@ -37,6 +38,7 @@ classDiagram
     class AzureSubscription
     class BusinessRole
     class CRMRole
+    class CatalogContext
     class Context
     class ContextRecipeContext
     class ControlPermission
@@ -49,13 +51,19 @@ classDiagram
     class EntraGroupCategoryContext
     class ExpertiseContext
     class ExternalUser
+    class FileServer
+    class FileShare
+    class Folder
+    class FormalUnit
     class Group
     class GroupOwnership
     class Identity
     class LocationContext
     class LogicalApplicationContext
+    class MachineAccount
     class ManagedIdentity
     class ManagerHierarchyContext
+    class NtfsPermission
     class OrgUnitContext
     class OrganisationalUnitContext
     class OrganizationalUnit
@@ -65,6 +73,8 @@ classDiagram
     class Person
     class Principal
     class PrincipalTypeContext
+    class ProgramContext
+    class ProjectContext
     class Resource
     class ResourceClusterContext
     class ResourceOwnership
@@ -78,8 +88,15 @@ classDiagram
     class ScopeContext
     class Segment
     class Service
+    class ServiceNowRole
     class ServicePrincipal
     class ServicePrincipalOwnership
+    class SharePermission
+    class SharePointGroup
+    class SharePointList
+    class SharePointRoleAssignment
+    class SharePointSite
+    class SharePointWeb
     class SharedMailbox
     class Software
     class System
@@ -89,11 +106,13 @@ classDiagram
     class TechnicalRole
     class UntypedResource
     class User
+    class WorkUnit
     class WorkloadIdentity
     Agent <|-- AIAgent
+    CatalogContext <|-- AccessPackageCatalogContext
     Permission <|-- AccessPermission
     TagContext <|-- ActivityContext
-    OrganizationalUnit <|-- AdministrativeUnitContext
+    FormalUnit <|-- AdministrativeUnitContext
     Principal <|-- Agent
     Application <|-- AppRegistration
     TechnicalRole <|-- AppRole
@@ -108,31 +127,40 @@ classDiagram
     Scope <|-- AzureSubscription
     Resource <|-- BusinessRole
     TechnicalRole <|-- CRMRole
+    Context <|-- CatalogContext
     LogicalApplicationContext <|-- ContextRecipeContext
     Permission <|-- ControlPermission
-    OrganizationalUnit <|-- CostCenterContext
+    FormalUnit <|-- CostCenterContext
     AccessPermission <|-- DelegatedPermission
-    OrganizationalUnit <|-- DepartmentContext
+    FormalUnit <|-- DepartmentContext
     TagContext <|-- DutyContext
     AccessPermission <|-- Entitlement
     TechnicalRole <|-- EntraDirectoryRole
     Segment <|-- EntraGroupCategoryContext
     TagContext <|-- ExpertiseContext
     Person <|-- ExternalUser
+    Scope <|-- FileServer
+    Scope <|-- FileShare
+    Scope <|-- Folder
+    OrganizationalUnit <|-- FormalUnit
     Resource <|-- Group
     ControlPermission <|-- GroupOwnership
     Segment <|-- LocationContext
     Context <|-- LogicalApplicationContext
+    Software <|-- MachineAccount
     Software <|-- ManagedIdentity
-    OrganizationalUnit <|-- ManagerHierarchyContext
-    OrganizationalUnit <|-- OrgUnitContext
-    OrganizationalUnit <|-- OrganisationalUnitContext
+    FormalUnit <|-- ManagerHierarchyContext
+    Permission <|-- NtfsPermission
+    FormalUnit <|-- OrgUnitContext
+    FormalUnit <|-- OrganisationalUnitContext
     Context <|-- OrganizationalUnit
     Segment <|-- OrphanedAccountsContext
     Resource <|-- Other
     Resource <|-- Permission
     Principal <|-- Person
     Segment <|-- PrincipalTypeContext
+    WorkUnit <|-- ProgramContext
+    WorkUnit <|-- ProjectContext
     Segment <|-- ResourceClusterContext
     ControlPermission <|-- ResourceOwnership
     Segment <|-- ResourcePlaneContext
@@ -145,16 +173,24 @@ classDiagram
     Segment <|-- ScopeContext
     Context <|-- Segment
     Application <|-- Service
+    TechnicalRole <|-- ServiceNowRole
     Software <|-- ServicePrincipal
     ControlPermission <|-- ServicePrincipalOwnership
+    Permission <|-- SharePermission
+    Group <|-- SharePointGroup
+    Scope <|-- SharePointList
+    TechnicalRole <|-- SharePointRoleAssignment
+    Scope <|-- SharePointSite
+    Scope <|-- SharePointWeb
     Person <|-- SharedMailbox
     Principal <|-- Software
     Segment <|-- SystemMembershipContext
     Context <|-- TagContext
-    OrganizationalUnit <|-- TeamContext
+    FormalUnit <|-- TeamContext
     Resource <|-- TechnicalRole
     AccessPermission <|-- UntypedResource
     Person <|-- User
+    OrganizationalUnit <|-- WorkUnit
     Software <|-- WorkloadIdentity
     Resource --> Resource : Contains
     Application --> DelegatedPermission : DelegatesScope
@@ -168,6 +204,14 @@ classDiagram
     Principal --> Principal : Owner
     Context --> Context : SameUnitAs
     Principal --> Principal : Sponsor
+    Principal --> Principal : SyncedFrom
+    Principal --> Resource : SyncedFrom
+    Resource --> Principal : SyncedFrom
+    Resource --> Resource : SyncedFrom
+    Principal --> Principal : SyncedFrom
+    Principal --> Resource : SyncedFrom
+    Resource --> Principal : SyncedFrom
+    Resource --> Resource : SyncedFrom
 ```
 <!-- END GENERATED: ontology core-classes -->
 
@@ -185,21 +229,25 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 
 | Value | Class | Template | Groups | Made by | Meaning |
 |---|---|---|---|---|---|
+| `AccessPackageCatalog` | `ia:AccessPackageCatalogContext` | Catalog | Resource | crawler `entra-id` | An Entra ID entitlement-management catalog, grouping its access packages (business roles). Synced, one per catalog; its id is the catalog's id. extendedAttributes holds catalogType, state, isExternallyVisible and the source's created/modified times. Its roles come from the catalog's role assignments: a single Catalog owner is the Accountable, several owners are each Responsible, and every Access package manager and Access package assignment manager is Responsible. |
 | `Activity` | `ia:ActivityContext` | Tag | Identity | application code | A business activity people perform (performsActivity), the object of an activity claim. Manual, under one root Activities (extendedAttributes.knowledgeRoot); created when a claim naming it is confirmed (Authorization workbench). |
 | `AdministrativeUnit` | `ia:AdministrativeUnitContext` | Organizational unit | Principal | crawler `demo` | An Entra administrative unit. Only the demo dataset emits it; the Entra crawler does not sync administrative units. |
+| `Catalog` | `ia:CatalogContext` | Catalog | Resource | crawler `demo` | A grouping of business roles (resourceType BusinessRole) as the governance source keeps it: an Entra ID access package catalog, another IGA platform's role folder. Its members are the business roles; the source's own catalog properties sit in extendedAttributes. Carries an Accountable (its owner) and Responsible (ContextRoles). Not an application: an application groups the technical resources that make up one system, a catalog groups the roles that hand them out. Replaces the GovernanceCatalogs table and Resources.catalogId (migration 117). |
 | `ContextRecipe` | `ia:ContextRecipeContext` | Logical application | Resource | plugin `context-recipe` | Resources matched by a recipe built in the context assistant, plus the ones pinned by hand. The type says how the context was built; its template (contextCategory) is chosen at save time, an application being the common case. |
 | `CostCenter` | `ia:CostCenterContext` | Organizational unit | Identity | crawler `omada` | A cost center synced from Omada, grouping persons: an org dimension a manager recognises, so an organizational unit. |
-| `Department` | `ia:DepartmentContext` | Organizational unit | Identity, Principal | plugin `department-from-principal`; crawlers `demo`, `omada` | One flat context per distinct Principals.department value (externalId 'dept:<value>'), without hierarchy. The Omada crawler syncs departments of persons under the same value, and the demo dataset writes a department tree of accounts. |
+| `Department` | `ia:DepartmentContext` | Organizational unit | Identity, Principal, Resource | plugin `department-from-principal`; crawlers `demo`, `odoo`, `omada` | One flat context per distinct Principals.department value (externalId 'dept:<value>'), without hierarchy. The Omada crawler syncs departments of persons under the same value, the Odoo HR crawler syncs its department tree of persons (externalId 'department:<odoo id>', with parent and manager), and the demo dataset writes a department tree of accounts. |
 | `Duty` | `ia:DutyContext` | Tag | Identity | application code | A duty people hold beside their daily work (holdsResponsibility: works council, fire warden, a project role), the object of a duty claim. Manual, under one root Duties. |
 | `EntraGroupCategory` | `ia:EntraGroupCategoryContext` | Segment | Resource | plugin `entra-group-category-tree` | The Entra groups of one category (security, Microsoft 365, dynamic …). |
 | `Expertise` | `ia:ExpertiseContext` | Tag | Identity | application code | A domain people know (hasExpertise), the object of an expertise claim. Manual, under one root Expertise. |
 | `Location` | `ia:LocationContext` | Segment | Identity | crawler `omada` | A work location synced from Omada, grouping persons. |
-| `LogicalApplication` | `ia:LogicalApplicationContext` | Logical application | Resource | crawlers `demo`, `mssql` | An application as the business knows it, grouping the technical resources (entitlements, roles, groups) that belong to it. The SQL connector's IdentityIQ preset loads these from the application list. |
-| `ManagerHierarchy` | `ia:ManagerHierarchyContext` | Organizational unit | Principal | plugin `manager-hierarchy` | One generated context per manager of one system's accounts, plus a synthetic root (externalId 'root'). The manager is recorded only in externalId, which holds the manager's Principal id — there is no manager column or member role. Members are the manager's direct reports (Principals.managerId, overridden per account by ManagerHierarchyOverrides); the manager is a member of their own manager's node, not of their own. parentContextId is the node of the manager's own manager, else the root. Accounts with no manager that manage nobody are members of the root; a top-level manager is a member of no node. A managerId that points at no account of the system still becomes a node, named 'Unknown'. A reporting cycle, a self-reference included, leaves a node without a parent: the runner refuses the link that would close the cycle. |
-| `OrgUnit` | `ia:OrgUnitContext` | Organizational unit | Identity | crawlers `csv`, `midpoint`, `omada` | An organisational unit synced from an IGA or HR source, grouping persons; nested like the source's org tree. The default context type of the Omada, CSV and midPoint crawlers. Not the same value as the OrganisationalUnit the ad-ou-from-dn plugin derives from accounts. |
+| `LogicalApplication` | `ia:LogicalApplicationContext` | Logical application | Resource | crawlers `demo`, `mssql`, `servicenow` | An application as the business knows it, grouping the technical resources (entitlements, roles, groups) that belong to it. The SQL connector's IdentityIQ preset loads these from the application list. |
+| `ManagerHierarchy` | `ia:ManagerHierarchyContext` | Organizational unit | Identity, Principal | plugin `manager-hierarchy`, `person-manager-hierarchy` | One generated context per manager of one system's accounts, plus a synthetic root (externalId 'root'). The manager is recorded only in externalId, which holds the manager's Principal id — there is no manager column or member role. Members are the manager's direct reports (Principals.managerId, overridden per account by ManagerHierarchyOverrides); the manager is a member of their own manager's node, not of their own. parentContextId is the node of the manager's own manager, else the root. Accounts with no manager that manage nobody are members of the root; a top-level manager is a member of no node. A managerId that points at no account of the system still becomes a node, named 'Unknown'. A reporting cycle, a self-reference included, leaves a node without a parent: the runner refuses the link that would close the cycle. The person-manager-hierarchy plugin builds the same tree over one system's persons instead (Identities.managerIdentityId, the manager an HR source states): members are persons, and the manager is the node's Accountable. |
+| `OrgUnit` | `ia:OrgUnitContext` | Organizational unit | Identity, Principal, Resource | crawlers `csv`, `midpoint`, `omada` | An organisational unit synced from an IGA or HR source, grouping persons; nested like the source's org tree. The default context type of the Omada, CSV and midPoint crawlers. Not the same value as the OrganisationalUnit the ad-ou-from-dn plugin derives from accounts. |
 | `OrganisationalUnit` | `ia:OrganisationalUnitContext` | Organizational unit | Principal | plugin `ad-ou-from-dn` | An Active Directory OU derived from the accounts' distinguished names, nested like the directory. Crawlers that sync org units (Omada, CSV, midPoint) store 'OrgUnit' instead — a different value the ontology does not define. |
 | `OrphanedAccounts` | `ia:OrphanedAccountsContext` | Segment | Principal | plugin `orphaned-accounts` | Accounts that are not linked to any identity. |
 | `PrincipalType` | `ia:PrincipalTypeContext` | Segment | Principal | plugin `principal-type-tree` | The accounts of one principalType. |
+| `Program` | `ia:ProgramContext` | Organizational unit | Identity, Principal, Resource | application code | A programme: several projects run together under one lead, as its people or as its resources. Written by a context upload whose units are programmes. |
+| `Project` | `ia:ProjectContext` | Organizational unit | Identity, Principal, Resource | application code | A project, as its people (persons or accounts) or as its resources, the halves linked sameUnitAs. Written by a context upload whose units are projects (contexts/upload, mapping.unitKind). |
 | `ResourceCluster` | `ia:ResourceClusterContext` | Segment | Resource | plugin `resource-cluster` | Resources whose names cluster together. |
 | `ResourcePlane` | `ia:ResourcePlaneContext` | Segment | Resource | plugin `resource-type-tree` | Control or data plane below a resource type group. |
 | `ResourceRole` | `ia:ResourceRoleContext` | Segment | Resource | plugin `resource-type-tree` | One role name below a resource plane. |
@@ -209,13 +257,13 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `Scope` | `ia:ScopeContext` | Segment | Resource | plugin `scope-hierarchy` | A node of the scope-hierarchy tree, the root included: one Azure scope (management group, subscription, resource group). The resource's own type is in extendedAttributes.resourceType. |
 | `SystemMembership` | `ia:SystemMembershipContext` | Segment | Principal, Resource | plugin `system-membership-principals`, `system-membership-resources` | The accounts, or the resources, loaded from one system. |
 | `Tag` | `ia:TagContext` | Tag | Identity, Principal, Resource | application code | A manual label (variant 'manual') that the tags API reads and writes. One root per targetType holds them, itself a Tag marked extendedAttributes.tagRoot = true, which the tags API and the GraphTags view leave out. |
-| `Team` | `ia:TeamContext` | Organizational unit | Principal, Resource | crawler `demo` | A team below a department, as its people or as the resources it administers (the two linked by sameUnitAs). Only the demo dataset emits it. |
+| `Team` | `ia:TeamContext` | Organizational unit | Identity, Principal, Resource | crawler `demo` | A team below a department, as its people or as the resources it administers (the two linked by sameUnitAs). Only the demo dataset emits it. |
 
 Other values arrive from the source data or configuration of: `csv`, `custom-connector`, `midpoint`, `mssql`, `omada`.
 
 | Column | Property | SQL type | Values / references | Description |
 |---|---|---|---|---|
-| `contextCategory` | `ia:contextCategory` | text | `OrganizationalUnit`, `LogicalApplication`, `Tag`, `Segment` | The template this context falls under. NULL for a synced value nobody has placed yet. |
+| `contextCategory` | `ia:contextCategory` | text | `OrganizationalUnit`, `LogicalApplication`, `Tag`, `Segment`, `Catalog` | The template this context falls under. NULL for a synced value nobody has placed yet. |
 | `contextType` | `ia:contextType` | text | open vocabulary | What kind of grouping this is (Department, OrgUnit, Tag, Cluster, LogicalApplication, …). An open vocabulary. |
 | `createdAt` | `ia:createdAt` | timestamp with time zone |  | When the context row was created. |
 | `createdByUser` | `ia:createdByUser` | text |  | The analyst who created a manual context. |
@@ -273,10 +321,12 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `linkSignals` | `ia:linkSignals` | jsonb |  | The signals Account Linking matched on. |
 | `linkedAt` | `ia:linkedAt` | timestamp with time zone |  | When Account Linking last linked the person. |
 | `managerIdentityId` | `ia:managerIdentityId` | uuid | → Identities | The manager as a PERSON. Ingest alias: `managerIdentityExternalId`. |
+| `managerIdentitySource` | `ia:managerIdentitySource` | text | `Source`, `Derived` | How managerIdentityId was set: sent by the source, or derived from the person's linked accounts. Set by the ingest, never sent. |
 | `officeLocation` | `ia:officeLocation` | text |  | The person's office. |
 | `orphanStatus` | `ia:orphanStatus` | text |  | **Retired.** Orphan-ness is the generated Orphaned Accounts context now; the column is kept in the schema for compatibility. |
 | `primaryPrincipalId` | `ia:primaryPrincipalId` | uuid | → Principals | The person's primary account. |
 | `surname` | `ia:surname` | text |  | Surname. |
+| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
 
 ### Principals
 
@@ -292,10 +342,11 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 |---|---|---|---|---|
 | `AIAgent` | `ia:AIAgent` | Agent | crawlers `demo`, `entra-id` | An AI agent (Copilot Studio, Azure OpenAI, a custom bot) that holds access as its own account. |
 | `ExternalUser` | `ia:ExternalUser` | Person | crawlers `demo`, `omada` | A guest / B2B account from another organisation. |
-| `ManagedIdentity` | `ia:ManagedIdentity` | Software | crawlers `demo`, `entra-id` | A system- or user-assigned identity attached to a cloud resource. |
+| `MachineAccount` | `ia:MachineAccount` | Software | crawler `ldap` | A computer/server's own directory account (e.g. an Active Directory computer account), a security principal in its own right. Written by the LDAP crawler for computer accounts, and accepted from CSV, SQL, SCIM and midPoint sources. |
+| `ManagedIdentity` | `ia:ManagedIdentity` | Software | crawlers `demo`, `entra-id`, `ldap` | A system- or user-assigned identity attached to a cloud resource, or an Active Directory (group) managed service account, whose password the platform manages. |
 | `ServicePrincipal` | `ia:ServicePrincipal` | Software | crawlers `demo`, `entra-id`, `omada` | The service principal of an application registration. |
 | `SharedMailbox` | `ia:SharedMailbox` | Person | crawler `demo` | A shared, room or equipment mailbox account. Accepted from CSV, SQL, SCIM and midPoint sources; of the built-in sources only the demo dataset writes it. |
-| `User` | `ia:User` | Person | crawlers `azure-rm`, `csv`, `demo`, `entra-id`, `midpoint`, `mssql`, `omada`, `scim` | An interactive human user account. |
+| `User` | `ia:User` | Person | crawlers `azure-rm`, `csv`, `demo`, `entra-id`, `fileshare`, `ldap`, `midpoint`, `mssql`, `omada`, `scim`, `servicenow`, `sharepoint` | An interactive human user account. |
 | `WorkloadIdentity` | `ia:WorkloadIdentity` | Software | no built-in source | A federated-credential identity used by a workload (a pipeline, a Kubernetes service account). Accepted from CSV, SQL, SCIM and midPoint sources; the Entra crawler deliberately does not classify accounts this way. |
 
 Mapped onto this list from the source data or configuration by: `csv`, `custom-connector`, `midpoint`, `mssql`, `omada`, `scim`.
@@ -318,11 +369,11 @@ Mapped onto this list from the source data or configuration by: `csv`, `custom-c
 | `photo` | `ia:photo` | bytea |  | Profile photo (sent base64 to the ingest). |
 | `photoContentType` | `ia:photoContentType` | text |  | MIME type of the photo. |
 | `photoFetchedAt` | `ia:photoFetchedAt` | timestamp with time zone |  | When the photo was last fetched; set with a NULL photo means "has none". |
-| `principalType` | `ia:principalType` | text | `User`, `ServicePrincipal`, `ManagedIdentity`, `WorkloadIdentity`, `AIAgent`, `ExternalUser`, `SharedMailbox` | The kind of account. On Principals it selects the subclass; on ResourceAssignments it is a denormalised copy of the holder's type. |
+| `principalType` | `ia:principalType` | text | `User`, `ServicePrincipal`, `ManagedIdentity`, `WorkloadIdentity`, `MachineAccount`, `AIAgent`, `ExternalUser`, `SharedMailbox` | The kind of account. On Principals it selects the subclass; on ResourceAssignments it is a denormalised copy of the holder's type. |
 | `riskScore` | `ia:riskScore` | integer |  | Latest risk score, denormalised from RiskScores. |
 | `riskTier` | `ia:riskTier` | text |  | Latest risk tier, denormalised from RiskScores. |
 | `surname` | `ia:surname` | text |  | Surname. |
-| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. |
+| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
 | `updatedAt` | `ia:updatedAt` | timestamp with time zone |  | When the row was last written by the ingest (full-sync reconcile cutoff). |
 
 ### Resources
@@ -353,20 +404,30 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `DelegatedPermission` | `ia:DelegatedPermission` | Permission | crawlers `demo`, `entra-id` | One OAuth2 delegated scope granted to a client application on an API (one resource per client, API and scope). |
 | `Entitlement` | `ia:Entitlement` | Permission | crawlers `midpoint`, `mssql` | A permission in a target application, as an IGA system records it (a midPoint entitlement shadow, an IdentityIQ entitlement). |
 | `EntraDirectoryRole` | `ia:EntraDirectoryRole` | Technical role | crawlers `demo`, `entra-id` | One Entra directory role (id = roleDefinitionId); extendedAttributes holds its allowedResourceActions. |
-| `Group` | `ia:Group` | Group | crawlers `demo`, `entra-id`, `scim` | A security or Microsoft 365 group. The effective-access engine expands membership through it. |
-| `GroupOwnership` | `ia:GroupOwnership` | Permission | crawlers `demo`, `entra-id` | The owners of an Entra group. |
+| `FileServer` | `ia:FileServer` | Scope | crawler `fileshare` | A Windows (or Samba) file server; Contains its shares. |
+| `FileShare` | `ia:FileShare` | Scope | crawler `fileshare` | One SMB share, which is also the root folder of its tree; Contains its folders. Carries share permissions and the root's NTFS permissions. |
+| `Folder` | `ia:Folder` | Scope | crawler `fileshare` | A folder below a share. The Contains edge into a folder whose inheritance is disabled carries propagates = false. |
+| `Group` | `ia:Group` | Group | crawlers `demo`, `entra-id`, `fileshare`, `ldap`, `scim`, `servicenow`, `sharepoint` | A security, distribution or Microsoft 365 group (Entra ID, Active Directory, SCIM). The effective-access engine expands membership through it. |
+| `GroupOwnership` | `ia:GroupOwnership` | Permission | crawlers `demo`, `entra-id`, `ldap`, `servicenow` | The owners of a group: Entra group owners, or the managedBy of an Active Directory group. |
+| `NtfsPermission` | `ia:NtfsPermission` | Permission | crawler `fileshare` | One NTFS permission level (Full Control, Modify, Read & Execute …, or a deny of one) declared on one share root or folder; folders below inherit it unless their inheritance is disabled. |
 | `Resource` | `ia:UntypedResource` | Permission | crawler `omada` | A resource the source does not classify further. Omada's default for permissions; the source's own type is in extendedAttributes.resourceType. |
 | `ResourceOwnership` | `ia:ResourceOwnership` | Permission | crawler `mssql` | The owners of a resource loaded by the SQL connector; the owned resource's own type is in extendedAttributes.ownedResourceType. |
 | `SAPRole` | `ia:SAPRole` | Technical role | crawler `demo` | An SAP role. Only the demo dataset emits it; a real SAP source would arrive through CSV or SQL with a value of its own choosing. |
 | `Service` | `ia:Service` | Application | crawler `midpoint` | A service (an application or system) as midPoint models it. |
+| `ServiceNowRole` | `ia:ServiceNowRole` | Technical role | crawler `servicenow` | A role in a ServiceNow instance (itil, admin, cmdb_admin, …). Held Direct, or Indirect through a group or a role that contains it. |
 | `ServicePrincipalOwnership` | `ia:ServicePrincipalOwnership` | Permission | crawlers `demo`, `entra-id` | The owners of an enterprise application's service principal. |
+| `SharePermission` | `ia:SharePermission` | Permission | crawler `fileshare` | One share-level permission (Full, Change, Read, or a deny of one) on one share. Effective file access is the narrower of this and the NTFS permission. |
+| `SharePointGroup` | `ia:SharePointGroup` | Group | crawler `sharepoint` | A group that lives in one SharePoint site collection (Owners, Members, Visitors or a custom one). Its members are Entra ID users and groups; the effective-access engine expands membership through it. |
+| `SharePointList` | `ia:SharePointList` | Scope | crawler `sharepoint` | A list or document library. When it breaks inheritance, the Contains edge to it carries propagates false. |
+| `SharePointRoleAssignment` | `ia:SharePointRoleAssignment` | Technical role | crawler `sharepoint` | One permission level (Full Control, Edit, Read, a custom level, or Site Collection Administrator) at one site, subsite or list; holders have it Direct, or Indirect through a group or an inherited parent. |
+| `SharePointSite` | `ia:SharePointSite` | Scope | crawler `sharepoint` | A SharePoint site collection (its root web); Contains its subsites and its lists with their own permissions. |
+| `SharePointWeb` | `ia:SharePointWeb` | Scope | crawler `sharepoint` | A subsite (web) below a site collection. When it breaks inheritance, the Contains edge to it carries propagates false. |
 
 Other values arrive from the source data or configuration of: `csv`, `custom-connector`, `midpoint`, `mssql`, `omada`.
 
 | Column | Property | SQL type | Values / references | Description |
 |---|---|---|---|---|
 | `capabilityId` | `ia:capabilityId` | text |  | Generated from extendedAttributes.capabilityId for the effective-access engine. |
-| `catalogId` | `ia:catalogId` | uuid |  | The governance catalog (GovernanceCatalogs.id) a business role belongs to. GovernanceCatalogs is outside the core model. |
 | `createdDateTime` | `ia:createdDateTime` | timestamp with time zone |  | When the object was created in the source (PrincipalRelationships: when the row was created). |
 | `deletedAt` | `ia:deletedAt` | timestamp with time zone |  | Soft-delete tombstone: set when the source stopped reporting the row; NULL while live. |
 | `description` | `ia:description` | text |  | Free-text description. |
@@ -381,7 +442,7 @@ Other values arrive from the source data or configuration of: `csv`, `custom-con
 | `resourceType` | `ia:resourceType` | text | open vocabulary | The kind of resource (open vocabulary). On Resources it selects the subclass; on ResourceAssignments it is a denormalised copy used to partition reconciles. |
 | `riskScore` | `ia:riskScore` | integer |  | Latest risk score, denormalised from RiskScores. |
 | `riskTier` | `ia:riskTier` | text |  | Latest risk tier, denormalised from RiskScores. |
-| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. |
+| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
 | `targetNodeId` | `ia:targetNodeId` | text |  | Generated from extendedAttributes.targetNodeId: the node a capability resource applies to. |
 | `updatedAt` | `ia:updatedAt` | timestamp with time zone |  | When the row was last written by the ingest (full-sync reconcile cutoff). |
 | `visibility` | `ia:visibility` | text |  | Visibility as the source reports it (Public / Private for groups). |
@@ -398,7 +459,7 @@ Identifier: `id` (integer) — the instance IRI, not a property.
 |---|---|---|---|---|
 | `assignmentTypes` | `ia:assignmentTypes` | jsonb |  | **Unused.** Meant to list the assignment types a system emits. Nothing reads or writes it. |
 | `description` | `ia:description` | text |  | Free-text description. |
-| `directorySystemId` | `ia:directorySystemId` | integer | → Systems | The directory system whose principals this system references but does not own (Azure RM -> Entra ID). |
+| `directorySystemId` | `ia:directorySystemId` | integer | → Systems | The directory system whose principals this system references but does not own (Azure RM -> Entra ID; a file server -> Active Directory). |
 | `displayName` | `ia:displayName` | text |  | Human-readable name. On IdentityMembers a copy of the account name. |
 | `enabled` | `ia:enabled` | boolean |  | Whether the system or resource is enabled. |
 | `extendedAttributes` | `ia:extendedAttributes` | jsonb |  | Source-specific attributes that have no column of their own. |
@@ -425,6 +486,7 @@ Edge: `contextId` → `memberId`.
 | `contextId` | `ia:contextId` | uuid | → Contexts | The context. Ingest alias: `contextExternalId`. |
 | `memberId` | `ia:memberId` | uuid | → Identities / Resources / Principals / Systems | The member; memberType names its table. Ingest alias: `memberExternalId`. |
 | `memberType` | `ia:memberType` | text | `Identity`, `Resource`, `Principal`, `System` | Which kind of node memberId is. |
+| `roleNames` | `ia:roleNames` | jsonb |  | What the member does in the context, in its source's own words: a JSON array of strings such as ["Project manager", "Team member"]. Open-ended and not a responsibility: who answers for the context is ia:ContextRole. NULL when the source names no role. |
 
 ### ContextRelationships
 
@@ -493,7 +555,7 @@ Edge: `identityId` → `principalId`.
 
 ### PrincipalRelationships
 
-`ia:PrincipalRelationship` · Edge table · A responsibility link between two accounts: relatedPrincipalId is the Owner / Sponsor OF principalId.
+`ia:PrincipalRelationship` · Edge table · A link between two accounts: relatedPrincipalId is the Owner / Sponsor OF principalId, or the account principalId is a synced copy OF (SyncedFrom).
 
 Written by the ingest API as `principal-relationships`.
 
@@ -505,6 +567,7 @@ Edge: `principalId` → `relatedPrincipalId`.
 |---|---|---|---|
 | `Owner` | `ia:owner` | ia:Principal → ia:Principal | The object is an owner of the subject (typically of an AI agent or service principal). |
 | `Sponsor` | `ia:sponsor` | ia:Principal → ia:Principal | The object is a sponsor of the subject (typically of a guest account). |
+| `SyncedFrom` | `ia:syncedFrom` | ia:Principal / ia:Resource → ia:Principal / ia:Resource | The subject is a synced copy of the object: one account kept in two directories (an Entra ID account synced from Active Directory). Both stay separate principals, because each can hold permissions the other cannot see; the pair belongs to one identity. Derived after every crawl from exact anchors (onPremisesImmutableId = sourceAnchor, onPremisesSecurityIdentifier = objectSid), never from names. Distinct from two accounts of one person (a regular and an admin account), which share only the identity. In ResourceRelationships the same link ties a group to the group it was provisioned from (childResourceId = the copy, e.g. a ServiceNow group; parentResourceId = the source, e.g. its Entra ID group), stated by the crawler of the target system on an exact anchor, never on names; the copy's membership is managed at the source. |
 
 | Column | Property | SQL type | Values / references | Description |
 |---|---|---|---|---|
@@ -514,8 +577,8 @@ Edge: `principalId` → `relatedPrincipalId`.
 | `modifiedDateTime` | `ia:modifiedDateTime` | timestamp with time zone |  | When the object was last modified in the source (PrincipalRelationships: when the row was last modified). |
 | `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about. Ingest alias: `principalExternalId`, `userExternalId`. |
 | `relatedPrincipalId` | `ia:relatedPrincipalId` | uuid | → Principals | The owner / sponsor. Ingest alias: `relatedPrincipalExternalId`. |
-| `relationshipType` | `ia:relationshipType` | text | `Owner`, `Sponsor` | The relationship type: one of the ia:typeValue of the properties stored in this edge table. |
-| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. |
+| `relationshipType` | `ia:relationshipType` | text | `Owner`, `Sponsor`, `SyncedFrom` | The relationship type: one of the ia:typeValue of the properties stored in this edge table. |
+| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
 | `updatedAt` | `ia:updatedAt` | timestamp with time zone |  | When the row was last written by the ingest (full-sync reconcile cutoff). |
 
 ### ResourceAssignments
@@ -532,6 +595,7 @@ Edge: `principalId` or `identityId` → `resourceId`.
 | `assignmentType` | `ia:assignmentType` | text | `Direct`, `Indirect`, `Eligible` | How the access is held. |
 | `complianceState` | `ia:complianceState` | text |  | The source system's compliance verdict for the assignment. |
 | `deletedAt` | `ia:deletedAt` | timestamp with time zone |  | Soft-delete tombstone: set when the source stopped reporting the row; NULL while live. |
+| `derived` | `ia:derived` | boolean |  | The row was derived by Identity Atlas, not sent by a source: an Indirect assignment for a member of a group that holds the resource. No source reconcile removes it; a source sending the same key takes it over. |
 | `effect` | `ia:effect` | text | `allow`, `deny`, `eligible`, `notset` | What the assignment does to effective access. |
 | `expirationDateTime` | `ia:expirationDateTime` | timestamp with time zone |  | When the assignment expires. |
 | `extendedAttributes` | `ia:extendedAttributes` | jsonb |  | Source-specific attributes that have no column of their own. |
@@ -543,10 +607,10 @@ Edge: `principalId` or `identityId` → `resourceId`.
 | `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about. Ingest alias: `principalExternalId`, `userExternalId`. |
 | `principalType` | `ia:principalType` | text |  | The kind of account. On Principals it selects the subclass; on ResourceAssignments it is a denormalised copy of the holder's type. |
 | `propagationScope` | `ia:propagationScope` | text | `self`, `descendants`, `selfAndDescendants` | Where along a containment hierarchy the assignment applies. |
-| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. Ingest alias: `resourceExternalId`. |
+| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. Ingest alias: `resourceExternalId`. |
 | `resourceType` | `ia:resourceType` | text |  | The kind of resource (open vocabulary). On Resources it selects the subclass; on ResourceAssignments it is a denormalised copy used to partition reconciles. |
 | `state` | `ia:state` | text |  | The source system's state word for the assignment (for example Delivered). |
-| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. |
+| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
 | `updatedAt` | `ia:updatedAt` | timestamp with time zone |  | When the row was last written by the ingest (full-sync reconcile cutoff). |
 
 ### ResourceRelationships
@@ -568,21 +632,51 @@ Edge: `parentResourceId` → `childResourceId`.
 | `HasAppRole` | `ia:hasAppRole` | ia:Application → ia:AppRole | An application and one of its app roles. |
 | `HasApplicationPermission` | `ia:hasApplicationPermission` | ia:Application → ia:ApplicationPermission | A client application and an app-only permission it holds. |
 | `HasOwnership` | `ia:hasOwnership` | ia:Resource → ia:GroupOwnership / ia:ResourceOwnership | An owned resource and the ownership resource whose holders are its owners (Entra groups, SQL-connector resources). |
+| `SyncedFrom` | `ia:syncedFrom` | ia:Principal / ia:Resource → ia:Principal / ia:Resource | The subject is a synced copy of the object: one account kept in two directories (an Entra ID account synced from Active Directory). Both stay separate principals, because each can hold permissions the other cannot see; the pair belongs to one identity. Derived after every crawl from exact anchors (onPremisesImmutableId = sourceAnchor, onPremisesSecurityIdentifier = objectSid), never from names. Distinct from two accounts of one person (a regular and an admin account), which share only the identity. In ResourceRelationships the same link ties a group to the group it was provisioned from (childResourceId = the copy, e.g. a ServiceNow group; parentResourceId = the source, e.g. its Entra ID group), stated by the crawler of the target system on an exact anchor, never on names; the copy's membership is managed at the source. |
 
 | Column | Property | SQL type | Values / references | Description |
 |---|---|---|---|---|
 | `childResourceId` | `ia:childResourceId` | uuid | → Resources | The child (target) resource. Ingest alias: `childExternalId`. |
 | `extendedAttributes` | `ia:extendedAttributes` | jsonb |  | Source-specific attributes that have no column of their own. |
 | `parentResourceId` | `ia:parentResourceId` | uuid | → Resources | The parent (source) resource. Ingest alias: `parentExternalId`. |
-| `relationshipType` | `ia:relationshipType` | text | `Contains`, `GrantsAccessTo`, `HasAppRole`, `DelegatesScope`, `HasApplicationPermission`, `HasOwnership`, `HasAppOwnership` | The relationship type: one of the ia:typeValue of the properties stored in this edge table. |
+| `relationshipType` | `ia:relationshipType` | text | `Contains`, `GrantsAccessTo`, `HasAppRole`, `DelegatesScope`, `HasApplicationPermission`, `HasOwnership`, `HasAppOwnership`, `SyncedFrom` | The relationship type: one of the ia:typeValue of the properties stored in this edge table. |
 | `roleName` | `ia:roleName` | text |  | The role the child plays inside the parent (for example the access-package resource role). |
 | `roleOriginSystem` | `ia:roleOriginSystem` | text |  | Where that role is defined. |
-| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. |
+| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
 | `updatedAt` | `ia:updatedAt` | timestamp with time zone |  | When the row was last written by the ingest (full-sync reconcile cutoff). |
 
 ## Knowledge tables
 
 What a source said about the graph, with provenance — not part of the graph, and never a way of holding access.
+
+### BusinessRoleCompositionReviewSteps
+
+`ia:CompositionReviewStep` · Knowledge table · The verdict a composition review (reviewId) gives one step: who answers for the role, its lifecycle, the permissions it contains, or the improvements role mining suggests. One row per step, at most one per step in a review; the steps a review has are the steps that were asked. A change says what should change (remark) or, on the ownership step, who it should be (proposal). On the improvements step the verdict follows from the reviewer's decision on each suggestion, kept in proposal. Never changed after it is saved, and deleted with its review.
+
+Identifier: `id` (uuid) — the instance IRI, not a property.
+
+| Column | Property | SQL type | Values / references | Description |
+|---|---|---|---|---|
+| `proposal` | `ia:proposal` | jsonb |  | On the ownership step with the verdict needsChange: the owners as the reviewer says they should be, each picked from the directory — { accountable: { principalId \| identityId, displayName } \| null, responsible: [{ principalId \| identityId, displayName }] }. On the improvements step, whatever the verdict: the suggestions as role mining made them when the review was signed, each with the reviewer's decision — { suggestions: [{ key, kind (addPermission \| automaticRule), confidence, exact, ..., decision (adopt \| decline \| notUnderstood) }], declinedBefore, since }; empty when nothing was suggested. A proposal: the review changes nobody and nothing. |
+| `remark` | `ia:remark` | text |  | The change the reviewer proposes (needsChange) or their question (notUnderstood). Empty when the step is good. On the improvements step: what the reviewer adds to the suggestions they propose, or their question about one. |
+| `reviewId` | `ia:reviewId` | uuid | → BusinessRoleCompositionReviews | The review this verdict is part of. On a campaign request: the review that answered it, empty while it waits. |
+| `step` | `ia:step` | text | `ownership`, `lifecycle`, `contents`, `improvements` | Which part of the role was judged. |
+| `verdict` | `ia:verdict` | text | `good`, `needsChange`, `notUnderstood` | What the reviewer said about it. |
+
+### BusinessRoleCompositionReviews
+
+`ia:CompositionReview` · Knowledge table · One review of a business role (resourceId, an ia:Resource of resourceType BusinessRole), signed by one signed-in person (reviewedBy, reviewedByName) at one moment (reviewedAt): a verdict per step (ia:CompositionReviewStep), closing notes, and a snapshot of the role as it was then — its type and ways in and out, its holder count, who answered for it, who approved requests and reviewed the holders, its policies with their rules and the resources it contained. Signing is not agreeing: a review whose steps are all good found nothing, any other found something. Reviews are only added, never changed: the newest is the role's current one, and what changed since is the difference between its snapshot and the role now. Deleted with the role. A review grants and removes nothing.
+
+Identifier: `id` (uuid) — the instance IRI, not a property.
+
+| Column | Property | SQL type | Values / references | Description |
+|---|---|---|---|---|
+| `notes` | `ia:notes` | text |  | The reviewer's closing comments on the whole role. May be empty. |
+| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. Ingest alias: `resourceExternalId`. |
+| `reviewedAt` | `ia:reviewedAt` | timestamp with time zone |  | When it was saved: the moment the snapshot shows. |
+| `reviewedBy` | `ia:reviewedBy` | text |  | The signed-in user who saved it (their sign-in name), never a value the request supplied; unknown while sign-in is off. |
+| `reviewedByName` | `ia:reviewedByName` | text |  | That user's display name when they saved it. |
+| `snapshot` | `ia:snapshot` | jsonb |  | The role as it was reviewed, a versioned JSON object: role {displayName, description, catalogName, holderCount}, type {control, waysIn, waysOut, reviewGap}, resources [{id, displayName, resourceType, systemName, roleName}], policies [{id, displayName, waysIn, waysOut, targetRule, requiresApproval, expiration}], owners [{role, displayName, derivedFrom, principalId, identityId}], participants [{policyId, participation, subjectType, displayName, principalId, groupId, managerLevel, isFallback, stage}]. |
 
 ### ChangeRequests
 
@@ -655,7 +749,7 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 |---|---|---|---|---|
 | `contextId` | `ia:contextId` | uuid | → Contexts | The context. Ingest alias: `contextExternalId`. |
 | `createdAt` | `ia:createdAt` | timestamp with time zone |  | When the context row was created. |
-| `createdBy` | `ia:createdBy` | text |  | Who uploaded it. |
+| `createdBy` | `ia:createdBy` | text |  | Who uploaded it. On a review campaign: who set it up. |
 | `extractionMessage` | `ia:extractionMessage` | text |  | Why a run failed, or what a finished run left out. |
 | `extractionStartedAt` | `ia:extractionStartedAt` | timestamp with time zone |  | When the last run started. |
 | `extractionStatus` | `ia:extractionStatus` | text | `pending`, `running`, `done`, `failed`, `notConfigured` | How far reading it with the local model got. |
@@ -682,6 +776,62 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `decidedBy` | `ia:decidedBy` | text |  | Who decided it. |
 | `memberId` | `ia:memberId` | uuid | → Identities / Resources / Principals / Systems | The member; memberType names its table. Ingest alias: `memberExternalId`. |
 | `overrides` | `ia:overrides` | text |  | The source whose member list the decision overrides, by its name when decided (an upload, a system, the rule that derives it, the member list kept by hand). |
+
+### ReviewCampaignRequests
+
+`ia:ReviewCampaignRequest` · Knowledge table · One business role (resourceId) to review in one round (roundId), at most once per round. Asked of whoever is Accountable for the role at the moment of looking; a role with nobody Accountable has nobody to ask. Answered by the composition review of that person (reviewId) that judged every step the campaign asks; while reviewId is empty it waits, or is late once its round is due. Deleted with the role.
+
+Identifier: `id` (uuid) — the instance IRI, not a property.
+
+| Column | Property | SQL type | Values / references | Description |
+|---|---|---|---|---|
+| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. Ingest alias: `resourceExternalId`. |
+| `reviewId` | `ia:reviewId` | uuid | → BusinessRoleCompositionReviews | The review this verdict is part of. On a campaign request: the review that answered it, empty while it waits. |
+| `roundId` | `ia:roundId` | uuid | → ReviewCampaignRounds | The round that asked. |
+
+### ReviewCampaignRounds
+
+`ia:ReviewCampaignRound` · Knowledge table · One time a review campaign (campaignId) asked: its number, when it started (startsAt) and when it is due (dueAt, the end of its last day). Made the first time somebody looks on or after its first day; rounds nobody looked at are skipped. Only the newest round of a campaign is open.
+
+Identifier: `id` (uuid) — the instance IRI, not a property.
+
+| Column | Property | SQL type | Values / references | Description |
+|---|---|---|---|---|
+| `campaignId` | `ia:campaignId` | uuid | → ReviewCampaigns | The campaign this belongs to. |
+| `dueAt` | `ia:dueAt` | timestamp with time zone |  | When the round is due: the end of its last day. |
+| `number` | `ia:number` | integer |  | Which round of its campaign this is, from 1. A campaign that asks once has only round 1. |
+| `startsAt` | `ia:startsAt` | timestamp with time zone |  | The first day of the round. |
+
+### ReviewCampaignScopes
+
+`ia:ReviewCampaignScope` · Knowledge table · One thing a review campaign (campaignId) is about: a business role by itself (resourceId), or every business role in a role portfolio (contextId, a Catalog context) — exactly one of the two. A portfolio is read again when each round starts, so a role added to it joins the next round. Deleted with the role or the portfolio.
+
+Identifier: `id` (uuid) — the instance IRI, not a property.
+
+| Column | Property | SQL type | Values / references | Description |
+|---|---|---|---|---|
+| `campaignId` | `ia:campaignId` | uuid | → ReviewCampaigns | The campaign this belongs to. |
+| `contextId` | `ia:contextId` | uuid | → Contexts | The context. Ingest alias: `contextExternalId`. |
+| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. Ingest alias: `resourceExternalId`. |
+
+### ReviewCampaigns
+
+`ia:ReviewCampaign` · Knowledge table · A standing request to review business roles: which steps of a composition review (steps), asked of whom (askedRoles: today only the Accountable), from which day (startsOn), once or again every intervalMonths months, with dueDays days per round. Its scope is its ia:ReviewCampaignScope rows. Ended campaigns (endedAt) ask nobody any more. A campaign grants and removes nothing.
+
+Identifier: `id` (uuid) — the instance IRI, not a property.
+
+| Column | Property | SQL type | Values / references | Description |
+|---|---|---|---|---|
+| `askedRoles` | `ia:askedRoles` | jsonb |  | Whose review is asked, a JSON array of owner roles. Today always ["Accountable"]. |
+| `createdAt` | `ia:createdAt` | timestamp with time zone |  | When the context row was created. |
+| `createdBy` | `ia:createdBy` | text |  | Who uploaded it. On a review campaign: who set it up. |
+| `dueDays` | `ia:dueDays` | integer |  | How many days a round has, 1 to 365. |
+| `endedAt` | `ia:endedAt` | timestamp with time zone |  | When the campaign was stopped. Empty while it runs. |
+| `intervalMonths` | `ia:intervalMonths` | integer |  | After how many months it asks again: 1, 3, 6 or 12. Empty: it asks once. |
+| `name` | `ia:name` | text |  | What the campaign is called. |
+| `reviewKind` | `ia:reviewKind` | text | `BusinessRoleComposition` | What the campaign reviews. |
+| `startsOn` | `ia:startsOn` | date |  | The first day of the first round. |
+| `steps` | `ia:steps` | jsonb |  | The steps of the review the campaign asks, a JSON array of ia:ReviewStep values, at least one. |
 
 ## Value lists
 
@@ -802,14 +952,15 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `LogicalApplication` | `ia:ContextCategory_LogicalApplication` | An application as the business knows it. |
 | `Tag` | `ia:ContextCategory_Tag` | A manual label. |
 | `Segment` | `ia:ContextCategory_Segment` | A grouping by an attribute or an analysis. |
+| `Catalog` | `ia:ContextCategory_Catalog` | A grouping of business roles, as the governance source keeps it. |
 
 ### Context role
 
-`ia:ContextRoleType` — What a person is to a context. Only an OrganizationalUnit or a LogicalApplication carries roles. Used by `ContextClaims.roleSuggestion`, `ContextRoles.role`.
+`ia:ContextRoleType` — What a person is to a context. Only an OrganizationalUnit, a LogicalApplication or a Catalog carries roles. Used by `ContextClaims.roleSuggestion`, `ContextRoles.role`.
 
 | Value | Individual | Meaning |
 |---|---|---|
-| `Accountable` | `ia:ContextRoleType_Accountable` | Answers for the unit or application: its manager or owner. At most one per context. |
+| `Accountable` | `ia:ContextRoleType_Accountable` | Answers for the unit, application or catalog: its manager or owner. At most one per context. |
 | `Responsible` | `ia:ContextRoleType_Responsible` | Does the work the accountable person delegated. Any number per context. |
 
 ### Context variant
@@ -845,6 +996,15 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `failed` | `ia:ExtractionStatus_failed` | Reading failed; the message says why. It can be retried. |
 | `notConfigured` | `ia:ExtractionStatus_notConfigured` | No local model is configured; claims are added by hand. |
 
+### Manager source
+
+`ia:ManagerIdentitySource` — How a person's manager was set. A manager the source sent always wins over a derived one. Used by `Identities.managerIdentitySource`.
+
+| Value | Individual | Meaning |
+|---|---|---|
+| `Source` | `ia:ManagerIdentitySource_Source` | The source sent the person-level manager itself. |
+| `Derived` | `ia:ManagerIdentitySource_Derived` | Derived from the managers of the person's linked accounts. |
+
 ### Membership source
 
 `ia:MembershipSource` — Who put a member into a context. Used by `ContextMembers.addedBy`, `ContextRelationships.addedBy`, `ContextRoles.addedBy`.
@@ -865,6 +1025,35 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `self` | `ia:PropagationScope_self` | Only at the assigned resource. |
 | `descendants` | `ia:PropagationScope_descendants` | Only below the assigned resource. |
 | `selfAndDescendants` | `ia:PropagationScope_selfAndDescendants` | At the assigned resource and everything below it (the default). |
+
+### Review kind
+
+`ia:ReviewKind` — What a review campaign reviews. Used by `ReviewCampaigns.reviewKind`.
+
+| Value | Individual | Meaning |
+|---|---|---|
+| `BusinessRoleComposition` | `ia:ReviewKind_BusinessRoleComposition` | The composition review of a business role: who answers for it, its lifecycle and what it contains. |
+
+### Review step
+
+`ia:ReviewStep` — A part of a business role that a composition review judges. Used by `BusinessRoleCompositionReviewSteps.step`.
+
+| Value | Individual | Meaning |
+|---|---|---|
+| `ownership` | `ia:ReviewStep_ownership` | Who is Accountable and Responsible for the role. |
+| `lifecycle` | `ia:ReviewStep_lifecycle` | How people get, keep and lose the role: its rules, who approves a request and who reviews the holders. |
+| `contents` | `ia:ReviewStep_contents` | The permissions the role contains. |
+| `improvements` | `ia:ReviewStep_improvements` | What role mining suggests to make the role better, only when it is at least 95% sure: a permission every holder has themselves that nobody else has and no business role contains (or, new since the last review, one within 95% of that), or for a role handed out by hand a rule on department, job title or company that picks the people who hold it. The reviewer proposes or declines each suggestion, or asks about it. Nothing suggested is an answer too. |
+
+### Review verdict
+
+`ia:ReviewVerdict` — What a reviewer says about one step of a composition review. Used by `BusinessRoleCompositionReviewSteps.verdict`.
+
+| Value | Individual | Meaning |
+|---|---|---|
+| `good` | `ia:ReviewVerdict_good` | Nothing to change. |
+| `needsChange` | `ia:ReviewVerdict_needsChange` | Something should change: the remark says what, or the proposal says who. |
+| `notUnderstood` | `ia:ReviewVerdict_notUnderstood` | The reviewer cannot judge what they read; the remark may hold their question. |
 
 ### Subject match
 

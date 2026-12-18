@@ -88,8 +88,10 @@ client secret.
 - The two largest profiles put PostgreSQL on a compute tier you cannot scale back
   down from. Start smaller unless you know you need them.
 - The default shape uses public endpoints, with the database restricted to the web
-  application's outbound addresses. A private network shape exists, and it has to
-  be chosen when the deployment is created.
+  application's outbound addresses. A private network shape exists, and so does an
+  internal one in which the application cannot be reached from the internet at
+  all, only from your own network. Either has to be chosen when the deployment is
+  created.
 
 **Pages.** [Azure Deployment Walkthrough](../architecture/azure-deployment-walkthrough.md)
 for the portal steps, [Azure Deployment Reference](../architecture/azure-deployment.md)
@@ -145,6 +147,9 @@ Start with the demo, then Docker: that path costs nothing and nothing is wasted.
 The crawlers and the data model are the same everywhere, so what you learn about
 connecting a system in Docker applies unchanged on Azure and on Portable. The
 simplest way to move is to set the crawlers up again in the new place and run them.
+To take everything along, including the tags, contexts and overrides people made,
+back up the database and restore it in the new place: see
+[Move Identity Atlas to a new instance](../admin/backup-restore-upgrade.md#move-identity-atlas-to-a-new-instance).
 
 ## Release channels
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { detectShape, profileColumns, isEmailLike } from './profile.js';
+import { detectShape, profileColumns, isEmailLike, MAX_LISTED_VALUES } from './profile.js';
 
 describe('detectShape', () => {
   it('needs 80 %: four e-mail addresses out of five is email, three is text', () => {
@@ -37,6 +37,17 @@ describe('profileColumns', () => {
 
   it('counts distinct values over the filled ones and rounds uniqueness to three decimals', () => {
     expect(naam).toMatchObject({ index: 0, nonEmpty: 3, distinct: 2, uniqueness: 0.667, shape: 'text', samples: ['Acme', 'Beta'] });
+  });
+
+  it('lists every value with its row count, most used first, then by value', () => {
+    expect(naam.values).toEqual([{ value: 'Acme', count: 2 }, { value: 'Beta', count: 1 }]);
+    expect(leeg.values).toEqual([]);
+  });
+
+  it('lists no values past MAX_LISTED_VALUES distinct ones', () => {
+    const many = Array.from({ length: MAX_LISTED_VALUES + 1 }, (_, i) => ({ C: `v${i}` }));
+    expect(profileColumns(['C'], many)[0].values).toBe(null);
+    expect(profileColumns(['C'], many.slice(1))[0].values).toHaveLength(MAX_LISTED_VALUES);
   });
 
   it('measures the share of cells holding several values', () => {

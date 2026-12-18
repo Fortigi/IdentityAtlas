@@ -14,7 +14,7 @@ for the workflows that start from a context, with one of them built now.
 |---|---|
 | Layout | **Option A**: the Contexts page gets a sub-tab per template — Organisation · Applications · Tags · Segments. Tags and Segments keep today's generic tree. |
 | One kind of member | Unchanged rule: a context holds one kind of member. In Organisation, a switch shows one tree at a time: **People** (identities), **Accounts** (principals), **Resources**. Nothing is merged. |
-| Unit variants | A unit that exists as several variants (people, accounts, resources — a project, a team, a customer) shows them together through `SameUnitAs`: a variant switch on the detail page ("Contoso · People 12 · Accounts 15 · Resources 31"); each variant opens its own context. |
+| Unit variants | A unit that exists as several variants (people, accounts, resources — a project, a team, a customer) shows them together through `SameUnitAs`: a variant switch under the title of the detail page ("This unit as: People 12 · Accounts 15 · Resources 31", each kind with its icon); each variant opens its own context. The Organisation pane lists one tree per unit: the trees linked `SameUnitAs` fold into the first (people, then accounts, then resources), whose rows count every kind. |
 | Workflow cards | *Superseded 2026-10-26 (readability):* no card grid. The actions moved to the page header — see [§4](#4-the-page-of-a-unit-or-an-application). |
 | Actions | *Superseded 2026-10-26:* the cards became the header's **Download report** and the ⋯ menu's **View in matrix** (§4); a unit of accounts or people got its unit report since. The original decision: two cards. **View in matrix** (every kind): an application or resource unit opens the matrix with its resources as columns and their holders as rows, grouped by department and folded when large; a unit of accounts or people opens it with its members as rows. **Download entitlement report** is on **applications only**: it runs the **Entitlement Pivot** (`application-access-review`) on the application itself. An organisational unit (of people, accounts or resources) gets View in matrix only — the report over a unit made no sense to readers there (decided 2026-10-20). The API still runs the Entitlement Pivot on a unit of accounts, from the report form. |
 | Readiness dots | Not now. |
@@ -34,7 +34,7 @@ for the workflows that start from a context, with one of them built now.
 
 ## 3. UI
 
-- `ContextsPage`: sub-tabs per template (counts from the roots list); Organisation tab gets the kind switch and shows only roots of that targetType; Applications lists LogicalApplication roots; Tags and Segments render today's tree unchanged.
+- `ContextsPage`: sub-tabs per template (counts from the roots list); Organisation tab lists every organisation tree, one per unit (no kind switch; `templateTabs.helpers.js` oneTreePerUnit); Applications lists LogicalApplication roots; Tags and Segments render today's tree unchanged.
 - Profiles (`contexts/profiles/`): per template, the vocabulary (`profiles.js`: the Accountable's name — an application's is its Owner —, the noun, the label of its members) and the variants of the unit.
 - Best guess: shown inside the Accountable fact when there is no Accountable — name, reason, **Confirm**, **Reject**, **Choose someone else**.
 - No readiness dots.

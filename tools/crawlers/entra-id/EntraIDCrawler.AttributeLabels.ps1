@@ -149,8 +149,10 @@ function Get-FGEntraLabelCandidateKeys {
 
 .DESCRIPTION
     A delta upsert on the same (systemType, tenantId) key the run registered
-    under, so only `extendedAttributes` is touched and every other column keeps
-    its value. Skipped entirely when no configured attribute is
+    under. It carries the same display name as the registration: the column is
+    NOT NULL and Postgres checks that on the proposed row before ON CONFLICT
+    can turn the insert into an update, so a record without it was rejected on
+    every run. A delta keeps every column it does not name. Skipped entirely when no configured attribute is
     extension-shaped — the overwhelmingly common case, and one that must not
     cost an API call.
 
@@ -162,6 +164,8 @@ function Sync-EntraAttributeDisplayNames {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)] [string]$TenantId,
+        # The display name the run registered the System under (Get-EntraSystemDisplayName).
+        [Parameter(Mandatory)] [string]$SystemDisplayName,
         [string[]]$CustomUserAttributes = @(),
         [string[]]$CustomGroupAttributes = @()
     )
@@ -178,6 +182,7 @@ function Sync-EntraAttributeDisplayNames {
             records  = @(@{
                 systemType         = 'EntraID'
                 tenantId           = $TenantId
+                displayName        = $SystemDisplayName
                 extendedAttributes = @{ attributeDisplayNames = $map }
             })
         } | Out-Null

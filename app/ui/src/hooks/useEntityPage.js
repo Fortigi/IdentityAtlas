@@ -3,6 +3,8 @@ import { useDebouncedValue } from './useDebouncedValue';
 import usePersistedState from './usePersistedState';
 import { useDialog } from '@ui/components/dialogContext';
 import { isExtendedSearchActive } from '@ui/utils/matchedOn';
+import { deleteTagMessage } from '@ui/components/tags/tagOverview';
+import { TARGET_TEXT } from '@ui/components/tags/tagConversion';
 
 const PAGE_SIZE = 100;
 
@@ -20,8 +22,10 @@ const PAGE_SIZE = 100;
  * @param {object} [options.baseFilters] - Page-level filters always applied on top of user-driven ones
  *   (e.g. the Users-page principalType sub-tab). Keys with null/empty values are dropped.
  *   The caller is expected to memoise this object so its identity is stable per intended value.
+ * @param {string[]} [options.extraColumns] - Filter-field keys the user added as table columns;
+ *   the list endpoint returns their values under row.columns[key] (?columns=).
  */
-export default function useEntityPage({ authFetch, entityType, listEndpoint, columnsEndpoint, tagFilterKey, baseFilters }) {
+export default function useEntityPage({ authFetch, entityType, listEndpoint, columnsEndpoint, tagFilterKey, baseFilters, extraColumns }) {
   const dialog = useDialog();
   // Filter/search/sort state is persisted per entity type so it survives the
   // list page unmounting when a result is opened in a detail tab and remounting
@@ -77,6 +81,8 @@ export default function useEntityPage({ authFetch, entityType, listEndpoint, col
   const [busy, setBusy] = useState(false);
 
   const fetchVersion = useRef(0);
+  // A string, so a new-but-equal array from the caller doesn't refetch.
+  const columnsParam = extraColumns?.length ? JSON.stringify(extraColumns) : '';
 
   // Reset page & selection when filters change — during render via a
   // value-signature compare, so no synchronous setState lives in an effect.
@@ -144,6 +150,7 @@ export default function useEntityPage({ authFetch, entityType, listEndpoint, col
     if (extendedActive) params.set('extendedSearch', 'true');
     if (filtersObj) params.set('filters', JSON.stringify(filtersObj));
     if (includeDeleted) params.set('includeDeleted', 'true');
+    if (columnsParam) params.set('columns', columnsParam);
     // Sort is applied server-side over the full result set — a column header
     // sorts every match, not just the rows already on this page (audit H-14).
     if (sortCol) { params.set('sort', sortCol); params.set('dir', sortDir); }
@@ -170,7 +177,7 @@ export default function useEntityPage({ authFetch, entityType, listEndpoint, col
         if (version === fetchVersion.current) setError(err);
       })
       .finally(() => { if (version === fetchVersion.current) setLoading(false); });
-  }, [page, debouncedSearch, extendedActive, filtersObj, authFetch, listEndpoint, includeDeleted, entityType, sortCol, sortDir]);
+  }, [page, debouncedSearch, extendedActive, filtersObj, authFetch, listEndpoint, includeDeleted, entityType, sortCol, sortDir, columnsParam]);
 
   useEffect(() => { fetchItems(); }, [fetchItems]);
 
@@ -299,16 +306,26 @@ export default function useEntityPage({ authFetch, entityType, listEndpoint, col
   };
 
   const deleteTag = async (tagId) => {
-    if (!(await dialog.confirm({ message: 'Delete this tag and all its assignments?', confirmLabel: 'Delete', danger: true }))) return;
+    // Says which saved matrices and report views still filter on the tag.
+    const deletedTag = tags.find(t => t.id === tagId);
+    if (!(await dialog.confirm({ message: deleteTagMessage(deletedTag), confirmLabel: 'Delete', danger: true }))) return;
     setBusy(true);
     try {
       await authFetch(`/api/tags/${tagId}`, { method: 'DELETE' });
-      const deletedTag = tags.find(t => t.id === tagId);
       if (deletedTag && activeTagFilter === deletedTag.name) {
         removeFilter(tagFilterKey);
       }
       await Promise.all([fetchTags(), fetchItems(), fetchColumns()]);
     } finally { setBusy(false); }
+  };
+
+  // A tag that became a unit or an application is no tag any more: drop a
+  // filter on it and reload what showed it.
+  const tagConverted = async (tag, result) => {
+    if (activeTagFilter === tag.name) removeFilter(tagFilterKey);
+    const tab = TARGET_TEXT[result?.contextCategory]?.tab;
+    dialog.toast(`"${result?.displayName || tag.name}" is no longer a tag${tab ? `. You find it under Contexts → ${tab}` : ''}`, { variant: 'success' });
+    await Promise.all([fetchTags(), fetchItems(), fetchColumns()]);
   };
 
   const totalPages = Math.ceil(total / PAGE_SIZE);
@@ -333,7 +350,8 @@ export default function useEntityPage({ authFetch, entityType, listEndpoint, col
       .filter(col => col.values && col.values.length >= 1 && col.values.length <= 500)
       .map(col => {
         if (col.label) {
-          return { key: col.column, label: col.label };
+          // A reference field may carry the linked account's fields (rel.owners.department …).
+          return col.fields ? { key: col.column, label: col.label, fields: col.fields } : { key: col.column, label: col.label };
         }
         if (fieldLabels[col.column]) {
           return { key: col.column, label: fieldLabels[col.column] };
@@ -369,7 +387,7 @@ export default function useEntityPage({ authFetch, entityType, listEndpoint, col
     // Tag creation
     showCreateTag, setShowCreateTag, newTagName, setNewTagName, newTagColor, setNewTagColor,
     // Tag operations
-    createTag, assignTag, assignTagToAll, removeTagFromSelected, deleteTag,
+    createTag, assignTag, assignTagToAll, removeTagFromSelected, deleteTag, tagConverted,
     actionTag, setActionTag, busy,
     // Refresh
     fetchItems, fetchTags, fetchColumns,

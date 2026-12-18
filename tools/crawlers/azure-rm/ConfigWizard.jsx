@@ -2,6 +2,7 @@ import { useState } from 'react';
 import ScheduleEditor from '@ui/components/ScheduleEditor';
 import WizardShell from '@ui/components/WizardShell';
 import { SECRET_PLACEHOLDER } from '@ui/utils/crawlerCredentials';
+import { WIZARD_NEXT_CLS, WIZARD_BACK_CLS } from '@ui/components/crawler/wizardFields';
 
 // Pure, independently-testable credential gate. The client secret is required on create but
 // optional on edit (blank = keep the stored value). See credentialGating.test.js.
@@ -177,7 +178,7 @@ export default function AzureRmConfigWizard({ onComplete, onCancel, initialConfi
           </div>
           <div className="flex justify-end">
             <button onClick={() => goToStep(2)} disabled={!canStep1}
-              className="px-4 py-2 bg-indigo-600 text-white rounded text-sm hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed">Next →</button>
+              className={WIZARD_NEXT_CLS}>Next →</button>
           </div>
         </div>
       )}
@@ -190,7 +191,7 @@ export default function AzureRmConfigWizard({ onComplete, onCancel, initialConfi
             <div className="flex items-center justify-between mb-2">
               <label className={labelCls + ' mb-0'}>What should this crawler cover?</label>
               <button onClick={() => fetchScope(true)} disabled={discovering}
-                className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline disabled:opacity-50">
+                className="text-xs text-blue-700 dark:text-blue-400 hover:underline disabled:opacity-50">
                 {discovering ? 'Loading…' : '↻ Refresh'}
               </button>
             </div>
@@ -199,14 +200,14 @@ export default function AzureRmConfigWizard({ onComplete, onCancel, initialConfi
                 onClick={() => setScopeMode('subscriptions')}
                 className={`flex-1 px-3 py-2 text-sm rounded border transition-colors ${
                   scopeMode === 'subscriptions'
-                    ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300'
+                    ? 'border-blue-600 bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-900/30 dark:text-blue-300'
                     : 'border-gray-200 text-gray-600 hover:border-gray-300 dark:border-gray-600 dark:text-gray-400'
                 }`}>Specific subscriptions</button>
               <button type="button"
                 onClick={() => { setScopeMode('mg'); if (!managementGroupId && availableMGs[0]) setManagementGroupId(availableMGs[0].name); }}
                 className={`flex-1 px-3 py-2 text-sm rounded border transition-colors ${
                   scopeMode === 'mg'
-                    ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300'
+                    ? 'border-blue-600 bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-900/30 dark:text-blue-300'
                     : 'border-gray-200 text-gray-600 hover:border-gray-300 dark:border-gray-600 dark:text-gray-400'
                 }`}>A management group</button>
             </div>
@@ -285,8 +286,8 @@ export default function AzureRmConfigWizard({ onComplete, onCancel, initialConfi
           </div>
 
           <div className="flex justify-between">
-            <button onClick={() => setStep(1)} className="px-4 py-2 bg-gray-100 text-gray-700 rounded text-sm hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300">← Back</button>
-            <button onClick={() => setStep(3)} className="px-4 py-2 bg-indigo-600 text-white rounded text-sm hover:bg-indigo-700">Next →</button>
+            <button onClick={() => setStep(1)} className={WIZARD_BACK_CLS}>← Back</button>
+            <button onClick={() => setStep(3)} className={WIZARD_NEXT_CLS}>Next →</button>
           </div>
         </div>
       )}
@@ -309,9 +310,9 @@ export default function AzureRmConfigWizard({ onComplete, onCancel, initialConfi
           <button onClick={() => setSchedules([...schedules, { enabled: true, syncMode: 'full', frequency: 'daily', hour: 3, minute: 0 }])}
             className="px-3 py-1.5 text-xs bg-gray-200 rounded hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">+ Add Schedule</button>
           <div className="flex justify-between">
-            <button onClick={() => setStep(2)} className="px-4 py-2 bg-gray-100 text-gray-700 rounded text-sm hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300">← Back</button>
+            <button onClick={() => setStep(2)} className={WIZARD_BACK_CLS}>← Back</button>
             <button onClick={handleSave} disabled={saving}
-              className="px-4 py-2 bg-green-600 text-white rounded text-sm hover:bg-green-700 disabled:opacity-50">
+              className={WIZARD_NEXT_CLS}>
               {saving ? 'Saving…' : isEdit ? 'Save Changes' : 'Add Crawler'}
             </button>
           </div>

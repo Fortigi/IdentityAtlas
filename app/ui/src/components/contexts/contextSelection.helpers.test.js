@@ -1,13 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { viewKeyOf, selectedIdFor, forgetView, rootContaining, isMemberMovableTree } from './contextSelection.helpers';
-
-describe('viewKeyOf', () => {
-  it('keys Organisation by kind and every other tab by itself', () => {
-    expect(viewKeyOf('OrganizationalUnit', 'Principal')).toBe('OrganizationalUnit:Principal');
-    expect(viewKeyOf('OrganizationalUnit', 'Identity')).not.toBe(viewKeyOf('OrganizationalUnit', 'Principal'));
-    expect(viewKeyOf('Tag', 'Principal')).toBe('Tag');
-  });
-});
+import { selectedIdFor, forgetView, rootContaining, isMemberMovableTree } from './contextSelection.helpers';
 
 describe('selectedIdFor', () => {
   const roots = [{ id: 'r1' }, { id: 'r2' }];

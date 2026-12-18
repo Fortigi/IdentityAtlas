@@ -39,6 +39,7 @@ import {
   fetchHeldEntitlements, fetchMemberAssignmentCounts, fetchMemberUserTotal, memberCountKey,
 } from '../heldEntitlements.js';
 import { fetchOwners } from '../../lib/resourceOwners.js';
+import { fetchLinkedAccounts } from '../../lib/linkedFields.js';
 import { attributeColumns, omittedAttributeNotices } from '../attributeColumns.js';
 import { fetchContextDetails } from '../contextDetails.js';
 
@@ -78,6 +79,8 @@ const FIELD_LOOKUP = {
   // The attributes on offer are the ones the picked contexts actually carry.
   'x-lookupDependsOn': ['contexts'],
   'x-lookupPlaceholder': 'Search fields and attributes…',
+  // Picked in the column dialog: the owner's and the context's fields one click deeper.
+  'x-columnPicker': true,
 };
 
 /**
@@ -283,6 +286,7 @@ async function assembleRows(reads, contexts, entitlements, fields) {
   const [counts, roles, owners, users] = await Promise.all([
     reads.counts(contextIds, ids), fetchRoles(ids), fetchOwners(entitlements), reads.users(contextIds, ids),
   ]);
+  if (fields.some(f => f.ownerAccounts)) await attachOwnerAccounts(owners);
   const byContext = new Map(contexts.map(c => [c.id, c]));
   const rows = entitlements
     .map(e => ({
@@ -295,6 +299,17 @@ async function assembleRows(reads, contexts, entitlements, fields) {
     .sort(compareSources)
     .map(source => buildRow(fields, source));
   return { rows, counts, owners, users };
+}
+
+/**
+ * Give each owner entry the owning accounts' own fields (department, job
+ * title, …) — one read, and only when a picked field shows one of them.
+ */
+export async function attachOwnerAccounts(owners) {
+  const accounts = await fetchLinkedAccounts(db, [...owners.values()].flatMap(o => o.ownerIds));
+  for (const owner of owners.values()) {
+    owner.accounts = owner.ownerIds.map(id => accounts.get(id)).filter(Boolean);
+  }
 }
 
 function truncationNotice(contexts, found) {

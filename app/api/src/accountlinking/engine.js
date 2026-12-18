@@ -29,6 +29,8 @@
 
 import * as db from '../db/connection.js';
 import { enqueueRun } from '../contexts/plugins/runner.js';
+import { deriveIdentityManagers } from '../ingest/identityManagers.js';
+import { attachSyncedAccounts } from '../syncedAccounts/derive.js';
 import { DEFAULT_RULES } from './defaultRules.js';
 import { effectiveLinkingRules } from './rulesMerge.js';
 import {
@@ -461,7 +463,14 @@ export async function runLinking(runId, configId = null) {
       counts[outcome] += 1;
       if (outcome === 'created' && link.weakerLevelRival) linksRestored += 1;
     }
+    // A link just made can reach one half of a synced pair: its other half (the
+    // same account in the other directory) joins the same person now.
+    counts.created += (await attachSyncedAccounts(db)).attached;
     const { created, updated, skipped } = counts;
+
+    // New links can give a person their manager: the manager of the account just
+    // attached, or a manager whose own account was just attached (#1640).
+    await deriveIdentityManagers(db);
 
     await updateRun({ step: 'Refreshing identity aggregates', pct: 85 });
     // Per-identity rollup: confidence = best newly-linked account, signals =

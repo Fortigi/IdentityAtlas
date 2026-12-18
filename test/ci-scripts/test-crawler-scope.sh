@@ -108,6 +108,29 @@ assert "Dockerfile.powershell → full run" \
   "$(detect_scope "setup/docker/Dockerfile.powershell")"
 
 echo ""
+echo "── Closed vocabularies live under shared/ → full run ──"
+# tools/crawlers/shared/vocabularies/*.json holds the closed value lists every
+# crawler's schema references (#1885). Editing one can change what ANY crawler
+# accepts, so it must widen the scope to the full run, exactly as the rest of
+# shared/ does — not be read as a crawler type called "shared".
+assert "a vocabulary file → full run" \
+  "" \
+  "$(detect_scope "tools/crawlers/shared/vocabularies/principal-types.json")"
+
+assert "the vocabulary schema → full run" \
+  "" \
+  "$(detect_scope "tools/crawlers/shared/vocabularies/vocabulary.schema.json")"
+
+assert "a vocabulary + one crawler → still the full run" \
+  "" \
+  "$(detect_scope "tools/crawlers/shared/vocabularies/assignment-types.json
+tools/crawlers/mssql/crawler.json")"
+
+assert "a crawler.json that references a vocabulary → only that crawler" \
+  "mssql" \
+  "$(detect_scope "tools/crawlers/mssql/crawler.json")"
+
+echo ""
 echo "── Non-crawler paths → empty (full run) ──"
 assert "app/api/src/ → empty (PS runner tests all)" \
   "" \

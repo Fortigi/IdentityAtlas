@@ -56,11 +56,33 @@ async function linkContextParents(client, contexts, newByExternalId, reparentedI
       console.warn(`[context-plugin] ${pluginName}: skipped cyclic parent ${node.parentExternalId} -> ${node.externalId}`);
       continue;
     }
+    // Only when it moves: rewriting an unchanged parent would still write a row
+    // version, and the refresh after every crawl does this for every node.
     await client.query(
-      `UPDATE "Contexts" SET "parentContextId" = $2 WHERE id = $1`,
+      `UPDATE "Contexts" SET "parentContextId" = $2 WHERE id = $1 AND "parentContextId" IS DISTINCT FROM $2`,
       [id, parentId]
     );
   }
+}
+
+// Each run targets a tree "instance". A caller that passes an existing
+// instanceKey refreshes that tree in place (keeping analyst edits). With no key,
+// a singleton plugin refreshes the tree it already has on this scope — Account
+// Linking fires orphaned-accounts after every run, and a fresh key each time
+// built one more full tree per run, which every crawl then refreshed. Any other
+// plugin gets a fresh key, so the run produces a brand-new, independent tree.
+export async function resolveInstanceKey(plugin, algorithmId, scopeSystemId, params) {
+  if (typeof params.instanceKey === 'string' && params.instanceKey.trim()) return params.instanceKey.trim();
+  if (plugin.singleton) {
+    const row = await db.queryOne(`
+      SELECT COALESCE("sourceInstanceKey", '') AS ikey FROM "Contexts"
+       WHERE "sourceAlgorithmId" = $1 AND ($2::int IS NULL OR "scopeSystemId" = $2)
+       ORDER BY "createdAt" DESC, id
+       LIMIT 1
+    `, [algorithmId, scopeSystemId]);
+    if (row) return row.ikey;
+  }
+  return randomUUID();
 }
 
 export async function enqueueRun(pluginName, params, triggeredBy, opts = {}) {
@@ -77,12 +99,7 @@ export async function enqueueRun(pluginName, params, triggeredBy, opts = {}) {
 
   const runId = randomUUID();
   const scopeSystemId = params.scopeSystemId ? parseInt(params.scopeSystemId, 10) : null;
-  // Each run targets a tree "instance". A caller that passes an existing
-  // instanceKey refreshes that tree in place (keeping analyst edits); with no
-  // key we mint a fresh one, so the run produces a brand-new, independent tree.
-  const instanceKey = (typeof params.instanceKey === 'string' && params.instanceKey.trim())
-    ? params.instanceKey.trim()
-    : randomUUID();
+  const instanceKey = await resolveInstanceKey(plugin, algoRow.id, scopeSystemId, params);
 
   await db.query(`
     INSERT INTO "ContextAlgorithmRuns"
@@ -167,6 +184,7 @@ export async function dryRun(pluginName, params) {
   return {
     contextCount: result.contexts.length,
     memberCount:  result.members.length,
+    ...(result.stats ? { stats: result.stats } : {}),
     samples: {
       contexts: result.contexts.slice(0, 10),
       members:  result.members.slice(0, 10),
@@ -338,18 +356,23 @@ async function upsertContexts(client, contexts, ctx) {
 // Refresh an existing generated context from plugin output, preserving analyst
 // curation: keep the renamed displayName when "userRenamed", and don't reset the
 // parent to NULL when "userReparented" (linkContextParents also skips those nodes).
-async function updateContextRow(client, id, node, { plugin, runId }) {
+// A parent that stays the same is kept too: clearing it here and setting it back
+// in linkContextParents recorded two moves in _history per node per refresh,
+// for a tree that did not change. Only a node that moves is cleared first.
+async function updateContextRow(client, id, node, { plugin, runId, newByExternalId }) {
+  const parentId = node.parentExternalId ? (newByExternalId.get(node.parentExternalId) ?? null) : null;
   await client.query(`
     UPDATE "Contexts"
        SET "displayName"         = CASE WHEN "userRenamed"    THEN "displayName"     ELSE $2 END,
            description           = $3,
            "contextType"         = $4,
            "contextCategory"     = $7,
-           "parentContextId"     = CASE WHEN "userReparented" THEN "parentContextId" ELSE NULL END,
+           "parentContextId"     = CASE WHEN "userReparented" OR "parentContextId" IS NOT DISTINCT FROM $8::uuid
+                                        THEN "parentContextId" ELSE NULL END,
            "extendedAttributes"  = $5,
            "sourceRunId"         = $6
      WHERE id = $1
-  `, [id, node.displayName, node.description || null, node.contextType || plugin.name, node.extendedAttributes || null, runId, categoryOf(node, plugin)]);
+  `, [id, node.displayName, node.description || null, node.contextType || plugin.name, node.extendedAttributes || null, runId, categoryOf(node, plugin), parentId]);
 }
 
 async function insertContextRow(client, id, node, { plugin, scopeSystemId, algorithmId, runId, instanceKey }) {

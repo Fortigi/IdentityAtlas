@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
+import { ASSIGNMENT_TYPES } from './validation.js';
 
 // Static guard: every `assignmentType` schema field in validation.js must be
 // constrained to `enum: ASSIGNMENT_TYPES` (the three universal values). A NEW
@@ -30,7 +31,14 @@ describe('assignmentType schema fields are enum-constrained', () => {
     ).toEqual([]);
   });
 
-  it('ASSIGNMENT_TYPES is exactly the three universal values', () => {
-    expect(src).toMatch(/const ASSIGNMENT_TYPES\s*=\s*\[\s*'Direct',\s*'Indirect',\s*'Eligible'\s*\]/);
+  // The list itself now lives in its vocabulary file (#1885) and validation.js
+  // reads it, so this half of the guard checks both halves of that: the export
+  // is sourced from the right list, and that list is still the three values.
+  it('ASSIGNMENT_TYPES is read from the assignment-types vocabulary', () => {
+    expect(src).toMatch(/const ASSIGNMENT_TYPES\s*=\s*vocabulary\('assignment-types'\)/);
+  });
+
+  it('the assignment-types vocabulary is exactly the three universal values', () => {
+    expect(ASSIGNMENT_TYPES).toEqual(['Direct', 'Indirect', 'Eligible']);
   });
 });

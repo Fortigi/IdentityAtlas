@@ -19,6 +19,9 @@ Paginated list of business roles with category and compliance metadata. This pow
 | `uncategorized` | string | | `true` = only roles with no category assigned |
 | `limit` | int | 100 | Page size. Maximum: 500. |
 | `offset` | int | 0 | Pagination offset. |
+| `sortCol` | string | `displayName` | One of `displayName`, `totalAssignments`, `userCount`, `resourceCount`, `category`, `catalog` |
+| `sortDir` | string | `asc` | `asc` or `desc` |
+| `includeDeleted` | string | | `true` = also list business roles deleted in the source |
 
 !!! note
     `categoryId` and `uncategorized=true` are mutually exclusive. If both are provided, `categoryId` takes precedence.
@@ -29,17 +32,32 @@ Paginated list of business roles with category and compliance metadata. This pow
 {
   "data": [
     {
-      "resourceId": "ap-001",
+      "id": "ap-001",
       "displayName": "Finance Base Access",
       "description": "Grants baseline access for Finance employees",
-      "catalogId": "cat-001",
-      "catalogDisplayName": "Corporate Catalog",
-      "isHidden": false,
-      "categoryId": 3,
-      "categoryName": "Finance",
-      "categoryColor": "#3B82F6",
-      "assignmentCount": 48,
-      "hasReview": true
+      "deletedAt": null,
+      "catalogName": "Corporate Catalog",
+      "catalogId": "c1a2b3c4-0000-0000-0000-000000000001",
+      "totalAssignments": 48,
+      "userCount": 47,
+      "resourceCount": 5,
+      "category": { "id": 3, "name": "Finance", "color": "#3B82F6" },
+      "assignmentType": "Request-based",
+      "accessModel": {
+        "waysIn": ["Request"],
+        "waysOut": ["Review", "Expiry"],
+        "control": "Manual",
+        "reviewRequired": true,
+        "reviewGap": false
+      },
+      "lastReviewDate": "2026-03-01T00:00:00Z",
+      "lastReviewedBy": "Jane Doe",
+      "complianceStatus": "Compliant",
+      "reviewDeadline": null,
+      "daysOverdue": 0,
+      "hasReviewConfigured": true,
+      "reviewerInfo": null,
+      "missedReviewsCount": 0
     }
   ],
   "total": 67
@@ -50,13 +68,16 @@ Paginated list of business roles with category and compliance metadata. This pow
 
 | Field | Type | Description |
 |---|---|---|
-| `isHidden` | boolean | Whether the role is hidden in the Entra ID My Access portal |
-| `categoryId` / `categoryName` | int / string | Assigned category (null if uncategorized) |
-| `categoryColor` | string | Hex color for the category indicator stripe (null if uncategorized) |
-| `assignmentCount` | int | Number of active governed assignments (`state='Delivered'`) |
-| `hasReview` | boolean | Whether any certification decisions exist for this role |
+| `catalogName` / `catalogId` | string / uuid | The role portfolio holding the role: the name and id of its `Catalog` context (null if none). When a role sits in more than one, a synced one is picked first |
+| `totalAssignments` | int | Number of live governed assignments (`state='Delivered'` or no state) |
+| `userCount` | int | Distinct live accounts holding the role, however they hold it |
+| `resourceCount` | int | Resources the role contains (`Contains`), excluding ones deleted in the source |
+| `category` | object | Assigned category `{ id, name, color }` (null if uncategorized) |
+| `assignmentType` | string | Summary of the role's assignment policies: `Auto-assigned`, `Request-based`, `Request-based with auto-removal` or `Both` (null without policies) |
+| `accessModel` | object | How the role is gained and lost, from its assignment policies. `waysIn` holds any of `Rule`, `Request`, `Assigned`; `waysOut` any of `Rule`, `Review`, `Expiry`, `Manual`. `Unknown` means the source does not say; an empty `waysOut` means the policies state nothing removes access. `control` is `Automatic` only when a rule alone hands the role out and a rule takes it away, otherwise `Manual` (or `Unknown`). A `Manual` role has `reviewRequired: true`, and `reviewGap: true` when no review takes it away |
+| `complianceStatus` | string | Status of the most recent review (null when there are no active assignments and the review would be Overdue / In Progress) |
 
-**Reads From:** `Resources` (`resourceType='BusinessRole'`) + `GovernanceCatalogs` + `GovernanceCategoryAssignments` + `GovernanceCategories` + `ResourceAssignments` (`governed=true`)
+**Reads From:** `Resources` (`resourceType='BusinessRole'`) + `Contexts` (`contextCategory='Catalog'`) + `GovernanceCategoryAssignments` + `GovernanceCategories` + `ResourceAssignments` (`governed=true`) + `AssignmentPolicies` + `CertificationDecisions`
 
 ---
 
@@ -141,7 +162,7 @@ A JSON array (not wrapped in a `data` envelope), one object per access package:
 |---|---|---|
 | `resourceId` | string | The business role (access package) id |
 | `accessPackageName` | string | Access package display name |
-| `catalogName` | string | Owning `GovernanceCatalogs` name (null if none) |
+| `catalogName` | string | Name of the Catalog context the role is a member of (null if none) |
 | `categoryName` / `categoryColor` | string | Assigned category label and hex color (null if uncategorized) |
 | `complianceStatus` | string | `Compliant`, `Missed`, `Reviewed Late`, or `In Progress` |
 | `deadline` | datetime | End date of the last review instance |
@@ -154,7 +175,7 @@ A JSON array (not wrapped in a `data` envelope), one object per access package:
 | `lastReviewedBy` | string | Display name of the most recent reviewer |
 | `reviewInstanceStatus` | string | Raw instance status from the source IGA platform |
 
-**Reads From:** `CertificationDecisions` + `Resources` (`resourceType='BusinessRole'`) + `GovernanceCatalogs` + `GovernanceCategoryAssignments` + `GovernanceCategories`
+**Reads From:** `CertificationDecisions` + `Resources` (`resourceType='BusinessRole'`) + `Contexts` (`contextCategory='Catalog'`) + `GovernanceCategoryAssignments` + `GovernanceCategories`
 
 ---
 
@@ -303,7 +324,7 @@ Tags are free-form labels for users and resources. Unlike categories, an entity 
 
 ### GET /api/tags
 
-List all tags, optionally filtered by entity type.
+List all tags, optionally filtered by entity type, with who made each one and whether it is still in use.
 
 **Query Parameters**
 
@@ -311,23 +332,39 @@ List all tags, optionally filtered by entity type.
 |---|---|---|
 | `entityType` | string | `user`, `group`, `resource` or `identity`. Omit to return all tags. |
 
-**Response**
+**Response** — an array, ordered by name:
 
 ```json
-{
-  "data": [
-    {
-      "id": 42,
-      "name": "VIP",
-      "color": "#F59E0B",
-      "entityType": "user",
-      "assignmentCount": 17
-    }
-  ]
-}
+[
+  {
+    "id": "5f0c2a4e-8d1b-4c7a-9e3f-2b6d1a7c9e10",
+    "name": "VIP",
+    "color": "#F59E0B",
+    "entityType": "user",
+    "assignmentCount": 17,
+    "createdAt": "2026-03-02T09:14:00.000Z",
+    "createdBy": "ann@example.com",
+    "mine": false,
+    "lastChangedAt": "2026-11-20T13:05:00.000Z",
+    "lastChangedBy": "ann@example.com",
+    "lastUsedAt": "2026-12-01T08:30:00.000Z",
+    "lastUsedBy": "bob@example.com",
+    "usedIn": [
+      { "kind": "matrix", "id": "…", "name": "VIP access" }
+    ]
+  }
+]
 ```
 
-**Reads From:** `GraphTags` + `GraphTagAssignments` (COUNT via LEFT JOIN)
+| Field | Meaning |
+|---|---|
+| `createdBy` | Who made the tag, or `null` when nobody was recorded. |
+| `mine` | Whether the caller made the tag. With sign-in off, every tag without a recorded creator is the caller's. |
+| `lastChangedAt`, `lastChangedBy` | The last rename or change of the tagged rows. For a tag not changed since this was recorded, `lastChangedAt` is the tag's own update time and `lastChangedBy` is `null`. |
+| `lastUsedAt`, `lastUsedBy` | The last time someone filtered a list (`?tagId=` or a `__userTag` / `__resourceTag` / `__groupTag` / `__identityTag` filter) or a matrix on the tag. Written at most once an hour per tag; `null` when never. |
+| `usedIn` | The saved matrices (`matrix`), matrix shares that carry their own filter (`share`) and report views (`reportView`) that refer to the tag. |
+
+**Reads From:** `GraphTags` + `GraphTagAssignments`, `Contexts` (creator), `ContextActivity` (last changed / last used), and `SavedMatrixFilters`, `MatrixShares`, `ReportViews` (used in)
 
 ---
 
@@ -377,6 +414,47 @@ Update a tag's name and/or color. `entityType` cannot be changed.
 Delete a tag (its `Contexts` row) and cascade-remove all its assignments from `ContextMembers`.
 
 **Response:** `204 No Content`
+
+---
+
+### GET /api/tags/:id/conversion
+
+What a tag can become, for the convert wizard.
+
+```json
+{
+  "id": "5f0c2a4e-8d1b-4c7a-9e3f-2b6d1a7c9e10",
+  "name": "Finance",
+  "targetType": "Resource",
+  "memberCount": 12,
+  "hasChildren": false,
+  "options": [
+    { "to": "OrganizationalUnit", "allowed": true, "memberKinds": ["Identity", "Principal", "Resource"] },
+    { "to": "LogicalApplication", "allowed": true, "memberKinds": ["Resource"] }
+  ],
+  "usedIn": []
+}
+```
+
+---
+
+### POST /api/tags/:id/convert
+
+Turn a tag into an organizational unit or a logical application. The context keeps its id and its members, so saved matrices and report views that refer to it keep working. One way: there is no route back. Requires `data.write.contexts` (or `admin.context-plugins`).
+
+**Request Body**
+
+| Field | Type | Description |
+|---|---|---|
+| `to` | string | `OrganizationalUnit` or `LogicalApplication`. A logical application needs a tag on resources. |
+| `parentContextId` | uuid | Optional. The context to place it under: same member kind, same template. Omit for the top level. |
+| `name` | string | Optional new name. |
+
+**Response:** `200 OK` with `{ id, displayName, targetType, contextType, contextCategory, parentContextId }`.
+
+At the top level the context type follows the template and the kind of member (`contextType` in the response); under a parent it takes the parent's type. `extendedAttributes.tagColor` is removed and `extendedAttributes.convertedFromTag` records who converted it and when.
+
+**Errors:** `400` unknown target, member kind that does not fit, parent missing or of another kind or template; `404` not a tag; `409` the tag has contexts under it, or was converted by someone else meanwhile.
 
 ---
 

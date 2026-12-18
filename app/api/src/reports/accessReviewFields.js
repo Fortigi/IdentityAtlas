@@ -14,6 +14,9 @@
 //   context.ext.<key>       anything the context's source stored in extendedAttributes
 //   entitlement.<core>      a fact every resource has (type, system, owner, …)
 //   entitlement.ext.<key>   anything the resource's source stored in extendedAttributes
+//   entitlement.owner.<f>   a field of the entitlement's owning account(s) — their
+//                           department, job title, … (lib/linkedFields.js)
+//   entitlement.owner.ext.<key>  anything the owning accounts' source stored
 //
 // "Entitlement" is the review's word for any resource a context holds — a group,
 // an app role, an IdentityIQ entitlement. Nothing here filters on resource type.
@@ -22,6 +25,7 @@
 // already fetched; a key never reaches SQL, so there is nothing to inject into.
 
 import { stripExtensionPrefix } from '../lib/attributeLabels.js';
+import { LINKED_ACCOUNT_FIELDS, linkedAccountValue, linkedFieldOf } from '../lib/linkedFields.js';
 
 // House rule for every array input (app/api/CLAUDE.md -> Input validation).
 export const MAX_LIST = 500;
@@ -62,10 +66,31 @@ const CORE_FIELDS = [
   { key: 'entitlement.eligibleAssignments', label: 'Users eligible', read: ({ count }) => count?.eligible ?? 0 },
 ];
 
-const CORE_BY_KEY = new Map(CORE_FIELDS.map(f => [f.key, f]));
+// The owner's other fields. Several owners give each different value once.
+// Name, email and employee ID already have their own keys above.
+const OWNER_HAS_KEY = new Set(['displayName', 'email', 'employeeId']);
+const OWNER_PREFIX = 'entitlement.owner.';
+const ownerField = ({ field, label }) => ({
+  key: `${OWNER_PREFIX}${field}`,
+  label: `Entitlement owner › ${label}`,
+  ownerAccounts: true,
+  read: ({ owner }) => {
+    const values = [...new Set((owner?.accounts || []).map(a => linkedAccountValue(a, field)).filter(Boolean))];
+    return values.length ? values.join(', ') : null;
+  },
+});
+const OWNER_FIELDS = LINKED_ACCOUNT_FIELDS.filter(({ field }) => !OWNER_HAS_KEY.has(field)).map(ownerField);
+
+/** An owner attribute key (`ext.<key>`) as a field, or null. */
+export function ownerAttributeField(name, label) {
+  const f = linkedFieldOf(name);
+  return f?.extKey && isOfferableAttributeKey(f.extKey) ? ownerField({ field: name, label: label || f.label }) : null;
+}
+
+const CORE_BY_KEY = new Map([...CORE_FIELDS, ...OWNER_FIELDS].map(f => [f.key, f]));
 
 /** Every built-in field, in the order a picker offers them. */
-export const coreFields = () => CORE_FIELDS.map(({ key, label }) => ({ key, label }));
+export const coreFields = () => [...CORE_FIELDS, ...OWNER_FIELDS].map(({ key, label }) => ({ key, label }));
 
 /**
  * One stored attribute as a cell value. Own properties only: `constructor` is a
@@ -97,6 +122,9 @@ const EXT_PREFIXES = {
 export function resolveField(fieldKey) {
   const core = CORE_BY_KEY.get(fieldKey);
   if (core) return core;
+  if (typeof fieldKey === 'string' && fieldKey.startsWith(`${OWNER_PREFIX}ext.`)) {
+    return ownerAttributeField(fieldKey.slice(OWNER_PREFIX.length));
+  }
   for (const [prefix, { owner, heading }] of Object.entries(EXT_PREFIXES)) {
     if (typeof fieldKey !== 'string' || !fieldKey.startsWith(prefix)) continue;
     const attr = fieldKey.slice(prefix.length);
@@ -128,4 +156,24 @@ export function resolveFields(keys) {
     else unknown.push(key);
   }
   return { fields, unknown };
+}
+
+// Which linked item a field belongs to, for a column picker that shows the
+// row's own fields first and each linked item one click deeper. Null: a field
+// of the entitlement itself.
+const GROUPS = [
+  { prefix: 'entitlement.owner', group: 'Entitlement owner', strip: /^Entitlement owner( › | )?/ },
+  { prefix: 'context.', group: 'Context', strip: /^Context( · | )?/ },
+  { prefix: 'entitlement.ext.', group: 'Entitlement attributes', strip: null },
+];
+
+/** `{ group, itemLabel }` for a field key and its label, or null. */
+export function fieldGroup(key, label) {
+  const g = GROUPS.find(x => typeof key === 'string' && key.startsWith(x.prefix));
+  if (!g) return null;
+  const short = (g.strip ? String(label).replace(g.strip, '') : String(label)).trim();
+  if (!short) return { group: g.group, itemLabel: 'Name' };
+  // An attribute keeps its key's own spelling; a built-in reads as a heading.
+  const itemLabel = key.includes('.ext.') ? short : short.charAt(0).toUpperCase() + short.slice(1);
+  return { group: g.group, itemLabel };
 }

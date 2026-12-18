@@ -14,8 +14,9 @@ import { useSql, UUID_RE, cleanRow, fetchHistory } from './shared.js';
 import {
   fetchApAttributes, fetchAssignmentCount, fetchGroupCount, fetchReviewCount,
   fetchPendingRequestCount, fetchLastReview, fetchComplianceStatus,
-  fetchPolicySummary, deriveAssignmentType, fetchCategory, fetchHistoryCount,
+  fetchPolicySummary, deriveAssignmentType, fetchAccessModel, fetchAutomaticHolderCount, fetchCategory, fetchHistoryCount,
 } from './accessPackageDetail.js';
+import { deriveControl, deriveHowHeld, isAutomaticHolder } from '../../lib/businessRoleAccessModel.js';
 
 const router = Router();
 
@@ -45,10 +46,13 @@ router.get('/access-package/:id', async (req, res) => {
     const { complianceStatus, daysOverdue } = await fetchComplianceStatus(apId);
     const { policyCount, autoAddPolicyCount, autoRemovePolicyCount } = await fetchPolicySummary(pool, res, apId);
     const assignmentType = deriveAssignmentType({ policyCount, autoAddPolicyCount, autoRemovePolicyCount });
+    const ways = await fetchAccessModel(pool, res, apId);
+    const accessModel = { ...ways, ...deriveControl(ways) };
+    const automaticHolderCount = await fetchAutomaticHolderCount(pool, res, apId);
     const category = await fetchCategory(pool, res, apId);
     const historyCount = await fetchHistoryCount(apId);
 
-    res.json({ attributes, assignmentCount, groupCount, reviewCount, pendingRequestCount, lastReviewDate, lastReviewedBy, complianceStatus, daysOverdue, historyCount, hasHistory: historyCount > 0, policyCount, autoAddPolicyCount, assignmentType, category });
+    res.json({ attributes, assignmentCount, groupCount, reviewCount, pendingRequestCount, lastReviewDate, lastReviewedBy, complianceStatus, daysOverdue, historyCount, hasHistory: historyCount > 0, policyCount, autoAddPolicyCount, assignmentType, accessModel, automaticHolderCount, category });
   } catch (err) {
     console.error('Error fetching access package detail:', err.message);
     res.status(500).json({ error: 'Failed to fetch access package details' });
@@ -80,19 +84,31 @@ router.get('/access-package/:id/assignments', async (req, res) => {
           u."displayName" AS "targetDisplayName",
           u.email AS "targetUPN",
           NULL::timestamptz AS "assignedDate",
+          a.origin, a."originDetail", a."expirationDateTime",
+          COALESCE(pol.via, '[]'::jsonb) AS via,
           (a."deletedAt" IS NOT NULL OR u."deletedAt" IS NOT NULL) AS "deleted",
           LEAST(a."deletedAt", u."deletedAt") AS "deletedAt"
         FROM "ResourceAssignments" a
         LEFT JOIN "Principals" u ON a."principalId" = u.id
+        LEFT JOIN LATERAL (
+          SELECT jsonb_agg(jsonb_build_object(
+                   'policyId', p.id, 'displayName', p."displayName",
+                   'inRule', p."hasAutoAddRule", 'outRule', p."hasAutoRemoveRule", 'inRequest', p."allowsRequest", 'inAssigned', p."allowsDirectAssignment"
+                 ) ORDER BY p."displayName") AS via
+            FROM "AssignmentPolicies" p
+           WHERE p."resourceId" = a."resourceId"
+             AND (p.id = a."policyId"
+                  OR COALESCE(a."extendedAttributes"->'assignmentPolicyIds', '[]'::jsonb) ? p.id::text)
+        ) pol ON TRUE
         WHERE a."resourceId" = $1
-          AND (a.state = 'Delivered' OR a.state IS NULL)
+          AND (LOWER(a.state) = 'delivered' OR a.state IS NULL)
         ORDER BY "deleted", u."displayName"
       `, [req.params.id]);
     } catch (e) {
       console.error('ap-assignments failed:', e.message);
       r = { rows: [] };
     }
-    res.json(r.rows);
+    res.json(r.rows.map(row => ({ ...row, howHeld: deriveHowHeld(row), automatic: isAutomaticHolder(row) })));
   } catch {
     res.json([]);
   }
@@ -166,11 +182,13 @@ router.get('/access-package/:id/requests', async (req, res) => {
         SELECT
           req.id, req."requestType", req."requestState", req."requestStatus",
           req.justification, req."createdDateTime", req."completedDateTime",
-          u."displayName" AS "requestorDisplayName", u.email AS "requestorUPN"
+          req."requestorId",
+          COALESCE(u."displayName", req.requestor->>'displayName') AS "requestorDisplayName",
+          COALESCE(u.email, req.requestor->>'email') AS "requestorUPN"
         FROM "AssignmentRequests" req
         LEFT JOIN "Principals" u ON req."requestorId" = u.id
         WHERE req."resourceId" = $1
-          AND req."requestState" IN ('PendingApproval', 'Delivering', 'Accepted')
+          AND lower(req."requestState") IN ('submitted', 'pendingapproval', 'delivering', 'scheduled', 'accepted')
         ORDER BY req."createdDateTime" DESC
       `, [req.params.id]);
     res.json(r.rows);
@@ -205,16 +223,25 @@ router.get('/access-package/:id/policies', async (req, res) => {
   try {
     const pool = await db.getPool();
     const r = await timedQuery(pool, 'ap-policies', res, `
-      SELECT id, "displayName", description, "allowedTargetScope",
-             COALESCE("hasAutoAddRule", FALSE) AS "hasAutoAddRule",
-             COALESCE("hasAutoRemoveRule", FALSE) AS "hasAutoRemoveRule",
-             COALESCE("hasAccessReview", FALSE) AS "hasAccessReview",
-             "reviewSettings",
-             "automaticRequestSettings" #>> '{filter,rule}' AS "autoAssignmentFilter",
-             "createdDateTime", "modifiedDateTime"
-      FROM "AssignmentPolicies"
-      WHERE "resourceId" = $1
-      ORDER BY "displayName"
+      SELECT p.id, p."displayName", p.description, p."allowedTargetScope",
+             COALESCE(p."hasAutoAddRule", FALSE) AS "hasAutoAddRule",
+             COALESCE(p."hasAutoRemoveRule", FALSE) AS "hasAutoRemoveRule",
+             COALESCE(p."hasAccessReview", FALSE) AS "hasAccessReview",
+             p."allowsRequest", p."allowsDirectAssignment", p."allowsRemovalRequest",
+             p."requiresApproval", p."hasExpiration", p.expiration,
+             COALESCE(p."targetRule", p."automaticRequestSettings" #>> '{filter,rule}') AS "targetRule",
+             p."reviewSettings",
+             (SELECT COUNT(*)::int
+                FROM "ResourceAssignments" a
+               WHERE a."resourceId" = p."resourceId"
+                 AND a."deletedAt" IS NULL
+                 AND (a."policyId" = p.id
+                      OR COALESCE(a."extendedAttributes"->'assignmentPolicyIds', '[]'::jsonb) ? p.id::text)
+             ) AS "holderCount",
+             p."createdDateTime", p."modifiedDateTime"
+      FROM "AssignmentPolicies" p
+      WHERE p."resourceId" = $1
+      ORDER BY p."displayName"
     `, [req.params.id]);
     res.json(r.rows);
   } catch {

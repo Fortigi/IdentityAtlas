@@ -9,7 +9,7 @@
 //   }
 //
 // Each condition is one of:
-//   { kind: 'context',   contextId,  includeChildren }
+//   { kind: 'context',   contextId,  includeChildren, roleNames? }   // roleNames: members with one of these roles there
 //   { kind: 'attribute', field,      values: [...] }   // values are OR'd
 //
 // `buildEntitySubquery` turns a `{ include, exclude }` block into a parenthesised
@@ -108,6 +108,7 @@ export function buildEntitySubquery({
           contextId: cond.contextId,
           includeChildren: !!cond.includeChildren,
           contextTargetType: ctxType,
+          roleNames: conditionRoleNames(cond),
           bind,
         });
         if (!clause) {
@@ -186,9 +187,21 @@ function buildAttributeClause({ field, values, validColumns, bind }) {
   return `"${field}"::text IN (${placeholders.join(',')})`;
 }
 
-function buildContextClause({ entity, contextId, includeChildren, contextTargetType, bind }) {
+// A context condition's role names, cleaned: the members must have one of them
+// in the context (ContextMembers.roleNames), as in "every Project manager".
+// Non-empty strings only, trimmed, each once; at most MAX_CONDITION_ROLES.
+export const MAX_CONDITION_ROLES = 20;
+export function conditionRoleNames(cond) {
+  if (!Array.isArray(cond?.roleNames)) return [];
+  const names = cond.roleNames.filter(r => typeof r === 'string' && r.trim()).map(r => r.trim().slice(0, 200));
+  return [...new Set(names)].slice(0, MAX_CONDITION_ROLES);
+}
+
+function buildContextClause({ entity, contextId, includeChildren, contextTargetType, roleNames = [], bind }) {
   const idPh  = bind(contextId);
   const memPh = bind(contextTargetType);
+  const roleClause = roleNames.length ? `
+           AND "roleNames" ?| ${bind(roleNames)}::text[]` : '';
 
   const scope = includeChildren
     ? `(
@@ -202,12 +215,12 @@ function buildContextClause({ entity, contextId, includeChildren, contextTargetT
         CYCLE id SET "isCycle" USING "cyclePath"
         SELECT "memberId" FROM "ContextMembers"
          WHERE "memberType" = ${memPh}
-           AND "contextId" IN (SELECT id FROM scope)
+           AND "contextId" IN (SELECT id FROM scope)${roleClause}
       )`
     : `(
         SELECT "memberId" FROM "ContextMembers"
          WHERE "memberType" = ${memPh}
-           AND "contextId" = ${idPh}
+           AND "contextId" = ${idPh}${roleClause}
       )`;
 
   // Direct match — context targets the same entity we're filtering.

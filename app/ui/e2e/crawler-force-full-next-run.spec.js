@@ -27,13 +27,13 @@
  * below check the mode of the schedule that actually fired.
  *
  * Deliberately type-agnostic — the crawler type comes from the manifests on disk
- * (crawlerConfigFixtures.js); a hardcoded crawler-type string under app/ui/
+ * (crawlerManifestFixtures.js); a hardcoded crawler-type string under app/ui/
  * fails the crawler-manifest CI job. Nothing is ever crawled: the scheduled job
  * is cancelled as soon as it appears, well inside the worker's ~30s claim poll.
  */
 
 import { test, expect } from '@playwright/test';
-import { queueableCrawlerTypes } from './crawlerConfigFixtures.js';
+import { queueableCrawlerTypes } from './crawlerManifestFixtures.js';
 
 const BASE = process.env.E2E_BASE_URL || 'http://localhost:3001';
 const API = `${BASE}/api`;

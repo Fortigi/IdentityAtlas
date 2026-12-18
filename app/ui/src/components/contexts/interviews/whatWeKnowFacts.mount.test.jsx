@@ -90,37 +90,11 @@ describe('Also known as', () => {
   });
 });
 
+// "This unit as" sits under the page's title now (profiles/HeaderVariants.mount.test.jsx).
 describe('the unit held as other kinds of member', () => {
-  it('switches between the variants, each with its member count; pressing this one opens nothing', async () => {
-    const { onOpenDetail, user, authFetch } = mount();
+  it('is not repeated in What we know', async () => {
+    const { user } = mount();
     await open(user);
-    const group = await screen.findByRole('group', { name: 'This unit as' });
-    await within(group).findByRole('button', { name: 'Accounts 15' });
-    expect(within(group).getAllByRole('button').map(b => b.textContent)).toEqual(['People 12', 'Accounts 15', 'Resources 31']);
-    expect(within(group).getByRole('button', { name: 'People 12' })).toHaveAttribute('aria-pressed', 'true');
-    // Only the link without a count was read; the members were never merged.
-    expect(authFetch).toHaveBeenCalledWith('/api/contexts/c-acc');
-    expect(authFetch).not.toHaveBeenCalledWith('/api/contexts/c-res');
-    await user.click(within(group).getByRole('button', { name: 'Accounts 15' }));
-    expect(onOpenDetail).toHaveBeenCalledWith('context', 'c-acc', 'Contoso');
-    onOpenDetail.mockClear();
-    await user.click(within(group).getByRole('button', { name: 'People 12' }));
-    expect(onOpenDetail).not.toHaveBeenCalled();
-  });
-
-  it('an application names them its way; one kind only leaves the switch out', async () => {
-    const app = { id: 'c-app', displayName: 'SAP', contextCategory: 'LogicalApplication', targetType: 'Resource', totalMemberCount: 31 };
-    const { user, authFetch } = mount({ attrs: app, profile: PROFILES.LogicalApplication, links: [{ ...LINKS[0], relatedTotalMemberCount: 3 }] });
-    await open(user);
-    expect(await screen.findByRole('group', { name: 'This application as' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Resources 31' })).toHaveAttribute('aria-pressed', 'true');
-    expect(authFetch).not.toHaveBeenCalledWith('/api/contexts/c-acc');
-  });
-
-  it('leaves the switch out for a unit held as one kind only', async () => {
-    const { user, authFetch } = mount({ links: [] });
-    await open(user);
-    await waitFor(() => expect(authFetch).toHaveBeenCalledWith('/api/contexts/c-ppl/relationships'));
     expect(screen.queryByTestId('unit-variants')).toBeNull();
   });
 });

@@ -24,6 +24,10 @@
  * @property {string} label  What a person recognises it by.
  * @property {string} [hint] A second line that tells two same-named entities
  *                           apart — a size, a system, a scope.
+ * @property {string} [group] The linked item an option belongs to ("Entitlement
+ *                           owner", "Context"), so a column picker can show it
+ *                           one click deeper. Absent: a field of the row itself.
+ * @property {string} [itemLabel] The option's name inside its group.
  */
 
 /**
@@ -31,6 +35,9 @@
  * @property {string} name         Stable slug, unique in the registry; the URL
  *                                  path parameter and the `x-lookup` value.
  * @property {string} displayName  What the source is, for a human.
+ * @property {number} [maxLimit]   How many options one search may return, when
+ *                                  the source is a closed list a column picker
+ *                                  shows whole (default: the route's 50).
  * @property {Function} search     ({ q, limit, params }) => Promise<LookupOption[]>.
  *                                  An empty `q` means "the first `limit`
  *                                  options", so focusing an empty box offers

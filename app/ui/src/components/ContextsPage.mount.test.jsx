@@ -10,6 +10,7 @@ import {
   within,
   waitFor,
   userEvent,
+  fireEvent,
 } from '@ui/test-utils/renderWithProviders';
 
 beforeEach(() => { sessionStorage.clear(); localStorage.clear(); });
@@ -24,6 +25,8 @@ const GEN = {
   sourceAlgorithmName: 'manager-hierarchy', sourceAlgorithmDisplayName: 'Manager Hierarchy',
   scopeSystemId: 5, scopeSystemName: 'Entra ID',
   directMemberCount: 1, totalMemberCount: 4,
+  // The roots list says which trees hold the same unit (GET /api/contexts).
+  sameUnitAs: [{ id: 'root-acc', targetType: 'Principal', displayName: 'Engineering Org', totalMemberCount: 7 }],
 };
 const SYNCED = {
   id: 'root-synced', displayName: 'Sales OUs', variant: 'synced', targetType: 'Identity',
@@ -36,6 +39,7 @@ const SYNCED = {
 const ACC = {
   id: 'root-acc', displayName: 'Engineering Org', variant: 'generated', targetType: 'Principal',
   contextType: 'ManagerHierarchy', contextCategory: 'OrganizationalUnit', directMemberCount: 7, totalMemberCount: 7,
+  sameUnitAs: [{ id: 'root-gen', targetType: 'Identity', displayName: 'Engineering Org', totalMemberCount: 4 }],
 };
 // GEN is listed first by the API; the panel still lists the imported tree first.
 const ROOTS = [GEN, SYNCED, ACC];
@@ -104,7 +108,7 @@ const READER = { hasWildcard: false, permissions: new Set(['data.read.contexts']
 // so the page opens on the first tree it lists).
 // Adjust tree is organisation knowledge (Admin → Experimental, off by default): on here.
 function mount({ onOpenDetail = vi.fn(), select = 'root-gen', auth = {}, features = { orgKnowledge: true }, ...opts } = {}) {
-  if (select) sessionStorage.setItem('iatlas.contexts.selected', JSON.stringify({ 'OrganizationalUnit:Identity': select }));
+  if (select) sessionStorage.setItem('iatlas.contexts.selected', JSON.stringify({ OrganizationalUnit: select }));
   const authFetch = api(opts);
   renderWithProviders(h(ContextsPage, { onOpenDetail }), { auth: { authFetch, ...auth }, features });
   return { authFetch, onOpenDetail, user: userEvent.setup() };
@@ -155,15 +159,24 @@ describe('ContextsPage — the tree on the left', () => {
   it('shows one count per row, split in its title, and no kind badge inside Organisation', async () => {
     mount();
     await screen.findByText('Backend Squad');
-    const row = node('Engineering Org');
-    expect(within(row).getByTitle('4 people (1 directly in this unit)')).toHaveTextContent('4');
+    const row = node('Sales OUs');
+    expect(within(row).getByTitle('9 people (2 directly in this unit)')).toHaveTextContent('9');
     // A leaf: everyone is direct, so the title has no split.
     expect(within(node('Frontend Squad')).getByTitle('1 person')).toBeInTheDocument();
-    // The direct count (1) is not drawn beside the total any more.
-    expect(row.textContent).toBe('Engineering Org, 4 people (1 directly in this unit)4');
+    // The direct count (2) is not drawn beside the total any more.
+    expect(row.textContent).toBe('Sales OUs, 9 people (2 directly in this unit)9');
     for (const word of ['Identity', 'Principal', 'People', 'Generated', 'Synced']) {
       expect(within(pane()).queryByText(word, { selector: 'li *' })).toBeNull();
     }
+  });
+
+  it('counts a unit held as people and as accounts per kind, behind each kind\'s icon', async () => {
+    mount();
+    await screen.findByText('Backend Squad');
+    const counts = within(node('Engineering Org')).getByTestId('kind-counts');
+    expect(within(counts).getByTitle('4 people (1 directly in this unit)')).toHaveTextContent('4');
+    expect(within(counts).getByTitle('7 accounts')).toHaveTextContent('7');
+    expect([...counts.querySelectorAll('svg')].map(s => s.dataset.kind)).toEqual(['Identity', 'Principal']);
   });
 
   it('never marks a row\'s select button aria-disabled (the drag ARIA is not spread on it)', async () => {
@@ -224,20 +237,18 @@ describe('ContextsPage — the tree on the left', () => {
     expect(within(detailPane()).queryByTestId('unmatched-owner')).toBeNull();
   });
 
-  it('the Show switch sits in the panel header and remembers the selection per kind', async () => {
-    const { user } = mount();
+  it('lists one tree per unit: the accounts tree of a unit folds into its people tree, with no Show switch', async () => {
+    mount();
     await screen.findByText('Backend Squad');
-    await user.click(node('Backend Squad'));
-    await shownContext('Backend Squad');
-    const kinds = within(pane()).getByRole('group', { name: 'Show' });
-    // Only the kinds that have trees: no Resources here.
-    expect(within(kinds).getAllByRole('button').map(b => b.textContent)).toEqual(['People', 'Accounts']);
-    await user.click(within(kinds).getByRole('button', { name: 'Accounts' }));
-    await waitFor(() => expect(node('Engineering Org')).toHaveAttribute('aria-current', 'true'));
-    expect(screen.queryByText('Sales OUs')).toBeNull();
-    await user.click(within(kinds).getByRole('button', { name: 'People' }));
-    await shownContext('Backend Squad');
-    expect(node('Backend Squad')).toHaveAttribute('aria-current', 'true');
+    expect(within(pane()).queryByRole('group', { name: 'Show' })).toBeNull();
+    expect(within(pane()).getAllByText('Engineering Org')).toHaveLength(1);
+    expect(within(pane()).getByText('Sales OUs')).toBeInTheDocument();
+  });
+
+  it('lists a tree of accounts that is no other tree\'s pair beside the people trees', async () => {
+    const lone = { ...ACC, id: 'root-lone', displayName: 'Contractors', sameUnitAs: [] };
+    mount({ roots: [GEN, SYNCED, ACC, lone] });
+    expect(await within(pane()).findByText('Contractors')).toBeInTheDocument();
   });
 
   it('has no List mode: the panel is the tree', async () => {
@@ -248,17 +259,29 @@ describe('ContextsPage — the tree on the left', () => {
   });
 });
 
+describe('ContextsPage — the width of the tree pane', () => {
+  it('opens at the width the user left it at, and the divider widens it', async () => {
+    localStorage.setItem('iatlas.contexts.treePane', '720');
+    mount();
+    await screen.findByText('Backend Squad');
+    expect(screen.getByTestId('split-pane-side')).toHaveStyle({ width: '720px' });
+    fireEvent.keyDown(screen.getByRole('separator', { name: 'Resize the tree' }), { key: 'ArrowRight' });
+    expect(screen.getByTestId('split-pane-side')).toHaveStyle({ width: '768px' });
+    expect(localStorage.getItem('iatlas.contexts.treePane')).toBe('768');
+  });
+});
+
 describe('ContextsPage — links inside the detail', () => {
-  it('a variant link selects that context in place and switches the kind of tree', async () => {
+  it('"This unit as" under the title opens the unit as accounts in place', async () => {
     const { onOpenDetail, user } = mount();
     await shownContext('Engineering Org');
-    // The same unit as other kinds of member is a fact about it: in What we know, folded.
-    await user.click(await within(detailPane()).findByRole('button', { name: /What we know/ }));
-    const variants = await screen.findByTestId('unit-variants');
+    // Under the title, not folded away in What we know.
+    const variants = await within(detailPane()).findByTestId('unit-variants');
     await user.click(await within(variants).findByRole('button', { name: /^Accounts/ }));
-    await waitFor(() => expect(within(within(pane()).getByRole('group', { name: 'Show' })).getByRole('button', { name: 'Accounts' })).toHaveAttribute('aria-pressed', 'true'));
-    await waitFor(() => expect(node('Engineering Org')).toHaveAttribute('aria-current', 'true'));
-    expect(screen.queryByText('Sales OUs')).toBeNull();
+    await waitFor(() => expect(within(screen.getByTestId('unit-variants')).getByRole('button', { name: /^Accounts/ })).toHaveAttribute('aria-pressed', 'true'));
+    await shownContext('Engineering Org');
+    // The pane keeps its one tree per unit.
+    expect(within(pane()).getByText('Sales OUs')).toBeInTheDocument();
     expect(onOpenDetail).not.toHaveBeenCalledWith('context', expect.anything(), expect.anything());
   });
 });
@@ -356,12 +379,72 @@ describe('ContextsPage — editing the tree', () => {
     expect(within(other).queryByRole('menuitem', { name: 'Re-import…' })).toBeNull();
     await user.keyboard('{Escape}');
     const menu = await openMenu(user, 'Klanten');
-    expect(within(menu).getAllByRole('menuitem').map(i => i.textContent)).toEqual(['Re-import…', expect.stringMatching(/^Adjust tree/)]);
+    expect(within(menu).getAllByRole('menuitem').map(i => i.textContent)).toEqual(['Re-import…', expect.stringMatching(/^Adjust tree/), 'Delete this list…']);
     await user.click(within(menu).getByRole('menuitem', { name: 'Re-import…' }));
     expect(await screen.findByText('New context tree')).toBeInTheDocument();
     const picker = await screen.findByRole('combobox', { name: 'Update an existing list' });
     await waitFor(() => expect(picker).toHaveValue('42'));
     expect(picker).toBeDisabled();
+  });
+
+  describe('deleting an uploaded list', () => {
+    const UPLOADED = {
+      ...SYNCED, id: 'root-upl', displayName: 'Klanten', scopeSystemId: 42, scopeSystemName: 'Klanten (upload)', scopeSystemType: 'Upload',
+    };
+    const CONTENTS = { trees: 2, units: 8, memberships: 30, membersAddedByHand: 0, interviews: 2, claims: 0, memberDecisions: 0, investigations: 0 };
+    // The API holding one uploaded list: `remove` answers the DELETE; once it
+    // succeeds the roots no longer list the tree.
+    function mountList(remove = () => ({ listId: 42 })) {
+      let deleted = false;
+      return mount({
+        roots: [UPLOADED, SYNCED], select: 'root-upl',
+        answer: (u, o) => {
+          if (u === '/api/contexts' && deleted) return { data: [SYNCED] };
+          if (u === '/api/contexts/root-upl') return { attributes: UPLOADED, subContexts: [] };
+          if (u === '/api/contexts/uploads/42/contents') return { listId: 42, displayName: 'Klanten (upload)', contents: CONTENTS };
+          if (u !== '/api/contexts/uploads/42' || o.method !== 'DELETE') return undefined;
+          const answer = remove();
+          deleted = typeof answer.json !== 'function';
+          return answer;
+        },
+      });
+    }
+    const deleteCalls = (authFetch) => authFetch.mock.calls.filter(([, o]) => o?.method === 'DELETE').map(([u]) => u);
+    async function chooseDelete(user) {
+      await waitFor(() => expect(menuFor('Klanten')).toBeInTheDocument());
+      const menu = await openMenu(user, 'Klanten');
+      await user.click(within(menu).getByRole('menuitem', { name: 'Delete this list…' }));
+      return screen.findByText(/^Delete "Klanten \(upload\)"\?/);
+    }
+    const press = (user, name) => user.click(screen.getByRole('button', { name }));
+
+    it('confirms with what the whole list holds, and deletes nothing when cancelled', async () => {
+      const { user, authFetch } = mountList();
+      const message = await chooseDelete(user);
+      expect(message).toHaveTextContent('Delete "Klanten (upload)"? This deletes 2 trees with 8 units and 30 memberships.');
+      expect(message).toHaveTextContent('Also deleted, because it was recorded on these units: 2 interviews.');
+      await press(user, 'Cancel');
+      expect(deleteCalls(authFetch)).toEqual([]);
+      expect(menuFor('Klanten')).toBeInTheDocument();
+    });
+
+    it('on Delete removes the list through the uploads route, drops the tree and shows another', async () => {
+      const { user, authFetch } = mountList();
+      await chooseDelete(user);
+      await press(user, 'Delete');
+      await waitFor(() => expect(menuFor('Klanten')).toBeNull());
+      expect(deleteCalls(authFetch)).toEqual(['/api/contexts/uploads/42']);
+      expect(await screen.findByText('Deleted "Klanten (upload)"')).toBeInTheDocument();
+      await shownContext('Sales OUs');
+    });
+
+    it('shows why when the API refuses, and keeps the tree', async () => {
+      const { user } = mountList(() => jsonResponse({ error: 'Deleting the list failed' }, { ok: false, status: 500 }));
+      await chooseDelete(user);
+      await press(user, 'Delete');
+      expect(await screen.findByText('Deleting the list failed')).toBeInTheDocument();
+      expect(menuFor('Klanten')).toBeInTheDocument();
+    });
   });
 
   it('a reader gets no Re-import on an uploaded list', async () => {
@@ -516,7 +599,7 @@ describe('ContextsPage — new tree, empty and error states', () => {
 
   it('says where units come from when there are none, in plain words', async () => {
     mount({ roots: [], select: null });
-    expect(await screen.findByText(/^No units yet\. Units come from an HR import or from a rule over the data\./)).toBeInTheDocument();
+    expect(await screen.findByText(/^No units yet\. Units come from an HR import, an uploaded list or a rule over the data\./)).toBeInTheDocument();
     expect(screen.getByText('Pick a unit on the left.')).toBeInTheDocument();
     // No kind is offered when there is none to show.
     expect(screen.queryByRole('group', { name: 'Show' })).toBeNull();

@@ -46,9 +46,10 @@ const ent = (id, over = {}) => ({
 // Each read is recognised by a fragment only that statement contains.
 function stage({
   contexts = [context()], entitlements = [], counts = [], roles = [], owners = [], users = 0,
-  details = contexts, contextRoles = [], references = [],
+  details = contexts, contextRoles = [], references = [], accounts = [],
 }) {
   query.mockImplementation(async (sql) => {
+    if (sql.includes('FROM "Principals" p WHERE p.id = ANY')) return { rows: accounts };
     if (sql.includes('SELECT c.*')) return { rows: details };
     if (sql.includes('FROM "ContextRoles"')) return { rows: contextRoles };
     if (sql.includes('unnest($1::text[])')) return { rows: references };
@@ -282,6 +283,36 @@ describe('access review — rows', () => {
       viaRoleAssignments: 0,
       _entity: { kind: 'resource', id: 'a' },
     });
+  });
+
+  it("shows the owners' own fields — each different value once — from one read of their accounts", async () => {
+    const P1 = 'a0000000-0000-4000-8000-000000000001';
+    const P2 = 'a0000000-0000-4000-8000-000000000002';
+    stage({
+      entitlements: [ent('a'), ent('b'), ent('c')],
+      owners: [
+        { id: 'a', ownerId: P1, ownerName: 'Grace Hopper' },
+        { id: 'a', ownerId: P2, ownerName: 'Ada Lovelace' },
+        { id: 'b', ownerId: P2, ownerName: 'Ada Lovelace' },
+      ],
+      accounts: [
+        { id: P1, department: 'Finance', jobTitle: 'Controller' },
+        { id: P2, department: 'IT', jobTitle: 'Controller' },
+      ],
+    });
+    const result = await run({ fields: 'entitlement.owner.department,entitlement.owner.jobTitle' });
+    expect(rowFor(result, 'a')).toMatchObject({ 'entitlement.owner.department': 'Finance, IT', 'entitlement.owner.jobTitle': 'Controller' });
+    expect(rowFor(result, 'b')).toMatchObject({ 'entitlement.owner.department': 'IT' });
+    expect(rowFor(result, 'c')).toMatchObject({ 'entitlement.owner.department': null });
+    const reads = query.mock.calls.filter(([sql]) => sql.includes('FROM "Principals" p WHERE p.id = ANY'));
+    expect(reads).toHaveLength(1);
+    expect(reads[0][1]).toEqual([[P1, P2]]);
+  });
+
+  it("does not read the owners' accounts when no owner field is picked", async () => {
+    stage({ entitlements: [ent('a')], owners: [{ id: 'a', ownerId: 'a0000000-0000-4000-8000-000000000001', ownerName: 'Grace' }] });
+    await run({ fields: 'entitlement.owner' });
+    expect(query.mock.calls.some(([sql]) => sql.includes('FROM "Principals" p WHERE p.id = ANY'))).toBe(false);
   });
 
   it('keeps direct and via-role holders in their own columns', async () => {

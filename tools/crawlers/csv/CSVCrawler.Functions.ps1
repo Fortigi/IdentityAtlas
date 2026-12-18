@@ -23,21 +23,34 @@
 # "<SystemType>-<entity>", matching normalization.js's idGeneration contract), a
 # 10000 batch size, and skips empty batches. The original returned nothing, so
 # the shared result is swallowed here.
+#
+# -SendWhenEmpty is the deliberate opposite of that skip: it posts the empty full
+# sync, which is how the server reconciles a SCOPE down to zero rows (see the
+# empty-full-batch note in app/api/src/ingest/engine.js). Skipping is the right
+# default — a crawler that read nothing must never wipe — so the caller has to
+# have established that the scope really was read this run.
 function Send-IngestBatch {
     [CmdletBinding()]
-    param([string]$Endpoint, [int]$SystemId, [string]$SyncMode = 'full', [hashtable]$Scope = @{}, $Records, [int]$BatchSize = 10000)
+    param([string]$Endpoint, [int]$SystemId, [string]$SyncMode = 'full', [hashtable]$Scope = @{}, $Records, [int]$BatchSize = 10000, [switch]$SendWhenEmpty)
     Invoke-CrawlerIngestBatch -Endpoint $Endpoint -SystemId $SystemId -SyncMode $SyncMode -Scope $Scope `
-        -Records $Records -BatchSize $BatchSize -IdGeneration 'deterministic' -IdPrefix $SystemType -SkipWhenEmpty | Out-Null
+        -Records $Records -BatchSize $BatchSize -IdGeneration 'deterministic' -IdPrefix $SystemType `
+        -SkipWhenEmpty:(-not $SendWhenEmpty) | Out-Null
 }
 
+# -Delimiter and -Mapping default to "what the crawler config says at the top
+# level" and "no mapping" — i.e. to exactly what this did before a config could
+# describe a file individually. A caller that has resolved a per-file spec
+# (Get-CsvFileSpec) passes that file's own values instead; the mapping is applied
+# here, at the read boundary, so everything downstream sees schema column names.
 function Read-CsvFile {
     [CmdletBinding()]
-    param([string]$FileName)
+    param([string]$FileName, [string]$Delimiter, [hashtable]$Mapping)
     $path = Join-Path $CsvFolder $FileName
     if (-not (Test-Path $path)) { return $null }
-    $rows = Import-Csv -Path $path -Delimiter $Delimiter -Encoding UTF8
+    $delim = Resolve-CsvDelimiterChar -Delimiter $Delimiter -Default $script:Delimiter
+    $rows = Import-Csv -Path $path -Delimiter $delim -Encoding UTF8
     Write-Host "  $FileName`: $($rows.Count) rows" -ForegroundColor Gray
-    return $rows
+    return , (ConvertTo-CsvMappedRows -Rows $rows -Mapping $Mapping -FileName $FileName)
 }
 
 # ─── Fast-path reader ────────────────────────────────────────────
@@ -102,17 +115,24 @@ function Read-CsvDataRows {
 # with no header line. The CALLER owns the Parser and must Dispose it. Header
 # names are trimmed (and a stray byte order mark removed), matching the wizard's
 # upload-time check.
+#
+# -Delimiter / -Mapping are this file's own, from Get-CsvFileSpec; both default to
+# the config-level behaviour. The mapping is applied to the HEADER, so ColIdx and
+# Columns already carry schema names and every column-position guard downstream
+# validates the post-mapping file.
 function Open-CsvFastReader {
     [CmdletBinding()]
-    param([string]$FileName)
+    param([string]$FileName, [string]$Delimiter, [hashtable]$Mapping)
     $path = Join-Path $CsvFolder $FileName
     if (-not (Test-Path $path)) { return $null }
-    $parser = New-CsvFieldParser -Path $path -Delimiter $Delimiter
+    $delim = Resolve-CsvDelimiterChar -Delimiter $Delimiter -Default $script:Delimiter
+    $parser = New-CsvFieldParser -Path $path -Delimiter $delim
     $colIdx = @{}
     $columns = [string[]]@()
     $header = if ($parser.EndOfData) { $null } else { (Read-CsvDataRows -Parser $parser -FileName $FileName -Max 1)[0] }
     if ($header) {
         $columns = [string[]]@($header | ForEach-Object { $_.Trim().TrimStart([char]0xFEFF) })
+        $columns = ConvertTo-CsvMappedColumns -Columns $columns -Mapping $Mapping -FileName $FileName
         for ($i = 0; $i -lt $columns.Length; $i++) { $colIdx[$columns[$i]] = $i }
     }
     return @{ Parser = $parser; ColIdx = $colIdx; Columns = $columns }
@@ -120,8 +140,8 @@ function Open-CsvFastReader {
 
 function Read-CsvFast {
     [CmdletBinding()]
-    param([string]$FileName)
-    $f = Open-CsvFastReader -FileName $FileName
+    param([string]$FileName, [string]$Delimiter, [hashtable]$Mapping)
+    $f = Open-CsvFastReader -FileName $FileName -Delimiter $Delimiter -Mapping $Mapping
     if (-not $f) { return $null }
     try {
         if ($f.ColIdx.Count -eq 0) { return $null }
@@ -221,6 +241,14 @@ function Get-CsvDedupedBatch {
 #  - `@() += $x` is O(N²). Always use List[object].Add().
 #  - Dedup is entirely optional when the caller trusts the input. Callers can
 #    pass -SkipDedup to bypass the hash-pass for very large inputs.
+#
+# -EmptyForSystems names systems that must get a sync for $Scope EVEN WITH NO
+# RECORDS. Grouping by the records alone means a scope the run produced no row
+# for is never sent, so the server never reconciles it and its stale rows live
+# forever — the per-type half of that is #1684 AC 7 (a ResourceRelationships.csv
+# with no GrantsAccessTo row left every stored GrantsAccessTo row in place). The
+# caller passes the systems its file spoke for this run; a system with records
+# still just gets them.
 function Send-GroupedBySystem {
     [CmdletBinding()]
     param(
@@ -229,10 +257,14 @@ function Send-GroupedBySystem {
         [hashtable]$Scope = @{},
         $Records,
         [int]$BatchSize = 10000,
-        [switch]$SkipDedup
+        [switch]$SkipDedup,
+        [int[]]$EmptyForSystems = @()
     )
     # Group into per-system List[object] in one O(N) pass
     $grouped = [System.Collections.Generic.Dictionary[int, object]]::new()
+    foreach ($sid in $EmptyForSystems) {
+        if (-not $grouped.ContainsKey([int]$sid)) { $grouped[[int]$sid] = [System.Collections.Generic.List[object]]::new() }
+    }
     foreach ($rec in $Records) {
         $sid = [int]($rec['_systemId']); if (-not $sid) { $sid = $fallbackSystemId }
         $rec.Remove('_systemId')
@@ -250,7 +282,11 @@ function Send-GroupedBySystem {
         $batch = $grouped[$sid]
         $toSend = if ($SkipDedup) { $batch } else { Get-CsvDedupedBatch -Batch $batch }
         if ($sysCount -gt 1) { Write-Host "    System $sid`: $($toSend.Count) records" -ForegroundColor DarkGray }
-        Send-IngestBatch -Endpoint $Endpoint -SystemId $sid -SyncMode $SyncMode -Scope $Scope -Records $toSend -BatchSize $BatchSize
+        # Only a system seeded by -EmptyForSystems can be empty here (a group
+        # built from records holds at least the record that created it), so this
+        # posts the empty full sync exactly for those, and never otherwise.
+        Send-IngestBatch -Endpoint $Endpoint -SystemId $sid -SyncMode $SyncMode -Scope $Scope -Records $toSend -BatchSize $BatchSize `
+            -SendWhenEmpty:($toSend.Count -eq 0)
         $grouped[$sid] = $null  # release early — we already snapshotted the keys
         $toSend = $null
         $batch = $null

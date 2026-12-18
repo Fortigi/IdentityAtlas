@@ -1,0 +1,16 @@
+{
+  "$schema": "./vocabulary.schema.json",
+  "name": "relationship-types",
+  "appliesTo": "ResourceRelationships.relationshipType",
+  "description": "Resource-to-resource links. Each value is declared in ontology/core.ttl with the resource classes it may connect.",
+  "values": [
+    { "value": "Contains" },
+    { "value": "GrantsAccessTo" },
+    { "value": "DelegatesScope" },
+    { "value": "HasAppRole" },
+    { "value": "HasOwnership" },
+    { "value": "HasAppOwnership" },
+    { "value": "HasApplicationPermission" },
+    { "value": "SyncedFrom" }
+  ]
+}

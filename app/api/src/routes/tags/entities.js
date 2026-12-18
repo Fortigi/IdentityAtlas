@@ -18,6 +18,7 @@ import { extractRelFilters, buildRelationshipWhere, discoverReferenceFields } fr
 import { withAttributeLabels } from '../../lib/attributeLabels.js';
 import { addSystemColumn, extractSystemFilter, systemFilterWhere } from '../../lib/systemFilter.js';
 import { aggregateActivityLateral } from '../../lib/principalActivity.js';
+import { parseColumnsParam, buildListColumns, attachListColumns } from '../../lib/listColumns.js';
 import {
   addLastSignInColumn, extractLastSignInFilter, lastSignInFilterWhere,
 } from '../../lib/lastSignInFilter.js';
@@ -208,6 +209,8 @@ router.get('/users', async (req, res) => {
     // past page 1; the same expression orders the page window and the outer
     // tag-resolving select, both over the page CTE's output aliases.
     const orderBy = buildOrderBy(req.query.sort, req.query.dir, USER_SORTS);
+    // Columns the user added to the table (any filterable field) — see lib/listColumns.js.
+    const listCols = buildListColumns(parseColumnsParam(req.query), { table: 'principals', alias: 'u', colNames });
     const baseSql = `
       WITH page AS (
         SELECT u.id, u."displayName", u."email" AS "userPrincipalName",
@@ -216,7 +219,7 @@ router.get('/users', async (req, res) => {
                u."givenName", u."surname", u."employeeId", u."managerId",
                u."createdDateTime", u."extendedAttributes",
                u."riskScore", u."riskTier", u."deletedAt",
-               act."lastSignIn", act."measuredAt" AS "lastSignInMeasuredAt"
+               act."lastSignIn", act."measuredAt" AS "lastSignInMeasuredAt"${listCols.selectSql}
           FROM "Principals" u
           ${userTagJoin}
           ${activityJoin}
@@ -240,7 +243,7 @@ router.get('/users', async (req, res) => {
       // string (older shim path). Either way the UI / Power Query gets a
       // record or null.
       const parsedExt = parseJsonbColumn(extendedAttributes);
-      return { ...rest, extendedAttributes: parsedExt, tags: parseTags(tagString) };
+      return attachListColumns({ ...rest, extendedAttributes: parsedExt, tags: parseTags(tagString) }, listCols.keys);
     });
     const data = withMatchedOn('principal', rows, search, {
       extended: extendedSearch, aliases: { email: 'userPrincipalName' },

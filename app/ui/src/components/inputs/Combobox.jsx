@@ -54,7 +54,8 @@ export default function Combobox({
     if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setActive((a) => Math.min(a + 1, rows.length - 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
     else if (e.key === 'Enter' && open && active >= 0 && active < rows.length) { e.preventDefault(); choose(rows[active].value); }
-    else if (e.key === 'Escape') { setOpen(false); setActive(-1); }
+    // An open list swallows Escape so the dialog around it stays open.
+    else if (e.key === 'Escape') { if (open) e.preventDefault(); setOpen(false); setActive(-1); }
   };
 
   return (

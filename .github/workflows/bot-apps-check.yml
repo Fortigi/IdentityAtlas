@@ -38,25 +38,30 @@ env:
     echo "App: ${APP}"
     echo "Repositories:"
     echo "$repos" | sed 's/^/  /'
-    if [ "$repos" != "Fortigi/IdentityAtlas" ]; then
-      echo "::error::${APP} is installed on more than this repository — restrict it to Fortigi/IdentityAtlas"
+    if [ "$repos" != "${GITHUB_REPOSITORY}" ]; then
+      echo "::error::${APP} is installed on more than this repository — restrict it to ${GITHUB_REPOSITORY}"
       exit 1
     fi
 
 jobs:
   dor:
     name: fortigi-dor-bot (DoR pipeline)
-    # Fork PRs carry no secrets, so the mint step could only fail there.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # Fork PRs carry no secrets, so the mint step could only fail there. The same holds for
+    # runs Dependabot triggers: they get only Dependabot secrets, never Actions secrets, so
+    # DOR_BOT_APP_ID is empty and the check could only go red on every actions bump.
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       github.actor != 'dependabot[bot]')
     runs-on: ubuntu-latest
     steps:
       - name: Mint a token
         id: token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.DOR_BOT_APP_ID }}
           private-key: ${{ secrets.DOR_BOT_PRIVATE_KEY }}
-          owner: Fortigi
+          owner: ${{ github.repository_owner }}
           permission-metadata: read
 
       - name: List the repositories this installation can reach
@@ -77,11 +82,11 @@ jobs:
     steps:
       - name: Mint a token
         id: token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.BOT_APP_ID }}
           private-key: ${{ secrets.BOT_PRIVATE_KEY }}
-          owner: Fortigi
+          owner: ${{ github.repository_owner }}
           permission-metadata: read
 
       - name: List the repositories this installation can reach

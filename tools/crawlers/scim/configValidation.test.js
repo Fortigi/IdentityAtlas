@@ -5,6 +5,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { validateCrawlerConfig } from '@api/crawlerManifests.js';
+import { PRINCIPAL_TYPES } from '@api/ingest/validation.js';
 
 const v = (config) => validateCrawlerConfig('scim', config);
 const BASE = 'https://api.example.com/scim/v2';
@@ -66,5 +67,17 @@ describe('validateCrawlerConfig (scim)', () => {
       baseUrl: BASE, authMethod: 'ApiToken', apiToken: 't',
       userTypeMapping: [{ userType: 'service', principalType: 'Robot' }],
     })).toMatch(/principalType/);
+  });
+
+  // The schema references the principal-types vocabulary rather than listing it
+  // (#1885), so every value of that list has to pass — including the ones added
+  // after this schema was written, which is the drift the reference ends.
+  it('accepts every principal type the vocabulary holds', () => {
+    for (const principalType of PRINCIPAL_TYPES) {
+      expect(v({
+        baseUrl: BASE, authMethod: 'ApiToken', apiToken: 't',
+        userTypeMapping: [{ userType: 'service', principalType }],
+      }), principalType).toBeNull();
+    }
   });
 });

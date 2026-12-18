@@ -192,11 +192,7 @@
               "description": "systems: the systemType every system this statement creates gets when the row carries no systemType column of its own. Defaults to SQL."
             },
             "assignmentType": {
-              "enum": [
-                "Direct",
-                "Indirect",
-                "Eligible"
-              ],
+              "enum": { "$vocab": "assignment-types" },
               "default": "Direct",
               "description": "assignments: how the principal holds the resource."
             },
@@ -214,15 +210,7 @@
               "description": "relationships: parent -> child link type."
             },
             "principalType": {
-              "enum": [
-                "User",
-                "ServicePrincipal",
-                "ManagedIdentity",
-                "WorkloadIdentity",
-                "AIAgent",
-                "ExternalUser",
-                "SharedMailbox"
-              ],
+              "enum": { "$vocab": "principal-types" },
               "default": "User",
               "description": "identities / principals: default principalType when the row has no principalType column."
             },
@@ -239,22 +227,12 @@
               "description": "contexts: the contextType every row gets (e.g. Application). Required on a contexts query."
             },
             "targetType": {
-              "enum": [
-                "Resource",
-                "Identity",
-                "Principal",
-                "System"
-              ],
+              "enum": { "$vocab": "context-target-types" },
               "default": "Resource",
               "description": "contexts: what the contexts group."
             },
             "memberType": {
-              "enum": [
-                "Resource",
-                "Identity",
-                "Principal",
-                "System"
-              ],
+              "enum": { "$vocab": "context-target-types" },
               "default": "Resource",
               "description": "context-members: what the members are."
             }
