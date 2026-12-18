@@ -552,6 +552,8 @@ The dataset is a single JSON file that maps directly to the Ingest API endpoints
       "contextMembers": 74,
       "assignmentPolicies": 4,
       "certificationDecisions": 3,
+      "certificationCampaigns": 1,
+      "certificationReviewers": 3,
       "principalActivity": 17,
       "contextRoles": 7,
       "contextRelationships": 1
@@ -568,6 +570,8 @@ The dataset is a single JSON file that maps directly to the Ingest API endpoints
   "identityMembers": [ ... ],
   "assignmentPolicies": [ ... ],
   "certificationDecisions": [ ... ],
+  "certificationCampaigns": [ ... ],
+  "certificationReviewers": [ ... ],
   "principalActivity": [ ... ],
   "contextRoles": [ ... ],
   "contextRelationships": [ ... ]
@@ -598,6 +602,8 @@ Counted with `deletedAt IS NULL` on `Principals`, `Resources` and `ResourceAssig
 | ContextRelationships | 1 | Security Team `SameUnitAs` Security Team (resources) |
 | AssignmentPolicies | 4 | Auto-assign + Manager approval + Dual approval + Sales |
 | CertificationDecisions | 3 | 2 approve + 1 deny |
+| CertificationCampaigns | 1 | "Q1 2026 Review", the round the three decisions belong to |
+| CertificationReviewers | 3 | Who was asked in that round; the CFO's review work was forwarded to Maria Novak, who decided in her place |
 
 These are **exact**, because the generator is deterministic. If one fails after a dataset change, that is the point: regenerate, confirm the new number is intended, and update it in the same PR.
 

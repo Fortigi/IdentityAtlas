@@ -135,6 +135,36 @@ function Add-DemoGovernancePolicies {
         })
     }
 
+    # The one review round the three decisions below belong to. A round is the
+    # campaign; the recurring review it is a round of is only its series.
+    $campaignId = New-DemoGuid 'cert-campaign-q1-2026'
+    $State.CertificationCampaigns.Add(@{
+        id = $campaignId; externalId = 'Q1-2026'; displayName = 'Q1 2026 Review'
+        campaignType = 'Manager'; campaignStatus = 'Completed'
+        startDateTime = '2026-01-12T08:00:00Z'; endDateTime = '2026-02-06T17:00:00Z'
+        seriesId = 'quarterly-access-review'; seriesDisplayName = 'Quarterly access review'
+        systemId = $sysIga
+    })
+    # Who was asked. The CFO was asked about the finance group but had all her
+    # review work forwarded to Maria Novak, who decided in her place: the
+    # difference between "asked" and "acted" that a completion report must show.
+    foreach ($asked in @(
+        @{ Id = 'E0011'; Name = 'Grace Huang' }
+        @{ Id = 'E0013'; Name = 'Paul Quinn' }
+        @{ Id = 'E0003'; Name = 'Clara Dijkstra'; ActingId = 'E0012'; ActingName = 'Maria Novak'; Reason = 'Forwarded' }
+    )) {
+        $reviewer = @{
+            certificationCampaignId = $campaignId; principalId = (Get-DemoPrincipalId $asked.Id)
+            principalDisplayName = $asked.Name; systemId = $sysIga
+        }
+        if ($asked.ContainsKey('ActingId')) {
+            $reviewer['actingPrincipalId'] = (Get-DemoPrincipalId $asked.ActingId)
+            $reviewer['actingPrincipalDisplayName'] = $asked.ActingName
+            $reviewer['redirectReason'] = $asked.Reason
+        }
+        $State.CertificationReviewers.Add($reviewer)
+    }
+
     foreach ($cert in @(
         @{ Seed = 'cert-001'; Res = $br.Admin; Principal = (Get-DemoPrincipalId 'E0029'); Decision = 'Approve'
            By = (Get-DemoPrincipalId 'E0011'); ByName = 'Grace Huang'
@@ -152,6 +182,7 @@ function Add-DemoGovernancePolicies {
             id = (New-DemoGuid $cert.Seed); resourceId = $cert.Res; principalId = $cert.Principal
             decision = $cert.Decision; reviewedBy = $cert.By; reviewedByDisplayName = $cert.ByName
             justification = $cert.Why; systemId = $sysIga
+            certificationCampaignId = $campaignId
         })
     }
 }

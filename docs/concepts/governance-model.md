@@ -277,8 +277,21 @@ A decision points at its campaign with `certificationCampaignId`. (Not `campaign
 
 Both columns are empty when the person asked still holds the review.
 
-!!! note "Being filled in"
-    The tables and their ingest endpoints exist; the Entra ID and midPoint crawlers still write the campaign onto each decision row (`reviewInstance*` columns and `extendedAttributes`) until they are moved over.
+**What each source supplies.**
+
+| Source | A campaign is | Its series is | Who was asked | Who acts instead |
+|---|---|---|---|---|
+| Entra ID | One round (instance) of an access review on an access package | The review definition | The reviewers Entra contacted for the round | Not available: Entra does not say |
+| midPoint | One certification campaign | The definition it was started from | Whoever a work item was first given to | Whoever holds the work item now, as `Delegated`, or `Escalated` when the work item has an escalation level |
+| Demo dataset | "Q1 2026 Review" | "Quarterly access review" | Three people | One of them has her review work `Forwarded` |
+| CSV | Not available: `Certifications.csv` has no campaign column, so its decisions have no campaign | | | |
+
+A review round becomes a campaign once it has items to review. A round without any (not started yet, or its items are outside what Identity Atlas reads) is not stored, and a round whose items disappear is removed with its reviewers.
+
+**Reviews stored before campaigns existed.** An upgrade gives every stored decision its campaign from what the decision already says: the round it names (Entra ID) or the campaign in its attributes (midPoint). For Entra ID the reviewers come along too, from the contacted reviewers kept on each decision. This matters for Entra ID, where a finished round is never read again. midPoint's reviewers arrive with the next crawl.
+
+!!! note "Being moved over"
+    The crawlers write the campaign and the reviewers, and still repeat the round on each decision row (`reviewInstance*` columns and `extendedAttributes`), because the screens and reports read it there until they are moved to the campaign.
 
 ---
 
