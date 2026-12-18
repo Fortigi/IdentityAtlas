@@ -336,6 +336,36 @@ export async function migrateDatabase() {
   }
 }
 
+// Reap stale jobs: mark ALL jobs stuck in 'running' or 'queued' as failed. After
+// a container restart no worker process is continuing them; they're dead.
+//
+// index.js calls this after the migrations and BEFORE markSchemaReady(). That
+// order is what makes the blanket WHERE safe: until the schema is ready the /api
+// gate refuses every request that could queue a job, and the scheduler starts
+// later still, in bootstrapWorker(). So every job seen here was left over from
+// before this process started. It used to run inside bootstrapWorker(), after
+// the gate had opened, and failed jobs a caller had only just queued (#1918).
+//
+// Never throws: a failed clean-up must not keep the schema gate closed.
+export async function reapStaleJobs() {
+  if (process.env.USE_SQL !== 'true') return 0;
+  try {
+    const reaped = await db.query(`
+      UPDATE "CrawlerJobs"
+         SET status = 'failed',
+             "errorMessage" = 'Marked as failed by bootstrap — container restarted while job was running',
+             "completedAt" = now()
+       WHERE status IN ('running', 'queued')
+    `);
+    const count = reaped?.rowCount ?? 0;
+    if (count > 0) console.log(`Reaped ${count} stale job(s) left over from before this start`);
+    return count;
+  } catch (err) {
+    console.warn('Stale-job reap skipped:', err.message);
+    return 0;
+  }
+}
+
 export async function bootstrapWorker() {
   if (process.env.USE_SQL !== 'true') return;
   try {
@@ -368,23 +398,9 @@ export async function bootstrapWorker() {
     }
     startHistoryPruneJob();
     startUpdateCheckJob();
+    // Stale jobs from before this start were already reaped: index.js runs
+    // reapStaleJobs() before the schema gate opens.
     startScheduler();
-    // Reap stale jobs: on every web container start, mark ALL jobs stuck in
-    // 'running' or 'queued' as failed. After a container restart, no worker
-    // process is continuing these jobs — they're dead. The old 2-hour
-    // threshold missed jobs from crashes/reboots that happened recently.
-    try {
-      const reaped = await db.query(`
-        UPDATE "CrawlerJobs"
-           SET status = 'failed',
-               "errorMessage" = 'Marked as failed by bootstrap — container restarted while job was running',
-               "completedAt" = now()
-         WHERE status IN ('running', 'queued')
-      `);
-      if (reaped.rowCount > 0) {
-        console.log(`Reaped ${reaped.rowCount} stale running job(s)`);
-      }
-    } catch { /* CrawlerJobs table may not exist on first boot */ }
 
     // Staged loads live in memory; any stage table left by a previous run is
     // unreachable now (see ingest/stages.js).

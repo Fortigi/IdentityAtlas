@@ -1,0 +1,1 @@
+- Fixed a crawler job started right after Identity Atlas finished starting up sometimes failing within seconds with "Marked as failed by bootstrap — container restarted while job was running", although nothing had restarted. Only jobs left over from before the start are now marked failed.
