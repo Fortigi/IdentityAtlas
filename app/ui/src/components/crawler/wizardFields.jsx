@@ -16,22 +16,18 @@
 import { useId } from 'react';
 import ScheduleEditor from '@ui/components/ScheduleEditor';
 import Button from '@ui/components/ui/Button';
-import { buttonClass } from '@ui/components/ui/buttonStyles';
 
 export const FIELD_INPUT_CLS =
   'w-full border border-border rounded px-3 py-2 text-sm bg-surface text-text';
 export const FIELD_MONO_CLS = FIELD_INPUT_CLS + ' font-mono';
-// The one primary (blue) action button of every crawler wizard step: Next,
-// Save, Test connection. Style Guide § 1: blue is what you click; green is the
-// brand and the "success" status, never an action.
-//
-// Both are the shared Button's recipe, not a second copy of it (#1896): every
-// wizard renders <Button> itself, and these two strings are kept only for the
-// one consumer outside this area that still styles a <button> by hand
-// (DashboardStatsPanel's "Configure a crawler" call to action).
-export const WIZARD_NEXT_CLS = buttonClass('primary', 'lg');
-export const WIZARD_BACK_CLS = buttonClass('subtle', 'lg');
 
+// The wizard step buttons used to be exported from here as WIZARD_NEXT_CLS /
+// WIZARD_BACK_CLS class strings. They are gone (#1896): every wizard renders
+// <Button variant=… size="lg"> instead, so the recipe lives only in
+// components/ui/buttonStyles.js. A caller that genuinely cannot render the
+// component asks `buttonClass(…)` for the same string rather than importing a
+// constant from a component module — which the react-refresh lint rule rejects
+// anyway, since a call result is not a constant export.
 export const FIELD_LABEL_CLS = 'block text-sm font-medium text-text mb-1';
 const HINT_CLS = 'mt-1 text-xs text-text-muted';
 

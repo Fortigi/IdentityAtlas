@@ -7,7 +7,7 @@
 // single-responsibility units.
 
 import { formatCompactNumber as formatNumber, formatRelativeTime } from '@ui/utils/formatters';
-import { WIZARD_NEXT_CLS } from '@ui/components/crawler/wizardFields';
+import Button from '@ui/components/ui/Button';
 
 export default function StatsPanel({ stats, loading, error, hasData, reload, onNavigate }) {
   return (
@@ -114,12 +114,9 @@ function NoDataState({ onNavigate }) {
       <div className="text-sm text-gray-600 dark:text-gray-400 mb-4">
         No data loaded yet.
       </div>
-      <button
-        onClick={() => onNavigate?.('admin')}
-        className={WIZARD_NEXT_CLS}
-      >
+      <Button size="lg" onClick={() => onNavigate?.('admin')}>
         Configure a crawler →
-      </button>
+      </Button>
       <div className="mt-3 text-xs text-gray-600 dark:text-gray-500">
         Connect Entra ID, upload CSV exports, or click "Load Demo Data" in Admin → Crawlers.
       </div>

@@ -4,7 +4,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createElement as h } from 'react';
 import { BindCrawlerWizard, CredentialsStep, ScheduleSaveStep } from './wizardSteps';
-import { WIZARD_NEXT_CLS } from './wizardFields';
+import { buttonClass } from '@ui/components/ui/buttonStyles';
 import { renderWithProviders, screen, userEvent } from '@ui/test-utils/renderWithProviders';
 
 describe('CredentialsStep', () => {
@@ -83,7 +83,7 @@ describe('ScheduleSaveStep', () => {
   it('draws the save button as the blue primary, not green', () => {
     render();
     const save = screen.getByRole('button', { name: 'Add Crawler' });
-    expect(save.className).toBe(WIZARD_NEXT_CLS);
+    expect(save.className).toBe(buttonClass('primary', 'lg'));
     expect(save.className).toContain('bg-primary');
     expect(save.className).not.toMatch(/\bbg-(?:green|success)\b/);
   });

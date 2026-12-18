@@ -47,13 +47,28 @@ function run(command, args, { cwd = repoRoot, input } = {}) {
 const ratchet = (baseline) =>
   run('python3', ['tools/palette/ratchet.py', ...(baseline ? ['--baseline', baseline] : [])]);
 
+/** Write a throwaway baseline holding `files` and return its path. */
+function tempBaseline(files) {
+  const path = join(mkdtempSync(join(tmpdir(), 'palette-')), 'baseline.json');
+  writeFileSync(path, JSON.stringify({ files }));
+  return path;
+}
+
 /** A copy of the committed baseline with one file's count shifted by `delta`. */
 function baselineWithShift(file, delta) {
-  const data = JSON.parse(readFileSync(BASELINE, 'utf8'));
-  data.files[file] += delta;
-  const path = join(mkdtempSync(join(tmpdir(), 'palette-')), 'baseline.json');
-  writeFileSync(path, JSON.stringify(data));
-  return path;
+  const files = JSON.parse(readFileSync(BASELINE, 'utf8')).files;
+  files[file] += delta;
+  return tempBaseline(files);
+}
+
+/** The in-scope files the ratchet's own scope function says it walks. */
+function scannedFiles() {
+  const { out } = run('python3', ['-c',
+    'import importlib.util;'
+    + 's=importlib.util.spec_from_file_location("r","tools/palette/ratchet.py");'
+    + 'm=importlib.util.module_from_spec(s);s.loader.exec_module(m);'
+    + 'print("\\n".join(m.tracked_source()))']);
+  return out.trim().split('\n');
 }
 
 /** The rule ids ESLint reports for `code` linted as `file`, config resolved for real. */
@@ -76,18 +91,49 @@ test.describe('The raw-palette gate (#1895)', () => {
     expect(status, out).toBe(0);
   });
 
+  // This used to be asserted by counting the baseline's tools/crawlers/** entries.
+  // That only held while the tree still carried debt — slice 4a (#1896) cleaned the
+  // last of it, so the count is legitimately zero now and the old assertion read a
+  // finished migration as a broken scan. What the count stood in for is asserted
+  // directly instead: the scan walks the crawler tree, it really reads those files,
+  // and ESLint does not reach them.
   test('the scan covers the crawler wizards, which ESLint never reaches', async () => {
-    const crawlerFiles = Object.keys(baselineFiles()).filter(p => p.startsWith('tools/crawlers/'));
+    const wizard = 'tools/crawlers/entra-id/ConfigWizard.jsx';
+    const wizards = scannedFiles().filter(p => p.startsWith('tools/crawlers/'));
     expect(
-      crawlerFiles.length,
+      wizards.length,
       'tools/crawlers/** out of the scan is the issue\'s stated disappointment',
     ).toBeGreaterThan(10);
+    expect(wizards).toContain(wizard);
+
+    // In the scan list is not the same as measured. Grandfathering a clean wizard
+    // at 1 must be reported as a stale baseline — only a file the ratchet actually
+    // opened and counted can be reported as measuring 0.
+    const { status, out } = ratchet(tempBaseline({ [wizard]: 1 }));
+    expect(status, out).toBe(1);
+    expect(out).toContain(`${wizard}: 0 raw palette`);
+    expect(out).toContain('the baseline is stale');
+
+    // The other half of the claim: app/ui's ESLint base path does not reach here.
+    // ESLint resolves its config from the linted file's own location, so there is
+    // no config — and so no rule — for a path under tools/crawlers/. The same
+    // probe under app/ui is the positive control, so a silently broken lint
+    // invocation can't make the negative pass.
+    const lintWizard = run('npx',
+      ['eslint', '--stdin', '--stdin-filename', join(repoRoot, wizard), '--format', 'json'],
+      { cwd: uiRoot, input: PROBE });
+    expect(
+      lintWizard.out,
+      'the crawler wizards are outside app/ui, so the rule cannot fire there',
+    ).not.toContain('local/no-raw-palette');
+    expect(lintAs(PROBE, join(uiRoot, 'src/components/ZzPaletteProbe.jsx')).map(m => m.ruleId))
+      .toContain('local/no-raw-palette');
   });
 
   test('a file that gains a violation fails the ratchet, naming the file', async () => {
     // Lowering a baseline entry by one is the same arithmetic as the file gaining
     // one class, without mutating the deployed tree.
-    const [file] = Object.keys(baselineFiles()).filter(p => p.startsWith('tools/crawlers/'));
+    const [file] = Object.keys(baselineFiles());
     const { status, out } = ratchet(baselineWithShift(file, -1));
     expect(status, out).toBe(1);
     expect(out).toContain(file);
