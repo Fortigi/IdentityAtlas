@@ -1,6 +1,6 @@
 {
   "summary": {
-    "generatedon": "2026-12-18T08:19:52Z",
+    "generatedon": "2026-12-18T08:45:47Z",
     "parser": "LCov",
     "assemblies": 1,
     "classes": 593,
@@ -8,7 +8,7 @@
     "coveredlines": 15176,
     "uncoveredlines": 1014,
     "coverablelines": 16190,
-    "totallines": 56199,
+    "totallines": 56200,
     "linecoverage": 93.7,
     "coveredbranches": 15592,
     "totalbranches": 18144,
@@ -21,7 +21,7 @@
  },
   "coverage": {
     "assemblies": [
-      { "name": "Default", "classes": 593, "coverage": 93.7, "coveredlines": 15176, "coverablelines": 16190, "totallines": 56199, "branchcoverage": 85.9, "coveredbranches": 15592, "totalbranches": 18144, "methodcoverage": 82.2, "fullmethodcoverage": 92.4, "coveredmethods": 5761, "fullcoveredmethods": 6479, "totalmethods": 7005, "classesinassembly": [
+      { "name": "Default", "classes": 593, "coverage": 93.7, "coveredlines": 15176, "coverablelines": 16190, "totallines": 56200, "branchcoverage": 85.9, "coveredbranches": 15592, "totalbranches": 18144, "methodcoverage": 82.2, "fullmethodcoverage": 92.4, "coveredmethods": 5761, "fullcoveredmethods": 6479, "totalmethods": 7005, "classesinassembly": [
         { "name": "src/App.helpers.js", "coverage": 100, "coveredlines": 34, "coverablelines": 34, "totallines": 162, "branchcoverage": 100, "coveredbranches": 50, "totalbranches": 50, "methodcoverage": 88.2, "fullmethodcoverage": 100, "coveredmethods": 15, "fullcoveredmethods": 17, "totalmethods": 17 },
         { "name": "src/App.jsx", "coverage": 99, "coveredlines": 107, "coverablelines": 108, "totallines": 298, "branchcoverage": 90, "coveredbranches": 63, "totalbranches": 70, "methodcoverage": 68.1, "fullmethodcoverage": 97.7, "coveredmethods": 30, "fullcoveredmethods": 43, "totalmethods": 44 },
         { "name": "src/AppRoot.jsx", "coverage": 100, "coveredlines": 14, "coverablelines": 14, "totallines": 68, "branchcoverage": 100, "coveredbranches": 10, "totalbranches": 10, "methodcoverage": 100, "fullmethodcoverage": 100, "coveredmethods": 5, "fullcoveredmethods": 5, "totalmethods": 5 },
@@ -300,7 +300,7 @@
         { "name": "src/components/crawler/wizardFields.jsx", "coverage": 93.1, "coveredlines": 27, "coverablelines": 29, "totallines": 166, "branchcoverage": 91.8, "coveredbranches": 34, "totalbranches": 37, "methodcoverage": 68.7, "fullmethodcoverage": 87.5, "coveredmethods": 11, "fullcoveredmethods": 14, "totalmethods": 16 },
         { "name": "src/components/crawler/wizardSteps.jsx", "coverage": 100, "coveredlines": 9, "coverablelines": 9, "totallines": 58, "branchcoverage": 100, "coveredbranches": 14, "totalbranches": 14, "methodcoverage": 75, "fullmethodcoverage": 100, "coveredmethods": 6, "fullcoveredmethods": 8, "totalmethods": 8 },
         { "name": "src/components/CrawlersPage.helpers.js", "coverage": 100, "coveredlines": 14, "coverablelines": 14, "totallines": 38, "branchcoverage": 100, "coveredbranches": 28, "totalbranches": 28, "methodcoverage": 100, "fullmethodcoverage": 100, "coveredmethods": 3, "fullcoveredmethods": 3, "totalmethods": 3 },
-        { "name": "src/components/CrawlersPage.jsx", "coverage": 1.5, "coveredlines": 3, "coverablelines": 193, "totallines": 715, "branchcoverage": 0, "coveredbranches": 0, "totalbranches": 179, "methodcoverage": 0, "fullmethodcoverage": 8, "coveredmethods": 0, "fullcoveredmethods": 6, "totalmethods": 75 },
+        { "name": "src/components/CrawlersPage.jsx", "coverage": 1.5, "coveredlines": 3, "coverablelines": 193, "totallines": 716, "branchcoverage": 0, "coveredbranches": 0, "totalbranches": 179, "methodcoverage": 0, "fullmethodcoverage": 8, "coveredmethods": 0, "fullcoveredmethods": 6, "totalmethods": 75 },
         { "name": "src/components/CrawlersPage.SelectType.jsx", "coverage": 100, "coveredlines": 5, "coverablelines": 5, "totallines": 43, "branchcoverage": 100, "coveredbranches": 10, "totalbranches": 10, "methodcoverage": 100, "fullmethodcoverage": 100, "coveredmethods": 4, "fullcoveredmethods": 4, "totalmethods": 4 },
         { "name": "src/components/DashboardComposeWarning.jsx", "coverage": 100, "coveredlines": 2, "coverablelines": 2, "totallines": 11, "branchcoverage": 100, "coveredbranches": 4, "totalbranches": 4, "methodcoverage": 100, "fullmethodcoverage": 100, "coveredmethods": 1, "fullcoveredmethods": 1, "totalmethods": 1 },
         { "name": "src/components/DashboardFeatureRow.jsx", "coverage": 90.9, "coveredlines": 10, "coverablelines": 11, "totallines": 63, "branchcoverage": 52.7, "coveredbranches": 19, "totalbranches": 36, "methodcoverage": 80, "fullmethodcoverage": 80, "coveredmethods": 4, "fullcoveredmethods": 4, "totalmethods": 5 },
