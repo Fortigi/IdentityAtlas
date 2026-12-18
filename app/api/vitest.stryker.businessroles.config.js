@@ -35,6 +35,8 @@ export default defineConfig({
       'src/routes/ingest/businessRoleOwners.test.js',
       'src/lib/businessRoleCatalog.test.js',
       'src/lib/businessRoleColumns.test.js',
+      'src/routes/businessRoleList.test.js',
+      'src/routes/businessRoleList.columns.test.js',
     ],
     exclude: ['**/node_modules/**'],
     coverage: { ...base.test.coverage, thresholds: undefined },

@@ -13,9 +13,7 @@
 
 import { effectiveMembers } from '@ui/components/workbench/workbench.rule';
 import { draftFromSaved } from '@ui/components/workbench/workbench.save';
-import { PROPOSED_CATEGORY } from './accessPackageModel';
 
-export { PROPOSED_CATEGORY };
 
 /** The accounts a saved proposal reaches with the unit's people as they are now. Pure. */
 export function proposalPrincipals(proposal, people) {
@@ -31,13 +29,13 @@ export const draftLabel = (proposal) => `Draft: ${proposal.name?.trim() || 'Unna
 
 /**
  * The proposals as the matrix's business-role rows: one per (proposal, entitlement),
- * under the category "Proposed" so they band together. `investigationName` names
+ * flagged `proposed` so they band together after the real roles. `investigationName` names
  * where each comes from (the band's tooltip "Role portfolio"). Pure.
  */
 export function lensPackages(proposals) {
   return proposals.flatMap(p => p.entitlements.map(resourceId => ({
     accessPackageId: p.id, accessPackageName: draftLabel(p), resourceId, groupId: resourceId, roleName: 'Member',
-    catalogName: p.investigationName ?? null, categoryName: PROPOSED_CATEGORY, totalAssignments: p.principals.length,
+    catalogName: p.investigationName ?? null, proposed: true, totalAssignments: p.principals.length,
   })));
 }
 

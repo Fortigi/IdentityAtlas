@@ -4,7 +4,7 @@
 // accessPackageDetail.contract.test.js.
 
 import { describe, it, expect, vi } from 'vitest';
-import { deriveAssignmentType, deriveCompliance, fetchAccessModel, fetchAutomaticHolderCount, fetchApAttributes } from './accessPackageDetail.js';
+import { deriveAssignmentType, deriveCompliance, fetchAccessModel, fetchAutomaticHolderCount, fetchApAttributes, fetchApTags } from './accessPackageDetail.js';
 
 describe('fetchApAttributes', () => {
   it('reads the catalog from the Catalog context the role is a member of', async () => {
@@ -22,6 +22,28 @@ describe('fetchApAttributes', () => {
   it('is null for an unknown role', async () => {
     const pool = { query: async () => ({ rows: [] }) };
     expect(await fetchApAttributes(pool, {}, 'nope')).toBeNull();
+  });
+});
+
+describe('fetchApTags', () => {
+  it('returns the role\'s tags by name, matched on the upper-case id the tag view stores', async () => {
+    const tags = [{ id: 't1', name: 'Finance', color: '#112233' }, { id: 't2', name: 'SOX', color: '#445566' }];
+    const query = vi.fn(async () => ({ rows: tags }));
+    expect(await fetchApTags({ query }, {}, 'ab12')).toEqual(tags);
+    const [sql, params] = query.mock.calls[0];
+    expect(sql).toContain('WHERE ta."entityId" = UPPER($1)');
+    expect(sql).toContain('ORDER BY t."name"');
+    expect(params).toEqual(['ab12']);
+  });
+
+  it('is empty when the tag views are missing', async () => {
+    const pool = { query: async () => { throw Object.assign(new Error('x'), { code: '42P01' }); } };
+    expect(await fetchApTags(pool, {}, 'ap')).toEqual([]);
+  });
+
+  it('rethrows any other error', async () => {
+    const pool = { query: async () => { throw Object.assign(new Error('boom'), { code: '57014' }); } };
+    await expect(fetchApTags(pool, {}, 'ap')).rejects.toThrow('boom');
   });
 });
 

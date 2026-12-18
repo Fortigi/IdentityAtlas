@@ -24,12 +24,12 @@ function fakeWs() {
 describe('buildApValues', () => {
   it('maps package fields with fallbacks and keeps compliance status when present', () => {
     const vals = buildApValues({
-      displayName: 'Finance', catalogName: 'Cat A', category: { name: 'Finance' },
+      displayName: 'Finance', catalogName: 'Cat A', tags: [{ id: 't1', name: 'Finance' }, { id: 't2', name: 'SOX' }],
       assignmentType: 'Direct', totalAssignments: 7, complianceStatus: 'Compliant',
       lastReviewDate: null, lastReviewedBy: 'Wim', description: 'desc',
     });
     expect(vals).toEqual([
-      'Finance', 'Cat A', 'Finance', 'Direct', 7, 'Compliant', '', 'Wim', 'desc',
+      'Finance', 'Cat A', 'Finance, SOX', 'Direct', 7, 'Compliant', '', 'Wim', 'desc',
     ]);
   });
 

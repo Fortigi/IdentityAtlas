@@ -3,8 +3,7 @@ import { useDebouncedValue } from './useDebouncedValue';
 import usePersistedState from './usePersistedState';
 import { useDialog } from '@ui/components/dialogContext';
 import { isExtendedSearchActive } from '@ui/utils/matchedOn';
-import { deleteTagMessage } from '@ui/components/tags/tagOverview';
-import { TARGET_TEXT } from '@ui/components/tags/tagConversion';
+import useListTags from './useListTags';
 import { filterFieldsFromColumns } from '@ui/components/listColumns.helpers';
 
 const PAGE_SIZE = 100;
@@ -36,7 +35,6 @@ export default function useEntityPage({ authFetch, entityType, listEndpoint, col
   // Data state
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
-  const [tags, setTags] = useState([]);
   // loading is flipped synchronously inside fetchItems; a reducer dispatch keeps
   // that clear of set-state-in-effect.
   const [loading, setLoading] = useReducer((_, v) => v, true);
@@ -71,15 +69,6 @@ export default function useEntityPage({ authFetch, entityType, listEndpoint, col
   // Sort state
   const [sortCol, setSortCol] = usePersistedState(skey('sortCol'), null);
   const [sortDir, setSortDir] = usePersistedState(skey('sortDir'), 'asc');
-
-  // Tag creation state
-  const [showCreateTag, setShowCreateTag] = useState(false);
-  const [newTagName, setNewTagName] = useState('');
-  const [newTagColor, setNewTagColor] = useState('#3b82f6');
-
-  // Action state
-  const [actionTag, setActionTag] = useState('');
-  const [busy, setBusy] = useState(false);
 
   const fetchVersion = useRef(0);
   // A string, so a new-but-equal array from the caller doesn't refetch.
@@ -118,16 +107,6 @@ export default function useEntityPage({ authFetch, entityType, listEndpoint, col
   }, [authFetch, columnsEndpoint, baseFilters]);
 
   useEffect(() => { fetchColumns(); }, [fetchColumns]);
-
-  // Fetch tags
-  const fetchTags = useCallback(() => {
-    return authFetch(`/api/tags?entityType=${entityType}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => { if (data) setTags(data); })
-      .catch((err) => console.error('Failed to fetch tags:', err));
-  }, [authFetch, entityType]);
-
-  useEffect(() => { fetchTags(); }, [fetchTags]);
 
   // Build filters object for API: merge user-driven `activeFilters` on top
   // of page-level `baseFilters` (e.g. the Users-page principalType tab). User
@@ -231,45 +210,19 @@ export default function useEntityPage({ authFetch, entityType, listEndpoint, col
   // Active tag filter
   const activeTagFilter = activeFilters.find(f => f.field === tagFilterKey)?.value || '';
 
-  // Tag operations
-  const createTag = async () => {
-    if (!newTagName.trim()) return;
-    setBusy(true);
-    try {
-      const res = await authFetch('/api/tags', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: newTagName.trim(), color: newTagColor, entityType }),
-      });
-      if (res.ok) {
-        setNewTagName('');
-        setShowCreateTag(false);
-        await fetchTags();
-      } else {
-        const err = await res.json().catch(() => ({}));
-        dialog.alert(err.error || 'Failed to create tag');
-      }
-    } finally { setBusy(false); }
-  };
+  const tagState = useListTags({
+    authFetch,
+    entityType,
+    selected,
+    onTagGone: (tag) => { if (activeTagFilter === tag.name) removeFilter(tagFilterKey); },
+    refresh: () => Promise.all([fetchItems(), fetchColumns()]),
+  });
+  const { actionTag } = tagState;
 
-  const assignTag = async () => {
-    if (!actionTag || selected.size === 0) return;
-    setBusy(true);
-    try {
-      await authFetch(`/api/tags/${actionTag}/assign`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ entityIds: [...selected] }),
-      });
-      setActionTag('');
-      await Promise.all([fetchItems(), fetchTags(), fetchColumns()]);
-    } finally { setBusy(false); }
-  };
-
+  // Tags every row the filters match, not only the selected ones.
   const assignTagToAll = async () => {
     if (!actionTag) return;
-    setBusy(true);
-    try {
+    await tagState.whileBusy(async () => {
       const res = await authFetch(`/api/tags/${actionTag}/assign-by-filter`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -287,46 +240,9 @@ export default function useEntityPage({ authFetch, entityType, listEndpoint, col
         const json = await res.json();
         dialog.toast(`Tagged ${json.inserted} ${entityType}s`, { variant: 'success' });
       }
-      setActionTag('');
-      await Promise.all([fetchItems(), fetchTags(), fetchColumns()]);
-    } finally { setBusy(false); }
-  };
-
-  const removeTagFromSelected = async () => {
-    if (!actionTag || selected.size === 0) return;
-    setBusy(true);
-    try {
-      await authFetch(`/api/tags/${actionTag}/unassign`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ entityIds: [...selected] }),
-      });
-      setActionTag('');
-      await Promise.all([fetchItems(), fetchTags(), fetchColumns()]);
-    } finally { setBusy(false); }
-  };
-
-  const deleteTag = async (tagId) => {
-    // Says which saved matrices and report views still filter on the tag.
-    const deletedTag = tags.find(t => t.id === tagId);
-    if (!(await dialog.confirm({ message: deleteTagMessage(deletedTag), confirmLabel: 'Delete', danger: true }))) return;
-    setBusy(true);
-    try {
-      await authFetch(`/api/tags/${tagId}`, { method: 'DELETE' });
-      if (deletedTag && activeTagFilter === deletedTag.name) {
-        removeFilter(tagFilterKey);
-      }
-      await Promise.all([fetchTags(), fetchItems(), fetchColumns()]);
-    } finally { setBusy(false); }
-  };
-
-  // A tag that became a unit or an application is no tag any more: drop a
-  // filter on it and reload what showed it.
-  const tagConverted = async (tag, result) => {
-    if (activeTagFilter === tag.name) removeFilter(tagFilterKey);
-    const tab = TARGET_TEXT[result?.contextCategory]?.tab;
-    dialog.toast(`"${result?.displayName || tag.name}" is no longer a tag${tab ? `. You find it under Contexts → ${tab}` : ''}`, { variant: 'success' });
-    await Promise.all([fetchTags(), fetchItems(), fetchColumns()]);
+      tagState.setActionTag('');
+      await tagState.reloadAll();
+    });
   };
 
   const totalPages = Math.ceil(total / PAGE_SIZE);
@@ -354,7 +270,7 @@ export default function useEntityPage({ authFetch, entityType, listEndpoint, col
 
   return {
     // Data
-    items, total, tags, loading, error, sortedItems,
+    items, total, tags: tagState.tags, loading, error, sortedItems,
     // Pagination
     page, setPage, totalPages, PAGE_SIZE,
     // Search & Filters
@@ -368,12 +284,10 @@ export default function useEntityPage({ authFetch, entityType, listEndpoint, col
     selected, setSelected, toggleSelect, toggleSelectAll, allOnPageSelected,
     // Sort
     sortCol, sortDir, toggleSort,
-    // Tag creation
-    showCreateTag, setShowCreateTag, newTagName, setNewTagName, newTagColor, setNewTagColor,
-    // Tag operations
-    createTag, assignTag, assignTagToAll, removeTagFromSelected, deleteTag, tagConverted,
-    actionTag, setActionTag, busy,
+    // Tags: the list, "+ New Tag", tagging the selection (useListTags)
+    ...tagState,
+    assignTagToAll,
     // Refresh
-    fetchItems, fetchTags, fetchColumns,
+    fetchItems, fetchColumns,
   };
 }

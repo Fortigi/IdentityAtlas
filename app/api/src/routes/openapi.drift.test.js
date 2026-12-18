@@ -50,7 +50,7 @@ const UNDOCUMENTED_FILES = new Set([
   'admin.js',
   'authRoles.js',
   'bulkLists.js',
-  'categories.js',
+  'businessRoleList.js',
   'contextPlugins.js',
   'crawlerFiles.js',
   'dataExport.js',

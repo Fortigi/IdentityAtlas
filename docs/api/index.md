@@ -155,7 +155,7 @@ There is no single list format. Check the page of the endpoint you call. What yo
 | User preferences | `/api/preferences` | [Entity Detail](entities.md#user-preferences) |
 | Performance metrics | `/api/perf` | [Entity Detail](entities.md#operations) |
 | Business roles and review compliance | `/api/access-packages`, `/api/governance` | [Governance & Business Roles](governance.md) |
-| Categories and tags | `/api/categories`, `/api/tags` | [Governance & Business Roles](governance.md#category-management) |
+| Tags | `/api/tags` | [Governance & Business Roles](governance.md#tag-management) |
 | Risk scores and scoring runs | `/api/risk-scores`, `/api/risk-scoring/runs` | [Risk Scores](risk-scores.md) |
 | Org chart | `/api/org-chart` | [Risk Scores](risk-scores.md#org-chart) |
 | Ingest and crawler keys | `/api/ingest`, `/api/crawlers` | [Ingest API](../architecture/ingest-api.md) |
