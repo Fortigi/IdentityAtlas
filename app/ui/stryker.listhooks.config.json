@@ -18,7 +18,8 @@
     "src/utils/matchedOn.js",
     "src/components/listColumns.helpers.js",
     "src/components/ColumnPicker.jsx",
-    "src/components/SortableHeader.jsx"
+    "src/components/SortableHeader.jsx",
+    "src/components/accessPackages/useBusinessRoleColumns.js"
   ],
   "tests_comment": [
     "Standalone rather than spreading vite.config.js, for the same reason as the other",
@@ -51,9 +52,11 @@
     "src/utils/matchedOn.test.js",
     "src/components/listColumns.helpers.test.js",
     "src/components/ColumnPicker.mount.test.jsx",
-    "src/components/SortableHeader.mount.test.jsx"
+    "src/components/SortableHeader.mount.test.jsx",
+    "src/components/AccessPackagesPage.mount.test.jsx"
   ],
   "mutationExclusions": {
+    "src/components/accessPackages/businessRoleTableColumns.jsx": "Presentational: the Business roles table's own columns (label, sort key, cell). No component file in this config is mutation-tested; AccessPackagesPage.mount.test.jsx renders every column, sorts on them, hides one through the Columns button and checks the counts and review status per row.",
     "src/components/tags/tagConversion.js": "Wording and small decisions of the convert-tag wizard (pure). Not yet measured: no Stryker run on the Windows box this was written on. components/tags/tagConversion.test.js pins each blocked reason verbatim, the request body for every combination of placement, parent and name, and each step's exit condition on both sides. Candidate for this config’s mutate list.",
     "src/components/tags/ConvertTagWizard.jsx": "Presentational: the three-step convert-tag wizard. No component file in this config is mutation-tested; ConvertTagWizard.mount.test.jsx walks both paths to the POST body, the disabled Next per step, the greyed-out target with its reason, the parent reset on another target, the API refusal and the load failure.",
     "src/components/tags/tagOverview.js": "Pure helpers of the tag bar and the Manage tags overview (mine/others split, quick filters, sorting, the used-in summary, the delete message). Not yet measured: no Stryker run on the Windows box this was written on. components/tags/tagOverview.test.js pins every quick filter, every sorter in both directions with missing values and ties, singular and plural per reference kind, and both delete messages verbatim. Candidate for this config’s mutate list.",
