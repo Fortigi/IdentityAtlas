@@ -2,7 +2,7 @@
   "_comment": "Written by app/ui/scripts/screenshots.sh --update. The build the baselines were captured from, and the image that rasterised them.",
   "uiCommit": "30e0af40aaa1b88bf35f67a55d6bb7f46ccc1f70",
   "uiCommitSubject": "docs: update test coverage report; raise per-file coverage floors",
-  "playwrightImage": "mcr.microsoft.com/playwright:v1.65.2-noble",
+  "playwrightImage": "mcr.microsoft.com/playwright:v1.66.0-noble",
   "baselines": [
     "admin-crawlers-dark.png",
     "admin-crawlers-light.png",
