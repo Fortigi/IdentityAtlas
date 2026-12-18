@@ -24,6 +24,7 @@
       "includeSubsites": { "type": "boolean", "default": true, "description": "Read subsites below each site collection." },
       "includeLists": { "type": "boolean", "default": true, "description": "Read lists and document libraries, and the permissions of those that break inheritance." },
       "includeLimitedAccess": { "type": "boolean", "default": false, "description": "Also write the Limited Access permission level, which SharePoint stamps on a parent when something below it is shared. Off: it is left out as plumbing." },
+      "includeActivity": { "type": "boolean", "default": false, "description": "Also collect usage: per list, who last modified items and when. Shows which lists are in use and who writes in them; it is the latest writer per item, not a full history. Reads every item of every list once per run, so it makes the crawl slower on large libraries." },
       "maxSubsiteDepth": { "type": "integer", "minimum": 1, "maximum": 20, "default": 5, "description": "How many subsite levels to descend." },
       "systemName": { "type": "string", "description": "Override for the Identity Atlas system name. Defaults to the crawler's own name." }
     }

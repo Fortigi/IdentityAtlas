@@ -164,6 +164,7 @@
     "tools/crawlers/sharepoint/SharePointCrawler.Transform.ps1",
     "tools/crawlers/sharepoint/SharePointCrawler.Model.ps1",
     "tools/crawlers/sharepoint/SharePointCrawler.Read.ps1",
+    "tools/crawlers/sharepoint/SharePointCrawler.Activity.ps1",
     "tools/crawlers/sharepoint/SharePointCrawler.Phases.ps1",
     "tools/crawlers/sharepoint/SharePointCrawler.Functions.ps1",
     "tools/crawlers/ldap/LdapCrawler.Transform.ps1",
@@ -657,6 +658,9 @@
     ],
     "tools/crawlers/sharepoint/SharePointCrawler.Model.ps1": [
       "test/unit/SharePointCrawlerPhases.Tests.ps1"
+    ],
+    "tools/crawlers/sharepoint/SharePointCrawler.Activity.ps1": [
+      "test/unit/SharePointCrawlerActivity.Tests.ps1"
     ],
     "tools/crawlers/sharepoint/SharePointCrawler.Read.ps1": [
       "test/unit/SharePointCrawlerPhases.Tests.ps1"

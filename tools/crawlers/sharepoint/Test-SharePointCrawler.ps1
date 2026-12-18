@@ -27,7 +27,7 @@ $WriteResult = $null             # Write-Result (shared Test-Helpers.ps1) counts
 $script:standaloneFailures = 0
 
 foreach ($helper in 'Invoke-CrawlerIngest', 'Get-CrawlerSystemName', 'Get-CapabilityId', 'Test-Helpers') { . (Join-Path $PSScriptRoot '..' 'shared' "$helper.ps1") }
-foreach ($f in 'Functions', 'Transform', 'Read', 'Model', 'Phases') { . (Join-Path $PSScriptRoot "SharePointCrawler.$f.ps1") }
+foreach ($f in 'Functions', 'Transform', 'Read', 'Model', 'Activity', 'Phases') { . (Join-Path $PSScriptRoot "SharePointCrawler.$f.ps1") }
 . (Join-Path $PSScriptRoot 'Test-SharePointFixtures.ps1')
 
 function Test-Count {

@@ -79,6 +79,7 @@ function Resolve-SpoConfig {
         includeSubsites = if ($null -ne $cfg.includeSubsites) { [bool]$cfg.includeSubsites } else { $true }
         includeLists = if ($null -ne $cfg.includeLists) { [bool]$cfg.includeLists } else { $true }
         includeLimitedAccess = [bool]$cfg.includeLimitedAccess
+        includeActivity = [bool]$cfg.includeActivity
         maxSubsiteDepth = if ($cfg.maxSubsiteDepth) { [int]$cfg.maxSubsiteDepth } else { 5 }
         configName = [string]$cfg._configName; systemName = [string]$cfg.systemName
         requestedMode = if ($cfg._syncMode) { [string]$cfg._syncMode } else { 'full' }
