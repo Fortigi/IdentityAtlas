@@ -18,7 +18,7 @@ function fragment(html) {
 
 describe('pinTextOf', () => {
   it('gives two different dates the same text, and marks both', () => {
-    const host = fragment('<table><tr><td>12/17/2026, 6:19:35 PM</td><td>12/18/2026, 11:31:43 AM</td><td>demo</td></tr></table>');
+    const host = fragment('<table><tr><td>12/17/2026, 6:19:35 PM</td><td>12/18/2026, 11:31:43 AM</td><td>full</td></tr></table>');
     const [evening, morning, type] = host.querySelectorAll('td');
     pinTextOf([evening, morning], options);
     expect(evening.textContent).toBe('FIXED');
@@ -26,7 +26,7 @@ describe('pinTextOf', () => {
     expect(evening.hasAttribute('data-pinned')).toBe(true);
     expect(morning.hasAttribute('data-pinned')).toBe(true);
     // An element that was not handed in is left alone.
-    expect(type.textContent).toBe('demo');
+    expect(type.textContent).toBe('full');
     expect(type.hasAttribute('data-pinned')).toBe(false);
   });
 
