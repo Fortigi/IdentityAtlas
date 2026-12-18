@@ -387,14 +387,8 @@ function New-DemoRealismDecision {
         justification               = $verdict.Why
         reviewedBy                  = $reviewer.Id
         reviewedByDisplayName       = $reviewer.Name
-        reviewDefinitionId          = (New-DemoGuid "review-def-$($Campaign.Key)")
-        reviewInstanceId            = (New-DemoGuid "review-inst-$($Campaign.Key)")
         certificationCampaignId     = (New-DemoGuid "review-inst-$($Campaign.Key)")
-        reviewInstanceStatus        = $Campaign.Status
-        reviewInstanceStartDateTime = $measuredAt.AddDays(-1 * $Campaign.Start).ToString('o')
-        reviewInstanceEndDateTime   = $measuredAt.AddDays(-1 * $Campaign.End).ToString('o')
         systemId                    = $State.SystemIds['iga']
-        extendedAttributes          = @{ campaign = $Campaign.Name }
     }
     # An undecided row has no decision date, which is what makes it findable.
     if ($verdict.Decision -ne 'NotReviewed') {

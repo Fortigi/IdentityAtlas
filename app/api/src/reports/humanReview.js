@@ -62,13 +62,12 @@ export function denialSql(alias = 'd') {
 }
 
 /**
- * The key one review round is grouped under. Entra gives every round an
- * instance id; midPoint stores the campaign in `extendedAttributes` instead and
- * leaves the instance id empty, and a CSV may carry neither — in which case all
- * of a role's decisions are one round.
+ * The key one review round is grouped under: its campaign. A decision that
+ * names no campaign (a CSV import) has an empty key, so all of a role's
+ * campaign-less decisions are one round.
  */
 export function reviewRoundKeySql(alias = 'd') {
-  return `COALESCE(${alias}."reviewInstanceId"::text, ${alias}."extendedAttributes"->>'campaignOid', '')`;
+  return `COALESCE(${alias}."certificationCampaignId"::text, '')`;
 }
 
 /**

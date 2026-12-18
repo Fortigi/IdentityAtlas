@@ -792,7 +792,7 @@ function Sync-MidpointRoleNesting {
 function Add-MidpointReviewCase {
     [CmdletBinding()]
     param(
-        $Case, [string]$CampOid, [string]$CampName, [string]$CampState,
+        $Case, [string]$CampOid,
         $SyncedResourceIds, [hashtable]$UserOidToName, $Cd, $Seen
     )
     $principalOid = Get-MidpointRefOid $Case.objectRef $null
@@ -806,7 +806,7 @@ function Add-MidpointReviewCase {
     if (-not $Seen.Add($key)) { return }
     $Cd.Add((ConvertTo-MidpointCertificationDecision -Case $Case -CaseKey $key -CaseId $caseId `
         -PrincipalOid $principalOid -TargetOid $targetOid `
-        -CampaignName $CampName -CampaignOid $CampOid -CampaignState $CampState -UserOidToName $UserOidToName))
+        -CampaignOid $CampOid -UserOidToName $UserOidToName))
 }
 
 # One campaign's cases → CertificationDecisions. Normalises the case[] shape then
@@ -817,12 +817,10 @@ function Add-MidpointReviewCampaign {
     [CmdletBinding()]
     param($Campaign, $SyncedResourceIds, [hashtable]$UserOidToName, $Cd, $Seen, $Campaigns, $Reviewers)
     $before = $Cd.Count
-    $campOid   = [string]$Campaign.oid
-    $campName  = (Get-MidpointString $Campaign.name $campOid)
-    $campState = (Get-MidpointString $Campaign.state '')
+    $campOid = [string]$Campaign.oid
     $cases = $Campaign.case; $cases = if ($cases -is [System.Array]) { $cases } elseif ($cases) { @($cases) } else { @() }
     foreach ($case in $cases) {
-        Add-MidpointReviewCase -Case $case -CampOid $campOid -CampName $campName -CampState $campState `
+        Add-MidpointReviewCase -Case $case -CampOid $campOid `
             -SyncedResourceIds $SyncedResourceIds -UserOidToName $UserOidToName -Cd $Cd -Seen $Seen
     }
     if ($Cd.Count -eq $before) { return }

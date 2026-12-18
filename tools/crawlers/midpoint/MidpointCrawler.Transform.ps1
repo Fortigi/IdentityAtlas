@@ -307,9 +307,7 @@ function ConvertTo-MidpointCertificationDecision {
         [string]$CaseId,
         [string]$PrincipalOid,
         [string]$TargetOid,
-        [string]$CampaignName,
         [string]$CampaignOid,
-        [string]$CampaignState,
         [hashtable]$UserOidToName = @{}
     )
     $wi = $Case.workItem; $wi = if ($wi -is [System.Array]) { $wi | Select-Object -First 1 } else { $wi }
@@ -321,9 +319,8 @@ function ConvertTo-MidpointCertificationDecision {
         principalId          = $PrincipalOid
         decision             = (Convert-MidpointOutcome (Get-MidpointString $Case.outcome ''))
         justification        = $comment
-        reviewInstanceStatus = $CampaignState
         certificationCampaignId = $CampaignOid
-        extendedAttributes   = @{ campaign = $CampaignName; campaignOid = $CampaignOid; caseId = $CaseId; outcome = (Get-MidpointString $Case.outcome '') }
+        extendedAttributes   = @{ caseId = $CaseId; outcome = (Get-MidpointString $Case.outcome '') }
     }
     if ($UserOidToName.ContainsKey($PrincipalOid)) { $rec['principalDisplayName'] = $UserOidToName[$PrincipalOid] }
     # Only set reviewedBy when the reviewer is a synced principal (FK safety).

@@ -383,6 +383,8 @@ export const ROUTE_PERMISSIONS = Object.freeze({
   'GET /assignment-policies': ANY,
   'GET /assignment-requests': ANY,
   'GET /certification-decisions': ANY,
+  'GET /certification-campaigns': ANY,
+  'GET /certification-reviewers': ANY,
   'GET /admin/updates/status': ['admin.systems'],
   'PUT /admin/updates/auto': ['admin.systems'],
   'GET /admin/updates/log': ['admin.systems'],
