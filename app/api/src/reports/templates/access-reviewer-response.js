@@ -121,7 +121,7 @@ export const REVIEWER_ROUNDS_SQL = `
     SELECT d."resourceId", ${reviewRoundKeySql('d')} AS round,
            d."certificationCampaignId" AS campaign,
            c."campaignStatus" AS status, c."endDateTime" AS "endsAt",
-           d."reviewedBy", d."reviewedByDisplayName", d."reviewedDateTime", d.decision, d.justification,
+           d."reviewedByPrincipalId", d."reviewedByDisplayName", d."reviewedDateTime", d.decision, d.justification,
            ${humanDecisionSql('d')} AS human,
            ${approvalSql('d')} AS approved,
            ${denialSql('d')} AS denied
@@ -145,7 +145,7 @@ export const REVIEWER_ROUNDS_SQL = `
   ),
   decided AS (
     SELECT "resourceId", round,
-           COALESCE(lower("reviewedBy"::text), 'name:' || lower("reviewedByDisplayName")) AS key,
+           COALESCE(lower("reviewedByPrincipalId"::text), 'name:' || lower("reviewedByDisplayName")) AS key,
            MAX("reviewedByDisplayName") AS name,
            COUNT(*)::int AS decisions,
            COUNT(*) FILTER (WHERE approved)::int AS approvals,

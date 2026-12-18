@@ -695,7 +695,7 @@ describe('deterministicGuid — cross-language golden vector', () => {
 describe('normalizeRecords — access-review references', () => {
   const sys = { idGeneration: 'deterministic', systemPrefix: 'sql-7', systemId: 7 };
   const campaignCols = ['id', 'systemId', 'externalId', 'displayName', 'campaignStatus', 'extendedAttributes'];
-  const decisionCols = ['id', 'systemId', 'resourceId', 'principalId', 'certificationCampaignId', 'reviewedBy', 'decision', 'extendedAttributes'];
+  const decisionCols = ['id', 'systemId', 'resourceId', 'principalId', 'certificationCampaignId', 'reviewedByPrincipalId', 'decision', 'extendedAttributes'];
   const reviewerCols = ['certificationCampaignId', 'principalId', 'systemId', 'actingPrincipalId', 'redirectReason', 'extendedAttributes'];
   const principalCols = ['id', 'externalId', 'displayName', 'systemId', 'extendedAttributes'];
   const campaign = (externalId) => normalizeRecords([{ externalId, displayName: externalId }], campaignCols,
@@ -714,13 +714,13 @@ describe('normalizeRecords — access-review references', () => {
   it('resolves the reviewed account and the account that decided in the principals namespace, each to its own id', () => {
     const d = decision({ externalId: 'item-1', principalExternalId: 'alice', reviewedByExternalId: 'boss' });
     expect(d.principalId).toBe(account('alice').id);
-    expect(d.reviewedBy).toBe(account('boss').id);
-    expect(d.reviewedBy).not.toBe(d.principalId);
+    expect(d.reviewedByPrincipalId).toBe(account('boss').id);
+    expect(d.reviewedByPrincipalId).not.toBe(d.principalId);
   });
 
   it('does not resolve the deciding account in the campaigns namespace', () => {
     const d = decision({ externalId: 'item-1', reviewedByExternalId: 'same-key', certificationCampaignExternalId: 'same-key' });
-    expect(d.reviewedBy).not.toBe(d.certificationCampaignId);
+    expect(d.reviewedByPrincipalId).not.toBe(d.certificationCampaignId);
   });
 
   it('gives a reviewer the person asked and the person it went on to, as two different accounts', () => {
@@ -738,9 +738,9 @@ describe('normalizeRecords — access-review references', () => {
 
   it('keeps an explicit id over the external one', () => {
     const explicit = '11111111-2222-3333-4444-555555555555';
-    const d = decision({ externalId: 'item-1', certificationCampaignId: explicit, certificationCampaignExternalId: 'camp-A', reviewedBy: explicit, reviewedByExternalId: 'boss' });
+    const d = decision({ externalId: 'item-1', certificationCampaignId: explicit, certificationCampaignExternalId: 'camp-A', reviewedByPrincipalId: explicit, reviewedByExternalId: 'boss' });
     expect(d.certificationCampaignId).toBe(explicit);
-    expect(d.reviewedBy).toBe(explicit);
+    expect(d.reviewedByPrincipalId).toBe(explicit);
     // Not resolved, so still visible.
     expect(JSON.parse(d.extendedAttributes)).toEqual({ certificationCampaignExternalId: 'camp-A', reviewedByExternalId: 'boss' });
   });
@@ -750,9 +750,52 @@ describe('normalizeRecords — access-review references', () => {
       [{ externalId: 'alice', displayName: 'Alice', certificationCampaignExternalId: 'c', reviewedByExternalId: 'r', actingPrincipalExternalId: 'a' }],
       principalCols, { ...sys, idPrefix: 'sql-7-principals' });
     expect(p.certificationCampaignId).toBeUndefined();
-    expect(p.reviewedBy).toBeUndefined();
+    expect(p.reviewedByPrincipalId).toBeUndefined();
     expect(p.actingPrincipalId).toBeUndefined();
     expect(JSON.parse(p.extendedAttributes)).toEqual({ certificationCampaignExternalId: 'c', reviewedByExternalId: 'r', actingPrincipalExternalId: 'a' });
+  });
+
+  // reviewedBy was the column's name before migration 137. A crawler that still
+  // sends it must not lose who decided to extendedAttributes.
+  describe('the old name of who decided', () => {
+    const old = '11111111-2222-3333-4444-555555555555';
+    const fresh = '99999999-8888-7777-6666-555555555555';
+
+    it('is stored in the renamed column, and not kept as an attribute', () => {
+      const d = decision({ externalId: 'item-1', reviewedBy: old, phase: 'Active' });
+      expect(d.reviewedByPrincipalId).toBe(old);
+      expect(d.reviewedBy).toBeUndefined();
+      expect(JSON.parse(d.extendedAttributes)).toEqual({ phase: 'Active' });
+    });
+
+    it('loses to the new name when both are sent, whichever comes first', () => {
+      expect(decision({ externalId: 'i', reviewedBy: old, reviewedByPrincipalId: fresh }).reviewedByPrincipalId).toBe(fresh);
+      const d = decision({ externalId: 'i', reviewedByPrincipalId: fresh, reviewedBy: old });
+      expect(d.reviewedByPrincipalId).toBe(fresh);
+      expect(d.extendedAttributes).toBeUndefined();
+    });
+
+    it('wins over a source id, like any explicit id', () => {
+      const d = decision({ externalId: 'i', reviewedBy: old, reviewedByExternalId: 'boss' });
+      expect(d.reviewedByPrincipalId).toBe(old);
+    });
+
+    it('carries an explicit empty value across, so a reviewer can be cleared', () => {
+      const d = decision({ externalId: 'i', reviewedBy: null });
+      expect(d).toHaveProperty('reviewedByPrincipalId', null);
+    });
+
+    it('stays where it is on a table that has a reviewedBy column of its own', () => {
+      const [r] = normalizeRecords([{ id: 'x', reviewedBy: 'someone@example.test' }], ['id', 'reviewedBy', 'reviewedByPrincipalId'], {});
+      expect(r.reviewedBy).toBe('someone@example.test');
+      expect(r.reviewedByPrincipalId).toBeUndefined();
+    });
+
+    it('is an ordinary attribute on a table without the renamed column', () => {
+      const [p] = normalizeRecords([{ externalId: 'alice', displayName: 'Alice', reviewedBy: old }], principalCols, { ...sys, idPrefix: 'sql-7-principals' });
+      expect(p.reviewedByPrincipalId).toBeUndefined();
+      expect(JSON.parse(p.extendedAttributes)).toEqual({ reviewedBy: old });
+    });
   });
 
   it('resolves nothing without deterministic ids', () => {

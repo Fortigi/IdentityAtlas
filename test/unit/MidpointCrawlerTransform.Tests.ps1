@@ -255,10 +255,13 @@ Describe 'ConvertTo-MidpointCertificationDecision' {
         $rec.principalId            | Should -Be 'u-1'
         $rec.justification          | Should -Be 'looks fine'
         $rec.principalDisplayName   | Should -Be 'Alice'
-        $rec.reviewedBy             | Should -Be 'rev-1'
         $rec.reviewedByDisplayName  | Should -Be 'Bob'
-        # What the campaign is called and how far it is lives on the campaign record.
-        @($rec.extendedAttributes.Keys | Sort-Object) | Should -Be @('caseId', 'outcome')
+        $rec.decision                | Should -Be 'Approve'
+        $rec.decisionDetail          | Should -Be 'accept'
+        $rec.reviewedByPrincipalId   | Should -Be 'rev-1'
+        # What the campaign is called and how far it is lives on the campaign record,
+        # and midPoint's own word for the outcome is the decision's detail.
+        @($rec.extendedAttributes.Keys) | Should -Be @('caseId')
         $rec.PSObject.Properties.Name | Should -Not -Contain 'reviewInstanceStatus'
         $rec.extendedAttributes.caseId   | Should -Be 'c-1'
         $rec.certificationCampaignId     | Should -Be 'camp-1'
@@ -278,7 +281,7 @@ Describe 'ConvertTo-MidpointCertificationDecision' {
             -PrincipalOid 'u-1' -TargetOid 'r-1' -CampaignOid 'camp-1' `
             -UserOidToName @{ 'u-1' = 'Alice'; 'rev-1' = 'Bob'; 'rev-2' = 'Carol' }
         $rec.justification | Should -Be ''
-        $rec.reviewedBy    | Should -Be 'rev-1'
+        $rec.reviewedByPrincipalId | Should -Be 'rev-1'
     }
 
     It 'omits display names and reviewedBy when the OIDs are not synced principals' {
@@ -286,7 +289,10 @@ Describe 'ConvertTo-MidpointCertificationDecision' {
         $rec = ConvertTo-MidpointCertificationDecision -Case $case -CaseKey 'camp-1|c-2' -CaseId 'c-2' `
             -PrincipalOid 'u-x' -TargetOid 'r-1' -CampaignOid 'camp-1' -UserOidToName @{}
         $rec.PSObject.Properties.Name | Should -Not -Contain 'principalDisplayName'
+        $rec.PSObject.Properties.Name | Should -Not -Contain 'reviewedByPrincipalId'
         $rec.PSObject.Properties.Name | Should -Not -Contain 'reviewedBy'
+        $rec.decision | Should -Be 'Deny'
+        $rec.decisionDetail | Should -Be 'revoke'
         $rec.justification | Should -Be ''
     }
 }

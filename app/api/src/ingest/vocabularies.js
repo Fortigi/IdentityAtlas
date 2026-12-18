@@ -37,6 +37,7 @@ export const VOCABULARY_NAMES = [
   'context-role-types',
   'context-relationship-types',
   'certification-redirect-reasons',
+  'certification-decision-outcomes',
 ];
 
 /**

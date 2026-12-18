@@ -51,7 +51,7 @@ async function decision(roleId, campaignId, endsDaysAgo, { reviewer, name, decis
   }
   await pool.query(
     `INSERT INTO "CertificationDecisions" ("id", "systemId", "resourceId", "principalId", "decision",
-        "reviewedBy", "reviewedByDisplayName", "reviewedDateTime", "certificationCampaignId")
+        "reviewedByPrincipalId", "reviewedByDisplayName", "reviewedDateTime", "certificationCampaignId")
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
     [randomUUID(), systemId, roleId, people.member, decision, reviewer, name, ago(endsDaysAgo + 1), campaignId],
   );

@@ -395,7 +395,6 @@ Certification decisions for this business role.
       "decision": "Approve",
       "reviewedDateTime": "2026-03-01T14:30:00Z",
       "isAutoReview": false,
-      "certificationScopeType": "BusinessRole",
       "certificationCampaignId": "5b1f0c6e-5a0e-4f0e-9a43-0d3a8f2f7c11",
       "campaignDisplayName": "Quarterly access review",
       "campaignStartDateTime": "2026-02-15T00:00:00Z",

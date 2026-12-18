@@ -72,7 +72,7 @@ const MANAGER_EXTERNAL_REFS = [
 // to carry one of these names on another entity keeps it as an attribute.
 const CERTIFICATION_EXTERNAL_REFS = [
   { field: 'certificationCampaignExternalId', target: 'certificationCampaignId', ns: 'certification-campaigns' },
-  { field: 'reviewedByExternalId',      target: 'reviewedBy',        ns: 'principals' },
+  { field: 'reviewedByExternalId',      target: 'reviewedByPrincipalId', ns: 'principals' },
   { field: 'actingPrincipalExternalId', target: 'actingPrincipalId', ns: 'principals' },
 ];
 
@@ -142,6 +142,27 @@ export function resolveExternalRefs(rec, normalized, coreSet, sysPrefix) {
     }
   }
   return resolved;
+}
+
+// A column that was renamed keeps being accepted under its old name, so a
+// crawler that still sends the old name does not silently lose the value to
+// extendedAttributes. Column-gated: only a table that has the new column takes
+// it. reviewedBy → reviewedByPrincipalId is CertificationDecisions (migration 137).
+const RENAMED_COLUMNS = [
+  { field: 'reviewedBy', target: 'reviewedByPrincipalId' },
+];
+
+// Move a value sent under a column's old name to the column. The new name wins
+// when both are sent. Mutates `normalized`; returns the old names it took, which
+// the caller leaves out of extendedAttributes.
+export function applyRenamedColumns(rec, normalized, coreSet) {
+  const taken = [];
+  for (const { field, target } of RENAMED_COLUMNS) {
+    if (!coreSet.has(target) || coreSet.has(field) || !Object.prototype.hasOwnProperty.call(rec, field)) continue;
+    if (normalized[target] === undefined) normalized[target] = coerceValue(rec[field]);
+    taken.push(field);
+  }
+  return taken;
 }
 
 // Columns whose target type is BYTEA. JSON can't carry binary, so crawlers
@@ -274,6 +295,7 @@ export function normalizeRecords(records, coreColumns, options = {}) {
   return records.map(rec => {
     const normalized = pickCoreColumns(rec, coreSet);
     const extended = collectExtendedFields(rec, coreSet);
+    for (const field of applyRenamedColumns(rec, normalized, coreSet)) extended.delete(field);
 
     const resolved = applyDeterministicIds(rec, normalized, coreSet, { idGeneration, idPrefix, systemPrefix });
     for (const field of resolved) extended.delete(field);

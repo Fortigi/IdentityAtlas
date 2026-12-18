@@ -9,6 +9,14 @@
     EntraIDCrawler.Transform.ps1 stays under the file-length ratchet.
 #>
 
+# The outcome translation is shared by every crawler that uploads decisions.
+. (Join-Path $PSScriptRoot '..' 'shared' 'ConvertTo-CertificationOutcome.ps1')
+
+# Entra's words for a decision that are not an Identity Atlas outcome already
+# (ConvertTo-CertificationOutcome, tools/crawlers/shared). NotNotified: the
+# reviewer was never told, so nobody reviewed.
+$script:EntraReviewOutcomeMap = @{ NotNotified = 'NotReviewed' }
+
 # Shape one access-review decision into a CertificationDecisions ingest record.
 #
 # The round it was taken in (name, status, dates, the "if reviewers don't
@@ -101,15 +109,17 @@ function New-EntraCertificationDecisionCore {
     [CmdletBinding()]
     param($Decision, $Instance, [string]$ApId)
     $d = $Decision
+    $outcome = ConvertTo-CertificationOutcome -Word $d.decision -Map $script:EntraReviewOutcomeMap
     return @{
         id                          = $d.id
         resourceId                  = $ApId
         principalId                 = if ($d.principal) { $d.principal.id } else { $null }
         principalDisplayName        = if ($d.principal) { $d.principal.displayName } else { $null }
-        decision                    = $d.decision
+        decision                    = $outcome.decision
+        decisionDetail              = $outcome.decisionDetail
         recommendation              = $d.recommendation
         justification               = $d.justification
-        reviewedBy                  = if ($d.reviewedBy) { $d.reviewedBy.id } else { $null }
+        reviewedByPrincipalId       = if ($d.reviewedBy) { $d.reviewedBy.id } else { $null }
         reviewedByDisplayName       = if ($d.reviewedBy) { $d.reviewedBy.displayName } else { $null }
         reviewedDateTime            = $d.reviewedDateTime
         certificationCampaignId     = $Instance.id

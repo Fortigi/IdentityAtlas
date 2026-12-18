@@ -82,6 +82,10 @@ export const CONTEXT_RELATIONSHIP_TYPES = vocabulary('context-relationship-types
 // when the person asked still holds it. Add a value to the vocabulary file AND
 // to the CHECK in migration 134 — the migration's test fails when they differ.
 export const CERTIFICATION_REDIRECT_REASONS = vocabulary('certification-redirect-reasons');
+// What came out of reviewing one item, in the same words for every source. A
+// crawler maps its source's word to one of these and sends the source's own
+// word as decisionDetail.
+export const CERTIFICATION_DECISION_OUTCOMES = vocabulary('certification-decision-outcomes');
 
 // Schema definitions per entity type. Exported read-only for the core ontology
 // check, which verifies every field of the core entities is described there.
@@ -394,9 +398,13 @@ export const SCHEMAS = {
       // The campaign this decision was taken in (CertificationCampaigns).
       certificationCampaignId: { type: 'uuid' },
       certificationCampaignExternalId: { type: 'string', maxLength: 500 },
-      decision: { type: 'string', maxLength: 100 },
+      decision: { type: 'string', enum: CERTIFICATION_DECISION_OUTCOMES },
+      // The outcome in the source's own word (certify, revoke, NotNotified …).
+      decisionDetail: { type: 'string', maxLength: 200 },
       justification: { type: 'string' },
       recommendation: { type: 'string', maxLength: 50 },
+      reviewedByPrincipalId: { type: 'uuid' },
+      // The column's name before migration 137; stored as reviewedByPrincipalId.
       reviewedBy: { type: 'uuid' },
       reviewedByExternalId: { type: 'string', maxLength: 500 },
       reviewedByDisplayName: { type: 'string', maxLength: 500 },

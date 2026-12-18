@@ -180,7 +180,7 @@ function Add-DemoGovernancePolicies {
     )) {
         $State.Certifications.Add(@{
             id = (New-DemoGuid $cert.Seed); resourceId = $cert.Res; principalId = $cert.Principal
-            decision = $cert.Decision; reviewedBy = $cert.By; reviewedByDisplayName = $cert.ByName
+            decision = $cert.Decision; reviewedByPrincipalId = $cert.By; reviewedByDisplayName = $cert.ByName
             justification = $cert.Why; systemId = $sysIga
             certificationCampaignId = $campaignId
         })
