@@ -5222,6 +5222,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#an-approval-stays-with-the-spec-not-with-the-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An approval stays with the spec, not with the run
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-autonomous-carve-out" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6501,6 +6512,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#an-approval-stays-with-the-spec-not-with-the-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An approval stays with the spec, not with the run
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-autonomous-carve-out" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7071,6 +7093,27 @@ spent</em>.</p>
 <p>A run parked here shows as <strong><code>waiting</code></strong> in the Actions list, indefinitely. That is a healthy state,
 not a stall, which is why the reconcile sweep's liveness check counts <code>waiting</code> as alive alongside
 <code>in_progress</code> and <code>queued</code>.</p>
+<h3 id="an-approval-stays-with-the-spec-not-with-the-run">An approval stays with the spec, not with the run<a class="headerlink" href="#an-approval-stays-with-the-spec-not-with-the-run" title="Permanent link">&para;</a></h3>
+<p>GitHub ties an Environment approval to one workflow run. A build that parks (no free sidekick, a
+usage limit) comes back in a new run, so it used to ask for approval again every time
+(<a href="https://github.com/Fortigi/IdentityAtlas/issues/1995">#1995</a>). It no longer does, as long as the
+spec is the one that was approved:</p>
+<ul>
+<li>When the gate is passed, the gate job is named <code>gate #&lt;issue&gt; spec &lt;digest&gt;</code>. The digest covers
+  the issue number, title and body, and every comment the build reads as spec: comments by people,
+  and the spec agent's own. The pipeline's status comments (paused, re-dispatching, gate passed) are
+  left out.</li>
+<li>A later run computes the digest again and looks for an earlier run of <code>dor-build-agent.yml</code> with a
+  passed gate job of exactly that name and an approved <code>build-approval</code> review. If it finds one, it
+  skips the gate and says so on the issue, naming the approver and the run.</li>
+<li>Everything else goes to the gate as before: an edited body, a new comment by a person, a
+  re-certified spec, an approval older than 30 days (<code>DOR_APPROVAL_MAX_AGE_DAYS</code>), an issue that is
+  already built, or anything that cannot be read.</li>
+</ul>
+<p>The proof is the job in the earlier run, read through the Actions API. The comment only records
+which run to look at; labels and comment text are never taken as approval
+(<code>.github/scripts/dor_approval_evidence.sh</code>).</p>
+<p>An approval given before this existed left no such job, so those builds ask once more.</p>
 <p>The notice asking you to approve is posted from a <strong>separate, ungated job</strong> — a notice posted from
 inside the gate could only ever arrive after the approval it asks for. <code>test/ci-scripts/test-dor-gate-notice.sh</code>
 pins that separation.</p>
