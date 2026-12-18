@@ -1048,6 +1048,7 @@
     "app/ui/src/components/ui/Modal.jsx": 99,
     "app/ui/src/components/ui/TableHeader.jsx": 99,
     "app/ui/src/components/ui/buttonSizes.js": 99,
+    "app/ui/src/components/ui/buttonStyles.js": 99,
     "app/ui/src/components/workbench/CandidatePanel.jsx": 97,
     "app/ui/src/components/workbench/ColumnFilterMenu.jsx": 92,
     "app/ui/src/components/workbench/GridAndPanel.jsx": 99,
