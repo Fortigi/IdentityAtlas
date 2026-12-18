@@ -1,5 +1,10 @@
 ## Changes in this PR
 
+- CI now blocks new raw palette classes and one-off sizes in the UI and the crawler wizards; existing styling debt is tracked per file by a shrink-only baseline that can only go down.
+- The retired off-palette action-button check is replaced by the broader design-token rule, which covers colours, font sizes and spacing rather than just action buttons.
+
+## Changes in this PR
+
 - Added a shared UI component set (buttons, sortable table headers, badges, cards, modals, form fields and error messages) so every screen draws the same control the same way, in both the light and the dark theme.
 - The shared components are built entirely on the design tokens, so a colour change now happens in one place instead of in every screen that drew that control.
 - Crawler configuration wizards can use the same components as the rest of the app.
