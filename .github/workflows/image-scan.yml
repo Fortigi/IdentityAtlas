@@ -7,7 +7,8 @@
 #   - every finding goes to the repository's Security tab (code scanning, SARIF),
 #     one category per image, so it is tracked and closes when fixed;
 #   - a CRITICAL with a fix available fails the run, the same rule as at publish
-#     time, with the same .grype.yaml for findings that do not apply.
+#     time, with the same OpenVEX assessments (security/vex/, read through
+#     .grype.yaml) for findings that do not apply.
 #
 # Not on pull_request: it scans published images, not the PR's code, so it can
 # neither gate nor be fixed by a PR (see test/ci-scripts/test-gate-wiring.sh).
