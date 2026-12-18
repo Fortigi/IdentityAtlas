@@ -1,0 +1,2 @@
+- Fixed the build pipeline sending builds that were approved together to the same sidekick: each build now takes its own free box, the oldest issue first, and a build only waits when every box is in use.
+- A paused build that waits for a free sidekick is now picked up again only when one is free, instead of asking for approval again every six hours.
