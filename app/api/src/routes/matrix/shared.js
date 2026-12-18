@@ -17,6 +17,7 @@ import { resourceMeta, buildAssignmentExprs } from '../../db/matrixHelpers.js';
 import { GROUP_PRINCIPAL_TYPE } from '../../lib/principalTypes.js';
 import { shouldHideDefaultResourceTypes, visibleResourceTypesSql } from '../../lib/resourceVisibility.js';
 import { relatedAccessOf, relatedAccessSql, wantsRelatedAccess } from '../../matrix/relatedAccess.js';
+import { normaliseResourceColumns, normaliseResourceSort } from '../../matrix/resourceAttributes.js';
 
 export const ROW_TYPES = new Set(['principal', 'identity']);
 export const SAFE_IDENT_RE = /^[a-zA-Z0-9_]+$/;
@@ -161,6 +162,11 @@ export function parseFilter(body) {
     sortHierarchy: f.sortHierarchy && typeof f.sortHierarchy === 'object'
       && typeof f.sortHierarchy.contextId === 'string' && f.sortHierarchy.contextId
       ? { contextId: f.sortHierarchy.contextId } : null,
+    // Resource-axis layout: extra resource attributes shown as columns beside
+    // the rows, and the attributes the rows are sorted on. Both client-side
+    // presentation; the API only looks the values up (matrix/resourceAttributes.js).
+    resourceColumns: normaliseResourceColumns(f.resourceColumns),
+    resourceSort: normaliseResourceSort(f.resourceSort),
   };
 }
 

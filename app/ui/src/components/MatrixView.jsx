@@ -28,6 +28,9 @@ import InheritancePathModal from './matrix/InheritancePathModal';
 import AccessRoutesCard from './matrix/AccessRoutesCard';
 import useAccessRoutes from './matrix/useAccessRoutes';
 import { useHierarchyReset } from './matrix/useHierarchyReset';
+import { useResourceRowSort } from './matrix/useResourceRowSort';
+import { buildResourceAttributeMap, extraColumnDefs, needsColumnCatalog } from './matrix/resourceRowSort';
+import { useResourceColumnCatalog } from './matrix/useResourceColumnCatalog';
 
 // Re-exported for consumers that key aggregate-column detection off this sentinel.
 export { AGG_SENTINEL };
@@ -39,6 +42,10 @@ function arrayMove(arr, from, to) {
   result.splice(to, 0, item);
   return result;
 }
+
+// A matrix without extra resource columns — one stable empty list, so the
+// export callback doesn't change on every render.
+const NO_EXTRA_COLUMNS = [];
 
 // Above this many assignments, an 'auto' fold-on-load matrix opens folded.
 const FOLD_AUTO_THRESHOLD = 5000;
@@ -57,6 +64,7 @@ function orgShort(name) {
 
 export default function MatrixView({
   data, accessPackageGroups = [], managedByPackages = [], resourceContexts, resourceParents,
+  resourceAttributes,
   filter,
   counts,
   managedFilter, setManagedFilter,
@@ -181,6 +189,13 @@ export default function MatrixView({
   }, [filter]);
 
   const rowOrderHook = useMatrixRowOrder(storageKey);
+  // Resource-row sort: the wizard's saved order, replaced by a header click.
+  const rowSortHook = useResourceRowSort(filter, storageKey, rowOrderHook.resetOrder);
+  // The extra resource columns the matrix shows beside the rows, labelled the
+  // way the Columns dialog names them (only fetched when the matrix has any).
+  const { labels: columnLabels } = useResourceColumnCatalog({ enabled: needsColumnCatalog(filter) });
+  const resourceColumns = filter?.resourceColumns || NO_EXTRA_COLUMNS;
+  const extraColumns = useMemo(() => extraColumnDefs(resourceColumns, columnLabels), [resourceColumns, columnLabels]);
 
   // A (member, resource) membership is "governed" when it is covered by a
   // business role the user holds — i.e. it appears in managedByPackages, the
@@ -266,12 +281,15 @@ export default function MatrixView({
   // The resource each row belongs to (an app role's application, #1783).
   const resourceParentMap = useMemo(
     () => buildResourceParentMap(resourceParents), [resourceParents]);
+  // Values of the extra resource columns / row-sort attributes.
+  const resourceAttributeMap = useMemo(
+    () => buildResourceAttributeMap(resourceAttributes), [resourceAttributes]);
 
   const { users, groups, memberships, managedMap } = useMemo(
     () => buildMatrixModel(filteredData, {
-      groupTagMap, resourceContextMap, resourceParentMap, sortAttrs, hierActive, hierDepth, hierPaths,
+      groupTagMap, resourceContextMap, resourceParentMap, resourceAttributeMap, sortAttrs, hierActive, hierDepth, hierPaths,
     }),
-    [filteredData, groupTagMap, resourceContextMap, resourceParentMap, sortAttrs, hierActive, hierDepth, hierPaths]);
+    [filteredData, groupTagMap, resourceContextMap, resourceParentMap, resourceAttributeMap, sortAttrs, hierActive, hierDepth, hierPaths]);
 
   // Seed the initial fold state from the wizard's foldOnLoad setting, once per
   // matrix (storageKey) when its subjects have loaded. 'auto' folds only for
@@ -321,10 +339,12 @@ export default function MatrixView({
   // Apply custom drag-row order on top of the default AP staircase sort. All
   // subject/resource selection happens through the filter wizard, so there
   // are no per-column filters to apply here any more.
+  // A chosen row sort replaces the staircase; a dragged order still wins over both.
   const { getOrderedGroups } = rowOrderHook;
+  const { sortRows } = rowSortHook;
   const orderedGroups = useMemo(() => {
-    return getOrderedGroups(apSortedGroups);
-  }, [apSortedGroups, getOrderedGroups]);
+    return getOrderedGroups(sortRows(apSortedGroups));
+  }, [apSortedGroups, getOrderedGroups, sortRows]);
 
   const groupIds = useMemo(() => orderedGroups.map(g => g.id), [orderedGroups]);
 
@@ -353,9 +373,9 @@ export default function MatrixView({
 
   const displayGroups = useMemo(
     () => buildDisplayGroups(orderedGroups, {
-      expandedGroups, nestedDataCache, nestedMemberships, users, resourceContextMap,
+      expandedGroups, nestedDataCache, nestedMemberships, users, resourceContextMap, resourceAttributeMap,
     }),
-    [orderedGroups, expandedGroups, nestedDataCache, nestedMemberships, users, resourceContextMap]);
+    [orderedGroups, expandedGroups, nestedDataCache, nestedMemberships, users, resourceContextMap, resourceAttributeMap]);
 
   const displayMemberships = useMemo(() => {
     if (nestedMemberships.size === 0) return memberships;
@@ -410,11 +430,6 @@ export default function MatrixView({
     rowOrderHook.updateOrder(newOrder);
   }, [groupIds, rowOrderHook]);
 
-  // Sort rows by member count descending (clears any custom drag order)
-  const handleSortByCount = useCallback(() => {
-    const sorted = [...orderedGroups].sort((a, b) => b.memberCount - a.memberCount);
-    rowOrderHook.updateOrder(sorted.map(g => g.id));
-  }, [orderedGroups, rowOrderHook]);
 
   // Number of info columns on the left (drag handle + resource name + type)
   const infoColumnCount = 3;
@@ -497,8 +512,9 @@ export default function MatrixView({
       apGroupMap,
       shareUrl,
       sortAttributes: sortAttrs,
+      extraColumns,
     });
-  }, [users, roleLayer.exportRows, memberships, managedApMap, apIdToIndex, accessPackages, apGroupMap, shareUrl, sortAttrs]);
+  }, [users, roleLayer.exportRows, memberships, managedApMap, apIdToIndex, accessPackages, apGroupMap, shareUrl, sortAttrs, extraColumns]);
 
   // Fold every top-level (first sort attribute) group into one aggregate column;
   // unfold clears all collapses. There's something to fold only when the first
@@ -549,7 +565,9 @@ export default function MatrixView({
     <MatrixColumnHeaders
       users={colUsers}
       infoColumnCount={infoColumnCount}
-      onSortByCount={handleSortByCount}
+      rowSort={rowSortHook.rowSort}
+      onSortRows={rowSortHook.onSortRows}
+      extraColumns={extraColumns}
       accessPackages={visibleAccessPackages}
       sortAttributes={sortAttrs}
       maxHeaderDepth={headerDepth}
@@ -655,6 +673,7 @@ export default function MatrixView({
               roleExtraCounts={roleLayer.extraCounts}
               roleMissingCounts={roleLayer.missingCounts}
               onToggleRoleFold={roleLayer.toggleRoleFold}
+              extraColumns={extraColumns}
             />
           ) : (
             <table className="border-collapse" style={{ tableLayout: 'fixed' }}>
@@ -686,6 +705,7 @@ export default function MatrixView({
                     roleExtraCounts={roleLayer.extraCounts}
                     roleMissingCounts={roleLayer.missingCounts}
                     onToggleRoleFold={roleLayer.toggleRoleFold}
+                    extraColumns={extraColumns}
                   />
                 ))}
               </tbody>

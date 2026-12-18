@@ -1,6 +1,7 @@
 // The Matrix wizard's Layout step — how the matrix reads (#1202).
 //
 //   Group & sort columns — the old Sort step
+//   Resource rows        — extra resource columns and the order of the rows
 //   Roll up              — Off / By attribute / By context, and what goes in the grid
 //   Open with            — the trends & breakdown panel and the default lens
 //
@@ -14,6 +15,7 @@
 
 import MatrixSortStep from './MatrixSortStep';
 import WizardRollupSection from './WizardRollupSection';
+import WizardResourceRowsSection from './WizardResourceRowsSection';
 import { CheckboxToggle, SegmentedControl, SectionHeading } from './wizardControls';
 
 const LENS_OPTIONS = [
@@ -44,6 +46,16 @@ export default function WizardLayoutStep({
           assignmentCount={assignmentCount}
           sortHierarchy={filter.sortHierarchy}
           onHierarchyChange={(sortHierarchy) => onPatch({ sortHierarchy })}
+        />
+      </fieldset>
+
+      {/* A roll-up draws its own resource rows, without these columns or this
+          order — so the section is disabled while one is on, like grouping. */}
+      <fieldset disabled={rollupOn} className={`pt-4 border-t border-gray-100 dark:border-gray-700 ${rollupOn ? 'opacity-60' : ''}`}>
+        <WizardResourceRowsSection
+          resourceColumns={filter.resourceColumns}
+          resourceSort={filter.resourceSort}
+          onChange={onPatch}
         />
       </fieldset>
 

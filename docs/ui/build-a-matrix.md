@@ -98,20 +98,27 @@ By default the resources are the rows and the subjects are the columns — the w
 - **By Manager Hierarchy** — orders subjects by their place in the reporting tree. This needs a Manager Hierarchy context; if none exists the step tells you so.
 - **Open with the first group folded into count columns** — set to automatic for a new matrix: on from 5,000 assignments, off below.
 
+**Resource rows** does the same for the rows:
+
+- **Extra columns** — click **Columns** to open the same dialog the Resources page uses, and tick any field: attributes, extended attributes, the system, and fields of linked items (open **Owners** for *Owners › Department*, or **Applications › Accountable** for the accountable person's name). The columns appear after **#**, **Type** and **Description**, in the order you ticked them; remove one with its **×**. **Export Excel** includes them in the same place.
+- **Order the rows** — one to three levels, each **A→Z** or **Z→A**, on the resource name, **Tags & contexts**, system, member count, type, description or any of the extra columns. To sort on another field, add it as a column first. Left empty, the rows keep their default order: grouped under the business roles that grant them, the most-held first. Sorting on **Tags & contexts** orders by the tags first, then the other contexts.
+
+In the matrix, every resource-side column header sorts the rows too: **Resource Name**, **Contexts**, **#**, **Type**, **Description** and the extra columns. Click once to sort on that column, again to reverse it. The click changes your view only; the saved order comes back when the matrix is opened again.
+
 **Roll up** replaces the individual subjects by groups, and each cell counts the subjects in the group who hold the access:
 
 - **Off**, **By attribute** or **By context**.
 - **Roll-up content** — **Resources and business roles**, **Resources only**, or **Business roles only**. The last one puts business roles on the rows and removes the **Resources** step from the wizard.
 - **Cell value** — **Count (#)** or **Percentage (%)**.
 
-While a roll-up is on, grouping and sorting are greyed out: the roll-up groups *are* the columns.
+While a roll-up is on, grouping, sorting and **Resource rows** are greyed out: the roll-up groups *are* the columns, and a roll-up draws its own rows.
 
 **Open with** decides what the matrix shows when it opens:
 
 - **Show trends & breakdown above the matrix** — adds the [scope statistics](../architecture/matrix-scope-statistics.md) panel. Off by default.
 - **Default lens** — **All**, **Governed**, **Non-governed** or **Gaps**. Anyone viewing the matrix can still switch lens; see [Reading the Matrix](../architecture/matrix.md).
 
-<!-- screenshot: the Layout step showing Group & sort columns, Roll up and Open with -->
+<!-- screenshot: the Layout step showing Group & sort columns, Resource rows, Roll up and Open with -->
 
 ## Step 4 — Save & share: keep it, or just look
 

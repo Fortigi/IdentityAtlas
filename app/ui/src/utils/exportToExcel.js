@@ -13,12 +13,12 @@ import {
  *
  * Layout:
  *   Row 1: (3 blank info cols) | Job Title merged headers | AP banner | # | Type | Description
- *   Row 2: (empty) | Category | Group Name | user names... | AP names... | # | Type | Description
+ *   Row 2: (empty) | Category | Group Name | user names... | AP names... | # | Type | Description | extra columns...
  *   Row 3+: group rows with colored cells
  *
  * Plus a "Legend" sheet showing membership types and active filters.
  */
-export async function exportToExcel({ users, orderedGroups, memberships, managedApMap, apIdToIndex, activeFilters, filterFields, accessPackages = [], apGroupMap, shareUrl, sortAttributes = [] }) {
+export async function exportToExcel({ users, orderedGroups, memberships, managedApMap, apIdToIndex, activeFilters, filterFields, accessPackages = [], apGroupMap, shareUrl, sortAttributes = [], extraColumns = [] }) {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Identity Atlas';
   wb.created = new Date();
@@ -45,7 +45,7 @@ export async function exportToExcel({ users, orderedGroups, memberships, managed
   // Shared layout + data lookups passed to every row writer.
   const ctx = {
     infoColCount, userCount, users, apCount, apColStart, accessPackages, metaColStart,
-    memberships, managedApMap, apIdToIndex, apGroupMap,
+    memberships, managedApMap, apIdToIndex, apGroupMap, extraColumns,
   };
 
   setColumnWidths(ws, ctx);

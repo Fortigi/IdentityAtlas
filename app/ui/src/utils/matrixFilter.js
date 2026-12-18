@@ -17,6 +17,12 @@
 
 export const DEFAULT_SORT = [{ attribute: 'department', dir: 'asc' }];
 
+// Caps on the resource (row) axis layout — the API's parseFilter applies the
+// same caps: columns = MAX_LIST_COLUMNS (app/api/src/lib/listColumns.js), the
+// list pages' Columns cap; sort levels = app/api/src/matrix/resourceAttributes.js.
+export const MAX_RESOURCE_COLUMNS = 30;
+export const MAX_RESOURCE_SORT = 3;
+
 export const EMPTY_FILTER = {
   rowType: 'principal',
   // 'rows-as-resources' — resources on the row axis, subjects on the column
@@ -89,6 +95,12 @@ export const EMPTY_FILTER = {
   // one line without it. A property of the matrix (saved and shared with it),
   // not of the viewer, so a saved matrix opens the way it was stored.
   showTrends: false,
+  // Resource (row) axis: extra resource fields shown as columns beside the rows
+  // (any field the Resources page's Columns dialog offers, linked objects
+  // included — rel.owners.department), and the order of the rows —
+  // [{ attribute, dir }], 1–3 levels; empty = the business-role staircase.
+  resourceColumns: [],
+  resourceSort: [],
 };
 
 // Per-field readers, so the normaliser below stays a flat list of fields
@@ -159,6 +171,8 @@ export function normalizeMatrixFilter(f) {
     // Strict `=== true`, like includeBusinessRoles: an absent or stray value
     // leaves the panel off rather than half-enabling it.
     showTrends: src.showTrends === true,
+    resourceColumns: list(src.resourceColumns).filter(c => typeof c === 'string' && c).slice(0, MAX_RESOURCE_COLUMNS),
+    resourceSort: list(src.resourceSort).filter(s => typeof s?.attribute === 'string' && s.attribute).slice(0, MAX_RESOURCE_SORT),
   };
 }
 

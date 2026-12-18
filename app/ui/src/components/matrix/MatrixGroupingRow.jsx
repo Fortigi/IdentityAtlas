@@ -1,12 +1,13 @@
 import { attributeLabel, friendlyLabel } from '@ui/utils/formatters';
 import MatrixGroupingCell from './MatrixGroupingCell';
 import MatrixApBandCell from './MatrixApBandCell';
+import { ExtraColumnPlaceholders } from './MatrixExtraColumns';
 
 // One merged header row for a single sort attribute: a corner cell spanning the
 // info columns, one grouping cell per span, the access-package band placeholders
 // and the right-side metadata placeholders.
 export default function MatrixGroupingRow({
-  row, rowIdx, infoColumnCount, users, accessPackages, isDark, onToggleCollapse, onToggleMembers, corner = null,
+  row, rowIdx, infoColumnCount, users, accessPackages, isDark, onToggleCollapse, onToggleMembers, extraColumns = [], corner = null,
 }) {
   return (
     <tr>
@@ -41,10 +42,11 @@ export default function MatrixGroupingRow({
         <MatrixApBandCell key={ap.id} accessPackages={accessPackages} idx={idx} isDark={isDark} />
       ))}
 
-      {/* Right metadata column placeholders (#, Type, Description) */}
+      {/* Right metadata column placeholders (#, Type, Description, extra columns) */}
       <th className="border-b border-l-2 border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-800" style={{ minWidth: '40px' }} />
       <th className="border-b border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-800" style={{ minWidth: '180px' }} />
       <th className="border-b border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-800" style={{ minWidth: '500px' }} />
+      <ExtraColumnPlaceholders extraColumns={extraColumns} />
     </tr>
   );
 }

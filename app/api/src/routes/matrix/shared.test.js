@@ -52,6 +52,17 @@ describe('parseFilter', () => {
     expect(f.rollup).toBe('department');
   });
 
+  it('carries the resource columns and row sort through their normalisers', () => {
+    const f = parseFilter({ filter: {
+      resourceColumns: ['description', 'description', 'ext.owner'],
+      resourceSort: [{ attribute: 'contexts', dir: 'desc' }, { attribute: 'memberCount', dir: 'up' }],
+    } });
+    expect(f.resourceColumns).toEqual(['description', 'ext.owner']);
+    expect(f.resourceSort).toEqual([{ attribute: 'contexts', dir: 'desc' }, { attribute: 'memberCount', dir: 'asc' }]);
+    expect(parseFilter({ filter: {} }).resourceColumns).toEqual([]);
+    expect(parseFilter({ filter: {} }).resourceSort).toEqual([]);
+  });
+
   it('rejects an unknown rowType back to principal', () => {
     expect(parseFilter({ filter: { rowType: 'banana' } }).rowType).toBe('principal');
   });

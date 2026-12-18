@@ -21,6 +21,7 @@ import {
 import { buildAttrCutCellsSql, buildAttrCutNodesSql, tupleToNode } from '../../matrix/attributeCut.js';
 import { fetchResourceContexts } from '../../matrix/resourceContexts.js';
 import { fetchResourceParents } from '../../matrix/resourceParents.js';
+import { fetchResourceAttributes, requestedResourceAttributes } from '../../matrix/resourceAttributes.js';
 import { buildRollupSql, buildRollupRolesSql, buildRolesAsRowsSql, buildGroupTotalsSql, buildRolesDrillSql } from '../../matrix/rollupBuilders.js';
 import { parseFilter, buildSubqueries, scopeCounts, runBound, collectResources } from './shared.js';
 import { GROUP_PRINCIPAL_TYPE } from '../../lib/principalTypes.js';
@@ -715,7 +716,7 @@ function flatGridTooLarge(res) {
 
 async function handleFlatGrid(res, ctx) {
   const {
-    built, rowType, subjectCols, subjectAlias, dynamicSubjectCols,
+    filter, built, rowType, subjectCols, subjectAlias, dynamicSubjectCols,
     subjectJoin, memberIdExpr, memberNameExpr, memberUpnExpr, memberTypeExpr,
     subjectIdForFilter, accountCountJoin, accountCountSelect, includeInherited, p,
   } = ctx;
@@ -818,9 +819,12 @@ async function handleFlatGrid(res, ctx) {
   // Parents sidecar — the application (or owned group/app) each row belongs to,
   // so two same-named app roles can be told apart (#1783).
   const rowIds = result.rows.map(r => r.resourceId);
-  const [resourceContexts, resourceParents] = await Promise.all([
+  // Attributes sidecar — the values of the extra resource columns and row-sort
+  // attributes the wizard chose (none chosen: no query).
+  const [resourceContexts, resourceParents, resourceAttributes] = await Promise.all([
     fetchResourceContexts(p, res, rowIds),
     fetchResourceParents(p, res, rowIds),
+    fetchResourceAttributes(p, res, rowIds, requestedResourceAttributes(filter), built.resourceCols),
   ]);
 
   return res.json({
@@ -836,6 +840,7 @@ async function handleFlatGrid(res, ctx) {
     managedByPackages,
     resourceContexts,
     resourceParents,
+    resourceAttributes,
     warnings: built.warnings,
   });
 }
@@ -843,7 +848,7 @@ async function handleFlatGrid(res, ctx) {
 router.post('/matrix/data', async (req, res) => {
   if (!useSql) {
     return res.json({
-      data: [], rowType: 'principal', managedByPackages: [], resourceContexts: [], resourceParents: [],
+      data: [], rowType: 'principal', managedByPackages: [], resourceContexts: [], resourceParents: [], resourceAttributes: [],
       subjectCount: 0, subjectTotal: 0, resourceCount: 0, resourceTotal: 0, assignmentCount: 0,
     });
   }

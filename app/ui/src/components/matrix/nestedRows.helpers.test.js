@@ -29,6 +29,15 @@ describe('buildDisplayGroups', () => {
     });
   });
 
+  it("gives a nested row its resource's extra-column values", () => {
+    const result = buildDisplayGroups([{ id: 'r1' }], ctx({
+      expandedGroups: new Set(['r1']),
+      nestedDataCache: new Map([['r1', { groups: [{ groupId: 'n1', resourceId: 'n1' }] }]]),
+      resourceAttributeMap: new Map([['N1', { enabled: true }]]),
+    }));
+    expect(result[1].attributes).toEqual({ enabled: true });
+  });
+
   it('counts an Indirect-only nested membership as a member but not a non-indirect', () => {
     const result = buildDisplayGroups([{ id: 'r1' }], ctx({
       expandedGroups: new Set(['r1']),

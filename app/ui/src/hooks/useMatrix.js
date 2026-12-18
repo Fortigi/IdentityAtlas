@@ -82,6 +82,9 @@ export function useMatrix(filter) {
   // Per-resource Contexts sidecar: [{ resourceId, contexts:[{id,displayName,contextType}] }]
   const [resourceContexts, setResourceContexts] = useReducer(valueReducer, []);
   const [resourceParents, setResourceParents] = useReducer(valueReducer, []);
+  // Values of the extra resource columns / row-sort attributes the matrix chose:
+  // [{ resourceId, values:{ attribute: value } }]
+  const [resourceAttributes, setResourceAttributes] = useReducer(valueReducer, []);
   // Roll-up payload (null when not in roll-up mode):
   //   { attribute, resources:[…], groupValues:[…], counts:[{resourceId,groupValue,directCount}] }
   const [rollup, setRollup] = useReducer(valueReducer, null);
@@ -210,6 +213,7 @@ export function useMatrix(filter) {
         setManagedByPackages(body.rollup ? [] : (body.managedByPackages || []));
         setResourceContexts(body.resourceContexts || []);
         setResourceParents(body.resourceParents || []);
+        setResourceAttributes(body.resourceAttributes || []);
         setRowType(body.rowType || 'principal');
         setCounts(toCounts(body));
         setError(null);
@@ -248,6 +252,7 @@ export function useMatrix(filter) {
     managedByPackages,
     resourceContexts,
     resourceParents,
+    resourceAttributes,
     groupTagMap,
     userColumns,
     loading,

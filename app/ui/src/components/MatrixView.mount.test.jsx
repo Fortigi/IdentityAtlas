@@ -152,6 +152,7 @@ function renderView(props = {}, authFetch = makeFetch()) {
       accessPackageGroups: props.accessPackageGroups || [],
       managedByPackages: props.managedByPackages || [],
       resourceContexts: props.resourceContexts || [],
+      resourceAttributes: props.resourceAttributes,
       filter: 'filter' in props ? props.filter : baseFilter,
       counts: 'counts' in props ? props.counts : counts,
       managedFilter: props.managedFilter || 'all',
@@ -170,6 +171,56 @@ function renderView(props = {}, authFetch = makeFetch()) {
 }
 
 describe('MatrixView (mounted)', () => {
+  describe('resource rows: extra columns and row sort', () => {
+    const colsFilter = {
+      ...baseFilter,
+      resourceColumns: ['ext.owner'],
+      resourceSort: [{ attribute: 'ext.owner', dir: 'asc' }],
+    };
+    const resourceAttributes = [
+      { resourceId: 'RES-1', values: { 'ext.owner': 'zed' } },
+      { resourceId: 'res-2', values: { 'ext.owner': 'alice' } },
+    ];
+
+    it('orders the rows on the saved sort, read from the attributes sidecar', async () => {
+      renderView({ filter: colsFilter, resourceAttributes });
+      await expectRowVisible('HR Portal');
+      // the default (most-held first) would put Finance App on top
+      expect(rowLabels()).toEqual(['HR Portal', 'Finance App']);
+      expect(screen.getByRole('columnheader', { name: /^Owner/ })).toHaveAttribute('aria-sort', 'ascending');
+    });
+
+    it('re-sorts from a column header, and a second click reverses it', async () => {
+      renderView({ filter: colsFilter, resourceAttributes });
+      const user = userEvent.setup();
+      await expectRowVisible('HR Portal');
+      await user.click(screen.getByRole('button', { name: /^Resource Name/ }));
+      await waitFor(() => expect(rowLabels()).toEqual(['Finance App', 'HR Portal']));
+      await user.click(screen.getByRole('button', { name: /^Resource Name/ }));
+      await waitFor(() => expect(rowLabels()).toEqual(['HR Portal', 'Finance App']));
+    });
+
+    it('hands the extra columns and the sorted rows, with their values, to the Excel export', async () => {
+      excel.calls.length = 0;
+      renderView({ filter: colsFilter, resourceAttributes });
+      await expectRowVisible('HR Portal');
+      await exportExcel(userEvent.setup());
+      await waitFor(() => expect(excel.calls).toHaveLength(1));
+      expect(excel.calls[0].extraColumns.map(c => c.key)).toEqual(['ext.owner']);
+      expect(excel.calls[0].orderedGroups.map(g => [g.displayName, g.attributes?.['ext.owner']]))
+        .toEqual([['HR Portal', 'alice'], ['Finance App', 'zed']]);
+    });
+
+    it('exports no extra columns for a matrix without any', async () => {
+      excel.calls.length = 0;
+      renderView();
+      await expectRowVisible('HR Portal');
+      await exportExcel(userEvent.setup());
+      await waitFor(() => expect(excel.calls).toHaveLength(1));
+      expect(excel.calls[0].extraColumns).toEqual([]);
+    });
+  });
+
   it('fetches nested-group metadata on mount and renders the toolbar', async () => {
     const { authFetch } = renderView();
     await waitFor(() =>

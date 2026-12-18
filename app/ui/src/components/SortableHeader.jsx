@@ -21,19 +21,27 @@ const BUTTON = 'inline-flex items-center gap-1 [font:inherit] [text-transform:in
  *   onSort()   called when the header is pressed
  *   align      'left' (default) | 'right'
  *   className  the table's own <th> classes
+ *   style, rowSpan, title  passed to the <th> (the matrix pins and spans its headers)
+ *   trailing   optional controls shown at the far end of the cell, beside the button
  */
-export default function SortableHeader({ label, active, dir, onSort, align = 'left', className = '' }) {
+export default function SortableHeader({
+  label, active, dir, onSort, align = 'left', className = '', style, rowSpan, title, trailing = null,
+}) {
+  const button = (
+    <button type="button" onClick={onSort} className={BUTTON} title={title}>
+      {label}
+      <span
+        aria-hidden="true"
+        className={`inline-block w-2 text-[10px] ${active ? 'text-blue-700 dark:text-blue-300' : 'text-gray-500 dark:text-gray-500'}`}
+      >
+        {active && dir === 'desc' ? '▼' : '▲'}
+      </span>
+    </button>
+  );
   return (
-    <th scope="col" aria-sort={ariaSort(active, dir)} className={`${className} ${align === 'right' ? 'text-right' : 'text-left'}`}>
-      <button type="button" onClick={onSort} className={BUTTON}>
-        {label}
-        <span
-          aria-hidden="true"
-          className={`inline-block w-2 text-[10px] ${active ? 'text-blue-700 dark:text-blue-300' : 'text-gray-500 dark:text-gray-500'}`}
-        >
-          {active && dir === 'desc' ? '▼' : '▲'}
-        </span>
-      </button>
+    <th scope="col" aria-sort={ariaSort(active, dir)} rowSpan={rowSpan} style={style}
+        className={`${className} ${align === 'right' ? 'text-right' : 'text-left'}`}>
+      {trailing ? <div className="flex items-center justify-between gap-2">{button}{trailing}</div> : button}
     </th>
   );
 }

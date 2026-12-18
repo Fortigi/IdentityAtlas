@@ -10,7 +10,9 @@ export { GROUP_ROW_H };
 export default function MatrixColumnHeaders({
   users,
   infoColumnCount,
-  onSortByCount,
+  rowSort,
+  onSortRows,
+  extraColumns = [],
   accessPackages = [],
   onOpenDetail,
   expandedIdentities,
@@ -73,6 +75,7 @@ export default function MatrixColumnHeaders({
           isDark={isDark}
           onToggleCollapse={onToggleCollapse}
           onToggleMembers={onToggleMembers}
+          extraColumns={extraColumns}
           corner={rowIdx === 0 ? columnCorner : null}
         />
       ))}
@@ -84,7 +87,9 @@ export default function MatrixColumnHeaders({
         hasAccountsRow={hasAccountsRow}
         accessPackages={accessPackages}
         isDark={isDark}
-        onSortByCount={onSortByCount}
+        rowSort={rowSort}
+        onSortRows={onSortRows}
+        extraColumns={extraColumns}
         onOpenDetail={onOpenDetail}
         expandedIdentities={expandedIdentities}
         onToggleIdentity={onToggleIdentity}

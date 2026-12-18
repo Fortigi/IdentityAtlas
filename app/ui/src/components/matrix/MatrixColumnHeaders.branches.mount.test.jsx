@@ -27,7 +27,7 @@ const accessPackages = [
 
 function renderRich(overrides = {}) {
   const handlers = {
-    onSortByCount: vi.fn(),
+    onSortRows: vi.fn(),
     onOpenDetail: vi.fn(),
     onToggleIdentity: vi.fn(),
     onToggleMembers: vi.fn(),
@@ -121,8 +121,27 @@ describe('MatrixColumnHeaders rich columns', () => {
     fireEvent.click(screen.getByText('Package One'));
     expect(handlers.onOpenDetail).toHaveBeenCalledWith('access-package', 'ap1', 'Package One');
 
-    const countHeader = screen.getByTitle('Sort by member count (descending)');
-    fireEvent.click(countHeader);
-    expect(handlers.onSortByCount).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /^#/ }));
+    expect(handlers.onSortRows).toHaveBeenCalledWith('memberCount');
+  });
+
+  it('sorts the rows from every resource-side header and marks the sorted one', () => {
+    const { handlers } = renderRich({ rowSort: [{ attribute: 'contexts', dir: 'desc' }], extraColumns: [{ key: 'ext.owner', label: 'Owner' }] });
+    for (const [name, key] of [
+      [/^Resource Name/, 'displayName'], [/^Contexts/, 'contexts'], [/^Type/, 'resourceType'],
+      [/^Description/, 'description'], [/^Owner/, 'ext.owner'],
+    ]) {
+      fireEvent.click(screen.getByRole('button', { name }));
+      expect(handlers.onSortRows).toHaveBeenLastCalledWith(key);
+    }
+    expect(screen.getByRole('columnheader', { name: /^Contexts/ })).toHaveAttribute('aria-sort', 'descending');
+    expect(screen.getByRole('columnheader', { name: /^Type/ })).toHaveAttribute('aria-sort', 'none');
+  });
+
+  it('gives each extra column a blank cell on every grouping row above the names row', () => {
+    const cellsPerRow = (container) => [...container.querySelectorAll('thead tr')].slice(0, 2).map(tr => tr.children.length);
+    const plain = cellsPerRow(renderRich().container);
+    const extra = cellsPerRow(renderRich({ extraColumns: [{ key: 'ext.owner', label: 'Owner' }, { key: '__system', label: 'System' }] }).container);
+    expect(extra).toEqual(plain.map(n => n + 2));
   });
 });
