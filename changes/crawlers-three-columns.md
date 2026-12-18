@@ -1,0 +1,1 @@
+- Admin → Crawlers shows the configured crawlers in up to three columns on a wide screen, the same way Systems does.
