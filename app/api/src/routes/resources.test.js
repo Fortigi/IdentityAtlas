@@ -129,6 +129,19 @@ describe('GET /resources — added columns (?columns=)', () => {
     expect(sql).not.toContain('notAColumn');
     expect(res.body.data[0].columns).toEqual({ resourceType: 'Group', 'rel.members': 7 });
   });
+
+  it('?sort= on a field that is not an own sort key selects it and orders both selects by its alias', async () => {
+    mockDb.query.mockReset();
+    mockDb.query
+      .mockResolvedValueOnce({ rows: [{ id: 'r1', displayName: 'Eng', resourceType: 'Group', extendedAttributes: null, tagString: null, _lc0: 'Finance' }] })
+      .mockResolvedValueOnce({ rows: [{ total: 1 }] });
+    const res = await request(app).get('/api/resources?sort=' + encodeURIComponent('ext.costCenter') + '&dir=desc');
+    expect(res.status).toBe(200);
+    const sql = mockDb.query.mock.calls[0][0];
+    expect(sql).toContain('AS "_lc0"');
+    expect(sql.match(/ORDER BY "_lc0" DESC NULLS LAST, "id" ASC/g)).toHaveLength(2);
+    expect(res.body.data[0].columns).toEqual({ 'ext.costCenter': 'Finance' });
+  });
 });
 
 describe('GET /resources?sort=tags', () => {

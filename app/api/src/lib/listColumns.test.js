@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   parseColumnsParam, columnExprFor, buildListColumns, attachListColumns, MAX_LIST_COLUMNS,
+  requestedWithSort, listColumnOrderBy,
 } from './listColumns.js';
 
 const P = { table: 'principals', alias: 'u', colNames: new Set(['department', 'city']) };
@@ -123,5 +124,53 @@ describe('attachListColumns', () => {
     const row = { id: '1' };
     expect(attachListColumns(row, [])).toBe(row);
     expect(attachListColumns(row, undefined)).toBe(row);
+  });
+});
+
+describe("requestedWithSort", () => {
+  const OWN = { displayName: "\"displayName\"" };
+  it("adds a sort key that is neither an own sort nor already requested, at the end", () => {
+    expect(requestedWithSort(["city"], "department", OWN)).toEqual(["city", "department"]);
+  });
+  it("leaves the list alone for an own sort key or one already requested", () => {
+    const list = ["city"];
+    expect(requestedWithSort(list, "displayName", OWN)).toBe(list);
+    expect(requestedWithSort(list, "city", OWN)).toBe(list);
+  });
+  it("ignores an inherited name, which is no own sort key", () => {
+    expect(requestedWithSort([], "constructor", OWN)).toEqual(["constructor"]);
+  });
+  it("ignores a missing, empty, non-string or over-long sort", () => {
+    const list = ["city"];
+    expect(requestedWithSort(list, undefined, OWN)).toBe(list);
+    expect(requestedWithSort(list, "", OWN)).toBe(list);
+    expect(requestedWithSort(list, ["city"], OWN)).toBe(list);
+    expect(requestedWithSort(list, "x".repeat(201), OWN)).toBe(list);
+    expect(requestedWithSort(list, "x".repeat(200), OWN)).toEqual(["city", "x".repeat(200)]);
+  });
+  it("works without a requested list or own sorts", () => {
+    expect(requestedWithSort(undefined, "city")).toEqual(["city"]);
+    expect(requestedWithSort(null, undefined)).toEqual([]);
+  });
+});
+
+describe("listColumnOrderBy", () => {
+  const keys = ["city", "department"];
+  it("orders by the alias of the selected key, no value last, ties by id", () => {
+    expect(listColumnOrderBy("department", "asc", keys)).toBe("\"_lc1\" ASC NULLS LAST, \"id\" ASC");
+    expect(listColumnOrderBy("city", "DESC", keys)).toBe("\"_lc0\" DESC NULLS LAST, \"id\" ASC");
+  });
+  it("defaults to ascending for any other direction", () => {
+    expect(listColumnOrderBy("city", undefined, keys)).toBe("\"_lc0\" ASC NULLS LAST, \"id\" ASC");
+    expect(listColumnOrderBy("city", "sideways", keys)).toBe("\"_lc0\" ASC NULLS LAST, \"id\" ASC");
+  });
+  it("is null for a key that was not selected, or without keys", () => {
+    expect(listColumnOrderBy("jobTitle", "asc", keys)).toBeNull();
+    expect(listColumnOrderBy("city", "asc", undefined)).toBeNull();
+  });
+  it("sorts by a key built through buildListColumns", () => {
+    const built = buildListColumns(requestedWithSort(["city"], "department", {}), P);
+    expect(built.selectSql).toContain("AS \"_lc1\"");
+    expect(listColumnOrderBy("department", "desc", built.keys)).toBe("\"_lc1\" DESC NULLS LAST, \"id\" ASC");
   });
 });

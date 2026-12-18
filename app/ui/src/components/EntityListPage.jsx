@@ -240,14 +240,15 @@ function SelectionBar({ ep, label, renderSelectionActions }) {
   );
 }
 
-// One header cell. The page's own columns sort server-side; an added column
-// (a filter field) has no sort on the API, so its header is plain text.
+// One header cell. Every column sorts server-side: the page's own by its sort
+// key, an added column (a field or linked item) by its key (lib/listSort.js
+// buildListOrderBy on the API).
 function ColumnHeader({ col, ep }) {
   const base = 'text-left px-3 py-2 font-medium text-gray-700 dark:text-gray-300';
   // An added column's label is a path (Applications › Accountable › Name) over short values:
   // without a floor the column shrinks to its values and the label stacks word by word.
-  if (col.builtIn === false) return <th className={`${base} min-w-[8rem]`}>{col.label}</th>;
-  return <SortableHeader label={col.label} active={ep.sortCol === col.key} dir={ep.sortDir} onSort={() => ep.toggleSort(col.key)} className={base} />;
+  const className = col.builtIn === false ? `${base} min-w-[8rem]` : base;
+  return <SortableHeader label={col.label} active={ep.sortCol === col.key} dir={ep.sortDir} onSort={() => ep.toggleSort(col.key)} className={className} />;
 }
 
 // The list body's four states (loading / error / empty / table) are their

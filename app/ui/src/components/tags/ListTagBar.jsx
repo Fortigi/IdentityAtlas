@@ -4,6 +4,7 @@ import TagManager from './TagManager';
 import ConvertTagWizard from './ConvertTagWizard';
 import InlineCreateForm from '@ui/components/InlineCreateForm';
 import { tagPillStyle } from '@ui/utils/colors';
+import { useIsDark } from '@ui/contexts/ThemeContext';
 
 /**
  * Everything tag-related above a list: the tag row, "Manage tags", turning a
@@ -98,4 +99,9 @@ export function TagPills({ tags, isDark }) {
       ))}
     </div>
   );
+}
+
+/** TagPills in the current theme, for a table cell that has no isDark of its own. */
+export function ThemedTagPills({ tags }) {
+  return <TagPills tags={tags} isDark={useIsDark()} />;
 }
