@@ -31,9 +31,12 @@
   /* Brand (green) — logo, active nav tab, section/heading accents */
   --ia-brand: #65b425;
 
-  /* Status (semantic) — the text tier of the status colour pairs */
-  --ia-success: #15803d;          /* green-700 */
-  --ia-warning: #b45309;          /* amber-700 */
+  /* Status (semantic) — the text tier of the status colour pairs. Success and
+     warning sit one step darker than danger/info: at the 700 step they measure
+     4.38:1 on their own 10% tint (the Badge / status-pill recipe), under the
+     4.5:1 WCAG AA minimum for small text. */
+  --ia-success: #166534;          /* green-800 */
+  --ia-warning: #92400e;          /* amber-800 */
   --ia-danger: #b91c1c;           /* red-700 */
   --ia-info: #1d4ed8;             /* blue-700 */
 

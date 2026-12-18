@@ -29,8 +29,8 @@ Those roles are encoded as **design tokens** in [`app/ui/src/index.css`](https:/
 | `text` | `#111827` (gray-900) | `#ffffff` (white) | `text-gray-900 dark:text-white` |
 | `text-muted` | `#6b7280` (gray-500) | `#9ca3af` (gray-400) | `text-gray-500 dark:text-gray-400` |
 | `brand` | `#65b425` | `#a3e635` (lime-400) | the hardcoded brand green / `dark:text-lime-400` |
-| `success` | `#15803d` (green-700) | `#86efac` (green-300) | `text-green-700 dark:text-green-300` |
-| `warning` | `#b45309` (amber-700) | `#fcd34d` (amber-300) | `text-amber-700 dark:text-amber-300` |
+| `success` | `#166534` (green-800) | `#86efac` (green-300) | `text-green-700 dark:text-green-300` |
+| `warning` | `#92400e` (amber-800) | `#fcd34d` (amber-300) | `text-amber-700 dark:text-amber-300` |
 | `danger` | `#b91c1c` (red-700) | `#fca5a5` (red-300) | `text-red-700 dark:text-red-300` |
 | `info` | `#1d4ed8` (blue-700) | `#93c5fd` (blue-300) | `text-blue-700 dark:text-blue-300` |
 | `focus-ring` | *derived from* `primary` | `#60a5fa` (blue-400) | the two `:focus-visible` hexes |
@@ -39,7 +39,7 @@ Those roles are encoded as **design tokens** in [`app/ui/src/index.css`](https:/
 
 **Type scale.** The same block declares the font-size steps, including a `text-2xs` (11px) step for dense table and badge text that used to reach for an arbitrary `text-[11px]`. Prefer a named step over `text-[Npx]`.
 
-**Guarded by `app/ui/src/__tests__/designTokens.guard.test.js`:** every token exists in both themes and resolves to a literal colour, every token is exposed through `@theme inline`, the light focus ring still *references* `primary` instead of repeating its hex, the dark focus ring still clears 3:1, and `_DARK_SURFACE` in `utils/colors.js` (the backdrop the tag/category pill tints are mixed against) still equals the dark `surface` token.
+**Guarded by `app/ui/src/__tests__/designTokens.guard.test.js`:** every token exists in both themes and resolves to a literal colour, every token is exposed through `@theme inline`, the light focus ring still *references* `primary` instead of repeating its hex, the dark focus ring still clears 3:1, and `_DARK_SURFACE` in `utils/colors.js` (the backdrop the tag/category pill tints are mixed against) still equals the dark `surface` token, and every status token clears 4.5:1 on its own 10% tint over `surface` and `surface-raised` in both themes — the `<Badge>` / status-pill recipe (`bg-success/10 text-success`). That last rule is why light `success` and `warning` are the 800 step: at 700 they measure 4.38:1 on the tint.
 
 ### Visual baselines
 
