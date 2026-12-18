@@ -1,5 +1,23 @@
 ## Changes in this PR
 
+- Assessments of known vulnerabilities in Identity Atlas and its dependencies are now recorded in a standard OpenVEX document (`security/vex/`), with the reason for every "not affected"; the image scans read the same record, so an unassessed finding still fails the build.
+
+## Changes in this PR
+
+- Fixed the Azure part of the release test failing after about 55 minutes with an expired Azure login (`AADSTS700024`), which also left its test resource groups behind: the test now renews its login during long deployments.
+
+## Changes in this PR
+
+- A build that had to wait for a free sidekick, or paused on a usage limit, no longer asks for approval again when it resumes, as long as the approved specification has not changed. A changed specification, an approval older than 30 days or an issue that is already built still needs a new approval.
+
+## Changes in this PR
+
+- Fixed: forcing a full sync for a crawler's next run now actually takes effect. A crawler whose schedules each name their own mode (Delta or Full) — which is every crawler set up through the wizard — kept running a delta on the next scheduled run, and the setting stayed on forever. The next scheduled run is now a full one, from whichever schedule fires first.
+- A forced full run stays pending until a full run succeeds, so one that fails is retried on the next occurrence instead of being lost. Asking for a delta is still the default and never downgrades a schedule set to Full.
+- Documented how to force one full run outside its scheduled slot in [Schedule and run crawlers](docs/sync/scheduling.md).
+
+## Changes in this PR
+
 - Fixed the build pipeline sending builds that were approved together to the same sidekick: each build now takes its own free box, the oldest issue first, and a build only waits when every box is in use.
 - A paused build that waits for a free sidekick is now picked up again only when one is free, instead of asking for approval again every six hours.
 

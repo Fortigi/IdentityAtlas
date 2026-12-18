@@ -7,7 +7,8 @@ name: DoR resume (re-dispatch paused builds)
 # Cadence: every 6h — matches the ~5h rolling-usage-limit reset; a weekly cap just takes a few cycles
 # (each re-dispatch that is still limited simply re-pauses and waits for the next sweep). Re-dispatch =
 # re-apply `ready-to-build` with the BOT app token (a GITHUB_TOKEN label edit would NOT trigger the
-# build workflow), which re-enters dor-build-agent.yml — including its approval gate. The resume-aware
+# build workflow), which re-enters dor-build-agent.yml from the top. Its policy job finds the approval the spec already
+# has and skips the gate, unless the spec changed since (dor_approval_evidence.sh). The resume-aware
 # flow then continues from the saved branch instead of re-implementing. INERT until DOR_ENABLED=true.
 #
 # A paused build that holds no sidekick needs a free one, so only as many of those as there are free

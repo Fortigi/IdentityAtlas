@@ -21,9 +21,22 @@
     server, seen in westeurope), that group is thrown away and the whole variant
     starts again in the next region, in a group of its own named
     <group>-<region>. Any other failure fails the variant at once.
+
+    Login: a main.json deployment takes about 55 minutes and a variant runs up
+    to two of them. The login azure/login makes cannot outlive that: its token
+    lasts about an hour, and renewing it needs GitHub's OIDC token, which is
+    valid for five minutes only (AADSTS700024 in run 49652340923, which failed
+    five deployments that had succeeded and then failed to delete their groups).
+    So Invoke-Az signs in again with a new OIDC token whenever the login is
+    older than $script:AzLoginMaxAgeMinutes, and a deployment is started and
+    then polled: one blocking az call would keep the login it started with.
 #>
 
 Set-StrictMode -Version Latest
+
+# Get-GitHubOidcToken. The workflow steps dot-source only this file and
+# ReleaseTest.Functions.ps1.
+. (Join-Path $PSScriptRoot 'ReleaseTest.SignIn.ps1')
 
 $script:GroupPrefix = 'ia-reltest-'
 $script:GroupTag = 'purpose=ia-release-test'
@@ -31,6 +44,11 @@ $script:GroupTag = 'purpose=ia-release-test'
 # Tried in this order. Each offers what the templates deploy: PostgreSQL
 # Flexible Server Burstable B1ms, App Service B1, Container Apps, Key Vault.
 $script:AzureRegions = @('westeurope', 'swedencentral', 'northeurope')
+
+# When this process last signed in to Azure ($null: not yet), and how old that
+# login may get. Well under the hour an Azure access token lasts.
+$script:AzLoginAt = $null
+$script:AzLoginMaxAgeMinutes = 30
 
 # Variant -> what it deploys. Upgrade = previous stable's template first, then
 # the candidate's over it in the same group, data kept.
@@ -152,14 +170,8 @@ function Get-DeploymentParameter {
     } | ConvertTo-Json -Depth 5
 }
 
-function Invoke-Az {
-    <#
-    .SYNOPSIS
-        az <args> -o json, parsed; throws with az's own message on failure.
-    .DESCRIPTION
-        Pass only --long flags: an advanced function takes a short flag such as
-        -d or -v as its own -Debug / -Verbose (a test checks every call).
-    #>
+function Invoke-AzCommand {
+    <# az <args> -o json, parsed; throws with az's own message on failure. Call Invoke-Az, not this. #>
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments)][string[]] $Arguments)
     $out = & az @Arguments --only-show-errors -o json 2>&1
@@ -167,6 +179,57 @@ function Invoke-Az {
     $text = ($out | Where-Object { $_ -is [string] }) -join "`n"
     if ($text.Trim()) { return $text | ConvertFrom-Json }
     return $null
+}
+
+function Test-AzLoginRenewable {
+    <#
+    .SYNOPSIS
+        True in a GitHub job that can sign in to Azure again by itself.
+    .DESCRIPTION
+        Needs GitHub's OIDC endpoint (permissions: id-token: write) and the
+        identity to sign in as (AZURE_CLIENT_ID, AZURE_TENANT_ID in the job's
+        env). On a workstation neither is there and the login is yours.
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param()
+    [bool]($env:ACTIONS_ID_TOKEN_REQUEST_URL -and $env:AZURE_CLIENT_ID -and $env:AZURE_TENANT_ID)
+}
+
+function Update-AzLogin {
+    <#
+    .SYNOPSIS
+        Signs in to Azure again with a new GitHub OIDC token when this process
+        has not done so in the last $script:AzLoginMaxAgeMinutes.
+    .DESCRIPTION
+        Also on the first call of a process: a step that starts late in the job
+        (the group deletion) inherits a login that may already have expired.
+    #>
+    [CmdletBinding(SupportsShouldProcess)]
+    param([datetime] $Now = (Get-Date))
+    if (-not (Test-AzLoginRenewable)) { return }
+    if ($script:AzLoginAt -and ($Now - $script:AzLoginAt).TotalMinutes -lt $script:AzLoginMaxAgeMinutes) { return }
+    if (-not $PSCmdlet.ShouldProcess($env:AZURE_CLIENT_ID, 'az login')) { return }
+    $assertion = Get-GitHubOidcToken
+    Write-Host "::add-mask::$assertion"
+    Invoke-AzCommand login --service-principal --username $env:AZURE_CLIENT_ID --tenant $env:AZURE_TENANT_ID --federated-token $assertion --allow-no-subscriptions | Out-Null
+    if ($env:AZURE_SUBSCRIPTION_ID) { Invoke-AzCommand account set --subscription $env:AZURE_SUBSCRIPTION_ID | Out-Null }
+    $script:AzLoginAt = $Now
+}
+
+function Invoke-Az {
+    <#
+    .SYNOPSIS
+        az <args> -o json, parsed, with a login that is still valid; throws
+        with az's own message on failure.
+    .DESCRIPTION
+        Pass only --long flags: an advanced function takes a short flag such as
+        -d or -v as its own -Debug / -Verbose (a test checks every call).
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments)][string[]] $Arguments)
+    Update-AzLogin
+    Invoke-AzCommand @Arguments
 }
 
 function New-ReleaseTestGroup {
@@ -197,8 +260,36 @@ function Get-StaleReleaseTestGroup {
     Select-StaleReleaseTestGroup -Groups $groups -Now (Get-Date) -MaxAgeHours $MaxAgeHours
 }
 
+function Wait-ReleaseTestDeployment {
+    <#
+    .SYNOPSIS
+        Polls a started deployment until it ends; returns it, or throws its error.
+    .DESCRIPTION
+        The error is thrown in the shape a waiting `az deployment group create`
+        prints it, so Test-SkuNotAvailable reads both alike.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string] $Group,
+        [Parameter(Mandatory)][string] $Name,
+        [int] $PollSeconds = 30
+    )
+    Assert-ReleaseTestGroupName $Group
+    while ($true) {
+        $deployment = Invoke-Az deployment group show --resource-group $Group --name $Name
+        $properties = Get-Prop $deployment 'properties'
+        $state = Get-Prop $properties 'provisioningState'
+        if ($state -eq 'Succeeded') { return $deployment }
+        if ($state -in 'Failed', 'Canceled') {
+            $failure = [ordered]@{ status = $state; error = Get-Prop $properties 'error' } | ConvertTo-Json -Depth 30 -Compress
+            throw "az deployment group failed:`nERROR: $failure"
+        }
+        Start-Sleep -Seconds $PollSeconds
+    }
+}
+
 function Invoke-ReleaseTestDeployment {
-    <# One ARM deployment into a release-test group; returns its outputs. #>
+    <# One ARM deployment into a release-test group, started and then polled; returns its outputs. #>
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][string] $Group,
@@ -209,7 +300,8 @@ function Invoke-ReleaseTestDeployment {
     Assert-ReleaseTestGroupName $Group
     $file = Join-Path ([IO.Path]::GetTempPath()) "$Name.parameters.json"
     Set-Content -Path $file -Value $ParametersJson -Encoding utf8
-    $result = Invoke-Az deployment group create --resource-group $Group --name $Name --template-file $TemplateFile --parameters "@$file"
+    Invoke-Az deployment group create --resource-group $Group --name $Name --template-file $TemplateFile --parameters "@$file" --no-wait | Out-Null
+    $result = Wait-ReleaseTestDeployment -Group $Group -Name $Name
     Get-Prop (Get-Prop $result 'properties') 'outputs'
 }
 

@@ -252,6 +252,12 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    env:
+      # Invoke-Az signs in again with these when its login is older than half an
+      # hour (Update-AzLogin in tools/release/ReleaseTest.Azure.ps1).
+      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
@@ -273,8 +279,9 @@ jobs:
     needs: plan
     if: inputs.azure && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    # A main.json deploy takes about 50 minutes, a failed one in a full region
-    # about 17 before the next region is tried.
+    # A main.json deploy takes about 55 minutes, a failed one in a full region
+    # about 17 before the next region is tried. That is longer than an Azure
+    # login lasts, so Invoke-Az renews it (see the env below).
     timeout-minutes: 240
     environment: azure-release-test
     permissions:
@@ -285,6 +292,11 @@ jobs:
       matrix:
         variant: [main, main-rg, auth, auth-rg, main-upgrade, auth-upgrade]
     env:
+      # Invoke-Az signs in again with these when its login is older than half an
+      # hour (Update-AzLogin in tools/release/ReleaseTest.Azure.ps1).
+      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       VARIANT: ${{ matrix.variant }}
       # `az containerapp` is a CLI extension; install it on first use instead of prompting.
       AZURE_EXTENSION_USE_DYNAMIC_INSTALL: yes_without_prompt
@@ -299,9 +311,6 @@ jobs:
       - name: Check the Azure variables are set
         shell: pwsh
         env:
-          AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
-          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
-          AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
           RELEASE_TEST_SSO_CLIENT_ID: ${{ vars.RELEASE_TEST_SSO_CLIENT_ID }}
           RELEASE_TEST_NOROLE_CLIENT_ID: ${{ vars.RELEASE_TEST_NOROLE_CLIENT_ID }}
           RELEASE_TEST_ADMIN_CLIENT_ID: ${{ vars.RELEASE_TEST_ADMIN_CLIENT_ID }}

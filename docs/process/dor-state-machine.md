@@ -205,6 +205,30 @@ A run parked here shows as **`waiting`** in the Actions list, indefinitely. That
 not a stall, which is why the reconcile sweep's liveness check counts `waiting` as alive alongside
 `in_progress` and `queued`.
 
+### An approval stays with the spec, not with the run
+
+GitHub ties an Environment approval to one workflow run. A build that parks (no free sidekick, a
+usage limit) comes back in a new run, so it used to ask for approval again every time
+([#1995](https://github.com/Fortigi/IdentityAtlas/issues/1995)). It no longer does, as long as the
+spec is the one that was approved:
+
+- When the gate is passed, the gate job is named `gate #<issue> spec <digest>`. The digest covers
+  the issue number, title and body, and every comment the build reads as spec: comments by people,
+  and the spec agent's own. The pipeline's status comments (paused, re-dispatching, gate passed) are
+  left out.
+- A later run computes the digest again and looks for an earlier run of `dor-build-agent.yml` with a
+  passed gate job of exactly that name and an approved `build-approval` review. If it finds one, it
+  skips the gate and says so on the issue, naming the approver and the run.
+- Everything else goes to the gate as before: an edited body, a new comment by a person, a
+  re-certified spec, an approval older than 30 days (`DOR_APPROVAL_MAX_AGE_DAYS`), an issue that is
+  already built, or anything that cannot be read.
+
+The proof is the job in the earlier run, read through the Actions API. The comment only records
+which run to look at; labels and comment text are never taken as approval
+(`.github/scripts/dor_approval_evidence.sh`).
+
+An approval given before this existed left no such job, so those builds ask once more.
+
 The notice asking you to approve is posted from a **separate, ungated job** — a notice posted from
 inside the gate could only ever arrive after the approval it asks for. `test/ci-scripts/test-dor-gate-notice.sh`
 pins that separation.
