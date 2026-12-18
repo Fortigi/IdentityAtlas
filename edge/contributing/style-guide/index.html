@@ -6799,13 +6799,13 @@
 </tr>
 <tr>
 <td><code>success</code></td>
-<td><code>#15803d</code> (green-700)</td>
+<td><code>#166534</code> (green-800)</td>
 <td><code>#86efac</code> (green-300)</td>
 <td><code>text-green-700 dark:text-green-300</code></td>
 </tr>
 <tr>
 <td><code>warning</code></td>
-<td><code>#b45309</code> (amber-700)</td>
+<td><code>#92400e</code> (amber-800)</td>
 <td><code>#fcd34d</code> (amber-300)</td>
 <td><code>text-amber-700 dark:text-amber-300</code></td>
 </tr>
@@ -6831,7 +6831,7 @@
 </table>
 <p><code>focus-ring</code> is the one derived token: in light mode it is <code>var(--ia-primary)</code>, so recolouring the primary moves the focus ring with it. Dark mode deliberately does <strong>not</strong> derive — the dark primary (blue-700) on the dark surface measures ~2.2:1, below the 3:1 WCAG non-text minimum, where blue-400 clears it at ~5.8:1.</p>
 <p><strong>Type scale.</strong> The same block declares the font-size steps, including a <code>text-2xs</code> (11px) step for dense table and badge text that used to reach for an arbitrary <code>text-[11px]</code>. Prefer a named step over <code>text-[Npx]</code>.</p>
-<p><strong>Guarded by <code>app/ui/src/__tests__/designTokens.guard.test.js</code>:</strong> every token exists in both themes and resolves to a literal colour, every token is exposed through <code>@theme inline</code>, the light focus ring still <em>references</em> <code>primary</code> instead of repeating its hex, the dark focus ring still clears 3:1, and <code>_DARK_SURFACE</code> in <code>utils/colors.js</code> (the backdrop the tag/category pill tints are mixed against) still equals the dark <code>surface</code> token.</p>
+<p><strong>Guarded by <code>app/ui/src/__tests__/designTokens.guard.test.js</code>:</strong> every token exists in both themes and resolves to a literal colour, every token is exposed through <code>@theme inline</code>, the light focus ring still <em>references</em> <code>primary</code> instead of repeating its hex, the dark focus ring still clears 3:1, and <code>_DARK_SURFACE</code> in <code>utils/colors.js</code> (the backdrop the tag/category pill tints are mixed against) still equals the dark <code>surface</code> token, and every status token clears 4.5:1 on its own 10% tint over <code>surface</code> and <code>surface-raised</code> in both themes — the <code>&lt;Badge&gt;</code> / status-pill recipe (<code>bg-success/10 text-success</code>). That last rule is why light <code>success</code> and <code>warning</code> are the 800 step: at 700 they measure 4.38:1 on the tint.</p>
 <h3 id="visual-baselines">Visual baselines<a class="headerlink" href="#visual-baselines" title="Permanent link">&para;</a></h3>
 <p><code>app/ui/e2e/screenshots/</code> holds 14 <code>toHaveScreenshot</code> baselines — 7 pages × light/dark — that prove a refactor changed nothing visible. They are rendered in the official Playwright image, tagged after the lockfile's <code>@playwright/test</code> version, which is also the <strong>only</strong> place they may be regenerated:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">cd</span><span class="w"> </span>app/ui
