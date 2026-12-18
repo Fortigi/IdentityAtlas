@@ -40,52 +40,56 @@ export function accountTypeWord(principalType) {
 // (MEMBER_COLUMNS in routes/contexts/read.js; a resource also gets holderCount,
 // its owner and its business roles from contexts/resourceMemberFacts.js). `value` decides whether a
 // row has something to show; `render` draws it; `align: 'right'` for numbers.
+// `key` names the column in the reader's Columns choice; an `optional` column
+// is off until the reader picks it.
 // What the added sources say about a unit's people is the People overview's.
 export const MEMBER_TABLE_COLUMNS = {
   Principal: [
-    { label: 'Email', value: m => m.email, render: m => muted(m.email) },
-    { label: 'Job title', value: m => m.jobTitle, render: m => muted(m.jobTitle) },
-    { label: 'Type', value: m => m.principalType, render: m => pill(accountTypeWord(m.principalType)) },
-    { label: 'Status', value: m => m.accountEnabled, render: m => status(m.accountEnabled) },
+    { key: 'email', label: 'Email', value: m => m.email, render: m => muted(m.email) },
+    { key: 'jobTitle', label: 'Job title', value: m => m.jobTitle, render: m => muted(m.jobTitle) },
+    { key: 'type', label: 'Type', value: m => m.principalType, render: m => pill(accountTypeWord(m.principalType)) },
+    { key: 'status', label: 'Status', value: m => m.accountEnabled, render: m => status(m.accountEnabled) },
   ],
   Identity: [
-    { label: 'Email', value: m => m.email, render: m => muted(m.email) },
-    { label: 'Job title', value: m => m.jobTitle, render: m => muted(m.jobTitle) },
-    { label: 'Department', value: m => m.department, render: m => muted(m.department) },
+    { key: 'email', label: 'Email', value: m => m.email, render: m => muted(m.email) },
+    { key: 'jobTitle', label: 'Job title', value: m => m.jobTitle, render: m => muted(m.jobTitle) },
+    { key: 'department', label: 'Department', value: m => m.department, render: m => muted(m.department) },
   ],
   Resource: [
-    { label: 'Type', value: m => m.resourceType, render: m => pill(m.resourceType) },
+    { key: 'type', label: 'Type', value: m => m.resourceType, render: m => pill(m.resourceType) },
     // Cut to one line, so a long description does not push the role columns away.
     {
-      label: 'Description', value: m => m.description,
+      key: 'description', label: 'Description', value: m => m.description,
       render: m => <span title={m.description} className="block max-w-[16rem] truncate text-gray-600 dark:text-gray-400">{m.description}</span>,
     },
-    { label: 'Status', value: m => m.enabled, render: m => status(m.enabled) },
+    { key: 'status', label: 'Status', value: m => m.enabled, render: m => status(m.enabled) },
     // Owner before Users: a left-aligned name next to the right-aligned count
     // ran the two together. A resolved owner links to the account.
-    { label: 'Owner', value: m => m.ownerDisplayName, render: (m, ctx) => ownerCell(m, ctx) },
+    { key: 'owner', label: 'Owner', value: m => m.ownerDisplayName, render: (m, ctx) => ownerCell(m, ctx) },
     // An empty list still shows the column: "in no role" is the answer, not a gap.
     // With roles on the page, visibleMemberColumns swaps this for one column per role.
-    { label: 'Business roles', value: m => m.businessRoles, render: () => muted('—') },
-    { label: 'Users', align: 'right', value: m => m.holderCount, render: m => count(m.holderCount) },
+    { key: 'businessRoles', label: 'Business roles', value: m => m.businessRoles, render: () => muted('—') },
+    { key: 'users', label: 'Users', align: 'right', value: m => m.holderCount, render: m => count(m.holderCount) },
   ],
   // A unit whose members are all business roles (a role portfolio) reads like
   // the Business Roles list: the role's type, its last review and its counts,
   // from the API's `businessRole` facts — not the resource type, the enabled
   // flag or the roles a role is in, which say nothing about a role.
   BusinessRole: [
-    { label: 'Type', value: m => m.businessRole, render: m => <RoleTypeCell accessModel={m.businessRole.accessModel} /> },
+    { key: 'type', label: 'Type', value: m => m.businessRole, render: m => <RoleTypeCell accessModel={m.businessRole.accessModel} /> },
     {
-      label: 'Description', value: m => m.description,
+      key: 'description', label: 'Description', value: m => m.description,
       render: m => <span title={m.description} className="block max-w-[16rem] truncate text-gray-600 dark:text-gray-400">{m.description}</span>,
     },
-    { label: 'Review Status', value: m => m.businessRole, render: m => <span className="text-xs"><ComplianceStatusCell ap={m.businessRole.review} /></span> },
-    { label: 'Owner', value: m => m.ownerDisplayName, render: (m, ctx) => ownerCell(m, ctx) },
-    { label: 'Users', align: 'right', value: m => m.businessRole?.userCount, render: m => count(m.businessRole.userCount) },
-    { label: 'Resources', align: 'right', value: m => m.businessRole?.resourceCount, render: m => count(m.businessRole.resourceCount) },
+    { key: 'reviewStatus', label: 'Review Status', value: m => m.businessRole, render: m => <span className="text-xs"><ComplianceStatusCell ap={m.businessRole.review} /></span> },
+    { key: 'owner', label: 'Owner', value: m => m.ownerDisplayName, render: (m, ctx) => ownerCell(m, ctx) },
+    { key: 'users', label: 'Users', align: 'right', value: m => m.businessRole?.userCount, render: m => count(m.businessRole.userCount) },
+    { key: 'resources', label: 'Resources', align: 'right', value: m => m.businessRole?.resourceCount, render: m => count(m.businessRole.resourceCount) },
+    // Off until the reader picks it: a role that is switched off in its source.
+    { key: 'status', label: 'Status', optional: true, value: m => m.enabled, render: m => status(m.enabled) },
   ],
   System: [
-    { label: 'Description', value: m => m.description, render: m => muted(m.description) },
+    { key: 'description', label: 'Description', value: m => m.description, render: m => muted(m.description) },
   ],
 };
 
@@ -157,18 +161,41 @@ const hasValue = (v) => v !== null && v !== undefined && v !== '';
 // renders nothing. Resources in business roles get one column per role after
 // the fixed columns; with no role on the page the single column says so. A page
 // of nothing but business roles gets the business-role columns instead.
-function memberColumnSet(targetType, members) {
+export function memberColumnSet(targetType, members) {
   const allRoles = targetType === 'Resource' && members.length > 0 && members.every(m => m.businessRole);
   return allRoles ? 'BusinessRole' : targetType;
 }
 
-export function visibleMemberColumns(targetType, members) {
+/** The Columns picker's catalog for a column set: every column, in table order. */
+export function memberColumnCatalog(set) {
+  return (MEMBER_TABLE_COLUMNS[set] || []).map(c => ({ key: c.key, label: c.label, builtIn: !c.optional }));
+}
+
+/** The columns a set shows before the reader changes anything. */
+export function defaultMemberColumnKeys(set) {
+  return (MEMBER_TABLE_COLUMNS[set] || []).filter(c => !c.optional).map(c => c.key);
+}
+
+/**
+ * The reader's choice for a set out of the stored choices ({ [set]: keys }),
+ * or the set's defaults where nothing (valid) is stored.
+ */
+export function chosenMemberColumnKeys(stored, set) {
+  const keys = stored && typeof stored === 'object' ? stored[set] : null;
+  return Array.isArray(keys) ? keys : defaultMemberColumnKeys(set);
+}
+
+// `chosenKeys`: the columns the reader picked (null = the set's defaults).
+// Hiding Business roles also hides the role matrix that stands in for it.
+export function visibleMemberColumns(targetType, members, chosenKeys = null) {
   const set = memberColumnSet(targetType, members);
+  const chosen = new Set(chosenKeys ?? defaultMemberColumnKeys(set));
   const fixed = (MEMBER_TABLE_COLUMNS[set] || [])
+    .filter(c => chosen.has(c.key))
     .filter(c => members.some(m => hasValue(c.value(m))))
-    .map(c => ({ label: c.label, align: c.align, render: (m, ctx) => (hasValue(c.value(m)) ? c.render(m, ctx) : null) }));
-  const roles = set === 'Resource' ? roleMatrixColumns(members) : [];
-  return roles.length ? [...fixed.filter(c => c.label !== 'Business roles'), ...roles] : fixed;
+    .map(c => ({ key: c.key, label: c.label, align: c.align, render: (m, ctx) => (hasValue(c.value(m)) ? c.render(m, ctx) : null) }));
+  const roles = set === 'Resource' && chosen.has('businessRoles') ? roleMatrixColumns(members) : [];
+  return roles.length ? [...fixed.filter(c => c.key !== 'businessRoles'), ...roles] : fixed;
 }
 
 // The action cell of a member row in edit mode (which only a context created

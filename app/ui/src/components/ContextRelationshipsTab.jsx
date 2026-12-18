@@ -8,6 +8,8 @@ import ContextTemplateIcon from './contexts/ContextTemplateIcon';
 import { memberKindNoun } from '@ui/utils/contextStyles';
 import { visibleMemberColumns, memberRowAction } from './ContextRelationshipsTab.helpers';
 import { removeContextMember } from './contexts/memberEdits';
+import ColumnPicker from './ColumnPicker';
+import useMemberColumns from '@ui/hooks/useMemberColumns';
 
 // ─── Sub-units and members ─────────────────────────────────────────────────
 // Two plain sections: the sub-units (each opening its own page) and the
@@ -93,6 +95,7 @@ export function MembersPanel({
   const totalPages = Math.ceil(memberTotal / pageSize);
   const editMode = canEditMembers && editing;
   const hasSubUnitMembers = attrs.totalMemberCount > (attrs.directMemberCount || 0);
+  const columnChoice = useMemberColumns(attrs.targetType, members);
 
   async function removeMember(memberId) {
     if (await removeContextMember(authFetch, contextId, memberId)) onMembersChanged();
@@ -120,6 +123,13 @@ export function MembersPanel({
             className="text-sm border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-1 w-full sm:w-64 bg-white dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-400 dark:focus:ring-blue-500 focus:border-transparent"
             aria-label="Search members"
           />
+          {members.length > 0 && columnChoice.catalog.length > 0 && (
+            <ColumnPicker
+              catalog={columnChoice.catalog} chosenKeys={columnChoice.chosenKeys}
+              onToggle={columnChoice.onToggle} onReset={columnChoice.onReset}
+              subtitle="Pick the columns to show for these members. Your choice is kept for every list like this one."
+            />
+          )}
           {canEditMembers && (
             <button type="button" onClick={() => setEditing(e => !e)} aria-pressed={editMode}
               className="rounded bg-gray-200 px-3 py-1 text-sm font-medium text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">
@@ -137,6 +147,7 @@ export function MembersPanel({
 
       <MembersBody
         loading={membersLoading} error={membersError} members={members} attrs={attrs} editMode={editMode} contextId={contextId}
+        chosenColumnKeys={columnChoice.chosenKeys}
         includeDescendants={includeDescendants} onOpenDetail={onOpenDetail} onRemove={removeMember}
       />
       {!membersLoading && members.length > 0 && totalPages > 1 && (
@@ -155,8 +166,8 @@ function MembersBody({ loading, error, members, ...tableProps }) {
 
 // The table reads as a two-line card per member on a narrow screen: the name
 // on the first line, the other columns wrapping under it.
-function MembersTable({ members, attrs, editMode, includeDescendants, onOpenDetail, onRemove, contextId }) {
-  const columns = visibleMemberColumns(attrs.targetType, members);
+function MembersTable({ members, attrs, editMode, includeDescendants, onOpenDetail, onRemove, contextId, chosenColumnKeys }) {
+  const columns = visibleMemberColumns(attrs.targetType, members, chosenColumnKeys);
   // A context owner can open a member's references — of this unit's own
   // members, so not while sub-units are included (the API checks membership).
   const withReferences = !!useContextOwnerScope() && !includeDescendants && !editMode;

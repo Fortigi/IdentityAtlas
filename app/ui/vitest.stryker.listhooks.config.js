@@ -27,6 +27,7 @@ export default defineConfig({
       'src/components/listColumns.helpers.test.js',
       'src/components/ColumnPicker.mount.test.jsx',
       'src/components/SortableHeader.mount.test.jsx',
+      'src/components/ContextRelationshipsTab.columns.mount.test.jsx',
     ],
     exclude: ['**/node_modules/**'],
   },
