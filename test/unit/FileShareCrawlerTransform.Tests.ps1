@@ -100,6 +100,7 @@ Describe 'ConvertFrom-SmbClientListing' {
             '', "`t`t63911928 blocks of size 1024. 56069580 blocks available")
         $r.folders | Should -Be @('Q1 Plans', 'Archive')
         $r.fileCount | Should -Be 2
+        $r.files | Should -Be @('readme.txt', 'report 2026.xlsx')
     }
 }
 

@@ -30,7 +30,7 @@ $ApiBaseUrl = $ApiBaseUrl.TrimEnd('/')
 $JobId = 0
 
 foreach ($helper in 'Invoke-CrawlerIngest', 'Get-CapabilityId', 'Test-Helpers') { . (Join-Path $PSScriptRoot '..' 'shared' "$helper.ps1") }
-foreach ($part in 'Parse', 'Transform', 'Functions', 'Phases') { . (Join-Path $PSScriptRoot "FileShareCrawler.$part.ps1") }
+foreach ($part in 'Parse', 'Transform', 'Functions', 'Activity', 'Phases') { . (Join-Path $PSScriptRoot "FileShareCrawler.$part.ps1") }
 . (Join-Path $PSScriptRoot 'Test-FileShareFixtures.ps1')
 
 # The SMB boundary, answered by the canned server.

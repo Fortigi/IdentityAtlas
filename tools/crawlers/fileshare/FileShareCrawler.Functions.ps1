@@ -70,6 +70,9 @@ function ConvertTo-FsSettings {
         maxDepth         = if ($null -ne $Cfg.maxDepth -and '' -ne $Cfg.maxDepth) { [int]$Cfg.maxDepth } else { 4 }
         maxFolders       = if ($Cfg.maxFolders) { [int]$Cfg.maxFolders } else { 5000 }
         excludeSids      = @(Get-FsStringList $Cfg.excludeTrusteeSids | ForEach-Object { $_.ToUpperInvariant() })
+        # Usage: the share the server exports its counted file audit events to. Empty = no usage.
+        usageShare       = ([string]$Cfg.usageShare).Trim()
+        usageDays        = if ($Cfg.usageDays) { [int]$Cfg.usageDays } else { 35 }
         requestedMode    = if ($Cfg._syncMode) { [string]$Cfg._syncMode } else { 'full' }
     }
 }

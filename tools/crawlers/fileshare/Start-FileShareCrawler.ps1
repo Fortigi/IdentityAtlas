@@ -36,7 +36,7 @@ $ErrorActionPreference = 'Stop'
 $ApiBaseUrl = $ApiBaseUrl.TrimEnd('/')
 
 foreach ($helper in 'Invoke-CrawlerIngest', 'Get-CrawlerSystemName', 'Get-CapabilityId') { . (Join-Path $PSScriptRoot '..' 'shared' "$helper.ps1") }
-foreach ($part in 'Parse', 'Transform', 'Functions', 'Phases') { . (Join-Path $PSScriptRoot "FileShareCrawler.$part.ps1") }
+foreach ($part in 'Parse', 'Transform', 'Functions', 'Activity', 'Phases') { . (Join-Path $PSScriptRoot "FileShareCrawler.$part.ps1") }
 
 $Settings = Resolve-FsConfig -ConfigPath $ConfigPath
 $Cfg = $Settings.cfg

@@ -103,19 +103,20 @@ function ConvertFrom-SmbCaclsNumeric {
 # `smbclient -c 'ls'`: "  <name>  <attributes>  <size>  <date>". Names may hold
 # spaces, so the line is read from the right: the date is the last five fields,
 # the size and attribute letters come before it. Returns the sub-folders and the
-# number of files (files are counted, not modelled).
+# files: their number and names (files are counted, not modelled; the names are
+# only used to find the usage files on a usage share).
 function ConvertFrom-SmbClientListing {
     [CmdletBinding()]
     param([string[]]$Lines = @())
     $folders = [System.Collections.Generic.List[string]]::new()
-    $files = 0
+    $files = [System.Collections.Generic.List[string]]::new()
     $pattern = '^\s{2}(?<name>.+?)\s+(?<attr>[ADHNRSI]+)\s+(?<size>\d+)\s+\w{3}\s+\w{3}\s+\d{1,2}\s+\d{1,2}:\d{2}:\d{2}\s+\d{4}$'
     foreach ($raw in $Lines) {
         $m = [regex]::Match([string]$raw, $pattern)
         if (-not $m.Success) { continue }
         $name = $m.Groups['name'].Value
         if ($name -eq '.' -or $name -eq '..') { continue }
-        if ($m.Groups['attr'].Value.Contains('D')) { $folders.Add($name) } else { $files++ }
+        if ($m.Groups['attr'].Value.Contains('D')) { $folders.Add($name) } else { $files.Add($name) }
     }
-    return [pscustomobject]@{ folders = $folders.ToArray(); fileCount = $files }
+    return [pscustomobject]@{ folders = $folders.ToArray(); fileCount = $files.Count; files = $files.ToArray() }
 }

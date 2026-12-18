@@ -174,6 +174,7 @@
     "tools/crawlers/fileshare/FileShareCrawler.Transform.ps1",
     "tools/crawlers/fileshare/FileShareCrawler.Functions.ps1",
     "tools/crawlers/fileshare/FileShareCrawler.Phases.ps1",
+    "tools/crawlers/fileshare/FileShareCrawler.Activity.ps1",
     "tools/crawlers/servicenow/ServiceNowCrawler.Transform.ps1",
     "tools/crawlers/servicenow/ServiceNowCrawler.Functions.ps1",
     "tools/crawlers/servicenow/ServiceNowCrawler.Phases.ps1",
@@ -688,6 +689,9 @@
     ],
     "tools/crawlers/fileshare/FileShareCrawler.Functions.ps1": [
       "test/unit/FileShareCrawlerPhases.Tests.ps1"
+    ],
+    "tools/crawlers/fileshare/FileShareCrawler.Activity.ps1": [
+      "test/unit/FileShareCrawlerActivity.Tests.ps1"
     ],
     "tools/crawlers/fileshare/FileShareCrawler.Phases.ps1": [
       "test/unit/FileShareCrawlerPhases.Tests.ps1"
