@@ -87,7 +87,7 @@ describe('withPolicyResponsible', () => {
 
   it('adds a named approver as a read-only Responsible', () => {
     expect(withPolicyResponsible([], [approver])).toEqual([{
-      id: `policy:${U1}`, role: 'Responsible', principalId: U1, identityId: null, addedBy: 'policy', displayName: 'Ann', derivedFrom: ['Approver'],
+      id: `policy:${U1}`, role: 'Responsible', principalId: U1, identityId: null, ownerSource: 'policy', displayName: 'Ann', derivedFrom: ['Approver'],
     }]);
   });
 

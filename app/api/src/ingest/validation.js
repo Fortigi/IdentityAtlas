@@ -378,6 +378,9 @@ export const SCHEMAS = {
       requestor: { type: 'json' },
       requestType: { type: 'string', maxLength: 50 },
       requestState: { type: 'string', maxLength: 50 },
+      // The source's own, finer word for the state (migration 139).
+      requestStateDetail: { type: 'string', maxLength: 50 },
+      // The column's name before migration 139; stored as requestStateDetail.
       requestStatus: { type: 'string', maxLength: 50 },
       justification: { type: 'string' },
       createdDateTime: { type: 'string' },

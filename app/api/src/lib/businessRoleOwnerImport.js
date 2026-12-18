@@ -57,7 +57,7 @@ export function buildRoleMatcher(roles) {
 export function accountableAction(current, principalId) {
   if (!current) return 'set';
   if (current.principalId === principalId) return 'same';
-  return current.addedBy === 'analyst' ? 'kept' : 'replace';
+  return current.ownerSource === 'analyst' ? 'kept' : 'replace';
 }
 
 const change = (role, value, principalId, names, action) => ({
@@ -125,7 +125,7 @@ async function loadContext(db, entries) {
   const nameRows = people.size === 0 ? [] : (await db.query(
     `SELECT id, "displayName" FROM "Principals" WHERE id = ANY($1::uuid[])`, [[...new Set(people.values())]],
   )).rows;
-  const existing = (await db.query(`SELECT "resourceId", role, "principalId", "addedBy" FROM "BusinessRoleOwners"`)).rows;
+  const existing = (await db.query(`SELECT "resourceId", role, "principalId", "ownerSource" FROM "BusinessRoleOwners"`)).rows;
   const owners = new Map();
   for (const o of existing) owners.set(o.resourceId, [...(owners.get(o.resourceId) ?? []), o]);
   return {

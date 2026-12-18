@@ -19,7 +19,7 @@ const HOLDER_COLUMNS = new Set(['principalId', 'identityId']);
 
 export async function loadBusinessRoleOwners(resourceId) {
   const r = await db.query(`
-    SELECT o.id, o.role, o."principalId", o."identityId", o."addedBy",
+    SELECT o.id, o.role, o."principalId", o."identityId", o."ownerSource",
            COALESCE(p."displayName", i."displayName") AS "displayName",
            COALESCE(p.email, i.email) AS email
       FROM "BusinessRoleOwners" o
@@ -33,14 +33,14 @@ export async function loadBusinessRoleOwners(resourceId) {
 
 // Clears the way for a new Accountable. Returns false when a holder this source
 // may not replace is in the place, so the caller writes nothing.
-async function makeRoomForAccountable(client, resourceId, holderCol, holderId, addedBy) {
+async function makeRoomForAccountable(client, resourceId, holderCol, holderId, ownerSource) {
   const current = await client.query(
-    `SELECT id, "principalId", "identityId", "addedBy" FROM "BusinessRoleOwners"
+    `SELECT id, "principalId", "identityId", "ownerSource" FROM "BusinessRoleOwners"
       WHERE "resourceId" = $1 AND role = 'Accountable' FOR UPDATE`, [resourceId],
   );
   const row = current.rows[0];
   if (!row || row[holderCol] === holderId) return true;
-  if (!REPLACEABLE[addedBy].includes(row.addedBy)) return false;
+  if (!REPLACEABLE[ownerSource].includes(row.ownerSource)) return false;
   await client.query(`DELETE FROM "BusinessRoleOwners" WHERE id = $1`, [row.id]);
   return true;
 }
@@ -48,25 +48,25 @@ async function makeRoomForAccountable(client, resourceId, holderCol, holderId, a
 // An analyst's row stays an analyst's when an automatic source states the same
 // holder again.
 const upsertSql = (holderCol) => `
-    INSERT INTO "BusinessRoleOwners" ("resourceId", "${holderCol}", role, "addedBy")
+    INSERT INTO "BusinessRoleOwners" ("resourceId", "${holderCol}", role, "ownerSource")
     VALUES ($1, $2, $3, $4)
     ON CONFLICT ("resourceId", "${holderCol}", role) WHERE "${holderCol}" IS NOT NULL
-    DO UPDATE SET "addedBy" = CASE WHEN "BusinessRoleOwners"."addedBy" = 'analyst' THEN 'analyst' ELSE EXCLUDED."addedBy" END,
+    DO UPDATE SET "ownerSource" = CASE WHEN "BusinessRoleOwners"."ownerSource" = 'analyst' THEN 'analyst' ELSE EXCLUDED."ownerSource" END,
                   "updatedAt" = now()
-    RETURNING id, role, "principalId", "identityId", "addedBy"`;
+    RETURNING id, role, "principalId", "identityId", "ownerSource"`;
 
 /**
  * Set one holder. Returns the row, or null when the source may not replace the
  * current Accountable.
  */
-export async function setBusinessRoleOwner(resourceId, { role, holderCol, holderId }, addedBy = 'analyst') {
+export async function setBusinessRoleOwner(resourceId, { role, holderCol, holderId }, ownerSource = 'analyst') {
   if (!HOLDER_COLUMNS.has(holderCol)) throw new Error(`Unsupported holder column ${holderCol}`);
-  if (!OWNER_SOURCES.includes(addedBy)) throw new Error(`Unsupported owner source ${addedBy}`);
+  if (!OWNER_SOURCES.includes(ownerSource)) throw new Error(`Unsupported owner source ${ownerSource}`);
   return db.tx(async (client) => {
-    if (role === 'Accountable' && !(await makeRoomForAccountable(client, resourceId, holderCol, holderId, addedBy))) {
+    if (role === 'Accountable' && !(await makeRoomForAccountable(client, resourceId, holderCol, holderId, ownerSource))) {
       return null;
     }
-    const r = await client.query(upsertSql(holderCol), [resourceId, holderId, role, addedBy]);
+    const r = await client.query(upsertSql(holderCol), [resourceId, holderId, role, ownerSource]);
     return r.rows[0];
   });
 }

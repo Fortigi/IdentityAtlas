@@ -1134,7 +1134,7 @@ ia:contextCategory a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:label "contextCategory" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The template this context falls under. NULL for a synced value nobody has placed yet." .
 ia:role a owl:DatatypeProperty ; ia:sqlType "text" ;
-    rdfs:domain ia:ContextRole ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:ContextRole ia:BusinessRoleOwner ia:BusinessRoleOwnerRejection ) ] ;
     rdfs:range xsd:string ;
     ia:valueScheme ia:ContextRoleType ;
     rdfs:label "role" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
@@ -1160,7 +1160,7 @@ ia:country a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:label "country" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The person's country." .
 ia:createdAt a owl:DatatypeProperty ; ia:sqlType "timestamp with time zone" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Context ia:ContextRole ia:ContextRelationship ia:Interview ia:Claim ia:ReviewCampaign ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Context ia:ContextRole ia:ContextRelationship ia:Interview ia:Claim ia:ReviewCampaign ia:BusinessRoleOwner ) ] ;
     rdfs:range xsd:dateTime ;
     rdfs:label "createdAt" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "When the context row was created." .
@@ -1170,7 +1170,7 @@ ia:createdByUser a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:label "createdByUser" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The analyst who created a manual context." .
 ia:createdDateTime a owl:DatatypeProperty ; ia:sqlType "timestamp with time zone" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Principal ia:Resource ia:PrincipalRelationship ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Principal ia:Resource ia:PrincipalRelationship ia:AssignmentPolicy ia:AssignmentRequest ) ] ;
     rdfs:range xsd:dateTime ;
     rdfs:label "createdDateTime" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "When the object was created in the source (PrincipalRelationships: when the row was created)." .
@@ -1190,7 +1190,7 @@ ia:department a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:label "department" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Department name as a plain attribute (organisational placement itself is a Context)." .
 ia:description a owl:DatatypeProperty ; ia:sqlType "text" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:System ia:Resource ia:Context ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:System ia:Resource ia:Context ia:AssignmentPolicy ) ] ;
     rdfs:range xsd:string ;
     rdfs:label "description" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Free-text description." .
@@ -1210,7 +1210,7 @@ ia:directorySystemId a owl:ObjectProperty ; ia:sqlType "integer" ;
     rdfs:label "directorySystemId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The directory system whose principals this system references but does not own (Azure RM -> Entra ID; a file server -> Active Directory)." .
 ia:displayName a owl:DatatypeProperty ; ia:sqlType "text" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:System ia:Principal ia:Resource ia:Identity ia:Context ia:IdentityMember ia:CertificationCampaign ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:System ia:Principal ia:Resource ia:Identity ia:Context ia:IdentityMember ia:CertificationCampaign ia:AssignmentPolicy ) ] ;
     rdfs:range xsd:string ;
     rdfs:label "displayName" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Human-readable name. On IdentityMembers a copy of the account name." .
@@ -1246,7 +1246,7 @@ ia:expirationDateTime a owl:DatatypeProperty ; ia:sqlType "timestamp with time z
     rdfs:label "expirationDateTime" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "When the assignment expires." .
 ia:extendedAttributes a owl:DatatypeProperty ; ia:sqlType "jsonb" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:System ia:Principal ia:Resource ia:Identity ia:Context ia:ResourceAssignment ia:ResourceRelationship ia:PrincipalRelationship ia:CertificationCampaign ia:CertificationReviewer ia:CertificationDecision ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:System ia:Principal ia:Resource ia:Identity ia:Context ia:ResourceAssignment ia:ResourceRelationship ia:PrincipalRelationship ia:CertificationCampaign ia:CertificationReviewer ia:CertificationDecision ia:AssignmentPolicy ia:AssignmentRequest ) ] ;
     rdfs:range rdf:JSON ;
     rdfs:label "extendedAttributes" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Source-specific attributes that have no column of their own." .
@@ -1291,7 +1291,7 @@ ia:hrScore a owl:DatatypeProperty ; ia:sqlType "integer" ;
     rdfs:label "hrScore" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "How strongly this account looks like the HR record." .
 ia:identityId a owl:ObjectProperty ; ia:sqlType "uuid" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:IdentityMember ia:ResourceAssignment ia:ContextRole ia:Interview ia:Claim ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:IdentityMember ia:ResourceAssignment ia:ContextRole ia:Interview ia:Claim ia:BusinessRoleOwner ) ] ;
     rdfs:range ia:Identity ;
     ia:ingestAlias "identityExternalId" ;
     rdfs:label "identityId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
@@ -1387,7 +1387,7 @@ ia:memberType a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:label "memberType" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Which kind of node memberId is." .
 ia:modifiedDateTime a owl:DatatypeProperty ; ia:sqlType "timestamp with time zone" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Resource ia:PrincipalRelationship ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Resource ia:PrincipalRelationship ia:AssignmentPolicy ) ] ;
     rdfs:range xsd:dateTime ;
     rdfs:label "modifiedDateTime" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "When the object was last modified in the source (PrincipalRelationships: when the row was last modified)." .
@@ -1456,7 +1456,7 @@ ia:primaryPrincipalId a owl:ObjectProperty ; ia:sqlType "uuid" ;
     rdfs:label "primaryPrincipalId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The person's primary account." .
 ia:principalId a owl:ObjectProperty ; ia:sqlType "uuid" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:ResourceAssignment ia:PrincipalRelationship ia:IdentityMember ia:ContextRole ia:Interview ia:Claim ia:CertificationReviewer ia:CertificationDecision ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:ResourceAssignment ia:PrincipalRelationship ia:IdentityMember ia:ContextRole ia:Interview ia:Claim ia:CertificationReviewer ia:CertificationDecision ia:BusinessRoleOwner ia:BusinessRoleOwnerRejection ) ] ;
     rdfs:range ia:Principal ;
     ia:ingestAlias "principalExternalId", "userExternalId" ;
     rdfs:label "principalId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
@@ -1489,7 +1489,7 @@ ia:resourceCount a owl:DatatypeProperty ; ia:sqlType "integer" ;
     rdfs:label "resourceCount" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Stored count of resources in this context." .
 ia:resourceId a owl:ObjectProperty ; ia:sqlType "uuid" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:ResourceAssignment ia:CompositionReview ia:ReviewCampaignScope ia:ReviewCampaignRequest ia:CertificationDecision ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:ResourceAssignment ia:CompositionReview ia:ReviewCampaignScope ia:ReviewCampaignRequest ia:CertificationDecision ia:AssignmentPolicy ia:AssignmentRequest ia:BusinessRoleOwner ia:BusinessRoleOwnerRejection ) ] ;
     rdfs:range ia:Resource ;
     ia:ingestAlias "resourceExternalId" ;
     rdfs:label "resourceId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
@@ -1561,7 +1561,7 @@ ia:syncEnabled a owl:DatatypeProperty ; ia:sqlType "boolean" ;
     rdfs:label "syncEnabled" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Whether the system is synced." .
 ia:systemId a owl:ObjectProperty ; ia:sqlType "integer" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Principal ia:Resource ia:ResourceAssignment ia:ResourceRelationship ia:PrincipalRelationship ia:Identity ia:CertificationCampaign ia:CertificationReviewer ia:CertificationDecision ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Principal ia:Resource ia:ResourceAssignment ia:ResourceRelationship ia:PrincipalRelationship ia:Identity ia:CertificationCampaign ia:CertificationReviewer ia:CertificationDecision ia:AssignmentPolicy ia:AssignmentRequest ia:SystemOwner ) ] ;
     rdfs:range ia:System ;
     rdfs:label "systemId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking)." .
@@ -1592,7 +1592,7 @@ ia:totalMemberCount a owl:DatatypeProperty ; ia:sqlType "integer" ;
     rdfs:label "totalMemberCount" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Stored count of members including sub-contexts." .
 ia:updatedAt a owl:DatatypeProperty ; ia:sqlType "timestamp with time zone" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Principal ia:Resource ia:ResourceAssignment ia:ResourceRelationship ia:PrincipalRelationship ia:Context ia:ContextRole ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Principal ia:Resource ia:ResourceAssignment ia:ResourceRelationship ia:PrincipalRelationship ia:Context ia:ContextRole ia:BusinessRoleOwner ) ] ;
     rdfs:range xsd:dateTime ;
     rdfs:label "updatedAt" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "When the row was last written by the ingest (full-sync reconcile cutoff)." .
@@ -2190,7 +2190,7 @@ ia:recommendation a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:label "recommendation" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "What the source advised the reviewer to decide, in the source's own word." .
 ia:justification a owl:DatatypeProperty ; ia:sqlType "text" ;
-    rdfs:domain ia:CertificationDecision ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:CertificationDecision ia:AssignmentRequest ) ] ;
     rdfs:range xsd:string ;
     rdfs:label "justification" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The reason the reviewer gave." .
@@ -2285,3 +2285,179 @@ ia:redirectReason a owl:DatatypeProperty ; ia:sqlType "text" ;
     ia:valueScheme ia:CertificationRedirectReason ;
     rdfs:label "redirectReason" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Why the request went on to someone else." .
+
+# ─── Assignment policies, open requests and owners ───────────────────────────
+# How a business role is handed out (its policies), who is waiting for one (open
+# requests), and who answers for a business role or a system. Policies and
+# requests are read from the governance source; owners of a business role come
+# from the source, an uploaded file or an analyst; owners of a system only from
+# an analyst.
+
+ia:AssignmentPolicy a owl:Class ; rdfs:subClassOf ia:Knowledge ;
+    rdfs:label "Assignment policy" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "One way a business role (resourceId) is handed out, as its governance source (systemId) defines it: who may ask for it or be given it (allowedTargetScope, targetRule, participants), whether a request needs approval, whether it is given and taken away automatically (hasAutoAddRule, hasAutoRemoveRule), whether it expires and whether its holders are reviewed. The allows/has/requires flags are the source's settings read into plain answers; the source's own settings stay beside them as JSON. Read from the source and never authored here; a policy grants and removes nothing." ;
+    ia:table "AssignmentPolicies" ; ia:identifierColumn "id" ; ia:identifierSqlType "uuid" ;
+    ia:ingestEntity "governance/policies" .
+
+ia:AssignmentRequest a owl:Class ; rdfs:subClassOf ia:Knowledge ;
+    rdfs:label "Assignment request" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "One open request for a business role (resourceId) in a governance source (systemId): who asked (requestorId, and as the source named them in requestor), what kind of request (requestType), where it stands (requestState, with the source's own detail in requestStateDetail), why (justification) and when. Only open requests are kept: a granted request is an assignment, a denied one is nothing. Read from the source and never authored here; a request grants nothing until the source grants it." ;
+    ia:table "AssignmentRequests" ; ia:identifierColumn "id" ; ia:identifierSqlType "uuid" ;
+    ia:ingestEntity "governance/requests" .
+
+ia:BusinessRoleOwner a owl:Class ; rdfs:subClassOf ia:Edge ;
+    rdfs:label "Business role owner" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Who answers for a business role (resourceId): one account (principalId) or one person (identityId), exactly one, is Accountable (at most one per business role) or Responsible for it. ownerSource says who stated it; an owner an analyst set is never replaced by a sync or an import. The business-role counterpart of ia:ContextRole: a link to a person, never access." ;
+    ia:table "BusinessRoleOwners" ; ia:identifierColumn "id" ; ia:identifierSqlType "uuid" ;
+    ia:sourceProperty ia:resourceId ; ia:targetProperty ia:principalId, ia:identityId .
+
+ia:BusinessRoleOwnerRejection a owl:Class ; rdfs:subClassOf ia:Knowledge ;
+    rdfs:label "Business role owner rejection" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "An owner suggestion an analyst turned down: this account (principalId) is not to be suggested again as Accountable or Responsible (role) for this business role (resourceId). Who did so (rejectedBy) and when (rejectedAt)." ;
+    ia:table "BusinessRoleOwnerRejections" ; ia:identifierColumn "id" ; ia:identifierSqlType "uuid" .
+
+ia:SystemOwner a owl:Class ; rdfs:subClassOf ia:Knowledge ;
+    rdfs:label "System owner" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "An account (userId) an analyst named as an owner of a connected system (systemId). Only set by hand; removed with the system." ;
+    ia:table "SystemOwners" .
+
+ia:BusinessRoleOwnerSource a owl:Class ;
+    rdfs:label "Business role owner source" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Who stated that someone owns a business role." .
+ia:BusinessRoleOwnerSource_sync a owl:NamedIndividual, ia:BusinessRoleOwnerSource ; ia:typeValue "sync" ;
+    rdfs:label "sync" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The governance source, read by a crawler." .
+ia:BusinessRoleOwnerSource_import a owl:NamedIndividual, ia:BusinessRoleOwnerSource ; ia:typeValue "import" ;
+    rdfs:label "import" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "An uploaded file of owners." .
+ia:BusinessRoleOwnerSource_analyst a owl:NamedIndividual, ia:BusinessRoleOwnerSource ; ia:typeValue "analyst" ;
+    rdfs:label "analyst" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "An analyst, by hand. Never replaced by a sync or an import." .
+
+ia:allowedTargetScope a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:AssignmentPolicy ;
+    rdfs:range xsd:string ;
+    rdfs:label "allowedTargetScope" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Who the policy is for, in the source's words (for Entra: allMemberUsers, specificDirectUsers, notSpecified …)." .
+ia:hasAutoAddRule a owl:DatatypeProperty ; ia:sqlType "boolean" ;
+    rdfs:domain ia:AssignmentPolicy ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "hasAutoAddRule" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The role is given automatically to everyone the policy covers." .
+ia:hasAutoRemoveRule a owl:DatatypeProperty ; ia:sqlType "boolean" ;
+    rdfs:domain ia:AssignmentPolicy ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "hasAutoRemoveRule" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The role is taken away automatically from someone the policy stops covering." .
+ia:hasAccessReview a owl:DatatypeProperty ; ia:sqlType "boolean" ;
+    rdfs:domain ia:AssignmentPolicy ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "hasAccessReview" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The holders of the role are reviewed on a schedule." .
+ia:allowsRequest a owl:DatatypeProperty ; ia:sqlType "boolean" ;
+    rdfs:domain ia:AssignmentPolicy ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "allowsRequest" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Someone may ask for the role, for themselves or for another." .
+ia:allowsDirectAssignment a owl:DatatypeProperty ; ia:sqlType "boolean" ;
+    rdfs:domain ia:AssignmentPolicy ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "allowsDirectAssignment" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "An administrator may give the role directly, without a request." .
+ia:allowsRemovalRequest a owl:DatatypeProperty ; ia:sqlType "boolean" ;
+    rdfs:domain ia:AssignmentPolicy ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "allowsRemovalRequest" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Someone may ask for the role to be taken away." .
+ia:requiresApproval a owl:DatatypeProperty ; ia:sqlType "boolean" ;
+    rdfs:domain ia:AssignmentPolicy ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "requiresApproval" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A request has to be approved before the role is given." .
+ia:hasExpiration a owl:DatatypeProperty ; ia:sqlType "boolean" ;
+    rdfs:domain ia:AssignmentPolicy ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "hasExpiration" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The role is given for a limited time." .
+ia:expiration a owl:DatatypeProperty ; ia:sqlType "jsonb" ;
+    rdfs:domain ia:AssignmentPolicy ;
+    rdfs:range rdf:JSON ;
+    rdfs:label "expiration" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "How long the role is given for, in the source's shape." .
+ia:targetRule a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:AssignmentPolicy ;
+    rdfs:range xsd:string ;
+    rdfs:label "targetRule" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The rule that selects who the policy covers, in the source's syntax." .
+ia:participants a owl:DatatypeProperty ; ia:sqlType "jsonb" ;
+    rdfs:domain ia:AssignmentPolicy ;
+    rdfs:range rdf:JSON ;
+    rdfs:label "participants" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Who takes part in handing the role out: requestors, approvers and reviewers, as the source lists them." .
+ia:automaticRequestSettings a owl:DatatypeProperty ; ia:sqlType "jsonb" ;
+    rdfs:domain ia:AssignmentPolicy ;
+    rdfs:range rdf:JSON ;
+    rdfs:label "automaticRequestSettings" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The source's settings for giving and taking the role automatically." .
+ia:reviewSettings a owl:DatatypeProperty ; ia:sqlType "jsonb" ;
+    rdfs:domain ia:AssignmentPolicy ;
+    rdfs:range rdf:JSON ;
+    rdfs:label "reviewSettings" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The source's settings for reviewing the holders." .
+ia:policyConditions a owl:DatatypeProperty ; ia:sqlType "jsonb" ;
+    rdfs:domain ia:AssignmentPolicy ;
+    rdfs:range rdf:JSON ;
+    rdfs:label "policyConditions" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The source's settings for who may ask (for Entra: requestorSettings)." .
+ia:requestorId a owl:ObjectProperty ; ia:sqlType "uuid" ;
+    rdfs:domain ia:AssignmentRequest ;
+    rdfs:range ia:Principal ;
+    rdfs:label "requestorId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The account that asked. Empty when the source names the requestor only by name." .
+ia:requestor a owl:DatatypeProperty ; ia:sqlType "jsonb" ;
+    rdfs:domain ia:AssignmentRequest ;
+    rdfs:range rdf:JSON ;
+    rdfs:label "requestor" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Who asked, as the source named them: displayName and email. Kept for a requestor the crawl did not load." .
+ia:requestType a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:AssignmentRequest ;
+    rdfs:range xsd:string ;
+    rdfs:label "requestType" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "What is asked, in the source's words (for Entra: userAdd, userRemove, adminAdd …)." .
+ia:requestState a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:AssignmentRequest ;
+    rdfs:range xsd:string ;
+    rdfs:label "requestState" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Where the request stands, in the source's words (for Entra: submitted, pendingApproval, delivering, scheduled)." .
+ia:requestStateDetail a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:AssignmentRequest ;
+    rdfs:range xsd:string ;
+    ia:ingestAlias "requestStatus" ;
+    rdfs:label "requestStateDetail" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The source's own, finer word for where the request stands." .
+ia:completedDateTime a owl:DatatypeProperty ; ia:sqlType "timestamp with time zone" ;
+    rdfs:domain ia:AssignmentRequest ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "completedDateTime" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "When the source finished the request. Empty while it is open." .
+ia:ownerSource a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:BusinessRoleOwner ;
+    rdfs:range xsd:string ;
+    ia:valueScheme ia:BusinessRoleOwnerSource ;
+    rdfs:label "ownerSource" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Who stated the owner." .
+ia:rejectedBy a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:BusinessRoleOwnerRejection ;
+    rdfs:range xsd:string ;
+    rdfs:label "rejectedBy" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Who turned the suggestion down, as signed in." .
+ia:rejectedAt a owl:DatatypeProperty ; ia:sqlType "timestamp with time zone" ;
+    rdfs:domain ia:BusinessRoleOwnerRejection ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "rejectedAt" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "When the suggestion was turned down." .
+ia:userId a owl:ObjectProperty ; ia:sqlType "uuid" ;
+    rdfs:domain ia:SystemOwner ;
+    rdfs:range ia:Principal ;
+    rdfs:label "userId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The account named as owner." .

@@ -86,7 +86,7 @@ erDiagram
         guid requestorId
         string requestType
         string requestState
-        string requestStatus
+        string requestStateDetail
         string justification
         datetime createdDateTime
         datetime completedDateTime

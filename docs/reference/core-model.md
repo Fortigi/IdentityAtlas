@@ -471,6 +471,24 @@ Identifier: `id` (integer) — the instance IRI, not a property.
 
 ## Edge tables
 
+### BusinessRoleOwners
+
+`ia:BusinessRoleOwner` · Edge table · Who answers for a business role (resourceId): one account (principalId) or one person (identityId), exactly one, is Accountable (at most one per business role) or Responsible for it. ownerSource says who stated it; an owner an analyst set is never replaced by a sync or an import. The business-role counterpart of ia:ContextRole: a link to a person, never access.
+
+Identifier: `id` (uuid) — the instance IRI, not a property.
+
+Edge: `resourceId` → `principalId` or `identityId`.
+
+| Column | Property | SQL type | Values / references | Description |
+|---|---|---|---|---|
+| `createdAt` | `ia:createdAt` | timestamp with time zone |  | When the context row was created. |
+| `identityId` | `ia:identityId` | uuid | → Identities | The person. On ResourceAssignments set instead of principalId for person-level assignments; on ContextInterviews the interviewee, on ContextClaims the person the claim is about, when that is a person. Ingest alias: `identityExternalId`. |
+| `ownerSource` | `ia:ownerSource` | text | `sync`, `import`, `analyst` | Who stated the owner. |
+| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on CertificationReviewers the reviewer the source asked; on CertificationDecisions the account whose access was reviewed, empty when the resource itself was. Ingest alias: `principalExternalId`, `userExternalId`. |
+| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. On a certification decision: the resource that was reviewed. Ingest alias: `resourceExternalId`. |
+| `role` | `ia:role` | text | `Accountable`, `Responsible` | Accountable or Responsible. |
+| `updatedAt` | `ia:updatedAt` | timestamp with time zone |  | When the row was last written by the ingest (full-sync reconcile cutoff). |
+
 ### ContextMembers
 
 `ia:ContextMember` · Edge table · Membership of an identity, principal, resource or system in a context. memberType says which table memberId points at.
@@ -649,6 +667,61 @@ Edge: `parentResourceId` → `childResourceId`.
 
 What a source said about the graph, with provenance — not part of the graph, and never a way of holding access.
 
+### AssignmentPolicies
+
+`ia:AssignmentPolicy` · Knowledge table · One way a business role (resourceId) is handed out, as its governance source (systemId) defines it: who may ask for it or be given it (allowedTargetScope, targetRule, participants), whether a request needs approval, whether it is given and taken away automatically (hasAutoAddRule, hasAutoRemoveRule), whether it expires and whether its holders are reviewed. The allows/has/requires flags are the source's settings read into plain answers; the source's own settings stay beside them as JSON. Read from the source and never authored here; a policy grants and removes nothing.
+
+Written by the ingest API as `governance/policies`.
+
+Identifier: `id` (uuid) — the instance IRI, not a property.
+
+| Column | Property | SQL type | Values / references | Description |
+|---|---|---|---|---|
+| `allowedTargetScope` | `ia:allowedTargetScope` | text |  | Who the policy is for, in the source's words (for Entra: allMemberUsers, specificDirectUsers, notSpecified …). |
+| `allowsDirectAssignment` | `ia:allowsDirectAssignment` | boolean |  | An administrator may give the role directly, without a request. |
+| `allowsRemovalRequest` | `ia:allowsRemovalRequest` | boolean |  | Someone may ask for the role to be taken away. |
+| `allowsRequest` | `ia:allowsRequest` | boolean |  | Someone may ask for the role, for themselves or for another. |
+| `automaticRequestSettings` | `ia:automaticRequestSettings` | jsonb |  | The source's settings for giving and taking the role automatically. |
+| `createdDateTime` | `ia:createdDateTime` | timestamp with time zone |  | When the object was created in the source (PrincipalRelationships: when the row was created). |
+| `description` | `ia:description` | text |  | Free-text description. |
+| `displayName` | `ia:displayName` | text |  | Human-readable name. On IdentityMembers a copy of the account name. |
+| `expiration` | `ia:expiration` | jsonb |  | How long the role is given for, in the source's shape. |
+| `extendedAttributes` | `ia:extendedAttributes` | jsonb |  | Source-specific attributes that have no column of their own. |
+| `hasAccessReview` | `ia:hasAccessReview` | boolean |  | The holders of the role are reviewed on a schedule. |
+| `hasAutoAddRule` | `ia:hasAutoAddRule` | boolean |  | The role is given automatically to everyone the policy covers. |
+| `hasAutoRemoveRule` | `ia:hasAutoRemoveRule` | boolean |  | The role is taken away automatically from someone the policy stops covering. |
+| `hasExpiration` | `ia:hasExpiration` | boolean |  | The role is given for a limited time. |
+| `modifiedDateTime` | `ia:modifiedDateTime` | timestamp with time zone |  | When the object was last modified in the source (PrincipalRelationships: when the row was last modified). |
+| `participants` | `ia:participants` | jsonb |  | Who takes part in handing the role out: requestors, approvers and reviewers, as the source lists them. |
+| `policyConditions` | `ia:policyConditions` | jsonb |  | The source's settings for who may ask (for Entra: requestorSettings). |
+| `requiresApproval` | `ia:requiresApproval` | boolean |  | A request has to be approved before the role is given. |
+| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. On a certification decision: the resource that was reviewed. Ingest alias: `resourceExternalId`. |
+| `reviewSettings` | `ia:reviewSettings` | jsonb |  | The source's settings for reviewing the holders. |
+| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
+| `targetRule` | `ia:targetRule` | text |  | The rule that selects who the policy covers, in the source's syntax. |
+
+### AssignmentRequests
+
+`ia:AssignmentRequest` · Knowledge table · One open request for a business role (resourceId) in a governance source (systemId): who asked (requestorId, and as the source named them in requestor), what kind of request (requestType), where it stands (requestState, with the source's own detail in requestStateDetail), why (justification) and when. Only open requests are kept: a granted request is an assignment, a denied one is nothing. Read from the source and never authored here; a request grants nothing until the source grants it.
+
+Written by the ingest API as `governance/requests`.
+
+Identifier: `id` (uuid) — the instance IRI, not a property.
+
+| Column | Property | SQL type | Values / references | Description |
+|---|---|---|---|---|
+| `completedDateTime` | `ia:completedDateTime` | timestamp with time zone |  | When the source finished the request. Empty while it is open. |
+| `createdDateTime` | `ia:createdDateTime` | timestamp with time zone |  | When the object was created in the source (PrincipalRelationships: when the row was created). |
+| `extendedAttributes` | `ia:extendedAttributes` | jsonb |  | Source-specific attributes that have no column of their own. |
+| `justification` | `ia:justification` | text |  | The reason the reviewer gave. |
+| `requestState` | `ia:requestState` | text |  | Where the request stands, in the source's words (for Entra: submitted, pendingApproval, delivering, scheduled). |
+| `requestStateDetail` | `ia:requestStateDetail` | text |  | The source's own, finer word for where the request stands. Ingest alias: `requestStatus`. |
+| `requestType` | `ia:requestType` | text |  | What is asked, in the source's words (for Entra: userAdd, userRemove, adminAdd …). |
+| `requestor` | `ia:requestor` | jsonb |  | Who asked, as the source named them: displayName and email. Kept for a requestor the crawl did not load. |
+| `requestorId` | `ia:requestorId` | uuid | → Principals | The account that asked. Empty when the source names the requestor only by name. |
+| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. On a certification decision: the resource that was reviewed. Ingest alias: `resourceExternalId`. |
+| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
+
 ### BusinessRoleCompositionReviewSteps
 
 `ia:CompositionReviewStep` · Knowledge table · The verdict a composition review (reviewId) gives one step: who answers for the role, its lifecycle, the permissions it contains, or the improvements role mining suggests. One row per step, at most one per step in a review; the steps a review has are the steps that were asked. A change says what should change (remark) or, on the ownership step, who it should be (proposal). On the improvements step the verdict follows from the reviewer's decision on each suggestion, kept in proposal. Never changed after it is saved, and deleted with its review.
@@ -677,6 +750,20 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `reviewedBy` | `ia:reviewedBy` | text |  | The signed-in user who saved it (their sign-in name), never a value the request supplied; unknown while sign-in is off. |
 | `reviewedByName` | `ia:reviewedByName` | text |  | That user's display name when they saved it. |
 | `snapshot` | `ia:snapshot` | jsonb |  | The role as it was reviewed, a versioned JSON object: role {displayName, description, catalogName, holderCount}, type {control, waysIn, waysOut, reviewGap}, resources [{id, displayName, resourceType, systemName, roleName}], policies [{id, displayName, waysIn, waysOut, targetRule, requiresApproval, expiration}], owners [{role, displayName, derivedFrom, principalId, identityId}], participants [{policyId, participation, subjectType, displayName, principalId, groupId, managerLevel, isFallback, stage}]. |
+
+### BusinessRoleOwnerRejections
+
+`ia:BusinessRoleOwnerRejection` · Knowledge table · An owner suggestion an analyst turned down: this account (principalId) is not to be suggested again as Accountable or Responsible (role) for this business role (resourceId). Who did so (rejectedBy) and when (rejectedAt).
+
+Identifier: `id` (uuid) — the instance IRI, not a property.
+
+| Column | Property | SQL type | Values / references | Description |
+|---|---|---|---|---|
+| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on CertificationReviewers the reviewer the source asked; on CertificationDecisions the account whose access was reviewed, empty when the resource itself was. Ingest alias: `principalExternalId`, `userExternalId`. |
+| `rejectedAt` | `ia:rejectedAt` | timestamp with time zone |  | When the suggestion was turned down. |
+| `rejectedBy` | `ia:rejectedBy` | text |  | Who turned the suggestion down, as signed in. |
+| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. On a certification decision: the resource that was reviewed. Ingest alias: `resourceExternalId`. |
+| `role` | `ia:role` | text | `Accountable`, `Responsible` | Accountable or Responsible. |
 
 ### CertificationCampaigns
 
@@ -895,6 +982,15 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `startsOn` | `ia:startsOn` | date |  | The first day of the first round. |
 | `steps` | `ia:steps` | jsonb |  | The steps of the review the campaign asks, a JSON array of ia:ReviewStep values, at least one. |
 
+### SystemOwners
+
+`ia:SystemOwner` · Knowledge table · An account (userId) an analyst named as an owner of a connected system (systemId). Only set by hand; removed with the system.
+
+| Column | Property | SQL type | Values / references | Description |
+|---|---|---|---|---|
+| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
+| `userId` | `ia:userId` | uuid | → Principals | The account named as owner. |
+
 ## Value lists
 
 ### Assignment effect
@@ -927,6 +1023,16 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `Direct` | `ia:AssignmentType_Direct` | Held directly: a membership, a directly assigned app role, an OAuth2 grant, an ownership. |
 | `Indirect` | `ia:AssignmentType_Indirect` | Inherited through another resource (an app role held via a group, a nested group). Stored, not inferred. |
 | `Eligible` | `ia:AssignmentType_Eligible` | Granted but not active (PIM-eligible): can be activated. |
+
+### Business role owner source
+
+`ia:BusinessRoleOwnerSource` — Who stated that someone owns a business role. Used by `BusinessRoleOwners.ownerSource`.
+
+| Value | Individual | Meaning |
+|---|---|---|
+| `sync` | `ia:BusinessRoleOwnerSource_sync` | The governance source, read by a crawler. |
+| `import` | `ia:BusinessRoleOwnerSource_import` | An uploaded file of owners. |
+| `analyst` | `ia:BusinessRoleOwnerSource_analyst` | An analyst, by hand. Never replaced by a sync or an import. |
 
 ### Certification decision outcome
 
@@ -1040,7 +1146,7 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 
 ### Context role
 
-`ia:ContextRoleType` — What a person is to a context. Only an OrganizationalUnit, a LogicalApplication or a Catalog carries roles. Used by `ContextClaims.roleSuggestion`, `ContextRoles.role`.
+`ia:ContextRoleType` — What a person is to a context. Only an OrganizationalUnit, a LogicalApplication or a Catalog carries roles. Used by `BusinessRoleOwnerRejections.role`, `BusinessRoleOwners.role`, `ContextClaims.roleSuggestion`, `ContextRoles.role`.
 
 | Value | Individual | Meaning |
 |---|---|---|

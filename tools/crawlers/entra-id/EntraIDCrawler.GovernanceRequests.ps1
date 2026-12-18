@@ -19,14 +19,14 @@ function ConvertTo-EntraAssignmentRequestRecord {
     $apId = if ($Request.accessPackage) { $Request.accessPackage.id } else { $null }
     if (-not $Request.id -or -not $apId) { return $null }
     $record = @{
-        id                = $Request.id
-        resourceId        = $apId
-        requestType       = $Request.requestType
-        requestState      = $Request.state
-        requestStatus     = $Request.status
-        justification     = $Request.justification
-        createdDateTime   = $Request.createdDateTime
-        completedDateTime = $Request.completedDateTime
+        id                 = $Request.id
+        resourceId         = $apId
+        requestType        = $Request.requestType
+        requestState       = $Request.state
+        requestStateDetail = $Request.status
+        justification      = $Request.justification
+        createdDateTime    = $Request.createdDateTime
+        completedDateTime  = $Request.completedDateTime
     }
     if ($Request.requestor) {
         if ($Request.requestor.objectId) { $record.requestorId = $Request.requestor.objectId }

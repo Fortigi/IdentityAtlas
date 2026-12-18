@@ -183,7 +183,7 @@ router.get('/access-package/:id/requests', async (req, res) => {
     const pool = await db.getPool();
     const r = await timedQuery(pool, 'ap-requests', res, `
         SELECT
-          req.id, req."requestType", req."requestState", req."requestStatus",
+          req.id, req."requestType", req."requestState", req."requestStateDetail",
           req.justification, req."createdDateTime", req."completedDateTime",
           req."requestorId",
           COALESCE(u."displayName", req.requestor->>'displayName') AS "requestorDisplayName",
