@@ -13,6 +13,7 @@ import { buildResourceContextsSql } from '../matrix/resourceContexts.js';
 import { parseResourceListParams, buildResourceListWhere, mapResourceRow } from './resources/list.js';
 import { withMatchedOn } from '../lib/entitySearch.js';
 import { parseColumnsParam, buildListColumns, attachListColumns } from '../lib/listColumns.js';
+import { TAG_SORT_ORDER, tagSortSelect, withoutTagSort } from '../lib/tagSort.js';
 import {
   fetchResourceAttributes, mergeResourceRiskScore, fetchResourceTags, fetchMemberBreakdown,
   fetchAccessPackageCount, fetchParentResourceCount, fetchResourceHistoryCount, fetchResourceContextCount,
@@ -29,6 +30,7 @@ const RESOURCE_SORTS = {
   displayName: '"displayName"',
   resourceType: '"resourceType"',
   description: '"description"',
+  tags: TAG_SORT_ORDER,
 };
 
 let db = null;
@@ -75,7 +77,7 @@ router.get('/resources', async (req, res) => {
                r."createdDateTime", r."extendedAttributes",
                r."mail", r."visibility", r."externalId",
                r."isHidden", r."modifiedDateTime",
-               r."riskScore", r."riskTier", r."deletedAt"${listCols.selectSql}
+               r."riskScore", r."riskTier", r."deletedAt"${listCols.selectSql}${tagSortSelect(req.query.sort, 'r.id', 'Resource')}
           FROM "Resources" r
           ${resourceTagJoin}
          WHERE ${where}
@@ -92,7 +94,7 @@ router.get('/resources', async (req, res) => {
        ORDER BY ${orderBy}`;
     const dataResult = await db.query(baseSql, params);
 
-    const data = withMatchedOn('resource', dataResult.rows.map(row => attachListColumns(mapResourceRow(row), listCols.keys)), parsed.search, {
+    const data = withMatchedOn('resource', dataResult.rows.map(row => attachListColumns(mapResourceRow(withoutTagSort(row)), listCols.keys)), parsed.search, {
       extended: parsed.extendedSearch,
     });
 

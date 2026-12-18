@@ -13,6 +13,7 @@ import { useSql, db, hasTable } from './shared.js';
 import { parseTagString, buildIdentityListWhere, fetchIdentitySummary, fetchIdentityColumns } from './listQuery.js';
 import { parseExtendedSearch, withMatchedOn } from '../../lib/entitySearch.js';
 import { parseColumnsParam, buildListColumns, attachListColumns } from '../../lib/listColumns.js';
+import { TAG_SORT_ORDER, tagSortSelect, withoutTagSort } from '../../lib/tagSort.js';
 
 const router = Router();
 
@@ -35,6 +36,7 @@ const IDENTITY_SORTS = {
   jobTitle: '"jobTitle"',
   confidence: '"linkConfidence"',
   linkedAt: '"linkedAt"',
+  tags: TAG_SORT_ORDER,
 };
 
 // GET /api/identities — summary + paginated list
@@ -102,7 +104,7 @@ router.get('/identities', async (req, res) => {
           i."givenName", i.surname, i."employeeId", i."companyName", NULL AS "employeeType",
           i.city, i.country, i."officeLocation", i."extendedAttributes",
           NULL AS "accountEnabled", i."linkedAt"
-          ${hasHrCols ? ', i."isHrAnchored", NULL AS "hrAccountId", i."orphanStatus"' : ''}${listCols.selectSql}
+          ${hasHrCols ? ', i."isHrAnchored", NULL AS "hrAccountId", i."orphanStatus"' : ''}${listCols.selectSql}${tagSortSelect(sort, 'i.id', 'Identity')}
         FROM "Identities" i
         ${identityTagJoin}
         ${where}
@@ -136,7 +138,7 @@ router.get('/identities', async (req, res) => {
     } else {
       dataResult = await timedQuery(p, 'identity-list', res, dataSql, params);
     }
-    const rows = dataResult.rows.map(row => {
+    const rows = dataResult.rows.map(withoutTagSort).map(row => {
       const { tagString, ...rest } = row;
       return attachListColumns({ ...rest, tags: parseTagString(tagString) }, listCols.keys);
     });

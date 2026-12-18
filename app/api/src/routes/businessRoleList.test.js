@@ -96,6 +96,21 @@ describe('GET /access-packages', () => {
     expect(String(query.mock.calls[0][0])).toContain(order);
   });
 
+  it.each([['asc', 'ASC'], ['desc', 'DESC']])('sorts on tags (%s) by the role tag names, untagged last', async (dir, word) => {
+    queryOne.mockResolvedValueOnce({ t: null });
+    query.mockResolvedValue({ rows: [] });
+    await request(app).get(`/api/access-packages?sortCol=tags&sortDir=${dir}`);
+    const sql = String(query.mock.calls[0][0]);
+    expect(sql).toMatch(new RegExp(`ORDER BY \\(SELECT string_agg\\(tg\\."name"[\\s\\S]*tcm\\."memberType" = 'Resource' AND tcm\\."memberId" = ap\\.id\\) ${word} NULLS LAST, ap\\.id\\s+LIMIT`));
+  });
+
+  it('another sort has no NULLS LAST tie-break', async () => {
+    queryOne.mockResolvedValueOnce({ t: null });
+    query.mockResolvedValue({ rows: [] });
+    await request(app).get('/api/access-packages?sortCol=userCount&sortDir=desc');
+    expect(String(query.mock.calls[0][0])).toMatch(/ORDER BY "userCount" DESC\s+LIMIT/);
+  });
+
   it('an inherited property name as sortCol falls back to displayName (SEC-2026-09 L-15)', async () => {
     for (const sortCol of ['constructor', 'toString', '__proto__']) {
       queryOne.mockReset();

@@ -31,6 +31,7 @@
     "src/lib/attributeLabels.js",
     "src/lib/entitySearch.js",
     "src/lib/listColumns.js",
+    "src/lib/tagSort.js",
     "src/lib/linkedFields.js",
     "src/lib/linkedHops.js",
     "src/lib/identityPhoto.js",
@@ -104,7 +105,8 @@
     "",
     "src/lib/extKeys.test.js: lib/extKeys.js — which extendedAttributes keys may be named in SQL. Its matrix callers' tests are already above; the list filter and the report builder's are added so a mutant only they kill does not read as a survivor.",
     "",
-    "src/lib/identityPhoto.test.js: lib/identityPhoto.js — which account's photo a person shows (primary first, live only, stable), and that the bytes never reach the JSON. Its caller, the identity detail route, is reached through src/routes/identities.coverage.test.js, already above."
+    "src/lib/identityPhoto.test.js: lib/identityPhoto.js — which account's photo a person shows (primary first, live only, stable), and that the bytes never reach the JSON. Its caller, the identity detail route, is reached through src/routes/identities.coverage.test.js, already above.",
+    "src/lib/tagSort.test.js: lib/tagSort.js — sorting a list on its Tags column (tag names A–Z, untagged last), shared by Users, Resources, Identities and Business roles. The list routes' tests (resources, tags.coverage, identities.coverage, businessRoleList) are included so a mutant only a route test kills does not read as a survivor."
   ],
   "tests": [
     "src/lib/resourceVisibility.test.js",
@@ -139,7 +141,9 @@
     "src/routes/permissions.coverage.test.js",
     "src/lib/childResources.guard.test.js",
     "src/lib/groupResourceTypes.test.js",
-    "src/lib/groupNesting.test.js"
+    "src/lib/groupNesting.test.js",
+    "src/lib/tagSort.test.js",
+    "src/routes/businessRoleList.test.js"
   ],
   "mutator": {
     "excludedMutations": [
