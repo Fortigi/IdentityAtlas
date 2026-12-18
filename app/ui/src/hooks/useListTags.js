@@ -11,11 +11,13 @@ import { TARGET_TEXT } from '@ui/components/tags/tagConversion';
  * @param {object} o
  * @param {Function} o.authFetch
  * @param {string}   o.entityType     - the /api/tags entity type ('user', 'resource', …)
+ * @param {string}   [o.resourceType] - only the tags of this kind of resource (and tags on
+ *                                      nothing yet), e.g. 'BusinessRole' on the Business roles page
  * @param {Set}      o.selected       - ids of the selected rows
  * @param {Function} o.onTagGone      - (tag) => void: a tag was deleted or converted; drop a filter on it
  * @param {Function} o.refresh        - reloads what shows tags (rows, filter values); may return a promise
  */
-export default function useListTags({ authFetch, entityType, selected, onTagGone, refresh }) {
+export default function useListTags({ authFetch, entityType, resourceType, selected, onTagGone, refresh }) {
   const dialog = useDialog();
   const [tags, setTags] = useState([]);
   const [showCreateTag, setShowCreateTag] = useState(false);
@@ -25,11 +27,12 @@ export default function useListTags({ authFetch, entityType, selected, onTagGone
   const [busy, setBusy] = useState(false);
 
   const fetchTags = useCallback(() => {
-    return authFetch(`/api/tags?entityType=${entityType}`)
+    const kind = resourceType ? `&resourceType=${encodeURIComponent(resourceType)}` : '';
+    return authFetch(`/api/tags?entityType=${entityType}${kind}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => { if (data) setTags(data); })
       .catch((err) => console.error('Failed to fetch tags:', err));
-  }, [authFetch, entityType]);
+  }, [authFetch, entityType, resourceType]);
 
   useEffect(() => { fetchTags(); }, [fetchTags]);
 

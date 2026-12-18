@@ -1,5 +1,4 @@
 import ComplianceStatusCell from './ComplianceStatusCell';
-import { TagPills } from '@ui/components/tags/ListTagBar';
 import RoleTypeCell from '@ui/components/businessRoles/RoleTypeCell';
 
 // The Business roles table's own columns, in the shape the shared column picker
@@ -8,7 +7,9 @@ import RoleTypeCell from '@ui/components/businessRoles/RoleTypeCell';
 // roles (/api/access-package-columns) can be added after them.
 //
 // `sortKey` is the API's sortCol (a column without one does not sort);
-// `renderCell(ap, ctx)` renders the <td>, with ctx carrying the theme.
+// `renderCell(ap, ctx)` renders the <td>, with ctx carrying the theme. Tags
+// are not among them: as on every list page the Tags column is always there,
+// last (AccessPackagesTable), so the picker does not offer it.
 export const BUSINESS_ROLE_TABLE_COLUMNS = [
   { key: 'displayName', label: 'Name', sortKey: 'displayName' },
   {
@@ -26,10 +27,6 @@ export const BUSINESS_ROLE_TABLE_COLUMNS = [
   {
     key: 'resourceCount', label: 'Resources', sortKey: 'resourceCount', numeric: true,
     renderCell: (ap) => <td key="resourceCount" className={NUMBER_TD} data-testid="role-resources">{ap.resourceCount ?? 0}</td>,
-  },
-  {
-    key: 'tags', label: 'Tags',
-    renderCell: (ap, ctx) => <td key="tags" className="px-3 py-2"><TagPills tags={ap.tags} isDark={ctx.isDark} /></td>,
   },
 ];
 

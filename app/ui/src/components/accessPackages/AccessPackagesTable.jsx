@@ -7,7 +7,8 @@ const TH = 'px-3 py-2 font-medium text-gray-700 dark:text-gray-300';
 // `columns` are the shown columns after the name (useBusinessRoleColumns): the
 // page's own ones sort; an added one shows a value the API sent under
 // row.columns and keeps a minimum width, so a label such as
-// "Role portfolios › Accountable › Name" does not stack word by word.
+// "Role portfolios › Accountable › Name" does not stack word by word. Tags
+// close every row, always, as on the other list pages.
 export default function AccessPackagesTable({
   packages, columns, selected, allOnPageSelected, sortCol, sortDir, isDark,
   onToggleSelectAll, onToggleSort, onToggleSelect, onOpenDetail,
@@ -48,6 +49,7 @@ export default function AccessPackagesTable({
               )
               : <th key={col.key} scope="col" className={`${TH} text-left${col.builtIn ? '' : ' min-w-[8rem]'}`}>{col.label}</th>
             ))}
+            <th scope="col" className={`${TH} text-left`}>Tags</th>
           </tr>
         </thead>
         <tbody>
