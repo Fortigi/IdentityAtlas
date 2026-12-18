@@ -870,7 +870,7 @@ jobs:
           node-version: '24'
 
       - name: Enable Socket Firewall
-        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f # v1.3.2
+        uses: socketdev/action@9ba0dc64cc8718a5e775c1cbcad779f4788bf6a6 # v1.4.0
         with:
           mode: firewall-free
 
@@ -1035,7 +1035,7 @@ jobs:
         if: >-
           always() && hashFiles('reports/pscomplexity.sarif') != '' &&
           github.event.pull_request.head.repo.full_name == github.repository
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           sarif_file: reports/pscomplexity.sarif
           category: pscomplexity

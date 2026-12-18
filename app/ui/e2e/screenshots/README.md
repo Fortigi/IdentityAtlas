@@ -47,7 +47,7 @@ renders different pixels and would fail every spec, which is why
 | SVG `<animate>` (SMIL) | paused at t=0 by `freezeSvgAnimations` — Playwright's `animations: 'disabled'` does not reach SMIL |
 | Theme | `localStorage.themeMode` seeded before boot, then asserted on `<html>` |
 | "Now" | `page.clock.setFixedTime(FIXED_CLOCK)` before navigation |
-| Dates, durations, run ids, version | masked by shape (`VOLATILE_TEXT` in `pageShots.js`) |
+| Dates, durations, run ids, version | found by shape (`VOLATILE_TEXT` in `pageShots.js`), replaced by one fixed string and masked. Replaced as well as masked, because a mask hides the text but not its width: a table column sized by a date moved a pixel between an evening and a morning run (`pinVolatileText.js`) |
 | Which user's detail page | read from the deployment (alphabetically first), not hardcoded |
 | Feature flags | capture against the stack `docker-compose.ci.yml` starts: it switches on `FEATURE_MATRIX_SHARING` and `FEATURE_CUSTOM_REPORTS`, and Admin shows a tab per switched-on feature |
 
