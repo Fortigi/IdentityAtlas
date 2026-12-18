@@ -131,8 +131,61 @@ CI runs these on every PR (the `Lint: ESLint` + `PR Hygiene` checks in [the PR p
 | `local/no-low-contrast-text` | error | bare light-mode `text-{color}-300/400` |
 | `local/no-native-dialogs` | error | `confirm()` / `alert()` / `prompt()` |
 | `local/no-legacy-jargon` | error | "SOLL", "IST", "Org Unit", "Start-FGSync" in UI strings |
-| `local/no-off-palette-action` | error | an action button in indigo / green / emerald / teal / violet (a solid `bg-{colour}-500…900` under `text-white`) instead of the blue primary. `tools/crawlers/` is outside the UI's ESLint base path, so `src/__tests__/design-system-eslint-rules.test.js` runs the same check over the crawler wizards |
+| `local/no-raw-palette` | error | a raw Tailwind palette class (`bg-blue-600`, `dark:text-gray-400`, and the literal `bg-white` / `text-black`) or a one-off arbitrary value for colour, font size or spacing (`bg-[#333]`, `text-[11px]`, `p-[3px]`) in any class string under `app/ui/src/`. It replaced `local/no-off-palette-action`, which only caught off-palette action buttons |
+| **Raw-palette ratchet** | error | the same two things, counted per file across **both** `app/ui/src/**` and `tools/crawlers/**`, against the shrink-only baseline in `.ci/ui-palette-baseline.json` — see below |
 | `designTokens.guard.test.js` | error | a design token missing from a theme, not exposed to Tailwind, a light focus ring that stopped deriving from `primary`, or `_DARK_SURFACE` drifting from the dark `surface` token |
+| `uiComponentShims.test.jsx` | error | a palette tier anywhere in `components/ui/` — one step stricter than the lint rule, which allowlists that folder |
 | **PR Hygiene** | error | a UI/source change with no test, or no `changes/` changelog fragment |
+
+### The raw-palette gate — two mechanisms, one matcher
+
+New code must paint from the tokens. Existing debt (≈12k class occurrences across
+385 files when the gate landed) is tolerated per file and may only shrink.
+
+**The lint rule** (`app/ui/eslint-rules/no-raw-palette.js`) checks every string
+literal and template part, not only `className` attributes — class strings are
+routinely held in a constant or a style map, and checking only the attribute
+would leave "move the string into a constant" as a free dodge. It is **off** for
+two sets of files:
+
+- the **allowlist**, the files whose job is to hold colour — `components/ui/**`,
+  `index.css`, `utils/colors.js`, `tierStyles.js`, `contextStyles.js`,
+  `accessPackageStyles.js`, `pillStyles.js`, and any `*.styles.js` / `*Styles.js`;
+- every file listed in **`.ci/ui-palette-baseline.json`**. The exemption is
+  *derived* from that baseline in `eslint.config.js` rather than hand-kept, so
+  there is one list of grandfathered files. When a file reaches 0 it leaves the
+  baseline and the rule starts enforcing it automatically.
+
+**The ratchet** (`tools/palette/ratchet.py`) is the enforcement for
+`tools/crawlers/**`, which lies outside app/ui's ESLint base path, and for the
+grandfathered files. It belongs in the `static-gates` job of the PR pipeline,
+next to the file-length ratchet (run its pytest suite first, then the gate, the
+way that step does). Unlike the file-length ratchet it matches **exactly**, so
+the baseline cannot go stale:
+
+| Measured vs. baseline | Result |
+|---|---|
+| more | fail, naming the file — new violations |
+| fewer | fail as stale — lower the baseline in the same PR |
+| equal | pass |
+| 0 | the file leaves the baseline; the lint rule takes over |
+
+```bash
+python3 tools/palette/ratchet.py            # check (what CI runs)
+python3 tools/palette/ratchet.py --update   # after a cleanup: lower / drop entries
+```
+
+`--update` only ever improves an entry. Raising one, or grandfathering a file
+that had none, needs `--update --allow-increase` and prints every file accepted.
+
+The rule is JS and the ratchet is pinned Python, so neither can import the
+other's matcher. **`tools/palette/matcher-cases.json`** is the shared fixture
+both are tested against (`app/ui/eslint-rules/no-raw-palette.test.js` and
+`tools/palette/test_ratchet.py`), so a matcher that drifts fails CI naming that
+fixture. Change what counts there first, then make both sides agree.
+
+Layout brackets — `grid-cols-[auto_1fr]`, `w-[320px]`, `max-h-[40vh]`,
+`inset-[2px]`, `z-[60]`, `calc(…)` — deliberately do **not** count: they mostly
+have no token equivalent.
 
 **Warnings fail CI too.** Both `npm run lint` scripts (UI and API) run with `--max-warnings 0`, so a rule set to `warn` blocks a PR exactly like an `error` does — there is no "yellow but green" state. A warning gets fixed, or — where a human has checked that the rule is wrong for that line — suppressed with `// eslint-disable-next-line <rule> -- <why it is safe>`. A suppression that stops matching anything is itself reported, so it can't outlive the code it was written for.

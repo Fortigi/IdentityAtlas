@@ -8,8 +8,38 @@
 // look identical on screen and silently break every wizard's end-to-end coverage.
 import { describe, it, expect, vi } from 'vitest';
 import { createElement as h } from 'react';
-import { CrawlerField, OptionList, WizardNav, ScheduleList, NetworkAccessOptions } from './wizardFields';
+import {
+  CrawlerField, OptionList, WizardNav, ScheduleList, NetworkAccessOptions,
+  WIZARD_NEXT_CLS, WIZARD_BACK_CLS,
+} from './wizardFields';
 import { renderWithProviders, screen, userEvent } from '@ui/test-utils/renderWithProviders';
+
+// Style Guide § 1: blue is what you click; green is the brand and the "success"
+// status, never an action. This used to be held by the local/no-off-palette-action
+// lint rule, which #1895 retired in favour of local/no-raw-palette — and that
+// rule is off for this file, which the palette ratchet still grandfathers. So the
+// invariant is asserted here, where the two class constants are declared.
+describe('wizard action button palette', () => {
+  const OFF_PALETTE_ACTION_FILL = /\bbg-(?:green|emerald|teal|indigo|violet|purple|fuchsia)-(?:[5-9]00|950)\b/;
+
+  it('paints the one primary action blue, and nothing else', () => {
+    expect(WIZARD_NEXT_CLS).toMatch(/\bbg-blue-600\b/);
+    expect(WIZARD_NEXT_CLS).toMatch(/\btext-white\b/);
+    expect(WIZARD_NEXT_CLS).not.toMatch(OFF_PALETTE_ACTION_FILL);
+  });
+
+  it('keeps Back a neutral secondary, not a second primary', () => {
+    expect(WIZARD_BACK_CLS).not.toMatch(/\btext-white\b/);
+    expect(WIZARD_BACK_CLS).not.toMatch(OFF_PALETTE_ACTION_FILL);
+    expect(WIZARD_BACK_CLS).not.toMatch(/\bbg-blue-/);
+  });
+
+  it('renders Next with the primary classes and Back with the secondary ones', () => {
+    renderWithProviders(h(WizardNav, { onBack: vi.fn(), onNext: vi.fn() }));
+    expect(screen.getByRole('button', { name: 'Next →' }).className).toBe(WIZARD_NEXT_CLS);
+    expect(screen.getByRole('button', { name: '← Back' }).className).toBe(WIZARD_BACK_CLS);
+  });
+});
 
 describe('CrawlerField', () => {
   const render = (props) => renderWithProviders(h(CrawlerField, { value: '', onChange: vi.fn(), ...props }));
