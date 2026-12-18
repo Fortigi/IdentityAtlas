@@ -313,19 +313,21 @@ function ConvertTo-MidpointCertificationDecision {
     $wi = $Case.workItem; $wi = if ($wi -is [System.Array]) { $wi | Select-Object -First 1 } else { $wi }
     $comment = if ($wi -and $wi.output) { (Get-MidpointString $wi.output.comment '') } else { '' }
     $reviewerOid = if ($wi) { Get-MidpointRefOid $wi.assigneeRef $null } else { $null }
+    $outcome = Convert-MidpointOutcome (Get-MidpointString $Case.outcome '')
     $rec = [ordered]@{
         id                   = (New-StableGuid $CaseKey)
         resourceId           = $TargetOid
         principalId          = $PrincipalOid
-        decision             = (Convert-MidpointOutcome (Get-MidpointString $Case.outcome ''))
+        decision             = $outcome.decision
+        decisionDetail       = $outcome.decisionDetail
         justification        = $comment
         certificationCampaignId = $CampaignOid
-        extendedAttributes   = @{ caseId = $CaseId; outcome = (Get-MidpointString $Case.outcome '') }
+        extendedAttributes   = @{ caseId = $CaseId }
     }
     if ($UserOidToName.ContainsKey($PrincipalOid)) { $rec['principalDisplayName'] = $UserOidToName[$PrincipalOid] }
-    # Only set reviewedBy when the reviewer is a synced principal (FK safety).
+    # Only name who decided when the reviewer is a synced principal (FK safety).
     if ($reviewerOid -and $UserOidToName.ContainsKey($reviewerOid)) {
-        $rec['reviewedBy'] = $reviewerOid
+        $rec['reviewedByPrincipalId'] = $reviewerOid
         $rec['reviewedByDisplayName'] = $UserOidToName[$reviewerOid]
     }
     return [PSCustomObject]$rec

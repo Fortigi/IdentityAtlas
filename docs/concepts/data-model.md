@@ -83,6 +83,15 @@ erDiagram
         string displayName
         int systemId FK
     }
+    CertificationDecisions {
+        uuid id PK
+        uuid certificationCampaignId FK
+        string decision "Approve, Deny, DontKnow, NotReviewed"
+        uuid principalId FK
+        uuid resourceId FK
+        uuid reviewedByPrincipalId FK
+        int systemId FK
+    }
     CertificationReviewers {
         uuid actingPrincipalId FK
         uuid certificationCampaignId FK
@@ -237,6 +246,11 @@ erDiagram
     BusinessRoleCompositionReviews |o--o{ BusinessRoleCompositionReviewSteps : "reviewId"
     Resources |o--o{ BusinessRoleCompositionReviews : "resourceId"
     Systems |o--o{ CertificationCampaigns : "systemId"
+    CertificationCampaigns |o--o{ CertificationDecisions : "certificationCampaignId"
+    Principals |o--o{ CertificationDecisions : "principalId"
+    Resources |o--o{ CertificationDecisions : "resourceId"
+    Principals |o--o{ CertificationDecisions : "reviewedByPrincipalId"
+    Systems |o--o{ CertificationDecisions : "systemId"
     Principals |o--o{ CertificationReviewers : "actingPrincipalId"
     CertificationCampaigns |o--o{ CertificationReviewers : "certificationCampaignId"
     Principals |o--o{ CertificationReviewers : "principalId"

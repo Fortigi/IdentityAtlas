@@ -385,7 +385,7 @@ function New-DemoRealismDecision {
         decision                    = $verdict.Decision
         recommendation              = $verdict.Recommendation
         justification               = $verdict.Why
-        reviewedBy                  = $reviewer.Id
+        reviewedByPrincipalId       = $reviewer.Id
         reviewedByDisplayName       = $reviewer.Name
         certificationCampaignId     = (New-DemoGuid "review-inst-$($Campaign.Key)")
         systemId                    = $State.SystemIds['iga']
@@ -424,10 +424,10 @@ function Add-DemoRealismCampaign {
     })
     $asked = [System.Collections.Generic.HashSet[string]]::new()
     foreach ($decision in $Decisions) {
-        if (-not $asked.Add([string]$decision.reviewedBy)) { continue }
+        if (-not $asked.Add([string]$decision.reviewedByPrincipalId)) { continue }
         $State.CertificationReviewers.Add(@{
             certificationCampaignId = $campaignId
-            principalId             = $decision.reviewedBy
+            principalId             = $decision.reviewedByPrincipalId
             principalDisplayName    = $decision.reviewedByDisplayName
             systemId                = $State.SystemIds['iga']
         })

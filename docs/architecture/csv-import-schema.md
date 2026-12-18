@@ -182,7 +182,7 @@ Access review / certification decisions.
 | `ExternalId` | string | yes | Unique ID of the decision |
 | `ResourceExternalId` | string | no | The resource being reviewed |
 | `UserDisplayName` | string | no | Who was reviewed |
-| `Decision` | string | no | `Approved`, `Denied`, `NotReviewed`, etc. |
+| `Decision` | string | no | The outcome: `Approve`, `Deny`, `DontKnow` or `NotReviewed` (any casing; `Approved` and `Denied` are read as `Approve` and `Deny`). Any other word is kept as the decision's detail and the outcome stays empty |
 | `ReviewerDisplayName` | string | no | Who made the decision |
 | `ReviewedDateTime` | datetime | no | ISO 8601 |
 

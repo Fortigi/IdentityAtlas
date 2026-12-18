@@ -1246,7 +1246,7 @@ ia:expirationDateTime a owl:DatatypeProperty ; ia:sqlType "timestamp with time z
     rdfs:label "expirationDateTime" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "When the assignment expires." .
 ia:extendedAttributes a owl:DatatypeProperty ; ia:sqlType "jsonb" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:System ia:Principal ia:Resource ia:Identity ia:Context ia:ResourceAssignment ia:ResourceRelationship ia:PrincipalRelationship ia:CertificationCampaign ia:CertificationReviewer ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:System ia:Principal ia:Resource ia:Identity ia:Context ia:ResourceAssignment ia:ResourceRelationship ia:PrincipalRelationship ia:CertificationCampaign ia:CertificationReviewer ia:CertificationDecision ) ] ;
     rdfs:range rdf:JSON ;
     rdfs:label "extendedAttributes" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Source-specific attributes that have no column of their own." .
@@ -1456,11 +1456,11 @@ ia:primaryPrincipalId a owl:ObjectProperty ; ia:sqlType "uuid" ;
     rdfs:label "primaryPrincipalId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The person's primary account." .
 ia:principalId a owl:ObjectProperty ; ia:sqlType "uuid" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:ResourceAssignment ia:PrincipalRelationship ia:IdentityMember ia:ContextRole ia:Interview ia:Claim ia:CertificationReviewer ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:ResourceAssignment ia:PrincipalRelationship ia:IdentityMember ia:ContextRole ia:Interview ia:Claim ia:CertificationReviewer ia:CertificationDecision ) ] ;
     rdfs:range ia:Principal ;
     ia:ingestAlias "principalExternalId", "userExternalId" ;
     rdfs:label "principalId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on CertificationReviewers the reviewer the source asked." .
+    rdfs:comment "The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on CertificationReviewers the reviewer the source asked; on CertificationDecisions the account whose access was reviewed, empty when the resource itself was." .
 ia:principalType a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Principal ia:ResourceAssignment ) ] ;
     rdfs:range xsd:string ;
@@ -1489,11 +1489,11 @@ ia:resourceCount a owl:DatatypeProperty ; ia:sqlType "integer" ;
     rdfs:label "resourceCount" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Stored count of resources in this context." .
 ia:resourceId a owl:ObjectProperty ; ia:sqlType "uuid" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:ResourceAssignment ia:CompositionReview ia:ReviewCampaignScope ia:ReviewCampaignRequest ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:ResourceAssignment ia:CompositionReview ia:ReviewCampaignScope ia:ReviewCampaignRequest ia:CertificationDecision ) ] ;
     rdfs:range ia:Resource ;
     ia:ingestAlias "resourceExternalId" ;
     rdfs:label "resourceId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about." .
+    rdfs:comment "The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. On a certification decision: the resource that was reviewed." .
 ia:resourceType a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Resource ia:ResourceAssignment ) ] ;
     rdfs:range xsd:string ;
@@ -1561,7 +1561,7 @@ ia:syncEnabled a owl:DatatypeProperty ; ia:sqlType "boolean" ;
     rdfs:label "syncEnabled" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Whether the system is synced." .
 ia:systemId a owl:ObjectProperty ; ia:sqlType "integer" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Principal ia:Resource ia:ResourceAssignment ia:ResourceRelationship ia:PrincipalRelationship ia:Identity ia:CertificationCampaign ia:CertificationReviewer ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Principal ia:Resource ia:ResourceAssignment ia:ResourceRelationship ia:PrincipalRelationship ia:Identity ia:CertificationCampaign ia:CertificationReviewer ia:CertificationDecision ) ] ;
     rdfs:range ia:System ;
     rdfs:label "systemId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking)." .
@@ -2133,8 +2133,12 @@ ia:roundId a owl:ObjectProperty ; ia:sqlType "uuid" ;
 # not to an ia:ReviewCampaign. That is why its foreign key is
 # certificationCampaignId and not campaignId.
 #
-# The decisions themselves (CertificationDecisions) are not described yet: they
-# still carry the campaign repeated on every row, and join when that is gone.
+# A decision (ia:CertificationDecision) is what came out of reviewing one item
+# in a campaign: the access of one account to one resource, or a resource as a
+# whole. It names its campaign and says nothing else about the round. Its
+# outcome is one of a closed list, the same for every source; the source's own
+# word sits beside it (decisionDetail), like origin and originDetail on an
+# assignment.
 
 ia:CertificationCampaign a owl:Class ; rdfs:subClassOf ia:Knowledge ;
     rdfs:label "Certification campaign" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
@@ -2146,6 +2150,66 @@ ia:CertificationReviewer a owl:Class ; rdfs:subClassOf ia:Knowledge ;
     rdfs:label "Certification reviewer" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "One account (principalId) a certification campaign (certificationCampaignId) asked to review, at most once per campaign. When the request went on to someone else, actingPrincipalId is the account that holds it now and redirectReason says why; both are empty while the account asked still holds it. An account named here need not have been loaded: a reviewer the crawl did not read is still a fact about the review. Deleted with the campaign." ;
     ia:table "CertificationReviewers" ; ia:ingestEntity "governance/certification-reviewers" .
+
+ia:CertificationDecision a owl:Class ; rdfs:subClassOf ia:Knowledge ;
+    rdfs:label "Certification decision" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "What came out of reviewing one item in an access review: whether the account (principalId) keeps its access to the resource (resourceId), or, without an account, whether the resource itself passed. The campaign it was taken in (certificationCampaignId) holds everything about the round; a decision without one comes from a source that gave no campaign. decision is the outcome in Identity Atlas' words and decisionDetail the source's own; recommendation is what the source advised the reviewer. Who decided is reviewedByPrincipalId, by name in reviewedByDisplayName, at reviewedDateTime; a source may record a decision its own platform applied when nobody answered, so a decision is not proof that a person looked. The accounts and resources named need not have been loaded. Read from the source and never authored here; a decision grants and removes nothing." ;
+    ia:table "CertificationDecisions" ; ia:identifierColumn "id" ; ia:identifierSqlType "uuid" ;
+    ia:ingestEntity "governance/certifications" .
+
+ia:CertificationDecisionOutcome a owl:Class ;
+    rdfs:label "Certification decision outcome" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "What came out of reviewing one item in an access review, in the same words for every source." .
+ia:CertificationDecisionOutcome_Approve a owl:NamedIndividual, ia:CertificationDecisionOutcome ; ia:typeValue "Approve" ;
+    rdfs:label "Approve" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The access stays." .
+ia:CertificationDecisionOutcome_Deny a owl:NamedIndividual, ia:CertificationDecisionOutcome ; ia:typeValue "Deny" ;
+    rdfs:label "Deny" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The access has to go, in whole or in part." .
+ia:CertificationDecisionOutcome_DontKnow a owl:NamedIndividual, ia:CertificationDecisionOutcome ; ia:typeValue "DontKnow" ;
+    rdfs:label "DontKnow" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The reviewer answered, and the answer is that they cannot say." .
+ia:CertificationDecisionOutcome_NotReviewed a owl:NamedIndividual, ia:CertificationDecisionOutcome ; ia:typeValue "NotReviewed" ;
+    rdfs:label "NotReviewed" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Nobody has decided: the item is still open, or the review ended without an answer." .
+
+ia:decision a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:CertificationDecision ;
+    rdfs:range xsd:string ;
+    ia:valueScheme ia:CertificationDecisionOutcome ;
+    rdfs:label "decision" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The outcome. Empty when the source gives none, or a word no crawler knows." .
+ia:decisionDetail a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:CertificationDecision ;
+    rdfs:range xsd:string ;
+    rdfs:label "decisionDetail" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The source's own word for the outcome, when it is not the same word." .
+ia:recommendation a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:CertificationDecision ;
+    rdfs:range xsd:string ;
+    rdfs:label "recommendation" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "What the source advised the reviewer to decide, in the source's own word." .
+ia:justification a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:CertificationDecision ;
+    rdfs:range xsd:string ;
+    rdfs:label "justification" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The reason the reviewer gave." .
+ia:reviewedByPrincipalId a owl:ObjectProperty ; ia:sqlType "uuid" ;
+    rdfs:domain ia:CertificationDecision ;
+    rdfs:range ia:Principal ;
+    ia:ingestAlias "reviewedByExternalId", "reviewedBy" ;
+    rdfs:label "reviewedByPrincipalId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The account that decided. Empty while nobody has, and when the source names the reviewer only by name." .
+ia:reviewedByDisplayName a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:CertificationDecision ;
+    rdfs:range xsd:string ;
+    rdfs:label "reviewedByDisplayName" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The name of who decided, as the source gives it. May be the source's own platform." .
+ia:reviewedDateTime a owl:DatatypeProperty ; ia:sqlType "timestamp with time zone" ;
+    rdfs:domain ia:CertificationDecision ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "reviewedDateTime" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "When the decision was taken. Empty while nobody has decided." .
 
 ia:CertificationRedirectReason a owl:Class ;
     rdfs:label "Certification redirect reason" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
@@ -2194,16 +2258,16 @@ ia:seriesDisplayName a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:label "seriesDisplayName" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "What the source calls that recurring set-up." .
 ia:certificationCampaignId a owl:ObjectProperty ; ia:sqlType "uuid" ;
-    rdfs:domain ia:CertificationReviewer ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:CertificationReviewer ia:CertificationDecision ) ] ;
     rdfs:range ia:CertificationCampaign ;
     ia:ingestAlias "certificationCampaignExternalId" ;
     rdfs:label "certificationCampaignId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "The campaign that asked." .
+    rdfs:comment "On a reviewer: the campaign that asked. On a decision: the campaign it was taken in; empty when the source gave none." .
 ia:principalDisplayName a owl:DatatypeProperty ; ia:sqlType "text" ;
-    rdfs:domain ia:CertificationReviewer ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:CertificationReviewer ia:CertificationDecision ) ] ;
     rdfs:range xsd:string ;
     rdfs:label "principalDisplayName" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "The name of the reviewer the source asked, as the source gives it." .
+    rdfs:comment "The account's name as the source gives it: on a reviewer the one who was asked, on a decision the one whose access was reviewed." .
 ia:actingPrincipalId a owl:ObjectProperty ; ia:sqlType "uuid" ;
     rdfs:domain ia:CertificationReviewer ;
     rdfs:range ia:Principal ;

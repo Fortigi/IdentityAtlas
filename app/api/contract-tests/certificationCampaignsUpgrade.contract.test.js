@@ -1,13 +1,16 @@
 // Contract test — the upgrade of stored access-review decisions to campaigns
-// (migrations 135 and 136), against a real PostgreSQL schema.
+// and to one set of outcome words (migrations 135, 136 and 137), against a real
+// PostgreSQL schema.
 //
-// Both migrations have already run (on an empty table) when the contract
-// database was built. Here the decisions table gets back the round columns it
-// had before, decisions are stored the way they looked then, and the two
+// The migrations have already run (on an empty table) when the contract
+// database was built. Here the decisions table is put back the way migration
+// 002 made it, decisions are stored the way they looked then, and the
 // migrations' SQL runs again the way an upgrade runs it: 135 gives every
 // decision its campaign, 136 moves the round's settings to the campaign and
-// removes the copies. In between, 135 runs a second time after "a crawler"
-// changed what it derived, to prove it only fills what is empty.
+// removes the copies, 137 translates the outcome and renames who decided. In
+// between, 135 runs a second time after "a crawler" changed what it derived, to
+// prove it only fills what is empty. 137 runs last, in its own block, and
+// leaves the table the way every other contract test expects it.
 //
 // Each scenario is one way stored decisions look in the field:
 //   - an Entra round (round id, name, settings and contacted reviewers on every decision);
@@ -27,6 +30,18 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const migration = name => readFileSync(join(__dirname, '..', 'src', 'db', 'migrations', name), 'utf8');
 const BACKFILL = migration('135_certification_campaigns_backfill.sql');
 const CLEANUP = migration('136_certification_decisions_round_columns.sql');
+const OUTCOMES = migration('137_certification_decision_outcomes.sql');
+
+// The table as it was before migration 137: any word as a decision, who decided
+// in "reviewedBy", and the two columns nothing wrote.
+const BEFORE_OUTCOMES = `
+  ALTER TABLE "CertificationDecisions" DROP CONSTRAINT IF EXISTS "ck_CertificationDecisions_decision";
+  DROP INDEX IF EXISTS "ix_CD_reviewedByPrincipalId";
+  ALTER TABLE "CertificationDecisions" RENAME COLUMN "reviewedByPrincipalId" TO "reviewedBy";
+  ALTER TABLE "CertificationDecisions"
+    DROP COLUMN IF EXISTS "decisionDetail",
+    ADD COLUMN IF NOT EXISTS "reviewedResourceId" UUID,
+    ADD COLUMN IF NOT EXISTS "reviewedResourceDisplayName" TEXT`;
 
 // The columns migration 136 removes, as migration 002 declared them.
 const OLD_COLUMNS = `
@@ -36,6 +51,22 @@ const OLD_COLUMNS = `
     ADD COLUMN IF NOT EXISTS "reviewInstanceStatus" TEXT,
     ADD COLUMN IF NOT EXISTS "reviewInstanceStartDateTime" TIMESTAMPTZ,
     ADD COLUMN IF NOT EXISTS "reviewInstanceEndDateTime" TIMESTAMPTZ`;
+
+// What a source could have stored as the decision, and what migration 137 makes of it.
+const WORDS = [
+  { stored: 'Approve',     decision: 'Approve',     detail: null },
+  { stored: 'DontKnow',    decision: 'DontKnow',    detail: null },
+  { stored: 'NotReviewed', decision: 'NotReviewed', detail: null },
+  { stored: 'Approved',    decision: 'Approve',     detail: 'Approved' },
+  { stored: 'approve',     decision: 'Approve',     detail: 'approve' },
+  { stored: 'Denied',      decision: 'Deny',        detail: 'Denied' },
+  { stored: 'Reduce',      decision: 'Deny',        detail: 'reduce', ext: { caseId: '9', outcome: 'reduce' }, extAfter: { caseId: '9' } },
+  { stored: 'NotNotified', decision: 'NotReviewed', detail: 'NotNotified' },
+  { stored: 'NoDecision',  decision: 'NotReviewed', detail: 'notDecided', ext: { outcome: 'notDecided' }, extAfter: null },
+  { stored: 'NoResponse',  decision: 'NotReviewed', detail: 'NoResponse', ext: { outcome: '' }, extAfter: { outcome: '' } },
+  { stored: 'Remediated',  decision: null,          detail: 'Remediated' },
+  { stored: null,          decision: null,          detail: null },
+];
 
 let pool;
 let entraSystem;
@@ -48,7 +79,7 @@ const ids = {
   ann: randomUUID(), bob: randomUUID(), known: randomUUID(),
 };
 // The stored decisions, by scenario.
-const stored = { roundA: [], roundB: [], midpoint: [], oddOid: [], nothing: [], linked: [] };
+const stored = { roundA: [], roundB: [], midpoint: [], oddOid: [], nothing: [], linked: [], words: [] };
 
 async function decision(group, systemId, columns) {
   const id = randomUUID();
@@ -72,6 +103,7 @@ beforeAll(async () => {
     `INSERT INTO "Systems" ("systemType","displayName") VALUES ($1,$2) RETURNING id`, [type, `${TAG}-${type}`])).rows[0].id;
   entraSystem = await system('EntraID');
   otherSystem = await system('test');
+  await pool.query(BEFORE_OUTCOMES);
   await pool.query(OLD_COLUMNS);
 
   const contacted = [
@@ -103,6 +135,10 @@ beforeAll(async () => {
      VALUES ($1,$2,'From the crawler','Active','{"defaultDecision":"None"}')`,
     [ids.known, otherSystem]);
   await decision('linked', otherSystem, { reviewInstanceId: ids.roundB, certificationCampaignId: ids.known, decision: 'Approve', extendedAttributes: { defaultDecision: 'Approve' } });
+  // One decision per word a source could have stored (justification = the word, to find it back).
+  for (const word of WORDS) {
+    await decision('words', otherSystem, { decision: word.stored, justification: word.stored ?? '(none)', reviewedBy: ids.ann, ...(word.ext ? { extendedAttributes: word.ext } : {}) });
+  }
 
   await pool.query(BACKFILL);
   // A crawler runs between two starts of the upgrade: it renames a campaign and
@@ -221,5 +257,52 @@ describe('migration 136 — a decision no longer repeats its round', () => {
       `SELECT column_name FROM information_schema.columns
         WHERE table_name = 'CertificationDecisions' AND column_name LIKE 'review%' ORDER BY 1`);
     expect(left.map(r => r.column_name)).toEqual(['reviewedBy', 'reviewedByDisplayName', 'reviewedDateTime', 'reviewedResourceDisplayName', 'reviewedResourceId']);
+  });
+});
+
+describe('migration 137 — one set of outcome words', () => {
+  beforeAll(async () => {
+    await pool.query(OUTCOMES);
+    await pool.query(OUTCOMES);   // twice: nothing left to translate, no error
+  });
+
+  const word = async was => (await rows(
+    `SELECT "decision", "decisionDetail", "extendedAttributes", "reviewedByPrincipalId" FROM "CertificationDecisions"
+      WHERE "id" = ANY($1::uuid[]) AND "justification" = $2`, [stored.words, was ?? '(none)']))[0];
+
+  it.each(WORDS)('stores "$stored" as $decision, with the source\'s word beside it', async ({ stored: was, decision: now, detail, ext, extAfter }) => {
+    const row = await word(was);
+    expect(row.decision).toBe(now);
+    expect(row.decisionDetail).toBe(detail);
+    // The source's word moves out of the attributes only when it became the detail.
+    expect(row.extendedAttributes).toEqual(ext ? extAfter : null);
+  });
+
+  it('translates midPoint\'s stored decisions and keeps midPoint\'s own word', async () => {
+    const midpoint = await rows(
+      `SELECT "decision", "decisionDetail", "extendedAttributes" FROM "CertificationDecisions" WHERE "id" = ANY($1::uuid[]) ORDER BY "decisionDetail"`,
+      [stored.midpoint]);
+    expect(midpoint).toEqual([
+      { decision: 'Approve', decisionDetail: 'accept', extendedAttributes: { caseId: '1' } },
+      { decision: 'Deny', decisionDetail: 'revoke', extendedAttributes: { caseId: '2' } },
+    ]);
+  });
+
+  it('keeps who decided, under the column\'s new name', async () => {
+    expect((await word('Approved')).reviewedByPrincipalId).toBe(ids.ann);
+    const names = (await rows(
+      `SELECT column_name FROM information_schema.columns
+        WHERE table_name = 'CertificationDecisions' AND column_name LIKE 'review%' ORDER BY 1`)).map(r => r.column_name);
+    expect(names).toEqual(['reviewedByDisplayName', 'reviewedByPrincipalId', 'reviewedDateTime']);
+  });
+
+  it('accepts no other word from here on', async () => {
+    await expect(pool.query(
+      `INSERT INTO "CertificationDecisions" ("id", "systemId", "decision") VALUES (gen_random_uuid(), $1, 'Certify')`, [otherSystem]))
+      .rejects.toThrow(/ck_CertificationDecisions_decision/);
+    // No decision at all stays possible: a source may not say.
+    const id = randomUUID();
+    stored.words.push(id);
+    await pool.query(`INSERT INTO "CertificationDecisions" ("id", "systemId") VALUES ($1, $2)`, [id, otherSystem]);
   });
 });

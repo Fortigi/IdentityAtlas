@@ -749,7 +749,9 @@ Describe 'ConvertTo-EntraCertificationDecisionRecord' {
         $rec.principalId | Should -Be 'u1'
         $rec.principalDisplayName | Should -Be 'Uma'
         $rec.decision | Should -Be 'Deny'
-        $rec.reviewedBy | Should -Be '00000000-0000-0000-0000-000000000000'
+        $rec.decisionDetail | Should -BeNullOrEmpty
+        $rec.reviewedByPrincipalId | Should -Be '00000000-0000-0000-0000-000000000000'
+        $rec.ContainsKey('reviewedBy') | Should -BeFalse
         $rec.reviewedByDisplayName | Should -Be 'AAD Access Reviews'
         $rec.certificationCampaignId | Should -Be 'i1'
         $ext = $rec.extendedAttributes
@@ -766,7 +768,20 @@ Describe 'ConvertTo-EntraCertificationDecisionRecord' {
         }
         $rec.extendedAttributes.Count | Should -Be 0
         $rec.principalId | Should -BeNullOrEmpty
-        $rec.reviewedBy | Should -BeNullOrEmpty
+        $rec.reviewedByPrincipalId | Should -BeNullOrEmpty
+        $rec.decision | Should -BeNullOrEmpty
+    }
+
+    It 'stores <word> as <decision>, with Entra''s word beside it when it differs' -ForEach @(
+        @{ word = 'Approve';     decision = 'Approve';     detail = $null }
+        @{ word = 'DontKnow';    decision = 'DontKnow';    detail = $null }
+        @{ word = 'NotReviewed'; decision = 'NotReviewed'; detail = $null }
+        @{ word = 'NotNotified'; decision = 'NotReviewed'; detail = 'NotNotified' }
+        @{ word = 'SomethingNew'; decision = $null;        detail = 'SomethingNew' }
+    ) {
+        $rec = ConvertTo-EntraCertificationDecisionRecord -Decision ([pscustomobject]@{ id = 'd'; decision = $word }) -Instance $script:inst -ApId 'ap1'
+        $rec.decision | Should -BeExactly $decision
+        $rec.decisionDetail | Should -BeExactly $detail
     }
 }
 

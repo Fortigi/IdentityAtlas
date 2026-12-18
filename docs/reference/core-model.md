@@ -524,7 +524,7 @@ Edge: `contextId` → `principalId` or `identityId`.
 | `contextId` | `ia:contextId` | uuid | → Contexts | The context. Ingest alias: `contextExternalId`. |
 | `createdAt` | `ia:createdAt` | timestamp with time zone |  | When the context row was created. |
 | `identityId` | `ia:identityId` | uuid | → Identities | The person. On ResourceAssignments set instead of principalId for person-level assignments; on ContextInterviews the interviewee, on ContextClaims the person the claim is about, when that is a person. Ingest alias: `identityExternalId`. |
-| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on CertificationReviewers the reviewer the source asked. Ingest alias: `principalExternalId`, `userExternalId`. |
+| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on CertificationReviewers the reviewer the source asked; on CertificationDecisions the account whose access was reviewed, empty when the resource itself was. Ingest alias: `principalExternalId`, `userExternalId`. |
 | `role` | `ia:role` | text | `Accountable`, `Responsible` | Accountable or Responsible. |
 | `sourceClaimId` | `ia:sourceClaimId` | uuid | → ContextClaims | The interview claim this role was confirmed from. NULL for every other role, and once the interview is deleted. |
 | `updatedAt` | `ia:updatedAt` | timestamp with time zone |  | When the row was last written by the ingest (full-sync reconcile cutoff). |
@@ -551,7 +551,7 @@ Edge: `identityId` → `principalId`.
 | `isPrimary` | `ia:isPrimary` | boolean |  | This is the person's primary account. |
 | `linkConfidence` | `ia:linkConfidence` | integer |  | Account Linking confidence score; NULL for crawler-sourced links. |
 | `linkSignals` | `ia:linkSignals` | jsonb |  | The signals Account Linking matched on. |
-| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on CertificationReviewers the reviewer the source asked. Ingest alias: `principalExternalId`, `userExternalId`. |
+| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on CertificationReviewers the reviewer the source asked; on CertificationDecisions the account whose access was reviewed, empty when the resource itself was. Ingest alias: `principalExternalId`, `userExternalId`. |
 
 ### PrincipalRelationships
 
@@ -575,7 +575,7 @@ Edge: `principalId` → `relatedPrincipalId`.
 | `extendedAttributes` | `ia:extendedAttributes` | jsonb |  | Source-specific attributes that have no column of their own. |
 | `externalId` | `ia:externalId` | text |  | The object's id in its source system. |
 | `modifiedDateTime` | `ia:modifiedDateTime` | timestamp with time zone |  | When the object was last modified in the source (PrincipalRelationships: when the row was last modified). |
-| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on CertificationReviewers the reviewer the source asked. Ingest alias: `principalExternalId`, `userExternalId`. |
+| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on CertificationReviewers the reviewer the source asked; on CertificationDecisions the account whose access was reviewed, empty when the resource itself was. Ingest alias: `principalExternalId`, `userExternalId`. |
 | `relatedPrincipalId` | `ia:relatedPrincipalId` | uuid | → Principals | The owner / sponsor. Ingest alias: `relatedPrincipalExternalId`. |
 | `relationshipType` | `ia:relationshipType` | text | `Owner`, `Sponsor`, `SyncedFrom` | The relationship type: one of the ia:typeValue of the properties stored in this edge table. |
 | `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
@@ -604,10 +604,10 @@ Edge: `principalId` or `identityId` → `resourceId`.
 | `origin` | `ia:origin` | text | `Automatic`, `Requested`, `Discovered` | Where the assignment came from, as the source records it. Optional. |
 | `originDetail` | `ia:originDetail` | text |  | The source's own word for the origin. |
 | `policyId` | `ia:policyId` | uuid |  | The assignment policy (AssignmentPolicies.id) behind a governed assignment. AssignmentPolicies is outside the core model. |
-| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on CertificationReviewers the reviewer the source asked. Ingest alias: `principalExternalId`, `userExternalId`. |
+| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on CertificationReviewers the reviewer the source asked; on CertificationDecisions the account whose access was reviewed, empty when the resource itself was. Ingest alias: `principalExternalId`, `userExternalId`. |
 | `principalType` | `ia:principalType` | text |  | The kind of account. On Principals it selects the subclass; on ResourceAssignments it is a denormalised copy of the holder's type. |
 | `propagationScope` | `ia:propagationScope` | text | `self`, `descendants`, `selfAndDescendants` | Where along a containment hierarchy the assignment applies. |
-| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. Ingest alias: `resourceExternalId`. |
+| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. On a certification decision: the resource that was reviewed. Ingest alias: `resourceExternalId`. |
 | `resourceType` | `ia:resourceType` | text |  | The kind of resource (open vocabulary). On Resources it selects the subclass; on ResourceAssignments it is a denormalised copy used to partition reconciles. |
 | `state` | `ia:state` | text |  | The source system's state word for the assignment (for example Delivered). |
 | `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
@@ -672,7 +672,7 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | Column | Property | SQL type | Values / references | Description |
 |---|---|---|---|---|
 | `notes` | `ia:notes` | text |  | The reviewer's closing comments on the whole role. May be empty. |
-| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. Ingest alias: `resourceExternalId`. |
+| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. On a certification decision: the resource that was reviewed. Ingest alias: `resourceExternalId`. |
 | `reviewedAt` | `ia:reviewedAt` | timestamp with time zone |  | When it was saved: the moment the snapshot shows. |
 | `reviewedBy` | `ia:reviewedBy` | text |  | The signed-in user who saved it (their sign-in name), never a value the request supplied; unknown while sign-in is off. |
 | `reviewedByName` | `ia:reviewedByName` | text |  | That user's display name when they saved it. |
@@ -699,6 +699,30 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `startDateTime` | `ia:startDateTime` | timestamp with time zone |  | When the campaign started. |
 | `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
 
+### CertificationDecisions
+
+`ia:CertificationDecision` · Knowledge table · What came out of reviewing one item in an access review: whether the account (principalId) keeps its access to the resource (resourceId), or, without an account, whether the resource itself passed. The campaign it was taken in (certificationCampaignId) holds everything about the round; a decision without one comes from a source that gave no campaign. decision is the outcome in Identity Atlas' words and decisionDetail the source's own; recommendation is what the source advised the reviewer. Who decided is reviewedByPrincipalId, by name in reviewedByDisplayName, at reviewedDateTime; a source may record a decision its own platform applied when nobody answered, so a decision is not proof that a person looked. The accounts and resources named need not have been loaded. Read from the source and never authored here; a decision grants and removes nothing.
+
+Written by the ingest API as `governance/certifications`.
+
+Identifier: `id` (uuid) — the instance IRI, not a property.
+
+| Column | Property | SQL type | Values / references | Description |
+|---|---|---|---|---|
+| `certificationCampaignId` | `ia:certificationCampaignId` | uuid | → CertificationCampaigns | On a reviewer: the campaign that asked. On a decision: the campaign it was taken in; empty when the source gave none. Ingest alias: `certificationCampaignExternalId`. |
+| `decision` | `ia:decision` | text | `Approve`, `Deny`, `DontKnow`, `NotReviewed` | The outcome. Empty when the source gives none, or a word no crawler knows. |
+| `decisionDetail` | `ia:decisionDetail` | text |  | The source's own word for the outcome, when it is not the same word. |
+| `extendedAttributes` | `ia:extendedAttributes` | jsonb |  | Source-specific attributes that have no column of their own. |
+| `justification` | `ia:justification` | text |  | The reason the reviewer gave. |
+| `principalDisplayName` | `ia:principalDisplayName` | text |  | The account's name as the source gives it: on a reviewer the one who was asked, on a decision the one whose access was reviewed. |
+| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on CertificationReviewers the reviewer the source asked; on CertificationDecisions the account whose access was reviewed, empty when the resource itself was. Ingest alias: `principalExternalId`, `userExternalId`. |
+| `recommendation` | `ia:recommendation` | text |  | What the source advised the reviewer to decide, in the source's own word. |
+| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. On a certification decision: the resource that was reviewed. Ingest alias: `resourceExternalId`. |
+| `reviewedByDisplayName` | `ia:reviewedByDisplayName` | text |  | The name of who decided, as the source gives it. May be the source's own platform. |
+| `reviewedByPrincipalId` | `ia:reviewedByPrincipalId` | uuid | → Principals | The account that decided. Empty while nobody has, and when the source names the reviewer only by name. Ingest alias: `reviewedBy`, `reviewedByExternalId`. |
+| `reviewedDateTime` | `ia:reviewedDateTime` | timestamp with time zone |  | When the decision was taken. Empty while nobody has decided. |
+| `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
+
 ### CertificationReviewers
 
 `ia:CertificationReviewer` · Knowledge table · One account (principalId) a certification campaign (certificationCampaignId) asked to review, at most once per campaign. When the request went on to someone else, actingPrincipalId is the account that holds it now and redirectReason says why; both are empty while the account asked still holds it. An account named here need not have been loaded: a reviewer the crawl did not read is still a fact about the review. Deleted with the campaign.
@@ -709,10 +733,10 @@ Written by the ingest API as `governance/certification-reviewers`.
 |---|---|---|---|---|
 | `actingPrincipalDisplayName` | `ia:actingPrincipalDisplayName` | text |  | The name of the account the request went on to, as the source gives it. |
 | `actingPrincipalId` | `ia:actingPrincipalId` | uuid | → Principals | The account the request went on to. Empty while the reviewer asked still holds it. Ingest alias: `actingPrincipalExternalId`. |
-| `certificationCampaignId` | `ia:certificationCampaignId` | uuid | → CertificationCampaigns | The campaign that asked. Ingest alias: `certificationCampaignExternalId`. |
+| `certificationCampaignId` | `ia:certificationCampaignId` | uuid | → CertificationCampaigns | On a reviewer: the campaign that asked. On a decision: the campaign it was taken in; empty when the source gave none. Ingest alias: `certificationCampaignExternalId`. |
 | `extendedAttributes` | `ia:extendedAttributes` | jsonb |  | Source-specific attributes that have no column of their own. |
-| `principalDisplayName` | `ia:principalDisplayName` | text |  | The name of the reviewer the source asked, as the source gives it. |
-| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on CertificationReviewers the reviewer the source asked. Ingest alias: `principalExternalId`, `userExternalId`. |
+| `principalDisplayName` | `ia:principalDisplayName` | text |  | The account's name as the source gives it: on a reviewer the one who was asked, on a decision the one whose access was reviewed. |
+| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on CertificationReviewers the reviewer the source asked; on CertificationDecisions the account whose access was reviewed, empty when the resource itself was. Ingest alias: `principalExternalId`, `userExternalId`. |
 | `redirectReason` | `ia:redirectReason` | text | `Delegated`, `Forwarded`, `Reassigned`, `Escalated` | Why the request went on to someone else. |
 | `systemId` | `ia:systemId` | integer | → Systems | The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). |
 
@@ -765,7 +789,7 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `periodFrom` | `ia:periodFrom` | date |  | The start of the period the claim is about, when the interview gives one. |
 | `periodText` | `ia:periodText` | text |  | The period as said (early years, now). |
 | `periodTo` | `ia:periodTo` | date |  | The end of the period the claim is about, when the interview gives one. |
-| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on CertificationReviewers the reviewer the source asked. Ingest alias: `principalExternalId`, `userExternalId`. |
+| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on CertificationReviewers the reviewer the source asked; on CertificationDecisions the account whose access was reviewed, empty when the resource itself was. Ingest alias: `principalExternalId`, `userExternalId`. |
 | `proposedBy` | `ia:proposedBy` | text | `model`, `analyst` | Who proposed the claim. |
 | `quote` | `ia:quote` | text |  | The words of the transcript the claim rests on, verbatim. |
 | `quoteEnd` | `ia:quoteEnd` | integer |  | Where the quote ends in the stored transcript (exclusive). |
@@ -797,7 +821,7 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `intervieweeName` | `ia:intervieweeName` | text |  | The interviewee's name when the transcript was uploaded; the source keeps it after a crawl removes the account. |
 | `language` | `ia:language` | text |  | The language of the transcript (en, nl). |
 | `model` | `ia:model` | text |  | The model that read it. |
-| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on CertificationReviewers the reviewer the source asked. Ingest alias: `principalExternalId`, `userExternalId`. |
+| `principalId` | `ia:principalId` | uuid | → Principals | The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on CertificationReviewers the reviewer the source asked; on CertificationDecisions the account whose access was reviewed, empty when the resource itself was. Ingest alias: `principalExternalId`, `userExternalId`. |
 | `transcript` | `ia:transcript` | text |  | The transcript as plain text, one line per turn; every quote is a verbatim part of it. |
 
 ### ContextMemberOverrides
@@ -823,7 +847,7 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 
 | Column | Property | SQL type | Values / references | Description |
 |---|---|---|---|---|
-| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. Ingest alias: `resourceExternalId`. |
+| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. On a certification decision: the resource that was reviewed. Ingest alias: `resourceExternalId`. |
 | `reviewId` | `ia:reviewId` | uuid | → BusinessRoleCompositionReviews | The review this verdict is part of. On a campaign request: the review that answered it, empty while it waits. |
 | `roundId` | `ia:roundId` | uuid | → ReviewCampaignRounds | The round that asked. |
 
@@ -850,7 +874,7 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 |---|---|---|---|---|
 | `campaignId` | `ia:campaignId` | uuid | → ReviewCampaigns | The campaign this belongs to. |
 | `contextId` | `ia:contextId` | uuid | → Contexts | The context. Ingest alias: `contextExternalId`. |
-| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. Ingest alias: `resourceExternalId`. |
+| `resourceId` | `ia:resourceId` | uuid | → Resources | The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. On a certification decision: the resource that was reviewed. Ingest alias: `resourceExternalId`. |
 
 ### ReviewCampaigns
 
@@ -903,6 +927,17 @@ Identifier: `id` (uuid) — the instance IRI, not a property.
 | `Direct` | `ia:AssignmentType_Direct` | Held directly: a membership, a directly assigned app role, an OAuth2 grant, an ownership. |
 | `Indirect` | `ia:AssignmentType_Indirect` | Inherited through another resource (an app role held via a group, a nested group). Stored, not inferred. |
 | `Eligible` | `ia:AssignmentType_Eligible` | Granted but not active (PIM-eligible): can be activated. |
+
+### Certification decision outcome
+
+`ia:CertificationDecisionOutcome` — What came out of reviewing one item in an access review, in the same words for every source. Used by `CertificationDecisions.decision`.
+
+| Value | Individual | Meaning |
+|---|---|---|
+| `Approve` | `ia:CertificationDecisionOutcome_Approve` | The access stays. |
+| `Deny` | `ia:CertificationDecisionOutcome_Deny` | The access has to go, in whole or in part. |
+| `DontKnow` | `ia:CertificationDecisionOutcome_DontKnow` | The reviewer answered, and the answer is that they cannot say. |
+| `NotReviewed` | `ia:CertificationDecisionOutcome_NotReviewed` | Nobody has decided: the item is still open, or the review ended without an answer. |
 
 ### Certification redirect reason
 

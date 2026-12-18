@@ -661,6 +661,26 @@ Describe 'ConvertTo-CsvCertificationRecord' {
         $rec.reviewedDateTime      | Should -Be '2026-01-01'
     }
 
+    It 'stores the Decision <said> as <decision>, with the file''s own word beside it when it differs' -ForEach @(
+        @{ said = 'Approve';     decision = 'Approve';     detail = $null }
+        @{ said = 'Approved';    decision = 'Approve';     detail = 'Approved' }
+        @{ said = 'denied';      decision = 'Deny';        detail = 'denied' }
+        @{ said = 'dontknow';    decision = 'DontKnow';    detail = 'dontknow' }
+        @{ said = 'NotReviewed'; decision = 'NotReviewed'; detail = $null }
+        @{ said = 'Remediated';  decision = $null;        detail = 'Remediated' }
+        @{ said = '';            decision = $null;        detail = $null }
+    ) {
+        $rec = ConvertTo-CsvCertificationRecord -Row @('cert1', 'r1', 'Alice', $said, 'Bob', '2026-01-01') -Idx $script:cIdxFull -SystemId 2
+        $rec.decision       | Should -BeExactly $decision
+        $rec.decisionDetail | Should -BeExactly $detail
+    }
+
+    It 'only maps to outcomes of the vocabulary' {
+        $vocabulary = @((Get-Content -LiteralPath (Join-Path $script:repoRoot 'tools' 'crawlers' 'shared' 'vocabularies' 'certification-decision-outcomes.json') -Raw | ConvertFrom-Json).values.value)
+        $script:CsvCertificationOutcomeMap.Count | Should -Be 2
+        foreach ($target in $script:CsvCertificationOutcomeMap.Values) { $vocabulary | Should -Contain $target }
+    }
+
     It 'reads each optional field positioned at index 0 (the -ge 0 presence boundary)' {
         (ConvertTo-CsvCertificationRecord -Row @('r1', 'cert1')         -Idx @{ Ext = 1; Res = 0; UDN = -1; Dec = -1; RDN = -1; RDT = -1 } -SystemId 2).resourceExternalId    | Should -Be 'r1'
         (ConvertTo-CsvCertificationRecord -Row @('Alice', 'cert1')      -Idx @{ Ext = 1; Res = -1; UDN = 0; Dec = -1; RDN = -1; RDT = -1 } -SystemId 2).principalDisplayName  | Should -Be 'Alice'

@@ -95,7 +95,7 @@ describe('access-review campaigns through the ingest', () => {
          JOIN "CertificationCampaigns" c ON c.id = d."certificationCampaignId"
          JOIN "Resources" r ON r.id = d."resourceId"
          JOIN "Principals" p ON p.id = d."principalId"
-         LEFT JOIN "Principals" by ON by.id = d."reviewedBy"
+         LEFT JOIN "Principals" by ON by.id = d."reviewedByPrincipalId"
         WHERE d."systemId" = $1 ORDER BY c."displayName", p."displayName"`, [systemId]);
     expect(found).toEqual([
       { campaign: 'Q3 manager review', resource: 'Finance read', account: 'alice', decidedBy: 'bob', decision: 'Approve' },
