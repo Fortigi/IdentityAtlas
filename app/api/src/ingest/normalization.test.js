@@ -798,6 +798,31 @@ describe('normalizeRecords — access-review references', () => {
     });
   });
 
+  // requestStatus was AssignmentRequests' name for the source's own state word
+  // before migration 139 renamed it requestStateDetail. ChangeRequests keeps a
+  // requestStatus column of its own, with a different meaning.
+  describe('the old name of a request\'s state detail', () => {
+    const requestCols = ['id', 'systemId', 'resourceId', 'requestState', 'requestStateDetail', 'extendedAttributes'];
+    const request = (rec) => normalizeRecords([rec], requestCols, { systemId: 7 })[0];
+
+    it('is stored in the renamed column, and not kept as an attribute', () => {
+      const r = request({ id: 'r1', requestState: 'pendingApproval', requestStatus: 'PendingApproval', ticket: 'T-1' });
+      expect(r.requestStateDetail).toBe('PendingApproval');
+      expect(r.requestStatus).toBeUndefined();
+      expect(JSON.parse(r.extendedAttributes)).toEqual({ ticket: 'T-1' });
+    });
+
+    it('loses to the new name when both are sent', () => {
+      expect(request({ id: 'r1', requestStatus: 'Old', requestStateDetail: 'New' }).requestStateDetail).toBe('New');
+    });
+
+    it('stays where it is on a table that has a requestStatus column of its own', () => {
+      const [r] = normalizeRecords([{ id: 'x', requestStatus: 'open' }], ['id', 'requestStatus', 'requestStateDetail'], {});
+      expect(r.requestStatus).toBe('open');
+      expect(r.requestStateDetail).toBeUndefined();
+    });
+  });
+
   it('resolves nothing without deterministic ids', () => {
     const [d] = normalizeRecords([{ certificationCampaignExternalId: 'camp-A', decision: 'Approve' }], decisionCols, { idGeneration: 'native', systemId: 7 });
     expect(d.certificationCampaignId).toBeUndefined();

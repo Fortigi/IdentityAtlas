@@ -141,15 +141,17 @@ crawler declares in its manifest's `emits` block (`ia:emittedBy`), what each con
 emits (`ia:producedBy`), and every context type a route or screen compares against. Which crawlers
 also pass free values through from source data is recorded too (`ia:passthroughFrom`).
 
+**Governance is in.** Business roles are Resources and their catalogs Catalog contexts. Around
+them: how a role is handed out and who is waiting for one (AssignmentPolicies, AssignmentRequests),
+who answers for a business role or a system (BusinessRoleOwners, BusinessRoleOwnerRejections,
+SystemOwners), and the access reviews of a source — the campaign, who it asked and what was decided
+(CertificationCampaigns, CertificationReviewers, CertificationDecisions) — beside Identity Atlas'
+own reviews.
+
 **Out, for now** — each is declared with a reason in
 [`ontology/validation.json`](https://github.com/Fortigi/IdentityAtlas/blob/main/ontology/validation.json),
 so a *new* ingest entity type cannot silently fall outside the model:
 
-- the governance satellite tables AssignmentPolicies, AssignmentRequests and CertificationDecisions
-  — business roles themselves *are* in the core, as Resources, and their catalogs are Catalog contexts.
-  The access-review campaigns of a source and who they asked (CertificationCampaigns,
-  CertificationReviewers) are in, beside Identity Atlas' own reviews; the decisions join them once
-  the campaign is no longer repeated on every decision row;
 - PrincipalActivity and RiskScores;
 - the values a source passes through: whatever a CSV file, a SQL statement or an Omada / midPoint
   mapping calls its resource and context types. Those are exactly what the dynamic layer is for.

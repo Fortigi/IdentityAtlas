@@ -31,7 +31,7 @@ async function role(rid, name, deleted = false) {
 }
 async function owner(rid, holder, roleName) {
   await pool.query(
-    `INSERT INTO "BusinessRoleOwners" ("resourceId","principalId","identityId","role","addedBy") VALUES ($1,$2,$3,$4,'analyst')`,
+    `INSERT INTO "BusinessRoleOwners" ("resourceId","principalId","identityId","role","ownerSource") VALUES ($1,$2,$3,$4,'analyst')`,
     [rid, holder.principalId ?? null, holder.identityId ?? null, roleName],
   );
 }
