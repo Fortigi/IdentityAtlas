@@ -206,5 +206,7 @@ export const QUERIES = [
   // outcomes. Catalogs are contexts (contextCategory Catalog): on the Contexts sheet.
   { sheet: 'AssignmentPolicies',     endpoint: 'assignment-policies',    m: paginatedQuery('assignment-policies') },
   { sheet: 'AssignmentRequests',     endpoint: 'assignment-requests',    m: paginatedQuery('assignment-requests') },
+  { sheet: 'CertificationCampaigns', endpoint: 'certification-campaigns', m: paginatedQuery('certification-campaigns') },
+  { sheet: 'CertificationReviewers', endpoint: 'certification-reviewers', m: paginatedQuery('certification-reviewers') },
   { sheet: 'CertificationDecisions', endpoint: 'certification-decisions', m: paginatedQuery('certification-decisions') },
 ];

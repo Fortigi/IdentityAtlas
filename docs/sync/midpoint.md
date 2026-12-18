@@ -24,7 +24,7 @@ Only the connection — address, sign-in method and credentials — has to be fi
 | A user's assignments to roles and services | **Direct** assignments, marked **governed** |
 | A user's complete role membership as midPoint computed it | **Direct**, **governed** assignments for the roles the user holds without a direct assignment — through role nesting, an archetype or an org |
 | A user's orgs | Context members |
-| Access certification campaigns | Review decisions |
+| Access certification campaigns | Access-review campaigns, who was asked to review (and who acts for them after a delegation or escalation), and the review decisions. An outcome is stored in Identity Atlas' words (accept → Approve, revoke and reduce → Deny, notDecided and noResponse → NotReviewed) with midPoint's own word beside it |
 
 Every record keeps its midPoint OID, so it can be traced back to the source object. The words used here are explained in the [glossary](../start/glossary.md).
 

@@ -548,14 +548,23 @@ describe('ENTITY_SCOPE_MAP — assignment scopes', () => {
 // delete must stay inside that round, or every upload would wipe the decisions of
 // all the finished rounds it deliberately did not re-read.
 describe('ENTITY_SCOPE_MAP — certification scope', () => {
-  it('narrows a certifications full sync to one review round, and only that', async () => {
+  it('narrows a certifications full sync to one campaign, and only that', async () => {
     const { ENTITY_SCOPE_MAP } = await import('./validation.js');
     const { buildScope } = await import('../routes/ingest/helpers.js');
     const scope = buildScope(
-      { reviewInstanceId: 'inst-7', reviewDefinitionId: 'def-1', decision: 'Approve' },
+      { certificationCampaignId: 'camp-7', reviewInstanceId: 'inst-7', decision: 'Approve' },
       ENTITY_SCOPE_MAP['governance/certifications'],
     );
-    expect(scope).toEqual({ reviewInstanceId: 'inst-7' });
+    expect(scope).toEqual({ certificationCampaignId: 'camp-7' });
+  });
+
+  it('no longer takes the round a decision used to repeat', async () => {
+    const { SCHEMAS } = await import('./validation.js');
+    const fields = Object.keys(SCHEMAS['governance/certifications'].fields);
+    for (const gone of ['reviewDefinitionId', 'reviewInstanceId', 'reviewInstanceStatus', 'reviewInstanceStartDateTime', 'reviewInstanceEndDateTime']) {
+      expect(fields).not.toContain(gone);
+    }
+    expect(fields).toContain('certificationCampaignId');
   });
 });
 
@@ -734,5 +743,110 @@ describe('validateRecords — the kind of a context and its members', () => {
     const c = validateRecords([context('System')], 'contexts');
     expect(c.valid).toBe(false);
     expect(c.errors[0]).toMatch(/^Record 0: 'targetType'/);
+  });
+});
+
+// ── access-review campaigns and reviewers (migration 134) ────────────────────
+
+describe('validateRecords — certification campaigns', () => {
+  const campaigns = (recs, idGen, mode) => validateRecords(recs, 'governance/certification-campaigns', idGen, mode);
+
+  it('accepts a campaign keyed by the source id', () => {
+    const r = campaigns([{ externalId: 'cg-1', displayName: 'Q4 manager review', campaignType: 'Manager',
+      campaignStatus: 'Active', startDateTime: '2026-10-01T00:00:00Z', endDateTime: '2026-10-31T00:00:00Z',
+      seriesId: 'def-9', seriesDisplayName: 'Quarterly manager review' }], 'deterministic');
+    expect(r).toEqual({ valid: true, errors: [] });
+  });
+
+  it('needs a name on a full sync, but not on a delta that only moves the status', () => {
+    expect(campaigns([{ externalId: 'cg-1', campaignStatus: 'Completed' }], 'deterministic').errors)
+      .toEqual(["Record 0: missing required field 'displayName'"]);
+    expect(campaigns([{ externalId: 'cg-1', campaignStatus: 'Completed' }], 'deterministic', 'delta').valid).toBe(true);
+  });
+
+  it('refuses an id that is not a UUID unless ids are derived', () => {
+    expect(campaigns([{ id: 'cg-1', displayName: 'x' }], 'native').valid).toBe(false);
+    expect(campaigns([{ id: '11111111-2222-3333-4444-555555555555', displayName: 'x' }], 'native').valid).toBe(true);
+  });
+});
+
+describe('validateRecords — certification reviewers', () => {
+  const reviewers = (recs) => validateRecords(recs, 'governance/certification-reviewers', 'deterministic');
+
+  it('accepts a reviewer by source ids, with and without a redirect', () => {
+    expect(reviewers([
+      { certificationCampaignExternalId: 'cg-1', principalExternalId: 'alice' },
+      { certificationCampaignExternalId: 'cg-1', principalExternalId: 'bob', actingPrincipalExternalId: 'carol', redirectReason: 'Forwarded' },
+    ])).toEqual({ valid: true, errors: [] });
+  });
+
+  it('needs both the campaign and the person asked', () => {
+    expect(reviewers([{ principalExternalId: 'alice' }]).errors)
+      .toEqual(['Record 0: one of [certificationCampaignId, certificationCampaignExternalId] is required']);
+    expect(reviewers([{ certificationCampaignExternalId: 'cg-1', actingPrincipalExternalId: 'carol' }]).errors)
+      .toEqual(['Record 0: one of [principalId, principalExternalId] is required']);
+  });
+
+  it('accepts every redirect reason on the list and nothing else', async () => {
+    const { CERTIFICATION_REDIRECT_REASONS } = await import('./validation.js');
+    expect(CERTIFICATION_REDIRECT_REASONS).toEqual(['Delegated', 'Forwarded', 'Reassigned', 'Escalated']);
+    for (const redirectReason of CERTIFICATION_REDIRECT_REASONS) {
+      expect(reviewers([{ certificationCampaignExternalId: 'cg-1', principalExternalId: 'bob', redirectReason }]).valid).toBe(true);
+    }
+    expect(reviewers([{ certificationCampaignExternalId: 'cg-1', principalExternalId: 'bob', redirectReason: 'forwarded' }]).errors)
+      .toEqual(["Record 0: 'redirectReason' must be one of: Delegated, Forwarded, Reassigned, Escalated"]);
+  });
+});
+
+describe('certification entities — tables, keys and scopes', () => {
+  it('writes campaigns and reviewers to their own tables, keyed like the migration', async () => {
+    const { ENTITY_TABLE_MAP, ENTITY_KEY_MAP } = await import('./validation.js');
+    expect(ENTITY_TABLE_MAP['governance/certification-campaigns']).toBe('CertificationCampaigns');
+    expect(ENTITY_TABLE_MAP['governance/certification-reviewers']).toBe('CertificationReviewers');
+    expect(ENTITY_KEY_MAP['governance/certification-campaigns']).toEqual(['id']);
+    expect(ENTITY_KEY_MAP['governance/certification-reviewers']).toEqual(['certificationCampaignId', 'principalId']);
+  });
+
+  it('reconciles reviewers and decisions per campaign, and campaigns per system only', async () => {
+    const { ENTITY_SCOPE_MAP } = await import('./validation.js');
+    const { buildScope } = await import('../routes/ingest/helpers.js');
+    expect(buildScope({ certificationCampaignId: 'c-1', principalId: 'p-1' }, ENTITY_SCOPE_MAP['governance/certification-reviewers']))
+      .toEqual({ certificationCampaignId: 'c-1' });
+    expect(buildScope({ certificationCampaignId: 'c-1', decision: 'Approve' }, ENTITY_SCOPE_MAP['governance/certifications']))
+      .toEqual({ certificationCampaignId: 'c-1' });
+    expect(ENTITY_SCOPE_MAP['governance/certification-campaigns']).toBeUndefined();
+  });
+
+  it('accepts a decision that names its campaign, the reviewed account and who decided by source id', () => {
+    const r = validateRecords([{ externalId: 'item-1', resourceExternalId: 'ent-1', principalExternalId: 'alice',
+      certificationCampaignExternalId: 'cg-1', reviewedByExternalId: 'boss', decision: 'Approve' }], 'governance/certifications', 'deterministic');
+    expect(r).toEqual({ valid: true, errors: [] });
+    expect(validateRecords([{ certificationCampaignId: 'cg-1' }], 'governance/certifications', 'native').errors)
+      .toEqual(["Record 0: 'certificationCampaignId' must be a valid UUID"]);
+  });
+
+  it('accepts only the outcomes of the vocabulary as a decision, with the source\'s word beside it', async () => {
+    const { CERTIFICATION_DECISION_OUTCOMES } = await import('./validation.js');
+    expect(CERTIFICATION_DECISION_OUTCOMES).toEqual(['Approve', 'Deny', 'DontKnow', 'NotReviewed']);
+    for (const decision of CERTIFICATION_DECISION_OUTCOMES) {
+      expect(validateRecords([{ id: '11111111-2222-3333-4444-555555555555', decision, decisionDetail: 'accept' }], 'governance/certifications', 'native').valid).toBe(true);
+    }
+    // A source's own word is not a decision: the crawler translates it.
+    for (const decision of ['Certify', 'Approved', 'approve', 'NotNotified']) {
+      const r = validateRecords([{ id: '11111111-2222-3333-4444-555555555555', decision }], 'governance/certifications', 'native');
+      expect(r.valid).toBe(false);
+      expect(r.errors[0]).toContain("'decision'");
+    }
+    // No decision at all is allowed: the source may not say.
+    expect(validateRecords([{ id: '11111111-2222-3333-4444-555555555555', decisionDetail: 'Remediated' }], 'governance/certifications', 'native').valid).toBe(true);
+  });
+
+  it('takes who decided under the column\'s name and under its old one, both as an id', () => {
+    const id = '11111111-2222-3333-4444-555555555555';
+    expect(validateRecords([{ id, reviewedByPrincipalId: id }, { id, reviewedBy: id }], 'governance/certifications', 'native').valid).toBe(true);
+    expect(validateRecords([{ id, reviewedByPrincipalId: 'bob' }], 'governance/certifications', 'native').errors)
+      .toEqual(["Record 0: 'reviewedByPrincipalId' must be a valid UUID"]);
+    expect(validateRecords([{ id, reviewedBy: 'bob' }], 'governance/certifications', 'native').errors)
+      .toEqual(["Record 0: 'reviewedBy' must be a valid UUID"]);
   });
 });

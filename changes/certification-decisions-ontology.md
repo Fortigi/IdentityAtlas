@@ -1,0 +1,5 @@
+- Access-review decisions now use the same four outcomes for every source: Approve, Deny, DontKnow and NotReviewed. The source's own word (midPoint's "accept" or "reduce", Entra ID's "NotNotified", a CSV file's "Approved") is kept beside it. Before, a midPoint "no response" counted as a completed review on some screens, and a midPoint approval was shown without its colour.
+- A CSV `Decision` column accepts the four outcomes in any casing, plus `Approved` and `Denied`. Any other word is kept as the decision's detail and shown as unknown instead of being counted.
+- Upgrade: stored decisions are translated to the four outcomes; the word that was stored is kept as the detail.
+- API: on certification decisions `reviewedBy` is now `reviewedByPrincipalId`, and `decisionDetail` is new (list endpoint, Excel export and ingest). The ingest still accepts `reviewedBy`, and rejects a `decision` that is not one of the four outcomes. The unused fields `reviewedResourceId` and `reviewedResourceDisplayName` are gone.
+- Certification decisions are now part of the core ontology, with campaigns and reviewers.

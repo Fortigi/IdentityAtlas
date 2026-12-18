@@ -13,14 +13,14 @@ const P1 = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 const P2 = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
 const I1 = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
 
-const accountable = (holder, addedBy) => ({ id: 'old', principalId: holder, identityId: null, addedBy });
+const accountable = (holder, ownerSource) => ({ id: 'old', principalId: holder, identityId: null, ownerSource });
 
 // Stages the current Accountable, then answers the DELETE and the upsert.
 function stage(current) {
   query.mockImplementation(async (sql, params) => {
     if (/FOR UPDATE/.test(sql)) return { rows: current ? [current] : [] };
     if (/^\s*DELETE/.test(sql)) return { rowCount: 1 };
-    return { rows: [{ id: 'new', role: params[2], addedBy: params[3] }] };
+    return { rows: [{ id: 'new', role: params[2], ownerSource: params[3] }] };
   });
 }
 const deletes = () => query.mock.calls.filter(([s]) => /^\s*DELETE/.test(s));
@@ -29,14 +29,14 @@ const inserts = () => query.mock.calls.filter(([s]) => /INSERT INTO/.test(s));
 beforeEach(() => { query.mockReset(); queryOne.mockReset(); });
 
 describe('setBusinessRoleOwner — who may replace the Accountable', () => {
-  const set = (addedBy, holderId = P1) => setBusinessRoleOwner(ROLE, { role: 'Accountable', holderCol: 'principalId', holderId }, addedBy);
+  const set = (ownerSource, holderId = P1) => setBusinessRoleOwner(ROLE, { role: 'Accountable', holderCol: 'principalId', holderId }, ownerSource);
 
   it.each([
     ['analyst', 'sync'], ['analyst', 'import'], ['analyst', 'analyst'],
     ['import', 'sync'], ['import', 'import'], ['sync', 'sync'],
   ])('%s replaces a %s Accountable', async (source, existing) => {
     stage(accountable(P2, existing));
-    expect(await set(source)).toMatchObject({ id: 'new', addedBy: source });
+    expect(await set(source)).toMatchObject({ id: 'new', ownerSource: source });
     expect(deletes()).toHaveLength(1);
     expect(deletes()[0][1]).toEqual(['old']);
   });
@@ -52,7 +52,7 @@ describe('setBusinessRoleOwner — who may replace the Accountable', () => {
 
   it('fills an empty place for any source', async () => {
     stage(null);
-    expect(await set('sync')).toMatchObject({ addedBy: 'sync' });
+    expect(await set('sync')).toMatchObject({ ownerSource: 'sync' });
     expect(deletes()).toHaveLength(0);
   });
 
@@ -66,11 +66,11 @@ describe('setBusinessRoleOwner — who may replace the Accountable', () => {
   it('keeps the analyst marker when a source restates an analyst holder', async () => {
     stage(accountable(P1, 'analyst'));
     await set('import');
-    expect(inserts()[0][0]).toMatch(/CASE WHEN "BusinessRoleOwners"\."addedBy" = 'analyst' THEN 'analyst' ELSE EXCLUDED\."addedBy" END/);
+    expect(inserts()[0][0]).toMatch(/CASE WHEN "BusinessRoleOwners"\."ownerSource" = 'analyst' THEN 'analyst' ELSE EXCLUDED\."ownerSource" END/);
   });
 
   it('replaces a person holder when an account is chosen', async () => {
-    stage({ id: 'old', principalId: null, identityId: I1, addedBy: 'sync' });
+    stage({ id: 'old', principalId: null, identityId: I1, ownerSource: 'sync' });
     await set('analyst');
     expect(deletes()).toHaveLength(1);
   });

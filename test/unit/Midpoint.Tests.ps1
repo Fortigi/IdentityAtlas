@@ -364,10 +364,14 @@ Describe 'Connect-MidpointAPI' {
 
 # ─── Convert-MidpointOutcome ──────────────────────────────────────────────────
 Describe 'Convert-MidpointOutcome' {
-    It 'maps accept→Certify' { Convert-MidpointOutcome 'accept' | Should -Be 'Certify' }
-    It 'maps revoke→Revoke' { Convert-MidpointOutcome 'revoke' | Should -Be 'Revoke' }
-    It 'maps empty→NoDecision' { Convert-MidpointOutcome '' | Should -Be 'NoDecision' }
-    It 'passes through an unknown outcome' { Convert-MidpointOutcome 'somethingElse' | Should -Be 'somethingElse' }
+    It 'maps accept→Approve' { (Convert-MidpointOutcome 'accept').decision | Should -Be 'Approve' }
+    It 'maps revoke→Deny' { (Convert-MidpointOutcome 'revoke').decision | Should -Be 'Deny' }
+    It 'maps empty→NotReviewed' { (Convert-MidpointOutcome '').decision | Should -Be 'NotReviewed' }
+    It 'only maps to outcomes of the vocabulary' {
+        $vocabulary = @((Get-Content -LiteralPath (Join-Path $script:midpointDir '..' 'shared' 'vocabularies' 'certification-decision-outcomes.json') -Raw | ConvertFrom-Json).values.value)
+        $script:MidpointOutcomeMap.Count | Should -Be 5
+        foreach ($target in $script:MidpointOutcomeMap.Values) { $vocabulary | Should -Contain $target }
+    }
 }
 
 # ─── New-StableGuid ───────────────────────────────────────────────────────────

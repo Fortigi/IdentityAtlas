@@ -11,6 +11,7 @@ import { timedQuery } from '../../perf/sqlTimer.js';
 import { isMissingSchema } from '../../db/schemaErrors.js';
 import { cleanRow, countHistory } from './shared.js';
 import { catalogJoinSql } from '../../lib/businessRoleCatalog.js';
+import { loadRoleReviews } from '../../lib/businessRoleReview.js';
 import { ACCESS_MODEL_AGGREGATES, deriveAccessModel, holderCountSql, resourceCountSql } from '../../lib/businessRoleAccessModel.js';
 
 // 1. Current attributes + the catalog it sits in (a Catalog context; catalogId
@@ -80,42 +81,13 @@ export async function fetchLastReview(pool, res, apId) {
   } catch (e) { if (!isMissingSchema(e)) throw e; return { lastReviewDate: null, lastReviewedBy: null }; }
 }
 
-// 5c. Compliance status of the latest review instance — the same calculated
-//     "Review Status" the Business Roles list shows (mirrors LAST_REVIEW_CTE in
-//     governance.js, scoped to one resource). Derivation is pure (below).
-export async function fetchComplianceStatus(apId, now = new Date()) {
-  try {
-    const r = await db.query(`
-      WITH li AS (
-        SELECT "reviewInstanceId", "reviewInstanceEndDateTime"
-          FROM "CertificationDecisions"
-         WHERE "resourceId"::text = $1
-         ORDER BY "reviewInstanceEndDateTime" DESC NULLS LAST
-         LIMIT 1
-      )
-      SELECT li."reviewInstanceEndDateTime" AS deadline,
-             SUM(CASE WHEN d.decision = 'NotReviewed' THEN 1 ELSE 0 END)::int AS "notReviewed",
-             SUM(CASE WHEN d.decision <> 'NotReviewed' AND d."reviewedDateTime"::date > li."reviewInstanceEndDateTime"::date THEN 1 ELSE 0 END)::int AS late
-        FROM li JOIN "CertificationDecisions" d
-          ON d."resourceId"::text = $1 AND d."reviewInstanceId" = li."reviewInstanceId"
-       GROUP BY li."reviewInstanceEndDateTime"`, [apId]);
-    return deriveCompliance(r.rows[0], now);
-  } catch (e) { if (!isMissingSchema(e)) throw e; return { complianceStatus: null, daysOverdue: 0 }; }
-}
-
-// Pure: turn one compliance-summary row into {complianceStatus, daysOverdue}.
-export function deriveCompliance(row, now = new Date()) {
-  if (!row) return { complianceStatus: null, daysOverdue: 0 };
-  const deadline = row.deadline ? new Date(row.deadline) : null;
-  const overdue = deadline && deadline < now;
-  let complianceStatus;
-  if (row.notReviewed === 0 && row.late === 0) complianceStatus = 'Compliant';
-  else if (row.notReviewed > 0 && !overdue) complianceStatus = 'In Progress';
-  else if (row.notReviewed > 0 && overdue) complianceStatus = 'Missed';
-  else complianceStatus = 'Reviewed Late';
-  let daysOverdue = 0;
-  if (deadline && overdue) daysOverdue = Math.floor((now.getTime() - deadline.getTime()) / 86400000);
-  return { complianceStatus, daysOverdue };
+// 5c. Compliance status of the newest review campaign: the same calculated
+//     "Review Status" the Business Roles list shows, from the same definition
+//     (lib/businessRoleReview.js).
+export async function fetchComplianceStatus(apId) {
+  // One role asked for, so at most one review comes back (keyed by the id as the database spells it).
+  const [review] = (await loadRoleReviews(db, [apId])).values();
+  return { complianceStatus: review?.complianceStatus ?? null, daysOverdue: review?.daysOverdue ?? 0 };
 }
 
 // 6. Policy summary — auto-assigned vs request-based vs auto-removal

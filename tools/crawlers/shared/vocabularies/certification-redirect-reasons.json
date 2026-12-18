@@ -1,0 +1,20 @@
+{
+  "$schema": "./vocabulary.schema.json",
+  "name": "certification-redirect-reasons",
+  "appliesTo": "CertificationReviewers.redirectReason",
+  "description": "Why an access-review request went on from the reviewer the source asked to someone else. Empty when the person asked still holds it.",
+  "values": [
+    {
+      "value": "Delegated"
+    },
+    {
+      "value": "Forwarded"
+    },
+    {
+      "value": "Reassigned"
+    },
+    {
+      "value": "Escalated"
+    }
+  ]
+}

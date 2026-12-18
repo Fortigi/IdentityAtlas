@@ -56,6 +56,7 @@ BeforeAll {
     # Add-/Send-EntraContainsRelationships — the run's one merged Contains batch (#1335).
     . (Join-Path $script:entraDir 'EntraIDCrawler.ContainsEdges.ps1')
     # The access-review phase (incremental; own file, file-length ratchet) — its tests are in EntraIDCrawlerAccessReviews.Tests.ps1.
+    . (Join-Path $script:entraDir 'EntraIDCrawler.ReviewRecords.ps1')
     . (Join-Path $script:entraDir 'EntraIDCrawler.AccessReviews.ps1')
     # Sync-EntraAppOwners + its helpers live in their own file (extracted for the ratchets).
     . (Join-Path $script:entraDir 'EntraIDCrawler.AppOwners.ps1')

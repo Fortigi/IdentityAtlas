@@ -1,0 +1,4 @@
+- Access reviews from Entra ID are now stored as campaigns: each review round with its name, status, start and deadline, the recurring review it belongs to, and the reviewers Entra contacted for it.
+- Access-certification campaigns from midPoint are now stored as campaigns, with who was asked to review. When a review was handed on, it also shows who holds it now and whether that was a delegation or an escalation.
+- Access reviews that were already stored get their campaign during the upgrade, so finished Entra ID review rounds (which are not read again) are included. For Entra ID the reviewers who were contacted come along too.
+- The demo dataset now has a review campaign with its reviewers, one of whom had her review work forwarded to a colleague.
