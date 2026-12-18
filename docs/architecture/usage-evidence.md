@@ -1,7 +1,13 @@
 # Usage evidence: activity and usage attribution (proposal)
 
-!!! note "Status: proposal, nothing built"
-    This page proposes how the core ontology should describe **usage**: what a source saw
+!!! note "Status: observations and coverage are built, the rest is a proposal"
+    `ActivityObservations` and `ActivityCoverage` (additions A and B) exist: migration 131,
+    the ingest entities `activity-observations` and `activity-coverage`, and their
+    description in `ontology/core.ttl`. No crawler fills them yet. `enabledActivities` (C)
+    and attribution (D) are still a proposal. The open decisions at the end were accepted as
+    proposed on 2026-12-16.
+
+    This page describes how the core ontology describes **usage**: what a source saw
     happen (activity), and which access that explains (attribution). It covers
     [#1870](https://github.com/Fortigi/IdentityAtlas/issues/1870) and
     [#1876](https://github.com/Fortigi/IdentityAtlas/issues/1876), and is written to sit
@@ -59,7 +65,7 @@ period**. Not an event log: a crawler counts events into rows.
 
 | Column | Type | Meaning |
 |---|---|---|
-| `id` | uuid | Deterministic from the key below. |
+| `id` | uuid | Derived by the ingest from the key below; never sent. |
 | `systemId` | integer → Systems | The source that saw it. |
 | `principalId` | uuid → Principals, null | The actor. Null when the source does not say who. |
 | `resourceId` | uuid → Resources, null | The target. Null when there is none (a sign-in to the directory). |
@@ -70,10 +76,12 @@ period**. Not an event log: a crawler counts events into rows.
 | `observationKind` | text, closed list | `Events`, `LastKnown` or `Summary`, see below. |
 | `periodStart`, `periodEnd` | timestamptz, null | The period the row covers. Null for `LastKnown`. |
 | `firstObservedAt`, `lastObservedAt` | timestamptz | First and last time it happened inside the period, by the source's clock. |
-| `eventCount` | bigint, null | How often. Null when the source gives no count. |
+| `eventCount` | integer, null | How often. Null when the source gives no count. |
 | `measuredAt` | timestamptz | When the crawler read it. |
 
-At least one of `principalId`, `actorRef`, `resourceId` is set. That gives the three shapes
+The key of a row is the system, the actor (`principalId` or `actorRef`), the target,
+`activityType`, `outcome`, `observationKind` and `periodStart`. At least one of
+`principalId`, `actorRef`, `resourceId` is set. That gives the three shapes
 [#1870](https://github.com/Fortigi/IdentityAtlas/issues/1870) asks for:
 
 | Shape | Actor | Target | Example |
@@ -179,60 +187,19 @@ Rules that keep this honest:
 - A group is used *for* something. Activity on the finance site says nothing about what the
   same group grants elsewhere.
 
-## Draft Turtle
+## Draft Turtle for what is not built yet
+
+The activity classes, their value lists and column properties are in `ontology/core.ttl`
+(search for `ia:Activity`); the generated [Core Model Reference](../reference/core-model.md)
+lists them. What follows is the draft for attribution and `enabledActivities`. It enters
+`core.ttl` together with the migration that implements it, because `npm run ontology:check`
+compares the two.
 
 ```turtle
-# ─── Activity: what a source saw happen ──────────────────────────────────────
-ia:Activity a owl:Class ;
-    rdfs:label "Activity" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "A table of what sources saw happen, kept apart from the graph: evidence of use. It creates no access and needs none." .
-
-ia:ActivityObservation a owl:Class ; rdfs:subClassOf ia:Activity ;
-    rdfs:label "Activity observation" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "What one source saw, for one actor (principalId, or actorRef until matched; absent when the source names nobody) and one target (resourceId: the nearest modelled resource; absent for activity without a target), of one activity type and outcome, of one observation kind, in one period. Counted, not an event log. Stored once at the target; totals for the places above it are derived through Contains." ;
-    ia:table "ActivityObservations" ; ia:identifierColumn "id" ; ia:identifierSqlType "uuid" ;
-    ia:ingestEntity "activity-observations" .
-
-ia:ActivityCoverage a owl:Class ; rdfs:subClassOf ia:Activity ;
-    rdfs:label "Activity coverage" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "What a source was able to see: which activity type, through which observation kind, for which period, for the whole system or one resource and what it contains, and whether it names the actor. Without coverage, the absence of observations means nothing." ;
-    ia:table "ActivityCoverage" ; ia:identifierColumn "id" ; ia:identifierSqlType "uuid" ;
-    ia:ingestEntity "activity-coverage" .
-
 ia:UsageAttribution a owl:Class ; rdfs:subClassOf ia:Activity ;
     rdfs:label "Usage attribution" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Derived, never ingested: for the activity of one account on one resource, a permission (grantResourceId), held directly or through a group (viaResourceId), that could have allowed it, with how sure that is (evidence) and on which state of the graph it rests (graphBasis). Recomputed from observations and the graph; it never changes an assignment." ;
     ia:table "UsageAttributions" ; ia:identifierColumn "id" ; ia:identifierSqlType "uuid" .
-
-ia:ActivityType a owl:Class ;
-    rdfs:label "Activity type" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "What was done, in the few words attribution reasons with. The source's own word is kept in activityDetail." .
-ia:ActivityType_SignIn a owl:NamedIndividual, ia:ActivityType ; ia:typeValue "SignIn" ;
-    rdfs:comment "Authenticated, to the system or to one application." .
-ia:ActivityType_Read a owl:NamedIndividual, ia:ActivityType ; ia:typeValue "Read" ;
-    rdfs:comment "Opened, viewed, downloaded or listed content." .
-ia:ActivityType_Write a owl:NamedIndividual, ia:ActivityType ; ia:typeValue "Write" ;
-    rdfs:comment "Created or changed content." .
-ia:ActivityType_Delete a owl:NamedIndividual, ia:ActivityType ; ia:typeValue "Delete" ;
-    rdfs:comment "Removed content." .
-ia:ActivityType_Execute a owl:NamedIndividual, ia:ActivityType ; ia:typeValue "Execute" ;
-    rdfs:comment "Ran something: a job, a deployment, a management operation." .
-ia:ActivityType_Administer a owl:NamedIndividual, ia:ActivityType ; ia:typeValue "Administer" ;
-    rdfs:comment "Changed who may do what: permissions, sharing, ownership, settings." .
-
-ia:ActivityOutcome a owl:Class ;
-    rdfs:comment "Whether it succeeded. A refused attempt is evidence too, of a different thing." .
-ia:ActivityOutcome_Success a owl:NamedIndividual, ia:ActivityOutcome ; ia:typeValue "Success" .
-ia:ActivityOutcome_Failure a owl:NamedIndividual, ia:ActivityOutcome ; ia:typeValue "Failure" .
-
-ia:ObservationKind a owl:Class ;
-    rdfs:comment "How the source knows. Rows of different kinds are never added together." .
-ia:ObservationKind_Events a owl:NamedIndividual, ia:ObservationKind ; ia:typeValue "Events" ;
-    rdfs:comment "Counted from an event stream for a fixed period. Periods of one source do not overlap; sending one again replaces it." .
-ia:ObservationKind_LastKnown a owl:NamedIndividual, ia:ObservationKind ; ia:typeValue "LastKnown" ;
-    rdfs:comment "The source keeps only the latest moment. No count, no period." .
-ia:ObservationKind_Summary a owl:NamedIndividual, ia:ObservationKind ; ia:typeValue "Summary" ;
-    rdfs:comment "The source's own total over its own window." .
 
 ia:AttributionEvidence a owl:Class ;
     rdfs:comment "How sure it is that a permission allowed observed activity." .
@@ -255,9 +222,6 @@ ia:enabledActivities a owl:DatatypeProperty ; rdfs:domain ia:Resource ; ia:sqlTy
     rdfs:label "enabled activities" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "On a permission resource: the activity types that holding it allows. Set by the crawler, which alone knows what a permission level means. Absent on resources that are not permissions, and where the source cannot say." .
 ```
-
-Column properties (`activityType`, `outcome`, `periodStart` …) follow the existing
-one-property-per-column rule and are left out here for length.
 
 ## What each source can give
 

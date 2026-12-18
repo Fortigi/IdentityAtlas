@@ -107,6 +107,7 @@ function schemeSection(model) {
 export function renderReference(model) {
   const inLayer = (layer) => tableClasses(model).filter(c => layerOf(model, c.local) === layer).sort((a, b) => byName(a.table, b.table));
   const knowledge = inLayer('Knowledge');
+  const activity = inLayer('Activity');
   return [
     '# Core Model Reference',
     '',
@@ -138,6 +139,7 @@ export function renderReference(model) {
     '',
     ...inLayer('Edge').flatMap(c => classSection(model, c)),
     ...(knowledge.length ? ['## Knowledge tables', '', 'What a source said about the graph, with provenance — not part of the graph, and never a way of holding access.', '', ...knowledge.flatMap(c => classSection(model, c))] : []),
+    ...(activity.length ? ['## Activity tables', '', 'What a source saw happen, as observations with the period they cover — evidence of use, not part of the graph, and never a way of holding access.', '', ...activity.flatMap(c => classSection(model, c))] : []),
     '## Value lists',
     '',
     ...schemeSection(model),

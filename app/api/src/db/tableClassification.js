@@ -67,6 +67,8 @@ export const TABLE_CLASSIFICATION = Object.freeze([
   t('ResourceRelationships', 'crawler', 'source', 'Resource-to-resource links from the sources.'),
   t('PrincipalRelationships', 'crawler', 'source', 'Owner / sponsor links between accounts, from the sources.'),
   t('PrincipalActivity', 'crawler', 'source', 'Latest sign-in activity per account, rewritten by every crawl.'),
+  t('ActivityObservations', 'crawler', 'source', 'What the sources saw happen: counted activity per account, resource and period.'),
+  t('ActivityCoverage', 'crawler', 'source', 'What each source was able to see, so that no activity can be told from not measured.'),
   t('CertificationDecisions', 'crawler', 'governance', 'Access-review decisions read from the IGA source.'),
   t('AssignmentRequests', 'crawler', 'governance', 'Access-package requests read from the IGA source.'),
   t('AssignmentPolicies', 'crawler', 'governance', 'Assignment policies read from the IGA source.'),

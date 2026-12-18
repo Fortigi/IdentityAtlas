@@ -39,6 +39,19 @@ ia:Claim a owl:Class ; rdfs:subClassOf ia:Knowledge ; rdfs:label "Claim" ; rdfs:
     expect(lines).not.toContain('## Knowledge tables');
   });
 
+  it('gives the activity tables their own section, after knowledge and before the value lists, and none when there are none', () => {
+    const out = renderReference(modelOf(`${MINI_TTL}\nia:Knowledge a owl:Class ; rdfs:label "Knowledge" ; rdfs:comment "Statements." .
+ia:Claim a owl:Class ; rdfs:subClassOf ia:Knowledge ; rdfs:label "Claim" ; rdfs:comment "A statement." ; ia:table "Claims" ; ia:identifierColumn "id" ; ia:identifierSqlType "uuid" .
+ia:Activity a owl:Class ; rdfs:label "Activity" ; rdfs:comment "Seen." .
+ia:ActivityObservation a owl:Class ; rdfs:subClassOf ia:Activity ; rdfs:label "Activity observation" ; rdfs:comment "What a source saw." ; ia:table "ActivityObservations" ; ia:identifierColumn "id" ; ia:identifierSqlType "uuid" .`)).split('\n');
+    const heads = out.filter(l => /^##+ /.test(l));
+    expect(heads.slice(heads.indexOf('## Knowledge tables'))).toEqual(['## Knowledge tables', '### Claims', '## Activity tables', '### ActivityObservations', '## Value lists', '### Assignment type']);
+    expect(out).toContain('`ia:ActivityObservation` · Activity table · What a source saw.');
+    // Not a node table: it must not be listed among them.
+    expect(heads.slice(0, heads.indexOf('## Edge tables'))).not.toContain('### ActivityObservations');
+    expect(lines).not.toContain('## Activity tables');
+  });
+
   it('lists a closed discriminator as exact values and an open one as an open vocabulary', () => {
     expect(md).toContain('`principalType` accepts exactly these values:');
     expect(md).toContain('`resourceType` is an open vocabulary — any value is accepted.');

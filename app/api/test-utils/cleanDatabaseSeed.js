@@ -52,6 +52,10 @@ export async function seedEverything(q) {
   exp('PrincipalRelationships', '"principalId" = $1', [X.P1], 'removed');
   await q(`INSERT INTO "PrincipalActivity" ("principalId","activityType") VALUES ($1,'SignIn')`, [X.P1]);
   exp('PrincipalActivity', '"principalId" = $1', [X.P1], 'removed');
+  await q(`INSERT INTO "ActivityObservations" (id,"systemId","principalId","resourceId","activityType","observationKind","lastObservedAt","measuredAt") VALUES (gen_random_uuid(),$3,$1,$2,'Read','LastKnown',now(),now())`, [X.P1, X.R2, sCrawl]);
+  exp('ActivityObservations', '"principalId" = $1', [X.P1], 'removed');
+  await q(`INSERT INTO "ActivityCoverage" (id,"systemId","resourceId","activityType","observationKind","coveredFrom","coveredTo") VALUES (gen_random_uuid(),$2,$1,'Read','LastKnown',now(),now())`, [X.R2, sCrawl]);
+  exp('ActivityCoverage', '"resourceId" = $1', [X.R2], 'removed');
   await q(`INSERT INTO "Identities" (id,"displayName","analystVerified","analystNotes") VALUES ($1,'Ida',true,'checked')`, [X.I1]);
   exp('Identities', 'id = $1', [X.I1], 'removed');
   await q(`INSERT INTO "IdentityMembers" ("identityId","principalId","analystOverride") VALUES ($1,$2,'confirmed')`, [X.I1, X.P1]);

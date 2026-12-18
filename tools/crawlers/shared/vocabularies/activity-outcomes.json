@@ -1,0 +1,10 @@
+{
+  "$schema": "./vocabulary.schema.json",
+  "name": "activity-outcomes",
+  "appliesTo": "ActivityObservations.outcome",
+  "description": "Whether what was observed succeeded. A refused attempt is evidence too, of a different thing: someone tried what their access does not allow.",
+  "values": [
+    { "value": "Success" },
+    { "value": "Failure" }
+  ]
+}

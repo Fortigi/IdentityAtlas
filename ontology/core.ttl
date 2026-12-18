@@ -34,6 +34,9 @@
 #     SAID about a context or a person, as claims with provenance. A claim is no
 #     fact until someone confirms it, and it never holds anything: a confirmed
 #     role claim becomes an ia:ContextRole that names it (sourceClaimId).
+#   * Beside the graph, ACTIVITY (ia:Activity): what a source SAW happen, as
+#     observations with the period they cover. An observation is evidence, never
+#     access: it creates no assignment, needs none to exist, and changes none.
 #   * The scissors comment lines (start / end markers) mark excerpts that
 #     docs/concepts/ontology.md quotes verbatim (pymdownx.snippets).
 
@@ -48,8 +51,8 @@
     a owl:Ontology ;
     dcterms:title "Identity Atlas core ontology"@en ;
     rdfs:comment "The built-in Identity Atlas graph model: systems, accounts (principals), resources, persons (identities) and contexts, and the edge tables that connect them. Describes what the PostgreSQL schema and the ingest API implement today."@en ;
-    owl:versionInfo "4.2.0" ;
-    owl:versionIRI <https://identityatlas.io/ontology/4.2.0> ;
+    owl:versionInfo "4.3.0" ;
+    owl:versionIRI <https://identityatlas.io/ontology/4.3.0> ;
     dcterms:license <https://github.com/Fortigi/IdentityAtlas/blob/main/LICENSE> .
 
 # jsonb columns use rdf:JSON (RDF 1.1 / JSON-LD 1.1). It is not in the OWL 2
@@ -1456,11 +1459,11 @@ ia:primaryPrincipalId a owl:ObjectProperty ; ia:sqlType "uuid" ;
     rdfs:label "primaryPrincipalId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The person's primary account." .
 ia:principalId a owl:ObjectProperty ; ia:sqlType "uuid" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:ResourceAssignment ia:PrincipalRelationship ia:IdentityMember ia:ContextRole ia:Interview ia:Claim ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:ResourceAssignment ia:PrincipalRelationship ia:IdentityMember ia:ContextRole ia:Interview ia:Claim ia:ActivityObservation ) ] ;
     rdfs:range ia:Principal ;
     ia:ingestAlias "principalExternalId", "userExternalId" ;
     rdfs:label "principalId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about." .
+    rdfs:comment "The account. On ResourceAssignments NULL when identityId is set; on PrincipalRelationships the subject that HAS the owner / sponsor; on ContextInterviews the interviewee, on ContextClaims the account the claim is about; on ActivityObservations the actor, empty when the source names nobody or the actor is not matched yet (actorRef)." .
 ia:principalType a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Principal ia:ResourceAssignment ) ] ;
     rdfs:range xsd:string ;
@@ -1489,11 +1492,11 @@ ia:resourceCount a owl:DatatypeProperty ; ia:sqlType "integer" ;
     rdfs:label "resourceCount" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Stored count of resources in this context." .
 ia:resourceId a owl:ObjectProperty ; ia:sqlType "uuid" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:ResourceAssignment ia:CompositionReview ia:ReviewCampaignScope ia:ReviewCampaignRequest ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:ResourceAssignment ia:CompositionReview ia:ReviewCampaignScope ia:ReviewCampaignRequest ia:ActivityObservation ia:ActivityCoverage ) ] ;
     rdfs:range ia:Resource ;
     ia:ingestAlias "resourceExternalId" ;
     rdfs:label "resourceId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about." .
+    rdfs:comment "The resource that is held. On a composition review: the business role that was reviewed. On a review campaign scope or request: the business role the campaign is about. On an activity observation: the target, the nearest resource the graph models (empty for activity without a target). On activity coverage: the part of the source the coverage holds for (empty for the whole system)." .
 ia:resourceType a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Resource ia:ResourceAssignment ) ] ;
     rdfs:range xsd:string ;
@@ -1561,10 +1564,10 @@ ia:syncEnabled a owl:DatatypeProperty ; ia:sqlType "boolean" ;
     rdfs:label "syncEnabled" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Whether the system is synced." .
 ia:systemId a owl:ObjectProperty ; ia:sqlType "integer" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Principal ia:Resource ia:ResourceAssignment ia:ResourceRelationship ia:PrincipalRelationship ia:Identity ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Principal ia:Resource ia:ResourceAssignment ia:ResourceRelationship ia:PrincipalRelationship ia:Identity ia:ActivityObservation ia:ActivityCoverage ) ] ;
     rdfs:range ia:System ;
     rdfs:label "systemId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
-    rdfs:comment "The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking)." .
+    rdfs:comment "The system that sourced the row. On an Identity: the source that owns the person, which bounds its full-sync reconcile; empty while no sync has claimed it (uploads, account linking). On activity tables: the source that saw it, which is often not the system the actor belongs to." .
 ia:systemType a owl:DatatypeProperty ; ia:sqlType "text" ;
     rdfs:domain ia:System ;
     rdfs:range xsd:string ;
@@ -1592,7 +1595,7 @@ ia:totalMemberCount a owl:DatatypeProperty ; ia:sqlType "integer" ;
     rdfs:label "totalMemberCount" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "Stored count of members including sub-contexts." .
 ia:updatedAt a owl:DatatypeProperty ; ia:sqlType "timestamp with time zone" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Principal ia:Resource ia:ResourceAssignment ia:ResourceRelationship ia:PrincipalRelationship ia:Context ia:ContextRole ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:Principal ia:Resource ia:ResourceAssignment ia:ResourceRelationship ia:PrincipalRelationship ia:Context ia:ContextRole ia:ActivityObservation ia:ActivityCoverage ) ] ;
     rdfs:range xsd:dateTime ;
     rdfs:label "updatedAt" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "When the row was last written by the ingest (full-sync reconcile cutoff)." .
@@ -2119,3 +2122,149 @@ ia:roundId a owl:ObjectProperty ; ia:sqlType "uuid" ;
     rdfs:range ia:ReviewCampaignRound ;
     rdfs:label "roundId" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
     rdfs:comment "The round that asked." .
+
+# ─── Activity: what a source saw happen (docs/architecture/usage-evidence.md) ──
+#
+# Kept apart from the graph, like Knowledge. An observation is evidence of use: it
+# creates no assignment, needs none to exist and changes none. Rows are counts per
+# period at the level of a resource the graph models — never single events, never
+# file names. What an observation says about an assignment (usage attribution) is
+# derived and is added here together with the table that holds it.
+
+ia:Activity a owl:Class ;
+    rdfs:label "Activity" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "A table of what sources saw happen, kept apart from the graph: evidence of use. It creates no access and needs none." .
+ia:ActivityObservation a owl:Class ; rdfs:subClassOf ia:Activity ;
+    rdfs:label "Activity observation" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "What one source saw, for one actor (principalId, or actorRef until it is matched; absent when the source names nobody) and one target (resourceId: the nearest resource the graph models; absent for activity without a target, such as a sign-in to the system), of one activity type and outcome, of one observation kind, in one period. Counted, not an event log. Stored once, at the target: totals for the places above it are derived through Contains. The id is derived by the ingest from source, actor, target, type, outcome, kind and period, so collecting the same period again writes the same rows." ;
+    ia:table "ActivityObservations" ; ia:identifierColumn "id" ; ia:identifierSqlType "uuid" ;
+    ia:ingestEntity "activity-observations" .
+ia:ActivityCoverage a owl:Class ; rdfs:subClassOf ia:Activity ;
+    rdfs:label "Activity coverage" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "What a source was able to see: which activity type, through which observation kind, for which period, for the whole system or for one resource and what it contains, and whether it names the actor. Without coverage the absence of observations means nothing: 'not used' can only be said inside it." ;
+    ia:table "ActivityCoverage" ; ia:identifierColumn "id" ; ia:identifierSqlType "uuid" ;
+    ia:ingestEntity "activity-coverage" .
+
+ia:ActivityType a owl:Class ;
+    rdfs:label "Activity type" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "What was done, in the few words usage attribution reasons with. The source's own word is kept in activityDetail." .
+ia:ActivityType_SignIn a owl:NamedIndividual, ia:ActivityType ; ia:typeValue "SignIn" ;
+    rdfs:label "SignIn" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Authenticated, to the system or to one application." .
+ia:ActivityType_Read a owl:NamedIndividual, ia:ActivityType ; ia:typeValue "Read" ;
+    rdfs:label "Read" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Opened, viewed, downloaded or listed content." .
+ia:ActivityType_Write a owl:NamedIndividual, ia:ActivityType ; ia:typeValue "Write" ;
+    rdfs:label "Write" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Created or changed content." .
+ia:ActivityType_Delete a owl:NamedIndividual, ia:ActivityType ; ia:typeValue "Delete" ;
+    rdfs:label "Delete" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Removed content." .
+ia:ActivityType_Execute a owl:NamedIndividual, ia:ActivityType ; ia:typeValue "Execute" ;
+    rdfs:label "Execute" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Ran something: a job, a deployment, a management operation." .
+ia:ActivityType_Administer a owl:NamedIndividual, ia:ActivityType ; ia:typeValue "Administer" ;
+    rdfs:label "Administer" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Changed who may do what: permissions, sharing, ownership, settings." .
+
+ia:ActivityOutcome a owl:Class ;
+    rdfs:label "Activity outcome" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Whether what was observed succeeded. A refused attempt is evidence too, of a different thing." .
+ia:ActivityOutcome_Success a owl:NamedIndividual, ia:ActivityOutcome ; ia:typeValue "Success" ;
+    rdfs:label "Success" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "It happened. The default when the source does not say." .
+ia:ActivityOutcome_Failure a owl:NamedIndividual, ia:ActivityOutcome ; ia:typeValue "Failure" ;
+    rdfs:label "Failure" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "It was tried and refused or failed: someone attempted what their access does not allow, or a sign-in failed." .
+
+ia:ObservationKind a owl:Class ;
+    rdfs:label "Observation kind" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "How the source knows. Rows of different kinds are never added together." .
+ia:ObservationKind_Events a owl:NamedIndividual, ia:ObservationKind ; ia:typeValue "Events" ;
+    rdfs:label "Events" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Counted from an event stream (an audit log) for a fixed period. Periods of one source do not overlap; sending one again replaces it." .
+ia:ObservationKind_LastKnown a owl:NamedIndividual, ia:ObservationKind ; ia:typeValue "LastKnown" ;
+    rdfs:label "LastKnown" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The source keeps only the latest moment (last modified by, last sign-in). No count, no period; updated in place." .
+ia:ObservationKind_Summary a owl:NamedIndividual, ia:ObservationKind ; ia:typeValue "Summary" ;
+    rdfs:label "Summary" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The source's own total over its own window (a usage report over 30 days). Kept with that window." .
+
+ia:actorRef a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:ActivityObservation ;
+    rdfs:range xsd:string ;
+    rdfs:label "actorRef" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The source's own name for the actor (a SID, a user principal name) while it has not been matched to an account. Empty when principalId is known or the source names nobody." .
+ia:activityType a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:ActivityObservation ia:ActivityCoverage ) ] ;
+    rdfs:range xsd:string ;
+    ia:valueScheme ia:ActivityType ;
+    rdfs:label "activityType" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "What was done. On coverage: the activity the source can see." .
+ia:activityDetail a owl:DatatypeProperty ; ia:sqlType "jsonb" ;
+    rdfs:domain ia:ActivityObservation ;
+    rdfs:range rdf:JSON ;
+    rdfs:label "activityDetail" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The source's own words for what happened, with their counts, e.g. {\"FileModified\": 3, \"FileUploaded\": 1}. Never file names or single events." .
+ia:outcome a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:ActivityObservation ;
+    rdfs:range xsd:string ;
+    ia:valueScheme ia:ActivityOutcome ;
+    rdfs:label "outcome" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Whether it succeeded. Success when the source does not say." .
+ia:observationKind a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ia:ActivityObservation ia:ActivityCoverage ) ] ;
+    rdfs:range xsd:string ;
+    ia:valueScheme ia:ObservationKind ;
+    rdfs:label "observationKind" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "How the source knows. On coverage: through which kind of observation the source can see the activity." .
+ia:periodStart a owl:DatatypeProperty ; ia:sqlType "timestamp with time zone" ;
+    rdfs:domain ia:ActivityObservation ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "periodStart" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Start of the period the row covers. Empty exactly when the kind is LastKnown." .
+ia:periodEnd a owl:DatatypeProperty ; ia:sqlType "timestamp with time zone" ;
+    rdfs:domain ia:ActivityObservation ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "periodEnd" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "End of the period the row covers (exclusive)." .
+ia:firstObservedAt a owl:DatatypeProperty ; ia:sqlType "timestamp with time zone" ;
+    rdfs:domain ia:ActivityObservation ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "firstObservedAt" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The first time it happened inside the period, by the source's clock. Empty when the source keeps only the latest moment." .
+ia:lastObservedAt a owl:DatatypeProperty ; ia:sqlType "timestamp with time zone" ;
+    rdfs:domain ia:ActivityObservation ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "lastObservedAt" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "The last time it happened inside the period, by the source's clock." .
+ia:eventCount a owl:DatatypeProperty ; ia:sqlType "integer" ;
+    rdfs:domain ia:ActivityObservation ;
+    rdfs:range xsd:integer ;
+    rdfs:label "eventCount" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "How often it happened in the period. Empty when the source gives no count." .
+ia:measuredAt a owl:DatatypeProperty ; ia:sqlType "timestamp with time zone" ;
+    rdfs:domain ia:ActivityObservation ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "measuredAt" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "When the crawler read it from the source: the second clock, next to when it happened." .
+ia:coveredFrom a owl:DatatypeProperty ; ia:sqlType "timestamp with time zone" ;
+    rdfs:domain ia:ActivityCoverage ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "coveredFrom" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Since when the source could see this activity." .
+ia:coveredTo a owl:DatatypeProperty ; ia:sqlType "timestamp with time zone" ;
+    rdfs:domain ia:ActivityCoverage ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "coveredTo" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Until when: usually the moment the crawler last read the source." .
+ia:actorsKnown a owl:DatatypeProperty ; ia:sqlType "boolean" ;
+    rdfs:domain ia:ActivityCoverage ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "actorsKnown" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Whether the source names who did it. When false the resource can be seen to be active, but nobody can say who." .
+ia:note a owl:DatatypeProperty ; ia:sqlType "text" ;
+    rdfs:domain ia:ActivityCoverage ;
+    rdfs:range xsd:string ;
+    rdfs:label "note" ; rdfs:isDefinedBy <https://identityatlas.io/ontology> ;
+    rdfs:comment "Why the coverage is limited, in words: 'audit log keeps 180 days', 'auditing is off on this share'." .

@@ -68,6 +68,22 @@ The diagram below is **generated from the [core ontology](../reference/core-mode
 <!-- BEGIN GENERATED: ontology core-erd -->
 ```mermaid
 erDiagram
+    ActivityCoverage {
+        uuid id PK
+        string activityType "SignIn, Read, Write, Delete, Execute, Administer"
+        string observationKind "Events, LastKnown, Summary"
+        uuid resourceId FK
+        int systemId FK
+    }
+    ActivityObservations {
+        uuid id PK
+        string activityType "SignIn, Read, Write, Delete, Execute, Administer"
+        string observationKind "Events, LastKnown, Summary"
+        string outcome "Success, Failure"
+        uuid principalId FK
+        uuid resourceId FK
+        int systemId FK
+    }
     BusinessRoleCompositionReviewSteps {
         uuid id PK
         uuid reviewId FK
@@ -222,6 +238,11 @@ erDiagram
         string displayName
     }
 
+    Resources |o--o{ ActivityCoverage : "resourceId"
+    Systems |o--o{ ActivityCoverage : "systemId"
+    Principals |o--o{ ActivityObservations : "principalId"
+    Resources |o--o{ ActivityObservations : "resourceId"
+    Systems |o--o{ ActivityObservations : "systemId"
     BusinessRoleCompositionReviews |o--o{ BusinessRoleCompositionReviewSteps : "reviewId"
     Resources |o--o{ BusinessRoleCompositionReviews : "resourceId"
     ContextClaims |o--o{ ChangeRequests : "basisClaimId"
@@ -619,3 +640,5 @@ The risk engine queries PrincipalActivity to detect:
 - **Ghost app roles** — `AppRole` assignments where the user has never signed in to the app
 - **Active high-privilege usage** — principals actively using sensitive resources (reduces risk score)
 - **AI agent dormancy** — `AIAgent` principals with no recent `Invocation` activity
+
+**Activity on resources** is held in two newer tables, `ActivityObservations` and `ActivityCoverage`: what a source saw happen (who read or changed what, counted per period) and what it was able to see. They are part of the core ontology; see [Usage Evidence](../architecture/usage-evidence.md). `PrincipalActivity` keeps the sign-ins until it is folded into them.

@@ -1,3 +1,4 @@
 - Added a proposal for usage evidence in the core model: what a source saw happen (activity), what it was able to see (coverage), and which access that explains (usage attribution)
 - SharePoint demo lab: a usage simulator that signs in as lab personas and reads, edits and adds files, posts news and comments, so there is real usage to collect
 - File-share demo lab: a setup that switches on file auditing and exports counted usage per account and folder, and a usage simulator that works on the shares as lab personas
+- Added two tables for usage evidence, with their ingest endpoints: activity observations (who did what to which resource, counted per period, with the outcome) and activity coverage (what a source was able to see, so that "not used" can be told from "not measured"). Uploading the same period again counts it once. No crawler fills them yet.

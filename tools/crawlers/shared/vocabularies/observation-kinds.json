@@ -1,0 +1,11 @@
+{
+  "$schema": "./vocabulary.schema.json",
+  "name": "observation-kinds",
+  "appliesTo": "ActivityObservations.observationKind, ActivityCoverage.observationKind",
+  "description": "How the source knows. Events: counted from an event stream for a fixed period. LastKnown: the source keeps only the latest moment, no count and no period. Summary: the source's own total over its own window. Rows of different kinds are never added together.",
+  "values": [
+    { "value": "Events" },
+    { "value": "LastKnown" },
+    { "value": "Summary" }
+  ]
+}

@@ -102,6 +102,13 @@ ia:Claim a owl:Class ; rdfs:subClassOf ia:Knowledge ; rdfs:label "Claim" ; rdfs:
     expect(out).toContain('    System["System<br/><small>Systems</small>"]:::System');
   });
 
+  it('leaves the activity tables (what sources saw happen) out of the graph overview', () => {
+    const out = coreOverviewDiagram(modelOf(`${MINI_TTL}\nia:Activity a owl:Class ; rdfs:label "Activity" ; rdfs:comment "Seen." .
+ia:ActivityObservation a owl:Class ; rdfs:subClassOf ia:Activity ; rdfs:label "Activity observation" ; rdfs:comment "What a source saw." ; ia:table "ActivityObservations" ; ia:identifierColumn "id" ; ia:identifierSqlType "uuid" .`));
+    expect(out).not.toContain('ActivityObservation');
+    expect(out).toContain('    System["System<br/><small>Systems</small>"]:::System');
+  });
+
   it('leaves a node without a known colour unstyled', () => {
     const ttl = `${MINI_TTL}\nia:Thing a owl:Class ; rdfs:subClassOf ia:Node ; rdfs:label "Thing" ; ia:table "Things" .`;
     const out = coreOverviewDiagram(modelOf(ttl));
