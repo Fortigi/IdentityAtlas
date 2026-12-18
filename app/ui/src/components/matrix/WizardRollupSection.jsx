@@ -12,6 +12,8 @@ import ContextPicker from '@ui/components/contexts/ContextPicker';
 import { attributeLabel, friendlyLabel } from '@ui/utils/formatters';
 import { rollupModeOf } from './MatrixFilterWizard.helpers';
 import { attributeOptions } from './sortStepState';
+import Button from '@ui/components/ui/Button';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import { ChoiceCard, SegmentedControl, SectionHeading } from './wizardControls';
 
 const MODE_OPTIONS = [
@@ -30,8 +32,6 @@ const METRIC_OPTIONS = [
   { key: 'count',   title: 'Count (#)',      description: 'The number of subjects in the group who hold it (the default).' },
   { key: 'percent', title: 'Percentage (%)', description: 'The share of the group that holds it — e.g. 8 of 10 in a department shows as 80%.' },
 ];
-
-const SELECT = 'w-full max-w-md border rounded px-2 py-1 text-sm bg-white dark:bg-gray-800 dark:text-gray-200 dark:border-gray-600';
 
 function rollupName(rollup) {
   return attributeLabel(rollup) || friendlyLabel(String(rollup).replace(/^ext\./, ''));
@@ -57,12 +57,12 @@ export default function WizardRollupSection({ filter, columns, contextMeta, onMo
 
       {mode === 'attribute' && (
         <div className="mt-2">
-          <label htmlFor="wizard-rollup-attribute" className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Roll up by attribute</label>
+          <label htmlFor="wizard-rollup-attribute" className="block text-xs font-medium text-text mb-1">Roll up by attribute</label>
           <select
             id="wizard-rollup-attribute"
             value={filter.rollup || ''}
             onChange={(e) => onChange({ rollup: e.target.value || null })}
-            className={SELECT}
+            className={inputClass('md', 'w-full max-w-md')}
           >
             {filter.rollup && !options.includes(filter.rollup) && <option value={filter.rollup}>{rollupName(filter.rollup)}</option>}
             {options.map(o => <option key={o} value={o}>{attributeLabel(o) || o}</option>)}
@@ -72,18 +72,14 @@ export default function WizardRollupSection({ filter, columns, contextMeta, onMo
 
       {mode === 'context' && (
         <div className="mt-2 flex items-center gap-2 text-xs">
-          <span className="text-gray-700 dark:text-gray-300">
+          <span className="text-text">
             {filter.rollupContextId
               ? <>Rolled up by <span className="font-semibold">{context?.displayName || filter.rollupContextId.slice(0, 8)}</span></>
               : 'Pick the context tree to roll up by.'}
           </span>
-          <button
-            type="button"
-            onClick={() => setPickerOpen(true)}
-            className="rounded border border-gray-200 px-2 py-0.5 text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700/50"
-          >
+          <Button variant="secondary" size="sm" onClick={() => setPickerOpen(true)}>
             {filter.rollupContextId ? 'Change context…' : 'Pick a context…'}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -126,7 +122,7 @@ export function RollupContentOptions({ rollupContent, rollupMetric, onChange, on
 function OptionColumn({ heading, options, value, onChange }) {
   return (
     <div>
-      <h5 className="text-[11px] font-medium text-gray-700 dark:text-gray-300 mb-1">{heading}</h5>
+      <h5 className="text-2xs font-medium text-text mb-1">{heading}</h5>
       <div className="space-y-2">
         {options.map(o => (
           <ChoiceCard key={o.key} active={value === o.key} onClick={() => onChange(o.key)} title={o.title} description={o.description} />

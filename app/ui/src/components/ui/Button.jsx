@@ -24,6 +24,9 @@ import { buttonClass } from './buttonStyles';
  *   onClick, disabled, children
  *   ariaLabel  the accessible name when the text alone is too generic
  *              ("Delete" in a row), title the hover hint
+ *   ariaExpanded  for a button that opens something in place (a panel, a
+ *              menu): whether it is open. Left out, the attribute is absent —
+ *              a plain action button must not claim to be a disclosure.
  *   className  LAYOUT only (see above)
  *
  * An unknown variant or size falls back to the default rather than rendering an
@@ -37,6 +40,7 @@ export default function Button({
   disabled,
   children,
   ariaLabel,
+  ariaExpanded,
   title,
   className = '',
 }) {
@@ -46,6 +50,7 @@ export default function Button({
       onClick={onClick}
       disabled={disabled}
       aria-label={ariaLabel}
+      aria-expanded={ariaExpanded}
       title={title}
       className={buttonClass(variant, size, className)}
     >

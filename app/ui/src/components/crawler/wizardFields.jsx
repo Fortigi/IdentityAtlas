@@ -16,9 +16,12 @@
 import { useId } from 'react';
 import ScheduleEditor from '@ui/components/ScheduleEditor';
 import Button from '@ui/components/ui/Button';
+import { inputClass } from '@ui/components/ui/inputStyles';
 
-export const FIELD_INPUT_CLS =
-  'w-full border border-border rounded px-3 py-2 text-sm bg-surface text-text';
+// Derived, not re-typed: the field skin is declared once in
+// components/ui/inputStyles.js (#1898), so a crawler wizard's input and a
+// matrix dialog's input cannot drift apart. `lg` is the wizard step size.
+export const FIELD_INPUT_CLS = inputClass('lg', 'w-full');
 export const FIELD_MONO_CLS = FIELD_INPUT_CLS + ' font-mono';
 
 // The wizard step buttons used to be exported from here as WIZARD_NEXT_CLS /

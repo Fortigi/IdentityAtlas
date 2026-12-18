@@ -21,7 +21,10 @@
   --ia-primary: #2563eb;          /* blue-600 */
   --ia-primary-hover: #1d4ed8;    /* blue-700 */
 
-  /* Surfaces & chrome */
+  /* Surfaces & chrome. `canvas` is what a surface sits ON — the page behind
+     the cards, one step back from `surface`. It is only distinct in dark mode,
+     where the shell is darker than any panel on it (#1898). */
+  --ia-canvas: #f9fafb;           /* gray-50 — the page behind the panels */
   --ia-surface: #ffffff;          /* white — card / page surface */
   --ia-surface-raised: #f9fafb;   /* gray-50 — table headers, hover rows */
   --ia-border: #e5e7eb;           /* gray-200 */
@@ -52,6 +55,7 @@
   --ia-primary: #1d4ed8;          /* blue-700 */
   --ia-primary-hover: #2563eb;    /* blue-600 */
 
+  --ia-canvas: #111827;           /* gray-900 — the page behind the panels */
   --ia-surface: #1f2937;          /* gray-800 — keep in step with _DARK_SURFACE in utils/colors.js */
   --ia-surface-raised: #374151;   /* gray-700 */
   /* gray-600, one step above surface-raised: a border drawn on a raised
@@ -73,6 +77,7 @@
 @theme inline {
   --color-primary: var(--ia-primary);
   --color-primary-hover: var(--ia-primary-hover);
+  --color-canvas: var(--ia-canvas);
   --color-surface: var(--ia-surface);
   --color-surface-raised: var(--ia-surface-raised);
   --color-border: var(--ia-border);

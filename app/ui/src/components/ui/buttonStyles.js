@@ -20,11 +20,22 @@
 // joined the scale with the matrix grid (#1897): `icon` is the 24px corner
 // control that had its own BASE_BTN / IDLE_BTN / ACTIVE_BTN strings, `glyph` the
 // 16px expand/collapse chevron the grid draws inside a 24px cell.
+//
+// The matrix dialogs (#1898) added two more:
+//   `heading` — a NAME that is also its own menu: the matrix strip's title
+//               button. It is the only 14px step with small padding, so the
+//               document's name reads as a heading and not as a toolbar button.
+//   `segment` — one segment of a segmented control. The only size with NO
+//               corner of its own: the group draws the rounded box and clips
+//               its children, so a segment that rounded itself would leave a
+//               notch at every join.
 export const BUTTON_SIZES = {
   glyph: 'inline-flex h-4 w-4 shrink-0 items-center justify-center text-3xs leading-none rounded',
   icon: 'inline-flex h-6 w-6 shrink-0 items-center justify-center text-xs rounded',
   sm: 'px-2 py-0.5 text-xs rounded',
   md: 'px-3 py-1 text-xs rounded',
+  segment: 'px-2.5 py-1 text-xs',
+  heading: 'px-1.5 py-1 text-sm rounded',
   lg: 'px-4 py-2 text-sm rounded-lg',
 };
 
@@ -52,12 +63,32 @@ export const isButtonSize = (size) => Object.hasOwn(BUTTON_SIZES, size);
 //   `quiet` — a bare mark that only colours up on hover, with no box at all: the
 //     grid's ▸/▾/↳ chevrons (#1897), which sit INSIDE a 24px data cell and would
 //     redraw the grid if they carried a fill or a border.
+//
+// Four more came with the matrix dialogs and the saved-matrix pages (#1898),
+// each replacing a recipe those files were keeping privately:
+//
+//   `dashed` — the opener of something that is not there yet: "+ Context",
+//     "+ Attribute". The dashed outline is what says "this adds a row", as
+//     opposed to `secondary`, which acts on what is already on screen.
+//   `ghost` — no box until the pointer is on it: a row of a dropdown menu, and
+//     the matrix strip's name button. `subtle` carries its fill at rest, which
+//     would draw a box around every item of a menu.
+//   `ghostDanger` — `ghost` for the one destructive row of a menu (Delete…).
+//     The Style Guide names "a red item in a ⋯ menu" as one of the two places a
+//     delete is not the outlined `danger` button.
+//   `quietDanger` — `quiet` for a mark that REMOVES something: the × on a
+//     filter chip or a sort row. Muted at rest like `quiet`, it turns danger
+//     rather than info on hover, because pressing it throws the row away.
 export const BUTTON_VARIANTS = {
   primary: 'bg-primary text-white hover:bg-primary-hover',
   secondary: 'border border-border bg-surface text-text hover:bg-surface-raised',
   selected: 'border border-info/40 bg-info/10 text-info hover:bg-info/20',
   subtle: 'bg-surface-raised text-text hover:bg-border',
+  dashed: 'border border-dashed border-border text-text-muted hover:border-text-muted hover:text-text',
+  ghost: 'text-text hover:bg-surface-raised',
+  ghostDanger: 'text-danger hover:bg-surface-raised',
   quiet: 'text-text-muted hover:text-info',
+  quietDanger: 'text-text-muted hover:text-danger',
   warning: 'border border-warning/40 text-warning hover:bg-warning/10',
   danger: 'border border-danger/40 text-danger hover:bg-danger/10',
   link: 'text-info hover:underline',
@@ -70,8 +101,10 @@ const BASE = 'font-medium disabled:opacity-50 disabled:cursor-not-allowed';
  * to the default rather than returning an unstyled recipe.
  *
  * @param {string} [variant] 'primary' | 'secondary' | 'selected' | 'subtle'
- *                           | 'quiet' | 'warning' | 'danger' | 'link'
- * @param {string} [size]    'glyph' | 'icon' | 'sm' | 'md' | 'lg'
+ *                           | 'dashed' | 'ghost' | 'ghostDanger' | 'quiet'
+ *                           | 'quietDanger' | 'warning' | 'danger' | 'link'
+ * @param {string} [size]    'glyph' | 'icon' | 'sm' | 'md' | 'segment'
+ *                           | 'heading' | 'lg'
  * @param {string} [className] layout-only extras (margin, width, alignment)
  */
 export function buttonClass(variant = 'primary', size = 'md', className = '') {

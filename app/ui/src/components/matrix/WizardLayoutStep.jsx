@@ -31,7 +31,7 @@ export default function WizardLayoutStep({
     <div className="space-y-5">
       <fieldset disabled={rollupOn} aria-describedby={rollupOn ? 'wizard-grouping-off' : undefined} className={rollupOn ? 'opacity-60' : ''}>
         {rollupOn && (
-          <p id="wizard-grouping-off" className="mb-2 text-xs text-gray-600 dark:text-gray-400">
+          <p id="wizard-grouping-off" className="mb-2 text-xs text-text-muted">
             Roll-up is on — the columns are the roll-up groups, so grouping and sorting don’t apply.
           </p>
         )}
@@ -47,7 +47,7 @@ export default function WizardLayoutStep({
         />
       </fieldset>
 
-      <div className="pt-4 border-t border-gray-100 dark:border-gray-700">
+      <div className="pt-4 border-t border-border">
         <WizardRollupSection
           filter={filter}
           columns={columns}
@@ -58,7 +58,7 @@ export default function WizardLayoutStep({
         />
       </div>
 
-      <section aria-label="Open with" className="pt-4 border-t border-gray-100 dark:border-gray-700 space-y-3">
+      <section aria-label="Open with" className="pt-4 border-t border-border space-y-3">
         <SectionHeading>Open with</SectionHeading>
         {/* #1202: the scope-statistics panel used to sit above every matrix,
             pushing the grid down. It is reporting tooling — opt in per matrix. */}
@@ -71,9 +71,9 @@ export default function WizardLayoutStep({
           per-department breakdown. Off by default, so the matrix starts at the top of the page.
         </CheckboxToggle>
         <div>
-          <p className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Default lens</p>
+          <p className="text-xs font-medium text-text mb-1">Default lens</p>
           <SegmentedControl label="Default lens" options={LENS_OPTIONS} value={managed} onChange={onManagedChange} />
-          <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+          <p className="mt-1 text-2xs text-text-muted">
             Which assignments the matrix highlights when it opens. Viewers can still switch lens in the matrix.
           </p>
         </div>
