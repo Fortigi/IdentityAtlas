@@ -1,1 +1,0 @@
-- Fixed the Azure part of the release test failing after about 55 minutes with an expired Azure login (`AADSTS700024`), which also left its test resource groups behind: the test now renews its login during long deployments.

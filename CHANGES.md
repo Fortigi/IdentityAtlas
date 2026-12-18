@@ -1,5 +1,9 @@
 ## Changes in this PR
 
+- Fixed the Azure part of the release test failing after about 55 minutes with an expired Azure login (`AADSTS700024`), which also left its test resource groups behind: the test now renews its login during long deployments.
+
+## Changes in this PR
+
 - A build that had to wait for a free sidekick, or paused on a usage limit, no longer asks for approval again when it resumes, as long as the approved specification has not changed. A changed specification, an approval older than 30 days or an issue that is already built still needs a new approval.
 
 ## Changes in this PR
