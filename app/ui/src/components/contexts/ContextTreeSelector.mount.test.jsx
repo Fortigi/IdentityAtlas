@@ -67,7 +67,7 @@ describe('ContextTreeSelector (mounted)', () => {
     fireEvent.change(source, { target: { value: '' } });
     fireEvent.change(screen.getByRole('combobox', { name: 'Filter by system' }), { target: { value: '' } });
     const kind = screen.getByRole('combobox', { name: 'Filter by kind' });
-    expect([...kind.options].map(o => o.textContent)).toEqual(['Kind: All', 'People', 'Accounts', 'Resources', 'Systems']);
+    expect([...kind.options].map(o => o.textContent)).toEqual(['Kind: All', 'People', 'Accounts', 'Resources']);
     fireEvent.change(kind, { target: { value: 'Resource' } });
     expect(listed()).toEqual(['Application catalogue', 'Tag catalogue']);
   });

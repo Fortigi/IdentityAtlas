@@ -53,7 +53,7 @@ Systems (technical sync root — each Principal, Resource, and synced Context be
 
 **Membership is many-to-many (since v6):** Entities do **not** carry a `contextId` column. Membership lives in the explicit `ContextMembers` join table (`contextId` + `memberType` + `memberId`), so a single Identity, Principal, or Resource can belong to *many* contexts at once — an HR department **and** a location **and** a tag — without picking a "primary" one. (Before the v6 Contexts redesign in migration `018_context_redesign.sql`, each entity had a single `contextId` FK; those columns were dropped.)
 
-**Why each Context has a `targetType`:** A context groups exactly one kind of entity — `Identity`, `Principal`, `Resource`, or `System`. An HR department tree targets Identities; an Active Directory OU tree targets Principals; a resource-classification tree targets Resources. They coexist in the same `Contexts` table, discriminated by `targetType` + `contextType`.
+**Why each Context has a `targetType`:** A context groups exactly one kind of entity — `Identity`, `Principal` or `Resource`. An HR department tree targets Identities; an Active Directory OU tree targets Principals; a resource-classification tree targets Resources. They coexist in the same `Contexts` table, discriminated by `targetType` + `contextType`.
 
 **Three variants:** Every context is `synced` (ingested from a source system), `generated` (emitted by a context-algorithm plugin — org-chart derivation, clustering, orphan detection), or `manual` (analyst-curated, including tags). See [context-redesign](../architecture/context-redesign.md).
 
@@ -120,7 +120,7 @@ erDiagram
         string addedBy "sync, algorithm, analyst, sourceOwner"
         uuid contextId FK
         uuid memberId FK
-        string memberType "Identity, Resource, Principal, System"
+        string memberType "Identity, Resource, Principal"
     }
     ContextRelationships {
         uuid id PK
@@ -145,7 +145,7 @@ erDiagram
         string displayName
         uuid parentContextId FK
         int scopeSystemId FK
-        string targetType "Identity, Resource, Principal, System"
+        string targetType "Identity, Resource, Principal"
         string variant "synced, generated, manual"
     }
     Identities {
@@ -229,7 +229,6 @@ erDiagram
     Identities |o--o{ ChangeRequests : "memberId"
     Resources |o--o{ ChangeRequests : "memberId"
     Principals |o--o{ ChangeRequests : "memberId"
-    Systems |o--o{ ChangeRequests : "memberId"
     ContextMemberOverrides |o--o{ ChangeRequests : "overrideId"
     Systems |o--o{ ChangeRequests : "targetSystemId"
     Contexts |o--o{ ContextClaims : "contextId"
@@ -245,12 +244,10 @@ erDiagram
     Identities |o--o{ ContextMemberOverrides : "memberId"
     Resources |o--o{ ContextMemberOverrides : "memberId"
     Principals |o--o{ ContextMemberOverrides : "memberId"
-    Systems |o--o{ ContextMemberOverrides : "memberId"
     Contexts |o--o{ ContextMembers : "contextId"
     Identities |o--o{ ContextMembers : "memberId"
     Resources |o--o{ ContextMembers : "memberId"
     Principals |o--o{ ContextMembers : "memberId"
-    Systems |o--o{ ContextMembers : "memberId"
     Contexts |o--o{ ContextRelationships : "contextId"
     Contexts |o--o{ ContextRelationships : "relatedContextId"
     Contexts |o--o{ ContextRoles : "contextId"
@@ -375,7 +372,7 @@ Organizational and structural groupings — synced from a source system, generat
 
 `ContextMembers.addedBy` records provenance — `sync` (from a crawler), `algorithm` (a context plugin), or `analyst` (manual).
 
-**Three variants** (the `variant` column): `synced` (ingested from a source system), `generated` (emitted by a context-algorithm plugin — org-chart derivation, resource clustering, orphan detection), or `manual` (analyst-curated, including tags). **`targetType`** (`Identity` / `Resource` / `Principal` / `System`) declares which kind of entity a context groups.
+**Three variants** (the `variant` column): `synced` (ingested from a source system), `generated` (emitted by a context-algorithm plugin — org-chart derivation, resource clustering, orphan detection), or `manual` (analyst-curated, including tags). **`targetType`** (`Identity` / `Resource` / `Principal`) declares which kind of entity a context groups.
 
 **Context and policy-driven access:** When an assignment is driven by an Identity's context (e.g., "all Finance employees get access to SharePoint Finance"), the governing rule is captured in `AssignmentPolicies.policyConditions` as a JSON condition referencing the context. The assignment row in `ResourceAssignments` records the *result*; the policy row records the *rule*. This keeps assignments clean while the "why" remains auditable through the policy chain.
 

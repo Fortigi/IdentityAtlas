@@ -7,7 +7,8 @@ import {
 describe('memberKindLabel', () => {
   it('names each kind of member in the template screens\' words', () => {
     expect(MEMBER_KINDS.map(memberKindLabel)).toEqual(['People', 'Accounts', 'Resources']);
-    expect(memberKindLabel('System')).toBe('Systems');
+    // 'System' stopped being a kind of member (migration 138): the generic word.
+    expect(memberKindLabel('System')).toBe('Members');
   });
 
   it('falls back to "Members" for an unknown or missing kind', () => {

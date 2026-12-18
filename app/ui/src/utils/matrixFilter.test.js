@@ -313,13 +313,11 @@ describe('matrixHrefForContext', () => {
     expect(f.resource.include).toEqual([]);
   });
 
-  it('filters the resources on a resource or system context', () => {
-    for (const targetType of ['Resource', 'System']) {
-      const f = parse(matrixHrefForContext({ id: 'c-res', targetType }));
-      expect(f.rowType).toBe('principal');
-      expect(f.resource.include).toEqual([cond('c-res')]);
-      expect(f.subject.include).toEqual([]);
-    }
+  it('filters the resources on a resource context', () => {
+    const f = parse(matrixHrefForContext({ id: 'c-res', targetType: 'Resource' }));
+    expect(f.rowType).toBe('principal');
+    expect(f.resource.include).toEqual([cond('c-res')]);
+    expect(f.subject.include).toEqual([]);
   });
 
   it('survives the normaliser unchanged on the fields it sets', () => {
@@ -350,12 +348,10 @@ describe('matrixHrefForResourceContext / matrixHrefForUnit', () => {
     expect(f.resource.include).toEqual([cond('c-app')]);
   });
 
-  it('opens a resource or system unit by its resources, rotated', () => {
-    for (const targetType of ['Resource', 'System']) {
-      const f = parse(matrixHrefForUnit({ id: 'c-res', targetType }));
-      expect(f.orientation, targetType).toBe('rows-as-subjects');
-      expect(f.resource.include).toEqual([cond('c-res')]);
-    }
+  it('opens a resource unit by its resources, rotated', () => {
+    const f = parse(matrixHrefForUnit({ id: 'c-res', targetType: 'Resource' }));
+    expect(f.orientation).toBe('rows-as-subjects');
+    expect(f.resource.include).toEqual([cond('c-res')]);
   });
 
   it('opens a unit of accounts or people by its members, the default way round', () => {

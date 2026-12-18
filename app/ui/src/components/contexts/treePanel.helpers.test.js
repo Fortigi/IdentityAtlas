@@ -62,7 +62,7 @@ describe('rootKindSuffix / hasKindFilter', () => {
   it('names the kind only on tabs that mix kinds', () => {
     expect(rootKindSuffix('Tag', { targetType: 'Identity' })).toBe('People');
     expect(rootKindSuffix('Segment', { targetType: 'Principal' })).toBe('Accounts');
-    expect(rootKindSuffix('Other', { targetType: 'System' })).toBe('Systems');
+    expect(rootKindSuffix('Other', { targetType: 'Resource' })).toBe('Resources');
     expect(rootKindSuffix('OrganizationalUnit', { targetType: 'Identity' })).toBeNull();
     expect(rootKindSuffix('LogicalApplication', { targetType: 'Resource' })).toBeNull();
     expect(rootKindSuffix('Tag', {})).toBeNull();
@@ -116,7 +116,7 @@ describe('filter options and the edited title', () => {
   it('words the filters as the panel shows them', () => {
     expect(SOURCE_OPTIONS.map(o => o.label)).toEqual(['Imported', 'Derived', 'Created here']);
     expect(SOURCE_OPTIONS.map(o => o.value)).toEqual(['synced', 'generated', 'manual']);
-    expect(KIND_FILTER_OPTIONS.map(o => o.label)).toEqual(['People', 'Accounts', 'Resources', 'Systems']);
+    expect(KIND_FILTER_OPTIONS.map(o => o.label)).toEqual(['People', 'Accounts', 'Resources']);
   });
 
   it('marks a derived unit changed here, and nothing else', () => {
