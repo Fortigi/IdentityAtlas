@@ -55,6 +55,8 @@ export const PERMISSIONS = Object.freeze({
     description: 'List and revoke existing fgr_ read tokens that other people minted.' },
   'admin.feature-flags':       { label: 'Feature flags',           group: 'Admin',
     description: 'Toggle FEATURE_* flags (risk scoring, account correlation, etc.).' },
+  'admin.audit-log':           { label: 'Audit log',               group: 'Admin',
+    description: 'See what people did in Identity Atlas (who signed in, what they changed and, when reads are recorded, what they looked at), and choose how much is recorded and for how long.' },
   'admin.auth':                { label: 'Authentication & roles',  group: 'Admin',
     description: 'Edit role → permission mapping (this very page). Required to avoid locking yourself out.' },
 });

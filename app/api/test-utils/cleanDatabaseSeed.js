@@ -269,6 +269,8 @@ export async function seedEverything(q) {
   exp('AuthRoleChangeLog', 'action = $1', [MARK], 'kept');
   await q(`INSERT INTO "McpToolCalls" (tool,outcome) VALUES ($1,'ok')`, [MARK]);
   exp('McpToolCalls', 'tool = $1', [MARK], 'kept');
+  await q(`INSERT INTO "AuditLog" ("userName","actorType",kind,method,path) VALUES ($1,'user','write','POST','/api/tags')`, [MARK]);
+  exp('AuditLog', '"userName" = $1', [MARK], 'kept');
   await q(`INSERT INTO "UpdateLog" (channel,status) VALUES ($1,'checked')`, [MARK]);
   exp('UpdateLog', 'channel = $1', [MARK], 'kept');
   await q(`INSERT INTO "ComponentVersions" (component) VALUES ($1) ON CONFLICT DO NOTHING`, [MARK]);
