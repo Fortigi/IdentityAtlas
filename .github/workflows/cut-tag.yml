@@ -292,7 +292,20 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           claude_args: "--allowedTools Read,Write"
-          prompt: ${{ inputs.notes_prompt }}
+          # The caller's rules, then one rule every kind of release shares: what an
+          # administrator must do or know before upgrading is never dropped,
+          # merged or reworded away. Declared here once, not in each caller.
+          prompt: |
+            ${{ inputs.notes_prompt }}
+
+            One rule comes before all the rules above. A bullet that starts with
+            "Upgrade note:" or "Breaking:" (with or without bold markers) tells an
+            administrator what to do or know before upgrading. Keep every one of
+            them: never drop it, never merge it into another bullet, and keep each
+            fact in it (roles, permissions, parameter names, error texts). Put them
+            together in a section `### Before you upgrade` directly under the
+            first heading, above every other section, also when it holds a single
+            bullet. If there are none, leave that section out.
 
       - name: Warn if release notes weren't polished
         if: steps.polish.outcome == 'failure'
