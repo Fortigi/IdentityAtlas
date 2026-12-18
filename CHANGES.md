@@ -1,5 +1,9 @@
 ## Changes in this PR
 
+- Assessments of known vulnerabilities in Identity Atlas and its dependencies are now recorded in a standard OpenVEX document (`security/vex/`), with the reason for every "not affected"; the image scans read the same record, so an unassessed finding still fails the build.
+
+## Changes in this PR
+
 - Fixed the Azure part of the release test failing after about 55 minutes with an expired Azure login (`AADSTS700024`), which also left its test resource groups behind: the test now renews its login during long deployments.
 
 ## Changes in this PR
