@@ -14,8 +14,10 @@
          that can (a workstation keeps its own login);
       2. a deployment is started without waiting and then polled, so every poll
          is a new az call that gets the renewed login;
-      3. a failed deployment is thrown in the shape Test-SkuNotAvailable reads,
-         so the region fallback still works.
+      3. a failed deployment is thrown with the errors of its failed
+         operations, in the shape Test-SkuNotAvailable reads, so the region
+         fallback still works. Run 50260335700 showed that the deployment's own
+         error stops two levels above the reason.
 
 .USAGE
     Invoke-Pester -Path test/unit/ReleaseTestAzureLogin.Tests.ps1 -Output Detailed
@@ -171,15 +173,28 @@ Describe 'Invoke-AzCommand' {
 
 Describe 'Wait-ReleaseTestDeployment' {
     BeforeAll {
-        # What a failed deployment carries in properties.error: the code four
-        # levels down, as in run 44172793802.
-        $script:SkuErrorBody = '{"code":"DeploymentFailed","message":"At least one resource deployment operation failed.","details":[{"code":"ResourceDeploymentFailure","details":[{"code":"DeploymentFailed","details":[{"code":"ResourceDeploymentFailure","details":[{"code":"SkuNotAvailable","message":"Specified SKU is not supported in this region."}]}]}]}]}' | ConvertFrom-Json
-        $script:OtherErrorBody = '{"code":"DeploymentFailed","details":[{"code":"InvalidTemplateDeployment","message":"not SkuNotAvailable"}]}' | ConvertFrom-Json
+        # As run 50260335700 got them from Azure. The deployment's own error
+        # (az deployment group show) names the failed module and stops there:
+        $script:OwnErrorBody = '{"additionalInfo":null,"code":"DeploymentFailed","details":[{"additionalInfo":null,"code":"ResourceDeploymentFailure","details":null,"message":"The resource write operation failed to complete successfully, because it reached terminal provisioning state ''Failed''.","target":"/deployments/postgres"}],"message":"At least one resource deployment operation failed.","target":"/deployments/fresh-main"}' | ConvertFrom-Json
+        # ... and its failed operation (az deployment operation group list)
+        # carries the reason, four levels down in statusMessage.error.
+        function New-Operation([string] $State, [string] $ErrorJson) {
+            [pscustomobject]@{ properties = [pscustomobject]@{
+                    provisioningState = $State
+                    targetResource    = [pscustomobject]@{ resourceName = 'postgres'; resourceType = 'Microsoft.Resources/deployments' }
+                    statusMessage     = [pscustomobject]@{ status = $State; error = ($ErrorJson | ConvertFrom-Json) }
+                } }
+        }
+        $script:SkuOperationError = '{"code":"DeploymentFailed","details":[{"code":"ResourceDeploymentFailure","details":[{"code":"DeploymentFailed","details":[{"code":"ResourceDeploymentFailure","details":[{"additionalInfo":null,"code":"SkuNotAvailable","details":null,"message":"Specified SKU is not supported in this region. Please choose a different SKU.","target":null}],"target":"/flexibleServers/idatlas-pg"}],"target":"/deployments/postgres-server"}],"target":"/deployments/postgres-server"}],"target":"/deployments/postgres"}'
+        $script:OtherOperationError = '{"code":"DeploymentFailed","details":[{"code":"InvalidTemplateDeployment","message":"not SkuNotAvailable, a template error"}]}'
     }
     BeforeEach {
         $script:States = [System.Collections.Generic.Queue[object]]::new()
         $script:Shows = [System.Collections.Generic.List[string]]::new()
-        Mock Invoke-Az { $script:Shows.Add($Arguments -join ' '); $script:States.Dequeue() }
+        $script:Lists = [System.Collections.Generic.List[string]]::new()
+        $script:Operations = @()
+        Mock Invoke-Az { $script:Shows.Add($Arguments -join ' '); $script:States.Dequeue() } -ParameterFilter { $Arguments[1] -eq 'group' }
+        Mock Invoke-Az { $script:Lists.Add($Arguments -join ' '); $script:Operations } -ParameterFilter { $Arguments[1] -eq 'operation' }
         Mock Start-Sleep {}
     }
 
@@ -202,28 +217,56 @@ Describe 'Wait-ReleaseTestDeployment' {
         Wait-ReleaseTestDeployment -Group $script:Group -Name n | Out-Null
         Should -Invoke Start-Sleep -Times 0 -Exactly
     }
-    It 'throws a failed deployment''s error so that the region fallback recognises SkuNotAvailable' {
+    It 'the deployment''s own error does not hold the reason (why the operations are read)' {
+        $own = [ordered]@{ status = 'Failed'; error = $script:OwnErrorBody } | ConvertTo-Json -Depth 30 -Compress
+        Test-SkuNotAvailable "az deployment group failed:`nERROR: $own" | Should -BeFalse
+    }
+    It 'throws a failed deployment with its failed operation''s error, so the region fallback recognises SkuNotAvailable' {
         $script:States.Enqueue((New-Deployment 'Running'))
-        $script:States.Enqueue((New-Deployment 'Failed' -ErrorBody $script:SkuErrorBody))
-        $message = try { Wait-ReleaseTestDeployment -Group $script:Group -Name n; 'no throw' } catch { "$_" }
-        $message | Should -BeLike 'az deployment group failed:*"status":"Failed"*SkuNotAvailable*'
+        $script:States.Enqueue((New-Deployment 'Failed' -ErrorBody $script:OwnErrorBody))
+        $script:Operations = @((New-Operation 'Succeeded' '{"code":"None"}'), (New-Operation 'Failed' $script:SkuOperationError))
+        $message = try { Wait-ReleaseTestDeployment -Group $script:Group -Name fresh-main; 'no throw' } catch { "$_" }
+        $message | Should -BeLike 'az deployment group failed:*"status":"Failed"*"code":"DeploymentFailed"*SkuNotAvailable*'
         Test-SkuNotAvailable $message | Should -BeTrue
         $script:Shows.Count | Should -Be 2
+        @($script:Lists) | Should -Be @("deployment operation group list --resource-group $($script:Group) --name fresh-main")
     }
     It 'throws another failure without making it look like SkuNotAvailable' {
-        $script:States.Enqueue((New-Deployment 'Failed' -ErrorBody $script:OtherErrorBody))
+        $script:States.Enqueue((New-Deployment 'Failed' -ErrorBody $script:OwnErrorBody))
+        $script:Operations = @(New-Operation 'Failed' $script:OtherOperationError)
         $message = try { Wait-ReleaseTestDeployment -Group $script:Group -Name n; 'no throw' } catch { "$_" }
         $message | Should -BeLike 'az deployment group failed:*InvalidTemplateDeployment*'
         Test-SkuNotAvailable $message | Should -BeFalse
+    }
+    It 'ignores the error of an operation that did not fail' {
+        $script:States.Enqueue((New-Deployment 'Failed' -ErrorBody $script:OwnErrorBody))
+        $script:Operations = @(New-Operation 'Succeeded' $script:SkuOperationError)
+        $message = try { Wait-ReleaseTestDeployment -Group $script:Group -Name n; 'no throw' } catch { "$_" }
+        Test-SkuNotAvailable $message | Should -BeFalse
+        $message | Should -BeLike '*/deployments/fresh-main*'   # the deployment's own error, unchanged
+    }
+    It 'still throws the deployment''s own error when the operations cannot be read' {
+        $script:States.Enqueue((New-Deployment 'Failed' -ErrorBody $script:OwnErrorBody))
+        Mock Invoke-Az { throw 'az deployment operation failed: 429' } -ParameterFilter { $Arguments[1] -eq 'operation' }
+        $message = try { Wait-ReleaseTestDeployment -Group $script:Group -Name n; 'no throw' } catch { "$_" }
+        $message | Should -BeLike 'az deployment group failed:*"status":"Failed"*ResourceDeploymentFailure*/deployments/fresh-main*'
+        $message | Should -Not -BeLike '*429*'
     }
     It 'throws when the deployment was canceled' {
         $script:States.Enqueue((New-Deployment 'Canceled'))
         { Wait-ReleaseTestDeployment -Group $script:Group -Name n } | Should -Throw '*"status":"Canceled"*'
         Should -Invoke Start-Sleep -Times 0 -Exactly
     }
+    It 'does not read the operations of a deployment that succeeded' {
+        $script:States.Enqueue((New-Deployment 'Succeeded'))
+        Wait-ReleaseTestDeployment -Group $script:Group -Name n | Out-Null
+        $script:Lists.Count | Should -Be 0
+    }
     It 'refuses a foreign group before calling az' {
         { Wait-ReleaseTestDeployment -Group 'HRSystem' -Name n } | Should -Throw '*Refusing to touch resource group*'
+        { Get-ReleaseTestDeploymentFailure -Group 'HRSystem' -Name n } | Should -Throw '*Refusing to touch resource group*'
         $script:Shows.Count | Should -Be 0
+        $script:Lists.Count | Should -Be 0
     }
 }
 
