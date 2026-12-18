@@ -23,7 +23,7 @@ export const TARGETS = [
 export const TARGET_IDS = TARGETS.map(t => t.id);
 export const ASSIGNMENT_TYPES = ['Direct', 'Indirect', 'Eligible'];
 export const RELATIONSHIP_TYPES = ['Contains', 'GrantsAccessTo'];
-export const CONTEXT_TARGET_TYPES = ['Resource', 'Identity', 'Principal', 'System'];
+export const CONTEXT_TARGET_TYPES = ['Resource', 'Identity', 'Principal'];
 export const PRINCIPAL_TYPES = ['User', 'ServicePrincipal', 'ManagedIdentity', 'WorkloadIdentity', 'AIAgent', 'ExternalUser', 'SharedMailbox', 'MachineAccount'];
 
 // Which slot-level constants each target uses. A field a target does not use is

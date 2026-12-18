@@ -6,7 +6,6 @@
 // context determines which side of the matrix it constrains:
 //   Identity / Principal → principalId side  (u.id)
 //   Resource             → resourceId side   (r.id)
-//   System               → resource's systemId side (r.systemId)
 //
 // Caller supplies the context-row lookup (we don't want two DB round-trips
 // baked into this helper; the caller already has a pool).
@@ -25,6 +24,8 @@
 // has no aliases. Pushing the filter into the top-N avoids picking the
 // most-permissioned 25 users tenant-wide and then throwing them all out
 // because none happen to be in the filtered context.
+
+import { CONTEXT_TARGET_TYPES } from '../ingest/validation.js';
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -77,12 +78,6 @@ export function buildContextFilterSql(resolvedFilters, bind) {
       resourceClauses.push(`r.id IN ${scope}`);
       // The top-N view has "resourceId" (not r.id); same scope sub-select works.
       innerResourceClauses.push(`"resourceId" IN ${scope}`);
-    } else if (f.targetType === 'System') {
-      // System memberIds are integers stored as text in the member column.
-      // Resolve to systemId set, then constrain r.systemId. Can't push into
-      // the top-N because vw_ResourceUserPermissionAssignments doesn't expose
-      // systemId — left in outer WHERE only.
-      resourceClauses.push(`r."systemId"::text IN ${scope}`);
     }
   }
 
@@ -98,8 +93,7 @@ export function buildContextFilterSql(resolvedFilters, bind) {
 // If callers ever supply a non-canonical value, reject it (return empty string;
 // the clause will be syntactically valid but match nothing).
 function normaliseMemberType(t) {
-  if (t === 'Identity' || t === 'Resource' || t === 'Principal' || t === 'System') return t;
-  return '';
+  return CONTEXT_TARGET_TYPES.includes(t) ? t : '';
 }
 
 // ─── Parse + resolve helper ───────────────────────────────────────────────────

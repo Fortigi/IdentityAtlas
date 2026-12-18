@@ -200,17 +200,18 @@ export function matrixFilterFingerprint(filter) {
 //
 // The `#matrix?filter=…` link that opens the matrix filtered on a context (and
 // its sub-contexts), spelled the way App.jsx's buildMatrixHash writes it. The
-// context lands on the side its members live on: a resource or system context
-// filters the resources, an identity or account context the subjects — and an
+// context lands on the side its members live on: a resource context filters
+// the resources, an identity or account context the subjects — and an
 // identity context switches the rows to identities, the only subjects it can
 // filter. App.jsx reads the filter from the URL when the page loads, so the
 // link is meant to open in a new tab.
 const contextCondition = ctx => ({ kind: 'context', contextId: ctx.id, includeChildren: true });
-const holdsResources = ctx => ctx.targetType === 'Resource' || ctx.targetType === 'System';
+const holdsResources = ctx => ctx.targetType === 'Resource';
+const holdsPeople = ctx => ctx.targetType === 'Identity' || ctx.targetType === 'Principal';
 const matrixHref = filter => `#matrix?${new URLSearchParams({ filter: JSON.stringify(filter) })}`;
 
-// The filter behind "View in matrix" on a context: a context of resources or
-// systems filters the resources, an identity or account context the subjects.
+// The filter behind "View in matrix" on a context: a context of resources
+// filters the resources, an identity or account context the subjects.
 function contextMatrixFilter(ctx) {
   const cond = contextCondition(ctx);
   const onResources = holdsResources(ctx);
@@ -268,6 +269,6 @@ export const teamMatrixFilter = unitMatrixFilter;
 // Only for a unit of accounts or people (the roll-up groups the people axis);
 // any other context's filter comes back unchanged.
 export function withUnitHierarchy(filter, ctx) {
-  if (holdsResources(ctx)) return filter;
+  if (!holdsPeople(ctx)) return filter;
   return { ...filter, sortHierarchy: { contextId: ctx.id } };
 }

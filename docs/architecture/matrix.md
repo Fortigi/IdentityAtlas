@@ -273,10 +273,10 @@ The wizard's "+ Context" picker is filtered by the subject row type so an analys
 
 | Row type | Subject-side contexts offered | Resource-side contexts offered |
 |---|---|---|
-| `principal` | `Principal` | `Resource`, `System` |
-| `identity` | `Identity` | `Resource`, `System` |
+| `principal` | `Principal` | `Resource` |
+| `identity` | `Identity` | `Resource` |
 
-(Resource/System contexts always apply to the resource axis; Identity and Principal contexts to the subject axis.)
+(Resource contexts always apply to the resource axis; Identity and Principal contexts to the subject axis.)
 
 ### Identity extension-attribute filtering
 

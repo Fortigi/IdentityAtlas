@@ -797,7 +797,7 @@ export const VALUE_QUERIES = {
   contextType: `SELECT DISTINCT "contextType" v FROM "Contexts"`,
   // Fixed by the table's own CHECK constraints (migration 018), so not read
   // from the data: a deployment with no manual context yet still has the value.
-  contextTargetType: `SELECT unnest(ARRAY['Identity', 'Resource', 'Principal', 'System']) v`,
+  contextTargetType: `SELECT unnest(ARRAY['Identity', 'Resource', 'Principal']) v`,
   contextVariant: `SELECT unnest(ARRAY['synced', 'generated', 'manual']) v`,
   principalRiskTier: `SELECT DISTINCT "riskTier" v FROM "Principals" WHERE "riskTier" IS NOT NULL`,
   resourceRiskTier: `SELECT DISTINCT "riskTier" v FROM "Resources" WHERE "riskTier" IS NOT NULL`,

@@ -37,7 +37,7 @@ afterEach(() => {
 describe('expandVocabularyMarkers', () => {
   it('replaces a marker with the whole list, in canonical order', () => {
     expect(expandVocabularyMarkers({ enum: { $vocab: 'context-target-types' } }))
-      .toEqual({ enum: ['Identity', 'Resource', 'Principal', 'System'] });
+      .toEqual({ enum: ['Identity', 'Resource', 'Principal'] });
   });
 
   it('keeps the marked property\'s siblings — its default and description survive', () => {
