@@ -1,0 +1,3 @@
+- Added a proposal for usage evidence in the core model: what a source saw happen (activity), what it was able to see (coverage), and which access that explains (usage attribution)
+- SharePoint demo lab: a usage simulator that signs in as lab personas and reads, edits and adds files, posts news and comments, so there is real usage to collect
+- File-share demo lab: a setup that switches on file auditing and exports counted usage per account and folder, and a usage simulator that works on the shares as lab personas

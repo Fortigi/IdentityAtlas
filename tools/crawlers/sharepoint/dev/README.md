@@ -36,3 +36,29 @@ The same plan drives three things, so they cannot drift apart:
 4. If a lab replay system exists, delete it.
 
 The certificate and its password never go in this folder.
+
+## Usage
+
+Permissions say who can; usage says who does. `lab-usage-plan.json` lists personas of the
+lab (the site owners and ten ordinary members), what each of them does on which site, and
+what Identity Atlas should conclude from it (`expect`): a direct grant in daily use, an Edit
+right that is only read with, a board site read by someone outside management, and three
+sites and one owner that stay idle on purpose.
+
+`Invoke-SharePointLabUsage.ps1` signs in as each persona and does it, so the tenant's audit
+log, sign-in log, usage reports and "modified by" fields carry real names. One run is one
+day; the same day always makes the same choices. Run it daily to build a history.
+`-DryRun` prints the day without signing in.
+
+Once, as a tenant administrator:
+
+1. License the personas for SharePoint and give them all one password; put it in
+   `~/.identityatlas-lab/usage/persona-password.txt`. They must be able to sign in with a
+   password alone (no MFA), which is why this is for a lab tenant only.
+2. Register a public-client app with the delegated SharePoint permission `AllSites.Write`,
+   consent to it for the tenant, and put its application id in
+   `~/.identityatlas-lab/usage/app-id.txt`.
+
+Each run writes what it did to `~/.identityatlas-lab/usage/runs/<date>.json`: the ground
+truth to hold next to what the crawler collects. The model this usage is meant to feed is
+described in `docs/architecture/usage-evidence.md`.
