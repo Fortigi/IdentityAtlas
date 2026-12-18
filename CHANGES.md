@@ -1,5 +1,14 @@
 ## Changes in this PR
 
+- Added a shared UI component set (buttons, sortable table headers, badges, cards, modals, form fields and error messages) so every screen draws the same control the same way, in both the light and the dark theme.
+- The shared components are built entirely on the design tokens, so a colour change now happens in one place instead of in every screen that drew that control.
+- Crawler configuration wizards can use the same components as the rest of the app.
+- Existing screens are unchanged: the previous component paths keep working, so nothing moved or looks different — with one exception, the muted sort arrow on an unsorted column is now one tier brighter in dark mode, where it sat below the contrast minimum.
+- Fixed the Azure part of the release test no longer moving to the next region when a region has no capacity for the PostgreSQL server (`SkuNotAvailable`): it failed the variant instead.
+- Fixed the Azure part of the release test still losing its Azure login after about 55 minutes: a renewed sign-in kept using the old token.
+
+## Changes in this PR
+
 - Assessments of known vulnerabilities in Identity Atlas and its dependencies are now recorded in a standard OpenVEX document (`security/vex/`), with the reason for every "not affected"; the image scans read the same record, so an unassessed finding still fails the build.
 
 ## Changes in this PR
