@@ -266,8 +266,9 @@ jobs:
       # package bump would remove -- so it is found at publish time instead of by
       # the next weekly Dependabot bump. Unfixed criticals are reported in the
       # table but cannot be acted on, so they do not block. A finding that does not
-      # apply goes in .grype.yaml with its reason. The published tags are scanned
-      # weekly as well (image-scan.yml), for CVEs disclosed after publishing.
+      # apply is recorded as an OpenVEX statement in security/vex/, which Grype
+      # reads through .grype.yaml. The published tags are scanned weekly as well
+      # (image-scan.yml), for CVEs disclosed after publishing.
 
       - name: Scan web image for CVEs
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3

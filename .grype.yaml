@@ -2,14 +2,18 @@
 # image-scan.yml (review item A11). Both fail on a CRITICAL vulnerability with a
 # fix available in a published image.
 #
-# To accept a finding, add it below with WHY it does not apply and when to look
-# again -- an entry without a reason is an unexplained hole, and the review of the
-# PR that adds it is where that reason gets checked. Prefer fixing: most
-# fixable criticals go away with a base-image or package bump.
+# Accepting a finding is an ASSESSMENT, and assessments are recorded in the
+# OpenVEX document below, not here: a `not_affected` statement with its
+# justification and explanation (see security/vex/README.md). Grype reads it and
+# moves `not_affected` and `fixed` findings out of the results, so anything not
+# assessed still fails the scan. The same document is the record the Cyber
+# Resilience Act asks for, and it is checked by app/api/src/openvex.guard.test.js.
+# Prefer fixing: most fixable criticals go away with a base-image or package bump.
 #
-# ignore:
-#   - vulnerability: CVE-YYYY-NNNNN
-#     package:
-#       name: <package>
-#     # reason: <why it does not apply to Identity Atlas>; revisit <date or condition>
+# The document is created with its first statement (OpenVEX requires at least
+# one): add security/vex/identity-atlas.openvex.json to this list in the same PR.
+vex-documents: []
+
+# Kept empty on purpose: an exception that cannot be written as an OpenVEX
+# statement is not an assessment we accept.
 ignore: []
