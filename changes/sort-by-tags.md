@@ -1,0 +1,1 @@
+- The Tags column can now be sorted on the Users, Resources, Identities and Business roles lists: rows are ordered by their tag names (A–Z, or Z–A on a second click) across the whole list, with untagged rows at the end.

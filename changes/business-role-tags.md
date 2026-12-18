@@ -1,0 +1,4 @@
+- Business roles are now tagged like users and resources: the Business roles page has the same tag bar (filter on a tag, create, manage and delete tags), a Tags column, and Assign Tag / Remove Tag for the selected roles. A business role's tags also show in its header and in the Excel export
+- Business-role categories are gone: on upgrade, every existing category becomes a resource tag with the same name, colour and business roles (an existing resource tag with the same name is reused), and roles that could manage categories can now manage tags
+- The Certification compliance page no longer has a category filter or column, and the Matrix orders business-role columns by assignment count instead of by category
+- Tag counts on tag chips are easier to read: they no longer fade into the chip colour.

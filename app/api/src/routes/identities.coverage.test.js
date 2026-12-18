@@ -125,6 +125,37 @@ describe('GET /identities', () => {
     expect(res.body.data[0].columns).toEqual({ city: 'Utrecht' });
   });
 
+  it('?sort= on an added column orders by its alias; an own sort key keeps its own order', async () => {
+    connection.query.mockResolvedValueOnce({ rows: [] });
+    mockReq.query
+      .mockResolvedValueOnce({ recordset: [{ totalIdentities: 1 }] })
+      .mockResolvedValueOnce({ recordset: [] })
+      .mockResolvedValueOnce({ recordset: [{ total: 1 }] })
+      .mockResolvedValueOnce({ recordset: [{ id: VALID_ID, displayName: 'Alice', tagString: null, _lc0: 'Utrecht' }] });
+    const cols = encodeURIComponent(JSON.stringify(['city']));
+    const res = await request(app).get(`/identities?columns=${cols}&sort=city&dir=asc`);
+    expect(res.status).toBe(200);
+    const dataSql = mockReq.query.mock.calls[3][0];
+    expect(dataSql).not.toContain('"_lc1"'); // city was already asked for
+    expect(dataSql.match(/ORDER BY "_lc0" ASC NULLS LAST, "id" ASC/g)).toHaveLength(2);
+  });
+
+
+  it('?sort=tags orders identities by their tag names and does not answer them', async () => {
+    connection.query.mockResolvedValueOnce({ rows: [] });
+    mockReq.query
+      .mockResolvedValueOnce({ recordset: [{ totalIdentities: 1 }] })
+      .mockResolvedValueOnce({ recordset: [] })
+      .mockResolvedValueOnce({ recordset: [{ total: 1 }] })
+      .mockResolvedValueOnce({ recordset: [{ id: VALID_ID, displayName: 'Alice', tagString: null, _tagSort: 'VIP' }] });
+    const res = await request(app).get('/identities?sort=tags&dir=desc');
+    expect(res.status).toBe(200);
+    const dataSql = mockReq.query.mock.calls[3][0];
+    expect(dataSql).toMatch(/tcm\."memberType" = 'Identity' AND tcm\."memberId" = i\.id\) AS "_tagSort"/);
+    expect(dataSql.match(/ORDER BY "_tagSort" DESC NULLS LAST, "id" ASC/g)).toHaveLength(2);
+    expect(res.body.data[0]).not.toHaveProperty('_tagSort');
+  });
+
   it('returns 500 when a query rejects', async () => {
     mockReq.query.mockRejectedValueOnce(new Error('boom'));
     const res = await request(app).get('/identities');

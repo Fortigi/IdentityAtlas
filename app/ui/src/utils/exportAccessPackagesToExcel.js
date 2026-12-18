@@ -9,17 +9,11 @@ import {
 import { matchesAccessFilter } from '@ui/components/businessRoles/accessModel';
 
 // Fetch all APs matching current filters (up to 2000)
-async function fetchAllPackages(authFetch, { search, categoryFilter, sortCol, sortDir, includeDeleted }) {
+async function fetchAllPackages(authFetch, { search, tagFilter, sortCol, sortDir, includeDeleted }) {
   const params = new URLSearchParams({ limit: 2000, offset: 0 });
   if (search) params.set('search', search);
   if (includeDeleted) params.set('includeDeleted', 'true');
-  if (categoryFilter !== null) {
-    if (categoryFilter === 'uncategorized') {
-      params.set('uncategorized', 'true');
-    } else {
-      params.set('categoryId', categoryFilter);
-    }
-  }
+  if (tagFilter) params.set('tagId', tagFilter);
   if (sortCol) { params.set('sortCol', sortCol); params.set('sortDir', sortDir); }
   const res = await authFetch(`/api/access-packages?${params}`);
   if (!res.ok) throw new Error('Failed to fetch business roles');
@@ -51,10 +45,10 @@ function writeDeletedAtCell(ws, rowNum, col, deletedAt) {
   cell.border = thinBorder();
 }
 
-export async function exportAccessPackagesToExcel({ authFetch, search, categoryFilter, sortCol, sortDir, typeFilter, includeDeleted = false, onProgress }) {
+export async function exportAccessPackagesToExcel({ authFetch, search, tagFilter, sortCol, sortDir, typeFilter, includeDeleted = false, onProgress }) {
   // 1. Fetch all matching APs
   onProgress?.('Fetching business roles...');
-  const allPackages = await fetchAllPackages(authFetch, { search, categoryFilter, sortCol, sortDir, includeDeleted });
+  const allPackages = await fetchAllPackages(authFetch, { search, tagFilter, sortCol, sortDir, includeDeleted });
 
   // Apply client-side type filter (same as the page does)
   const packages = allPackages.filter(p => matchesAccessFilter(p, typeFilter));
@@ -81,7 +75,7 @@ export async function exportAccessPackagesToExcel({ authFetch, search, categoryF
   const columns = [
     { header: 'Name',          width: 40 },
     { header: 'Role portfolio', width: 25 },
-    { header: 'Category',      width: 20 },
+    { header: 'Tags',          width: 25 },
     { header: 'Type',          width: 30 },
     { header: 'Assignments',   width: 14 },
     { header: 'Review Status', width: 22 },
