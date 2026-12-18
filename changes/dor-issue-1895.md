@@ -1,0 +1,2 @@
+- CI now blocks new raw palette classes and one-off sizes in the UI and the crawler wizards; existing styling debt is tracked per file by a shrink-only baseline that can only go down.
+- The retired off-palette action-button check is replaced by the broader design-token rule, which covers colours, font sizes and spacing rather than just action buttons.

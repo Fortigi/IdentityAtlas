@@ -6,9 +6,11 @@
 // Why a test and not just review: a shim that quietly grows a class string
 // recreates the thing the move removed — two implementations of one button,
 // kept in step by hand. The old import paths are what ~30 files and five tables
-// still use, so "it compiles" has to be asserted, not assumed. The lint rule
-// that enforces the token-only rule across the whole UI lands in slice 3
-// (#1895); this guards the new folder meanwhile.
+// still use, so "it compiles" has to be asserted, not assumed.
+//
+// components/ui/ is ALLOWLISTED by local/no-raw-palette (#1895) — it is one of
+// the files whose job is to hold colour — so this stays the guard that keeps it
+// token-only, one step stricter than the lint rule is anywhere else.
 
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'fs';
@@ -17,17 +19,18 @@ import { fileURLToPath } from 'url';
 import { renderWithProviders, screen, within } from '@ui/test-utils/renderWithProviders';
 import * as shim from '@ui/components/contexts/ModalPrimitives';
 import SortableHeader from '@ui/components/SortableHeader';
+import { COLOUR_PREFIXES, PALETTE_HUES, PALETTE_SHADES } from '../../eslint-rules/no-raw-palette.js';
 
 const srcRoot = path.resolve(fileURLToPath(import.meta.url), '../..');
 const uiDir = path.join(srcRoot, 'components', 'ui');
 
 // A Tailwind palette utility: a colour utility plus a named palette plus a tier
-// (`bg-gray-50`, `dark:text-red-300`). `text-white` and `bg-black/40` are not
-// palette tiers and stay allowed — they carry no theme of their own.
+// (`bg-gray-50`, `dark:text-red-300`). The vocabulary comes from the lint rule
+// so there is one list of hues and prefixes in the repo, not two. `text-white`
+// and `bg-black/40` are not palette tiers and stay allowed here — they carry no
+// theme of their own, and Button/Modal use them deliberately.
 const PALETTE_CLASS = new RegExp(
-  '\\b(?:bg|text|border|divide|ring|outline|decoration|placeholder|shadow|accent|caret|fill|stroke|from|via|to)-'
-  + '(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-'
-  + '\\d{2,3}\\b',
+  `\\b(?:${COLOUR_PREFIXES.join('|')})-(?:${PALETTE_HUES.join('|')})-(?:${PALETTE_SHADES.join('|')})\\b`,
   'g',
 );
 

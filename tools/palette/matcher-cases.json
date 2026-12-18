@@ -1,0 +1,154 @@
+{
+  "_comment": [
+    "Shared matcher fixtures for the raw-palette gate (#1895). One matcher, two languages:",
+    "the ESLint rule (app/ui/eslint-rules/no-raw-palette.js) is JS, the shrink-only ratchet",
+    "(tools/palette/ratchet.py) is pinned Python, so neither can import the other. Both are",
+    "tested against this file, so a divergence fails CI naming it:",
+    "  app/ui/eslint-rules/no-raw-palette.test.js   (vitest)",
+    "  tools/palette/test_ratchet.py                (pytest)",
+    "Add a case here FIRST when changing what counts, then make both sides agree.",
+    "",
+    "`palette`    = raw palette classes expected in `input`, in order, as written (P3).",
+    "`arbitrary`  = colour / font-size / spacing arbitrary values expected (P4, narrowed:",
+    "               layout brackets deliberately do not count)."
+  ],
+  "cases": [
+    {
+      "why": "the plain case",
+      "input": "px-4 py-2 rounded bg-blue-600",
+      "palette": ["bg-blue-600"],
+      "arbitrary": []
+    },
+    {
+      "why": "variant prefixes and an /opacity tail are part of the class, and count",
+      "input": "dark:hover:bg-blue-600/50 bg-gray-50/[0.06]",
+      "palette": ["dark:hover:bg-blue-600/50", "bg-gray-50/[0.06]"],
+      "arbitrary": []
+    },
+    {
+      "why": "the ! important marker does not buy an exemption",
+      "input": "!bg-red-500",
+      "palette": ["!bg-red-500"],
+      "arbitrary": []
+    },
+    {
+      "why": "P3 — literal white/black count; surface drift is what the tokens solve",
+      "input": "bg-white text-black bg-black/40 dark:text-white",
+      "palette": ["bg-white", "text-black", "bg-black/40", "dark:text-white"],
+      "arbitrary": []
+    },
+    {
+      "why": "P3 — transparent / current / inherit carry no theme of their own",
+      "input": "bg-transparent text-current border-inherit ring-transparent",
+      "palette": [],
+      "arbitrary": []
+    },
+    {
+      "why": "the design tokens themselves are the fix, never a violation",
+      "input": "bg-surface bg-surface-raised border-border text-text text-text-muted bg-primary hover:bg-primary-hover text-danger text-brand",
+      "palette": [],
+      "arbitrary": []
+    },
+    {
+      "why": "every colour-bearing prefix is covered",
+      "input": "placeholder-gray-500 caret-blue-600 accent-pink-500 decoration-amber-400 fill-slate-900 stroke-zinc-200 outline-stone-300 shadow-blue-500/50",
+      "palette": [
+        "placeholder-gray-500",
+        "caret-blue-600",
+        "accent-pink-500",
+        "decoration-amber-400",
+        "fill-slate-900",
+        "stroke-zinc-200",
+        "outline-stone-300",
+        "shadow-blue-500/50"
+      ],
+      "arbitrary": []
+    },
+    {
+      "why": "gradient stops count",
+      "input": "bg-gradient-to-r from-sky-500 via-indigo-500 to-rose-500",
+      "palette": ["from-sky-500", "via-indigo-500", "to-rose-500"],
+      "arbitrary": []
+    },
+    {
+      "why": "a side or offset segment sits between the prefix and the hue",
+      "input": "border-t-gray-200 divide-y divide-gray-700 ring-offset-gray-100",
+      "palette": ["border-t-gray-200", "divide-gray-700", "ring-offset-gray-100"],
+      "arbitrary": []
+    },
+    {
+      "why": "the status-badge recipe the style guide documents — four tiers in one string",
+      "input": "bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-300",
+      "palette": ["bg-green-50", "text-green-700", "dark:bg-green-900/20", "dark:text-green-300"],
+      "arbitrary": []
+    },
+    {
+      "why": "a tier that Tailwind does not publish is not a palette class",
+      "input": "bg-blue-1000 bg-blue-25 text-gray-9000 bg-blue-60",
+      "palette": [],
+      "arbitrary": []
+    },
+    {
+      "why": "named scale steps and non-colour utilities are the goal, not the problem",
+      "input": "text-2xs text-sm font-semibold border-2 rounded-lg divide-y z-50 p-3",
+      "palette": [],
+      "arbitrary": []
+    },
+    {
+      "why": "P4 — font size",
+      "input": "text-[11px] text-[0.8rem]",
+      "palette": [],
+      "arbitrary": ["text-[11px]", "text-[0.8rem]"]
+    },
+    {
+      "why": "P4 — colour",
+      "input": "bg-[#333] text-[rgb(0,0,0)] border-[#e5e7eb] ring-[var(--ia-primary)]",
+      "palette": [],
+      "arbitrary": ["bg-[#333]", "text-[rgb(0,0,0)]", "border-[#e5e7eb]", "ring-[var(--ia-primary)]"]
+    },
+    {
+      "why": "P4 — spacing, including negative margins and the two-segment prefixes",
+      "input": "p-[3px] px-[2px] -mt-[1px] gap-[7px] gap-y-[2px] space-x-[5px] me-[2px]",
+      "palette": [],
+      "arbitrary": [
+        "p-[3px]",
+        "px-[2px]",
+        "-mt-[1px]",
+        "gap-[7px]",
+        "gap-y-[2px]",
+        "space-x-[5px]",
+        "me-[2px]"
+      ]
+    },
+    {
+      "why": "P4 narrowed — layout brackets do NOT count; they mostly have no token equivalent",
+      "input": "grid-cols-[auto_1fr] grid-rows-[repeat(3,minmax(0,1fr))] w-[320px] h-[calc(100%-2rem)] min-w-[12rem] max-h-[40vh] inset-[2px] top-[3px] z-[60] basis-[18rem] translate-x-[2px] leading-[1.2] tracking-[0.01em]",
+      "palette": [],
+      "arbitrary": []
+    },
+    {
+      "why": "a palette class and an arbitrary value in one string are both reported",
+      "input": "bg-gray-800 text-[11px] p-[3px]",
+      "palette": ["bg-gray-800"],
+      "arbitrary": ["text-[11px]", "p-[3px]"]
+    },
+    {
+      "why": "prose, CSS and hex values are not class tokens",
+      "input": "background-color: #fff; the blue 600 button",
+      "palette": [],
+      "arbitrary": []
+    },
+    {
+      "why": "a hue name on its own, or an identifier that merely starts with a prefix",
+      "input": "indigo gray-500 background transform toast space",
+      "palette": [],
+      "arbitrary": []
+    },
+    {
+      "why": "the empty string",
+      "input": "",
+      "palette": [],
+      "arbitrary": []
+    }
+  ]
+}
