@@ -24,7 +24,7 @@ import { startSession } from './sessions.js';
 const IDM_COLUMNS = ['identityId', 'principalId', 'systemId', 'linkConfidence', 'analystOverride'];
 const IDM_RECORDS = [{ identityId: 'i1', principalId: 'p1' }];
 
-function stageIdentityMembers() {
+function stageMemberTable() {
   query.mockImplementation(async (sql) => {
     const s = String(sql);
     if (/information_schema\.columns/.test(s)) {
@@ -38,7 +38,7 @@ function stageIdentityMembers() {
 
 beforeEach(() => {
   query.mockReset();
-  stageIdentityMembers();
+  stageMemberTable();
 });
 
 describe('ingest() — full-sync reconcile', () => {
@@ -139,40 +139,40 @@ describe('startSession — checkout path', () => {
 // reconcile paths — the full batch and the empty scoped batch — must carry it
 // into the delete (SEC-2026-09 H-04).
 describe('ingest() — restrictSystemIds reaches the reconcile', () => {
-  const PA_KEYS = ['principalId', 'resourceId', 'activityType'];
+  const PA_KEYS = ['identityId', 'principalId'];
 
-  function stagePrincipalActivity() {
+  function stageMemberTable() {
     query.mockImplementation(async (sql) => {
       const s = String(sql);
       if (/information_schema\.columns/.test(s)) {
-        const cols = ['principalId', 'resourceId', 'activityType', 'signInCount'];
+        const cols = ['identityId', 'principalId', 'isPrimary'];
         return { rows: cols.map((column_name) => ({ column_name })), rowCount: cols.length };
       }
-      if (/^\s*INSERT INTO "PrincipalActivity"/.test(s)) return { rows: [{ wasInsert: false }], rowCount: 1 };
-      if (/DELETE FROM "PrincipalActivity"/.test(s)) return { rowCount: 2, rows: [] };
+      if (/^\s*INSERT INTO "IdentityMembers"/.test(s)) return { rows: [{ wasInsert: false }], rowCount: 1 };
+      if (/DELETE FROM "IdentityMembers"/.test(s)) return { rowCount: 2, rows: [] };
       return { rows: [], rowCount: 0 };
     });
   }
 
-  const deleteCall = () => query.mock.calls.find((c) => /DELETE FROM "PrincipalActivity"/.test(String(c[0])));
+  const deleteCall = () => query.mock.calls.find((c) => /DELETE FROM "IdentityMembers"/.test(String(c[0])));
 
   it('full batch: the ownership predicate and the allow-list are in the delete', async () => {
-    stagePrincipalActivity();
-    const res = await ingest(null, 'PrincipalActivity', PA_KEYS,
-      [{ principalId: 'p1', resourceId: 'r1', activityType: 'SignIn' }],
-      { syncMode: 'full', systemId: 7, scope: { activityType: 'SignIn' }, restrictSystemIds: [7] });
+    stageMemberTable();
+    const res = await ingest(null, 'IdentityMembers', PA_KEYS,
+      [{ identityId: 'i1', principalId: 'p1' }],
+      { syncMode: 'full', systemId: 7, scope: {}, restrictSystemIds: [7] });
     expect(res.deleted).toBe(2);
     const [sql, params] = deleteCall();
     expect(sql).toContain('op."systemId" = ANY($2::int[])');
-    expect(params).toEqual(['SignIn', [7]]);
+    expect(params).toEqual([7, [7]]);
   });
 
   it('empty scoped batch: the same predicate bounds the wipe', async () => {
-    stagePrincipalActivity();
-    await ingest(null, 'PrincipalActivity', PA_KEYS, [],
-      { syncMode: 'full', systemId: 7, scope: { activityType: 'SignIn' }, restrictSystemIds: [7] });
+    stageMemberTable();
+    await ingest(null, 'IdentityMembers', PA_KEYS, [],
+      { syncMode: 'full', systemId: 7, scope: { identityId: 'i1' }, restrictSystemIds: [7] });
     const [sql, params] = deleteCall();
-    expect(sql).toContain('op."systemId" = ANY($2::int[])');
-    expect(params).toEqual(['SignIn', [7]]);
+    expect(sql).toContain('op."systemId" = ANY($3::int[])');
+    expect(params).toEqual([7, 'i1', [7]]);
   });
 });

@@ -315,12 +315,15 @@ Two satellite tables hang off the core model. They are not part of the ontology 
 <!-- ontology: validated -->
 ```mermaid
 erDiagram
-    PrincipalActivity {
+    ActivityObservations {
+        guid id PK
+        int systemId FK
         guid principalId FK
         guid resourceId FK
         string activityType
-        datetime lastSignInDateTime
-        int signInCount
+        string observationKind
+        datetime lastObservedAt
+        datetime measuredAt
     }
     RiskScores {
         guid entityId
@@ -329,8 +332,8 @@ erDiagram
         string riskTier
         string riskClassifierMatches
     }
-    Principals ||--o{ PrincipalActivity : "has activity"
-    Resources |o--o{ PrincipalActivity : "accessed in"
+    Principals |o--o{ ActivityObservations : "was seen doing"
+    Resources |o--o{ ActivityObservations : "was acted on in"
     Principals ||--o| RiskScores : "entityType=Principal"
     Resources ||--o| RiskScores : "entityType=Resource"
 ```
@@ -494,17 +497,17 @@ Key columns: `displayName`, `principalType`, `systemId`, `managerId`, `extendedA
 
 ---
 
-### PrincipalActivity
+### ActivityObservations
 
-High-frequency activity signals: sign-ins, per-app usage, AI agent invocations. This table is intentionally **not** tracked by audit triggers. See [Activity Data](#activity-data-principalactivity) below for the reason.
+What a source saw happen: sign-ins, and reads and changes on resources. This table is intentionally **not** tracked by audit triggers. See [Activity Data](#activity-data) below for the reason.
 
 | Property | Value |
 |---|---|
-| Primary Key | Composite: `principalId` + `resourceId` + `activityType` |
-| Audit history | No (upsert-based) |
-| Created by | Migration `017_principal_activity.sql` |
+| Primary Key | `id`, derived by the ingest from the row's key (system, actor, target, type, outcome, kind, period) |
+| Audit history | No (rewritten by every crawl) |
+| Created by | Migration `131_activity_observations.sql`; sign-ins moved in with `133_sign_ins_as_observations.sql` |
 
-Key columns: `activityType`, `lastSignInDateTime`, `lastNonInteractiveSignInDateTime`, `lastSuccessfulSignInDateTime`, `lastFailedSignInDateTime`, `signInCount`.
+Key columns: `activityType`, `outcome`, `observationKind`, `lastObservedAt`, `eventCount`, `measuredAt`, `activityDetail`. Its companion `ActivityCoverage` records what each source was able to see.
 
 ---
 
@@ -613,33 +616,29 @@ The same tables (Resources, Principals, ResourceAssignments) absorb data from an
 
 ---
 
-## Activity Data (PrincipalActivity)
+## Activity Data
 
-PrincipalActivity is physically separated from Principals by design, even though it describes the same entities.
+Activity (who signed in, who read or changed what) is physically separated from Principals and Resources by design, even though it describes the same entities.
 
-**Why not store activity in Principals?**
+**Why not store activity on the account?**
 
-Principals is tracked by the `_history` audit trigger, which records a JSONB snapshot every time a row changes. Sign-in timestamps change daily — sometimes hourly — for active accounts. Storing `lastSignInDateTime` on Principals would generate enormous audit history for data that is not meaningful to review. A user's last sign-in two minutes ago is not a material change that anyone needs to audit.
+Principals is tracked by the `_history` audit trigger, which records a JSONB snapshot every time a row changes. Sign-in timestamps change daily, sometimes hourly, for active accounts. Storing a last sign-in on Principals would generate enormous audit history for data that is not meaningful to review. A user's last sign-in two minutes ago is not a material change that anyone needs to audit.
 
-**What PrincipalActivity does instead:**
+**What the activity tables do instead:**
 
-Each row stores the latest known activity per `(principalId, resourceId, activityType)` combination. Sync functions upsert into this table, overwriting the previous value in place. No history is retained — the table is always a current snapshot.
+`ActivityObservations` holds what a source saw: one row per source, actor, target, activity type, outcome, kind and period. Crawlers upsert into it; collecting the same period again lands on the same rows. `ActivityCoverage` holds what each source was able to see, so that "no activity" can be told from "not measured". Both are part of the core ontology; see [Usage Evidence](../architecture/usage-evidence.md).
 
-**Activity types:**
+**Sign-ins** are observations of type `SignIn`:
 
-| activityType | Source | Meaning |
+| Row | Source | Meaning |
 |---|---|---|
-| `SignIn` | Entra ID audit log | Most recent interactive or non-interactive sign-in |
-| `AppSignIn` | Entra ID audit log | Last sign-in to a specific application (resourceId = app) |
-| `Invocation` | AI platform telemetry | Last invocation of an AI agent |
+| No target, kind `LastKnown` | Entra ID sign-in activity | The account's most recent sign-in, with the separate interactive, non-interactive and successful timestamps in `activityDetail` |
+| Target = an application, kind `LastKnown` | Entra ID sign-in log | The account's last successful, and last failed, sign-in to that application |
 
-**Use in risk scoring:**
+Until migration 133 sign-ins had a table of their own, `PrincipalActivity`.
 
-The risk engine queries PrincipalActivity to detect:
+**Use in reports and risk scoring:**
 
-- **Stale accounts** — `User` principals with no `SignIn` activity in 90+ days
-- **Ghost app roles** — `AppRole` assignments where the user has never signed in to the app
-- **Active high-privilege usage** — principals actively using sensitive resources (reduces risk score)
-- **AI agent dormancy** — `AIAgent` principals with no recent `Invocation` activity
-
-**Activity on resources** is held in two newer tables, `ActivityObservations` and `ActivityCoverage`: what a source saw happen (who read or changed what, counted per period) and what it was able to see. They are part of the core ontology; see [Usage Evidence](../architecture/usage-evidence.md). `PrincipalActivity` keeps the sign-ins until it is folded into them.
+- **Stale accounts**: `User` principals with no sign-in for 90+ days, counted back from the moment the sign-ins were measured, not from today
+- **Never signed in**: accounts without a sign-in row in a system whose sign-ins are measured
+- **Unused but powerful applications**: applications holding high-impact permissions without a recent sign-in

@@ -5,7 +5,7 @@
     tools/crawlers/entra-id/EntraIDCrawler.Transform.ps1.
 
 .DESCRIPTION
-    Covers ConvertTo-EntraPrincipalRecord and ConvertTo-EntraSignInActivityRecord —
+    Covers ConvertTo-EntraPrincipalRecord and the other record shapers —
     the per-user mapping logic moved verbatim out of Start-EntraIDCrawler.ps1's
     Main body. These are pure (no HTTP, no script-scope writes), so they run
     against in-memory Graph fixtures with no mocks.
@@ -208,43 +208,6 @@ Describe 'ConvertTo-EntraPrincipalRecord' {
     }
 }
 
-Describe 'ConvertTo-EntraSignInActivityRecord' {
-
-    It 'mutation kills: a single timestamp is enough to emit the record (Count -eq 4)' {
-        # line 88 3->4 — 3 base keys + exactly one timestamp must still return the record.
-        $rec = ConvertTo-EntraSignInActivityRecord -User ([pscustomobject]@{ id = 'u1'; signInActivity = [pscustomobject]@{ lastSignInDateTime = '2026-05-01T00:00:00Z' } })
-        $rec | Should -Not -BeNullOrEmpty
-        $rec['lastSignInDateTime'] | Should -Be '2026-05-01T00:00:00Z'
-    }
-
-    It 'returns $null when the user has no signInActivity' {
-        $user = [pscustomobject]@{ id = 'u1'; displayName = 'Alice' }
-        ConvertTo-EntraSignInActivityRecord -User $user | Should -BeNullOrEmpty
-    }
-
-    It 'returns $null when signInActivity carries no timestamps' {
-        $user = [pscustomobject]@{ id = 'u1'; signInActivity = [pscustomobject]@{} }
-        ConvertTo-EntraSignInActivityRecord -User $user | Should -BeNullOrEmpty
-    }
-
-    It 'builds an aggregate SignIn record with the timestamps that are present' {
-        $user = [pscustomobject]@{
-            id = 'u1'
-            signInActivity = [pscustomobject]@{
-                lastSignInDateTime = '2026-01-01T00:00:00Z'
-                lastSuccessfulSignInDateTime = '2026-01-02T00:00:00Z'
-            }
-        }
-        $rec = ConvertTo-EntraSignInActivityRecord -User $user
-        $rec['principalId']                  | Should -Be 'u1'
-        $rec['activityType']                 | Should -Be 'SignIn'
-        $rec['resourceId']                   | Should -Be '00000000-0000-0000-0000-000000000000'
-        $rec['lastSignInDateTime']           | Should -Be '2026-01-01T00:00:00Z'
-        $rec['lastSuccessfulSignInDateTime'] | Should -Be '2026-01-02T00:00:00Z'
-        $rec.ContainsKey('lastNonInteractiveSignInDateTime') | Should -BeFalse
-    }
-}
-
 Describe 'ConvertTo-EntraServicePrincipalRecord' {
 
     It 'mutation kills: single-element tags/spn and a single ext key are still emitted' {
@@ -323,52 +286,6 @@ Describe 'ConvertTo-EntraServicePrincipalRecord' {
         # ServicePrincipal and the ext bag stays empty.
         $sp = [pscustomobject]@{ id = 'sp5'; displayName = 'Bare' }
         (ConvertTo-EntraServicePrincipalRecord -ServicePrincipal $sp).ContainsKey('extendedAttributes') | Should -BeFalse
-    }
-}
-
-Describe 'ConvertTo-EntraSpActivityRecord' {
-
-    It 'mutation kills: a single client-variant timestamp still attaches extendedAttributes' {
-        # line 164 0->1 — one ext key (Count -eq 1) must still attach + emit the record.
-        $act = [pscustomobject]@{ applicationAuthenticationClientSignInActivity = [pscustomobject]@{ lastSignInDateTime = '2026-04-01T00:00:00Z' } }
-        $rec = ConvertTo-EntraSpActivityRecord -ServicePrincipal ([pscustomobject]@{ id = 'sp1' }) -Activity $act
-        $rec['extendedAttributes']['lastApplicationAuthSignInDateTime'] | Should -Be '2026-04-01T00:00:00Z'
-    }
-
-    It 'returns $null when there is no matched activity row' {
-        $sp = [pscustomobject]@{ id = 'sp1' }
-        ConvertTo-EntraSpActivityRecord -ServicePrincipal $sp -Activity $null | Should -BeNullOrEmpty
-    }
-
-    It 'builds a ServicePrincipalSignIn record from primary timestamps' {
-        $sp = [pscustomobject]@{ id = 'sp1' }
-        $act = [pscustomobject]@{
-            lastSignInActivity = [pscustomobject]@{ lastSignInDateTime = '2026-02-01T00:00:00Z' }
-            lastNonInteractiveSignInActivity = [pscustomobject]@{ lastSignInDateTime = '2026-02-02T00:00:00Z' }
-        }
-        $rec = ConvertTo-EntraSpActivityRecord -ServicePrincipal $sp -Activity $act -AggregateResourceId 'agg'
-        $rec['principalId']                     | Should -Be 'sp1'
-        $rec['activityType']                    | Should -Be 'ServicePrincipalSignIn'
-        $rec['resourceId']                      | Should -Be 'agg'
-        $rec['lastSignInDateTime']              | Should -Be '2026-02-01T00:00:00Z'
-        $rec['lastNonInteractiveSignInDateTime']| Should -Be '2026-02-02T00:00:00Z'
-    }
-
-    It 'emits only the client-variant timestamps into extendedAttributes when no primary timestamps exist' {
-        $sp = [pscustomobject]@{ id = 'sp1' }
-        $act = [pscustomobject]@{
-            applicationAuthenticationClientSignInActivity = [pscustomobject]@{ lastSignInDateTime = '2026-03-01T00:00:00Z' }
-            delegatedClientSignInActivity = [pscustomobject]@{ lastSignInDateTime = '2026-03-02T00:00:00Z' }
-        }
-        $rec = ConvertTo-EntraSpActivityRecord -ServicePrincipal $sp -Activity $act
-        $rec.ContainsKey('lastSignInDateTime') | Should -BeFalse
-        $rec['extendedAttributes']['lastApplicationAuthSignInDateTime'] | Should -Be '2026-03-01T00:00:00Z'
-        $rec['extendedAttributes']['lastDelegatedClientSignInDateTime'] | Should -Be '2026-03-02T00:00:00Z'
-    }
-
-    It 'returns $null when the activity row carries no usable timestamp' {
-        $sp = [pscustomobject]@{ id = 'sp1' }
-        ConvertTo-EntraSpActivityRecord -ServicePrincipal $sp -Activity ([pscustomobject]@{}) | Should -BeNullOrEmpty
     }
 }
 
@@ -630,70 +547,6 @@ Describe 'ConvertTo-EntraAppOwnershipGraph' {
         $out.resources.Count     | Should -Be 0
         $out.relationships.Count | Should -Be 0
         $out.assignments.Count   | Should -Be 0
-    }
-}
-
-Describe 'Add-EntraSignInEventToAggregate' {
-
-    It 'returns $false and leaves the aggregate untouched when userId/appId is missing' {
-        $agg = @{}
-        Add-EntraSignInEventToAggregate -SignInEvent ([pscustomobject]@{ appId = 'a1' }) -Aggregate $agg -AppIdToSpId @{ a1 = 'sp1' } | Should -BeFalse
-        $agg.Count | Should -Be 0
-    }
-
-    It 'returns $false when the appId is not in the SP index' {
-        $agg = @{}
-        $ev = [pscustomobject]@{ userId = 'u1'; appId = 'unknown'; createdDateTime = '2026-01-01T00:00:00Z' }
-        Add-EntraSignInEventToAggregate -SignInEvent $ev -Aggregate $agg -AppIdToSpId @{ a1 = 'sp1' } | Should -BeFalse
-        $agg.Count | Should -Be 0
-    }
-
-    It 'creates a per-(user, app) entry keyed by userId|spId and counts the sign-in' {
-        $agg = @{}
-        $ev = [pscustomobject]@{ userId = 'u1'; appId = 'a1'; createdDateTime = '2026-01-01T00:00:00Z'; status = [pscustomobject]@{ errorCode = 0 } }
-        Add-EntraSignInEventToAggregate -SignInEvent $ev -Aggregate $agg -AppIdToSpId @{ a1 = 'sp1' } | Should -BeTrue
-        $agg['u1|sp1'].principalId  | Should -Be 'u1'
-        $agg['u1|sp1'].resourceId   | Should -Be 'sp1'
-        $agg['u1|sp1'].activityType | Should -Be 'SignInPerApp'
-        $agg['u1|sp1'].signInCount  | Should -Be 1
-        $agg['u1|sp1'].lastSuccessfulSignInDateTime | Should -Be '2026-01-01T00:00:00Z'
-    }
-
-    It 'accumulates a second event into the same entry and advances lastSignInDateTime' {
-        $agg = @{}
-        $map = @{ a1 = 'sp1' }
-        Add-EntraSignInEventToAggregate -SignInEvent ([pscustomobject]@{ userId='u1'; appId='a1'; createdDateTime='2026-01-01T00:00:00Z'; status=[pscustomobject]@{ errorCode=0 } }) -Aggregate $agg -AppIdToSpId $map | Out-Null
-        Add-EntraSignInEventToAggregate -SignInEvent ([pscustomobject]@{ userId='u1'; appId='a1'; createdDateTime='2026-02-01T00:00:00Z'; status=[pscustomobject]@{ errorCode=0 } }) -Aggregate $agg -AppIdToSpId $map | Out-Null
-        $agg['u1|sp1'].signInCount        | Should -Be 2
-        $agg['u1|sp1'].lastSignInDateTime | Should -Be '2026-02-01T00:00:00Z'
-    }
-
-    It 'records a non-zero errorCode as a failed sign-in, not a successful one' {
-        $agg = @{}
-        $ev = [pscustomobject]@{ userId='u1'; appId='a1'; createdDateTime='2026-03-01T00:00:00Z'; status=[pscustomobject]@{ errorCode = 50126 } }
-        Add-EntraSignInEventToAggregate -SignInEvent $ev -Aggregate $agg -AppIdToSpId @{ a1 = 'sp1' } | Should -BeTrue
-        $agg['u1|sp1'].lastFailedSignInDateTime     | Should -Be '2026-03-01T00:00:00Z'
-        $agg['u1|sp1'].lastSuccessfulSignInDateTime | Should -BeNullOrEmpty
-    }
-
-    It 'advances lastSuccessful/lastFailed when a newer event arrives' {
-        $agg = @{}; $map = @{ a1 = 'sp1' }
-        Add-EntraSignInEventToAggregate -SignInEvent ([pscustomobject]@{ userId='u1'; appId='a1'; createdDateTime='2026-01-01T00:00:00Z'; status=[pscustomobject]@{ errorCode=0 } })     -Aggregate $agg -AppIdToSpId $map | Out-Null
-        Add-EntraSignInEventToAggregate -SignInEvent ([pscustomobject]@{ userId='u1'; appId='a1'; createdDateTime='2026-02-01T00:00:00Z'; status=[pscustomobject]@{ errorCode=0 } })     -Aggregate $agg -AppIdToSpId $map | Out-Null
-        Add-EntraSignInEventToAggregate -SignInEvent ([pscustomobject]@{ userId='u1'; appId='a1'; createdDateTime='2026-04-01T00:00:00Z'; status=[pscustomobject]@{ errorCode=50126 } }) -Aggregate $agg -AppIdToSpId $map | Out-Null
-        Add-EntraSignInEventToAggregate -SignInEvent ([pscustomobject]@{ userId='u1'; appId='a1'; createdDateTime='2026-05-01T00:00:00Z'; status=[pscustomobject]@{ errorCode=50126 } }) -Aggregate $agg -AppIdToSpId $map | Out-Null
-        $agg['u1|sp1'].lastSuccessfulSignInDateTime | Should -Be '2026-02-01T00:00:00Z'
-        $agg['u1|sp1'].lastFailedSignInDateTime     | Should -Be '2026-05-01T00:00:00Z'
-    }
-
-    It 'does not downgrade lastSuccessful/lastFailed when an older event arrives' {
-        $agg = @{}; $map = @{ a1 = 'sp1' }
-        Add-EntraSignInEventToAggregate -SignInEvent ([pscustomobject]@{ userId='u1'; appId='a1'; createdDateTime='2026-02-01T00:00:00Z'; status=[pscustomobject]@{ errorCode=0 } })     -Aggregate $agg -AppIdToSpId $map | Out-Null
-        Add-EntraSignInEventToAggregate -SignInEvent ([pscustomobject]@{ userId='u1'; appId='a1'; createdDateTime='2026-01-01T00:00:00Z'; status=[pscustomobject]@{ errorCode=0 } })     -Aggregate $agg -AppIdToSpId $map | Out-Null
-        Add-EntraSignInEventToAggregate -SignInEvent ([pscustomobject]@{ userId='u1'; appId='a1'; createdDateTime='2026-05-01T00:00:00Z'; status=[pscustomobject]@{ errorCode=50126 } }) -Aggregate $agg -AppIdToSpId $map | Out-Null
-        Add-EntraSignInEventToAggregate -SignInEvent ([pscustomobject]@{ userId='u1'; appId='a1'; createdDateTime='2026-04-01T00:00:00Z'; status=[pscustomobject]@{ errorCode=50126 } }) -Aggregate $agg -AppIdToSpId $map | Out-Null
-        $agg['u1|sp1'].lastSuccessfulSignInDateTime | Should -Be '2026-02-01T00:00:00Z'
-        $agg['u1|sp1'].lastFailedSignInDateTime     | Should -Be '2026-05-01T00:00:00Z'
     }
 }
 

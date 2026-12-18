@@ -86,7 +86,7 @@ function ConvertTo-EntraPrincipalRecord {
 
     # Build extendedAttributes: userType, externalUserState, custom attrs.
     # signInActivity DELIBERATELY does NOT live here — it goes to the
-    # purpose-built PrincipalActivity table (see ConvertTo-EntraSignInActivityRecord).
+    # activity observations (see ConvertTo-EntraSignInActivityRecord in EntraIDCrawler.SignIns.ps1).
     $ext = @{}
     if ($User.userType)          { $ext['userType']          = $User.userType }
     if ($User.externalUserState) { $ext['externalUserState'] = $User.externalUserState }
@@ -102,31 +102,6 @@ function ConvertTo-EntraPrincipalRecord {
     Add-FGEntraCalculatedAttributes -Object $User -Ext $ext -Type 'User' | Out-Null
     if ($ext.Count -gt 0) { $rec['extendedAttributes'] = $ext }
     return $rec
-}
-
-# Maps one Graph user's signInActivity → an ingest/principal-activity record, or
-# $null when the user has no activity timestamps (caller filters nulls).
-# Verbatim from the inline `$activityRecords = @($users | ForEach-Object { ... })` block.
-function ConvertTo-EntraSignInActivityRecord {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)] $User,
-        [string]$AggregateResourceId = '00000000-0000-0000-0000-000000000000'
-    )
-    $sia = $User.signInActivity
-    if ($null -eq $sia) { return $null }
-    $rec = @{
-        principalId   = $User.id
-        resourceId    = $AggregateResourceId
-        activityType  = 'SignIn'
-    }
-    if ($sia.lastSignInDateTime)                { $rec['lastSignInDateTime']                = $sia.lastSignInDateTime }
-    if ($sia.lastNonInteractiveSignInDateTime)  { $rec['lastNonInteractiveSignInDateTime']  = $sia.lastNonInteractiveSignInDateTime }
-    if ($sia.lastSuccessfulSignInDateTime)      { $rec['lastSuccessfulSignInDateTime']      = $sia.lastSuccessfulSignInDateTime }
-    # Only emit a record if we have at least one timestamp — users who have
-    # never signed in would otherwise produce a row with just the key columns.
-    if ($rec.Count -gt 3) { return $rec }
-    return $null
 }
 
 # Maps one Graph service principal → an ingest/principals record hashtable. The
@@ -170,43 +145,6 @@ function ConvertTo-EntraServicePrincipalRecord {
     Add-FGEntraCalculatedAttributes -Object $ServicePrincipal -Ext $ext -Type 'ServicePrincipal' | Out-Null
     if ($ext.Count -gt 0) { $rec['extendedAttributes'] = $ext }
     return $rec
-}
-
-# Maps a service principal + its matched /reports/servicePrincipalSignInActivities
-# row → an ingest/principal-activity record, or $null when there is no activity
-# row or no usable timestamp. The appId→activity join stays in the caller.
-# Verbatim from the inline `$sps | ForEach-Object { ... }` activity build.
-function ConvertTo-EntraSpActivityRecord {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)] $ServicePrincipal,
-        $Activity,
-        [string]$AggregateResourceId = '00000000-0000-0000-0000-000000000000'
-    )
-    if (-not $Activity) { return $null }
-    $rec = @{
-        principalId  = $ServicePrincipal.id
-        resourceId   = $AggregateResourceId
-        activityType = 'ServicePrincipalSignIn'
-    }
-    if ($Activity.lastSignInActivity.lastSignInDateTime) {
-        $rec['lastSignInDateTime'] = $Activity.lastSignInActivity.lastSignInDateTime
-    }
-    if ($Activity.lastNonInteractiveSignInActivity.lastSignInDateTime) {
-        $rec['lastNonInteractiveSignInDateTime'] = $Activity.lastNonInteractiveSignInActivity.lastSignInDateTime
-    }
-    # applicationAuthenticationClientSignInActivity + delegatedClientSignInActivity
-    # aren't first-class columns — kept in extendedAttributes for risk scoring.
-    $ext = @{}
-    if ($Activity.applicationAuthenticationClientSignInActivity.lastSignInDateTime) {
-        $ext['lastApplicationAuthSignInDateTime'] = $Activity.applicationAuthenticationClientSignInActivity.lastSignInDateTime
-    }
-    if ($Activity.delegatedClientSignInActivity.lastSignInDateTime) {
-        $ext['lastDelegatedClientSignInDateTime'] = $Activity.delegatedClientSignInActivity.lastSignInDateTime
-    }
-    if ($ext.Count -gt 0) { $rec['extendedAttributes'] = $ext }
-    if ($rec.Count -gt 3) { return $rec }
-    return $null
 }
 
 # Resolves the mutually-exclusive base group category ("what kind of group is
@@ -371,52 +309,6 @@ function ConvertTo-EntraGroupOwnership {
         relationships = @($relMap.Values)
         assignments   = @($assns)
     }
-}
-
-# Folds one /auditLogs/signIns event into the per-(user, app) aggregate hashtable
-# (passed by reference and mutated in place). Returns $true if the event was
-# aggregated, $false if skipped (missing userId/appId, or the app's SP isn't in
-# the index). The caller owns the skip counter. Verbatim from the $foldEvent
-# scriptblock; the $script:_signin_skipped++ side effect became the $false return.
-function Add-EntraSignInEventToAggregate {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)] $SignInEvent,
-        [Parameter(Mandatory)] [hashtable]$Aggregate,
-        [hashtable]$AppIdToSpId = @{}
-    )
-    if (-not $SignInEvent.userId -or -not $SignInEvent.appId) { return $false }
-    $spId = $AppIdToSpId[$SignInEvent.appId]
-    if (-not $spId) { return $false }
-    $key = "$($SignInEvent.userId)|$spId"
-    $entry = $Aggregate[$key]
-    if (-not $entry) {
-        $entry = @{
-            principalId  = $SignInEvent.userId
-            resourceId   = $spId
-            activityType = 'SignInPerApp'
-            lastSignInDateTime = $SignInEvent.createdDateTime
-            lastSuccessfulSignInDateTime = $null
-            lastFailedSignInDateTime = $null
-            signInCount = 0
-        }
-        $Aggregate[$key] = $entry
-    }
-    if ($SignInEvent.createdDateTime -gt $entry.lastSignInDateTime) {
-        $entry.lastSignInDateTime = $SignInEvent.createdDateTime
-    }
-    $entry.signInCount++
-    $errorCode = $SignInEvent.status.errorCode
-    if ($null -ne $errorCode -and [int]$errorCode -eq 0) {
-        if (-not $entry.lastSuccessfulSignInDateTime -or $SignInEvent.createdDateTime -gt $entry.lastSuccessfulSignInDateTime) {
-            $entry.lastSuccessfulSignInDateTime = $SignInEvent.createdDateTime
-        }
-    } else {
-        if (-not $entry.lastFailedSignInDateTime -or $SignInEvent.createdDateTime -gt $entry.lastFailedSignInDateTime) {
-            $entry.lastFailedSignInDateTime = $SignInEvent.createdDateTime
-        }
-    }
-    return $true
 }
 
 # Maps one PIM eligibility row (as emitted by the parallel fetch) → an

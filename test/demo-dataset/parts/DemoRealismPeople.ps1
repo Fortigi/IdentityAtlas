@@ -185,9 +185,6 @@ $script:RealismLocations = @('NL', 'NL', 'NL', 'NL', 'NL', 'NL', 'NL', 'BE', 'BE
 # "accounts without a manager" is a question people ask.
 $script:RealismNoManager = @('R0123', 'R0247', 'R0388', 'R0512')
 
-# One measurement moment for every sign-in row this slice writes.
-$script:RealismAggResourceId = '00000000-0000-0000-0000-000000000000'
-
 <#
 .SYNOPSIS
     The roster: one record per member of staff, before anything is written.

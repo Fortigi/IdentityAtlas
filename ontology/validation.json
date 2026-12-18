@@ -3,8 +3,7 @@
   "outOfScopeIngestEntities": {
     "governance/policies": "Governance satellite table (AssignmentPolicies). Business roles themselves are core Resources (resourceType BusinessRole) and their catalogs are Catalog contexts; the policies, requests and certification decisions around them are a candidate for the next ontology version.",
     "governance/requests": "Governance satellite table (AssignmentRequests); see governance/policies.",
-    "governance/certifications": "Governance satellite table (CertificationDecisions); see governance/policies.",
-    "principal-activity": "High-frequency activity snapshot (PrincipalActivity), deliberately kept out of the audited graph tables (docs/concepts/data-model.md, Activity Data). Not a node or edge of the graph."
+    "governance/certifications": "Governance satellite table (CertificationDecisions); see governance/policies."
   },
   "knownGaps": [
     {

@@ -29,7 +29,7 @@ const dataset = (over = {}) => ({
     { spId: 'ms', permission: 'Mail.ReadWrite', apiAppId: GRAPH },
   ],
   delegated: [], owners: [], ownershipCrawled: true,
-  activity: [{ spId: 'high', lastSignInDateTime: new Date().toISOString() }],
+  activity: [{ spId: 'high', lastSignIn: new Date().toISOString() }],
   tenantIds: [OWN],
   ...over,
 });

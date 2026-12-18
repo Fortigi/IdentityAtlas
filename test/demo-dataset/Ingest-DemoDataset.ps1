@@ -216,15 +216,15 @@ Invoke-IngestPost -Endpoint 'ingest/governance/certifications' -Records $dataset
 # it belongs to. Delta, exactly as the Entra crawler sends it: an activity
 # snapshot is an upsert, never a reconcile that could drop other rows. Posted
 # last because every row references a principal.
-Write-Host "[13/15] Principal Activity ($($dataset.principalActivity.Count))..." -ForegroundColor Cyan
+Write-Host "[13/15] Sign-in activity ($($dataset.activityObservations.Count))..." -ForegroundColor Cyan
 $systemOfPrincipal = @{}
 foreach ($p in $dataset.principals) { $systemOfPrincipal[$p.id] = [int]$p.systemId }
-foreach ($g in @($dataset.principalActivity | Group-Object -Property { $systemOfPrincipal[$_.principalId] })) {
+foreach ($g in @($dataset.activityObservations | Group-Object -Property { $systemOfPrincipal[$_.principalId] })) {
     if (-not $g.Name) {
-        throw "Principal activity references principal(s) not in the dataset: $(($g.Group.principalId | Select-Object -Unique) -join ', ')"
+        throw "Sign-in activity references principal(s) not in the dataset: $(($g.Group.principalId | Select-Object -Unique) -join ', ')"
     }
     Write-Host "  activity — system $($g.Name): $($g.Count) record(s)" -ForegroundColor DarkGray
-    Invoke-IngestPost -Endpoint 'ingest/principal-activity' -Records $g.Group -SystemId ([int]$g.Name) -SyncMode 'delta' | Out-Null
+    Invoke-IngestPost -Endpoint 'ingest/activity-observations' -Records $g.Group -SystemId ([int]$g.Name) -SyncMode 'delta' | Out-Null
 }
 
 # 14-15. Who answers for a context (Accountable / Responsible) and which

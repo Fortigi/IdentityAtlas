@@ -12,6 +12,7 @@
 import * as db from '../db/connection.js';
 import { API_APP_ID_SQL, GRANTS_FROM, GRANTS_WHERE } from './appPermissionRisk.js';
 import { permissionTier } from './appRiskPermissions.js';
+import { lastSignInRowWhere } from '../lib/signInActivity.js';
 
 // Tenants Microsoft publishes its own first-party apps from.
 export const MICROSOFT_TENANT_IDS = new Set([
@@ -71,11 +72,15 @@ const OWNERS_SQL = `
 // Whether ownership was crawled at all (an app with no owner rows then really has none).
 const OWNERSHIP_CRAWLED_SQL = `SELECT EXISTS (SELECT 1 FROM "ResourceRelationships" WHERE "relationshipType" = 'HasAppOwnership') AS crawled`;
 
+// An app's own latest sign-in: the newest of every way it signs in (as a user's
+// client, as itself, …), which is what the observation's moment already is.
 const ACTIVITY_SQL = `
-  SELECT "principalId"::text AS "spId", "lastSignInDateTime", "lastNonInteractiveSignInDateTime",
-         "extendedAttributes" AS ext
-    FROM "PrincipalActivity"
-   WHERE "activityType" = 'ServicePrincipalSignIn'`;
+  SELECT ao."principalId"::text AS "spId", MAX(ao."lastObservedAt") AS "lastSignIn"
+    FROM "ActivityObservations" ao
+    JOIN "Principals" p ON p.id = ao."principalId"
+                       AND p."principalType" IN ('ServicePrincipal', 'ManagedIdentity', 'AIAgent')
+   WHERE ${lastSignInRowWhere('ao')}
+   GROUP BY ao."principalId"`;
 
 const TENANTS_SQL = `SELECT "tenantId" FROM "Systems" WHERE "systemType" = 'EntraID' AND "tenantId" IS NOT NULL`;
 
@@ -113,12 +118,10 @@ export function ownerTenantOf(appOwnerOrganizationId, ownTenantIds) {
   return 'Third party';
 }
 
-/** The latest of the four sign-in timestamps Graph reports for an app, or null. */
+/** An app's latest sign-in as a Date, or null when there is none or it is no date. */
 export function latestSignIn(row) {
-  const stamps = [row.lastSignInDateTime, row.lastNonInteractiveSignInDateTime,
-    row.ext?.lastApplicationAuthSignInDateTime, row.ext?.lastDelegatedClientSignInDateTime]
-    .filter(Boolean).map(v => new Date(v).getTime()).filter(Number.isFinite);
-  return stamps.length ? new Date(Math.max(...stamps)) : null;
+  const time = row.lastSignIn ? new Date(row.lastSignIn).getTime() : NaN;
+  return Number.isFinite(time) ? new Date(time) : null;
 }
 
 function ownerFact(o) {

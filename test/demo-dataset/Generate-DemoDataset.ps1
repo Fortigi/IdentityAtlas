@@ -167,7 +167,7 @@ $dataset = [ordered]@{
             contextMembers         = $state.ContextMembers.Count
             assignmentPolicies     = $state.Policies.Count
             certificationDecisions = $state.Certifications.Count
-            principalActivity      = $state.PrincipalActivity.Count
+            activityObservations   = $state.ActivityObservations.Count
             contextRoles           = $state.ContextRoles.Count
             contextRelationships   = $state.ContextRelationships.Count
         }
@@ -183,7 +183,7 @@ $dataset = [ordered]@{
     identityMembers        = @($state.IdentityMembers)
     assignmentPolicies     = @($state.Policies)
     certificationDecisions = @($state.Certifications)
-    principalActivity      = @($state.PrincipalActivity)
+    activityObservations   = @($state.ActivityObservations)
     contextRoles           = @($state.ContextRoles)
     contextRelationships   = @($state.ContextRelationships)
 }

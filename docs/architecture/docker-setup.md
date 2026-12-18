@@ -250,7 +250,7 @@ docker compose -f docker-compose.prod.yml exec postgres psql -U identity_atlas -
     ORDER BY \"startedAt\" DESC LIMIT 20;"
 ```
 
-Warning signs: any swap in use, `PrincipalActivity` above 40% of the database size (read fewer days of sign-in logs or add memory), and a crawler run that takes longer than the interval it is scheduled on.
+Warning signs: any swap in use, `ActivityObservations` above 40% of the database size (read fewer days of sign-in logs or add memory), and a crawler run that takes longer than the interval it is scheduled on.
 
 ### Swap
 

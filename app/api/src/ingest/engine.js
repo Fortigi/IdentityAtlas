@@ -79,10 +79,9 @@ export const SOFT_DELETE_TABLES = new Set(['Principals', 'Resources', 'ResourceA
  *
  * The update set is built from the PAYLOAD's columns, and no crawler sends
  * `updatedAt` — so without this, a re-ingested row keeps the timestamp of its
- * first insert. That is invisible for most tables but wrong for
- * `PrincipalActivity`, where `updatedAt` IS the measurement moment every
- * activity-based report counts back from: a daily sync would leave "measured
- * on" pinned to the day the account was first seen. Same shape as the
+ * first insert. That is wrong wherever the column is read as "last seen in the
+ * source": POST /ingest/reconcile removes the rows a chunked full sync did not
+ * touch by comparing exactly this column (migration 072). Same shape as the
  * `deletedAt` re-activation line below — a column the engine stamps itself
  * because the payload can't.
  *
@@ -364,7 +363,7 @@ export function reconcileBounds(tableName, systemId, scope, systemIdColumn, tabl
 // ownership predicate would reconcile the ENTIRE table against one batch — for
 // "Systems" that removes every other system and cascades through the whole
 // dataset (SEC-2026-09 C-01). The single exception is a table that has no systemId
-// column at all (IdentityMembers, PrincipalActivity) reconciled by an
+// column at all (IdentityMembers) reconciled by an
 // unrestricted key without a system: the built-in worker's. (Contexts and
 // ContextMembers never get here with a system: reconcileBounds bounds them by
 // ownership. See SENDER_OWNED_TABLES. Identities was an exception too until

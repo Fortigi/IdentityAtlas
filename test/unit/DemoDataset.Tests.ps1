@@ -640,12 +640,12 @@ Describe 'Demo dataset — opt-in high-cardinality volume slice (#928)' {
 Describe 'Demo dataset — every ingest envelope carries a system (#1222)' {
 
     # The ingest API rejects any record batch without a systemId (400 "systemId
-    # is required"). The principal-activity step once posted without one and
+    # is required"). The sign-in activity step once posted without one and
     # broke every fresh demo seed. This runs the real ingest script against a
     # mocked API and checks the envelopes it actually sends.
     BeforeAll {
         $script:ingestScript  = Join-Path $script:repoRoot 'test' 'demo-dataset' 'Ingest-DemoDataset.ps1'
-        $script:activityCount = @($script:data.principalActivity).Count
+        $script:activityCount = @($script:data.activityObservations).Count
         # Record every record batch's endpoint as it is posted. A call-count
         # assertion can't express "every section was posted": the per-system
         # endpoints send one batch per system, so the total moves whenever the
@@ -687,7 +687,7 @@ Describe 'Demo dataset — every ingest envelope carries a system (#1222)' {
             'ingest/identity-members'
             'ingest/governance/policies'
             'ingest/governance/certifications'
-            'ingest/principal-activity'
+            'ingest/activity-observations'
         ) | Sort-Object
 
         # Set equality in both directions: a missing section means the seed no
@@ -735,10 +735,10 @@ Describe 'Demo dataset — every ingest envelope carries a system (#1222)' {
 
     It 'posts principal activity once, as a delta under the Entra system of its principals' {
         Should -Invoke Invoke-RestMethod -Scope Describe -Times 1 -Exactly -ParameterFilter {
-            $Uri -like '*/ingest/principal-activity'
+            $Uri -like '*/ingest/activity-observations'
         }
         Should -Invoke Invoke-RestMethod -Scope Describe -Times 1 -Exactly -ParameterFilter {
-            $Uri -like '*/ingest/principal-activity' -and
+            $Uri -like '*/ingest/activity-observations' -and
             ($b = $Body | ConvertFrom-Json).systemId -eq 501 -and $b.syncMode -eq 'delta' -and
             @($b.records).Count -eq $script:activityCount
         }

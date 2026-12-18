@@ -134,7 +134,7 @@ describe('loadScoringData', () => {
     db.queryOne.mockResolvedValue({ id: 'c1', classifiers: { groupClassifiers: [{ id: 'a', score: 80, patterns: ['admin'] }], userClassifiers: [], agentClassifiers: [] } });
     db.query.mockImplementation((sql) => {
       if (sql.includes('FROM "Principals"')) return Promise.resolve({ rows: [{ id: 'p1', managerId: 'm1' }, { id: 'm1', managerId: null }] });
-      if (sql.includes('PrincipalActivity')) return Promise.resolve({ rows: [] });
+      if (sql.includes('ActivityObservations')) return Promise.resolve({ rows: [] });
       if (sql.includes('FROM "Resources"')) return Promise.resolve({ rows: [{ id: 'r1' }] });
       // Ownership now traverses GroupOwnership → HasOwnership (migration 046).
       if (sql.includes('HasOwnership')) return Promise.resolve({ rows: [] });

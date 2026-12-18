@@ -125,6 +125,7 @@ $ApiBaseUrl = $ApiBaseUrl.TrimEnd('/')
 . (Join-Path $PSScriptRoot 'EntraIDCrawler.Functions.ps1')
 . (Join-Path $PSScriptRoot 'EntraIDCrawler.Auth.ps1')
 . (Join-Path $PSScriptRoot 'EntraIDCrawler.Transform.ps1')
+. (Join-Path $PSScriptRoot 'EntraIDCrawler.SignIns.ps1')
 . (Join-Path $PSScriptRoot 'EntraIDCrawler.DeltaSelect.ps1')
 . (Join-Path $PSScriptRoot 'EntraIDCrawler.UserDelta.ps1')
 . (Join-Path $PSScriptRoot 'EntraIDCrawler.AppRoles.ps1')
@@ -206,12 +207,6 @@ Sync-EntraAttributeDisplayNames -TenantId $Global:TenantId `
     -SystemDisplayName (Get-EntraSystemDisplayName -TenantId $Global:TenantId -ConfigName ([string]$RawConfig['_configName'])) `
     -CustomUserAttributes $CustomUserAttributes -CustomGroupAttributes $CustomGroupAttributes | Out-Null
 
-# Sentinel resourceId for aggregate per-principal activity rows (the DEFAULT on
-# the PrincipalActivity.resourceId column). Shared by the Principals and Service
-# Principals phases — defined here, not inside a phase, so neither phase depends
-# on the other having run first.
-$aggResourceId = '00000000-0000-0000-0000-000000000000'
-
 # Per-phase timings. Each major `if ($Sync...)` block stops a Stopwatch at
 # its end and records the elapsed time here. Printed as a table at the end
 # so operators can see where the crawl actually spent its time without
@@ -240,7 +235,7 @@ if ($SyncProfilePhotos) {
 $sps = @()
 if ($SyncServicePrincipals) {
     $sps = Sync-EntraServicePrincipals -SystemId $systemId -SyncMode $SyncMode `
-        -AINamePatterns $AINamePatterns -AggregateResourceId $aggResourceId -Timings $phaseTimings
+        -AINamePatterns $AINamePatterns -Timings $phaseTimings
 }
 
 # ─── Sync Sign-in Logs (per-(user, app) activity) ────────────────

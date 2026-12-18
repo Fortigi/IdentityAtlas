@@ -42,7 +42,7 @@ describe('parseReconcileRequest', () => {
   });
 
   it('refuses every entity without a system scope, by name', () => {
-    for (const entity of ['identities', 'identity-members', 'contexts', 'context-members', 'principal-activity']) {
+    for (const entity of ['identities', 'identity-members', 'contexts', 'context-members']) {
       expect(() => parseReconcileRequest({ entity, systemId: 1, before: BEFORE }, NOW)).toThrow(/no system scope/);
     }
   });

@@ -147,7 +147,7 @@ so a *new* ingest entity type cannot silently fall outside the model:
 
 - the governance satellite tables (AssignmentPolicies, AssignmentRequests, CertificationDecisions)
   — business roles themselves *are* in the core, as Resources, and their catalogs are Catalog contexts;
-- PrincipalActivity and RiskScores;
+- RiskScores;
 - the values a source passes through: whatever a CSV file, a SQL statement or an Omada / midPoint
   mapping calls its resource and context types. Those are exactly what the dynamic layer is for.
 
@@ -196,7 +196,7 @@ ontology on 2026-10-19: none draws the data model, and the few model terms they 
 | `concepts/ontology.md` — the five kinds of node and what connects them | **generated** (`core-overview`, a flowchart) |
 | `concepts/ontology.md` — the worked example | **generated** (`example-team`, from `ontology/examples/team.ttl`) |
 | `concepts/ontology.md` — principal, resource and context types by origin | **generated** (`types-principal`, `types-resource`, `types-context`) |
-| `concepts/data-model.md` — satellite tables (PrincipalActivity, RiskScores) | validated |
+| `concepts/data-model.md` — satellite tables (RiskScores) | validated |
 | `concepts/governance-model.md` — Governance Entity Diagram | validated (its Resources / ResourceAssignments / ResourceRelationships attributes are checked against the ontology) |
 | `concepts/risk-scoring-model.md` — risk tables | out of scope |
 | `architecture/ingest-api.md` — crawler credential tables | out of scope |

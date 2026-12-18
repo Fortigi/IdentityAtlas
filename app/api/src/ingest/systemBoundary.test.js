@@ -117,12 +117,10 @@ describe('ownedRowPredicate — the column that carries ownership, per table', (
     expect(sql).toContain('oc."scopeSystemId" = ANY($2::int[])');
   });
 
-  it('derives identity members and principal activity from the linked principal', () => {
-    for (const table of ['IdentityMembers', 'PrincipalActivity']) {
-      const sql = ownedRowPredicate(table, 't', '$2');
-      expect(sql).toContain('op."id" = t."principalId"');
-      expect(sql).toContain('op."systemId" = ANY($2::int[])');
-    }
+  it('derives identity members from the linked principal', () => {
+    const sql = ownedRowPredicate('IdentityMembers', 't', '$2');
+    expect(sql).toContain('op."id" = t."principalId"');
+    expect(sql).toContain('op."systemId" = ANY($2::int[])');
   });
 
   it('owns an identity only when it links an allowed principal and none outside', () => {
@@ -206,7 +204,7 @@ describe('systemBoundaryDenial — order of checks', () => {
   });
 
   it('reports an unscoped full sync before the row lookup', async () => {
-    const err = await systemBoundaryDenial({ ...base, tableName: 'PrincipalActivity', records: [{ id: 'i1' }], syncMode: 'full' });
+    const err = await systemBoundaryDenial({ ...base, tableName: 'IdentityMembers', records: [{ id: 'i1' }], syncMode: 'full' });
     expect(err).toMatch(/needs a scope/);
     expect(query).not.toHaveBeenCalled();
   });

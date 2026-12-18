@@ -50,16 +50,10 @@ function Add-DemoRealismSignIn {
         { $_ -lt 75 } { 31 + (Get-DemoIndex -Seed "d-$Seed" -Modulo 59); break }
         { $_ -lt 85 } { 90 + (Get-DemoIndex -Seed "d-$Seed" -Modulo 90); break }
         { $_ -lt 93 } { 180 + (Get-DemoIndex -Seed "d-$Seed" -Modulo 220); break }
-        { $_ -lt 97 } { $null; break }              # a row, no timestamps: never signed in
-        default { 'none' }                           # no row at all
+        default { $null }                            # no row: never signed in
     }
-    if ($daysAgo -is [string] -and $daysAgo -eq 'none') { return }
-
-    # An account that never signed in has no count either; the rest get a plausible one.
-    $count = if ($null -eq $daysAgo) { 0 } else { 1 + (Get-DemoIndex -Seed "cnt-$Seed" -Modulo 900) }
-    $State.PrincipalActivity.Add((New-DemoActivityRecord `
-        -PrincipalId $PrincipalId -MeasuredAt $measuredAt -DaysAgo $daysAgo `
-        -ResourceId $script:RealismAggResourceId -SignInCount $count))
+    Add-DemoSignIn -State $State `
+        -PrincipalId $PrincipalId -MeasuredAt $measuredAt -DaysAgo $daysAgo
 }
 
 <#
@@ -159,9 +153,8 @@ function Add-DemoRealismLeavers {
 
         # keepsAccess: the groups part leaves their memberships in place.
         $State.Realism.Leavers.Add(@{ id = $lid; principalId = $pGuid; dept = $dept; keepsAccess = ($i % 2 -eq 1) })
-        $State.PrincipalActivity.Add((New-DemoActivityRecord `
-            -PrincipalId $pGuid -MeasuredAt $State.Realism.MeasuredAt -DaysAgo $left `
-            -ResourceId $script:RealismAggResourceId -SignInCount (Get-DemoIndex -Seed "leaver-cnt-$lid" -Modulo 500)))
+        Add-DemoSignIn -State $State `
+            -PrincipalId $pGuid -MeasuredAt $State.Realism.MeasuredAt -DaysAgo $left
     }
 }
 
@@ -196,10 +189,9 @@ function Add-DemoRealismNonHuman {
             extendedAttributes = @{ passwordNeverExpires = ($acct.Type -eq 'ServicePrincipal') }
         }
         $State.Realism.NonHuman[$acct.Key] = $pGuid
-        $State.PrincipalActivity.Add((New-DemoActivityRecord `
+        Add-DemoSignIn -State $State `
             -PrincipalId $pGuid -MeasuredAt $State.Realism.MeasuredAt `
             -DaysAgo (Get-DemoIndex -Seed "nh-signin-$($acct.Key)" -Modulo 300) `
-            -ActivityType 'ServicePrincipalSignIn' -ResourceId $script:RealismAggResourceId `
-            -SignInCount (Get-DemoIndex -Seed "nh-cnt-$($acct.Key)" -Modulo 5000)))
+            -Source 'servicePrincipalSignInActivities'
     }
 }
