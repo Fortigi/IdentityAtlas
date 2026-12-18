@@ -79,7 +79,7 @@ Adding a box to the pool means teaching the workflows about it. Update, on a bra
   skN holds this issue's build env"`). A build stamps this label on the issue it is holding, and the
   reset / feedback workflows dispatch off it.
 - Add **`skN`** to the **`DOR_POOL`** repo variable (space-separated, e.g. `sk3 sk5 sk6 sk7 sk8`). New
-  builds are routed only to pool boxes no open issue claims. Take a box **out** of `DOR_POOL` while its
+  builds are routed only to pool boxes no open issue claims, and a build claims its box (the `sk:` label) the moment it is routed, so builds approved together spread over the free boxes. Take a box **out** of `DOR_POOL` while its
   runner is offline: GitHub can't tell the workflow which runners are up without an Administration
   credential, so a build routed to an offline box just queues.
 

@@ -487,6 +487,18 @@ run_sweep "$d" >/dev/null
 assert_lacks "the other board's closed claim is left to that board" "🧟 #901" \
   "$(cat "$TMP/closed-claim-bug/writes.log")"
 
+# ── 24. A claim taken at pick time, before the build job has started (#1997) ─
+# The pick job labels the issue with its box as soon as the gate is passed; the build job can then
+# sit queued behind that box's runner with the board still on "Awaiting approval" and no PR yet.
+# That claim has a live run behind it and is not a zombie.
+out="$(run_sweep "$(scenario "$TMP/picked" "Awaiting approval" 5 live sk:sk3 state:awaiting-approval)")"
+assert_lacks "a claim whose run is still alive is not reported as a zombie" "🧟" "$out"
+
+# ── 25. …but the same claim with nothing running IS one ─────────────────────
+out="$(run_sweep "$(scenario "$TMP/picked-dead" "Awaiting approval" 5 "" sk:sk3 state:awaiting-approval)")"
+assert_contains "a claim with no open PR and no live run is still reported" \
+  "🧟 #370 still claims \`sk:sk3\` with no open PR" "$out"
+
 echo
 echo "  $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

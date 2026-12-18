@@ -236,8 +236,10 @@ jobs:
   # Which sidekick? A box that is idle can still be parking another issue's functional-test env for
   # weeks, so scheduling on the `dor-build` pool label alone handed held boxes new builds (#1049's env
   # on sk5 was overwritten that way). Route to a box in DOR_POOL that no open issue claims, or back to
-  # the one this issue already holds. Never fails: an empty answer falls back to the pool, where the
-  # flow's require_free_sidekick is the backstop. See dor_sidekick_claim.sh.
+  # the one this issue already holds — and CLAIM it here (the `sk:` label), so builds dispatched
+  # together spread over the free boxes instead of all landing on the first one (#1997). Never fails:
+  # an empty answer falls back to the pool, where the flow's require_free_sidekick is the backstop.
+  # See dor_sidekick_claim.sh.
   pick:
     needs: [authorize, policy, gate]
     # `always()` is load-bearing: on the autonomous path `gate` is SKIPPED, and a skipped dependency
@@ -248,7 +250,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      issues: read
+      issues: write        # the pick claims its box by labelling the issue
     outputs:
       sk: ${{ steps.pick.outputs.sk }}
     steps:
@@ -268,7 +270,7 @@ jobs:
         run: |
           set -uo pipefail
           source .github/scripts/dor_sidekick_claim.sh
-          sk="$(pick_sidekick || true)"
+          sk="$(reserve_sidekick || true)"
           echo "sk=$sk" >> "$GITHUB_OUTPUT"
           if [ -n "$sk" ]; then echo "::notice::#$ISSUE builds on $sk"
           else echo "::warning::no free sidekick in DOR_POOL ('${DOR_POOL:-unset}') — scheduling on the whole pool"; fi
@@ -661,6 +663,23 @@ jobs:
           GH_TOKEN="$BOARD_TOKEN" bash .github/scripts/dor_set_status.sh "$ISSUE" exception 2>/dev/null || true
           gh issue comment "$ISSUE" --repo "$REPO" \
             --body "⚠️ @WimvandenHeijkant @TaekeK @robb536 — the automated build job for this feature ${what}, on ${HOST}. Moved to **Exceptions** — please check the workflow run." >/dev/null 2>&1 || true
+
+      # The pick job claimed this box (the `sk:` label) before anything was on it. If the build ended
+      # without an env here — failed, paused, cancelled, or parked because the box turned out to be
+      # held — give the box back, or it stays out of the pool for nobody (#1997). A build that did
+      # reserve the box (~/.dor-reservation names this issue) keeps its claim.
+      - name: Release the sidekick claim if the build left no env on this box
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          lib="$RUNNER_TEMP/dor-flow/dor_sidekick_claim.sh"
+          [ -f "$lib" ] || { echo "the flow scripts were never staged — nothing to release from here"; exit 0; }
+          source "$lib"
+          release_unreserved_claim || true
 
       # The BOARD_TOKEN minted above lives 1h; a build can run longer, so the flow's own terminal board
       # move can fail on an expired token. Mint a FRESH token here and set the board from the outcome the

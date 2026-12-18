@@ -373,12 +373,14 @@ while IFS="$US" read -r num created_epoch updated_epoch needs_vouch sk_label sta
   esac
 
   # FLAG: still claims a sidekick with nothing in flight to justify it. During a build the claim is
-  # legitimate (the PR does not exist until part-way through), hence the Building exemption.
+  # legitimate (the PR does not exist until part-way through), hence the Building exemption. So is a
+  # claim whose run is still alive: the pick job claims the box before the build job has started and
+  # moved the board, and that job can sit queued behind the box's runner (#1997).
   # A failed PR lookup must SKIP this check, never satisfy it — otherwise one API hiccup reports
   # every claimed sidekick as a zombie.
   if [ -n "$sk_label" ] && [ "$status" != "Building" ]; then
     if open_pr="$(gh pr list --repo "$OWNER/$REPO" --head "dor/issue-${num}" --state open --json number --jq '.[0].number // empty' 2>/dev/null)"; then
-      [ -z "$open_pr" ] && add_ex "🧟 #${num} still claims \`${sk_label}\` with no open PR — that box is probably holding a stale env. Release it, or drop the label if it already was."
+      [ -z "$open_pr" ] && ! has_live_run "$num" && add_ex "🧟 #${num} still claims \`${sk_label}\` with no open PR — that box is probably holding a stale env. Release it, or drop the label if it already was."
     fi
   fi
 done < <(printf '%s\n' "$walk_rows")
