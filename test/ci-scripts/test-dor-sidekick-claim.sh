@@ -50,6 +50,15 @@ issue() {
 pr()   { printf '{"number":%s,"state":"%s"}\n' "$1" "$2" > "$FIX/pr-$1.json"; }
 lock() { printf '%s\n' "$1" > "$HOME/.dor-reservation"; }
 reset_world() { rm -f "$FIX"/* "$HOME/.dor-reservation" "$RUNNER_TEMP/dor-paused"; : > "$CALLS"; }
+# MUTATE=1 makes `issue edit` change the fixture as well as log it. FAIL_LIST=label|search fails the
+# `issue list` asked with that filter; FAIL_EDIT=1 fails every edit.
+MUTATE=""; FAIL_LIST=""; FAIL_EDIT=""
+relabel() {  # $1 issue  $2 label to add (or "")  $3 label to remove (or "")
+  [ -f "$FIX/issue-$1.json" ] || return 0
+  jq -c --arg a "$2" --arg r "$3" \
+    ".labels = ([.labels[] | select(.name != \$r and .name != \$a)] + (if \$a == \"\" then [] else [{name: \$a}] end))" \
+    "$FIX/issue-$1.json" > "$FIX/.tmp" && mv "$FIX/.tmp" "$FIX/issue-$1.json"
+}
 
 gh() {
   local what="$1 $2"; shift 2
@@ -70,8 +79,13 @@ gh() {
   case "$what" in
     "issue view") [ -f "$FIX/issue-$num.json" ] || return 1; jq -r "$jqx" "$FIX/issue-$num.json" ;;
     "pr view")    [ -f "$FIX/pr-$num.json" ]    || return 1; jq -r "$jqx" "$FIX/pr-$num.json" ;;
-    "issue edit") echo "edit #$num add=$add remove=$remove" >> "$CALLS" ;;
+    "issue edit")
+      [ -z "$FAIL_EDIT" ] || return 1
+      echo "edit #$num add=$add remove=$remove" >> "$CALLS"
+      if [ -n "$MUTATE" ]; then relabel "$num" "$add" "$remove"; fi ;;
     "issue list")
+      if [ "$FAIL_LIST" = label ] && [ -n "$label" ]; then return 1; fi
+      if [ "$FAIL_LIST" = search ] && [ -n "$search" ]; then return 1; fi
       local wanted="${search#label:}"
       [ -n "$label" ] && wanted="$label"
       cat "$FIX"/issue-*.json 2>/dev/null | jq -s -r \
@@ -185,6 +199,113 @@ assert "every pool box claimed → no pick (fall back to the pool + backstop)" "
 reset_world; issue 1125 OPEN
 assert "no DOR_POOL → no pick" "" "$(DOR_POOL='' pick_sidekick)"
 
+# ── reserve_sidekick: pick a box AND take it (#1997) ────────────────────────
+# From here the stub's `issue edit` also changes the fixture, so a label one pick adds is what the
+# next pick reads — the property the incident turned on. `sleep` is the settle wait: a hook there
+# plays the part of a second pick that labelled the same box at the same moment.
+MUTATE=1; export DOR_CLAIM_SETTLE=0
+SETTLE=""
+sleep() { eval "$SETTLE"; }
+labels_of() { jq -r '[.labels[].name] | join(",")' "$FIX/issue-$1.json"; }
+
+# The incident: sk6 held, sk10 free, builds dispatched one after another before any PR exists.
+reset_world; SETTLE=""; issue 1906 OPEN sk:sk6; issue 1895 OPEN; issue 1896 OPEN; issue 1897 OPEN
+first="$(ISSUE=1895 DOR_POOL='sk6 sk10' reserve_sidekick)"
+second="$(ISSUE=1896 DOR_POOL='sk6 sk10' reserve_sidekick 2>/dev/null)"
+assert "the first build takes the free box" "sk10" "$first"
+assert "…and is labelled with it straight away, not when its PR opens" "sk:sk10" "$(labels_of 1895)"
+assert "the next build is NOT sent to that same box" "" "$second"
+assert "…and holds no claim it did not get" "" "$(labels_of 1896)"
+
+reset_world; issue 1895 OPEN; issue 1896 OPEN; issue 1897 OPEN
+got="$(for n in 1895 1896 1897; do ISSUE=$n DOR_POOL='sk7 sk8 sk9' reserve_sidekick; done | paste -sd' ' -)"
+assert "builds dispatched together spread over the free boxes" "sk7 sk8 sk9" "$got"
+
+reset_world; issue 1125 OPEN sk:sk8
+assert "an issue that already claims a box goes back to it" "sk8" "$(DOR_POOL='sk7 sk8' reserve_sidekick)"
+assert "…without labelling anything" "" "$(cat "$CALLS")"
+
+# Two picks at the same moment: both read "sk7 is free", both label. The older issue keeps the box.
+reset_world; issue 1125 OPEN; issue 1100 OPEN
+SETTLE='issue 1100 OPEN sk:sk7'
+assert "an older issue claimed the same box at the same moment → take the next one" "sk8" \
+  "$(DOR_POOL='sk7 sk8' reserve_sidekick 2>/dev/null)"
+DOR_POOL='sk7 sk8' reserve_sidekick >/dev/null 2>&1
+assert "…giving the contested box back" \
+  "$(printf 'edit #1125 add=sk:sk7 remove=\nedit #1125 add= remove=sk:sk7\nedit #1125 add=sk:sk8 remove=')" \
+  "$(grep '^edit #1125' "$CALLS" | head -3)"
+
+reset_world; issue 1125 OPEN; issue 1200 OPEN
+SETTLE='issue 1200 OPEN sk:sk7'
+assert "a NEWER issue claimed the same box at the same moment → we keep it" "sk7" \
+  "$(DOR_POOL='sk7 sk8' reserve_sidekick)"
+
+reset_world; issue 1125 OPEN; issue 1100 OPEN
+SETTLE='issue 1100 OPEN sk:sk7'
+assert "losing the only free box → no pick (fall back to the pool + backstop)" "" \
+  "$(DOR_POOL='sk7' reserve_sidekick 2>/dev/null)"
+DOR_POOL='sk7' reserve_sidekick >/dev/null 2>&1
+assert "…and no claim left behind" "" "$(labels_of 1125)"
+
+# Unreadable is not "nobody else": a box whose claimants we cannot see is given up.
+reset_world; SETTLE=""; issue 1125 OPEN
+FAIL_LIST=label
+assert "claimants that cannot be read → the box is given up" "" "$(DOR_POOL='sk7' reserve_sidekick 2>/dev/null)"
+DOR_POOL='sk7' reserve_sidekick >/dev/null 2>&1
+FAIL_LIST=""
+assert "…and the claim is dropped again" "" "$(labels_of 1125)"
+
+reset_world; issue 1125 OPEN
+FAIL_EDIT=1
+assert "a label that cannot be written still routes to the free box (the on-box check protects it)" "sk7" \
+  "$(DOR_POOL='sk7' reserve_sidekick)"
+FAIL_EDIT=""
+
+reset_world; issue 1125 OPEN
+assert "no DOR_POOL → no pick" "" "$(DOR_POOL='' reserve_sidekick)"
+assert "…and no label" "" "$(cat "$CALLS")"
+
+# ── release_unreserved_claim: a claim with no env behind it goes back ───────
+reset_world; lock "1214 1125"; issue 1125 OPEN sk:sk5
+release_unreserved_claim >/dev/null
+assert "a build that reserved the box keeps its claim" "sk:sk5" "$(labels_of 1125)"
+
+reset_world; issue 1125 OPEN sk:sk5
+release_unreserved_claim >/dev/null
+assert "a build that ended before it reserved the box gives the claim back" "" "$(labels_of 1125)"
+
+reset_world; lock "1050 1049"; issue 1049 OPEN sk:sk5; issue 1125 OPEN sk:sk5
+release_unreserved_claim >/dev/null
+assert "a build parked on a box another issue holds gives its claim back" "" "$(labels_of 1125)"
+assert "…and leaves the holder's claim alone" "sk:sk5" "$(labels_of 1049)"
+
+reset_world; issue 1125 OPEN sk:sk7
+release_unreserved_claim >/dev/null
+assert "a claim on ANOTHER box is not this box's to release" "sk:sk7" "$(labels_of 1125)"
+
+reset_world
+release_unreserved_claim >/dev/null
+assert "an issue that cannot be read is left alone" "" "$(cat "$CALLS")"
+
+# ── paused_to_resume: only re-dispatch what a box exists for ────────────────
+reset_world; issue 1049 OPEN sk:sk5; issue 1890 OPEN dor-paused sk:sk3
+issue 1903 OPEN dor-paused; issue 1895 OPEN dor-paused; issue 1899 OPEN dor-paused
+assert "one free box → the claim-holder plus the OLDEST waiting issue" "1890 1895" \
+  "$(DOR_POOL='sk3 sk5 sk7' paused_to_resume 2>/dev/null | paste -sd' ' -)"
+assert "two free boxes → the two oldest waiting issues" "1890 1895 1899" \
+  "$(DOR_POOL='sk3 sk5 sk7 sk8' paused_to_resume 2>/dev/null | paste -sd' ' -)"
+assert "no free box → only the issue that goes back to its own box" "1890" \
+  "$(DOR_POOL='sk3 sk5' paused_to_resume 2>/dev/null | paste -sd' ' -)"
+assert "no DOR_POOL → no routing, so everything resumes" "1890 1895 1899 1903" \
+  "$(DOR_POOL='' paused_to_resume | paste -sd' ' -)"
+FAIL_LIST=search
+assert "claims that cannot be read count as no free box" "1890" \
+  "$(DOR_POOL='sk3 sk5 sk7' paused_to_resume 2>/dev/null | paste -sd' ' -)"
+FAIL_LIST=label
+rc=0; DOR_POOL='sk3 sk5 sk7' paused_to_resume >/dev/null 2>&1 || rc=$?
+assert "a paused list that cannot be read is an error, not 'nothing paused'" 1 "$rc"
+FAIL_LIST=""; MUTATE=""
+
 # ── sweep_sidekick: release what a box holds for nobody ─────────────────────
 # Real dirs under $HOME/stacks; docker is a logger, so a teardown is visible as "docker <dir> …".
 docker() { echo "docker ${PWD##*/} $*" >> "$CALLS"; }
@@ -238,6 +359,15 @@ assert "the build flow bails rather than claim over a holder" "true" \
   "$(grep -A1 '^[[:space:]]*claim_sidekick "\$pr"' "$FLOW" | grep -q 'bail' && echo true || echo false)"
 assert "the build job runs on the picked box" "true" \
   "$(grep -q "needs.pick.outputs.sk || 'dor-build'" "$AGENT" && echo true || echo false)"
+assert "the pick job claims the box it picks" "true" \
+  "$(grep -q 'sk="\$(reserve_sidekick || true)"' "$AGENT" && echo true || echo false)"
+assert "…which needs issues: write on that job" "true" \
+  "$(sed -n '/^  pick:/,/^  build:/p' "$AGENT" | grep -q '^ *issues: write' && echo true || echo false)"
+assert "the build job always gives back a claim it left no env behind" "true" \
+  "$(grep -B12 '^ *release_unreserved_claim' "$AGENT" | grep -q 'if: always()' && echo true || echo false)"
+RESUME="$REPO_ROOT/.github/workflows/dor-resume.yml"
+assert "the resume sweep only re-dispatches what a box exists for" "true" \
+  "$(grep -q 'mapfile -t issues < <(paused_to_resume)' "$RESUME" && echo true || echo false)"
 RECONCILE="$REPO_ROOT/.github/workflows/dor-reconcile.yml"
 assert "the hourly reconcile sweeps each pool box on that box's own runner" "true" \
   "$(grep -q '^ *sweep_sidekick$' "$RECONCILE" && grep -q -- '- \${{ matrix.sk }}' "$RECONCILE" && echo true || echo false)"

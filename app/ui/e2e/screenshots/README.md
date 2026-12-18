@@ -47,8 +47,9 @@ renders different pixels and would fail every spec, which is why
 | SVG `<animate>` (SMIL) | paused at t=0 by `freezeSvgAnimations` — Playwright's `animations: 'disabled'` does not reach SMIL |
 | Theme | `localStorage.themeMode` seeded before boot, then asserted on `<html>` |
 | "Now" | `page.clock.setFixedTime(FIXED_CLOCK)` before navigation |
-| Dates, durations, run ids, version | masked by shape (`VOLATILE_TEXT` in `pageShots.js`) |
+| Dates, durations, run ids, version | found by shape (`VOLATILE_TEXT` in `pageShots.js`), replaced by one fixed string and masked. Replaced as well as masked, because a mask hides the text but not its width: a table column sized by a date moved a pixel between an evening and a morning run (`pinVolatileText.js`) |
 | Which user's detail page | read from the deployment (alphabetically first), not hardcoded |
+| Feature flags | capture against the stack `docker-compose.ci.yml` starts: it switches on `FEATURE_MATRIX_SHARING` and `FEATURE_CUSTOM_REPORTS`, and Admin shows a tab per switched-on feature |
 
 ## Where the baselines came from
 
@@ -95,29 +96,16 @@ a flake. For slice 1 that proof is recorded per criterion in
 
 ## Running it in CI
 
-The suite is **not yet wired into a CI job** — a branch of the DoR pipeline may
-not change `.github/`. Everything it needs is in the repo; the job is the
-existing `e2e` job of `.github/workflows/pr-integration.yml` (build images →
-start the stack → wait for `schemaReady` → load the demo data → `npm ci`) with
-its Playwright step replaced by:
+The Playwright E2E job of `.github/workflows/pr-integration.yml` runs
+`npm run test:screenshots -- --runs 2` right after the demo data is loaded and
+before the regular Playwright suite, which may change data. On failure the
+`expected` / `actual` / `diff` PNGs are uploaded as the `visual-baselines`
+artifact. The `ci-scripts` job in `.github/workflows/pr.yml` runs
+`test/ci-scripts/test-screenshots-script.sh`, the self-test for
+`scripts/screenshots.sh`.
 
-```yaml
-      - name: Visual baselines (two runs — the stability proof)
-        working-directory: app/ui
-        run: npm run test:screenshots -- --runs 2
-
-      - name: Upload the visual diff
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: visual-baselines
-          path: |
-            app/ui/test-results/
-            app/ui/playwright-report/
-          retention-days: 14
-```
-
-No `npx playwright install` step: the browsers come from the image. Add
-`bash test/ci-scripts/test-screenshots-script.sh` to the `ci-scripts` job in
-`.github/workflows/pr.yml` at the same time — it is the self-test for
-`scripts/screenshots.sh` and runs in seconds without Docker.
+CI compares against the stack `docker-compose.ci.yml` starts, so baselines
+must be captured against that same configuration (see *Feature flags* above).
+The two `admin-crawlers` baselines were first captured with matrix sharing off
+and failed in CI on the extra *Shared Matrices* tab; they were replaced by the
+images the CI job rendered in the pinned image.
