@@ -180,3 +180,54 @@ describe('Modal — Escape', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
 });
+
+// bare: for content that already is a card with its own heading and Cancel.
+describe('Modal — bare', () => {
+  function BareHarness({ onClose = () => {}, subtitle }) {
+    return (
+      <Modal bare title="Configure Entra" subtitle={subtitle} onClose={onClose} dismissOnBackdrop={false}>
+        <div><h3>Wizard heading</h3><button>Cancel</button><button>Next</button></div>
+      </Modal>
+    );
+  }
+
+  it('is a modal dialog named by its title, without drawing the title or a close button', () => {
+    render(<BareHarness subtitle="Not shown" />);
+    const dialog = screen.getByRole('dialog', { name: 'Configure Entra' });
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(dialog.hasAttribute('aria-labelledby')).toBe(false);
+    expect(dialog.hasAttribute('aria-describedby')).toBe(false);
+    expect(screen.queryByText('Configure Entra')).toBeNull();
+    expect(screen.queryByText('Not shown')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+    // Only the content's own heading is on screen.
+    expect(screen.getAllByRole('heading').map(h => h.textContent)).toEqual(['Wizard heading']);
+  });
+
+  it('draws no panel frame of its own, where the framed dialog does', () => {
+    render(<BareHarness />);
+    const bare = screen.getByRole('dialog', { name: 'Configure Entra' });
+    expect(bare.className).not.toMatch(/bg-white|border|shadow|p-5/);
+    cleanup();
+    render(<Modal title="Framed" onClose={() => {}}>text</Modal>);
+    expect(screen.getByRole('dialog', { name: 'Framed' }).className).toMatch(/bg-white.*border.*shadow-xl.*p-5/);
+  });
+
+  it('sits centred on the overlay and focuses the first control of the content', () => {
+    render(<BareHarness />);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.parentElement.className).toMatch(/fixed inset-0.*items-center.*justify-center/);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
+  });
+
+  it('closes on Escape and keeps Tab inside', async () => {
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(<BareHarness onClose={onClose} />);
+    screen.getByRole('button', { name: 'Next' }).focus();
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
