@@ -1,5 +1,10 @@
 ## Changes in this PR
 
+- The access matrix grid (cells, markers, legend, toolbar, row headers and the scope panel) now takes its colours and its small text sizes from the shared design tokens, so it reads consistently in both the light and the dark theme.
+- The matrix's corner controls, toggles and expand/collapse chevrons now use the shared button component, so a pressed toggle looks the same everywhere in the grid.
+
+## Changes in this PR
+
 - The crawler configuration wizards and the Crawlers page now draw every button from the shared button component, so the step buttons, the per-crawler actions and the forms look the same across all crawler types and read correctly in both the light and the dark theme.
 - Added quiet and "heavy action" button styles, so secondary actions (Back, Configure, Export, Details) recede next to the primary action and an action like Run Full stands out without being coloured as destructive.
 - Wizard buttons are no longer drawn with hand-written colours, which removes the remaining dark-mode contrast problems in the wizards — most visibly the amber Run Full button, which was unreadable in dark mode.

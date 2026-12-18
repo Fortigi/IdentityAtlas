@@ -1,2 +1,0 @@
-- The access matrix grid (cells, markers, legend, toolbar, row headers and the scope panel) now takes its colours and its small text sizes from the shared design tokens, so it reads consistently in both the light and the dark theme.
-- The matrix's corner controls, toggles and expand/collapse chevrons now use the shared button component, so a pressed toggle looks the same everywhere in the grid.
