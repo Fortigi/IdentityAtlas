@@ -16,7 +16,9 @@
 //     only reaches CSS animations/transitions, and the dashboard's brain graph
 //     pulses its edges with an <animate> element);
 //   • anything still data-borne — dates, clock times, durations, relative
-//     times, GUID run ids, the build version — is masked.
+//     times, GUID run ids, the build version — is replaced by one fixed string
+//     and masked. Replaced, not only masked: a mask hides the glyphs but the
+//     text still sizes its table column (see pinVolatileText.js).
 //
 // The rendering environment itself is pinned by running inside the official
 // Playwright image; see README.md in this folder.
@@ -25,6 +27,7 @@
 
 import { expect } from '@playwright/test';
 import { htmlThemeClass, pinTheme } from '../designTokens.js';
+import { VOLATILE_ATTR, VOLATILE_PLACEHOLDER, pinTextOf } from './pinVolatileText.js';
 
 export const BASE = process.env.E2E_BASE_URL || 'http://localhost:3001';
 export const API = `${BASE}/api`;
@@ -43,8 +46,8 @@ export const FIXED_CLOCK = new Date('2026-06-01T09:00:00.000Z');
 /**
  * Text that legitimately differs between two runs of the same build, matched
  * by shape rather than by per-page selectors so a page that starts showing a
- * date is masked without a new entry here. Everything matched is painted over
- * in the screenshot.
+ * date is masked without a new entry here. Everything matched gets the same
+ * fixed text (pinVolatileText) and is painted over in the screenshot.
  *
  *   • `Jan 2, 2026` / `2 Jan 2026`  — formatDateOnly / formatDate / formatUtcDay
  *   • `1/2/2026`, `2026-01-02`      — toLocaleString / raw ISO attribute values
@@ -155,7 +158,8 @@ export async function freezeSvgAnimations(page) {
 
 /**
  * Open one page in one theme, ready to be captured: clock fixed, theme pinned,
- * data loaded, animations frozen, scrolled to the top.
+ * data loaded, animations frozen, scrolled to the top, run-dependent text
+ * pinned.
  *
  * @param {import('@playwright/test').Page} page
  * @param {typeof PAGES[number]} pageDef
@@ -175,6 +179,20 @@ export async function openForScreenshot(page, pageDef, theme) {
 
   await page.evaluate(() => window.scrollTo(0, 0));
   await freezeSvgAnimations(page);
+  await pinVolatileText(page);
+}
+
+/**
+ * Replace every run-dependent text on the page by the same fixed string, so
+ * its width cannot move anything, and mark the element for the mask.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+export async function pinVolatileText(page) {
+  await page.getByText(VOLATILE_TEXT).evaluateAll(pinTextOf, {
+    attr: VOLATILE_ATTR,
+    placeholder: VOLATILE_PLACEHOLDER,
+  });
 }
 
 /**
@@ -184,6 +202,12 @@ export async function openForScreenshot(page, pageDef, theme) {
  */
 export function volatileMasks(page) {
   return [
+    // The elements pinVolatileText pinned, by their mark: the whole element is
+    // covered, also when the placeholder now sits in one of its children.
+    page.locator(`[${VOLATILE_ATTR}]`),
+    // And by shape, for text that only arrived after the pinning. Its width
+    // is not pinned, so it may still fail the comparison, but a date is never
+    // left readable in a baseline.
     page.getByText(VOLATILE_TEXT),
     // Avatars: a photo the demo data may or may not carry, and the initials
     // circle that stands in for it.
