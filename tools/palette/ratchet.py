@@ -178,8 +178,11 @@ def strip_comments(src):
     return "".join(out)
 
 
-# A quoted span, with escapes honoured.
-STRING_RE = re.compile(r"""(['"`])((?:\\.|(?!\1)[\s\S])*?)\1""")
+# A quoted span, with escapes honoured. The two alternatives are disjoint — an
+# escape pair starts with a backslash, a plain character never is one — so the
+# body has exactly one parse and the match cannot backtrack exponentially on a
+# long run of escapes.
+STRING_RE = re.compile(r"""(['"`])((?:\\[\s\S]|(?!\1)[^\\])*?)\1""")
 # A `${…}` interpolation, tolerating one level of nested braces (an object literal).
 TEMPLATE_EXPR_RE = re.compile(r"\$\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}")
 

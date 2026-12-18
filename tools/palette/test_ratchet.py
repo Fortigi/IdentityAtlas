@@ -109,7 +109,9 @@ def test_a_written_baseline_round_trips(tmp_path):
     ratchet.write_baseline({"b.jsx": 2, "a.jsx": 1}, path)
     assert ratchet.load_baseline(path) == {"a.jsx": 1, "b.jsx": 2}
     # Sorted on disk, so two PRs touching different files do not reorder the file.
-    assert list(json.load(open(path, encoding="utf-8"))["files"]) == ["a.jsx", "b.jsx"]
+    with open(path, encoding="utf-8") as f:
+        on_disk = json.load(f)
+    assert list(on_disk["files"]) == ["a.jsx", "b.jsx"]
     assert ratchet.load_baseline(str(tmp_path / "absent.json")) == {}
 
 
@@ -162,6 +164,20 @@ def test_a_trailing_comment_does_not_count_but_the_code_before_it_does():
 def test_a_double_slash_inside_a_string_is_not_a_comment():
     src = "export const A = 'https://x.test/docs'; export const B = 'bg-red-500';\n"
     assert ratchet.scan_source(src) == ["bg-red-500"]
+
+
+def test_an_escaped_quote_keeps_the_string_together():
+    src = r"""export const A = 'it\'s bg-red-500'; export const B = 'bg-blue-600';""" + "\n"
+    assert ratchet.scan_source(src) == ["bg-red-500", "bg-blue-600"]
+
+
+def test_a_long_run_of_escapes_does_not_blow_up_the_string_scan():
+    # The string-literal pattern's two alternatives must stay disjoint (an escape
+    # pair starts with a backslash, a plain character never does). When they
+    # overlapped, an unterminated quote followed by many escapes had
+    # exponentially many parses and this call never returned.
+    src = 'const c = "' + "\\a" * 64 + "\nexport const B = 'bg-blue-600';\n"
+    assert ratchet.scan_source(src) == ["bg-blue-600"]
 
 
 def test_a_class_string_inside_a_template_interpolation_counts():
