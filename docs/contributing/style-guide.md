@@ -25,7 +25,7 @@ Those roles are encoded as **design tokens** in [`app/ui/src/index.css`](https:/
 | `primary-hover` | `#1d4ed8` (blue-700) | `#2563eb` (blue-600) | `hover:bg-blue-700 dark:hover:bg-blue-600` |
 | `surface` | `#ffffff` (white) | `#1f2937` (gray-800) | `bg-white dark:bg-gray-800` |
 | `surface-raised` | `#f9fafb` (gray-50) | `#374151` (gray-700) | `bg-gray-50 dark:bg-gray-700` |
-| `border` | `#e5e7eb` (gray-200) | `#374151` (gray-700) | `border-gray-200 dark:border-gray-700` |
+| `border` | `#e5e7eb` (gray-200) | `#4b5563` (gray-600) | `border-gray-200 dark:border-gray-600` |
 | `text` | `#111827` (gray-900) | `#ffffff` (white) | `text-gray-900 dark:text-white` |
 | `text-muted` | `#6b7280` (gray-500) | `#9ca3af` (gray-400) | `text-gray-500 dark:text-gray-400` |
 | `brand` | `#65b425` | `#a3e635` (lime-400) | the hardcoded brand green / `dark:text-lime-400` |

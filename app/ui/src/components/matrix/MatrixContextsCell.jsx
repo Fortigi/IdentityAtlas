@@ -21,15 +21,15 @@ export default function MatrixContextsCell({ contexts, className = '', style }) 
   const chipClass = targetTypeMeta('Resource').badgeClass;
 
   return (
-    <td className={`border-b border-gray-200 dark:border-gray-700 px-2 py-0.5 text-xs ${className}`} style={style}>
+    <td className={`border-b border-border px-2 py-0.5 text-xs ${className}`} style={style}>
       {visible.length === 0 ? (
-        <span className="text-gray-600 dark:text-gray-500">&mdash;</span>
+        <span className="text-text-muted">&mdash;</span>
       ) : (
         <div className="flex flex-wrap items-center gap-1">
           {visible.map(ctx => (
             <span
               key={ctx.id}
-              className={`inline-block max-w-[110px] truncate rounded border px-1 leading-4 text-[10px] ${chipClass}`}
+              className={`inline-block max-w-[110px] truncate rounded border px-1 leading-4 text-3xs ${chipClass}`}
               title={`${ctx.contextType || 'Context'}: ${ctx.displayName}`}
             >
               {ctx.displayName}
@@ -40,7 +40,7 @@ export default function MatrixContextsCell({ contexts, className = '', style }) 
               type="button"
               onClick={() => setExpanded(e => !e)}
               aria-label={expanded ? `Show fewer contexts` : `Show ${hiddenCount} more contexts`}
-              className="rounded border border-gray-300 dark:border-gray-600 px-1 leading-4 text-[10px] text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+              className="rounded border border-border px-1 leading-4 text-3xs text-text hover:bg-surface-raised"
             >
               {expanded ? '−' : `+${hiddenCount}`}
             </button>

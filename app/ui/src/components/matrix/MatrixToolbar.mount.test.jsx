@@ -33,8 +33,8 @@ describe('MatrixToolbar', () => {
 
   it('highlights the active lens and switches it on click', async () => {
     const { setManagedFilter } = renderToolbar({ managedFilter: 'managed' });
-    expect(screen.getByRole('button', { name: 'Governed' }).className).toContain('bg-blue-600');
-    expect(screen.getByRole('button', { name: 'All' }).className).not.toContain('bg-blue-600');
+    expect(screen.getByRole('button', { name: 'Governed' }).className).toContain('bg-primary');
+    expect(screen.getByRole('button', { name: 'All' }).className).not.toContain('bg-primary');
     await userEvent.click(screen.getByRole('button', { name: 'Gaps' }));
     expect(setManagedFilter).toHaveBeenCalledWith('gaps');
   });
@@ -54,7 +54,7 @@ describe('MatrixToolbar', () => {
   it('keeps the lens and every lens switch while it is on, and turns it off', async () => {
     const onToggleProposed = vi.fn();
     const { setManagedFilter } = renderToolbar({ showProposed: true, proposedOn: true, managedFilter: 'managed', onToggleProposed });
-    expect(screen.getByRole('button', { name: 'Governed' }).className).toContain('bg-blue-600');
+    expect(screen.getByRole('button', { name: 'Governed' }).className).toContain('bg-primary');
     expect(screen.getByRole('button', { name: '+ Proposed roles' })).toHaveAttribute('aria-pressed', 'true');
     for (const [label, key] of [['All', 'all'], ['Governed', 'managed'], ['Non-governed', 'unmanaged'], ['Gaps', 'gaps']]) {
       await userEvent.click(screen.getByRole('button', { name: label }));

@@ -1,7 +1,7 @@
 {
   "_comment": "Written by app/ui/scripts/screenshots.sh --update. The build the baselines were captured from, and the image that rasterised them.",
-  "uiCommit": "ff4cc6d30713168ec1035c8a61a5c19247b08faa",
-  "uiCommitSubject": "fix: address e2e/CI failures (attempt 1, #1896)",
+  "uiCommit": "8efa0780fff1bac4d40facd695cb010a5b81445e",
+  "uiCommitSubject": "fix: matrix CI failures and dark-mode border token (#1897)",
   "playwrightImage": "mcr.microsoft.com/playwright:v1.65.2-noble",
   "baselines": [
     "admin-crawlers-dark.png",

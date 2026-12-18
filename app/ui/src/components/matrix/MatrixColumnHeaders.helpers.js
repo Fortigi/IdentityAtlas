@@ -108,21 +108,24 @@ export function isProposedStart(accessPackages, idx) {
     && accessPackages[idx - 1].categoryName !== PROPOSED_CATEGORY;
 }
 
-// A gap before the proposed roles — a wide border in the page's colour — with a
-// faint dashed line in it, so the proposals read as their own group.
-export const PROPOSED_GAP_CLASS = 'border-l-[10px] border-l-white dark:border-l-gray-900';
+// A gap before the proposed roles — a wide border in the page's own surface
+// colour — with a faint dashed line in it, so the proposals read as their own
+// group. The width is a layout bracket (no token has a 10px border step); the
+// colour is the `surface` token, which is what makes the gap read as a hole in
+// the grid rather than as a line drawn on it.
+export const PROPOSED_GAP_CLASS = 'border-l-[10px] border-l-surface';
 export const PROPOSED_GAP_STYLE = Object.freeze({
   backgroundImage: 'repeating-linear-gradient(to bottom, rgb(156 163 175) 0 3px, transparent 3px 6px)',
   backgroundSize: '1px 100%', backgroundRepeat: 'no-repeat', backgroundPosition: 'left top',
 });
 
-// Left-border classes for an access-package band cell — indigo on the very
-// first band, the gap where the proposed roles start, grey at each other category
-// boundary, none inside a category.
+// Left-border classes for an access-package band cell — the `info` token where
+// the business-role bands begin, the gap where the proposed roles start, a muted
+// rule at each other category boundary, none inside a category.
 export function apLeftBorderClass(idx, isCategoryBoundary, proposedStart = false) {
-  if (idx === 0) return 'border-l-2 border-l-indigo-300 dark:border-l-indigo-500';
+  if (idx === 0) return 'border-l-2 border-l-info/60';
   if (proposedStart) return PROPOSED_GAP_CLASS;
-  if (isCategoryBoundary) return 'border-l-2 border-l-gray-400 dark:border-l-gray-500';
+  if (isCategoryBoundary) return 'border-l-2 border-l-text-muted';
   return '';
 }
 

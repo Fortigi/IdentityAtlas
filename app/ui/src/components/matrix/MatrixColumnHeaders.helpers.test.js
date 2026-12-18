@@ -166,9 +166,9 @@ describe('isApCategoryBoundary', () => {
 });
 
 describe('apLeftBorderClass', () => {
-  it('picks indigo first, grey at a boundary, nothing inside a category', () => {
-    expect(apLeftBorderClass(0, true)).toContain('indigo');
-    expect(apLeftBorderClass(2, true)).toContain('gray');
+  it('picks the info rule first, a muted rule at a boundary, nothing inside a category', () => {
+    expect(apLeftBorderClass(0, true)).toContain('border-l-info');
+    expect(apLeftBorderClass(2, true)).toContain('border-l-text-muted');
     expect(apLeftBorderClass(2, false)).toBe('');
   });
 });
@@ -261,9 +261,9 @@ describe('where the proposed roles start', () => {
     expect(isProposedStart([{ categoryName: 'Proposed' }], 0)).toBe(false);
   });
 
-  it('opens a gap there instead of the grey boundary; the first band stays indigo', () => {
+  it('opens a gap there instead of the muted boundary; the first band keeps the info rule', () => {
     expect(apLeftBorderClass(2, true, true)).toBe(PROPOSED_GAP_CLASS);
-    expect(apLeftBorderClass(0, true, true)).toContain('indigo');
-    expect(apLeftBorderClass(1, true, false)).toContain('gray');
+    expect(apLeftBorderClass(0, true, true)).toContain('border-l-info');
+    expect(apLeftBorderClass(1, true, false)).toContain('border-l-text-muted');
   });
 });
