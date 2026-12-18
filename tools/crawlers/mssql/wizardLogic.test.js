@@ -6,10 +6,11 @@
  * or drop a slot constant the crawler reconciles on. Runs under the UI's vitest.
  */
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'fs';
 import {
   TARGET_IDS, newQuerySlot, toSlotState, appendPresetSlots, slotFieldsFor, seedWizardState,
   validateQueries, canSubmitQueries, parsePort, isValidPort, buildQuerySlot, buildSqlConfigPayload,
-  CONTRACT_COLUMNS, contractColumnsFor, contractColumnOptions,
+  CONTRACT_COLUMNS, contractColumnsFor, contractColumnOptions, CONTEXT_TARGET_TYPES,
   newColumnMapRow, columnMapToRows, rowsToColumnMap, validateColumnMap,
 } from './wizardLogic.js';
 import { IDENTITYIQ_PRESET, IDENTITYIQ_ORG_PRESET, PRESETS, CATALOG_RECORD, APPLICATION_KEY } from './sqlPresets.js';
@@ -803,5 +804,26 @@ describe('IdentityIQ presets match the real schema', () => {
       // there it is exactly the form whose plan shredded every row first.
       expect(q.sql.replace(/--[^\n]*/g, '')).not.toMatch(/\n\s*WHERE c\.name/);
     }
+  });
+});
+
+// The wizard (this file's module) and the crawler (SqlCrawler.Functions.ps1)
+// each keep their own copy of the kinds a context may group, because neither
+// can read the shared vocabulary at run time. Both must hold exactly its values:
+// a kind the ingest refuses would only fail at the first upload, and a kind it
+// accepts but the copies lack cannot be chosen. Order is free — the wizard puts
+// its default first.
+describe('the context kinds match tools/crawlers/shared/vocabularies/context-target-types.json', () => {
+  const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
+  const vocabulary = JSON.parse(read('../shared/vocabularies/context-target-types.json')).values.map(v => v.value).sort();
+
+  it('in the wizard', () => {
+    expect([...CONTEXT_TARGET_TYPES].sort()).toEqual(vocabulary);
+  });
+
+  it('in the crawler', () => {
+    const line = read('./SqlCrawler.Functions.ps1').match(/^\$script:SqlContextTargetTypes = @\((.*)\)$/m);
+    expect(line).not.toBeNull();
+    expect(line[1].split(',').map(v => v.trim().replace(/'/g, '')).sort()).toEqual(vocabulary);
   });
 });

@@ -59,7 +59,7 @@
  * @property {string} [rootDisplayName] The name of the root the runner adds when a run produces several
  *                                        roots (runner.helpers.js withPluginRoot); else displayName.
  * @property {string} description
- * @property {('Identity'|'Resource'|'Principal'|'System')} targetType
+ * @property {('Identity'|'Resource'|'Principal')} targetType
  * @property {string[]} contextTypes      Every contextType the plugin can emit. The core
  *                                        ontology (ontology/core.ttl) declares each one;
  *                                        npm run ontology:check compares the two.

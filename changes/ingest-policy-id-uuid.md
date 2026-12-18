@@ -1,0 +1,1 @@
+- Ingest: an assignment whose `policyId` is not a valid id is now refused with a message that names the record, instead of failing the whole upload with a database error.

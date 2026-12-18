@@ -7,9 +7,9 @@ import {
 describe('memberKindNoun — the kind of member in running text', () => {
   it('gives singular for one and plural otherwise, per kind', () => {
     expect(['Identity', 'Principal', 'Resource', 'System'].map(t => memberKindNoun(t, 1)))
-      .toEqual(['person', 'account', 'resource', 'system']);
+      .toEqual(['person', 'account', 'resource', 'member']);
     expect(['Identity', 'Principal', 'Resource', 'System'].map(t => memberKindNoun(t, 3)))
-      .toEqual(['people', 'accounts', 'resources', 'systems']);
+      .toEqual(['people', 'accounts', 'resources', 'members']);
     expect(memberKindNoun('Identity', 0)).toBe('people');
     expect(memberKindNoun('Identity')).toBe('people');
   });

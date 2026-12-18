@@ -8,15 +8,12 @@ import { memberKindNoun } from '@ui/utils/contextStyles';
 // "Remove" button per row live in the members table in ContextDetailPage —
 // this component is strictly the "add" side.
 //
-// Search endpoint is chosen per targetType. All three of identities /
-// resources / users already support ?search; systems don't, but the list is
-// short so we just fetch all and filter client-side.
+// Search endpoint is chosen per targetType; all three support ?search.
 
 const SEARCH_ENDPOINT = {
   Identity:  '/api/identities',
   Resource:  '/api/resources',
   Principal: '/api/users',
-  System:    '/api/systems',
 };
 
 export default function ContextMemberPicker({ contextId, targetType, onAdded, existingMemberIds }) {
@@ -42,18 +39,10 @@ export default function ContextMemberPicker({ contextId, targetType, onAdded, ex
     const handle = setTimeout(async () => {
       setLoading(true); setError(null);
       try {
-        const url = targetType === 'System'
-          ? endpoint
-          : `${endpoint}?search=${encodeURIComponent(query.trim())}&limit=10`;
-        const r = await authFetch(url);
+        const r = await authFetch(`${endpoint}?search=${encodeURIComponent(query.trim())}&limit=10`);
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         const body = await r.json();
-        let rows = body.data || body || [];
-        if (targetType === 'System' && query.trim()) {
-          const q = query.trim().toLowerCase();
-          rows = rows.filter(s => (s.displayName || '').toLowerCase().includes(q));
-        }
-        setResults(rows.slice(0, 10));
+        setResults((body.data || body || []).slice(0, 10));
       } catch (err) {
         setError(err.message || 'Search failed');
         setResults([]);

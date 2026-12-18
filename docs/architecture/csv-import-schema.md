@@ -134,7 +134,7 @@ Organisational units, departments, cost centres. Every row becomes a `synced` co
 | `ExternalId` | string | yes | |
 | `DisplayName` | string | yes | |
 | `ContextType` | string | no | Free text, e.g. `OrgUnit` (default), `Department`, `CostCenter`, `Division`, `Team` |
-| `TargetType` | string | no | What the context groups: `Identity` (default), `Principal`, `Resource` or `System`. A child should have the same `TargetType` as its parent |
+| `TargetType` | string | no | What the context groups: `Identity` (default), `Principal` or `Resource`. A child should have the same `TargetType` as its parent |
 | `Description` | string | no | |
 | `ParentExternalId` | string | no | For hierarchical org structures |
 | `OwnerUserId` | string | no | Owner of the grouping (free text) |
@@ -148,7 +148,7 @@ Explicit membership of a context. Synced as one set; `SystemName` is ignored (se
 |--------|------|----------|-------------|
 | `ContextExternalId` | string | yes | Must match an `ExternalId` from `Contexts.csv` |
 | `MemberExternalId` | string | yes | ExternalId of the member |
-| `MemberType` | string | yes | `Identity`, `Principal`, `Resource` or `System` — the context's `TargetType` |
+| `MemberType` | string | yes | `Identity`, `Principal` or `Resource` — the context's `TargetType` |
 
 #### 7. `Identities.csv` (optional)
 

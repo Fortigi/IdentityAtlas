@@ -63,7 +63,7 @@ describe('exported constants are unchanged by moving the lists to JSON', () => {
 
   it('the closed context lists', () => {
     expect(CONTEXT_VARIANTS).toEqual(['synced', 'generated', 'manual']);
-    expect(CONTEXT_TARGET_TYPES).toEqual(['Identity', 'Resource', 'Principal', 'System']);
+    expect(CONTEXT_TARGET_TYPES).toEqual(['Identity', 'Resource', 'Principal']);
     expect(CONTEXT_MEMBER_ADDED_BY).toEqual(['sync', 'algorithm', 'analyst', 'sourceOwner']);
     expect(CONTEXT_CATEGORIES).toEqual(['OrganizationalUnit', 'LogicalApplication', 'Tag', 'Segment', 'Catalog']);
     expect(CONTEXT_ROLE_TYPES).toEqual(['Accountable', 'Responsible']);

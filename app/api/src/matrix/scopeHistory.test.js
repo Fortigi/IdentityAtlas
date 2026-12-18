@@ -200,17 +200,13 @@ describe('as-of scope conditions', () => {
         `(sp.state->>'id')::uuid IN (SELECT "principalId" FROM "IdentityMembers" WHERE "identityId" IN`);
     });
 
-    it('matches a System context against the reconstructed systemId, not the row id', () => {
-      const out = withResource([ctx(CTX_SYSTEM)]);
-      expect(norm(out.sql)).toContain(`(sr.state->>'systemId') IN (SELECT "memberId" FROM "ContextMembers"`);
-      expect(norm(out.sql)).not.toContain(`(sr.state->>'id')::uuid IN`);
-    });
-
     it.each([
       ['subject', 'Resource', CTX_RESOURCE],
       ['subject', 'System', CTX_SYSTEM],
       ['resource', 'Principal', CTX_PRINCIPAL],
       ['resource', 'Identity', CTX_IDENTITY],
+      // Systems are no kind of context member (migration 138).
+      ['resource', 'System', CTX_SYSTEM],
     ])('drops a %s condition carrying an unusable %s context', (side, _kind, contextId) => {
       // Each unusable pairing, not a sample: both branches above are guarded by
       // two conditions, and only a pairing that satisfies one of them shows the
