@@ -5077,6 +5077,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Enforcement">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-raw-palette-gate-two-mechanisms-one-matcher" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The raw-palette gate — two mechanisms, one matcher
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -6574,6 +6591,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Enforcement">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-raw-palette-gate-two-mechanisms-one-matcher" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The raw-palette gate — two mechanisms, one matcher
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -6946,14 +6980,24 @@
 <td>"SOLL", "IST", "Org Unit", "Start-FGSync" in UI strings</td>
 </tr>
 <tr>
-<td><code>local/no-off-palette-action</code></td>
+<td><code>local/no-raw-palette</code></td>
 <td>error</td>
-<td>an action button in indigo / green / emerald / teal / violet (a solid <code>bg-{colour}-500…900</code> under <code>text-white</code>) instead of the blue primary. <code>tools/crawlers/</code> is outside the UI's ESLint base path, so <code>src/__tests__/design-system-eslint-rules.test.js</code> runs the same check over the crawler wizards</td>
+<td>a raw Tailwind palette class (<code>bg-blue-600</code>, <code>dark:text-gray-400</code>, and the literal <code>bg-white</code> / <code>text-black</code>) or a one-off arbitrary value for colour, font size or spacing (<code>bg-[#333]</code>, <code>text-[11px]</code>, <code>p-[3px]</code>) in any class string under <code>app/ui/src/</code>. It replaced <code>local/no-off-palette-action</code>, which only caught off-palette action buttons</td>
+</tr>
+<tr>
+<td><strong>Raw-palette ratchet</strong></td>
+<td>error</td>
+<td>the same two things, counted per file across <strong>both</strong> <code>app/ui/src/**</code> and <code>tools/crawlers/**</code>, against the shrink-only baseline in <code>.ci/ui-palette-baseline.json</code> — see below</td>
 </tr>
 <tr>
 <td><code>designTokens.guard.test.js</code></td>
 <td>error</td>
 <td>a design token missing from a theme, not exposed to Tailwind, a light focus ring that stopped deriving from <code>primary</code>, or <code>_DARK_SURFACE</code> drifting from the dark <code>surface</code> token</td>
+</tr>
+<tr>
+<td><code>uiComponentShims.test.jsx</code></td>
+<td>error</td>
+<td>a palette tier anywhere in <code>components/ui/</code> — one step stricter than the lint rule, which allowlists that folder</td>
 </tr>
 <tr>
 <td><strong>PR Hygiene</strong></td>
@@ -6962,6 +7006,68 @@
 </tr>
 </tbody>
 </table>
+<h3 id="the-raw-palette-gate-two-mechanisms-one-matcher">The raw-palette gate — two mechanisms, one matcher<a class="headerlink" href="#the-raw-palette-gate-two-mechanisms-one-matcher" title="Permanent link">&para;</a></h3>
+<p>New code must paint from the tokens. Existing debt (≈12k class occurrences across
+385 files when the gate landed) is tolerated per file and may only shrink.</p>
+<p><strong>The lint rule</strong> (<code>app/ui/eslint-rules/no-raw-palette.js</code>) checks every string
+literal and template part, not only <code>className</code> attributes — class strings are
+routinely held in a constant or a style map, and checking only the attribute
+would leave "move the string into a constant" as a free dodge. It is <strong>off</strong> for
+two sets of files:</p>
+<ul>
+<li>the <strong>allowlist</strong>, the files whose job is to hold colour — <code>components/ui/**</code>,
+  <code>index.css</code>, <code>utils/colors.js</code>, <code>tierStyles.js</code>, <code>contextStyles.js</code>,
+  <code>accessPackageStyles.js</code>, <code>pillStyles.js</code>, and any <code>*.styles.js</code> / <code>*Styles.js</code>;</li>
+<li>every file listed in <strong><code>.ci/ui-palette-baseline.json</code></strong>. The exemption is
+  <em>derived</em> from that baseline in <code>eslint.config.js</code> rather than hand-kept, so
+  there is one list of grandfathered files. When a file reaches 0 it leaves the
+  baseline and the rule starts enforcing it automatically.</li>
+</ul>
+<p><strong>The ratchet</strong> (<code>tools/palette/ratchet.py</code>) is the enforcement for
+<code>tools/crawlers/**</code>, which lies outside app/ui's ESLint base path, and for the
+grandfathered files. It belongs in the <code>static-gates</code> job of the PR pipeline,
+next to the file-length ratchet (run its pytest suite first, then the gate, the
+way that step does). Unlike the file-length ratchet it matches <strong>exactly</strong>, so
+the baseline cannot go stale:</p>
+<table>
+<thead>
+<tr>
+<th>Measured vs. baseline</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>more</td>
+<td>fail, naming the file — new violations</td>
+</tr>
+<tr>
+<td>fewer</td>
+<td>fail as stale — lower the baseline in the same PR</td>
+</tr>
+<tr>
+<td>equal</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>0</td>
+<td>the file leaves the baseline; the lint rule takes over</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python3<span class="w"> </span>tools/palette/ratchet.py<span class="w">            </span><span class="c1"># check (what CI runs)</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>python3<span class="w"> </span>tools/palette/ratchet.py<span class="w"> </span>--update<span class="w">   </span><span class="c1"># after a cleanup: lower / drop entries</span>
+</code></pre></div>
+<p><code>--update</code> only ever improves an entry. Raising one, or grandfathering a file
+that had none, needs <code>--update --allow-increase</code> and prints every file accepted.</p>
+<p>The rule is JS and the ratchet is pinned Python, so neither can import the
+other's matcher. <strong><code>tools/palette/matcher-cases.json</code></strong> is the shared fixture
+both are tested against (<code>app/ui/eslint-rules/no-raw-palette.test.js</code> and
+<code>tools/palette/test_ratchet.py</code>), so a matcher that drifts fails CI naming that
+fixture. Change what counts there first, then make both sides agree.</p>
+<p>Layout brackets — <code>grid-cols-[auto_1fr]</code>, <code>w-[320px]</code>, <code>max-h-[40vh]</code>,
+<code>inset-[2px]</code>, <code>z-[60]</code>, <code>calc(…)</code> — deliberately do <strong>not</strong> count: they mostly
+have no token equivalent.</p>
 <p><strong>Warnings fail CI too.</strong> Both <code>npm run lint</code> scripts (UI and API) run with <code>--max-warnings 0</code>, so a rule set to <code>warn</code> blocks a PR exactly like an <code>error</code> does — there is no "yellow but green" state. A warning gets fixed, or — where a human has checked that the rule is wrong for that line — suppressed with <code>// eslint-disable-next-line &lt;rule&gt; -- &lt;why it is safe&gt;</code>. A suppression that stops matching anything is itself reported, so it can't outlive the code it was written for.</p>
 
 
