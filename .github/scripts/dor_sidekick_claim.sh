@@ -11,7 +11,7 @@
 # was still parking an env could be handed a new build, which overwrote the reservation and then
 # stripped the holder's label as "stale". #1049 lost its env on sk5 exactly that way: #1125 landed on
 # it a month into #1049's acceptance, and nothing said a word. Three layers now stop that:
-#   pick_sidekick          (hosted)   route the build to a box no open issue claims;
+#   reserve_sidekick       (hosted)   route the build to a box no open issue claims, and claim it;
 #   require_free_sidekick  (on box)   if it lands on a held box anyway, park the build and leave;
 #   claim_sidekick         (on box)   never overwrite another open issue's reservation.
 
@@ -100,27 +100,117 @@ sweep_sidekick() {
   return 0
 }
 
+# "<issue> <box>" for every DOR_POOL box an OPEN issue claims, one per line. A closed issue's leftover
+# claim does not count: its reservation is stale, and the box will say so when the build lands.
+# Returns non-zero when the claims cannot be read; callers decide what "unknown" means for them.
+pool_claims() {
+  local search
+  # shellcheck disable=SC2086  # the pool is a space-separated list, word-split on purpose
+  search="$(printf 'sk:%s,' ${DOR_POOL:-})"
+  gh issue list --repo "$REPO" --state open --search "label:${search%,}" --limit 100 \
+    --json number,labels \
+    --jq '.[] | .number as $n | .labels[].name | select(startswith("sk:")) | "\($n) \(ltrimstr("sk:"))"' \
+    2>/dev/null
+}
+
+# The DOR_POOL boxes that none of the claims in $1 (pool_claims output) names, in pool order.
+free_sidekicks() {
+  local sk
+  for sk in ${DOR_POOL:-}; do
+    printf '%s\n' "$1" | grep -q " $sk\$" || echo "$sk"
+  done
+}
+
 # The hosted half: which box should this build run on? Prints an sk label, or nothing to fall back to
 # the whole pool (where require_free_sidekick is the backstop). The pool is the DOR_POOL repo variable
 # ("sk3 sk5 …") rather than the runner list, which needs an Administration credential we do not hold —
 # so an offline box has to be taken out of DOR_POOL by hand, or a build routed to it will queue.
 # An issue that already claims a pool box goes back to it: its env is there.
 pick_sidekick() {
-  local pool="${DOR_POOL:-}" search claims sk
+  local pool="${DOR_POOL:-}" claims sk
   [ -n "${pool// }" ] || return 0
-  search="$(printf 'sk:%s,' $pool)"
-  # "<issue> <label>" for every claim an OPEN issue holds. A closed issue's leftover claim does not
-  # count: its reservation is stale, and the box will say so when the build lands.
-  claims="$(gh issue list --repo "$REPO" --state open --search "label:${search%,}" --limit 100 \
-    --json number,labels \
-    --jq '.[] | .number as $n | .labels[].name | select(startswith("sk:")) | "\($n) \(ltrimstr("sk:"))"' \
-    2>/dev/null)" || return 0
+  claims="$(pool_claims)" || return 0
   for sk in $pool; do
     printf '%s\n' "$claims" | grep -qx "$ISSUE $sk" && { echo "$sk"; return 0; }
   done
-  for sk in $pool; do
-    printf '%s\n' "$claims" | grep -q " $sk\$" || { echo "$sk"; return 0; }
+  for sk in $(free_sidekicks "$claims"); do echo "$sk"; return 0; done
+}
+
+# Pick a box AND take it, so the next pick sees it as taken. pick_sidekick alone only reads the claim
+# labels, and a build used to get its label when its PR opened, ~25 minutes in — so every build
+# dispatched in that window was sent to the same "free" box. Twelve builds approved together all went
+# to sk6: one built, eleven parked, and sk10 sat empty (#1997).
+#
+# There is no lock to take, so two picks can still choose the same box at the same moment. Each one
+# labels its issue, waits for the other's label to become visible, and looks again: the LOWEST issue
+# number keeps the box, every other claimant drops its label and picks again. The wait must be longer
+# than the gap between a pick's read and its label (about a second), or two picks could each read
+# before the other has written.
+# Prints the box, or nothing when no box could be taken (same fallback as pick_sidekick). A box
+# whose claimants cannot be read is given up, never assumed ours.
+reserve_sidekick() {
+  local sk mine lower tries=0 max
+  # shellcheck disable=SC2086
+  max="$(set -- ${DOR_POOL:-}; echo $#)"
+  while [ "$tries" -lt "$max" ]; do
+    tries=$((tries + 1))
+    sk="$(pick_sidekick)"
+    [ -n "$sk" ] || return 0
+    mine="$(gh issue view "$ISSUE" --repo "$REPO" --json labels \
+            --jq '[.labels[].name | select(startswith("sk:"))] | join(",")' 2>/dev/null || true)"
+    # Already ours (a resumed or re-dispatched build): nothing to take, nobody to race.
+    [[ ",$mine," == *",sk:$sk,"* ]] && { echo "$sk"; return 0; }
+    # Cannot label: route there unreserved, as before — the on-box backstop still protects the box.
+    gh issue edit "$ISSUE" --repo "$REPO" --add-label "sk:$sk" >/dev/null 2>&1 || { echo "$sk"; return 0; }
+    sleep "${DOR_CLAIM_SETTLE:-10}"
+    if lower="$(gh issue list --repo "$REPO" --state open --label "sk:$sk" --limit 100 --json number \
+                --jq "[.[].number | select(. < $ISSUE)] | length" 2>/dev/null)" && [ "$lower" = 0 ]; then
+      echo "$sk"; return 0
+    fi
+    gh issue edit "$ISSUE" --repo "$REPO" --remove-label "sk:$sk" >/dev/null 2>&1 || true
+    echo "::notice::$sk went to an older issue (or its claims could not be read) — picking again" >&2
   done
+}
+
+# Drop this issue's claim on THIS box when the box holds nothing for it. reserve_sidekick labels the
+# issue before the build has put anything on the box; a build that then fails, pauses or parks before
+# its PR exists would keep the box out of the pool with no env on it. Run when the build job ends.
+# The reservation is the authority: if it names this issue, the claim is real and stays.
+release_unreserved_claim() {
+  local lock="$HOME/.dor-reservation" plock="" pissue="" mine has
+  [ -f "$lock" ] && read -r plock pissue < "$lock"
+  [ "$pissue" = "$ISSUE" ] && return 0
+  mine="sk:$(sk_label)"
+  has="$(gh issue view "$ISSUE" --repo "$REPO" --json labels \
+         --jq "any(.labels[].name; . == \"$mine\")" 2>/dev/null || true)"
+  [ "$has" = true ] || return 0
+  gh issue edit "$ISSUE" --repo "$REPO" --remove-label "$mine" >/dev/null 2>&1 \
+    && echo "::notice::released #$ISSUE's claim on $mine — the build ended with no env on this box"
+  return 0
+}
+
+# Which paused issues may dor-resume re-dispatch now? One number per line, oldest issue first.
+# An issue that claims a box goes back to it. One that claims none needs a free box, so only as many
+# of those as there are free boxes are let through; the rest stay paused for the next sweep. Before
+# this, every parked build was re-dispatched every sweep whether or not a box existed for it, and each
+# one asked for approval again (#1997, #1995). No DOR_POOL means no routing: everything resumes.
+# Claims that cannot be read count as "no free box". Returns non-zero when the paused list itself
+# cannot be read.
+paused_to_resume() {
+  local rows claims free=-1 n claim
+  rows="$(gh issue list --repo "$REPO" --state open --label dor-paused --limit 200 --json number,labels \
+          --jq 'sort_by(.number)[] | "\(.number) \([.labels[].name | select(startswith("sk:"))] | join(","))"' \
+          2>/dev/null)" || return 1
+  if [ -n "${DOR_POOL// }" ]; then
+    if claims="$(pool_claims)"; then free="$(free_sidekicks "$claims" | grep -c . || true)"; else free=0; fi
+  fi
+  while read -r n claim; do
+    [ -n "$n" ] || continue
+    if [ -n "$claim" ] || [ "$free" -lt 0 ]; then echo "$n"
+    elif [ "$free" -gt 0 ]; then echo "$n"; free=$((free - 1))
+    else echo "::notice::#$n stays paused — no free sidekick for it yet" >&2
+    fi
+  done <<< "$rows"
 }
 
 # The on-box backstop, run before the build touches anything. Routing reads the mirror, and the mirror
