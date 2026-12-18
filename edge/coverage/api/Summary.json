@@ -1,6 +1,6 @@
 {
   "summary": {
-    "generatedon": "2026-12-17T18:34:46Z",
+    "generatedon": "2026-12-18T08:19:52Z",
     "parser": "MultiReport (2x LCov)",
     "assemblies": 1,
     "classes": 549,
@@ -10,7 +10,7 @@
     "coverablelines": 25031,
     "totallines": 79808,
     "linecoverage": 96.6,
-    "coveredbranches": 19862,
+    "coveredbranches": 19861,
     "totalbranches": 21830,
     "branchcoverage": 90.9,
     "coveredmethods": 5922,
@@ -21,7 +21,7 @@
  },
   "coverage": {
     "assemblies": [
-      { "name": "Default", "classes": 549, "coverage": 96.6, "coveredlines": 24196, "coverablelines": 25031, "totallines": 79808, "branchcoverage": 90.9, "coveredbranches": 19862, "totalbranches": 21830, "methodcoverage": 88.3, "fullmethodcoverage": 94.7, "coveredmethods": 5922, "fullcoveredmethods": 6352, "totalmethods": 6701, "classesinassembly": [
+      { "name": "Default", "classes": 549, "coverage": 96.6, "coveredlines": 24196, "coverablelines": 25031, "totallines": 79808, "branchcoverage": 90.9, "coveredbranches": 19861, "totalbranches": 21830, "methodcoverage": 88.3, "fullmethodcoverage": 94.7, "coveredmethods": 5922, "fullcoveredmethods": 6352, "totalmethods": 6701, "classesinassembly": [
         { "name": "src/accessGraph/build.js", "coverage": 100, "coveredlines": 126, "coverablelines": 126, "totallines": 266, "branchcoverage": 95, "coveredbranches": 95, "totalbranches": 100, "methodcoverage": 84.4, "fullmethodcoverage": 100, "coveredmethods": 38, "fullcoveredmethods": 45, "totalmethods": 45 },
         { "name": "src/accessGraph/edges.js", "coverage": 100, "coveredlines": 59, "coverablelines": 59, "totallines": 187, "branchcoverage": 100, "coveredbranches": 52, "totalbranches": 52, "methodcoverage": 100, "fullmethodcoverage": 100, "coveredmethods": 17, "fullcoveredmethods": 17, "totalmethods": 17 },
         { "name": "src/accessGraph/holdings.js", "coverage": 100, "coveredlines": 36, "coverablelines": 36, "totallines": 96, "branchcoverage": 100, "coveredbranches": 38, "totalbranches": 38, "methodcoverage": 80, "fullmethodcoverage": 100, "coveredmethods": 8, "fullcoveredmethods": 10, "totalmethods": 10 },
@@ -190,7 +190,7 @@
         { "name": "src/docs/docsJargon.js", "coverage": 100, "coveredlines": 20, "coverablelines": 20, "totallines": 121, "branchcoverage": 100, "coveredbranches": 15, "totalbranches": 15, "methodcoverage": 75, "fullmethodcoverage": 100, "coveredmethods": 6, "fullcoveredmethods": 8, "totalmethods": 8 },
         { "name": "src/docs/docsLinks.js", "coverage": 100, "coveredlines": 28, "coverablelines": 28, "totallines": 89, "branchcoverage": 100, "coveredbranches": 30, "totalbranches": 30, "methodcoverage": 100, "fullmethodcoverage": 100, "coveredmethods": 8, "fullcoveredmethods": 8, "totalmethods": 8 },
         { "name": "src/docs/docsRatchet.js", "coverage": 100, "coveredlines": 20, "coverablelines": 20, "totallines": 63, "branchcoverage": 100, "coveredbranches": 16, "totalbranches": 16, "methodcoverage": 100, "fullmethodcoverage": 100, "coveredmethods": 4, "fullcoveredmethods": 4, "totalmethods": 4 },
-        { "name": "src/docs/docsStructure.js", "coverage": 98.2, "coveredlines": 114, "coverablelines": 116, "totallines": 274, "branchcoverage": 83.3, "coveredbranches": 60, "totalbranches": 72, "methodcoverage": 95.6, "fullmethodcoverage": 95.6, "coveredmethods": 22, "fullcoveredmethods": 22, "totalmethods": 23 },
+        { "name": "src/docs/docsStructure.js", "coverage": 98.2, "coveredlines": 114, "coverablelines": 116, "totallines": 274, "branchcoverage": 81.9, "coveredbranches": 59, "totalbranches": 72, "methodcoverage": 95.6, "fullmethodcoverage": 95.6, "coveredmethods": 22, "fullcoveredmethods": 22, "totalmethods": 23 },
         { "name": "src/docsReview/cli.js", "coverage": 95.4, "coveredlines": 21, "coverablelines": 22, "totallines": 61, "branchcoverage": 93.3, "coveredbranches": 14, "totalbranches": 15, "methodcoverage": 77.7, "fullmethodcoverage": 88.8, "coveredmethods": 7, "fullcoveredmethods": 8, "totalmethods": 9 },
         { "name": "src/docsReview/filings.js", "coverage": 100, "coveredlines": 32, "coverablelines": 32, "totallines": 106, "branchcoverage": 100, "coveredbranches": 23, "totalbranches": 23, "methodcoverage": 84.6, "fullmethodcoverage": 100, "coveredmethods": 11, "fullcoveredmethods": 13, "totalmethods": 13 },
         { "name": "src/docsReview/findings.js", "coverage": 100, "coveredlines": 36, "coverablelines": 36, "totallines": 87, "branchcoverage": 96.4, "coveredbranches": 54, "totalbranches": 56, "methodcoverage": 100, "fullmethodcoverage": 100, "coveredmethods": 10, "fullcoveredmethods": 10, "totalmethods": 10 },
