@@ -1,5 +1,16 @@
 ## Changes in this PR
 
+- Fixed: forcing a full sync for a crawler's next run now actually takes effect. A crawler whose schedules each name their own mode (Delta or Full) — which is every crawler set up through the wizard — kept running a delta on the next scheduled run, and the setting stayed on forever. The next scheduled run is now a full one, from whichever schedule fires first.
+- A forced full run stays pending until a full run succeeds, so one that fails is retried on the next occurrence instead of being lost. Asking for a delta is still the default and never downgrades a schedule set to Full.
+- Documented how to force one full run outside its scheduled slot in [Schedule and run crawlers](docs/sync/scheduling.md).
+
+## Changes in this PR
+
+- Fixed the build pipeline sending builds that were approved together to the same sidekick: each build now takes its own free box, the oldest issue first, and a build only waits when every box is in use.
+- A paused build that waits for a free sidekick is now picked up again only when one is free, instead of asking for approval again every six hours.
+
+## Changes in this PR
+
 - UI colours and the type scale are now driven by central design tokens: one place to change a colour or a font-size step, and it applies in both light and dark mode. Nothing looks different yet — this is the foundation the rest of the UI migrates onto.
 - Added a named 11px text step, so dense table and badge text no longer needs one-off pixel sizes.
 - The keyboard focus ring now follows the primary colour in light mode, and keeps its lighter, readable blue on dark backgrounds.
