@@ -1,5 +1,9 @@
 ## Changes in this PR
 
+- A build that had to wait for a free sidekick, or paused on a usage limit, no longer asks for approval again when it resumes, as long as the approved specification has not changed. A changed specification, an approval older than 30 days or an issue that is already built still needs a new approval.
+
+## Changes in this PR
+
 - Fixed: forcing a full sync for a crawler's next run now actually takes effect. A crawler whose schedules each name their own mode (Delta or Full) — which is every crawler set up through the wizard — kept running a delta on the next scheduled run, and the setting stayed on forever. The next scheduled run is now a full one, from whichever schedule fires first.
 - A forced full run stays pending until a full run succeeds, so one that fails is retried on the next occurrence instead of being lost. Asking for a delta is still the default and never downgrades a schedule set to Full.
 - Documented how to force one full run outside its scheduled slot in [Schedule and run crawlers](docs/sync/scheduling.md).
