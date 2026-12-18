@@ -1,1 +1,2 @@
 - Fixed the Azure part of the release test no longer moving to the next region when a region has no capacity for the PostgreSQL server (`SkuNotAvailable`): it failed the variant instead.
+- Fixed the Azure part of the release test still losing its Azure login after about 55 minutes: a renewed sign-in kept using the old token.

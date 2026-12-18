@@ -76,9 +76,10 @@ Describe 'Azure login renewal' {
     }
 
     Context 'Invoke-Az' {
-        It 'signs in with a new OIDC token and selects the subscription before the first command, and returns the command''s result' {
+        It 'signs out, signs in with a new OIDC token and selects the subscription before the first command, and returns the command''s result' {
             Invoke-Az group list --tag x | Should -Be 'az-result'
             @($script:Calls) | Should -Be @(
+                'account clear'
                 'login --service-principal --username client-1 --tenant tenant-1 --federated-token jwt-1 --allow-no-subscriptions'
                 'account set --subscription sub-1'
                 'group list --tag x'
@@ -100,7 +101,7 @@ Describe 'Azure login renewal' {
         It 'does not run the command when the sign-in fails, and tries again on the next call' {
             Mock Invoke-AzCommand { throw 'az login failed: AADSTS70021' } -ParameterFilter { $Arguments[0] -eq 'login' }
             { Invoke-Az group list } | Should -Throw '*AADSTS70021*'
-            @($script:Calls) | Should -BeNullOrEmpty
+            @($script:Calls | Where-Object { $_ -ne 'account clear' }) | Should -BeNullOrEmpty
             $script:AzLoginAt | Should -BeNullOrEmpty
             { Invoke-Az group list } | Should -Throw '*AADSTS70021*'
             $script:Tokens | Should -Be 2
@@ -116,6 +117,9 @@ Describe 'Azure login renewal' {
             Update-AzLogin -Now $script:T0.AddMinutes(30)
             $script:Tokens | Should -Be 2
             $script:Calls[-2] | Should -Be 'login --service-principal --username client-1 --tenant tenant-1 --federated-token jwt-2 --allow-no-subscriptions'
+            # Every renewal signs out first: a login over a cached token keeps the old token.
+            $script:Calls[-3] | Should -Be 'account clear'
+            @($script:Calls | Where-Object { $_ -eq 'account clear' }).Count | Should -Be 2
             # The limit counts from the renewal, not from the first login.
             Update-AzLogin -Now $script:T0.AddMinutes(59)
             $script:Tokens | Should -Be 2
@@ -134,8 +138,9 @@ Describe 'Azure login renewal' {
         It 'skips the subscription when the job names none' {
             Set-JobEnv @{ AZURE_SUBSCRIPTION_ID = $null }
             Update-AzLogin -Now $script:T0
-            @($script:Calls).Count | Should -Be 1
-            $script:Calls[0] | Should -BeLike 'login *'
+            @($script:Calls).Count | Should -Be 2
+            $script:Calls[0] | Should -Be 'account clear'
+            $script:Calls[1] | Should -BeLike 'login *'
         }
         It 'does nothing under -WhatIf' {
             Update-AzLogin -Now $script:T0 -WhatIf

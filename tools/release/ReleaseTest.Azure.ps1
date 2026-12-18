@@ -204,6 +204,12 @@ function Update-AzLogin {
     .DESCRIPTION
         Also on the first call of a process: a step that starts late in the job
         (the group deletion) inherits a login that may already have expired.
+
+        Signs out first. az keeps the access token of the login before, and a
+        new login over it does not fetch another: az went on with the old token
+        and, when that ran out, tried to renew it with an OIDC token that had
+        expired long before (run 50260335700: signed in again at 30 minutes,
+        failed at 55 all the same).
     #>
     [CmdletBinding(SupportsShouldProcess)]
     param([datetime] $Now = (Get-Date))
@@ -212,6 +218,7 @@ function Update-AzLogin {
     if (-not $PSCmdlet.ShouldProcess($env:AZURE_CLIENT_ID, 'az login')) { return }
     $assertion = Get-GitHubOidcToken
     Write-Host "::add-mask::$assertion"
+    Invoke-AzCommand account clear | Out-Null
     Invoke-AzCommand login --service-principal --username $env:AZURE_CLIENT_ID --tenant $env:AZURE_TENANT_ID --federated-token $assertion --allow-no-subscriptions | Out-Null
     if ($env:AZURE_SUBSCRIPTION_ID) { Invoke-AzCommand account set --subscription $env:AZURE_SUBSCRIPTION_ID | Out-Null }
     $script:AzLoginAt = $Now
