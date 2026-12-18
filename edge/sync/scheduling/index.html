@@ -2684,6 +2684,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#force-one-full-run-outside-its-slot" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Force one full run outside its slot
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#when-two-runs-collide" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6400,6 +6411,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#force-one-full-run-outside-its-slot" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Force one full run outside its slot
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#when-two-runs-collide" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6657,6 +6679,14 @@
 </tbody>
 </table>
 <p>When in doubt, schedule at least one <strong>Full</strong> run a day.</p>
+<hr />
+<h2 id="force-one-full-run-outside-its-slot">Force one full run outside its slot<a class="headerlink" href="#force-one-full-run-outside-its-slot" title="Permanent link">&para;</a></h2>
+<p><strong>Run Full</strong> on the card starts a full run straight away. To make the <em>next scheduled</em> run a full one instead — for example before a daily full is due — set the crawler's <code>nextRunMode</code> to <code>full</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>curl<span class="w"> </span>-X<span class="w"> </span>PATCH<span class="w"> </span>http://localhost:3001/api/admin/crawler-configs/&lt;id&gt;<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"nextRunMode":"full"}'</span>
+</code></pre></div>
+<p>The next run from <strong>any</strong> of that crawler's schedules is then a full run, whatever mode that schedule itself names — a schedule set to <strong>Delta</strong> is upgraded for this one run. The setting stays in place until a full run completes successfully, so a full run that fails is retried on the next occurrence rather than lost.</p>
+<p>Setting it back to <code>delta</code> is the default and means "no override": it never turns a schedule set to <strong>Full</strong> into a delta run. Entra ID clears the setting itself once its forced full run has succeeded; for the other crawlers, set it back to <code>delta</code> the same way when you no longer want full runs.</p>
 <hr />
 <h2 id="when-two-runs-collide">When two runs collide<a class="headerlink" href="#when-two-runs-collide" title="Permanent link">&para;</a></h2>
 <p>A crawler runs one job at a time.</p>
