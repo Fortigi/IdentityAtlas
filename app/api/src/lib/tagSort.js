@@ -16,14 +16,32 @@ const MEMBER_TYPES = new Set(['Principal', 'Resource', 'Identity']);
 // `<alias>.id` — the row id in the list query; never request text.
 const ID_EXPR_RE = /^[a-z_]+\.id$/;
 
-/** The names of the row's tags, A–Z, as one text (NULL when it has none). */
-export function tagNamesSql(idExpr, memberType) {
+// One aggregate over the row's tags, A–Z.
+function tagAggSql(agg, idExpr, memberType) {
   if (!MEMBER_TYPES.has(memberType)) throw new Error(`Unknown tag member type: ${memberType}`);
   if (!ID_EXPR_RE.test(idExpr)) throw new Error(`Invalid id expression: ${idExpr}`);
-  return `(SELECT string_agg(tg."name", ', ' ORDER BY tg."name")
+  return `(SELECT string_agg(${agg} ORDER BY tg."name")
              FROM "ContextMembers" tcm
              JOIN "GraphTags" tg ON tg.id = tcm."contextId"
             WHERE tcm."memberType" = '${memberType}' AND tcm."memberId" = ${idExpr})`;
+}
+
+/** The names of the row's tags, A–Z, as one text (NULL when it has none). */
+export function tagNamesSql(idExpr, memberType) {
+  return tagAggSql(`tg."name", ', '`, idExpr, memberType);
+}
+
+/**
+ * The row's tags as `id:name:color|…`, A–Z — the string routes/tags parseTags
+ * reads, as the list pages send it (a context's member list uses it).
+ */
+export function tagStringSql(idExpr, memberType) {
+  return tagAggSql(`tg.id::text || ':' || tg."name" || ':' || tg."color", '|'`, idExpr, memberType);
+}
+
+/** Whether rows of this ContextMembers member type can carry tags. */
+export function hasTags(memberType) {
+  return MEMBER_TYPES.has(memberType);
 }
 
 // For a list paged in a CTE whose ORDER BY runs over its output names

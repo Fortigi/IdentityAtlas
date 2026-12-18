@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildOrderBy } from './listSort.js';
+import { buildOrderBy, buildListOrderBy } from './listSort.js';
 
 const ALLOWED = {
   displayName: '"displayName"',
@@ -77,5 +77,20 @@ describe('buildOrderBy — the {dir} placeholder', () => {
     // The placeholder only has meaning inside an allowlisted value; a sort key
     // that looks like one is still just an unknown key.
     expect(buildOrderBy('{dir}', 'desc', NULLABLE)).toBe('"displayName" ASC');
+  });
+});
+
+describe("buildListOrderBy", () => {
+  const KEYS = ["city", "ext.Cost Center"];
+  it("uses the page own sort key first, even when it was also added as a column", () => {
+    expect(buildListOrderBy("department", "desc", ALLOWED, ["department"])).toBe("\"department\" DESC");
+  });
+  it("sorts by an added column by its alias", () => {
+    expect(buildListOrderBy("ext.Cost Center", "desc", ALLOWED, KEYS)).toBe("\"_lc1\" DESC NULLS LAST, \"id\" ASC");
+  });
+  it("falls back for a key that is neither, with the given or the default fallback", () => {
+    expect(buildListOrderBy("jobTitle", "desc", ALLOWED, KEYS)).toBe("\"displayName\" ASC");
+    expect(buildListOrderBy("jobTitle", "desc", ALLOWED, KEYS, "\"x\" DESC")).toBe("\"x\" DESC");
+    expect(buildListOrderBy("constructor", "asc", ALLOWED, [])).toBe("\"displayName\" ASC");
   });
 });

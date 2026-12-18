@@ -87,6 +87,29 @@ export function buildListColumns(requested, opts) {
   return { selectSql: parts.length ? `, ${parts.join(', ')}` : '', keys };
 }
 
+// Sorting by an added column (?sort=<key> that is none of the page's own sort
+// keys, `ownSorts`): the key joins the requested columns, so it is selected
+// whether or not it is shown, and the page orders by its "_lc<i>" alias. That
+// alias is an output name, so the same ORDER BY is valid in a page query and in
+// an outer select over it. Returns `requested` unchanged when there is nothing to add.
+export function requestedWithSort(requested, sort, ownSorts = {}) {
+  const list = requested || [];
+  if (typeof sort !== 'string' || sort === '' || sort.length > MAX_KEY_LENGTH) return list;
+  if (Object.hasOwn(ownSorts, sort) || list.includes(sort)) return list;
+  return [...list, sort];
+}
+
+// ORDER BY for an added column that was selected (`keys` from buildListColumns),
+// "no value" last whichever way it runs, ties broken by "id" so paging stays
+// stable when many rows share a value (a department, a system); null when
+// `sort` is not one of them. Every list page selects its row id as "id".
+export function listColumnOrderBy(sort, dir, keys) {
+  const i = (keys || []).indexOf(sort);
+  if (i < 0) return null;
+  const direction = String(dir).toLowerCase() === 'desc' ? 'DESC' : 'ASC';
+  return `"${ALIAS_PREFIX}${i}" ${direction} NULLS LAST, "id" ASC`;
+}
+
 // Move the "_lc<i>" values of a result row into row.columns[<key>]. A row is
 // returned unchanged (no `columns` property) when no extra columns were asked.
 export function attachListColumns(row, keys) {
