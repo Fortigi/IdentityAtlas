@@ -14,7 +14,7 @@ import {
 //
 // MatrixLegend imports `Marker` to draw its key from these same three recipes,
 // so a mark in the grid and its explanation can never disagree.
-export const MARKER_VARIANTS = {
+const MARKER_VARIANTS = {
   fewer: 'bg-warning text-surface',
   more: 'bg-danger text-surface',
   count: 'bg-surface text-text border border-border',

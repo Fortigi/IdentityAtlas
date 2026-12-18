@@ -54,7 +54,9 @@
 
   --ia-surface: #1f2937;          /* gray-800 — keep in step with _DARK_SURFACE in utils/colors.js */
   --ia-surface-raised: #374151;   /* gray-700 */
-  --ia-border: #374151;           /* gray-700 */
+  /* gray-600, one step above surface-raised: a border drawn on a raised
+     surface (a table header, a subtle button's hover) must not vanish into it. */
+  --ia-border: #4b5563;           /* gray-600 */
   --ia-text: #ffffff;             /* white */
   --ia-text-muted: #9ca3af;       /* gray-400 */
 

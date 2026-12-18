@@ -15,6 +15,7 @@ import { Fragment, useEffect, useMemo, useState, useReducer, useCallback } from 
 import { useAuth } from '@ui/auth/AuthGate';
 import { useDebouncedValue } from '@ui/hooks/useDebouncedValue';
 import TimeSeriesChart from '@ui/components/TimeSeriesChart';
+import Button from '@ui/components/ui/Button';
 import { useIsSharedView } from '@ui/contexts/SharedViewContext';
 
 // Aligned with the Dashboard Trends palette (TimeSeriesChart colours):

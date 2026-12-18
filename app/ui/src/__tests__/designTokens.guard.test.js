@@ -192,6 +192,24 @@ describe('design tokens — status pill contrast', () => {
   });
 });
 
+describe('design tokens — borders stay visible', () => {
+  // Table headers paint `bg-surface-raised` with `border-border` dividers. When
+  // the dark border was the same gray-700 as the raised surface, every header
+  // divider in dark mode vanished (the access matrix, #1897). A border must stand
+  // off both surfaces it is drawn on, in both themes.
+  it('keeps the border token distinguishable from surface and surface-raised', () => {
+    const failures = [];
+    for (const theme of /** @type {const} */ (['light', 'dark'])) {
+      const t = resolvedTokens(theme);
+      for (const surface of ['surface', 'surface-raised']) {
+        const ratio = contrastRatio(rgb(t.border), rgb(t[surface]));
+        if (ratio < 1.15) failures.push(`${theme} border ${t.border} on ${surface} ${t[surface]}: ${ratio.toFixed(2)}:1`);
+      }
+    }
+    expect(failures, 'border must not blend into the surface it divides').toEqual([]);
+  });
+});
+
 describe('dark surface guard (D7)', () => {
   it('keeps _DARK_SURFACE in utils/colors.js in step with the dark surface token', () => {
     const token = resolvedTokens('dark').surface.toLowerCase();
