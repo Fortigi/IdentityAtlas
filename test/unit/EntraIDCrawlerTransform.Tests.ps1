@@ -30,6 +30,7 @@ BeforeAll {
     # The unit under test.
     . (Join-Path $script:entraDir 'EntraIDCrawler.Transform.ps1')
     . (Join-Path $script:entraDir 'EntraIDCrawler.GovernanceOrigin.ps1')
+    . (Join-Path $script:entraDir 'EntraIDCrawler.ReviewRecords.ps1')
     . (Join-Path $script:entraDir 'EntraIDCrawler.GovernanceParticipants.ps1')
     # App-role record shapers live here now (extracted for the file-length ratchet).
     . (Join-Path $script:entraDir 'EntraIDCrawler.AppRoles.ps1')
@@ -733,9 +734,7 @@ Describe 'ConvertTo-EntraCertificationDecisionRecord' {
         $script:inst = [pscustomobject]@{ id = 'i1'; status = 'Completed'; startDateTime = '2026-01-01'; endDateTime = '2026-01-15' }
     }
 
-    It 'keeps the core columns and adds the review name, default decision and who applied it' {
-        $def = [pscustomobject]@{ id = 'def1'; displayName = 'Quarterly AP review'
-            settings = [pscustomobject]@{ defaultDecisionEnabled = $true; defaultDecision = 'Deny'; autoApplyDecisionsEnabled = $false } }
+    It 'keeps the core columns, points at its campaign and adds who applied it' {
         $dec = [pscustomobject]@{
             id = 'd1'; decision = 'Deny'
             principal = [pscustomobject]@{ id = 'u1'; displayName = 'Uma' }
@@ -743,33 +742,84 @@ Describe 'ConvertTo-EntraCertificationDecisionRecord' {
             appliedBy = [pscustomobject]@{ id = 'sys'; displayName = 'Access Reviews' }
             appliedDateTime = '2026-01-16T00:00:00Z'; applyResult = 'AppliedSuccessfully'
         }
-        $rec = ConvertTo-EntraCertificationDecisionRecord -Decision $dec -Definition $def -Instance $script:inst -ApId 'ap1'
+        $rec = ConvertTo-EntraCertificationDecisionRecord -Decision $dec -Instance $script:inst -ApId 'ap1'
 
+        $rec.id | Should -Be 'd1'
         $rec.resourceId | Should -Be 'ap1'
-        $rec.reviewedBy | Should -Be '00000000-0000-0000-0000-000000000000'
-        $rec.reviewInstanceId | Should -Be 'i1'
+        $rec.principalId | Should -Be 'u1'
+        $rec.principalDisplayName | Should -Be 'Uma'
+        $rec.decision | Should -Be 'Deny'
+        $rec.decisionDetail | Should -BeNullOrEmpty
+        $rec.reviewedByPrincipalId | Should -Be '00000000-0000-0000-0000-000000000000'
+        $rec.ContainsKey('reviewedBy') | Should -BeFalse
+        $rec.reviewedByDisplayName | Should -Be 'AAD Access Reviews'
+        $rec.certificationCampaignId | Should -Be 'i1'
         $ext = $rec.extendedAttributes
-        $ext.reviewName | Should -Be 'Quarterly AP review'
-        $ext.defaultDecision | Should -Be 'Deny'
-        $ext.autoApplyDecisions | Should -BeFalse
-        $ext.Contains('autoApplyDecisions') | Should -BeTrue
         $ext.appliedBy | Should -Be 'sys'
         $ext.appliedByDisplayName | Should -Be 'Access Reviews'
         $ext.appliedDateTime | Should -Be '2026-01-16T00:00:00Z'
         $ext.applyResult | Should -Be 'AppliedSuccessfully'
-        $ext.Contains('contactedReviewers') | Should -BeFalse
+    }
+
+    It 'carries nothing about the round itself: that is on the campaign' {
+        $rec = ConvertTo-EntraCertificationDecisionRecord -Decision ([pscustomobject]@{ id = 'd' }) -Instance $script:inst -ApId 'ap1'
+        foreach ($gone in 'reviewDefinitionId', 'reviewInstanceId', 'reviewInstanceStatus', 'reviewInstanceStartDateTime', 'reviewInstanceEndDateTime') {
+            $rec.ContainsKey($gone) | Should -BeFalse -Because "$gone moved to the campaign"
+        }
+        $rec.extendedAttributes.Count | Should -Be 0
+        $rec.principalId | Should -BeNullOrEmpty
+        $rec.reviewedByPrincipalId | Should -BeNullOrEmpty
+        $rec.decision | Should -BeNullOrEmpty
+    }
+
+    It 'stores <word> as <decision>, with Entra''s word beside it when it differs' -ForEach @(
+        @{ word = 'Approve';     decision = 'Approve';     detail = $null }
+        @{ word = 'DontKnow';    decision = 'DontKnow';    detail = $null }
+        @{ word = 'NotReviewed'; decision = 'NotReviewed'; detail = $null }
+        @{ word = 'NotNotified'; decision = 'NotReviewed'; detail = 'NotNotified' }
+        @{ word = 'SomethingNew'; decision = $null;        detail = 'SomethingNew' }
+    ) {
+        $rec = ConvertTo-EntraCertificationDecisionRecord -Decision ([pscustomobject]@{ id = 'd'; decision = $word }) -Instance $script:inst -ApId 'ap1'
+        $rec.decision | Should -BeExactly $decision
+        $rec.decisionDetail | Should -BeExactly $detail
+    }
+}
+
+Describe 'ConvertTo-EntraCertificationCampaignRecord' {
+    BeforeAll {
+        $script:inst = [pscustomobject]@{ id = 'i1'; status = 'Completed'; startDateTime = '2026-01-01'; endDateTime = '2026-01-15' }
+    }
+
+    It 'makes the round the campaign and the review definition its series' {
+        $def = [pscustomobject]@{ id = 'def1'; displayName = 'Quarterly AP review'
+            settings = [pscustomobject]@{ defaultDecisionEnabled = $true; defaultDecision = 'Deny'; autoApplyDecisionsEnabled = $false } }
+        $c = ConvertTo-EntraCertificationCampaignRecord -Definition $def -Instance $script:inst
+        $c.id | Should -Be 'i1'
+        $c.externalId | Should -Be 'i1'
+        $c.displayName | Should -Be 'Quarterly AP review'
+        $c.seriesId | Should -Be 'def1'
+        $c.seriesDisplayName | Should -Be 'Quarterly AP review'
+        $c.campaignType | Should -Be 'AccessPackageAssignment'
+        $c.campaignStatus | Should -Be 'Completed'
+        $c.startDateTime | Should -Be '2026-01-01'
+        $c.endDateTime | Should -Be '2026-01-15'
+        $c.extendedAttributes.defaultDecision | Should -Be 'Deny'
+        $c.extendedAttributes.autoApplyDecisions | Should -BeFalse
+        $c.extendedAttributes.Contains('autoApplyDecisions') | Should -BeTrue
     }
 
     It "records 'None' when the definition applies no default, and nothing when it has no settings" {
         $off = [pscustomobject]@{ id = 'def1'; settings = [pscustomobject]@{ defaultDecisionEnabled = $false; defaultDecision = 'Approve' } }
-        (ConvertTo-EntraCertificationDecisionRecord -Decision ([pscustomobject]@{ id = 'd' }) -Definition $off -Instance $script:inst).extendedAttributes.defaultDecision | Should -Be 'None'
+        $c = ConvertTo-EntraCertificationCampaignRecord -Definition $off -Instance $script:inst
+        $c.extendedAttributes.defaultDecision | Should -Be 'None'
+        $c.extendedAttributes.Contains('autoApplyDecisions') | Should -BeFalse
 
-        $none = ConvertTo-EntraCertificationDecisionRecord -Decision ([pscustomobject]@{ id = 'd' }) -Definition ([pscustomobject]@{ id = 'def1' }) -Instance $script:inst
-        $none.extendedAttributes.Contains('defaultDecision') | Should -BeFalse
-        $none.extendedAttributes.Contains('autoApplyDecisions') | Should -BeFalse
-        $none.extendedAttributes.Contains('appliedBy') | Should -BeFalse
+        $none = ConvertTo-EntraCertificationCampaignRecord -Definition ([pscustomobject]@{ id = 'def1' }) -Instance $script:inst
+        $none.extendedAttributes.Count | Should -Be 0
     }
+}
 
+Describe 'ConvertTo-EntraCertificationReviewerRecords' {
     It 'keeps who each contacted reviewer is, and drops entries without an id' {
         $reviewers = @(
             [pscustomobject]@{ id = 'r1'; displayName = 'Ann'; userPrincipalName = 'ann@x'; createdDateTime = '2026-01-01' }
@@ -777,13 +827,19 @@ Describe 'ConvertTo-EntraCertificationDecisionRecord' {
             $null
             [pscustomobject]@{ id = 'r2'; displayName = 'Bob' }
         )
-        $rec = ConvertTo-EntraCertificationDecisionRecord -Decision ([pscustomobject]@{ id = 'd' }) -Definition ([pscustomobject]@{ id = 'def1' }) -Instance $script:inst -ContactedReviewers $reviewers
-        $list = @($rec.extendedAttributes.contactedReviewers)
+        $list = @(ConvertTo-EntraCertificationReviewerRecords -Instance ([pscustomobject]@{ id = 'i1' }) -Reviewers $reviewers)
         $list.Count | Should -Be 2
-        $list[0].id | Should -Be 'r1'
-        $list[0].userPrincipalName | Should -Be 'ann@x'
-        $list[0].Contains('createdDateTime') | Should -BeFalse
-        $list[1].displayName | Should -Be 'Bob'
+        $list[0].principalId | Should -Be 'r1'
+        $list[0].principalDisplayName | Should -Be 'Ann'
+        $list[0].certificationCampaignId | Should -Be 'i1'
+        $list[0].extendedAttributes.userPrincipalName | Should -Be 'ann@x'
+        $list[0].extendedAttributes.Count | Should -Be 1
+        $list[1].principalId | Should -Be 'r2'
+        $list[1].ContainsKey('extendedAttributes') | Should -BeFalse
+    }
+
+    It 'returns nothing when nobody was contacted' {
+        @(ConvertTo-EntraCertificationReviewerRecords -Instance ([pscustomobject]@{ id = 'i1' }) -Reviewers @()).Count | Should -Be 0
     }
 }
 
@@ -948,6 +1004,9 @@ Describe 'ConvertTo-EntraAssignmentRequestRecord' {
         $rec = ConvertTo-EntraAssignmentRequestRecord -Request $r
         $rec['resourceId']   | Should -Be 'ap1'
         $rec['requestState'] | Should -Be 'pendingApproval'
+        # Entra's finer status word goes to requestStateDetail (migration 139), not the old requestStatus.
+        $rec['requestStateDetail'] | Should -Be 'PendingApproval'
+        $rec.ContainsKey('requestStatus') | Should -BeFalse
         $rec['requestorId']  | Should -Be 'u1'
         $rec['requestor'].displayName | Should -Be 'Ann'
     }

@@ -245,7 +245,57 @@ paths:
       tags: [Ingest]
       summary: Ingest certification decisions
       operationId: ingestCertificationDecisions
-      description: Upsert certification decisions (access-review outcomes).
+      description: >-
+        Upsert certification decisions (access-review outcomes). A decision names
+        the campaign it was taken in with `certificationCampaignId` or `certificationCampaignExternalId`,
+        and may name the reviewed account and the account that decided by the
+        source's own ids (`principalExternalId`, `reviewedByExternalId`). The
+        campaign holds everything about the round (name, status, start, deadline);
+        a decision does not repeat it. A full sync can be scoped to one campaign
+        (`scope.certificationCampaignId`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngestEnvelope'
+      responses:
+        '201':
+          $ref: '#/components/responses/IngestSuccess'
+
+  /ingest/governance/certification-campaigns:
+    post:
+      tags: [Ingest]
+      summary: Ingest access-review campaigns
+      operationId: ingestCertificationCampaigns
+      description: >-
+        Upsert access-review campaigns. A campaign is one run of an access review
+        in the source, with a deadline: an Entra ID review instance, an IdentityIQ
+        certification group, a midPoint campaign. The recurring set-up a run
+        belongs to is named with `seriesId` and `seriesDisplayName`. Send a
+        campaign before its reviewers, and before decisions that name it by
+        `certificationCampaignExternalId`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngestEnvelope'
+      responses:
+        '201':
+          $ref: '#/components/responses/IngestSuccess'
+
+  /ingest/governance/certification-reviewers:
+    post:
+      tags: [Ingest]
+      summary: Ingest the reviewers of access-review campaigns
+      operationId: ingestCertificationReviewers
+      description: >-
+        Upsert who a campaign asked to review, keyed on the campaign and the
+        account asked. When the request went on to someone else,
+        `actingPrincipalId` (or `actingPrincipalExternalId`) is who holds it now
+        and `redirectReason` says why: Delegated, Forwarded, Reassigned or
+        Escalated. A full sync is scoped to one campaign (`scope.certificationCampaignId`).
       requestBody:
         required: true
         content:

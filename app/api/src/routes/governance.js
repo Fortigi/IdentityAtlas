@@ -2,6 +2,7 @@ import { Router } from 'express';
 import * as db from '../db/connection.js';
 import { timedQuery } from '../perf/sqlTimer.js';
 import { catalogJoinSql } from '../lib/businessRoleCatalog.js';
+import { lastReviewCtes } from '../lib/businessRoleReview.js';
 
 const router = Router();
 const useSql = process.env.USE_SQL === 'true';
@@ -16,61 +17,13 @@ async function safeQuery(pool, label, res, sql) {
   }
 }
 
-// ── Shared CTE: per-AP last review instance status (postgres) ──────────
-// For each access package, picks the most recent review instance and
-// summarises decisions within that instance only. Date arithmetic uses
-// `(deadline::date < current_date)` and `(current_date - deadline::date)`
-// instead of T-SQL's CAST AS DATE / DATEDIFF / GETUTCDATE.
+// Per business role: its newest review campaign and how it went
+// (lib/businessRoleReview.js, the one definition). A business role deleted in
+// the source (soft delete, migration 040) is history: it no longer counts
+// toward review compliance.
 const LAST_REVIEW_CTE = `
-WITH "LatestInstance" AS (
-  SELECT DISTINCT ON ("resourceId")
-         "resourceId",
-         "reviewInstanceId",
-         "reviewInstanceEndDateTime",
-         "reviewInstanceStartDateTime",
-         "reviewInstanceStatus"
-    FROM "CertificationDecisions" cd
-   -- A business role deleted in the source (soft delete, migration 040) is
-   -- history: it no longer counts toward review compliance.
-   WHERE NOT EXISTS (SELECT 1 FROM "Resources" dr
-                      WHERE dr.id = cd."resourceId" AND dr."deletedAt" IS NOT NULL)
-   ORDER BY "resourceId", "reviewInstanceEndDateTime" DESC NULLS LAST
-),
-"LastReviewPerAP" AS (
-  SELECT
-    li."resourceId",
-    li."reviewInstanceEndDateTime"   AS deadline,
-    li."reviewInstanceStartDateTime" AS "reviewStart",
-    li."reviewInstanceStatus",
-    COUNT(*)::int AS "totalDecisions",
-    SUM(CASE WHEN d.decision <> 'NotReviewed' AND d."reviewedDateTime" <= li."reviewInstanceEndDateTime" THEN 1 ELSE 0 END)::int AS "onTime",
-    SUM(CASE WHEN d.decision <> 'NotReviewed' AND d."reviewedDateTime"::date > li."reviewInstanceEndDateTime"::date THEN 1 ELSE 0 END)::int AS "reviewedLate",
-    SUM(CASE WHEN d.decision = 'NotReviewed' THEN 1 ELSE 0 END)::int AS "notReviewed",
-    MAX(d."reviewedDateTime") AS "lastReviewedDate",
-    MAX(d."reviewedByDisplayName") AS "lastReviewedBy",
-    CASE
-      WHEN SUM(CASE WHEN d.decision = 'NotReviewed' THEN 1 ELSE 0 END) = 0
-       AND SUM(CASE WHEN d.decision <> 'NotReviewed' AND d."reviewedDateTime"::date > li."reviewInstanceEndDateTime"::date THEN 1 ELSE 0 END) = 0
-        THEN 'Compliant'
-      WHEN SUM(CASE WHEN d.decision = 'NotReviewed' THEN 1 ELSE 0 END) > 0
-       AND li."reviewInstanceEndDateTime"::date >= current_date
-        THEN 'In Progress'
-      WHEN SUM(CASE WHEN d.decision = 'NotReviewed' THEN 1 ELSE 0 END) > 0
-       AND li."reviewInstanceEndDateTime"::date < current_date
-        THEN 'Missed'
-      ELSE 'Reviewed Late'
-    END AS "complianceStatus",
-    CASE
-      WHEN li."reviewInstanceEndDateTime"::date < current_date
-        THEN (current_date - li."reviewInstanceEndDateTime"::date)
-      ELSE 0
-    END AS "daysOverdue"
-  FROM "LatestInstance" li
-    INNER JOIN "CertificationDecisions" d
-      ON d."resourceId" = li."resourceId"
-     AND d."reviewInstanceId" = li."reviewInstanceId"
-  GROUP BY li."resourceId", li."reviewInstanceEndDateTime", li."reviewInstanceStartDateTime", li."reviewInstanceStatus"
-)`;
+WITH ${lastReviewCtes(`WHERE NOT EXISTS (SELECT 1 FROM "Resources" dr
+                      WHERE dr.id = cd."resourceId" AND dr."deletedAt" IS NOT NULL)`)}`;
 
 // ────────────────────────────────────────────────────────────────
 // GET /api/governance/summary — AP-centric review compliance KPIs
@@ -153,9 +106,9 @@ router.get('/governance/review-compliance', async (req, res) => {
         lr."onTime",
         lr."reviewedLate",
         lr."notReviewed",
-        lr."lastReviewedDate",
+        lr."lastReviewDate" AS "lastReviewedDate",
         lr."lastReviewedBy",
-        lr."reviewInstanceStatus"
+        lr."campaignStatus"
       FROM "LastReviewPerAP" lr
         INNER JOIN "Resources" ap ON lr."resourceId" = ap.id AND ap."resourceType" = 'BusinessRole'
         ${catalogJoinSql('ap.id')}

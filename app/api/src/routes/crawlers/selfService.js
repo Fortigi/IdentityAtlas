@@ -349,29 +349,24 @@ selfServiceCrawlersRouter.get('/crawlers/photo-state', async (req, res) => {
 
 // ─── Access-review state ─────────────────────────────────────────────────
 //
-// "Which access-review rounds of this system are already stored, and with what
-// status?" A finished round (Completed / Applied) never changes again, so the
-// Entra crawler skips re-reading its decisions — on a tenant with years of
+// "Which access-review campaigns of this system are already stored, and with
+// what status?" A finished round (Completed / Applied) never changes again, so
+// the Entra crawler skips re-reading its decisions — on a tenant with years of
 // recurring reviews that is thousands of throttled Graph calls per run. The
 // crawler also uses the list to remove rounds that no longer exist in Entra.
 //
-// One row per round. `reviewInstanceStatus` is null when the stored decisions of
-// a round disagree on it, which the crawler reads as "not settled — fetch again".
+// One row per campaign: its id, the series it is a run of, and its status.
 selfServiceCrawlersRouter.get('/crawlers/certification-state', async (req, res) => {
   const systemId = scopedSystemIdQuery(req, res);
   if (systemId === null) return undefined;
   try {
     const r = await db.query(
-      `SELECT "reviewInstanceId", MIN("reviewDefinitionId"::text) AS "reviewDefinitionId",
-              CASE WHEN COUNT(DISTINCT "reviewInstanceStatus") = 1
-                   THEN MIN("reviewInstanceStatus") END AS "reviewInstanceStatus"
-         FROM "CertificationDecisions"
-        WHERE "systemId" = $1
-          AND "reviewInstanceId" IS NOT NULL
-        GROUP BY "reviewInstanceId"`,
+      `SELECT "id", "seriesId", "campaignStatus"
+         FROM "CertificationCampaigns"
+        WHERE "systemId" = $1`,
       [systemId]
     );
-    res.json({ instances: r.rows });
+    res.json({ campaigns: r.rows });
   } catch (err) {
     console.error('Certification-state read failed:', err.message);
     res.status(500).json({ error: 'Failed to read certification state' });

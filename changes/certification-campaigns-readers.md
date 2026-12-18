@@ -1,0 +1,7 @@
+- Access reviews: every screen, report and export now reads a review round from its campaign. An access-review decision only says which campaign it was taken in; the round's name, status, start and deadline are stored once, on the campaign.
+- Business role review status ("last reviewed", compliant / missed / reviewed late) is worked out in one place for the governance overview, the business role page and the business role list, from the campaign with the latest deadline that reviewed the role.
+- The reviews on a business role page are grouped per campaign, with the campaign's name and period.
+- The "who was asked to review" report counts the person who holds a handed-on review (delegated, forwarded, reassigned or escalated) as the one who was asked.
+- Excel export: new sheets CertificationCampaigns and CertificationReviewers. The CertificationDecisions sheet has `certificationCampaignId` instead of the review-round columns.
+- API: `GET /api/certification-campaigns` and `GET /api/certification-reviewers` list campaigns and reviewers. `GET /api/certification-decisions`, the ingest endpoint for decisions and the governance overview no longer carry `reviewDefinitionId` and the `reviewInstance…` fields; the overview returns `campaignStatus`.
+- Upgrade: stored decisions keep their history. The round each one describes was already turned into a campaign; this upgrade removes the repeated copies.

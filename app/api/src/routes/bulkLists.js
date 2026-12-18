@@ -219,8 +219,8 @@ router.get('/assignment-requests', async (req, res) => {
       table: 'AssignmentRequests',
       alias: 'ar',
       columns: `ar.id, ar."systemId", ar."resourceId", ar."requestorId",
-                ar."requestType", ar."requestState", ar."requestStatus",
-                ar."isValidationOnly", ar."justification",
+                ar."requestType", ar."requestState", ar."requestStateDetail",
+                ar."justification",
                 ar."createdDateTime", ar."completedDateTime", ar."extendedAttributes"`,
       orderBy: `ar."createdDateTime"`,
       dataWhere: where, countWhere: where,
@@ -229,6 +229,54 @@ router.get('/assignment-requests', async (req, res) => {
     res.json(result);
   } catch (err) {
     console.error('GET /assignment-requests failed:', err.message);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// ─── GET /api/certification-campaigns ────────────────────────────
+// Flat listing of access-review campaigns: one row per run of a review in a
+// governance source. A decision names its campaign in certificationCampaignId.
+router.get('/certification-campaigns', async (req, res) => {
+  const { limit, offset, systemId } = parsePaging(req);
+  try {
+    const where = systemId !== null ? `WHERE cc."systemId" = $1` : '';
+    const result = await runListAndCount({
+      table: 'CertificationCampaigns',
+      alias: 'cc',
+      columns: `cc.id, cc."systemId", cc."externalId", cc."displayName", cc."campaignType",
+                cc."campaignStatus", cc."startDateTime", cc."endDateTime",
+                cc."seriesId", cc."seriesDisplayName", cc."extendedAttributes"`,
+      orderBy: `cc."endDateTime"`,
+      dataWhere: where, countWhere: where,
+      systemId, limit, offset,
+    });
+    res.json(result);
+  } catch (err) {
+    console.error('GET /certification-campaigns failed:', err.message);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// ─── GET /api/certification-reviewers ────────────────────────────
+// Flat listing of who each campaign asked to review, and who holds the review
+// now when it went on to someone else (and why).
+router.get('/certification-reviewers', async (req, res) => {
+  const { limit, offset, systemId } = parsePaging(req);
+  try {
+    const where = systemId !== null ? `WHERE cr."systemId" = $1` : '';
+    const result = await runListAndCount({
+      table: 'CertificationReviewers',
+      alias: 'cr',
+      columns: `cr."certificationCampaignId", cr."principalId", cr."systemId",
+                cr."principalDisplayName", cr."actingPrincipalId",
+                cr."actingPrincipalDisplayName", cr."redirectReason", cr."extendedAttributes"`,
+      orderBy: `cr."certificationCampaignId", cr."principalId"`,
+      dataWhere: where, countWhere: where,
+      systemId, limit, offset,
+    });
+    res.json(result);
+  } catch (err) {
+    console.error('GET /certification-reviewers failed:', err.message);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -244,12 +292,9 @@ router.get('/certification-decisions', async (req, res) => {
       table: 'CertificationDecisions',
       alias: 'cd',
       columns: `cd.id, cd."systemId", cd."resourceId", cd."principalId",
-                cd."principalDisplayName", cd."reviewedResourceId",
-                cd."reviewedResourceDisplayName", cd.decision, cd.recommendation,
-                cd.justification, cd."reviewedBy", cd."reviewedByDisplayName",
-                cd."reviewedDateTime", cd."reviewDefinitionId", cd."reviewInstanceId",
-                cd."reviewInstanceStatus", cd."reviewInstanceStartDateTime",
-                cd."reviewInstanceEndDateTime", cd."extendedAttributes"`,
+                cd."principalDisplayName", cd.decision, cd."decisionDetail", cd.recommendation,
+                cd.justification, cd."reviewedByPrincipalId", cd."reviewedByDisplayName",
+                cd."reviewedDateTime", cd."certificationCampaignId", cd."extendedAttributes"`,
       orderBy: `cd."reviewedDateTime"`,
       dataWhere: where, countWhere: where,
       systemId, limit, offset,

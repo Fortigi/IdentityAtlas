@@ -278,21 +278,17 @@ describe('self-service crawlers — happy paths (worker key)', () => {
   // ── certification-state ────────────────────────────────────────────────
   // Tells the Entra access-review phase which review rounds it already stored
   // (and with what status), so it skips the finished ones.
-  it('GET certification-state returns one row per stored review round', async () => {
+  it('GET certification-state returns one row per stored campaign of that system', async () => {
     const rows = [
-      { reviewInstanceId: 'i1', reviewDefinitionId: 'd1', reviewInstanceStatus: 'Applied' },
-      { reviewInstanceId: 'i2', reviewDefinitionId: 'd1', reviewInstanceStatus: null },
+      { id: 'i1', seriesId: 'd1', campaignStatus: 'Applied' },
+      { id: 'i2', seriesId: 'd1', campaignStatus: null },
     ];
     query.mockResolvedValue({ rows });
     const res = await asWorker().get('/api/crawlers/certification-state?systemId=7');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ instances: rows });
+    expect(res.body).toEqual({ campaigns: rows });
     const [sql, params] = query.mock.calls.at(-1);
-    expect(sql).toContain('FROM "CertificationDecisions"');
-    expect(sql).toContain('GROUP BY "reviewInstanceId"');
-    // A round whose rows disagree on the status must come back null, so the
-    // crawler fetches it again instead of trusting one of the two.
-    expect(sql).toMatch(/COUNT\(DISTINCT "reviewInstanceStatus"\) = 1/);
+    expect(sql).toMatch(/SELECT "id", "seriesId", "campaignStatus"\s+FROM "CertificationCampaigns"\s+WHERE "systemId" = \$1/);
     expect(params).toEqual([7]);
   });
 

@@ -149,7 +149,9 @@ Response — `201 Created`:
 | `POST /api/ingest/principal-activity` | PrincipalActivity | `(principalId, resourceId, activityType)` | — |
 | `POST /api/ingest/governance/policies` | AssignmentPolicies | `id` (GUID) | — |
 | `POST /api/ingest/governance/requests` | AssignmentRequests | `id` (GUID) | — |
-| `POST /api/ingest/governance/certifications` | CertificationDecisions | `id` (GUID) | — |
+| `POST /api/ingest/governance/certifications` | CertificationDecisions | `id` (GUID) | `certificationCampaignId` |
+| `POST /api/ingest/governance/certification-campaigns` | CertificationCampaigns | `id` (GUID) | — |
+| `POST /api/ingest/governance/certification-reviewers` | CertificationReviewers | `(certificationCampaignId, principalId)` | `certificationCampaignId` |
 
 ### Context Roles and Context Links
 

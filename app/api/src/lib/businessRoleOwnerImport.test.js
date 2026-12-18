@@ -64,10 +64,10 @@ describe('buildRoleMatcher', () => {
 describe('accountableAction', () => {
   it.each([
     [null, 'p1', 'set'],
-    [{ principalId: 'p1', addedBy: 'analyst' }, 'p1', 'same'],
-    [{ principalId: 'p2', addedBy: 'analyst' }, 'p1', 'kept'],
-    [{ principalId: 'p2', addedBy: 'sync' }, 'p1', 'replace'],
-    [{ principalId: 'p2', addedBy: 'import' }, 'p1', 'replace'],
+    [{ principalId: 'p1', ownerSource: 'analyst' }, 'p1', 'same'],
+    [{ principalId: 'p2', ownerSource: 'analyst' }, 'p1', 'kept'],
+    [{ principalId: 'p2', ownerSource: 'sync' }, 'p1', 'replace'],
+    [{ principalId: 'p2', ownerSource: 'import' }, 'p1', 'replace'],
   ])('%j with %s is %s', (current, id, action) => expect(accountableAction(current, id)).toBe(action));
 });
 
@@ -106,12 +106,12 @@ describe('planRow', () => {
   });
 
   it('adds a new Responsible and recognises one already there', () => {
-    const row = planRow(entry({ responsible: ['ann', 'bo'] }), ctx([{ role: 'Responsible', principalId: 'p-bo', addedBy: 'sync' }]));
+    const row = planRow(entry({ responsible: ['ann', 'bo'] }), ctx([{ role: 'Responsible', principalId: 'p-bo', ownerSource: 'sync' }]));
     expect(row.changes.map(c => c.action)).toEqual(['add', 'same']);
   });
 
   it('does not treat an Accountable as already being Responsible', () => {
-    const row = planRow(entry({ responsible: ['ann'] }), ctx([{ role: 'Accountable', principalId: 'p-ann', addedBy: 'analyst' }]));
+    const row = planRow(entry({ responsible: ['ann'] }), ctx([{ role: 'Accountable', principalId: 'p-ann', ownerSource: 'analyst' }]));
     expect(row.changes[0].action).toBe('add');
   });
 });
@@ -144,7 +144,7 @@ describe('planOwnerImport', () => {
   });
 
   it('sees the existing owner of each role', async () => {
-    const d = db([{ resourceId: R1.id, role: 'Accountable', principalId: 'other', addedBy: 'analyst' }]);
+    const d = db([{ resourceId: R1.id, role: 'Accountable', principalId: 'other', ownerSource: 'analyst' }]);
     const plan = await planOwnerImport(d, { columns: ['role', 'accountable'], rows: [{ role: 'Finance', accountable: 'ann' }] });
     expect(plan.rows[0].changes[0].action).toBe('kept');
   });

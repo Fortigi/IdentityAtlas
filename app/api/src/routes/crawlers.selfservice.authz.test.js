@@ -113,7 +113,7 @@ describe('SEC-NEW-3: delta-token endpoints are scoped to the crawler\'s systems'
     mockDbQuery.mockResolvedValueOnce({ rows: [] });
     const res = await request(appAs(ingestOnly)).get('/api/crawlers/certification-state?systemId=7');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ instances: [] });
+    expect(res.body).toEqual({ campaigns: [] });
   });
 
   it('the worker (systemIds=null) may read any system\'s token', async () => {

@@ -91,6 +91,8 @@ function Invoke-RowCountChecks {
         'IdentityMembers'        = @{ Min = 39; Max = 39 }  # 27 Entra + 1 IGA + 10 SAP + the CTO's second admin account
         'AssignmentPolicies'     = @{ Min = 4;  Max = 4 }
         'CertificationDecisions' = @{ Min = 3;  Max = 3 }
+        'CertificationCampaigns' = @{ Min = 1;  Max = 1 }
+        'CertificationReviewers' = @{ Min = 3;  Max = 3 }   # one of them forwarded her review work
         'Crawlers'               = @{ Min = 1;  Max = 10 }  # runtime state, not generated
     }
 
