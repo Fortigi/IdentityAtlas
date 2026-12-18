@@ -69,6 +69,8 @@ They open the link, sign in if they aren't already, and land on a single page: a
 
 If the link has been revoked, was mistyped, or no longer resolves, they get a plain sentence explaining that, not an error page.
 
+A visit through a shared link counts towards **Last opened** and the usage totals in **Open a matrix**. If the latest visit came through a share, the list shows the time without naming the recipient.
+
 ## 5. See every share, org-wide
 
 **Admin → Shared Matrices** lists every share in the organisation — not just your own. Managing other people's links is an administrative job, so it sits with the other org-wide controls rather than in the top navigation. (A `#shared-matrices` link from an older build still works — it lands on the Admin tab.) The page shows:

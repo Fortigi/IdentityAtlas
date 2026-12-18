@@ -52,8 +52,8 @@ Besides its variant and target type, a context has a **context type**: a short l
 
 The Contexts tab has one tab per template — **Organisation**, **Applications**, **Role portfolios**, **Tags** and **Segments** — and each is split in two:
 
-- **Left — the trees.** The tab's trees as one tree, under a heading per source (Imported · *system*, Derived · *rule*, Manager hierarchy, Created here). On Organisation, **Show:** switches between the People, Accounts and Resources trees, because each tree holds one kind of member. Each row shows one member count (everyone including sub-units; the direct share is in its tooltip). Filters at the top narrow by source, system and — on Tags and Segments — kind.
-- **Right — the selected context.** Selecting a unit, application, role portfolio, tag or segment shows its page in place: its key facts, who is accountable and responsible, its sub-units and the people overview. **Open as page** in the header's **⋯** menu opens it on its own.
+- **Left — the trees.** The tab's trees as one tree, under a heading per source (Imported · *system*, Derived · *rule*, Manager hierarchy, Created here). On **Organisation**, a unit appears once. Icons beside it give separate counts for people, accounts and resources. Drag the divider to give long names more room. Filters at the top narrow by source, system and — on Tags and Segments — kind.
+- **Right — the selected context.** Selecting a unit, application, role portfolio, tag or segment shows its page in place: its key facts, who is accountable and responsible, its sub-units and the people overview. Where a unit has several kinds of members, **This unit as** under the title lets you move between them. **Open as page** in the header's **⋯** menu opens it on its own.
 
 Expand a row with its arrow to see its sub-units. A unit's members are listed on its page.
 
@@ -86,11 +86,30 @@ Click **+ New** at the top of the tree pane. The **New context tree** dialog fir
 | **Import from a system** | Nothing is built here: imported trees appear after a crawler reads them. **Open Crawlers →** takes you to **Admin → Crawlers** to set one up. |
 | **Derive from data** | Builds a tree from data that is already loaded, with one of the built-in rules. |
 | **Create by hand** | Starts an empty tree you fill yourself. |
-| **Upload a list** | Reads your own list of units or applications from a `.csv` or `.xlsx` file, with owners, members and attributes. Upload the file again later to update the tree. |
+| **Upload a list** | Reads your own list of units or applications from a `.csv` or `.xlsx` file, with owners, members and attributes. See [Upload a project list](#upload-a-project-list). |
 | **Describe it** | Opens the context builder, where you describe a process, application or project and pick the groups from suggested search terms. See [Building a context by describing it](context-assistant.md). |
 
 !!! note "Describe it is experimental"
     The **Describe it** card is only there when an operator has switched on the context assistant under **Admin → Experimental** and you hold the **Build contexts** permission.
+
+### Upload a project list
+
+Suppose you want to review the project managers for active projects and find the groups each project uses. Start with one row per project in Excel or CSV. Use a stable key that also appears in your resource names.
+
+| Key | Project | Status | Department | Sponsor | Project manager |
+|---|---|---|---|---|---|
+| PRJ-25026 | Apollo | Active | Finance | Sam Lee | Alex Jones |
+| PRJ-25027 | Mercury | Finished | IT | Jo Smith | Kim Patel |
+
+1. Open **Contexts → New → Upload a list** and choose your file. Check that the wizard uses **Project** for the unit name and **Key** to identify it.
+2. Check both people columns. Keep **Sponsor** and **Project manager** as the **Role here** values. Mark the sponsor **Accountable** and the project manager **Responsible**. The first pair describes each person's role in the project. The second pair tells readers who answers for the unit.
+3. Under **Arrange the units by**, choose **Status** first and **Department** second. Apollo will appear under **Active → Finance**. You can group several status values under one heading. Choose the facts you want above each project's details, such as status and department.
+4. Choose to find resources by key. For Apollo, look for a group such as `PRJ_25026_Readers` in the preview. If some resources lack codes, you can also match by name. Check each suggested name match before importing. A name that fits two projects is skipped.
+5. Check the people and resources in the preview, then import. Open **Active → Finance** to see its projects and who answers for each. Open **Apollo** to check the roles beside its people and switch to its resources under **This unit as**.
+
+To review just the active project managers, open [Build a matrix](build-a-matrix.md). Under **Subjects**, add the **Active** people context, keep **incl. descendants** ticked and choose **Project manager** under **as**. The example includes Alex and excludes Kim. Leaving **any role** selected would also include Sam.
+
+**Update or remove the list.** Upload the revised file again to update the tree. To undo the import, open the uploaded list's tree menu and choose **Delete this list…**. Read the confirmation for the number of units and memberships and any work recorded on them, including manual additions. Deleting the list removes all the trees it created. The people, accounts and resources themselves remain.
 
 ### Derive from data
 
