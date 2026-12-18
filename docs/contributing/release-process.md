@@ -246,6 +246,8 @@ From 6.2.0 on, Cut Release does this itself.
 
 Neither role can remove a resource lock, and the workflow only ever names resource groups starting with `ia-reltest-` (`tools/release/ReleaseTest.Azure.ps1`, proven by `test/unit/ReleaseTestAzure.Tests.ps1`). The locks on HRSystem stay as they are.
 
+**The login is renewed during the run.** A `main.json` deployment takes about 55 minutes, and the login `azure/login` makes cannot be renewed after its first five minutes. The release test therefore signs in again by itself, with a new GitHub OIDC token, whenever its login is older than half an hour (`Update-AzLogin` in `tools/release/ReleaseTest.Azure.ps1`), and it starts a deployment and then polls it instead of waiting inside one `az` call. It needs nothing beyond the federated credential above and the three `AZURE_*` variables of section 4.
+
 ### 3. The sign-in apps (IIDemos tenant)
 
 The sign-in checks need an app registration that plays Identity Atlas's own SSO app, and three callers: the release-test app above with the read-only `Servicedesk` role, a second app without a role, and a third app with the `Admin` role. The Azure test loads the demo data and reads it back as that Admin caller: an Azure install has sign-in on from the first deploy, so there is no way in without one. It is an app of its own, so the release-test app stays read-only and the check that keeps a read-only role out of admin still means something.
