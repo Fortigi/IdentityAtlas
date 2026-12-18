@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   spanState,
   computeGroupingCell,
-  isApCategoryBoundary,
   apLeftBorderClass,
   isProposedStart,
   PROPOSED_GAP_CLASS,
@@ -155,20 +154,10 @@ describe('computeGroupingCell', () => {
   });
 });
 
-describe('isApCategoryBoundary', () => {
-  const aps = [{ categoryName: 'A' }, { categoryName: 'A' }, { categoryName: 'B' }, {}];
-  it('is a boundary at index 0, when the category changes, and treats missing as null', () => {
-    expect(isApCategoryBoundary(aps, 0)).toBe(true);
-    expect(isApCategoryBoundary(aps, 1)).toBe(false);
-    expect(isApCategoryBoundary(aps, 2)).toBe(true);
-    expect(isApCategoryBoundary(aps, 3)).toBe(true);
-  });
-});
-
 describe('apLeftBorderClass', () => {
-  it('picks indigo first, grey at a boundary, nothing inside a category', () => {
-    expect(apLeftBorderClass(0, true)).toContain('indigo');
-    expect(apLeftBorderClass(2, true)).toContain('gray');
+  it('picks indigo first and nothing between two real roles', () => {
+    expect(apLeftBorderClass(0)).toContain('indigo');
+    expect(apLeftBorderClass(2)).toBe('');
     expect(apLeftBorderClass(2, false)).toBe('');
   });
 });
@@ -253,17 +242,17 @@ describe('subjectLabelMaxHeight', () => {
 });
 
 describe('where the proposed roles start', () => {
-  const aps = [{ categoryName: 'Business' }, { categoryName: null }, { categoryName: 'Proposed' }, { categoryName: 'Proposed' }];
+  const aps = [{ proposed: false }, {}, { proposed: true }, { proposed: true }];
 
   it('is the first proposed role after a real one', () => {
     expect(aps.map((_, i) => isProposedStart(aps, i))).toEqual([false, false, true, false]);
     // Only proposed roles (Non-governed): the first band is the first band, no gap.
-    expect(isProposedStart([{ categoryName: 'Proposed' }], 0)).toBe(false);
+    expect(isProposedStart([{ proposed: true }], 0)).toBe(false);
   });
 
-  it('opens a gap there instead of the grey boundary; the first band stays indigo', () => {
-    expect(apLeftBorderClass(2, true, true)).toBe(PROPOSED_GAP_CLASS);
-    expect(apLeftBorderClass(0, true, true)).toContain('indigo');
-    expect(apLeftBorderClass(1, true, false)).toContain('gray');
+  it('opens a gap there; the first band stays indigo', () => {
+    expect(apLeftBorderClass(2, true)).toBe(PROPOSED_GAP_CLASS);
+    expect(apLeftBorderClass(0, true)).toContain('indigo');
+    expect(apLeftBorderClass(1, false)).toBe('');
   });
 });

@@ -45,7 +45,7 @@ function getAccessPackageRootExtras(data) {
 
 function AccessPackageHeader({ data, onOpenDetail }) {
   const isDark = useIsDark();
-  const { attributes, accessModel, category } = data;
+  const { attributes, accessModel, tags } = data;
   return (
     <>
       <div className="flex items-center gap-3">
@@ -54,12 +54,12 @@ function AccessPackageHeader({ data, onOpenDetail }) {
           <div className="flex items-center gap-2">
             <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">{attributes.displayName}</h2>
             <span data-testid="role-type"><WayChips ways={[accessModel?.control ?? 'Unknown']} direction="control" /></span>
-            {category && (
-              <span className="inline-block px-2 py-0.5 rounded-full text-xs font-medium border"
-                style={tagPillStyle(category.color, isDark)}>
-                {category.name}
+            {(tags || []).map(t => (
+              <span key={t.id} className="inline-block px-2 py-0.5 rounded-full text-xs font-medium border"
+                style={tagPillStyle(t.color, isDark)}>
+                {t.name}
               </span>
-            )}
+            ))}
             {attributes.deletedAt && <DeletedBadge at={attributes.deletedAt} label="Deleted in source" />}
           </div>
           {attributes.catalogName && (

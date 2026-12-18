@@ -110,23 +110,25 @@ describe('AccessPackageDetailPage header', () => {
 });
 
 describe('AccessPackageDetailPage lifecycle', () => {
-  it('lists review status, date, reviewer on Lifecycle and the category in the header', async () => {
+  it('lists review status, date, reviewer on Lifecycle and the tags in the header', async () => {
     renderPage({
       body: pkg({
         complianceStatus: 'Overdue',
         daysOverdue: 12,
         lastReviewDate: '2026-03-01T00:00:00Z',
         lastReviewedBy: 'auditor@example.com',
-        category: { name: 'Finance', color: '#1d4ed8' },
+        tags: [{ id: 't1', name: 'Finance', color: '#1d4ed8' }, { id: 't2', name: 'SOX', color: '#b91c1c' }],
       }),
     });
 
     await userEvent.setup().click(await screen.findByRole('tab', { name: 'Lifecycle' }));
     expect(await screen.findByText(/Overdue \(12d ago\)/)).toBeInTheDocument();
     expect(screen.getByText(/by auditor@example\.com/)).toBeInTheDocument();
-    // Category pill uses the contrast-safe tint rather than the raw hex as text.
-    const cat = screen.getAllByText('Finance').find(el => (el.getAttribute('style') || '').includes('background-color'));
-    expect(cat).toBeTruthy();
+    // Each tag is a pill in the contrast-safe tint rather than the raw hex as text.
+    for (const name of ['Finance', 'SOX']) {
+      const pill = screen.getAllByText(name).find(el => (el.getAttribute('style') || '').includes('background-color'));
+      expect(pill).toBeTruthy();
+    }
   });
 
   it('shows no review status when there is no governance data', async () => {

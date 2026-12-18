@@ -273,7 +273,9 @@ function Get-SmokeEndpoint {
     @(
         '/version', '/features', '/auth-config', '/admin/status', '/systems',
         '/users?limit=1', '/resources?limit=1', '/permissions?userLimit=1',
-        '/sync-log', '/categories', '/tags', '/access-packages', '/openapi.json'
+        # Endpoints the published image the release test runs against already has:
+        # a route new on this branch belongs in PR Integration's list until it ships.
+        '/sync-log', '/tags', '/access-packages', '/openapi.json'
     )
 }
 

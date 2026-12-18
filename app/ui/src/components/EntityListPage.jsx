@@ -1,16 +1,12 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useMemo } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import useEntityPage from '@ui/hooks/useEntityPage';
 import FilterBar from './FilterBar';
 import EmptyState from './EmptyState';
 import ExtendedSearchToggle from './ExtendedSearchToggle';
 import IncludeDeletedToggle from './IncludeDeletedToggle';
-import TagBar from './tags/TagBar';
-import TagManager from './tags/TagManager';
-import ConvertTagWizard from './tags/ConvertTagWizard';
-import InlineCreateForm from './InlineCreateForm';
+import ListTagBar, { TagSelectionActions, TagPills } from './tags/ListTagBar';
 import { formatMatchedOn } from '@ui/utils/matchedOn';
-import { tagPillStyle } from '@ui/utils/colors';
 import { useIsDark } from '@ui/contexts/ThemeContext';
 import usePersistedState from '@ui/hooks/usePersistedState';
 import { formatValue } from '@ui/utils/formatters';
@@ -63,8 +59,6 @@ export default function EntityListPage({
 }) {
   const { authFetch } = useAuth();
   const isDark = useIsDark();
-  const [showTagManager, setShowTagManager] = useState(false);
-  const [convertingTag, setConvertingTag] = useState(null);
 
   // The user's column choice: null = the page's defaults.
   const [storedColumns, setStoredColumns] = usePersistedState(
@@ -105,38 +99,12 @@ export default function EntityListPage({
       {subTabBar}
 
       {/* Tag bar: the viewer's own tags, everyone else's behind a toggle */}
-      <TagBar
-        tags={ep.tags}
+      <ListTagBar
+        tagState={ep}
         activeTagName={ep.activeTagFilter}
         label={label}
-        onToggle={(t) => (ep.activeTagFilter === t.name ? ep.removeFilter(tagFilterKey) : ep.addFilter(tagFilterKey, t.name))}
-        onDelete={ep.deleteTag}
-        onNewTag={() => ep.setShowCreateTag(!ep.showCreateTag)}
-        onManage={() => setShowTagManager(true)}
+        onToggleTag={(t) => (ep.activeTagFilter === t.name ? ep.removeFilter(tagFilterKey) : ep.addFilter(tagFilterKey, t.name))}
       />
-      {showTagManager && (
-        <TagManager tags={ep.tags} label={label} busy={ep.busy} onDelete={ep.deleteTag} onConvert={setConvertingTag} onClose={() => setShowTagManager(false)} />
-      )}
-      {convertingTag && (
-        <ConvertTagWizard
-          tag={convertingTag}
-          onClose={() => setConvertingTag(null)}
-          onConverted={(result) => { setConvertingTag(null); ep.tagConverted(convertingTag, result); }}
-        />
-      )}
-
-      {ep.showCreateTag && (
-        <InlineCreateForm
-          noun="Tag"
-          name={ep.newTagName}
-          color={ep.newTagColor}
-          busy={ep.busy}
-          onNameChange={ep.setNewTagName}
-          onColorChange={ep.setNewTagColor}
-          onCreate={ep.createTag}
-          onCancel={() => ep.setShowCreateTag(false)}
-        />
-      )}
 
       {/* Filter bar + search */}
       <div className="flex flex-wrap items-center gap-2 mb-3 text-sm">
@@ -248,30 +216,7 @@ function SelectionBar({ ep, label, renderSelectionActions }) {
           <div className="border-l border-blue-200 dark:border-blue-700 h-5" />
         </>
       )}
-      <select
-        value={ep.actionTag}
-        onChange={e => ep.setActionTag(e.target.value)}
-        className="px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm dark:bg-gray-700 dark:text-gray-200"
-      >
-        <option value="">Select tag...</option>
-        {ep.tags.map(t => (
-          <option key={t.id} value={t.id}>{t.name}</option>
-        ))}
-      </select>
-      <button
-        onClick={ep.assignTag}
-        disabled={!ep.actionTag || ep.busy}
-        className="px-3 py-1 rounded text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 disabled:opacity-50"
-      >
-        Assign Tag
-      </button>
-      <button
-        onClick={ep.removeTagFromSelected}
-        disabled={!ep.actionTag || ep.busy}
-        className="px-3 py-1 rounded text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 border border-red-200 dark:border-red-700 disabled:opacity-50"
-      >
-        Remove Tag
-      </button>
+      <TagSelectionActions tagState={ep} />
       {ep.hasAnyFilter && ep.total > ep.selected.size && (
         <>
           <div className="border-l border-blue-200 dark:border-blue-700 h-5" />
@@ -395,17 +340,7 @@ function EntityListTable({ ep, label, entityColumn, shownColumns, fieldLabels, r
                     </td>
                   )}
                   <td className="px-3 py-2">
-                    <div className="flex flex-wrap gap-1">
-                      {(item.tags || []).map(t => (
-                        <span
-                          key={t.id}
-                          className="inline-block px-1.5 py-0.5 rounded-full text-[10px] font-medium border"
-                          style={tagPillStyle(t.color, isDark)}
-                        >
-                          {t.name}
-                        </span>
-                      ))}
-                    </div>
+                    <TagPills tags={item.tags} isDark={isDark} />
                   </td>
                 </tr>
               ))}
