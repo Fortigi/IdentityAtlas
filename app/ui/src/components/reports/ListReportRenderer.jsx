@@ -15,6 +15,8 @@
 import { useCallback, useMemo, useState } from 'react';
 import EmptyState from '@ui/components/EmptyState';
 import Pagination from '@ui/components/Pagination';
+import Button from '@ui/components/ui/Button';
+import Notice from '@ui/components/ui/Notice';
 import ReportSummary from './ReportSummary';
 import { matchesFilter } from './summaryData';
 
@@ -81,19 +83,19 @@ export default function ListReportRenderer({ report, onOpenDetail }) {
       <ReportSummary report={report} filter={filter} onFilter={setFilter} />
       <FilterBar filter={filter} columns={columns} shown={rows.length} total={allRows.length}
         onClear={() => setFilter(NO_FILTER)} />
-      <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
         <table className="min-w-full text-sm">
           <caption className="sr-only">{report.displayName}</caption>
-          <thead className="bg-gray-50 dark:bg-gray-700/50">
+          <thead className="bg-surface-raised">
             <tr>
               {columns.map(col => (
-                <th key={col.key} scope="col" className="px-4 py-2 text-left font-medium text-gray-600 dark:text-gray-300">
+                <th key={col.key} scope="col" className="px-4 py-2 text-left font-medium text-text-muted">
                   {col.label}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+          <tbody className="divide-y divide-border">
             {/* The fallback key is the row's position in the WHOLE result, not
                 in the page: per-page indices repeat across pages, which would
                 have React reuse row 0's node for the next page's row 0. */}
@@ -124,16 +126,13 @@ function FilterBar({ filter, columns, shown, total, onClear }) {
   if (!filter.length) return null;
   const labelFor = key => columns.find(c => c.key === key)?.label || key;
   return (
-    <div role="status" className="mb-2 flex flex-wrap items-center gap-2 rounded border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm text-blue-800 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-200">
+    <Notice variant="info" size="md" role="status" className="mb-2 flex flex-wrap items-center gap-2">
       <span>
         Showing {shown} of {total} rows where{' '}
         {filter.map(({ key, label }) => `${labelFor(key)} is "${label}"`).join(' and ')}
       </span>
-      <button type="button" onClick={onClear}
-        className="rounded bg-white px-2 py-0.5 text-xs font-medium text-blue-700 hover:bg-blue-100 dark:bg-gray-800 dark:text-blue-300 dark:hover:bg-gray-700">
-        Show all rows
-      </button>
-    </div>
+      <Button variant="info" size="sm" onClick={onClear}>Show all rows</Button>
+    </Notice>
   );
 }
 
@@ -145,17 +144,17 @@ function ReportRow({ row, columns, onOpenDetail }) {
   const open = entity && onOpenDetail ? () => onOpenDetail(entity.kind, entity.id, label) : null;
 
   return (
-    <tr className={open ? 'cursor-pointer hover:bg-blue-50 dark:hover:bg-gray-700/50' : undefined}>
+    <tr className={open ? 'cursor-pointer hover:bg-info/10' : undefined}>
       {columns.map((col, i) => {
         const value = row[col.key];
         const text = value === null || value === undefined || value === '' ? '—' : String(value);
         return (
-          <td key={col.key} className="px-4 py-2 text-gray-700 dark:text-gray-300">
+          <td key={col.key} className="px-4 py-2 text-text">
             {open && i === 0 ? (
               <button
                 type="button"
                 onClick={open}
-                className="text-left font-medium text-blue-700 hover:underline dark:text-blue-300"
+                className="text-left font-medium text-info hover:underline"
               >
                 {text}
               </button>

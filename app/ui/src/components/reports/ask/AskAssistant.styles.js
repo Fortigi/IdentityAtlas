@@ -1,5 +1,17 @@
 // Button and caption classes shared by the assistant and its turns.
+//
+// Since #1900 these are the shared recipes rather than hand-written palette
+// classes: the two buttons come straight from `components/ui/buttonStyles`, so
+// an assistant button and a button anywhere else cannot drift apart, and the
+// caption is the `text-muted` token.
+//
+// The file itself is on borrowed time. The report assistant now renders
+// `components/ui/Button` directly; what still imports PRIMARY and SECONDARY is
+// the CONTEXT assistant (components/contexts/assistant/**), which slice 4f
+// (#1901) migrates — it removes the last imports and this file with them.
 
-export const PRIMARY = 'rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 dark:bg-blue-700 dark:hover:bg-blue-600';
-export const SECONDARY = 'rounded border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-800 hover:border-blue-400 disabled:opacity-50 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200';
-export const MUTED = 'text-xs text-gray-600 dark:text-gray-400';
+import { buttonClass } from '@ui/components/ui/buttonStyles';
+
+export const PRIMARY = buttonClass('primary', 'toolbar');
+export const SECONDARY = buttonClass('secondary', 'toolbar');
+export const MUTED = 'text-xs text-text-muted';

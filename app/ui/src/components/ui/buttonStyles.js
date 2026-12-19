@@ -40,15 +40,30 @@
 //               or of a pager (Prev / Next). `md`'s box at the 14px step,
 //               because both bars set their text at 14px and a 12px button in
 //               them reads as a different control.
+//
+// Reports and Ask (#1900) brought the two the rest of the app had been writing
+// by hand all along:
+//   `toolbar` — the action that sits in a page's or a panel's own action row:
+//               New report / Edit / Delete, Refresh, Download, Save, the "did
+//               you mean …?" choices. `px-3 py-1.5 text-sm`, the single most
+//               copied button geometry in the tree (118 occurrences before this
+//               slice) and a step taller than `action`, which belongs to the
+//               bars that sit INSIDE a panel.
+//   `pill`    — a suggestion offered as a rounded chip: the assistant's example
+//               questions. The only size with a full round, because that shape
+//               is what says "one of several things you could try" rather than
+//               "the action of this panel".
 export const BUTTON_SIZES = {
   glyph: 'inline-flex h-4 w-4 shrink-0 items-center justify-center text-3xs leading-none rounded',
   icon: 'inline-flex h-6 w-6 shrink-0 items-center justify-center text-xs rounded',
+  pill: 'px-2.5 py-0.5 text-xs rounded-full',
   sm: 'px-2 py-0.5 text-xs rounded',
   filter: 'px-2 py-1 text-xs rounded',
   md: 'px-3 py-1 text-xs rounded',
   segment: 'px-2.5 py-1 text-xs',
   heading: 'px-1.5 py-1 text-sm rounded',
   action: 'px-3 py-1 text-sm rounded',
+  toolbar: 'px-3 py-1.5 text-sm rounded',
   lg: 'px-4 py-2 text-sm rounded-lg',
 };
 
@@ -127,8 +142,8 @@ const BASE = 'font-medium disabled:opacity-50 disabled:cursor-not-allowed';
  *                           | 'dashed' | 'dashedInfo' | 'info' | 'ghost'
  *                           | 'ghostDanger' | 'quiet' | 'quietDanger'
  *                           | 'warning' | 'danger' | 'link'
- * @param {string} [size]    'glyph' | 'icon' | 'sm' | 'filter' | 'md'
- *                           | 'segment' | 'heading' | 'action' | 'lg'
+ * @param {string} [size]    'glyph' | 'icon' | 'pill' | 'sm' | 'filter' | 'md'
+ *                           | 'segment' | 'heading' | 'action' | 'toolbar' | 'lg'
  * @param {string} [className] layout-only extras (margin, width, alignment)
  */
 export function buttonClass(variant = 'primary', size = 'md', className = '') {

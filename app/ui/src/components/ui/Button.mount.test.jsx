@@ -63,9 +63,29 @@ describe('Button — variants and sizes', () => {
     expect(isButtonSize('filter')).toBe(true);
     expect(isButtonSize('md')).toBe(true);
     expect(isButtonSize('action')).toBe(true);
+    expect(isButtonSize('toolbar')).toBe(true);
+    expect(isButtonSize('pill')).toBe(true);
     expect(isButtonSize('lg')).toBe(true);
     expect(isButtonSize('huge')).toBe(false);
     expect(isButtonSize(undefined)).toBe(false);
+  });
+
+  // Reports and Ask (#1900). `toolbar` is a step TALLER than `action` — the
+  // action row of a page, not a bar inside a panel — so the two must not
+  // collapse into one another; `pill` is the only round size there is.
+  it('sizes the toolbar step above the action step, and rounds the pill fully', () => {
+    const { unmount } = renderWithProviders(<Button size="toolbar">New report</Button>);
+    expect(button('New report')).toHaveClass('px-3', 'py-1.5', 'text-sm', 'rounded');
+    // The class list, not a regex: `\bpy-1\b` also matches inside "py-1.5",
+    // so the assertion would pass whatever the size actually carries.
+    expect([...button('New report').classList]).not.toContain('py-1');
+    unmount();
+
+    renderWithProviders(<Button variant="secondary" size="pill">Groups with Finance in the name</Button>);
+    const pill = button('Groups with Finance in the name');
+    expect(pill).toHaveClass('px-2.5', 'py-0.5', 'text-xs', 'rounded-full');
+    // A full round, not the 4px corner every other size carries.
+    expect(pill.className).not.toMatch(/(?:^|\s)rounded(?:\s|$)/);
   });
 
   // The two bars every list page draws above its table (#1899). Both sizes
