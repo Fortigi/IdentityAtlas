@@ -1,5 +1,11 @@
 ## Changes in this PR
 
+- Repainted the contexts, context-owner, org-adjustment and admin screens from the design tokens, so they follow the light/dark theme in step with the rest of the app instead of carrying their own colours.
+- Unified the dim behind every panel that covers the page: a modal, the review drawer and the transcript panel now darken the page by the same amount.
+- Gave interview claim colours one definition, so a claim's kind is the same colour everywhere it appears — in the transcript, in the review list and in the legend.
+
+## Changes in this PR
+
 - Repainted the Reports page, the report tabs and the report builder (including the "describe it" assistant) from the shared design tokens and UI components, so they follow the light/dark theme from one place. No visual change was intended.
 - Report notices, truncated-report warnings and report errors now use the same status colours as the rest of the app, so a warning in a report reads like a warning anywhere else.
 - Every action on these screens — New report, Edit, Delete, Refresh, Download, Save, the wizard's Back/Next and the assistant's choices — is now the one shared button, so they share a size, a focus ring and a disabled state instead of each carrying its own.
