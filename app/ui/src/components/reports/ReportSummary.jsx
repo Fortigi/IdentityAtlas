@@ -112,8 +112,8 @@ function PivotTable({ pivot, rows, columns, filter, onToggle }) {
     <div className="overflow-x-auto">
       <table className="min-w-full text-sm">
         <caption className="sr-only">{pivot.name}</caption>
-        <thead className="bg-surface-raised">
-          <tr>
+        <thead>
+          <tr className="bg-surface-raised">
             <th scope="col" className="px-3 py-2 text-left font-medium text-text-muted">
               {pivot.rows.map(k => labelFor(columns, k)).join(' › ')}
             </th>

@@ -86,8 +86,8 @@ export default function ListReportRenderer({ report, onOpenDetail }) {
       <div className="overflow-x-auto rounded-lg border border-border bg-surface">
         <table className="min-w-full text-sm">
           <caption className="sr-only">{report.displayName}</caption>
-          <thead className="bg-surface-raised">
-            <tr>
+          <thead>
+            <tr className="bg-surface-raised">
               {columns.map(col => (
                 <th key={col.key} scope="col" className="px-4 py-2 text-left font-medium text-text-muted">
                   {col.label}
