@@ -1,0 +1,3 @@
+- Repainted the contexts, context-owner, org-adjustment and admin screens from the design tokens, so they follow the light/dark theme in step with the rest of the app instead of carrying their own colours.
+- Unified the dim behind every panel that covers the page: a modal, the review drawer and the transcript panel now darken the page by the same amount.
+- Gave interview claim colours one definition, so a claim's kind is the same colour everywhere it appears — in the transcript, in the review list and in the legend.

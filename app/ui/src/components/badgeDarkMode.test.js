@@ -23,18 +23,32 @@ describe('status/account badge dark-mode coverage', () => {
   // fill, text and border — instead of against a hand-kept list of tokens, so a
   // type added later is covered without an edit there. Nothing to guard here.
 
-  it('ContextTreeSelector select inputs carry dark: variants', () => {
-    const src = read('contexts/ContextTreeSelector.jsx');
-    for (const tok of ['dark:bg-gray-700', 'dark:border-gray-600', 'dark:text-gray-200']) {
-      expect(src, tok).toContain(tok);
-    }
+  // The contexts tree panel used to be guarded the same way, against a list of
+  // `dark:bg-gray-700` / `dark:bg-blue-900/30` tokens. Slice 4f (#1901) repainted
+  // it from the design tokens, which are theme-aware through `@theme inline`:
+  // `bg-surface` and `bg-info/10` re-resolve when the `dark` class flips, so
+  // there is no `dark:` counterpart left to guard. Asserted as the property that
+  // replaced it — the file names no palette tier needing one — rather than as a
+  // hand-kept list of the new class names, which would go stale the same way.
+  it.each([
+    ['the tree panel and its filter selects', 'contexts/ContextTreeSelector.jsx'],
+    ['the tree row chip and its selected state', 'contexts/ContextTreeParts.jsx'],
+  ])('%s is painted from theme-aware tokens, so it needs no dark: variant', (_label, file) => {
+    const src = read(file);
+    expect(
+      src.match(/\b(?:bg|text|border|ring|divide)-(?:gray|slate|blue|green|red|amber)-\d{2,3}\b/g) ?? [],
+      `${file} is clean in the raw-palette baseline, so local/no-raw-palette owns it from here`,
+    ).toEqual([]);
+    expect(src, `${file} must not need a dark: override`).not.toMatch(/\bdark:/);
   });
 
-  it('the selected node in the contexts tree carries dark: variants', () => {
-    // The row chip (and its selected state) lives in ContextTreeParts.
+  it('keeps the selected tree row readable in both themes, from the info token', () => {
+    // Selection is the one colour ContextTreeParts carries, and the only one a
+    // regression here would show: blue is "selected" (and a drop target while
+    // dragging), everything else in the row is neutral.
     const src = read('contexts/ContextTreeParts.jsx');
-    for (const tok of ['dark:bg-blue-900/30', 'dark:border-blue-400']) {
-      expect(src, tok).toContain(tok);
+    for (const cls of ['bg-info/10', 'border-info', 'ring-info']) {
+      expect(src, cls).toContain(cls);
     }
   });
 });
