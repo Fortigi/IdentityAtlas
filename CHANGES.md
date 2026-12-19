@@ -1,5 +1,11 @@
 ## Changes in this PR
 
+- Repainted the Reports page, the report tabs and the report builder (including the "describe it" assistant) from the shared design tokens and UI components, so they follow the light/dark theme from one place. No visual change was intended.
+- Report notices, truncated-report warnings and report errors now use the same status colours as the rest of the app, so a warning in a report reads like a warning anywhere else.
+- Every action on these screens — New report, Edit, Delete, Refresh, Download, Save, the wizard's Back/Next and the assistant's choices — is now the one shared button, so they share a size, a focus ring and a disabled state instead of each carrying its own.
+
+## Changes in this PR
+
 - Repainted the entity list pages (Users, Resources, Identities, Business Roles) and the entity detail pages from the shared design tokens, so they follow the light/dark theme from one place.
 - Every sortable column header on those lists is now a real button inside the header cell: the column can be sorted with the keyboard and announces its sort direction to screen readers.
 - Sorting, filtering or paging a list no longer blanks the table while the new page loads — the rows stay on screen and the focused column header keeps the focus, so a second keypress reverses the sort instead of being lost.
