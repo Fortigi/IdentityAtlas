@@ -12,8 +12,8 @@ export default function BusinessRoleRequestsAndReviews({ roleId, data, authFetch
   return (
     <div className="space-y-4">
       {showComposition && (
-        <section aria-label="Composition review" className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
-          <h3 className="mb-3 text-sm font-semibold text-gray-900 dark:text-gray-100">Composition review</h3>
+        <section aria-label="Composition review" className="rounded-lg border border-border bg-surface p-4">
+          <h3 className="mb-3 text-sm font-semibold text-text">Composition review</h3>
           <BusinessRoleCompositionReview roleId={roleId} data={data} onOpenDetail={onOpenDetail} answersForRole={answersForRole} startReview={startReview} />
         </section>
       )}

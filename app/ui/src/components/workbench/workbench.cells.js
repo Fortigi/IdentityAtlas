@@ -9,13 +9,18 @@
 
 import { MARKS } from './workbench.model';
 
+// `mark` is a filled sign: the status token as the fill, with the SURFACE token
+// as its text, which is what inverts it per theme (white on the dark light-mode
+// token, the dark panel colour on the light dark-mode token). `ring` is the
+// outline the cell itself wears. Each impact keeps its own glyph, so two that
+// share a token are still told apart without colour (#1902).
 export const IMPACT = {
-  covered: { glyph: '✓', label: 'Covered — observed, and the candidate would explain it', mark: 'bg-emerald-600 text-white dark:bg-emerald-400 dark:text-gray-900', ring: 'ring-2 ring-inset ring-emerald-500 dark:ring-emerald-400' },
-  gain: { glyph: '+', label: 'Potential gain — not observed, the candidate would add it', mark: 'bg-amber-500 text-white dark:bg-amber-400 dark:text-gray-900', ring: 'border border-dashed border-amber-500 bg-amber-50 dark:border-amber-400 dark:bg-amber-900/30' },
-  outside: { glyph: '○', label: 'Outside the candidate — observed, not covered; not a removal', mark: 'bg-slate-500 text-white dark:bg-slate-300 dark:text-gray-900', ring: 'ring-1 ring-inset ring-slate-400 dark:ring-slate-500' },
-  other: { glyph: 'O', label: 'Other context (marked)', mark: 'bg-purple-600 text-white dark:bg-purple-400 dark:text-gray-900', ring: 'ring-1 ring-inset ring-purple-500 dark:ring-purple-400' },
-  unrelated: { glyph: 'U', label: 'Unrelated to this investigation (marked)', mark: 'bg-gray-500 text-white dark:bg-gray-300 dark:text-gray-900', ring: 'ring-1 ring-inset ring-gray-400 dark:ring-gray-500' },
-  investigate: { glyph: '?', label: 'Needs investigation (marked)', mark: 'bg-orange-600 text-white dark:bg-orange-400 dark:text-gray-900', ring: 'ring-1 ring-inset ring-orange-500 dark:ring-orange-400' },
+  covered: { glyph: '✓', label: 'Covered — observed, and the candidate would explain it', mark: 'bg-success text-surface', ring: 'ring-2 ring-inset ring-success' },
+  gain: { glyph: '+', label: 'Potential gain — not observed, the candidate would add it', mark: 'bg-warning text-surface', ring: 'border border-dashed border-warning bg-warning/10' },
+  outside: { glyph: '○', label: 'Outside the candidate — observed, not covered; not a removal', mark: 'bg-text-muted text-surface', ring: 'ring-1 ring-inset ring-border' },
+  other: { glyph: 'O', label: 'Other context (marked)', mark: 'bg-info text-surface', ring: 'ring-1 ring-inset ring-info' },
+  unrelated: { glyph: 'U', label: 'Unrelated to this investigation (marked)', mark: 'bg-text-muted text-surface', ring: 'ring-1 ring-inset ring-text-muted' },
+  investigate: { glyph: '?', label: 'Needs investigation (marked)', mark: 'bg-danger text-surface', ring: 'ring-1 ring-inset ring-danger' },
   held: { glyph: null, label: 'Held by someone who is not a member of the candidate', mark: null, ring: '' },
 };
 

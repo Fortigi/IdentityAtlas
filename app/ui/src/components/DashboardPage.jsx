@@ -57,7 +57,7 @@ export default function DashboardPage({ onNavigate }) {
   const hasData = stats?.hasData;
 
   return (
-    <div className="min-h-screen bg-white dark:bg-gray-900">
+    <div className="min-h-screen bg-canvas">
       <div className="px-4 py-10">
         {/* Header with big logo */}
         <div className="mb-10 flex flex-col sm:flex-row items-center sm:items-end gap-6">
@@ -67,7 +67,7 @@ export default function DashboardPage({ onNavigate }) {
             className="w-40 h-40 sm:w-48 sm:h-48 flex-shrink-0 drop-shadow-[0_0_35px_rgba(132,204,22,0.3)]"
           />
           <div className="flex-1 pb-4 text-center sm:text-left">
-            <p className="text-base text-gray-700 dark:text-gray-300 leading-relaxed max-w-xl">
+            <p className="text-base text-text leading-relaxed max-w-xl">
               Universal authorization intelligence — sync, analyze, and govern
               permissions from any identity system.
             </p>
@@ -77,7 +77,7 @@ export default function DashboardPage({ onNavigate }) {
       {/* Tab strip. role="tablist" not <nav> — tabs are an internal control,
           not site navigation, and adding a second <nav> trips strict-mode
           selectors on existing tests that scope by `locator('nav')`. */}
-      <div className="mb-6 border-b border-gray-200 dark:border-gray-700">
+      <div className="mb-6 border-b border-border">
         <div role="tablist" aria-label="Dashboard sections" className="-mb-px flex gap-6">
           {[
             { key: 'overview', label: 'Overview' },
@@ -92,8 +92,8 @@ export default function DashboardPage({ onNavigate }) {
                 onClick={() => setTab(t.key)}
                 className={`pb-2 text-sm font-medium border-b-2 transition-colors ${
                   active
-                    ? 'border-lime-500 text-lime-700 dark:text-lime-400'
-                    : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+                    ? 'border-brand text-brand-text'
+                    : 'border-transparent text-text-muted hover:text-text'
                 }`}
               >
                 {t.label}
@@ -104,7 +104,7 @@ export default function DashboardPage({ onNavigate }) {
       </div>
 
       {tab === 'trends' && (
-        <Suspense fallback={<div className="text-sm text-gray-500 dark:text-gray-400 py-12 text-center">Loading…</div>}>
+        <Suspense fallback={<div className="text-sm text-text-muted py-12 text-center">Loading…</div>}>
           <DashboardTrendsTab />
         </Suspense>
       )}
@@ -118,7 +118,7 @@ export default function DashboardPage({ onNavigate }) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
         {/* Brain graph */}
         <div
-          className="rounded-2xl p-6 flex items-center justify-center relative overflow-hidden shadow-lg ring-1 ring-lime-200/60 dark:ring-gray-700"
+          className="rounded-2xl p-6 flex items-center justify-center relative overflow-hidden shadow-lg ring-1 ring-brand/20"
           style={{
             background: isDark
               ? '#1f2937'
@@ -146,9 +146,9 @@ export default function DashboardPage({ onNavigate }) {
       <FooterCards version={version} />
 
       {/* Footer */}
-      <div className="text-center text-xs text-gray-600 dark:text-gray-500 pb-6">
+      <div className="text-center text-xs text-text-muted pb-6">
         Created by{' '}
-        <a href="https://www.fortigi.nl" target="_blank" rel="noopener noreferrer" className="hover:underline text-gray-500 dark:text-gray-400 hover:text-lime-700 transition-colors">
+        <a href="https://www.fortigi.nl" target="_blank" rel="noopener noreferrer" className="hover:underline text-text-muted hover:text-brand-text transition-colors">
           Maatschap Fortigi
         </a>
       </div>
@@ -165,65 +165,82 @@ export default function DashboardPage({ onNavigate }) {
 // complexity. `version` is the /api/version payload (may be null).
 function FooterCards({ version }) {
   const v = version?.version;
+  const links = [
+    { href: WEBSITE_URL, label: 'Website' },
+    { href: docsUrl(v), label: 'Documentation' },
+    { href: GITHUB_BASE, label: 'GitHub repository' },
+    { href: `${GITHUB_BASE}/blob/main/LICENSE`, label: 'License' },
+    { href: `${GITHUB_BASE}/releases`, label: 'Releases' },
+    { href: docsUrl(v, '/contributing/contribute/'), label: 'Contribute' },
+  ];
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-10">
-      {/* Resources card — green accent */}
-      <div className="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 hover:ring-lime-300 transition-all">
-        <div className="flex items-center gap-2 mb-4">
-          <div className="w-8 h-8 rounded-lg bg-lime-100 flex items-center justify-center">
-            <svg className="w-4 h-4 text-lime-700" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-          </div>
-          <h3 className="text-sm font-bold text-gray-900 dark:text-white">Resources</h3>
-        </div>
+      <FooterCard title="Resources" icon={ICON_BOOK}>
         <ul className="space-y-2.5 text-sm">
-          <li><a href={WEBSITE_URL} target="_blank" rel="noopener noreferrer" className="text-gray-700 dark:text-gray-300 hover:text-lime-700 hover:underline flex items-center gap-2"><span>→</span>Website</a></li>
-          <li><a href={docsUrl(v)} target="_blank" rel="noopener noreferrer" className="text-gray-700 dark:text-gray-300 hover:text-lime-700 hover:underline flex items-center gap-2"><span>→</span>Documentation</a></li>
-          <li><a href={GITHUB_BASE} target="_blank" rel="noopener noreferrer" className="text-gray-700 dark:text-gray-300 hover:text-lime-700 hover:underline flex items-center gap-2"><span>→</span>GitHub repository</a></li>
-          <li><a href={`${GITHUB_BASE}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer" className="text-gray-700 dark:text-gray-300 hover:text-lime-700 hover:underline flex items-center gap-2"><span>→</span>License</a></li>
-          <li><a href={`${GITHUB_BASE}/releases`} target="_blank" rel="noopener noreferrer" className="text-gray-700 dark:text-gray-300 hover:text-lime-700 hover:underline flex items-center gap-2"><span>→</span>Releases</a></li>
-          <li><a href={docsUrl(v, '/contributing/contribute/')} target="_blank" rel="noopener noreferrer" className="text-gray-700 dark:text-gray-300 hover:text-lime-700 hover:underline flex items-center gap-2"><span>→</span>Contribute</a></li>
+          {links.map(({ href, label }) => (
+            <li key={label}>
+              <ExternalLink href={href} className="text-text hover:text-brand-text flex items-center gap-2">
+                <span>→</span>{label}
+              </ExternalLink>
+            </li>
+          ))}
         </ul>
-      </div>
+      </FooterCard>
 
-      {/* Version card */}
-      <div className="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 hover:ring-lime-300 transition-all">
-        <div className="flex items-center gap-2 mb-4">
-          <div className="w-8 h-8 rounded-lg bg-lime-100 flex items-center justify-center">
-            <svg className="w-4 h-4 text-lime-700" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
-          </div>
-          <h3 className="text-sm font-bold text-gray-900 dark:text-white">Version</h3>
-        </div>
-        <div className={`font-mono font-semibold text-gray-900 dark:text-white tabular-nums ${v?.length > 10 ? 'text-lg' : 'text-3xl'}`}>
+      <FooterCard title="Version" icon={ICON_TAG}>
+        <div className={`font-mono font-semibold text-text tabular-nums ${v?.length > 10 ? 'text-lg' : 'text-3xl'}`}>
           {v ? `v${v}` : 'v5.0'}
         </div>
         <div className="mt-3 text-xs">
-          <a href={changesUrl(v)} target="_blank" rel="noopener noreferrer" className="text-lime-700 hover:text-lime-800 font-medium hover:underline inline-flex items-center gap-1">
+          <ExternalLink href={changesUrl(v)} className="text-brand-text font-medium inline-flex items-center gap-1">
             What is new →
-          </a>
+          </ExternalLink>
         </div>
-      </div>
+      </FooterCard>
 
-      {/* Support card */}
-      <div className="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 hover:ring-lime-300 transition-all">
-        <div className="flex items-center gap-2 mb-4">
-          <div className="w-8 h-8 rounded-lg bg-lime-100 flex items-center justify-center">
-            <svg className="w-4 h-4 text-lime-700" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-          </div>
-          <h3 className="text-sm font-bold text-gray-900 dark:text-white">Need support?</h3>
-        </div>
-        <a
+      <FooterCard title="Need support?" icon={ICON_QUESTION}>
+        <ExternalLink
           href={docsUrl(v, '/contributing/report-an-issue/')}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 text-sm text-lime-700 hover:text-lime-800 font-medium hover:underline"
+          className="inline-flex items-center gap-2 text-sm text-brand-text font-medium"
         >
           <span>→</span>Report an issue or feature request
-        </a>
-        <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
+        </ExternalLink>
+        <p className="mt-3 text-xs text-text-muted">
           Bugs and feature requests go on the public tracker so others can follow along. Community support is best effort — the guide explains how, and how to get an SLA or priority work if you need it.
         </p>
-      </div>
+      </FooterCard>
     </div>
+  );
+}
+
+// The heroicons-outline geometry of the three footer cards' badges.
+const ICON_BOOK = 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253';
+const ICON_TAG = 'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z';
+const ICON_QUESTION = 'M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z';
+
+/** One of the three cards under the dashboard: a brand-tinted badge, a title, content. */
+function FooterCard({ title, icon, children }) {
+  return (
+    <div className="bg-surface rounded-2xl p-5 shadow-sm ring-1 ring-border hover:ring-brand transition-all">
+      <div className="flex items-center gap-2 mb-4">
+        <div className="w-8 h-8 rounded-lg bg-brand/15 flex items-center justify-center">
+          <svg className="w-4 h-4 text-brand-text" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" d={icon} />
+          </svg>
+        </div>
+        <h3 className="text-sm font-bold text-text">{title}</h3>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** A link that leaves the app — always a new tab, always underlined on hover. */
+function ExternalLink({ href, className, children }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={`hover:underline ${className}`}>
+      {children}
+    </a>
   );
 }
 

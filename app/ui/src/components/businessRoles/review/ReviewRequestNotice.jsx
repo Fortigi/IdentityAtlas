@@ -1,5 +1,6 @@
 import { useAuth } from '@ui/auth/AuthGate';
 import { useFetch } from '@ui/hooks/useFetch';
+import Button from '@ui/components/ui/Button';
 import { requestLine } from './reviewSteps';
 
 // ─── "You are asked to review this role" ─────────────────────────────────
@@ -15,9 +16,9 @@ export default function ReviewRequestNotice({ roleId, onStart }) {
   if (!request || data.canReview !== true) return null;
   return (
     <div role="status" data-testid="review-request-notice"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-100">
+      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning">
       <p><span className="font-semibold">A review is waiting for you.</span> {requestLine(request)}</p>
-      <button type="button" onClick={onStart} className="rounded bg-blue-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-800">Start the review</button>
+      <Button size="toolbar" onClick={onStart}>Start the review</Button>
     </div>
   );
 }

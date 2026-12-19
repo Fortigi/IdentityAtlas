@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { HeaderControls } from './PeopleCells';
+import Button from '@ui/components/ui/Button';
 import { PERMISSION_COLUMNS, distinctPermissionValues } from './workbench.permissions';
 
 // ─── Filtering the permissions shown ─────────────────────────────────────
@@ -22,7 +23,7 @@ export function PermissionHeaderCells({ perms, widths }) {
   const [open, setOpen] = useState(null);
   return PERMISSION_COLUMNS.map((pcol, i) => (
     <th key={pcol.key} scope="col" data-sticky-left style={{ width: widths[i], zIndex: open === pcol.key ? 50 : 30, left: i === 0 ? 0 : undefined }}
-      className={`${i === 0 ? 'sticky' : 'relative'} border-b border-r border-gray-200 bg-gray-50 px-1 py-1 text-left text-[11px] font-semibold text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200`}>
+      className={`${i === 0 ? 'sticky' : 'relative'} border-b border-r border-border bg-surface-raised px-1 py-1 text-left text-2xs font-semibold text-text`}>
       <Controls pcol={pcol} perms={perms} open={open === pcol.key} onOpenChange={(v) => setOpen(v ? pcol.key : null)} />
     </th>
   ));
@@ -35,20 +36,19 @@ export function PermissionsMenu({ perms }) {
   const active = Object.values(perms.filters || {}).filter(Boolean).length;
   return (
     <div className="relative">
-      <button type="button" onClick={() => setShown(s => !s)} aria-expanded={shown}
-        className={`rounded border px-2 py-0.5 text-xs ${active ? 'border-blue-600 bg-blue-600 text-white dark:bg-blue-500' : 'border-gray-300 text-gray-800 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-100 dark:hover:bg-gray-700'}`}>
-        Permissions{active ? ` (${active})` : ''} ▾
-      </button>
+      <Button variant={active ? 'primary' : 'secondary'} size="sm" onClick={() => setShown(s => !s)} ariaExpanded={shown}>
+        {`Permissions${active ? ` (${active})` : ''} ▾`}
+      </Button>
       {shown && (
-        <div role="dialog" aria-label="Filter the permissions" className="absolute left-0 top-full z-50 mt-1 w-72 rounded-md border border-gray-200 bg-white p-2 text-xs shadow-lg dark:border-gray-600 dark:bg-gray-800">
+        <div role="dialog" aria-label="Filter the permissions" className="absolute left-0 top-full z-50 mt-1 w-72 rounded-md border border-border bg-surface p-2 text-xs shadow-lg">
           <ul className="space-y-1">
             {PERMISSION_COLUMNS.map(pcol => (
-              <li key={pcol.key} className="text-gray-800 dark:text-gray-100">
+              <li key={pcol.key} className="text-text">
                 <Controls pcol={pcol} perms={perms} open={open === pcol.key} onOpenChange={(v) => setOpen(v ? pcol.key : null)} />
               </li>
             ))}
           </ul>
-          <button type="button" onClick={() => setShown(false)} className="mt-1 text-blue-700 hover:underline dark:text-blue-300">Done</button>
+          <Button variant="link" size="sm" className="mt-1" onClick={() => setShown(false)}>Done</Button>
         </div>
       )}
     </div>
@@ -59,15 +59,15 @@ export function PermissionsMenu({ perms }) {
 export function PermissionStrip({ shown, total, summary, onClear, onClearAll }) {
   if (summary.length === 0 && shown === total) return null;
   return (
-    <div role="region" aria-label="Permission filters" className="flex flex-wrap items-center gap-2 text-xs text-gray-700 dark:text-gray-300">
-      <span className="font-semibold text-gray-900 dark:text-gray-100">{shown} of {total} permissions shown</span>
+    <div role="region" aria-label="Permission filters" className="flex flex-wrap items-center gap-2 text-xs text-text">
+      <span className="font-semibold text-text">{shown} of {total} permissions shown</span>
       {summary.map(s => (
-        <span key={s.key} className="inline-flex items-center gap-1 rounded bg-blue-50 px-1.5 py-0.5 text-blue-900 dark:bg-blue-900/40 dark:text-blue-100">
+        <span key={s.key} className="inline-flex items-center gap-1 rounded bg-info/10 px-1.5 py-0.5 text-info">
           {s.text}
-          <button type="button" onClick={() => onClear(s.key)} aria-label={`Clear the ${s.text.split(':')[0]} filter`} className="hover:text-red-600">✕</button>
+          <Button variant="quietDanger" size="glyph" onClick={() => onClear(s.key)} ariaLabel={`Clear the ${s.text.split(':')[0]} filter`}>✕</Button>
         </span>
       ))}
-      {summary.length > 0 && <button type="button" onClick={onClearAll} className="text-blue-700 hover:underline dark:text-blue-300">Clear permission filters</button>}
+      {summary.length > 0 && <Button variant="link" size="sm" onClick={onClearAll}>Clear permission filters</Button>}
     </div>
   );
 }

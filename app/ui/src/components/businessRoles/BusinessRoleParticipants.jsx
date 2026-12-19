@@ -13,7 +13,7 @@ function Subject({ person, onOpenDetail }) {
   if (person.groupId) {
     return <EntityLink kind="resource" id={person.groupId} label={label} accessible={person.groupAccessible} onOpenDetail={onOpenDetail} />;
   }
-  return <span className={person.subjectType === 'Rule' ? 'break-all font-mono text-xs text-gray-800 dark:text-gray-200' : 'text-gray-900 dark:text-gray-100'}>{label}</span>;
+  return <span className={person.subjectType === 'Rule' ? 'break-all font-mono text-xs text-text' : 'text-text'}>{label}</span>;
 }
 
 function Person({ person, onOpenDetail }) {
@@ -21,9 +21,9 @@ function Person({ person, onOpenDetail }) {
   return (
     <li className="text-sm" data-testid="role-participant">
       <Subject person={person} onOpenDetail={onOpenDetail} />
-      {notes.length > 0 && <span className="ml-1.5 text-xs text-gray-600 dark:text-gray-400">{notes.join(', ')}</span>}
+      {notes.length > 0 && <span className="ml-1.5 text-xs text-text-muted">{notes.join(', ')}</span>}
       {person.contextId && (
-        <span className="ml-1.5 text-xs text-gray-600 dark:text-gray-400">
+        <span className="ml-1.5 text-xs text-text-muted">
           = <EntityLink kind="context" id={person.contextId} label={person.contextName} accessible={person.contextAccessible} onOpenDetail={onOpenDetail} />
         </span>
       )}

@@ -32,8 +32,8 @@ export default function PageStickyTable({ label, widths, head, children, bodyRef
   const cols = <colgroup>{widths.map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>;
   const table = { className: 'border-separate border-spacing-0 text-xs', style: { tableLayout: 'fixed', width: total } };
   return (
-    <div role="region" aria-label={label} className="rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
-      <div className="sticky top-0 z-20 rounded-t-lg bg-gray-50 dark:bg-gray-900" style={{ overflowX: 'clip' }} data-sticky-head>
+    <div role="region" aria-label={label} className="rounded-lg border border-border bg-surface">
+      <div className="sticky top-0 z-20 rounded-t-lg bg-surface-raised" style={{ overflowX: 'clip' }} data-sticky-head>
         <table ref={headRef} {...table}>{cols}<thead>{head}</thead></table>
       </div>
       <div ref={bodyRef} onScroll={follow} className="overflow-x-auto">
