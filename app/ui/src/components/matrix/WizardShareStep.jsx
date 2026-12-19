@@ -15,6 +15,7 @@
 //
 // Only rendered for a user who may share (useCanShareMatrix).
 
+import Notice from '@ui/components/ui/Notice';
 import SharePanel from './SharePanel';
 import { SharePeopleField } from './ShareMatrixForm';
 
@@ -38,10 +39,10 @@ export default function WizardShareStep({
   // share must never depend on the matrix loading.
   if (blocked) {
     return (
-      <p className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300">
+      <Notice variant="warning">
         This matrix is too large to load, so there is nothing to share yet. Go back and narrow it
         down — or roll it up by an attribute — to share it.
-      </p>
+      </Notice>
     );
   }
   return <SharePeopleField value={recipients} onChange={onRecipientsChange} />;

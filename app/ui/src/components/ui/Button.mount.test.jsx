@@ -52,7 +52,7 @@ describe('Button — variants and sizes', () => {
   });
 
   it('falls back to primary and md rather than rendering an unstyled button', () => {
-    renderWithProviders(<Button variant="ghost" size="huge">Odd</Button>);
+    renderWithProviders(<Button variant="nonexistent" size="huge">Odd</Button>);
     expect(button('Odd')).toHaveClass('bg-primary', 'text-white', 'px-3', 'py-1');
   });
 
@@ -109,7 +109,7 @@ describe('Button — variants and sizes', () => {
     renderWithProviders(<Button variant="secondary" size="lg" className="w-full">Back</Button>);
     expect(button('Back').className).toBe(buttonClass('secondary', 'lg', 'w-full'));
     expect(buttonClass()).toBe(buttonClass('primary', 'md'));
-    expect(buttonClass('ghost', 'huge')).toBe(buttonClass('primary', 'md'));
+    expect(buttonClass('nonexistent', 'huge')).toBe(buttonClass('primary', 'md'));
   });
 
   it('uses no raw Tailwind palette class in any variant', () => {

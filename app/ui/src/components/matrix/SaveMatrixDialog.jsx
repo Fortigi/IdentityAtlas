@@ -17,7 +17,12 @@
 // `saveLabel` and — for a shared matrix being renamed — a `notice` naming who
 // will see the change.
 
-import { Modal, Field, ErrorBox, PrimaryButton, SecondaryButton } from '@ui/components/contexts/ModalPrimitives';
+import Modal from '@ui/components/ui/Modal';
+import Field from '@ui/components/ui/Field';
+import ErrorBox from '@ui/components/ui/ErrorBox';
+import Notice from '@ui/components/ui/Notice';
+import Button from '@ui/components/ui/Button';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import { liveShareWarning } from './shareState';
 
 export default function SaveMatrixDialog({
@@ -27,31 +32,23 @@ export default function SaveMatrixDialog({
   const warning = target?.shared ? liveShareWarning(target) : '';
   return (
     <Modal title={title} onClose={onClose} width={440} dismissOnBackdrop={false}>
-      <p className="text-[11px] text-gray-600 dark:text-gray-400">
+      <p className="text-2xs text-text-muted">
         Saved matrices are visible to everyone in the org. The name must be unique.
       </p>
-      {notice && (
-        <p className="mt-2 rounded border border-blue-200 bg-blue-50 px-2 py-1.5 text-[11px] text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300">
-          {notice}
-        </p>
-      )}
+      <Notice className="mt-2">{notice}</Notice>
 
       {target && onUpdate && (
-        <div className="mt-3 rounded border border-gray-200 p-2 dark:border-gray-700">
-          <p className="text-xs text-gray-800 dark:text-gray-200">
+        <div className="mt-3 rounded border border-border p-2">
+          <p className="text-xs text-text">
             Save these changes to <span className="font-medium">{target.name}</span>?
           </p>
           {/* Recipients track the live matrix — they are not sent a frozen copy —
               so the author is told who this change reaches before it does. */}
-          {warning && (
-            <p className="mt-1.5 rounded border border-blue-200 bg-blue-50 px-2 py-1.5 text-[11px] text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300">
-              {warning}
-            </p>
-          )}
+          <Notice className="mt-1.5">{warning}</Notice>
           <div className="mt-2 flex justify-end">
-            <PrimaryButton onClick={onUpdate} disabled={saving}>
+            <Button onClick={onUpdate} disabled={saving}>
               {saving ? 'Saving…' : `Save changes to ${target.name}`}
-            </PrimaryButton>
+            </Button>
           </div>
         </div>
       )}
@@ -64,15 +61,15 @@ export default function SaveMatrixDialog({
           onChange={e => onNameChange(e.target.value)}
           placeholder="e.g. HR users · M365 apps"
           autoFocus
-          className="mt-1 w-full rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500"
+          className={inputClass('md', 'mt-1 w-full')}
         />
       </Field>
       <ErrorBox message={error} />
       <div className="mt-3 flex justify-end gap-2">
-        <SecondaryButton onClick={onClose} disabled={saving}>Cancel</SecondaryButton>
-        <PrimaryButton onClick={onSave} disabled={saving || !name.trim()}>
+        <Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
+        <Button onClick={onSave} disabled={saving || !name.trim()}>
           {saving ? 'Saving…' : saveLabel}
-        </PrimaryButton>
+        </Button>
       </div>
     </Modal>
   );
