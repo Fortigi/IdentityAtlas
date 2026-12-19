@@ -1,0 +1,3 @@
+- Repainted the Reports page, the report tabs and the report builder (including the "describe it" assistant) from the shared design tokens and UI components, so they follow the light/dark theme from one place. No visual change was intended.
+- Report notices, truncated-report warnings and report errors now use the same status colours as the rest of the app, so a warning in a report reads like a warning anywhere else.
+- Every action on these screens — New report, Edit, Delete, Refresh, Download, Save, the wizard's Back/Next and the assistant's choices — is now the one shared button, so they share a size, a focus ring and a disabled state instead of each carrying its own.

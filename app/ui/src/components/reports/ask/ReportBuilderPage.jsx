@@ -13,10 +13,11 @@ import { useDialog } from '@ui/components/dialogContext';
 import { useCanBuildReports } from '@ui/hooks/useCanBuildReports';
 import { useHasPermission } from '@ui/auth/usePermissions';
 import ReportError from '@ui/components/reports/ReportError';
+import Card from '@ui/components/ui/Card';
 import AskAssistant from './AskAssistant';
 import { useReportPreview } from './useReportPreview';
 import { useSavedReportActions } from './useSavedReportActions';
-import { CARD, H3, BuilderHeader, ReportDetailsForm, DefinitionPanel, PreviewResults } from './ReportBuilderParts';
+import { BuilderHeader, ReportDetailsForm, DefinitionPanel, PreviewResults } from './ReportBuilderParts';
 
 function blankSpec(catalog, entity = 'user') {
   return { entity, match: 'all', conditions: [], columns: [...catalog.entities[entity].defaultColumns] };
@@ -37,7 +38,7 @@ function builderBlocker({ enabled, catalog, spec, error, onClose }) {
     return <ReportError title="Cannot open the report builder" message={error.message} onClose={onClose} />;
   }
   if (!catalog || !spec) {
-    return <div className="flex h-64 items-center justify-center text-gray-500 dark:text-gray-400">Loading…</div>;
+    return <div className="flex h-64 items-center justify-center text-text-muted">Loading…</div>;
   }
   return null;
 }
@@ -113,10 +114,9 @@ export default function ReportBuilderPage({ builderId, onClose, onOpenDetail, on
       <ReportDetailsForm name={name} description={description} onNameChange={setName} onDescriptionChange={setDescription} />
 
       {canAsk && (
-        <div className={CARD}>
-          <h3 className={H3}>Describe it <span className="font-normal text-gray-600 dark:text-gray-400">— optional, uses the local model</span></h3>
+        <Card title={<>Describe it <span className="font-normal text-text-muted">— optional, uses the local model</span></>}>
           <AskAssistant currentSpec={isNew && !result ? null : spec} onReport={onReport} />
-        </div>
+        </Card>
       )}
 
       <DefinitionPanel

@@ -15,12 +15,10 @@ import { useAuth } from '@ui/auth/AuthGate';
 import { useFetch } from '@ui/hooks/useFetch';
 import WizardShell from '@ui/components/WizardShell';
 import SchemaConfigForm from '@ui/components/SchemaConfigForm';
+import Button from '@ui/components/ui/Button';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import { sendJson, isNameClash } from '@ui/components/matrix/matrixRequests';
 import { missingRequired, stepSchema, viewRequest, viewSteps } from './reportViewSteps';
-
-const INPUT = 'mt-1 w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100';
-const PRIMARY = 'rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 dark:bg-blue-700 dark:hover:bg-blue-600';
-const SECONDARY = 'rounded bg-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-300 disabled:opacity-50 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600';
 
 export default function ReportViewWizard({ report, initialParams, onSaved, onCancel }) {
   const { authFetch } = useAuth();
@@ -77,7 +75,7 @@ export default function ReportViewWizard({ report, initialParams, onSaved, onCan
       )}
 
       {blocked.length > 0 && (
-        <p role="status" className="mt-3 text-sm text-amber-700 dark:text-amber-300">
+        <p role="status" className="mt-3 text-sm text-warning">
           Fill in {blocked.map(key => schema.properties[key]?.title || key).join(', ')} to continue.
         </p>
       )}
@@ -94,18 +92,18 @@ export default function ReportViewWizard({ report, initialParams, onSaved, onCan
 function NameStep({ name, description, onChange }) {
   return (
     <div className="max-w-xl space-y-3">
-      <p className="text-sm text-gray-600 dark:text-gray-400">
+      <p className="text-sm text-text-muted">
         A view is shared: everyone who can read data finds it on the Reports page, and it always runs on
         the latest data.
       </p>
-      <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
+      <label className="block text-xs font-medium text-text">
         Name
-        <input type="text" className={INPUT} value={name} maxLength={200}
+        <input type="text" className={inputClass('md', 'mt-1 w-full')} value={name} maxLength={200}
           onChange={e => onChange('name', e.target.value)} />
       </label>
-      <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
+      <label className="block text-xs font-medium text-text">
         Description (optional)
-        <textarea className={INPUT} rows={2} value={description} maxLength={2000}
+        <textarea className={inputClass('md', 'mt-1 w-full')} rows={2} value={description} maxLength={2000}
           onChange={e => onChange('description', e.target.value)} />
       </label>
     </div>
@@ -116,22 +114,24 @@ function NameStep({ name, description, onChange }) {
 function WizardButtons({ current, isLast, editing, blocked, canSave, saving, onStep, onSave }) {
   const saveLabel = editing ? 'Save changes' : 'Save view';
   return (
+    // `lg` is the wizard step size every WizardShell uses, so Back / Next here
+    // and in the crawler wizards are one button.
     <div className="mt-5 flex flex-wrap gap-2">
       {current > 1 && (
-        <button type="button" className={SECONDARY} onClick={() => onStep(current - 1)}>Back</button>
+        <Button variant="subtle" size="lg" onClick={() => onStep(current - 1)}>Back</Button>
       )}
       {!isLast && (
-        <button type="button" className={PRIMARY} disabled={blocked} onClick={() => onStep(current + 1)}>Next</button>
+        <Button size="lg" disabled={blocked} onClick={() => onStep(current + 1)}>Next</Button>
       )}
       {isLast && (
-        <button type="button" className={PRIMARY} disabled={!canSave} onClick={() => onSave(false)}>
+        <Button size="lg" disabled={!canSave} onClick={() => onSave(false)}>
           {saving ? 'Saving…' : saveLabel}
-        </button>
+        </Button>
       )}
       {isLast && editing && (
-        <button type="button" className={SECONDARY} disabled={!canSave} onClick={() => onSave(true)}>
+        <Button variant="subtle" size="lg" disabled={!canSave} onClick={() => onSave(true)}>
           Save as a new view
-        </button>
+        </Button>
       )}
     </div>
   );

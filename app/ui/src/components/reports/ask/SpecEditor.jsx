@@ -7,11 +7,10 @@
 
 import ColumnField from '@ui/components/ColumnField';
 import { specColumnCatalog, relatedGroupables } from '@ui/components/ColumnField.helpers';
+import Button from '@ui/components/ui/Button';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import CompareCondition from './CompareCondition';
 import { newCompareCondition } from './CompareCondition.helpers';
-
-const INPUT = 'rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200';
-const LINK_BUTTON = 'text-sm text-blue-700 hover:underline dark:text-blue-300';
 
 function fieldsOf(catalog, entity) {
   return catalog.entities[entity]?.fields || [];
@@ -38,7 +37,7 @@ function FieldOptions({ fields }) {
 function MatchSelect({ value, onChange, label }) {
 
   return (
-    <select aria-label={label} className={INPUT} value={value} onChange={e => onChange(e.target.value)}>
+    <select aria-label={label} className={inputClass('md')} value={value} onChange={e => onChange(e.target.value)}>
       <option value="all">all</option>
       <option value="any">any</option>
     </select>
@@ -49,11 +48,11 @@ function ValueInput({ field, op, value, onChange, catalog }) {
   if (!catalog.operators[op]?.needsValue) return null;
   const label = `${field.label} value`;
   if (op === 'withinLastDays' || op === 'olderThanDays' || field.type === 'number') {
-    return <input aria-label={label} type="number" className={`${INPUT} w-24`} value={value ?? ''} onChange={e => onChange(e.target.value === '' ? '' : Number(e.target.value))} />;
+    return <input aria-label={label} type="number" className={inputClass('md', 'w-24')} value={value ?? ''} onChange={e => onChange(e.target.value === '' ? '' : Number(e.target.value))} />;
   }
   if (field.type === 'boolean') {
     return (
-      <select aria-label={label} className={INPUT} value={String(value)} onChange={e => onChange(e.target.value === 'true')}>
+      <select aria-label={label} className={inputClass('md')} value={String(value)} onChange={e => onChange(e.target.value === 'true')}>
         <option value="true">Yes</option>
         <option value="false">No</option>
       </select>
@@ -61,13 +60,13 @@ function ValueInput({ field, op, value, onChange, catalog }) {
   }
   if (field.type === 'enum' && field.values?.length) {
     return (
-      <select aria-label={label} className={INPUT} value={value ?? ''} onChange={e => onChange(e.target.value)}>
+      <select aria-label={label} className={inputClass('md')} value={value ?? ''} onChange={e => onChange(e.target.value)}>
         {!field.values.includes(value) && <option value={value ?? ''}>{String(value ?? '')}</option>}
         {field.values.map(v => <option key={v} value={v}>{v}</option>)}
       </select>
     );
   }
-  return <input aria-label={label} type="text" className={`${INPUT} w-48`} value={value ?? ''} onChange={e => onChange(e.target.value)} />;
+  return <input aria-label={label} type="text" className={inputClass('md', 'w-48')} value={value ?? ''} onChange={e => onChange(e.target.value)} />;
 }
 
 function FieldCondition({ entity, condition, onChange, onRemove, catalog }) {
@@ -85,11 +84,11 @@ function FieldCondition({ entity, condition, onChange, onRemove, catalog }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <select aria-label="Field" className={INPUT} value={field.name} onChange={e => setField(e.target.value)}>
+      <select aria-label="Field" className={inputClass('md')} value={field.name} onChange={e => setField(e.target.value)}>
         <FieldOptions fields={fields} />
       </select>
 
-      <select aria-label="Operator" className={INPUT} value={condition.op} onChange={e => onChange({ ...condition, op: e.target.value })}>
+      <select aria-label="Operator" className={inputClass('md')} value={condition.op} onChange={e => onChange({ ...condition, op: e.target.value })}>
         {ops.map(o => <option key={o} value={o}>{catalog.operators[o].label}</option>)}
       </select>
       <ValueInput field={field} op={condition.op} value={condition.value} catalog={catalog} onChange={v => onChange({ ...condition, value: v })} />
@@ -98,12 +97,13 @@ function FieldCondition({ entity, condition, onChange, onRemove, catalog }) {
   );
 }
 
+// A mark that REMOVES a row: muted at rest, danger under the pointer — the
+// `quietDanger` recipe the matrix's filter chips and sort rows already use.
 function RemoveButton({ onRemove }) {
   return (
-    <button type="button" aria-label="Remove condition" onClick={onRemove}
-      className="rounded px-1.5 text-gray-600 hover:bg-red-50 hover:text-red-700 dark:text-gray-400 dark:hover:bg-red-900/20 dark:hover:text-red-300">
+    <Button variant="quietDanger" size="sm" ariaLabel="Remove condition" onClick={onRemove}>
       ✕
-    </button>
+    </Button>
   );
 }
 
@@ -118,7 +118,7 @@ function ConditionList({ entity, conditions, onChange, catalog, depth }) {
   return (
     <ul className="space-y-2">
       {conditions.map((c, i) => (
-        <li key={i} className={depth > 0 ? 'border-l-2 border-gray-200 pl-3 dark:border-gray-600' : undefined}>
+        <li key={i} className={depth > 0 ? 'border-l-2 border-border pl-3' : undefined}>
           <Condition entity={entity} condition={c} catalog={catalog} depth={depth}
             onChange={nc => update(i, nc)} onRemove={() => remove(i)} />
         </li>
@@ -138,8 +138,8 @@ function Condition({ entity, condition, onChange, onRemove, catalog, depth }) {
     const rel = catalog.entities[entity].relations.find(r => r.name === condition.relation);
     return (
       <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
-          <select aria-label="Has or has not" className={INPUT} value={condition.quantifier} onChange={e => onChange({ ...condition, quantifier: e.target.value })}>
+        <div className="flex flex-wrap items-center gap-2 text-sm text-text">
+          <select aria-label="Has or has not" className={inputClass('md')} value={condition.quantifier} onChange={e => onChange({ ...condition, quantifier: e.target.value })}>
             <option value="some">has</option>
             <option value="none">has no</option>
           </select>
@@ -153,17 +153,17 @@ function Condition({ entity, condition, onChange, onRemove, catalog, depth }) {
         <div className="pl-4">
           <ConditionList entity={rel.target} conditions={condition.conditions} catalog={catalog} depth={depth + 1}
             onChange={cs => onChange({ ...condition, conditions: cs })} />
-          <button type="button" className={`${LINK_BUTTON} mt-1`}
+          <Button variant="link" size="action" className="mt-1 px-0"
             onClick={() => onChange({ ...condition, conditions: [...condition.conditions, newFieldCondition(catalog, rel.target)] })}>
             + condition on {rel.label.toLowerCase()}
-          </button>
+          </Button>
         </div>
       </div>
     );
   }
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+      <div className="flex items-center gap-2 text-sm text-text">
         <MatchSelect label="Group match" value={condition.match} onChange={m => onChange({ ...condition, match: m })} />
         <span>of:</span>
         <RemoveButton onRemove={onRemove} />
@@ -184,24 +184,27 @@ function AddButtons({ entity, catalog, onAdd, allowRelation = true, allowGroup =
   const relations = catalog.entities[entity].relations;
   return (
     <div className="mt-2 flex flex-wrap items-center gap-3">
-      <button type="button" className={LINK_BUTTON} onClick={() => onAdd(newFieldCondition(catalog, entity))}>+ condition</button>
+      <Button variant="link" size="action" className="px-0" onClick={() => onAdd(newFieldCondition(catalog, entity))}>+ condition</Button>
       {allowRelation && relations.length > 0 && (
-        <select aria-label="Add related condition" className={`${INPUT} text-blue-700 dark:text-blue-300`} value=""
+        // A select, so it draws as one: a second text colour on top of the
+        // field recipe would be two competing `text-…` utilities on one
+        // element, which resolve by stylesheet order rather than by intent.
+        <select aria-label="Add related condition" className={inputClass('md')} value=""
           onChange={e => e.target.value && onAdd({ type: 'relation', relation: e.target.value, quantifier: 'some', match: 'all', conditions: [] })}>
           <option value="">+ related condition…</option>
           {relations.map(r => <option key={r.name} value={r.name}>{r.label}</option>)}
         </select>
       )}
       {allowCompare && catalog.entities[entity].compareRelations?.length > 0 && (
-        <button type="button" className={LINK_BUTTON} onClick={() => onAdd(newCompareCondition(catalog, entity))}>
+        <Button variant="link" size="action" className="px-0" onClick={() => onAdd(newCompareCondition(catalog, entity))}>
           + compare with…
-        </button>
+        </Button>
       )}
       {allowGroup && (
-        <button type="button" className={LINK_BUTTON}
+        <Button variant="link" size="action" className="px-0"
           onClick={() => onAdd({ type: 'group', match: 'any', conditions: [newFieldCondition(catalog, entity)] })}>
           + any/all group
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -231,9 +234,9 @@ export default function SpecEditor({ spec, catalog, onChange }) {
   return (
     <div className="space-y-4">
       <div>
-        <div className="mb-2 flex flex-wrap items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+        <div className="mb-2 flex flex-wrap items-center gap-2 text-sm text-text">
           <label htmlFor="spec-entity" className="sr-only">Report on</label>
-          <select id="spec-entity" className={`${INPUT} font-semibold`} value={spec.entity} onChange={e => changeEntity(e.target.value)}
+          <select id="spec-entity" className={inputClass('md', 'font-semibold')} value={spec.entity} onChange={e => changeEntity(e.target.value)}
             title="Changing this clears the conditions">
             {Object.entries(catalog.entities).map(([n, e]) => <option key={n} value={n}>{e.label}s</option>)}
           </select>
@@ -249,9 +252,9 @@ export default function SpecEditor({ spec, catalog, onChange }) {
       </div>
 
       {(groupable.length > 0 || relatedGroups.length > 0) && (
-        <div className="flex flex-wrap items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+        <div className="flex flex-wrap items-center gap-2 text-sm text-text">
           <label htmlFor="spec-group-by">Count per</label>
-          <select id="spec-group-by" className={INPUT} value={spec.groupBy || ''} onChange={e => setGroupBy(e.target.value)}>
+          <select id="spec-group-by" className={inputClass('md')} value={spec.groupBy || ''} onChange={e => setGroupBy(e.target.value)}>
             <option value="">nothing — list every {entity.label.toLowerCase()}</option>
             <FieldOptions fields={groupable} />
             {relatedGroups.map(g => (
@@ -264,13 +267,13 @@ export default function SpecEditor({ spec, catalog, onChange }) {
       )}
 
       {spec.groupBy ? (
-        <p className="text-sm text-gray-600 dark:text-gray-400">
+        <p className="text-sm text-text-muted">
           One row per distinct value, with the number of {entity.label.toLowerCase()}s that have it. Columns do not apply.
           {groupedOnMany && ` A ${entity.label.toLowerCase()} with several ${groupedOnMany.label.toLowerCase()} counts once for each different value, so the counts can add up to more than the total.`}
         </p>
       ) : (
         <fieldset>
-          <legend className="mb-1 text-sm font-semibold text-gray-800 dark:text-gray-200">Columns</legend>
+          <legend className="mb-1 text-sm font-semibold text-text">Columns</legend>
           <ColumnField
             catalog={columnCatalog}
             chosenKeys={spec.columns}
