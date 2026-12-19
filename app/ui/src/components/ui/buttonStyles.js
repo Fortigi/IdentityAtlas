@@ -115,6 +115,15 @@ export const isButtonSize = (size) => Object.hasOwn(BUTTON_SIZES, size);
 // "Convert" and "Tag all N matching". `dashedInfo` is `dashed` in it: the
 // opener of something that is not there yet ("+ Add filter", "+ New Tag",
 // "+ New Category"), where `dashed` is the grey one the matrix wizard uses.
+//
+// Contexts and admin (#1901) brought one more, the recipe their row-level
+// actions had been writing by hand (the Adjust-tree log's Undo / Redo /
+// Follow, the interview panels' Edit / Why?):
+//   `ghostInfo` — `ghost` in the interactive colour: a text action that sits
+//     INSIDE a row or a list item and tints on hover rather than carrying a box
+//     at rest. `info` is the same colour with an outline, which would draw a
+//     button into every row of a log; `link` underlines instead of tinting,
+//     which reads as navigation rather than as an action on this row.
 export const BUTTON_VARIANTS = {
   primary: 'bg-primary text-white hover:bg-primary-hover',
   secondary: 'border border-border bg-surface text-text hover:bg-surface-raised',
@@ -124,6 +133,7 @@ export const BUTTON_VARIANTS = {
   dashedInfo: 'border border-dashed border-info/40 text-info hover:bg-info/10',
   info: 'border border-info/40 text-info hover:bg-info/10',
   ghost: 'text-text hover:bg-surface-raised',
+  ghostInfo: 'text-info hover:bg-info/10',
   ghostDanger: 'text-danger hover:bg-surface-raised',
   quiet: 'text-text-muted hover:text-info',
   quietDanger: 'text-text-muted hover:text-danger',
@@ -140,8 +150,8 @@ const BASE = 'font-medium disabled:opacity-50 disabled:cursor-not-allowed';
  *
  * @param {string} [variant] 'primary' | 'secondary' | 'selected' | 'subtle'
  *                           | 'dashed' | 'dashedInfo' | 'info' | 'ghost'
- *                           | 'ghostDanger' | 'quiet' | 'quietDanger'
- *                           | 'warning' | 'danger' | 'link'
+ *                           | 'ghostInfo' | 'ghostDanger' | 'quiet'
+ *                           | 'quietDanger' | 'warning' | 'danger' | 'link'
  * @param {string} [size]    'glyph' | 'icon' | 'pill' | 'sm' | 'filter' | 'md'
  *                           | 'segment' | 'heading' | 'action' | 'toolbar' | 'lg'
  * @param {string} [className] layout-only extras (margin, width, alignment)

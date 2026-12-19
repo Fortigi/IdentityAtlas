@@ -6,7 +6,7 @@ export default function AiMark({ show }) {
   return (
     <span
       title="Suggested by the AI — change it if it is wrong"
-      className="ml-1 rounded border border-gray-300 bg-gray-50 px-1 text-[10px] font-medium text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300"
+      className="ml-1 rounded border border-border bg-surface-raised px-1 text-3xs font-medium text-text"
     >
       AI
     </span>

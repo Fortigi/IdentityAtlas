@@ -8,6 +8,8 @@
 
 import { Fragment, useState } from 'react';
 import EntityLink from '@ui/components/EntityLink';
+import Button from '@ui/components/ui/Button';
+import Card from '@ui/components/ui/Card';
 import { formatDateOnly } from '@ui/utils/formatters';
 import HeldTick from '@ui/components/HeldTick';
 import RoleTypeCell from '@ui/components/businessRoles/RoleTypeCell';
@@ -17,24 +19,31 @@ import {
   changeSentence, changeTone, groupChanges, nameSeparator, ungovernedLabel, roleMarkLabel,
 } from './teamOverview.helpers';
 
-const CARD = 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6';
-const HEADING = 'text-base font-semibold text-gray-900 dark:text-white';
-const NOTE = 'text-sm text-gray-600 dark:text-gray-400';
-const STICKY = 'sticky left-0 z-10 bg-white dark:bg-gray-800';
-const PERSON_LINK = 'font-medium text-gray-900 hover:text-blue-700 hover:underline dark:text-gray-100 dark:hover:text-blue-300';
+// The row header column stays put while the people scroll sideways, so it
+// carries the card's own surface to cover what slides under it.
+const STICKY = 'sticky left-0 z-10 bg-surface';
+const COLUMN_HEAD = 'py-2 pr-4 text-left align-bottom text-xs font-medium text-text-muted';
 
 // A person's name read bottom to top, as the roles on an application's page, so
 // a whole team fits side by side.
 const VERTICAL = 'inline-block max-h-40 rotate-180 truncate whitespace-nowrap [writing-mode:vertical-rl]';
 
-const COLUMN_HEAD = 'py-2 pr-4 text-left align-bottom text-xs font-medium text-gray-600 dark:text-gray-400';
-
-const ROLE_LINK = 'text-left text-blue-700 hover:underline dark:text-blue-300';
-
 const TONES = {
-  added: 'bg-green-50 text-green-800 dark:bg-green-900/30 dark:text-green-200',
-  removed: 'bg-red-50 text-red-800 dark:bg-red-900/30 dark:text-red-200',
+  added: 'bg-success/10 text-success',
+  removed: 'bg-danger/10 text-danger',
 };
+
+/** A name in the grid: plain until the pointer is on it, so the grid reads as data. */
+const NAME_LINK = 'font-medium text-text hover:text-info hover:underline';
+
+/** The line under a card's heading, and anything else the card says in passing. */
+function Note({ children, className = '' }) {
+  return <p className={`text-sm text-text-muted ${className}`.trim()}>{children}</p>;
+}
+
+function CardHeading({ children }) {
+  return <h2 className="text-base font-semibold text-text">{children}</h2>;
+}
 
 function HeldMark({ held, role, person }) {
   if (!held) return <span className="sr-only">{person} does not hold {role}</span>;
@@ -44,13 +53,14 @@ function HeldMark({ held, role, person }) {
 function UngovernedCount({ person, onOpen }) {
   const label = ungovernedLabel(person);
   if (person.ungoverned === 0) {
-    return <span aria-label={label} title={label} className="inline-block min-w-8 px-1.5 py-0.5 text-sm font-semibold tabular-nums text-gray-600 dark:text-gray-400">0</span>;
+    return <span aria-label={label} title={label} className="inline-block min-w-8 px-1.5 py-0.5 text-sm font-semibold tabular-nums text-text-muted">0</span>;
   }
   return (
-    <button type="button" onClick={() => onOpen(person)} aria-label={`${label}. Show them`} title="Show which permissions"
-      className="inline-block min-w-8 rounded bg-amber-50 px-1.5 py-0.5 text-sm font-semibold tabular-nums text-amber-900 underline decoration-dotted underline-offset-2 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-blue-600 dark:bg-amber-900/30 dark:text-amber-100 dark:hover:bg-amber-900/50">
+    <Button variant="warning" size="sm" onClick={() => onOpen(person)} ariaLabel={`${label}. Show them`}
+      title="Show which permissions"
+      className="min-w-8 text-sm tabular-nums underline decoration-dotted underline-offset-2">
       {person.ungoverned}
-    </button>
+    </Button>
   );
 }
 
@@ -60,14 +70,14 @@ function RoleMatrix({ people, roles, onOpenDetail, onOpenUngoverned }) {
       <table className="w-full border-collapse text-sm">
         <caption className="sr-only">Business roles per team member</caption>
         <thead>
-          <tr className="border-b border-gray-200 dark:border-gray-700">
-            <th scope="col" className={`${STICKY} min-w-56 py-2 pr-4 text-left align-bottom text-xs font-medium text-gray-600 dark:text-gray-400`}>Business role</th>
+          <tr className="border-b border-border">
+            <th scope="col" className={`${STICKY} min-w-56 py-2 pr-4 text-left align-bottom text-xs font-medium text-text-muted`}>Business role</th>
             <th scope="col" className={COLUMN_HEAD}>Type</th>
             <th scope="col" className={COLUMN_HEAD}>Review status</th>
             {people.map(p => (
               <th key={p.id} scope="col" className="w-10 px-1 py-2 text-center align-bottom text-xs font-medium">
                 <span title={p.displayName} className={VERTICAL}>
-                  <EntityLink kind={p.kind} id={p.id} label={p.displayName} accessible={p.accessible} onOpenDetail={onOpenDetail} className={PERSON_LINK} />
+                  <EntityLink kind={p.kind} id={p.id} label={p.displayName} accessible={p.accessible} onOpenDetail={onOpenDetail} className={NAME_LINK} />
                 </span>
               </th>
             ))}
@@ -75,9 +85,9 @@ function RoleMatrix({ people, roles, onOpenDetail, onOpenUngoverned }) {
         </thead>
         <tbody>
           {roles.map(role => (
-            <tr key={role.id} className="border-b border-gray-100 dark:border-gray-700/60">
-              <th scope="row" className={`${STICKY} py-2 pr-4 text-left font-normal text-gray-900 dark:text-gray-100`}>
-                <EntityLink kind="access-package" id={role.id} label={role.displayName} accessible={role.accessible} onOpenDetail={onOpenDetail} className={ROLE_LINK} />
+            <tr key={role.id} className="border-b border-border">
+              <th scope="row" className={`${STICKY} py-2 pr-4 text-left font-normal text-text`}>
+                <EntityLink kind="access-package" id={role.id} label={role.displayName} accessible={role.accessible} onOpenDetail={onOpenDetail} className="text-left text-info hover:underline" />
               </th>
               <td className="py-1.5 pr-4"><RoleTypeCell accessModel={role.accessModel} /></td>
               <td className="py-1.5 pr-4 text-xs"><ComplianceStatusCell ap={role.review || {}} /></td>
@@ -89,14 +99,14 @@ function RoleMatrix({ people, roles, onOpenDetail, onOpenUngoverned }) {
             </tr>
           ))}
           {roles.length === 0 && (
-            <tr><td colSpan={people.length + 3} className={`${NOTE} py-3`}>Nobody in this team holds a business role yet.</td></tr>
+            <tr><td colSpan={people.length + 3} className="py-3 text-sm text-text-muted">Nobody in this team holds a business role yet.</td></tr>
           )}
         </tbody>
         <tfoot>
-          <tr className="border-t-2 border-gray-200 dark:border-gray-600">
-            <th scope="row" className={`${STICKY} py-2.5 pr-4 text-left font-medium text-gray-900 dark:text-gray-100`}>
+          <tr className="border-t-2 border-border">
+            <th scope="row" className={`${STICKY} py-2.5 pr-4 text-left font-medium text-text`}>
               Ungoverned permissions
-              <span className="block text-xs font-normal text-gray-600 dark:text-gray-400">Access no business role explains. Click a number to see it.</span>
+              <span className="block text-xs font-normal text-text-muted">Access no business role explains. Click a number to see it.</span>
             </th>
             <td colSpan={2} />
             {people.map(p => <td key={p.id} className="px-1 py-2.5 text-center"><UngovernedCount person={p} onOpen={onOpenUngoverned} /></td>)}
@@ -114,16 +124,16 @@ function ChangeRow({ change, onOpenDetail }) {
       <span aria-hidden="true" className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${TONES[tone]}`}>
         {tone === 'added' ? '+' : '−'}
       </span>
-      <span className="min-w-0 flex-1 text-sm text-gray-800 dark:text-gray-200">
+      <span className="min-w-0 flex-1 text-sm text-text">
         {change.people.map((p, i) => (
           <Fragment key={p.id}>
-            <EntityLink kind={p.kind} id={p.id} label={p.name} accessible={p.accessible} onOpenDetail={onOpenDetail} className={PERSON_LINK} />
+            <EntityLink kind={p.kind} id={p.id} label={p.name} accessible={p.accessible} onOpenDetail={onOpenDetail} className={NAME_LINK} />
             {nameSeparator(i, change.people.length)}
           </Fragment>
         ))}
         {changeSentence(change, change.people.length)}
       </span>
-      <time dateTime={change.at} className="shrink-0 text-xs text-gray-600 dark:text-gray-400">{formatDateOnly(change.at)}</time>
+      <time dateTime={change.at} className="shrink-0 text-xs text-text-muted">{formatDateOnly(change.at)}</time>
     </li>
   );
 }
@@ -133,24 +143,24 @@ export default function TeamOverview({ contextId, overview, onOpenDetail }) {
   const [ungovernedOf, setUngovernedOf] = useState(null);
   return (
     <>
-      <section aria-label="Team" className={CARD}>
-        <h2 className={HEADING}>Team <span className="ml-1 text-sm font-normal text-gray-600 dark:text-gray-400">{totalPeople} {totalPeople === 1 ? 'person' : 'people'}</span></h2>
-        <p className={NOTE}>Which business roles the members of this unit hold, what kind of role each is, and how its last review went.</p>
+      <Card ariaLabel="Team" padding="lg">
+        <CardHeading>Team <span className="ml-1 text-sm font-normal text-text-muted">{totalPeople} {totalPeople === 1 ? 'person' : 'people'}</span></CardHeading>
+        <Note>Which business roles the members of this unit hold, what kind of role each is, and how its last review went.</Note>
         {people.length === 0
-          ? <p className={`${NOTE} mt-4`}>Nobody is in this team right now.</p>
+          ? <Note className="mt-4">Nobody is in this team right now.</Note>
           : <RoleMatrix people={people} roles={roles} onOpenDetail={onOpenDetail} onOpenUngoverned={setUngovernedOf} />}
-      </section>
-      <section aria-label="Recent changes" className={CARD}>
-        <h2 className={HEADING}>Recent changes <span className="ml-1 text-sm font-normal text-gray-600 dark:text-gray-400">last {sinceDays} days</span></h2>
+      </Card>
+      <Card ariaLabel="Recent changes" padding="lg">
+        <CardHeading>Recent changes <span className="ml-1 text-sm font-normal text-text-muted">last {sinceDays} days</span></CardHeading>
         {changes.length === 0
-          ? <p className={`${NOTE} mt-2`}>Nobody joined or left, and no business roles changed.</p>
+          ? <Note className="mt-2">Nobody joined or left, and no business roles changed.</Note>
           : (
-            <ul className="mt-2 divide-y divide-gray-100 dark:divide-gray-700/60">
+            <ul className="mt-2 divide-y divide-border">
               {groupChanges(changes).map(c => <ChangeRow key={c.key} change={c} onOpenDetail={onOpenDetail} />)}
             </ul>
           )}
-        {truncated && <p className={`${NOTE} mt-2`}>This overview is partial: the team or its history is larger than can be shown here.</p>}
-      </section>
+        {truncated && <Note className="mt-2">This overview is partial: the team or its history is larger than can be shown here.</Note>}
+      </Card>
       {ungovernedOf && (
         <UngovernedPanel contextId={contextId} person={ungovernedOf} onClose={() => setUngovernedOf(null)} onOpenDetail={onOpenDetail} />
       )}

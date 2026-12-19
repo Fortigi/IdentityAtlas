@@ -1,8 +1,9 @@
 import { useEffect, useReducer, useState } from 'react';
-import { Field } from './ModalPrimitives';
+import Field from '@ui/components/ui/Field';
 import { prettifyName, schemaFieldKind } from './NewContextWizard.helpers';
 import { EnumField, AttributeField, PrincipalListField } from './NewContextSchemaFields';
 import { attributeLabel } from '@ui/utils/formatters';
+import { inputClass } from '@ui/components/ui/inputStyles';
 
 // useState-equivalent backed by useReducer (value + functional updates):
 // dispatch isn't flagged by react-hooks/set-state-in-effect, so the JSON
@@ -16,7 +17,7 @@ const setStateReducer = (s, a) => (typeof a === 'function' ? a(s) : a);
 // attribute picker (one for a string, a list for an array); an array of uuids
 // ("items": { "format": "uuid" }) a person picker; other arrays/objects fall
 // back to a JSON textarea. schemaFieldKind() picks which.
-const INPUT = 'w-full border rounded px-2 py-1 text-sm bg-white dark:bg-gray-800 dark:text-gray-200 dark:border-gray-600';
+const INPUT = inputClass('md', 'w-full');
 
 const FIELDS = {
   system: ({ value, set, systems }) => (
@@ -29,7 +30,7 @@ const FIELDS = {
     <input type="number" value={value ?? ''} onChange={e => set(e.target.value === '' ? '' : Number(e.target.value))} className={INPUT} />
   ),
   boolean: ({ value, set }) => (
-    <label className="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+    <label className="inline-flex items-center gap-2 text-sm text-text">
       <input type="checkbox" checked={value !== false} onChange={e => set(e.target.checked)} />
       <span>{value !== false ? 'On' : 'Off'}</span>
     </label>
@@ -49,7 +50,7 @@ const FIELDS = {
 
 export default function JsonSchemaForm({ schema, values, onChange, systems, principalAttrs = { columns: [], extended: [] } }) {
   if (!schema?.properties) {
-    return <p className="text-xs text-gray-500 dark:text-gray-400">This plugin takes no parameters.</p>;
+    return <p className="text-xs text-text-muted">This plugin takes no parameters.</p>;
   }
   const required = new Set(schema.required || []);
   const entries = Object.entries(schema.properties);
@@ -103,7 +104,7 @@ function AttributeListField({ value, options, onChange }) {
             <select
               value={isKnown ? val : OTHER}
               onChange={e => update(i, e.target.value === OTHER ? '' : e.target.value)}
-              className="flex-1 border rounded px-2 py-1 text-sm bg-white dark:bg-gray-800 dark:text-gray-200 dark:border-gray-600"
+              className="flex-1 border rounded px-2 py-1 text-sm bg-surface"
             >
               <option value="">(select an attribute…)</option>
               {columns.length > 0 && (
@@ -125,16 +126,16 @@ function AttributeListField({ value, options, onChange }) {
                 value={val}
                 onChange={e => update(i, e.target.value)}
                 placeholder="attribute name"
-                className="flex-1 border rounded px-2 py-1 text-sm bg-white dark:bg-gray-800 dark:text-gray-200 dark:border-gray-600"
+                className="flex-1 border rounded px-2 py-1 text-sm bg-surface"
               />
             )}
             {rows.length > 1 && (
-              <button type="button" onClick={() => removeRow(i)} className="w-6 h-6 flex items-center justify-center text-gray-500 hover:text-red-600 dark:hover:text-red-400 rounded shrink-0" title="Remove">×</button>
+              <button type="button" onClick={() => removeRow(i)} className="w-6 h-6 flex items-center justify-center text-text-muted hover:text-danger rounded shrink-0" title="Remove">×</button>
             )}
           </div>
         );
       })}
-      <button type="button" onClick={addRow} className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline">+ Add attribute</button>
+      <button type="button" onClick={addRow} className="text-2xs text-info hover:underline">+ Add attribute</button>
     </div>
   );
 }
@@ -171,9 +172,9 @@ function JsonField({ label, help, spec, value, onChange }) {
         onChange={e => handleChange(e.target.value)}
         rows={4}
         spellCheck={false}
-        className="w-full border rounded px-2 py-1 text-xs font-mono bg-white dark:bg-gray-800 dark:text-gray-200 dark:border-gray-600"
+        className="w-full border rounded px-2 py-1 text-xs font-mono bg-surface"
       />
-      {err && <p className="text-[11px] text-red-700 dark:text-red-400 mt-1">JSON error: {err}</p>}
+      {err && <p className="text-2xs text-danger mt-1">JSON error: {err}</p>}
     </Field>
   );
 }

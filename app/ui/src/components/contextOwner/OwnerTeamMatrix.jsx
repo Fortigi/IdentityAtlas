@@ -19,7 +19,7 @@ import MatrixArea from '@ui/components/app/MatrixArea';
 import { readOnlyMatrixProps } from '@ui/components/shared/readOnlyMatrixProps';
 
 const Status = ({ children, alert = false }) => (
-  <p role={alert ? 'alert' : undefined} className="py-10 text-center text-sm text-gray-600 dark:text-gray-400">{children}</p>
+  <p role={alert ? 'alert' : undefined} className="py-10 text-center text-sm text-text-muted">{children}</p>
 );
 
 export default function OwnerTeamMatrix({ contextId, onOpenDetail }) {
@@ -60,17 +60,17 @@ export default function OwnerTeamMatrix({ contextId, onOpenDetail }) {
   return (
     <section aria-label={title} className="space-y-3">
       <div>
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">{title}{attrs?.displayName ? ` — ${attrs.displayName}` : ''}</h2>
-        <p className="text-sm text-gray-600 dark:text-gray-400">
+        <h2 className="text-xl font-semibold text-text">{title}{attrs?.displayName ? ` — ${attrs.displayName}` : ''}</h2>
+        <p className="text-sm text-text-muted">
           {app ? 'What is held here as columns, and everyone who holds it as a row.' : 'Everyone in this unit and the units below it as a row, and what each of them holds.'}
           {' Open a person or a resource for its details.'}
         </p>
         {groupable && (
-          <label className="mt-2 inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+          <label className="mt-2 inline-flex items-center gap-2 text-sm text-text">
             <input type="checkbox" checked={grouped} onChange={toggleGrouped} data-testid="group-by-unit"
-              className="rounded border-gray-300 dark:border-gray-600" />
+              className="rounded border-border" />
             Group by unit
-            <span className="text-xs text-gray-600 dark:text-gray-400">(off: one flat matrix, with the business roles)</span>
+            <span className="text-xs text-text-muted">(off: one flat matrix, with the business roles)</span>
           </label>
         )}
       </div>

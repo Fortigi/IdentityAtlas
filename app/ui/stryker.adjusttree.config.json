@@ -45,7 +45,8 @@
     "src/components/adjustTree/ActionForm.jsx": "Presentational frame shared by the unit forms: reason field, disabled submit while busy or invalid. The trimmed reason reaching the body is asserted by AdjustTreePage.mount.test.jsx ('Reorg').",
     "src/components/adjustTree/GroupBar.jsx": "Presentational: the shared parent is commonParentId() (mutated here); the add-then-move sequence lives in useAdjustTree.groupUnits (mutated here), asserted by AdjustTreePage.mount.test.jsx and useAdjustTree.test.jsx.",
     "src/components/adjustTree/AdjustTreeAction.jsx": "Presentational menu item and button over useTreeResolve (mutated here): enabled, disabled with the reason, or absent, each asserted by AdjustTreeAction.mount.test.jsx and ContextsPage.mount.test.jsx.",
-    "src/components/contexts/NewContextSchemaFields.jsx": "Form controls of the plugin parameter form: the enum labels come from enumOptions() in NewContextWizard.helpers.js; the values each control stores (enum by position, (not set) as undefined, ids of picked people) are asserted by NewContextSchemaForm.mount.test.jsx."
+    "src/components/contexts/NewContextSchemaFields.jsx": "Form controls of the plugin parameter form: the enum labels come from enumOptions() in NewContextWizard.helpers.js; the values each control stores (enum by position, (not set) as undefined, ids of picked people) are asserted by NewContextSchemaForm.mount.test.jsx.",
+    "src/components/adjustTree/actionFormStyles.js": "One class string for the unit-action form fields (#1901), split out of ActionForm.jsx so that file exports only components (react-refresh). No logic to mutate: it is inputClass('md', …) from components/ui/inputStyles.js, whose size table and fallbacks inputStyles.test.js pins."
   },
   "mutator": {
     "excludedMutations": [

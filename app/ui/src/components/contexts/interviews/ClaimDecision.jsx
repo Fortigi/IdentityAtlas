@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Button from '@ui/components/ui/Button';
 import { needsPerson } from './claims.helpers';
 
 // ─── Confirm / Reject one proposed claim, where the claim is shown ────────
@@ -9,15 +10,11 @@ import { needsPerson } from './claims.helpers';
 // meant. Nothing for a claim already decided. `label` names the claim for a
 // screen reader ("Confirm: Ann Example — architect").
 
-const BTN = 'rounded px-2 py-0.5 text-xs disabled:opacity-50';
-const CONFIRM_CLASS = `${BTN} bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600`;
-const REJECT_CLASS = `${BTN} bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600`;
-
 export default function ClaimDecision({ claim, decide, label }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   if (claim.status !== 'proposed' || !decide) return null;
-  if (needsPerson(claim)) return <p className="text-xs text-gray-600 dark:text-gray-400">Choose who this is about in the review list.</p>;
+  if (needsPerson(claim)) return <p className="text-xs text-text-muted">Choose who this is about in the review list.</p>;
 
   async function run(status) {
     setBusy(true); setError(null);
@@ -29,12 +26,12 @@ export default function ClaimDecision({ claim, decide, label }) {
   return (
     <div className="space-y-1">
       <div className="flex gap-1.5">
-        <button type="button" disabled={busy} onClick={() => run('confirmed')} className={CONFIRM_CLASS}
-          aria-label={label ? `Confirm: ${label}` : undefined}>Confirm</button>
-        <button type="button" disabled={busy} onClick={() => run('rejected')} className={REJECT_CLASS}
-          aria-label={label ? `Reject: ${label}` : undefined}>Reject</button>
+        <Button size="sm" disabled={busy} onClick={() => run('confirmed')}
+          ariaLabel={label ? `Confirm: ${label}` : undefined}>Confirm</Button>
+        <Button variant="subtle" size="sm" disabled={busy} onClick={() => run('rejected')}
+          ariaLabel={label ? `Reject: ${label}` : undefined}>Reject</Button>
       </div>
-      {error && <p role="alert" className="text-xs text-red-700 dark:text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-xs text-danger">{error}</p>}
     </div>
   );
 }

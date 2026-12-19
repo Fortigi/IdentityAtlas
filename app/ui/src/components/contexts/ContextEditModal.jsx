@@ -1,4 +1,4 @@
-import { Modal } from './ModalPrimitives';
+import Modal from '@ui/components/ui/Modal';
 import ManualContextEditor from './ManualContextEditor';
 
 // ─── Edit a context ───────────────────────────────────────────────────────

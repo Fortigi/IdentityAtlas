@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useDraggable } from '@dnd-kit/core';
+import { buttonClass } from '@ui/components/ui/buttonStyles';
 import { rowCount, kindCounts, editedTitle } from './treePanel.helpers';
 import MemberKindIcon from './MemberKindIcon';
 
@@ -9,15 +10,17 @@ import MemberKindIcon from './MemberKindIcon';
 // logic. No colour per classification: blue is the selection (and a drop
 // target while dragging), everything else is neutral.
 
-const OVAL_CLASS = 'flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-slate-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-xs text-left max-w-[220px] hover:border-slate-400 dark:hover:border-gray-400 hover:shadow-sm';
-const OVAL_DOT = <span className="w-2 h-2 rounded-full bg-slate-400 dark:bg-gray-500 shrink-0" aria-hidden="true" />;
+// A member oval is the shared `secondary` button at the rounded `pill` step —
+// one of several things listed, not the action of the panel.
+const OVAL_CLASS = buttonClass('secondary', 'pill', 'flex items-center gap-1.5 text-left max-w-[220px] hover:shadow-sm');
+const OVAL_DOT = <span className="w-2 h-2 rounded-full bg-text-muted shrink-0" aria-hidden="true" />;
 
 // A member shown as a small oval nested inside its unit. Click opens it.
 export function MemberOval({ member, onOpen }) {
   return (
     <button onClick={onOpen} title={member.displayName} className={OVAL_CLASS}>
       {OVAL_DOT}
-      <span className="text-gray-800 dark:text-gray-200 truncate">{member.displayName}</span>
+      <span className="text-text truncate">{member.displayName}</span>
     </button>
   );
 }
@@ -44,7 +47,7 @@ export function DraggableMemberOval({ member, fromContextId, onOpen }) {
       className={`${OVAL_CLASS} cursor-grab active:cursor-grabbing`}
     >
       {OVAL_DOT}
-      <span className="text-gray-800 dark:text-gray-200 truncate">{member.displayName}</span>
+      <span className="text-text truncate">{member.displayName}</span>
     </button>
   );
 }
@@ -52,9 +55,9 @@ export function DraggableMemberOval({ member, fromContextId, onOpen }) {
 // The member oval rendered under the cursor while dragging it to a new team.
 export function MemberDragPill({ displayName }) {
   return (
-    <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-blue-500 bg-white dark:bg-gray-800 text-xs shadow-lg cursor-grabbing">
+    <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-info bg-surface text-xs shadow-lg cursor-grabbing">
       {OVAL_DOT}
-      <span className="text-gray-800 dark:text-gray-200 truncate max-w-[200px]">{displayName}</span>
+      <span className="text-text truncate max-w-[200px]">{displayName}</span>
     </div>
   );
 }
@@ -75,7 +78,7 @@ export function RenameInput({ initial, placeholder, onCommit, onCancel }) {
         else if (e.key === 'Escape') onCancel();
       }}
       onBlur={() => onCommit(value.trim())}
-      className="w-full min-w-[200px] max-w-[480px] px-2 py-1 text-sm border border-blue-400 dark:border-blue-500 rounded bg-white dark:bg-gray-800 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-blue-400"
+      className="w-full min-w-[200px] max-w-[480px] px-2 py-1 text-sm border border-info rounded bg-surface focus:outline-none focus:ring-1 focus:ring-focus-ring"
     />
   );
 }
@@ -83,8 +86,8 @@ export function RenameInput({ initial, placeholder, onCommit, onCancel }) {
 // The pill rendered under the cursor while dragging a unit.
 export function DragPill({ node }) {
   return (
-    <div className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-blue-500 bg-white dark:bg-gray-800 shadow-lg cursor-grabbing">
-      <span className="font-medium text-gray-900 dark:text-white truncate max-w-[220px]">{node.displayName}</span>
+    <div className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-info bg-surface shadow-lg cursor-grabbing">
+      <span className="font-medium text-text truncate max-w-[220px]">{node.displayName}</span>
     </div>
   );
 }
@@ -97,7 +100,7 @@ export function MemberCount({ node }) {
   const kinds = kindCounts(node);
   if (kinds) {
     return (
-      <span className="flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap shrink-0" data-testid="kind-counts">
+      <span className="flex items-center gap-1.5 text-xs text-text-muted whitespace-nowrap shrink-0" data-testid="kind-counts">
         {kinds.map(k => (
           <span key={k.kind} className="flex items-center gap-0.5" title={k.title}>
             <MemberKindIcon kind={k.kind} />
@@ -111,7 +114,7 @@ export function MemberCount({ node }) {
   const count = rowCount(node);
   if (!count) return null;
   return (
-    <span className="text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap shrink-0" title={count.title}>
+    <span className="text-xs text-text-muted whitespace-nowrap shrink-0" title={count.title}>
       <span className="sr-only">, {count.title}</span>
       <span aria-hidden="true">{count.value}</span>
     </span>
@@ -119,13 +122,13 @@ export function MemberCount({ node }) {
 }
 
 function chipClass({ canDrag, isValidDropTarget, isForbiddenTarget, selected }) {
-  let state = 'border-slate-200 dark:border-gray-600';
-  if (isValidDropTarget) state = 'border-blue-500 ring-2 ring-blue-400 dark:ring-blue-500 bg-blue-50 dark:bg-blue-900/30';
-  else if (selected) state = 'border-blue-500 dark:border-blue-400 ring-1 ring-blue-400 dark:ring-blue-500';
+  let state = 'border-border';
+  if (isValidDropTarget) state = 'border-info ring-2 ring-info bg-info/10';
+  else if (selected) state = 'border-info ring-1 ring-info';
   return [
     'flex items-center gap-2 min-w-0 px-3 py-1.5 rounded-full border text-left shrink max-w-full transition-shadow',
-    selected ? 'bg-blue-50 dark:bg-blue-900/30' : 'bg-white dark:bg-gray-800 hover:bg-slate-50 dark:hover:bg-gray-700/50',
-    'hover:border-slate-300 dark:hover:border-gray-500 hover:shadow-sm',
+    selected ? 'bg-info/10' : 'bg-surface hover:bg-surface-raised',
+    'hover:border-border hover:shadow-sm',
     canDrag ? 'cursor-grab active:cursor-grabbing' : '',
     state,
     isForbiddenTarget ? 'opacity-50' : '',
@@ -165,10 +168,10 @@ export function NodeChip({ node, nodeLabel, suffix, renaming, setRenaming, onRen
       title={chipTitle(editable, canDrag)}
       className={chipClass({ canDrag, isValidDropTarget, isForbiddenTarget, selected })}
     >
-      <span className="font-medium text-gray-900 dark:text-white truncate" title={nodeLabel !== node.displayName ? node.displayName : undefined}>
-        {nodeLabel}{suffix && <>{' '}<span className="font-normal text-gray-600 dark:text-gray-400">· {suffix}</span></>}
+      <span className="font-medium text-text truncate" title={nodeLabel !== node.displayName ? node.displayName : undefined}>
+        {nodeLabel}{suffix && <>{' '}<span className="font-normal text-text-muted">· {suffix}</span></>}
       </span>
-      {edited && <span className="text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap shrink-0" title={edited}>edited</span>}
+      {edited && <span className="text-xs text-text-muted whitespace-nowrap shrink-0" title={edited}>edited</span>}
       <MemberCount node={node} />
     </button>
   );

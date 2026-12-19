@@ -10,19 +10,19 @@ import AdjustTreeMembers from './AdjustTreeMembers';
 const INDENT_PX = 18;
 
 const MARK_CLASS = {
-  neutral: 'border border-gray-300 bg-gray-50 text-gray-700 dark:border-gray-600 dark:bg-gray-700/50 dark:text-gray-300',
-  warn: 'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
+  neutral: 'border border-border bg-surface-raised text-text',
+  warn: 'bg-warning/10 text-warning',
 };
 
 export function Mark({ label, tone }) {
-  return <span className={`shrink-0 rounded-full px-1.5 text-[11px] leading-[18px] ${MARK_CLASS[tone] || MARK_CLASS.neutral}`}>{label}</span>;
+  return <span className={`shrink-0 rounded-full px-1.5 text-2xs leading-[18px] ${MARK_CLASS[tone] || MARK_CLASS.neutral}`}>{label}</span>;
 }
 
 function rowClass({ selected, isOver, forbidden }) {
   if (forbidden) return 'opacity-50';
-  if (isOver) return 'bg-blue-50 ring-2 ring-blue-500 dark:bg-blue-900/30 dark:ring-blue-400';
-  if (selected) return 'bg-blue-50 dark:bg-blue-900/30';
-  return 'hover:bg-gray-50 dark:hover:bg-gray-700/40';
+  if (isOver) return 'bg-info/10 ring-2 ring-info';
+  if (selected) return 'bg-info/10';
+  return 'hover:bg-surface-raised';
 }
 
 // The drag + drop wiring of one row, as flat values. Not placed is a drop
@@ -37,7 +37,7 @@ function useRowDnd(unit, editable) {
 }
 
 function nameClass(unit, movable) {
-  const tone = unit.notPlaced ? 'italic text-gray-600 dark:text-gray-400' : 'text-gray-900 dark:text-white';
+  const tone = unit.notPlaced ? 'italic text-text-muted' : 'text-text';
   return `min-w-0 truncate text-left text-sm font-medium ${tone} ${movable ? 'cursor-grab active:cursor-grabbing' : ''}`;
 }
 
@@ -83,7 +83,7 @@ function UnitLine({ unit, depth, open, view }) {
         className={nameClass(unit, movable)}
       >
         {unit.name}
-        {holderSuffix(unit) && <>{' '}<span className="font-normal text-gray-600 dark:text-gray-400">({holderSuffix(unit)})</span></>}
+        {holderSuffix(unit) && <>{' '}<span className="font-normal text-text-muted">({holderSuffix(unit)})</span></>}
       </button>
       {unitMarks(unit).map(m => <Mark key={m.key} label={m.label} tone={m.tone} />)}
       {matches.has(unit.id) && <Mark label="match" tone="warn" />}
@@ -96,7 +96,7 @@ function ExpandButton({ unit, open, onToggle }) {
   if (unit.children.length === 0) return <span className="h-5 w-5 shrink-0" />;
   return (
     <button type="button" onClick={onToggle} aria-expanded={open} aria-label={`${open ? 'Collapse' : 'Expand'} ${unit.name}`}
-      className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700">
+      className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-text-muted hover:bg-surface-raised">
       <span aria-hidden="true">{open ? '▾' : '▸'}</span>
     </button>
   );
@@ -107,7 +107,7 @@ function RowCount({ unit, targetType }) {
   const total = unit.totalMemberCount ?? direct;
   const title = `${direct} ${memberWord(targetType, direct)} directly in this unit, ${total} including its sub-units`;
   return (
-    <span className="ml-auto shrink-0 pl-3 text-xs tabular-nums text-gray-600 dark:text-gray-400" title={title}>
+    <span className="ml-auto shrink-0 pl-3 text-xs tabular-nums text-text-muted" title={title}>
       <span className="sr-only">{title}</span>
       <span aria-hidden="true">{countText(unit)}</span>
     </span>

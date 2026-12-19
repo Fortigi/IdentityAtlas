@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import Badge from '@ui/components/ui/Badge';
+import Button from '@ui/components/ui/Button';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import ChoosePersonModal from './ChoosePersonModal';
 import { KIND_LABELS, byRelevance, claimLine, isLowConfidence, isUncertainMatch, needsPerson, periodLabel, sourceLabel } from './claims.helpers';
 
@@ -16,11 +19,6 @@ import { KIND_LABELS, byRelevance, claimLine, isLowConfidence, isUncertainMatch,
 // noise in one request each: "Reject all less relevant" and "Reject all
 // descriptions" (rejectMany, the provider's).
 
-const BTN = 'rounded px-2 py-0.5 text-xs disabled:opacity-50';
-const INPUT = 'rounded border border-gray-200 bg-white px-1.5 py-0.5 text-xs text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200';
-const PRIMARY = `${BTN} bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600`;
-const SECONDARY = `${BTN} bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600`;
-const LINK = 'text-xs text-blue-700 underline hover:text-blue-800 disabled:opacity-50 dark:text-blue-300 dark:hover:text-blue-200';
 
 function ClaimRow({ claim, decide, openTranscript }) {
   const [editing, setEditing] = useState(false);
@@ -41,46 +39,46 @@ function ClaimRow({ claim, decide, openTranscript }) {
   const period = periodLabel(claim);
   return (
     <li className="space-y-1 py-2" data-testid="claim-review-row">
-      <div className="flex flex-wrap items-baseline gap-2 text-sm text-gray-900 dark:text-gray-200">
-        <span className="rounded bg-gray-100 px-1.5 text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-300">{KIND_LABELS[claim.claimKind]}</span>
+      <div className="flex flex-wrap items-baseline gap-2 text-sm text-text">
+        <Badge>{KIND_LABELS[claim.claimKind]}</Badge>
         <span>{claimLine(claim)}</span>
-        {period && <span className="text-xs text-gray-600 dark:text-gray-400">{period}</span>}
-        {claim.roleSuggestion && <span className="rounded bg-blue-50 px-1.5 text-xs text-blue-700 dark:bg-blue-900/20 dark:text-blue-300">→ {claim.roleSuggestion}</span>}
-        {isUncertainMatch(claim) && <span className="rounded bg-amber-50 px-1.5 text-xs text-amber-700 dark:bg-amber-900/20 dark:text-amber-300">check the person</span>}
-        {isLowConfidence(claim) && <span className="rounded bg-amber-50 px-1.5 text-xs text-amber-700 dark:bg-amber-900/20 dark:text-amber-300">unsure — read the quote</span>}
+        {period && <span className="text-xs text-text-muted">{period}</span>}
+        {claim.roleSuggestion && <Badge variant="info">→ {claim.roleSuggestion}</Badge>}
+        {isUncertainMatch(claim) && <Badge variant="warning">check the person</Badge>}
+        {isLowConfidence(claim) && <Badge variant="warning">unsure — read the quote</Badge>}
       </div>
       {claim.quote && (
         <div className="flex flex-wrap items-baseline gap-x-2">
-          <details className="text-xs text-gray-700 dark:text-gray-300">
-            <summary className="cursor-pointer text-gray-600 dark:text-gray-400">Quote · {sourceLabel(claim)}</summary>
-            <blockquote className="mt-1 border-l-2 border-gray-300 pl-2 italic dark:border-gray-600">{claim.quote}</blockquote>
+          <details className="text-xs text-text">
+            <summary className="cursor-pointer text-text-muted">Quote · {sourceLabel(claim)}</summary>
+            <blockquote className="mt-1 border-l-2 border-border pl-2 italic">{claim.quote}</blockquote>
           </details>
           {openTranscript && (
-            <button type="button" className={LINK} onClick={() => openTranscript(claim.interviewId, claim.id)}
-              aria-label={`Show “${claim.quote}” in the transcript`}>In transcript</button>
+            <Button variant="link" size="sm" onClick={() => openTranscript(claim.interviewId, claim.id)}
+              ariaLabel={`Show “${claim.quote}” in the transcript`}>In transcript</Button>
           )}
         </div>
       )}
-      {!claim.quote && <p className="text-xs text-gray-600 dark:text-gray-400">{sourceLabel(claim)}</p>}
+      {!claim.quote && <p className="text-xs text-text-muted">{sourceLabel(claim)}</p>}
       {editing ? (
         <div className="flex flex-wrap items-center gap-1.5">
           <label className="sr-only" htmlFor={`claim-value-${claim.id}`}>Value</label>
-          <input id={`claim-value-${claim.id}`} className={`${INPUT} min-w-48 flex-1`} value={value} onChange={e => setValue(e.target.value)} />
+          <input id={`claim-value-${claim.id}`} className={inputClass('sm', 'min-w-48 flex-1')} value={value} onChange={e => setValue(e.target.value)} />
           <label className="sr-only" htmlFor={`claim-period-${claim.id}`}>Period</label>
-          <input id={`claim-period-${claim.id}`} className={`${INPUT} w-32`} placeholder="period, as said" value={periodText} onChange={e => setPeriodText(e.target.value)} />
-          <button type="button" disabled={busy || !value.trim()} onClick={() => run({ status: 'edited', value, periodText: periodText || null })} className={PRIMARY}>Save and confirm</button>
-          <button type="button" onClick={() => setEditing(false)} className={`${BTN} text-gray-700 underline dark:text-gray-300`}>Cancel</button>
+          <input id={`claim-period-${claim.id}`} className={inputClass('sm', 'w-32')} placeholder="period, as said" value={periodText} onChange={e => setPeriodText(e.target.value)} />
+          <Button size="sm" disabled={busy || !value.trim()} onClick={() => run({ status: 'edited', value, periodText: periodText || null })}>Save and confirm</Button>
+          <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>Cancel</Button>
         </div>
       ) : (
         <div className="flex flex-wrap gap-1.5">
           {needsPerson(claim)
-            ? <button type="button" disabled={busy} onClick={() => setChoosing(true)} className={PRIMARY}>Choose who and confirm</button>
-            : <button type="button" disabled={busy} onClick={() => run({ status: 'confirmed' })} className={PRIMARY}>Confirm</button>}
-          <button type="button" disabled={busy} onClick={() => setEditing(true)} className={SECONDARY}>Edit</button>
-          <button type="button" disabled={busy} onClick={() => run({ status: 'rejected' })} className={SECONDARY}>Reject</button>
+            ? <Button size="sm" disabled={busy} onClick={() => setChoosing(true)}>Choose who and confirm</Button>
+            : <Button size="sm" disabled={busy} onClick={() => run({ status: 'confirmed' })}>Confirm</Button>}
+          <Button variant="subtle" size="sm" disabled={busy} onClick={() => setEditing(true)}>Edit</Button>
+          <Button variant="subtle" size="sm" disabled={busy} onClick={() => run({ status: 'rejected' })}>Reject</Button>
         </div>
       )}
-      {error && <p role="alert" className="text-xs text-red-700 dark:text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-xs text-danger">{error}</p>}
       {choosing && (
         <ChoosePersonModal claim={claim} title="Who is this about?" onClose={() => setChoosing(false)}
           onPick={p => run({ status: 'confirmed', principalId: p.id })} error={error} />
@@ -101,9 +99,9 @@ function BulkActions({ low, descriptions, rejectMany }) {
   }
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {low > 0 && <button type="button" disabled={busy} className={SECONDARY} onClick={() => run({ relevance: 'low' })}>Reject all less relevant ({low})</button>}
-      {descriptions > 0 && <button type="button" disabled={busy} className={SECONDARY} onClick={() => run({ kind: 'description' })}>Reject all descriptions ({descriptions})</button>}
-      {error && <span role="alert" className="text-xs text-red-700 dark:text-red-400">{error}</span>}
+      {low > 0 && <Button variant="subtle" size="sm" disabled={busy} onClick={() => run({ relevance: 'low' })}>Reject all less relevant ({low})</Button>}
+      {descriptions > 0 && <Button variant="subtle" size="sm" disabled={busy} onClick={() => run({ kind: 'description' })}>Reject all descriptions ({descriptions})</Button>}
+      {error && <span role="alert" className="text-xs text-danger">{error}</span>}
     </div>
   );
 }
@@ -116,14 +114,14 @@ export default function ClaimReviewList({ claims, decide, rejectMany, openTransc
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
-        <h4 className="text-xs font-semibold text-gray-700 dark:text-gray-300">To review ({claims.length})</h4>
+        <h4 className="text-xs font-semibold text-text">To review ({claims.length})</h4>
       </div>
       <BulkActions low={low.length} descriptions={descriptions} rejectMany={rejectMany} />
-      {high.length > 0 && <ul aria-label="Claims to review" className="divide-y divide-gray-100 dark:divide-gray-700">{high.map(row)}</ul>}
+      {high.length > 0 && <ul aria-label="Claims to review" className="divide-y divide-border">{high.map(row)}</ul>}
       {low.length > 0 && (
-        <details className="rounded border border-gray-100 px-2 dark:border-gray-700" data-testid="less-relevant">
-          <summary className="cursor-pointer py-1 text-xs text-gray-600 dark:text-gray-400">Less relevant ({low.length})</summary>
-          <ul aria-label="Less relevant claims" className="divide-y divide-gray-100 dark:divide-gray-700">{low.map(row)}</ul>
+        <details className="rounded border border-border px-2" data-testid="less-relevant">
+          <summary className="cursor-pointer py-1 text-xs text-text-muted">Less relevant ({low.length})</summary>
+          <ul aria-label="Less relevant claims" className="divide-y divide-border">{low.map(row)}</ul>
         </details>
       )}
     </div>

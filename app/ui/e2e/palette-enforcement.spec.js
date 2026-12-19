@@ -166,7 +166,7 @@ test.describe('The raw-palette gate (#1895)', () => {
       'src/utils/tierStyles.js',
       'src/utils/colors.js',
       'src/utils/accessPackageStyles.js',
-      'src/components/reports/ask/AskAssistant.styles.js',
+      'src/utils/claimKindStyles.js',
     ]) {
       test(file, async () => {
         const ids = lintAs(PROBE, join(uiRoot, file)).map(m => m.ruleId);

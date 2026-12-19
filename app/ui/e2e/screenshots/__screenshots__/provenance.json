@@ -1,7 +1,7 @@
 {
   "_comment": "Written by app/ui/scripts/screenshots.sh --update. The build the baselines were captured from, and the image that rasterised them.",
-  "uiCommit": "8efa0780fff1bac4d40facd695cb010a5b81445e",
-  "uiCommitSubject": "fix: matrix CI failures and dark-mode border token (#1897)",
+  "uiCommit": "9f53cd7c1450574349683836e2efa2d7c6af83ae",
+  "uiCommitSubject": "fix: Admin → Authentication contrast after the token migration (#1901)",
   "playwrightImage": "mcr.microsoft.com/playwright:v1.65.2-noble",
   "baselines": [
     "admin-crawlers-dark.png",

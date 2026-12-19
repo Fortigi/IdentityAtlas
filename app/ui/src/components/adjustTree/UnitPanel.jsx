@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
+import Button from '@ui/components/ui/Button';
 import { useFetch } from '@ui/hooks/useFetch';
 import { formatDateOnly } from '@ui/utils/formatters';
 import { adjustmentsForUnit, byLine, holderLabel, memberDetail, memberWord } from './adjustTree.helpers';
@@ -24,8 +25,8 @@ const ACTIONS = [
 function Fact({ label, children }) {
   return (
     <>
-      <dt className="pt-px text-xs uppercase tracking-wide text-gray-600 dark:text-gray-400">{label}</dt>
-      <dd className="min-w-0 text-sm text-gray-900 dark:text-gray-100">{children}</dd>
+      <dt className="pt-px text-xs uppercase tracking-wide text-text-muted">{label}</dt>
+      <dd className="min-w-0 text-sm text-text">{children}</dd>
     </>
   );
 }
@@ -55,36 +56,36 @@ export default function UnitPanel({ unit, units, treeKey, targetType, adjustment
 
   return (
     <div className="space-y-4">
-      <h2 className="text-base font-semibold text-gray-900 dark:text-white">{unit.name}</h2>
+      <h2 className="text-base font-semibold text-text">{unit.name}</h2>
       <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1.5">
         <Fact label={holderLabel(unit.contextCategory)}>{managerText(unit)}</Fact>
         <Fact label={word}>{unit.memberCount ?? 0} direct · {unit.totalMemberCount ?? unit.memberCount ?? 0} in total</Fact>
         <Fact label="Adjusted">
           {mine.length === 0
-            ? <span className="text-gray-600 dark:text-gray-400">Not adjusted. This unit is exactly as the source has it.</span>
+            ? <span className="text-text-muted">Not adjusted. This unit is exactly as the source has it.</span>
             : (
               <ul className="space-y-0.5">
-                {mine.map(a => <li key={a.id}>{a.description} <span className="text-xs text-gray-600 dark:text-gray-400">({byLine(a)})</span></li>)}
+                {mine.map(a => <li key={a.id}>{a.description} <span className="text-xs text-text-muted">({byLine(a)})</span></li>)}
               </ul>
             )}
         </Fact>
       </dl>
 
       {unit.notPlaced && (
-        <p className="text-sm text-gray-600 dark:text-gray-400">
+        <p className="text-sm text-text-muted">
           The {word} who are not under the top of the tree: no manager, a manager outside the tree, or a loop of managers.
           {editable && ' Turn on Show ' + word + ' and drag them into a unit.'}
         </p>
       )}
       {changeable && (
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Change this unit">
+          {/* Each action is a toggle: pressed, it is the primary button (its
+              form is open below); at rest, the outlined interactive one. */}
           {ACTIONS.map(([key, label]) => (
-            <button key={key} type="button" aria-pressed={form === key} onClick={() => setForm(f => (f === key ? null : key))}
-              className={`rounded border px-2.5 py-1 text-sm font-medium ${form === key
-                ? 'border-blue-600 bg-blue-600 text-white dark:border-blue-500 dark:bg-blue-700'
-                : 'border-gray-300 bg-white text-blue-700 hover:bg-blue-50 dark:border-gray-600 dark:bg-gray-800 dark:text-blue-300 dark:hover:bg-blue-900/30'}`}>
+            <Button key={key} variant={form === key ? 'primary' : 'info'} size="action"
+              ariaPressed={form === key} onClick={() => setForm(f => (f === key ? null : key))}>
               {label}
-            </button>
+            </Button>
           ))}
         </div>
       )}
@@ -94,7 +95,7 @@ export default function UnitPanel({ unit, units, treeKey, targetType, adjustment
       )}
 
       <div>
-        <h3 className="mb-1 text-xs uppercase tracking-wide text-gray-600 dark:text-gray-400">{word} in this unit</h3>
+        <h3 className="mb-1 text-xs uppercase tracking-wide text-text-muted">{word} in this unit</h3>
         <MemberList members={members} total={data?.total || 0} loading={loading} word={word} />
       </div>
     </div>
@@ -116,17 +117,17 @@ function UnitForm(props) {
 }
 
 function MemberList({ members, total, loading, word }) {
-  if (loading) return <p className="text-sm text-gray-600 dark:text-gray-400">Loading {word}…</p>;
-  if (members.length === 0) return <p className="text-sm text-gray-600 dark:text-gray-400">No {word} directly in this unit.</p>;
+  if (loading) return <p className="text-sm text-text-muted">Loading {word}…</p>;
+  if (members.length === 0) return <p className="text-sm text-text-muted">No {word} directly in this unit.</p>;
   return (
     <ul className="max-h-56 space-y-0.5 overflow-auto">
       {members.map(m => (
         <li key={m.id} className="flex justify-between gap-3 text-sm">
-          <span className="text-gray-900 dark:text-gray-100">{m.displayName}</span>
-          <span className="truncate text-gray-600 dark:text-gray-400">{memberDetail(m)}</span>
+          <span className="text-text">{m.displayName}</span>
+          <span className="truncate text-text-muted">{memberDetail(m)}</span>
         </li>
       ))}
-      {total > members.length && <li className="text-xs text-gray-600 dark:text-gray-400">+{total - members.length} more</li>}
+      {total > members.length && <li className="text-xs text-text-muted">+{total - members.length} more</li>}
     </ul>
   );
 }

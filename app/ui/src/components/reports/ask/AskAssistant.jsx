@@ -17,7 +17,6 @@ import { useFetch } from '@ui/hooks/useFetch';
 import Button from '@ui/components/ui/Button';
 import { inputClass } from '@ui/components/ui/inputStyles';
 import Turn from './AskAssistant.Turn';
-import { MUTED } from './AskAssistant.styles';
 import { questionPrompt, statusWaitText, unavailableReason, warmStatusText } from './AskAssistant.text';
 import { useAskConversation } from './useAskConversation';
 import { isWarmLoading, useElapsed, useModelWarmup } from './useAskWarmup';
@@ -64,7 +63,7 @@ export default function AskAssistant({ currentSpec, onReport, conversation }) {
   const loading = isWarmLoading(warm);
   const elapsed = useElapsed(busy || loading || statusLoading);
 
-  if (statusLoading) return <p className={MUTED} aria-live="polite">{statusWaitText(elapsed)}</p>;
+  if (statusLoading) return <p className="text-xs text-text-muted" aria-live="polite">{statusWaitText(elapsed)}</p>;
   if (!status?.available) return <Unavailable status={status} />;
 
   const prompt = questionPrompt({ awaitingAnswer: convo.awaitingAnswer, currentSpec });
@@ -76,7 +75,7 @@ export default function AskAssistant({ currentSpec, onReport, conversation }) {
           {turns.map((t, i) => <Turn key={i} turn={t} busy={busy} isLast={i === turns.length - 1} onAnswer={ask} onConfirm={confirmChoice} />)}
         </div>
       )}
-      {busy && <p className={MUTED} aria-live="polite">Thinking… {elapsed}s{loading ? ' (the model is still loading)' : ''}</p>}
+      {busy && <p className="text-xs text-text-muted" aria-live="polite">Thinking… {elapsed}s{loading ? ' (the model is still loading)' : ''}</p>}
       {error && <p className="text-sm text-danger" role="alert">{error}</p>}
 
       <form className="space-y-2" onSubmit={e => { e.preventDefault(); ask(input); }}>
@@ -88,7 +87,7 @@ export default function AskAssistant({ currentSpec, onReport, conversation }) {
           className={inputClass('lg', 'w-full')} />
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" size="toolbar" disabled={busy || !input.trim()}>{currentSpec ? 'Update' : 'Generate'}</Button>
-          <span className={MUTED} aria-live="polite">{warmStatusText(warm, elapsed)}</span>
+          <span className="text-xs text-text-muted" aria-live="polite">{warmStatusText(warm, elapsed)}</span>
           {!currentSpec && turns.length === 0 && <Examples busy={busy} onAsk={ask} />}
         </div>
       </form>

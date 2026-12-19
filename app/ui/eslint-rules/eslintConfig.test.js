@@ -77,7 +77,8 @@ describe('local/no-raw-palette wiring', () => {
     ['the context style map', 'src/utils/contextStyles.js'],
     ['the access-package style map', 'src/utils/accessPackageStyles.js'],
     ['the pill style map', 'src/utils/pillStyles.js'],
-    ['a *.styles.js module', 'src/components/reports/ask/AskAssistant.styles.js'],
+    ['the claim-kind style map', 'src/utils/claimKindStyles.js'],
+    ['a *.styles.js module', 'src/components/reports/ask/SomeNew.styles.js'],
     ['a *Styles.js module', 'src/utils/someNewStyles.js'],
   ])('is off for %s', async (_label, file) => {
     expect(await severityFor(file)).toBeUndefined();

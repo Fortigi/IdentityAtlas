@@ -25,13 +25,13 @@ export default function FoldSection({ id, title, summary, actions, open: control
   }
   return (
     <section id={id} aria-label={title} data-testid={testId}
-      className="scroll-mt-4 rounded-lg border border-gray-200 bg-white px-6 py-3 dark:border-gray-700 dark:bg-gray-800">
+      className="scroll-mt-4 rounded-lg border border-border bg-surface px-6 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button type="button" onClick={toggle} aria-expanded={open} aria-controls={bodyId}
-          className="flex min-w-0 flex-1 items-baseline gap-2 text-left text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">
+          className="flex min-w-0 flex-1 items-baseline gap-2 text-left text-text-muted hover:text-text">
           <span className="self-center"><Chevron open={open} /></span>
-          <h3 className="shrink-0 text-sm font-semibold text-gray-900 dark:text-white">{title}</h3>
-          {summary && <span className="min-w-0 truncate text-xs text-gray-600 dark:text-gray-400" data-testid={testId ? `${testId}-summary` : undefined}>{summary}</span>}
+          <h3 className="shrink-0 text-sm font-semibold text-text">{title}</h3>
+          {summary && <span className="min-w-0 truncate text-xs text-text-muted" data-testid={testId ? `${testId}-summary` : undefined}>{summary}</span>}
         </button>
         {actions}
       </div>

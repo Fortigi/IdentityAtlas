@@ -41,7 +41,7 @@ export default function InterviewSuggestions({ role, holders = [], label = role 
   return (
     <>
       {doubt && (
-        <p data-testid="accountable-doubt" className="rounded border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300">
+        <p data-testid="accountable-doubt" className="rounded border border-warning/30 bg-warning/10 px-2 py-1 text-xs text-warning">
           In doubt: {quoted(doubt.quote) || 'says they are not the owner'} (interview with {doubt.intervieweeName}, {doubt.interviewedAt})
         </p>
       )}
