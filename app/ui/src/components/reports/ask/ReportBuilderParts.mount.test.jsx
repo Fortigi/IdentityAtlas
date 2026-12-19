@@ -60,7 +60,10 @@ describe('BuilderHeader', () => {
     const onOpenReport = vi.fn();
     header({ message: { kind: 'err', text: 'Name taken' }, onOpenReport });
     expect(screen.getByRole('status')).toHaveTextContent('Name taken');
-    expect(screen.getByRole('status')).toHaveClass('text-red-700');
+    // A failed save reads as a failure, not as a saved-OK line: the danger
+    // token, never the success one (#1900).
+    expect(screen.getByRole('status')).toHaveClass('text-danger');
+    expect(screen.getByRole('status')).not.toHaveClass('text-success');
     await userEvent.click(screen.getByRole('button', { name: 'Open report' }));
     expect(onOpenReport).toHaveBeenCalledTimes(1);
   });

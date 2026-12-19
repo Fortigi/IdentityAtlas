@@ -98,7 +98,7 @@ The same hue therefore often needs *two* tokens — don't reuse a chart-line col
 - **`className` on a shared component is layout only** — margin, width, alignment. A colour passed in reopens the sprawl `components/ui/` closes; `src/__tests__/uiComponentShims.test.jsx` fails on a raw palette class in that folder, and the ESLint rule follows in #1895.
 - **No native dialogs.** Never use `window.confirm` / `alert` / `prompt` — they're unstyled, not dark-mode aware, and untestable. Use an in-app confirm/toast. Enforced by `local/no-native-dialogs`.
 - **Feedback:** prefer inline messages / a toast over blocking dialogs. Loading/empty/error states should be explicit and, for empty states, offer a next step (`EmptyState` with a CTA).
-- **Buttons:** `components/ui/Button.jsx` — `variant` `primary`|`secondary`|`danger`|`link`, `size` `md`|`sm`. One primary style (blue); don't hand-roll new colour/size combos.
+- **Buttons:** `components/ui/Button.jsx`, with the recipe in `components/ui/buttonStyles.js` — **that file is the list of variants and sizes**, each with a comment saying which role it is for; read it rather than reproducing the set here. One primary style (blue); don't hand-roll new colour/size combos. A role the scale genuinely does not cover is a new entry there, documented, never a class string in a feature file.
 - **Delete buttons:** `<Button variant="danger">` from `components/ui/Button.jsx` (`DangerButton` is its shim) — the word "Delete" (not an icon) in red on a red outline, `ariaLabel` naming what it deletes; `size="md"` beside toolbar buttons. It always opens the in-app `dialog.confirm({ danger: true })` before anything is deleted. (A tag pill's × and a red item in a ⋯ menu are the two established exceptions.)
 - **Sortable table headers:** `components/ui/TableHeader.jsx` (`SortableHeader.jsx` is its shim) — a `<button>` inside the `<th>` (Tab + Enter/Space), `aria-sort` on the `<th>`, an `info`-token ▲/▼ on the sorted column and a muted ▲ on the others. Never put `onClick` on the `<th>` itself.
 
@@ -118,7 +118,7 @@ Use the left column in all user-facing text. Banned terms are enforced by `local
 ## 6. Typography & spacing
 
 - Prefer the type scale declared in `index.css` (`text-2xs/xs/sm/base/lg`) over arbitrary `text-[Npx]` values — `text-2xs` is the named 11px step.
-- Buttons: small `px-3 py-1.5`, default `px-4 py-2`. Cards: `rounded-lg p-4` with `ring-1`/`border` + the surface/border tokens above.
+- Buttons: don't write the padding — pick the size step that names the role (`toolbar` is the `px-3 py-1.5` page/panel action, `lg` the `px-4 py-2` wizard step; see `buttonStyles.js`). Cards: `<Card>`, which is `rounded-lg p-4` on the surface/border tokens above.
 
 ---
 
