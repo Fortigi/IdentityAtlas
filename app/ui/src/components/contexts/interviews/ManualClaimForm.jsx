@@ -1,7 +1,11 @@
 import { useRef, useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import { useFetch } from '@ui/hooks/useFetch';
-import { Modal, Field, ErrorBox, PrimaryButton, SecondaryButton } from '@ui/components/contexts/ModalPrimitives';
+import Button from '@ui/components/ui/Button';
+import ErrorBox from '@ui/components/ui/ErrorBox';
+import Field from '@ui/components/ui/Field';
+import Modal from '@ui/components/ui/Modal';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import { KIND_LABELS, RELATION_LABELS, MEMBERSHIP_LABELS, PERSON_KINDS, manualClaimBody, manualClaimReady, sourceLabel } from './claims.helpers';
 
 // ─── Add a claim by hand ─────────────────────────────────────────────────
@@ -11,7 +15,7 @@ import { KIND_LABELS, RELATION_LABELS, MEMBERSHIP_LABELS, PERSON_KINDS, manualCl
 // verbatim part of the transcript). POST /api/contexts/:id/interviews/:iv/claims;
 // the claim is proposed, and then reviewed like any other.
 
-const INPUT = 'mt-1 w-full rounded border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200';
+const INPUT = inputClass('md', 'mt-1 w-full');
 const EMPTY = { kind: 'description', value: '', subject: '', relation: 'owner', membership: 'left', attribute: '', periodText: '', quote: '' };
 
 export default function ManualClaimForm({ contextId, interview, onAdded, onClose }) {
@@ -50,10 +54,10 @@ export default function ManualClaimForm({ contextId, interview, onAdded, onClose
   return (
     <Modal title="Add a claim" subtitle={`From the ${sourceLabel(interview)}`} onClose={onClose} width={620} dismissOnBackdrop={false}>
       <div className="space-y-2">
-        <label htmlFor="manual-claim-transcript" className="block text-xs font-medium text-gray-700 dark:text-gray-300">Transcript</label>
+        <label htmlFor="manual-claim-transcript" className="block text-xs font-medium text-text">Transcript</label>
         <textarea id="manual-claim-transcript" ref={transcriptRef} readOnly rows={8} value={data?.transcript ?? 'Loading…'}
-          className="w-full rounded border border-gray-200 bg-gray-50 px-2 py-1 font-mono text-xs text-gray-800 dark:border-gray-600 dark:bg-gray-900/40 dark:text-gray-200" />
-        <SecondaryButton onClick={takeSelection}>Use the selection as quote</SecondaryButton>
+          className="w-full rounded border border-border bg-canvas px-2 py-1 font-mono text-xs text-text" />
+        <Button variant="secondary" onClick={takeSelection}>Use the selection as quote</Button>
         <div className="grid grid-cols-2 gap-2">
           <Field label="Kind">
             <select aria-label="Kind" className={INPUT} value={form.kind} onChange={set('kind')}>
@@ -87,8 +91,8 @@ export default function ManualClaimForm({ contextId, interview, onAdded, onClose
       </div>
       <ErrorBox message={error} />
       <div className="mt-3 flex justify-end gap-2">
-        <SecondaryButton onClick={onClose} disabled={busy}>Cancel</SecondaryButton>
-        <PrimaryButton onClick={submit} disabled={busy || !manualClaimReady(form)}>Add claim</PrimaryButton>
+        <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
+        <Button onClick={submit} disabled={busy || !manualClaimReady(form)}>Add claim</Button>
       </div>
     </Modal>
   );

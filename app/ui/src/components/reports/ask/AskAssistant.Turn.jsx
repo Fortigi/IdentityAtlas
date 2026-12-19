@@ -4,7 +4,6 @@
 import ConfirmChoices from './ConfirmChoices';
 import TurnBubble from '@ui/components/assistant/TurnBubble';
 import Button from '@ui/components/ui/Button';
-import { MUTED } from './AskAssistant.styles';
 import { formatTiming } from './AskAssistant.text';
 
 const BEST_GUESS = 'Use your best judgement and produce the report.';
@@ -49,7 +48,7 @@ export default function Turn({ turn, onAnswer, onConfirm, busy, isLast }) {
       {r.kind === 'report' && <ReportReply reply={r} />}
       {r.kind === 'decline' && <p>{r.reason || 'That is outside what this assistant does.'}</p>}
       {r.kind === 'error' && <p className="text-danger">{r.message}{r.errors?.length ? ` (${r.errors.join('; ')})` : ''}</p>}
-      <p className={MUTED}>{formatTiming(r.timing)}</p>
+      <p className="text-xs text-text-muted">{formatTiming(r.timing)}</p>
     </TurnBubble>
   );
 }

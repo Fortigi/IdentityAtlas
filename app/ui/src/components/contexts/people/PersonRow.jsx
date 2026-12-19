@@ -30,7 +30,7 @@ export function StatusChip({ person }) {
 
 function RoleBadges({ roles }) {
   return roles.map(r => (
-    <span key={r} className="ml-1.5 rounded border border-gray-300 px-1 text-xs text-gray-700 dark:border-gray-600 dark:text-gray-300" data-testid="person-role-badge">{r}</span>
+    <span key={r} className="ml-1.5 rounded border border-border px-1 text-xs text-text" data-testid="person-role-badge">{r}</span>
   ));
 }
 
@@ -40,7 +40,7 @@ function Name({ person, onOpenDetail }) {
   const link = personLink(person);
   return (
     <EntityLink kind={link?.kind} id={link?.id} label={person.displayName} accessible={person.accessible}
-      onOpenDetail={onOpenDetail} plainClassName="font-medium text-gray-900 dark:text-gray-100" />
+      onOpenDetail={onOpenDetail} plainClassName="font-medium text-text" />
   );
 }
 
@@ -64,10 +64,10 @@ function RoleCell({ person }) {
   return (
     <>
       {named.length > 0 && (
-        <span className="block text-gray-700 dark:text-gray-300" title="The role the member list gives" data-testid="person-role-names">{named.join(' · ')}</span>
+        <span className="block text-text" title="The role the member list gives" data-testid="person-role-names">{named.join(' · ')}</span>
       )}
-      {person.role && <span className={`text-gray-700 dark:text-gray-300 ${factClass(person.role.status)}`}>{person.role.value}</span>}
-      {earlier && <span className="block text-xs text-gray-600 dark:text-gray-400">earlier: {earlier}</span>}
+      {person.role && <span className={`text-text ${factClass(person.role.status)}`}>{person.role.value}</span>}
+      {earlier && <span className="block text-xs text-text-muted">earlier: {earlier}</span>}
     </>
   );
 }
@@ -76,7 +76,7 @@ function Sources({ sources, listName }) {
   return (
     <span className="inline-flex flex-wrap gap-1">
       {sources.map(s => (
-        <span key={s} title={sourceChipTitle(s, listName)} className="rounded bg-gray-100 px-1.5 text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-300">{SOURCE_CHIP_LABELS[s] || s}</span>
+        <span key={s} title={sourceChipTitle(s, listName)} className="rounded bg-surface-raised px-1.5 text-xs text-text">{SOURCE_CHIP_LABELS[s] || s}</span>
       ))}
     </span>
   );
@@ -85,9 +85,9 @@ function Sources({ sources, listName }) {
 function Access({ person, linkedResources }) {
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-1.5" title="Live entitlements held now">
-      <span className="tabular-nums text-gray-700 dark:text-gray-300" data-testid="person-access">{accessText(person.liveEntitlements)}</span>
+      <span className="tabular-nums text-text" data-testid="person-access">{accessText(person.liveEntitlements)}</span>
       {linkedResources > 0 && person.linkedEntitlements > 0 && (
-        <span className="rounded bg-red-50 px-1 text-xs text-red-700 dark:bg-red-900/30 dark:text-red-300">{person.linkedEntitlements} here</span>
+        <span className="rounded bg-danger/10 px-1 text-xs text-danger">{person.linkedEntitlements} here</span>
       )}
     </span>
   );
@@ -99,7 +99,7 @@ export default function PersonRow({ person, listName, linkedResources, onOpenDet
   return (
     <Fragment>
       <tr data-testid="person-row" data-key={person.key}
-        className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-gray-100 py-2 text-sm dark:border-gray-700 sm:table-row sm:py-0">
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border py-2 text-sm sm:table-row sm:py-0">
         <td className={`basis-full sm:basis-auto ${CELL}`}>
           <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-1">
             {memberId
@@ -117,13 +117,13 @@ export default function PersonRow({ person, listName, linkedResources, onOpenDet
         {onRemove && (
           <td className={`${CELL} sm:text-right`}>
             {(person.sources || []).includes('list') && (
-              <button type="button" onClick={() => onRemove(person)} className="text-xs text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300">Remove</button>
+              <button type="button" onClick={() => onRemove(person)} className="text-xs text-danger hover:text-danger">Remove</button>
             )}
           </td>
         )}
       </tr>
       {memberId && open && (
-        <tr className="block sm:table-row border-b border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40">
+        <tr className="block sm:table-row border-b border-border bg-canvas">
           <td colSpan={onRemove ? 7 : 6} className="block sm:table-cell px-3 py-3">
             <MemberReferences contextId={contextId} memberId={memberId} />
           </td>

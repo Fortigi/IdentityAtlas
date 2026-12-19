@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Button from '@ui/components/ui/Button';
 import { useDialog } from '@ui/components/dialogContext';
 import { useContextClaims } from './claimsContext';
 import AddInformationModal from './AddInformationModal';
@@ -9,10 +10,9 @@ import AddInformationModal from './AddInformationModal';
 // What the source says lands for review (the ClaimsProvider refreshes); nothing
 // is written to the context until then.
 
-const STYLE = {
-  primary: 'rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 whitespace-nowrap',
-  secondary: 'rounded border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700/50 whitespace-nowrap',
-};
+// In the page header it is the page's primary action; on the Sources section it
+// is one action among several, so it recedes to the outlined button.
+const VARIANTS = new Set(['primary', 'secondary']);
 
 export default function AddInformation({ contextId, variant = 'secondary' }) {
   const ctx = useContextClaims();
@@ -29,7 +29,8 @@ export default function AddInformation({ contextId, variant = 'secondary' }) {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={STYLE[variant] || STYLE.secondary}>Add information</button>
+      <Button variant={VARIANTS.has(variant) ? variant : 'secondary'} size="toolbar"
+        className="whitespace-nowrap" onClick={() => setOpen(true)}>Add information</Button>
       {open && <AddInformationModal contextId={contextId} onAdded={added} onClose={() => setOpen(false)} />}
     </>
   );

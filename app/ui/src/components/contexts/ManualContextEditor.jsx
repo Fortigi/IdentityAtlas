@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import { useDialog } from '@ui/components/dialogContext';
+import Button from '@ui/components/ui/Button';
+import { buttonClass } from '@ui/components/ui/buttonStyles';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import { ruleSourcePhrase } from '@ui/utils/contextStyles';
 import ContextPicker from './ContextPicker';
 import ContextCategorySelect from './ContextCategorySelect';
@@ -123,7 +126,7 @@ export default function ManualContextEditor({ contextId, attrs, onUpdated, onDel
   return (
     <div>
       {attrs.variant === 'generated' && (
-        <p data-testid="edit-note" className="mb-3 text-sm text-gray-600 dark:text-gray-400">
+        <p data-testid="edit-note" className="mb-3 text-sm text-text-muted">
           This unit is derived from {ruleSourcePhrase(attrs)}. A new name or parent you set here is kept when it refreshes.
         </p>
       )}
@@ -148,11 +151,11 @@ export default function ManualContextEditor({ contextId, attrs, onUpdated, onDel
         </Field>
       </div>
 
-      {error && <div role="alert" className="mt-3 text-xs text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 rounded px-2 py-1">{error}</div>}
+      {error && <div role="alert" className="mt-3 text-xs text-danger bg-danger/10 border border-danger/30 rounded px-2 py-1">{error}</div>}
 
-      <div className="mt-4 pt-3 border-t border-gray-100 dark:border-gray-700 flex items-center justify-between gap-2">
+      <div className="mt-4 pt-3 border-t border-border flex items-center justify-between gap-2">
         <button type="button" onClick={doDelete} disabled={deleting}
-          className="text-sm text-red-700 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 disabled:opacity-50">
+          className="text-sm text-danger hover:text-danger disabled:opacity-50">
           {deleting ? 'Deleting…' : 'Delete…'}
         </button>
         <SaveControl saved={saved} dirty={dirty} saving={saving} onSave={save} />
@@ -175,7 +178,7 @@ export default function ManualContextEditor({ contextId, attrs, onUpdated, onDel
   );
 }
 
-const INPUT = 'w-full border border-gray-200 dark:border-gray-600 rounded px-2 py-1 text-sm bg-white dark:bg-gray-700 dark:text-gray-200';
+const INPUT = inputClass('md', 'w-full');
 
 // What a delete does, said in the confirm (and nowhere before it).
 function deleteConsequence(attrs) {
@@ -187,9 +190,9 @@ function deleteConsequence(attrs) {
 function Field({ label, help, full, id, children }) {
   return (
     <div className={full ? 'sm:col-span-2' : ''}>
-      <label htmlFor={id} className="block text-xs font-medium text-gray-700 dark:text-gray-300">{label}</label>
+      <label htmlFor={id} className="block text-xs font-medium text-text">{label}</label>
       {children}
-      {help && <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">{help}</p>}
+      {help && <p className="text-xs text-text-muted mt-0.5">{help}</p>}
     </div>
   );
 }
@@ -202,18 +205,18 @@ function ParentField({ parentId, parentLabel, onOpen, onClear }) {
       <button
         type="button"
         onClick={onOpen}
-        className="flex-1 text-left px-2 py-1 text-sm border border-gray-200 dark:border-gray-600 rounded bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 truncate"
+        className={buttonClass('secondary', 'action', 'flex-1 text-left truncate font-normal')}
         title="Choose a parent"
       >
         {parentId
-          ? <span className="text-gray-900 dark:text-white">{parentLabel || parentId.slice(0, 8)}</span>
-          : <span className="text-gray-600 dark:text-gray-400">None (top level)</span>}
+          ? <span className="text-text">{parentLabel || parentId.slice(0, 8)}</span>
+          : <span className="text-text-muted">None (top level)</span>}
       </button>
       {parentId && (
         <button
           type="button"
           onClick={onClear}
-          className="text-xs text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200"
+          className={buttonClass('quiet', 'sm')}
           title="Make this a top-level unit"
         >clear</button>
       )}
@@ -225,13 +228,10 @@ function ParentField({ parentId, parentLabel, onOpen, onClear }) {
 function SaveControl({ saved, dirty, saving, onSave }) {
   return (
     <div className="flex items-center gap-2">
-      {saved && <span className="text-xs text-green-700 dark:text-green-300">Saved</span>}
-      <button
-        type="button"
-        onClick={onSave}
-        disabled={!dirty || saving}
-        className="px-3 py-1 text-sm rounded bg-blue-600 dark:bg-blue-700 text-white disabled:opacity-50 hover:bg-blue-700 dark:hover:bg-blue-600"
-      >{saving ? 'Saving…' : 'Save changes'}</button>
+      {saved && <span className="text-xs text-success">Saved</span>}
+      <Button size="action" onClick={onSave} disabled={!dirty || saving}>
+        {saving ? 'Saving…' : 'Save changes'}
+      </Button>
     </div>
   );
 }

@@ -2,15 +2,15 @@
 // columns a kind of member has, which of them this page of members fills,
 // and what the action cell says in edit mode.
 
-const muted = (value) => <span className="text-gray-600 dark:text-gray-400">{value}</span>;
+const muted = (value) => <span className="text-text-muted">{value}</span>;
 const pill = (value) => (
-  <span className="text-xs bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded px-1.5 py-0.5">{value}</span>
+  <span className="text-xs bg-surface-raised text-text rounded px-1.5 py-0.5">{value}</span>
 );
-const count = (n) => <span className="tabular-nums text-gray-700 dark:text-gray-300">{Number(n).toLocaleString('en-US')}</span>;
+const count = (n) => <span className="tabular-nums text-text">{Number(n).toLocaleString('en-US')}</span>;
 const status = (enabled) => (
   <span className={`text-xs rounded px-1.5 py-0.5 ${enabled
-    ? 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-300'
-    : 'bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-300'}`}>
+    ? 'bg-success/10 text-success'
+    : 'bg-danger/10 text-danger'}`}>
     {enabled ? 'Active' : 'Disabled'}
   </span>
 );
@@ -58,7 +58,7 @@ export const MEMBER_TABLE_COLUMNS = {
     // Cut to one line, so a long description does not push the role columns away.
     {
       label: 'Description', value: m => m.description,
-      render: m => <span title={m.description} className="block max-w-[16rem] truncate text-gray-600 dark:text-gray-400">{m.description}</span>,
+      render: m => <span title={m.description} className="block max-w-[16rem] truncate text-text-muted">{m.description}</span>,
     },
     { label: 'Status', value: m => m.enabled, render: m => status(m.enabled) },
     // Owner before Users: a left-aligned name next to the right-aligned count
@@ -77,7 +77,7 @@ export const MEMBER_TABLE_COLUMNS = {
     { label: 'Type', value: m => m.businessRole, render: m => <RoleTypeCell accessModel={m.businessRole.accessModel} /> },
     {
       label: 'Description', value: m => m.description,
-      render: m => <span title={m.description} className="block max-w-[16rem] truncate text-gray-600 dark:text-gray-400">{m.description}</span>,
+      render: m => <span title={m.description} className="block max-w-[16rem] truncate text-text-muted">{m.description}</span>,
     },
     { label: 'Review Status', value: m => m.businessRole, render: m => <span className="text-xs"><ComplianceStatusCell ap={m.businessRole.review} /></span> },
     { label: 'Owner', value: m => m.ownerDisplayName, render: (m, ctx) => ownerCell(m, ctx) },
@@ -94,18 +94,18 @@ export const MEMBER_TABLE_COLUMNS = {
 // the click stops here.
 function ownerCell(m, { onOpenDetail } = {}) {
   if (!m.ownerPrincipalId || !onOpenDetail) {
-    return <span className="text-gray-700 dark:text-gray-300" title={m.ownerEmail || undefined}>{m.ownerDisplayName}</span>;
+    return <span className="text-text" title={m.ownerEmail || undefined}>{m.ownerDisplayName}</span>;
   }
   return (
     <button type="button" title={m.ownerEmail || undefined}
-      className="text-left text-blue-700 dark:text-blue-300 hover:underline"
+      className="text-left text-info hover:underline"
       onClick={(e) => { e.stopPropagation(); onOpenDetail('user', m.ownerPrincipalId, m.ownerDisplayName); }}>
       {m.ownerDisplayName}
     </button>
   );
 }
 
-const ROLE_LINK = 'text-blue-700 hover:underline dark:text-blue-300';
+const ROLE_LINK = 'text-info hover:underline';
 
 // A role's column heading: its name, read bottom to top so many roles fit side
 // by side, opening the role's page where the reader may.
@@ -127,7 +127,7 @@ function roleMark(m, role) {
   return (
     <span className="inline-flex items-center gap-1">
       <HeldTick label={label} />
-      <span aria-hidden="true" className="text-xs text-gray-700 dark:text-gray-300 sm:hidden">{role.displayName}</span>
+      <span aria-hidden="true" className="text-xs text-text sm:hidden">{role.displayName}</span>
     </span>
   );
 }

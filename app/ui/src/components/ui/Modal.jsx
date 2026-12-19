@@ -13,6 +13,7 @@
 
 import { useId, useRef } from 'react';
 import { useDialogFocus } from '@ui/hooks/useDialogFocus';
+import { OVERLAY_CLS } from './overlayStyles';
 
 export default function Modal({ title, subtitle, onClose, children, width = 480, dismissOnBackdrop = true }) {
   const titleId = useId();
@@ -21,7 +22,7 @@ export default function Modal({ title, subtitle, onClose, children, width = 480,
   const onKeyDown = useDialogFocus(panelRef, onClose);
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 dark:bg-black/70"
+      className={`${OVERLAY_CLS} z-50 flex items-center justify-center`}
       onClick={dismissOnBackdrop ? onClose : undefined}
       // A click on the overlay must not pull focus out of the dialog.
       onMouseDown={e => { if (e.target === e.currentTarget) e.preventDefault(); }}

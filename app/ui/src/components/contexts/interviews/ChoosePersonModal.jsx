@@ -1,5 +1,6 @@
 import { PersonSearch } from '@ui/components/contexts/ContextRoleModal';
-import { Modal, ErrorBox } from '@ui/components/contexts/ModalPrimitives';
+import ErrorBox from '@ui/components/ui/ErrorBox';
+import Modal from '@ui/components/ui/Modal';
 import { subjectLabel } from './claims.helpers';
 
 // Pick the account an interview claim is about, when the name was not matched

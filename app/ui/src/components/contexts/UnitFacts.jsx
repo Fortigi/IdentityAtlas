@@ -12,8 +12,8 @@ export default function UnitFacts({ attrs }) {
     <dl className="flex flex-wrap gap-x-4 gap-y-1 px-1 text-xs" data-testid="unit-facts">
       {facts.map(f => (
         <div key={f.label} className="flex gap-1">
-          <dt className="text-gray-600 dark:text-gray-400">{f.label}</dt>
-          <dd className="font-medium text-gray-900 dark:text-gray-100">{f.value}</dd>
+          <dt className="text-text-muted">{f.label}</dt>
+          <dd className="font-medium text-text">{f.value}</dd>
         </div>
       ))}
     </dl>

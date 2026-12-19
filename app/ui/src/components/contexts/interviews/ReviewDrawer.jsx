@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import Button from '@ui/components/ui/Button';
+import { OVERLAY_CLS } from '@ui/components/ui/overlayStyles';
 import { useContextClaims } from './claimsContext';
 import ClaimReviewList from './ClaimReviewList';
 import { proposedClaims } from './claims.helpers';
@@ -22,15 +24,15 @@ export default function ReviewDrawer({ onClose }) {
   }, [onClose]);
   const claims = proposedClaims(ctx?.claims);
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-black/30 dark:bg-black/60" onClick={onClose}>
+    <div className={`${OVERLAY_CLS} z-40 flex justify-end`} onClick={onClose}>
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label="To review" onClick={e => e.stopPropagation()}
-        className="h-full w-full max-w-2xl overflow-auto border-l border-gray-200 bg-white px-5 py-4 shadow-xl outline-none dark:border-gray-700 dark:bg-gray-800">
+        className="h-full w-full max-w-2xl overflow-auto border-l border-border bg-surface px-5 py-4 shadow-xl outline-none">
         <div className="mb-3 flex items-start justify-between gap-3">
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-white">To review</h3>
-          <button type="button" onClick={onClose} aria-label="Close the review" className="text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">✕</button>
+          <h3 className="text-sm font-semibold text-text">To review</h3>
+          <Button variant="quiet" size="icon" onClick={onClose} ariaLabel="Close the review">✕</Button>
         </div>
         {claims.length === 0
-          ? <p className="text-sm text-gray-600 dark:text-gray-400">Nothing left to review.</p>
+          ? <p className="text-sm text-text-muted">Nothing left to review.</p>
           : <ClaimReviewList claims={claims} decide={ctx.decide} rejectMany={ctx.rejectMany} openTranscript={ctx.openTranscript} />}
       </div>
     </div>

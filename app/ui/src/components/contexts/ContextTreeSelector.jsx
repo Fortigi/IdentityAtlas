@@ -2,6 +2,8 @@
 import { useDebouncedValue } from '@ui/hooks/useDebouncedValue';
 import usePersistedState from '@ui/hooks/usePersistedState';
 import ExtendedSearchToggle from '@ui/components/ExtendedSearchToggle';
+import Button from '@ui/components/ui/Button';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import ContextSearchResults from './ContextSearchResults';
 import { filterRoots, scopeSystems } from './ContextTreeSelector.helpers';
 import {
@@ -14,17 +16,14 @@ import {
 // "Derived · Department from Principal", "Created here"); the tree is
 // the page's: `renderTree(groupRoots, group)` draws each group's roots.
 
-const SELECT_CLASS = 'flex-1 min-w-0 border rounded px-1 py-0.5 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200';
+const SELECT_CLASS = inputClass('xs', 'flex-1 min-w-0');
 
 function PanelHeader({ title, onNewTree }) {
   return (
-    <div className="p-3 border-b border-gray-200 dark:border-gray-700 flex flex-wrap items-center gap-x-3 gap-y-2">
-      <div className="text-sm font-semibold text-gray-800 dark:text-gray-200">{title}</div>
+    <div className="p-3 border-b border-border flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="text-sm font-semibold text-text">{title}</div>
       {onNewTree && (
-        <button
-          onClick={onNewTree}
-          className="ml-auto px-2 py-1 text-xs rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700/50 text-gray-700 dark:text-gray-300"
-        >+ New</button>
+        <Button variant="secondary" size="filter" className="ml-auto" onClick={onNewTree}>+ New</Button>
       )}
     </div>
   );
@@ -32,7 +31,7 @@ function PanelHeader({ title, onNewTree }) {
 
 function PanelFilters({ tab, search, setSearch, extendedSearch, setExtendedSearch, filters, setFilter, systems }) {
   return (
-    <div className="px-3 py-2 border-b border-gray-200 dark:border-gray-700 space-y-2 text-xs">
+    <div className="px-3 py-2 border-b border-border space-y-2 text-xs">
       <div className="flex items-center gap-2">
         <input
           type="search"
@@ -40,7 +39,7 @@ function PanelFilters({ tab, search, setSearch, extendedSearch, setExtendedSearc
           onChange={e => setSearch(e.target.value)}
           aria-label="Find a unit"
           placeholder="Find a unit…"
-          className="flex-1 min-w-0 border rounded px-1.5 py-0.5 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200 dark:placeholder-gray-500"
+          className="flex-1 min-w-0 border rounded px-1.5 py-0.5"
         />
         <ExtendedSearchToggle checked={extendedSearch} onChange={setExtendedSearch} label={CONTEXT_EXTENDED_SEARCH_LABEL} className="flex-shrink-0" />
       </div>
@@ -70,7 +69,7 @@ function SourceGroup({ group, renderTree }) {
   const name = group.detail ? `${group.title} · ${group.detail}` : group.title;
   return (
     <section aria-label={name} className="pt-2">
-      <h3 className="px-3 text-xs text-gray-600 dark:text-gray-400">
+      <h3 className="px-3 text-xs text-text-muted">
         <span className="font-semibold uppercase tracking-wide">{group.title}</span>
         {group.detail && <span> · {group.detail}</span>}
       </h3>
@@ -80,10 +79,10 @@ function SourceGroup({ group, renderTree }) {
 }
 
 function PanelBody({ loading, roots, filtered, tab, notice, renderTree }) {
-  if (loading) return <div className="p-3 text-xs text-gray-500 dark:text-gray-400">Loading…</div>;
+  if (loading) return <div className="p-3 text-xs text-text-muted">Loading…</div>;
   if (filtered.length === 0) {
     return (
-      <div className="p-3 text-xs text-gray-600 dark:text-gray-400">
+      <div className="p-3 text-xs text-text-muted">
         {roots.length === 0 ? emptyTreesCopy(tab) : 'No units match these filters.'}
       </div>
     );
@@ -116,7 +115,7 @@ export default function ContextTreeSelector({
   );
 
   return (
-    <div data-testid="context-tree-pane" className="flex flex-col h-full bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700">
+    <div data-testid="context-tree-pane" className="flex flex-col h-full bg-surface border-r border-border">
       <PanelHeader title={title} onNewTree={onNewTree} />
       <PanelFilters
         tab={tab} search={search} setSearch={setSearch} extendedSearch={extendedSearch} setExtendedSearch={setExtendedSearch}
