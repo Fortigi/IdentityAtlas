@@ -1,0 +1,2 @@
+- The matrix dialogs (filter wizard, save, share, history, inheritance path) and the saved and shared matrix pages now take their colours, buttons, inputs and notices from the shared design tokens and components, so they read consistently in both the light and the dark theme.
+- New shared `Chip` and `Notice` components replace the chip and inline-note styling those dialogs each kept privately.

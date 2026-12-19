@@ -10,9 +10,10 @@ import { describe, it, expect, vi } from 'vitest';
 import { createElement as h } from 'react';
 import {
   CrawlerField, OptionList, WizardNav, ScheduleList, NetworkAccessOptions,
-  FIELD_LABEL_CLS, FIELD_INPUT_CLS,
+  FIELD_LABEL_CLS,
 } from './wizardFields';
 import { buttonClass } from '@ui/components/ui/buttonStyles';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import { renderWithProviders, screen, userEvent } from '@ui/test-utils/renderWithProviders';
 
 // Style Guide § 1: blue is what you click; green is the brand and the "success"
@@ -48,7 +49,7 @@ describe('wizard action button palette', () => {
   it('names no raw palette tier at all', () => {
     const classes = [
       buttonClass('primary', 'lg'), buttonClass('subtle', 'lg'),
-      FIELD_LABEL_CLS, FIELD_INPUT_CLS,
+      FIELD_LABEL_CLS, inputClass('lg', 'w-full'),
     ];
     for (const cls of classes) {
       expect(cls).not.toMatch(/\b(?:bg|text|border|hover:bg|hover:text|dark:[\w-]+)-(?:gray|blue|red|green|amber|slate)-\d{2,3}\b/);

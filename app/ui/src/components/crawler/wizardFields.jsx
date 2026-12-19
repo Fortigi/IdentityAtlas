@@ -21,8 +21,11 @@ import { inputClass } from '@ui/components/ui/inputStyles';
 // Derived, not re-typed: the field skin is declared once in
 // components/ui/inputStyles.js (#1898), so a crawler wizard's input and a
 // matrix dialog's input cannot drift apart. `lg` is the wizard step size.
-export const FIELD_INPUT_CLS = inputClass('lg', 'w-full');
-export const FIELD_MONO_CLS = FIELD_INPUT_CLS + ' font-mono';
+// Module-private: a call result is not a constant export, so react-refresh
+// rejects exporting it from a component module. A caller (or test) that needs
+// the string asks `inputClass('lg', 'w-full')` for it.
+const FIELD_INPUT_CLS = inputClass('lg', 'w-full');
+const FIELD_MONO_CLS = FIELD_INPUT_CLS + ' font-mono';
 
 // The wizard step buttons used to be exported from here as WIZARD_NEXT_CLS /
 // WIZARD_BACK_CLS class strings. They are gone (#1896): every wizard renders

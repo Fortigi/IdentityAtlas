@@ -52,10 +52,10 @@ const uiFiles = () => readdirSync(uiDir)
 const componentFiles = () => uiFiles().filter(f => f.endsWith('.jsx'));
 
 describe('the shared UI components are built on the tokens', () => {
-  it('found the components/ui folder, with the seven components in it', () => {
+  it('found the components/ui folder, with the nine components in it', () => {
     // Without this the palette assertion below passes vacuously.
     const names = componentFiles().map(f => path.basename(f, '.jsx')).sort();
-    expect(names).toEqual(['Badge', 'Button', 'Card', 'ErrorBox', 'Field', 'Modal', 'TableHeader']);
+    expect(names).toEqual(['Badge', 'Button', 'Card', 'Chip', 'ErrorBox', 'Field', 'Modal', 'Notice', 'TableHeader']);
   });
 
   it('uses no raw Tailwind palette class', () => {
