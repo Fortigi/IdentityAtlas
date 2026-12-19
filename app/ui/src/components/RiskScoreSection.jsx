@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useIsSharedView } from '@ui/contexts/SharedViewContext';
-import { TIER_STYLES } from '@ui/utils/tierStyles';
+import { TIER_STYLES, tierBarColor } from '@ui/utils/tierStyles';
 import Button from '@ui/components/ui/Button';
 import { inputClass } from '@ui/components/ui/inputStyles';
 import {
@@ -27,14 +27,13 @@ function TierBadge({ tier }) {
 
 function ScoreBar({ score, tier, maxScore = 100, width = 'w-32' }) {
   const pct = Math.min(100, Math.max(0, (score / maxScore) * 100));
-  // Colour by the backend-provided tier via the shared TIER_STYLES map — the
+  // Colour by the backend-provided tier via the shared tier palette — the
   // single UI source of tier→colour — rather than re-deriving cutoffs here (they
   // used to duplicate, and drift from, the engine's tierFor thresholds).
-  const color = (TIER_STYLES[tier] || TIER_STYLES.None).dot;
   return (
     <div className="flex items-center gap-2">
       <div className={`${width} h-2 bg-surface-raised rounded-full overflow-hidden`}>
-        <div className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: tierBarColor(tier) }} />
       </div>
       <span className="text-xs font-mono text-text-muted w-6 text-right">{score ?? 0}</span>
     </div>

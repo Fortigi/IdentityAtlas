@@ -2,7 +2,7 @@
 import { useAuth } from '@ui/auth/AuthGate';
 import { useCanManageCrawlers } from '@ui/auth/usePermissions';
 import { useDialog } from '@ui/components/dialogContext';
-import { TIER_STYLES } from '@ui/utils/tierStyles';
+import { TIER_STYLES, tierBarColor } from '@ui/utils/tierStyles';
 import Badge from '@ui/components/ui/Badge';
 import Button from '@ui/components/ui/Button';
 import Card from '@ui/components/ui/Card';
@@ -34,17 +34,16 @@ function TierBadge({ tier }) {
 
 // A score's tier, by the same cutoffs the scoring engine persists
 // (app/api/src/riskscoring/tiers.js). The bar is painted from that tier's own
-// colour in TIER_STYLES, so a bar can never disagree with the badge beside it.
+// fill, so a bar can never disagree with the badge beside it.
 const SCORE_TIERS = [[90, 'Critical'], [70, 'High'], [40, 'Medium'], [20, 'Low'], [1, 'Minimal']];
 const tierForScore = (score) => (SCORE_TIERS.find(([min]) => score >= min)?.[1]) || 'None';
 
 function ScoreBar({ score, maxScore = 100 }) {
   const pct = Math.min(100, Math.max(0, (score / maxScore) * 100));
-  const color = TIER_STYLES[tierForScore(score)].dot;
   return (
     <div className="flex items-center gap-2">
       <div className="w-24 h-2 bg-surface-raised rounded-full overflow-hidden">
-        <div className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: tierBarColor(tierForScore(score)) }} />
       </div>
       <span className="text-xs font-mono text-text-muted w-6 text-right">{score}</span>
     </div>
@@ -68,7 +67,7 @@ function DistributionChart({ label, byTier, total }) {
             <div key={tier} className="flex items-center gap-2">
               <span className={`w-16 text-xs font-medium ${s.text}`}>{tier}</span>
               <div className="flex-1 h-5 bg-surface-raised rounded overflow-hidden">
-                <div className={`h-full ${s.dot} rounded`} style={{ width: `${pct}%` }} />
+                <div className="h-full rounded" style={{ width: `${pct}%`, backgroundColor: tierBarColor(tier) }} />
               </div>
               <span className="w-8 text-xs text-text-muted text-right">{count}</span>
             </div>

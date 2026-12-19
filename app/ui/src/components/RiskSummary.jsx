@@ -1,5 +1,6 @@
 import { TierBadge } from './DepartmentBadges';
-import { TIER_ORDER, TIER_DISPLAY, TIER_BAR_COLORS } from './departmentTiers';
+import { tierBarColor } from '@ui/utils/tierStyles';
+import { TIER_ORDER, TIER_DISPLAY } from './departmentTiers';
 
 function buildSummaryText(directMembers, allMembers, directRisk, allRisk) {
   const parts = [];
@@ -75,7 +76,7 @@ export default function RiskSummary({ directMembers, allMembers, directRisk, all
                 <div
                   key={s.tier}
                   className="flex items-center justify-center text-3xs font-medium text-text transition-all"
-                  style={{ width: `${pct}%`, backgroundColor: TIER_BAR_COLORS[s.tier], minWidth: pct > 0 ? '18px' : 0 }}
+                  style={{ width: `${pct}%`, backgroundColor: tierBarColor(s.tier), minWidth: pct > 0 ? '18px' : 0 }}
                   title={`${s.tier}: ${s.count} (${Math.round(pct)}%)`}
                 >
                   {pct >= 10 ? s.count : ''}
@@ -86,7 +87,7 @@ export default function RiskSummary({ directMembers, allMembers, directRisk, all
           <div className="flex gap-3 mt-1.5">
             {tierSegments.map(s => (
               <div key={s.tier} className="flex items-center gap-1 text-3xs text-text-muted">
-                <span className="w-2 h-2 rounded-sm" style={{ backgroundColor: TIER_BAR_COLORS[s.tier] }} />
+                <span className="w-2 h-2 rounded-sm" style={{ backgroundColor: tierBarColor(s.tier) }} />
                 {s.tier} ({s.count})
               </div>
             ))}
@@ -117,7 +118,7 @@ export default function RiskSummary({ directMembers, allMembers, directRisk, all
             <div className="space-y-1">
               {topRisk.map(user => (
                 <div key={user.id} className="flex items-center gap-2 text-xs">
-                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: TIER_BAR_COLORS[user.riskTier || 'None'] }} />
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: tierBarColor(user.riskTier) }} />
                   <button
                     onClick={() => onOpenDetail('user', user.id, user.displayName)}
                     className="text-info hover:underline truncate"
