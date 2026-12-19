@@ -16,7 +16,7 @@ import {
 // "Derived · Department from Principal", "Created here"); the tree is
 // the page's: `renderTree(groupRoots, group)` draws each group's roots.
 
-const SELECT_CLASS = inputClass('xs', 'flex-1 min-w-0');
+const FILTER_FIELD_CLASS = inputClass('sm', 'flex-1 min-w-0');
 
 function PanelHeader({ title, onNewTree }) {
   return (
@@ -39,23 +39,23 @@ function PanelFilters({ tab, search, setSearch, extendedSearch, setExtendedSearc
           onChange={e => setSearch(e.target.value)}
           aria-label="Find a unit"
           placeholder="Find a unit…"
-          className="flex-1 min-w-0 border rounded px-1.5 py-0.5"
+          className={FILTER_FIELD_CLASS}
         />
         <ExtendedSearchToggle checked={extendedSearch} onChange={setExtendedSearch} label={CONTEXT_EXTENDED_SEARCH_LABEL} className="flex-shrink-0" />
       </div>
       <div className="flex gap-2">
         {hasKindFilter(tab) && (
-          <select aria-label="Filter by kind" value={filters.target} onChange={e => setFilter('target', e.target.value)} className={SELECT_CLASS}>
+          <select aria-label="Filter by kind" value={filters.target} onChange={e => setFilter('target', e.target.value)} className={FILTER_FIELD_CLASS}>
             <option value="">Kind: All</option>
             {KIND_FILTER_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         )}
-        <select aria-label="Filter by source" value={filters.variant} onChange={e => setFilter('variant', e.target.value)} className={SELECT_CLASS}>
+        <select aria-label="Filter by source" value={filters.variant} onChange={e => setFilter('variant', e.target.value)} className={FILTER_FIELD_CLASS}>
           <option value="">Source: All</option>
           {SOURCE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
         {systems.length > 0 && (
-          <select aria-label="Filter by system" value={filters.system} onChange={e => setFilter('system', e.target.value)} className={SELECT_CLASS}>
+          <select aria-label="Filter by system" value={filters.system} onChange={e => setFilter('system', e.target.value)} className={FILTER_FIELD_CLASS}>
             <option value="">System: All</option>
             {systems.map(([id, name]) => <option key={id} value={String(id)}>{name}</option>)}
           </select>

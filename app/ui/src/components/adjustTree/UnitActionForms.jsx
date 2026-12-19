@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { PersonSearch } from '@ui/components/contexts/ContextRoleModal';
-import ActionForm, { FIELD_CLASS, TextField } from './ActionForm';
+import ActionForm, { TextField } from './ActionForm';
+import { FIELD_CLASS } from './actionFormStyles';
 import { moveTargets, withReason } from './adjustTree.helpers';
 
 // The forms behind the unit panel's actions. Each builds one adjustment (or,

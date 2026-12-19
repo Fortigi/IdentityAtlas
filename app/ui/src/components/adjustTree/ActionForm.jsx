@@ -1,16 +1,11 @@
 import { useState } from 'react';
 import Button from '@ui/components/ui/Button';
-import { inputClass } from '@ui/components/ui/inputStyles';
+import { FIELD_CLASS } from './actionFormStyles';
 
 // The frame every unit action shares: a short hint, the action's own fields,
 // the optional Reason (shown in the adjustments log) and the submit button.
 // `onSubmit(reason)` does the work; the button stays disabled while it runs
 // and while `canSubmit` is false.
-
-// Every field of these forms is the shared control at the `md` step, widened
-// to fill its row. Exported because the action forms beside it put their own
-// <select>/<input> in the same row and must be the same control.
-export const FIELD_CLASS = inputClass('md', 'min-w-0 flex-1');
 
 export default function ActionForm({ id, hint, submitLabel, canSubmit = true, onSubmit, children }) {
   const [reason, setReason] = useState('');

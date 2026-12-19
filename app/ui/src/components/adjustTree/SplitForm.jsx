@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import { useFetch } from '@ui/hooks/useFetch';
-import ActionForm, { FIELD_CLASS, TextField } from './ActionForm';
+import ActionForm, { TextField } from './ActionForm';
+import { FIELD_CLASS } from './actionFormStyles';
 import { isPeopleTree, memberDetail, memberWord, withReason } from './adjustTree.helpers';
 import { treeUrl } from './useAdjustTree';
 
