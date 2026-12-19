@@ -10,8 +10,8 @@ export default function AccessPackageRow({
 }) {
   return (
     <tr
-      className={`border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer ${
-        selected ? 'bg-blue-50 dark:bg-blue-900/30' : ''
+      className={`border-b border-border hover:bg-surface-raised cursor-pointer ${
+        selected ? 'bg-info/10' : ''
       }`}
       onClick={() => onToggleSelect(ap.id)}
     >
@@ -27,7 +27,7 @@ export default function AccessPackageRow({
       <td className="px-3 py-2 font-medium" onClick={e => e.stopPropagation()}>
         <button
           onClick={() => onOpenDetail?.('access-package', ap.id, ap.displayName)}
-          className="text-blue-600 hover:text-blue-800 hover:underline text-left"
+          className="text-primary hover:text-primary-hover hover:underline text-left"
         >
           {ap.displayName}
         </button>
@@ -39,8 +39,8 @@ export default function AccessPackageRow({
       <td className="px-3 py-2 text-xs">
         <ComplianceStatusCell ap={ap} />
       </td>
-      <td className="px-3 py-2 text-right tabular-nums text-gray-700 dark:text-gray-300" data-testid="role-users">{ap.userCount ?? 0}</td>
-      <td className="px-3 py-2 text-right tabular-nums text-gray-700 dark:text-gray-300" data-testid="role-resources">{ap.resourceCount ?? 0}</td>
+      <td className="px-3 py-2 text-right tabular-nums text-text" data-testid="role-users">{ap.userCount ?? 0}</td>
+      <td className="px-3 py-2 text-right tabular-nums text-text" data-testid="role-resources">{ap.resourceCount ?? 0}</td>
       <td className="px-3 py-2" onClick={e => e.stopPropagation()}>
         <RowCategorySelect
           ap={ap}

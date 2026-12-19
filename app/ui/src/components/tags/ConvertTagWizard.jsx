@@ -3,15 +3,21 @@ import { useAuth } from '@ui/auth/AuthGate';
 import { useFetch } from '@ui/hooks/useFetch';
 import { useDebouncedValue } from '@ui/hooks/useDebouncedValue';
 import Stepper from '@ui/components/Stepper';
-import { Modal, ErrorBox, PrimaryButton, SecondaryButton } from '@ui/components/contexts/ModalPrimitives';
+import Button from '@ui/components/ui/Button';
+import ErrorBox from '@ui/components/ui/ErrorBox';
+import Modal from '@ui/components/ui/Modal';
+import Notice from '@ui/components/ui/Notice';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import { usedInSummary } from './tagOverview';
 import { TARGET_TEXT, kindNoun, blockedReason, conversionBody, canLeaveStep } from './tagConversion';
 
 const STEPS = [{ n: 1, label: 'What it becomes' }, { n: 2, label: 'Where it goes' }, { n: 3, label: 'Confirm' }];
-const MUTED = 'text-gray-600 dark:text-gray-400';
+// One pickable card of step 1. Its two states are the `selected` and
+// `secondary` button recipes, so a chosen card and a pressed toggle anywhere
+// else in the app are the same tint.
 const CARD = 'block w-full text-left p-3 rounded-lg border';
-const CARD_ON = 'border-blue-500 bg-blue-50 dark:bg-blue-900/20';
-const CARD_OFF = 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50';
+const CARD_ON = 'border-info/40 bg-info/10';
+const CARD_OFF = 'border-border hover:bg-surface-raised';
 
 // Step 1 — organisation unit or application. An option the tag's members do
 // not fit stays visible, greyed out, with the reason.
@@ -30,9 +36,9 @@ function StepWhat({ info, to, onPick }) {
             onClick={() => onPick(o.to)}
             className={`${CARD} ${to === o.to ? CARD_ON : CARD_OFF} disabled:opacity-60 disabled:cursor-not-allowed`}
           >
-            <span className="block text-sm font-medium text-gray-900 dark:text-white">{text.label}</span>
-            <span className={`block text-xs mt-0.5 ${MUTED}`}>{text.what}</span>
-            {blocked && <span className="block text-xs mt-1 text-amber-700 dark:text-amber-300">{blocked}</span>}
+            <span className="block text-sm font-medium text-text">{text.label}</span>
+            <span className="block text-xs mt-0.5 text-text-muted">{text.what}</span>
+            {blocked && <span className="block text-xs mt-1 text-warning">{blocked}</span>}
           </button>
         );
       })}
@@ -56,19 +62,19 @@ function StepWhere({ info, to, placement, parent, onPlacement, onParent }) {
   const text = TARGET_TEXT[to];
 
   return (
-    <div className="space-y-3 text-sm text-gray-900 dark:text-gray-200">
+    <div className="space-y-3 text-sm text-text">
       <label className="flex items-start gap-2">
         <input type="radio" name="placement" checked={placement === 'top'} onChange={() => onPlacement('top')} className="mt-1" />
         <span>
           <span className="font-medium">On its own, at the top level</span>
-          <span className={`block text-xs ${MUTED}`}>It shows under Contexts → {text.tab} as a tree of its own. You can still move it later.</span>
+          <span className="block text-xs text-text-muted">It shows under Contexts → {text.tab} as a tree of its own. You can still move it later.</span>
         </span>
       </label>
       <label className="flex items-start gap-2">
         <input type="radio" name="placement" checked={placement === 'under'} onChange={() => onPlacement('under')} className="mt-1" />
         <span>
           <span className="font-medium">Under an existing {text.label.toLowerCase()}</span>
-          <span className={`block text-xs ${MUTED}`}>Only ones that also group {kindNoun(info.targetType)} are offered.</span>
+          <span className="block text-xs text-text-muted">Only ones that also group {kindNoun(info.targetType)} are offered.</span>
         </span>
       </label>
 
@@ -80,29 +86,29 @@ function StepWhere({ info, to, placement, parent, onPlacement, onParent }) {
             onChange={e => setSearch(e.target.value)}
             aria-label="Search for the parent"
             placeholder="Search by name to look inside trees..."
-            className="px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-xs w-full dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500"
+            className={inputClass('sm', 'w-full')}
           />
           <ErrorBox message={error && `Couldn't load: ${error.message}`} />
-          <ul className="mt-2 max-h-56 overflow-auto border border-gray-200 dark:border-gray-700 rounded divide-y divide-gray-100 dark:divide-gray-700" aria-label="Possible parents">
+          <ul className="mt-2 max-h-56 overflow-auto border border-border rounded divide-y divide-border" aria-label="Possible parents">
             {data.slice(0, 100).map(c => (
               <li key={c.id}>
                 <button
                   onClick={() => onParent({ id: c.id, displayName: c.displayName })}
                   aria-pressed={parent?.id === c.id}
-                  className={`w-full text-left px-2 py-1.5 text-xs ${parent?.id === c.id ? 'bg-blue-50 dark:bg-blue-900/30 font-medium' : 'hover:bg-gray-50 dark:hover:bg-gray-700/50'}`}
+                  className={`w-full text-left px-2 py-1.5 text-xs ${parent?.id === c.id ? 'bg-info/10 font-medium' : 'hover:bg-surface-raised'}`}
                 >
                   {c.displayName}
-                  <span className={`ml-2 ${MUTED}`}>{c.contextType} · {c.totalMemberCount ?? 0} members</span>
+                  <span className="ml-2 text-text-muted">{c.contextType} · {c.totalMemberCount ?? 0} members</span>
                 </button>
               </li>
             ))}
             {!loading && data.length === 0 && (
-              <li className={`px-2 py-2 text-xs ${MUTED}`}>
+              <li className="px-2 py-2 text-xs text-text-muted">
                 {debounced.trim() ? 'Nothing matches.' : `There is no ${text.label.toLowerCase()} for ${kindNoun(info.targetType)} yet.`}
               </li>
             )}
           </ul>
-          {data.length > 100 && <p className={`text-xs mt-1 ${MUTED}`}>Showing the first 100; search to narrow down.</p>}
+          {data.length > 100 && <p className="text-xs mt-1 text-text-muted">Showing the first 100; search to narrow down.</p>}
         </div>
       )}
     </div>
@@ -114,15 +120,15 @@ function StepConfirm({ info, to, placement, parent, name, onName }) {
   const text = TARGET_TEXT[to];
   const summary = usedInSummary(info.usedIn);
   return (
-    <div className="space-y-3 text-sm text-gray-900 dark:text-gray-200">
+    <div className="space-y-3 text-sm text-text">
       <div>
-        <label htmlFor="convert-tag-name" className="block text-xs font-medium text-gray-700 dark:text-gray-300">Name</label>
+        <label htmlFor="convert-tag-name" className="block text-xs font-medium text-text">Name</label>
         <input
           id="convert-tag-name"
           type="text"
           value={name}
           onChange={e => onName(e.target.value)}
-          className="mt-0.5 px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm w-full dark:bg-gray-700 dark:text-gray-200"
+          className={inputClass('md', 'mt-0.5 w-full')}
         />
       </div>
       <ul className="list-disc ml-5 space-y-1 text-xs">
@@ -135,9 +141,9 @@ function StepConfirm({ info, to, placement, parent, name, onName }) {
             : 'No saved matrix or report view uses it.'}
         </li>
       </ul>
-      <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded px-2 py-1">
+      <Notice variant="warning">
         This cannot be undone here: {text.a} cannot be turned back into a tag.
-      </p>
+      </Notice>
     </div>
   );
 }
@@ -182,7 +188,7 @@ export default function ConvertTagWizard({ tag, onClose, onConverted }) {
   const state = { to, placement, parent, name };
   return (
     <Modal title={`Convert tag "${tag.name}"`} subtitle="Turn a tag that is really a unit or an application into one." onClose={onClose} width={640} dismissOnBackdrop={false}>
-      {loading && <p className={`text-sm py-6 text-center ${MUTED}`}>Loading...</p>}
+      {loading && <p className="text-sm py-6 text-center text-text-muted">Loading...</p>}
       <ErrorBox message={loadError && `Couldn't load this tag: ${loadError.message}`} />
       {info && (
         <>
@@ -192,10 +198,10 @@ export default function ConvertTagWizard({ tag, onClose, onConverted }) {
           {step === 3 && <StepConfirm info={info} to={to} placement={placement} parent={parent} name={name} onName={setName} />}
           <ErrorBox message={error} />
           <div className="flex justify-between mt-4">
-            <SecondaryButton onClick={step === 1 ? onClose : () => setStep(step - 1)} disabled={busy}>{step === 1 ? 'Cancel' : 'Back'}</SecondaryButton>
+            <Button variant="secondary" onClick={step === 1 ? onClose : () => setStep(step - 1)} disabled={busy}>{step === 1 ? 'Cancel' : 'Back'}</Button>
             {step < 3
-              ? <PrimaryButton onClick={() => setStep(step + 1)} disabled={!canLeaveStep(step, state)}>Next</PrimaryButton>
-              : <PrimaryButton onClick={convert} disabled={busy || !canLeaveStep(3, state)}>{busy ? 'Converting...' : 'Convert'}</PrimaryButton>}
+              ? <Button onClick={() => setStep(step + 1)} disabled={!canLeaveStep(step, state)}>Next</Button>
+              : <Button onClick={convert} disabled={busy || !canLeaveStep(3, state)}>{busy ? 'Converting...' : 'Convert'}</Button>}
           </div>
         </>
       )}

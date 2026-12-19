@@ -60,10 +60,54 @@ describe('Button — variants and sizes', () => {
     expect(isButtonSize('glyph')).toBe(true);
     expect(isButtonSize('icon')).toBe(true);
     expect(isButtonSize('sm')).toBe(true);
+    expect(isButtonSize('filter')).toBe(true);
     expect(isButtonSize('md')).toBe(true);
+    expect(isButtonSize('action')).toBe(true);
     expect(isButtonSize('lg')).toBe(true);
     expect(isButtonSize('huge')).toBe(false);
     expect(isButtonSize(undefined)).toBe(false);
+  });
+
+  // The two bars every list page draws above its table (#1899). Both sizes
+  // exist because their bar sets the row height: `filter` matches the search
+  // input beside it, `action` the 14px text of the selection bar and the pager.
+  it('sizes the filter-bar and action-bar steps to the bar they sit in', () => {
+    const { unmount } = renderWithProviders(<Button variant="secondary" size="filter">Clear all</Button>);
+    expect(button('Clear all')).toHaveClass('px-2', 'py-1', 'text-xs', 'rounded');
+    unmount();
+
+    renderWithProviders(<Button size="action">Assign Tag</Button>);
+    expect(button('Assign Tag')).toHaveClass('px-3', 'py-1', 'text-sm', 'rounded');
+    // One text step per size, never two competing ones.
+    expect(button('Assign Tag').className).not.toMatch(/\btext-xs\b/);
+  });
+
+  // `warning` and `danger` were already "an outline in the status token, filled
+  // only on hover"; `info` completes the set in the interactive colour, and
+  // `dashedInfo` is the opener of something that is not there yet.
+  it('outlines the info variants in the interactive token, dashed only for the opener', () => {
+    const { unmount } = renderWithProviders(<Button variant="info" size="sm">Manage tags</Button>);
+    expect(button('Manage tags')).toHaveClass('border', 'border-info/40', 'text-info', 'hover:bg-info/10');
+    expect(button('Manage tags').className).not.toMatch(/border-dashed/);
+    unmount();
+
+    renderWithProviders(<Button variant="dashedInfo" size="sm">+ New Tag</Button>);
+    expect(button('+ New Tag')).toHaveClass('border-dashed', 'border-info/40', 'text-info');
+  });
+
+  // A toggle must say it is a toggle: one option of a quick filter is pressed
+  // or not, and a plain action button carries no aria-pressed at all.
+  it('announces a toggle through ariaPressed, and nothing when it is not one', () => {
+    const { unmount } = renderWithProviders(<Button ariaPressed={false}>Unused</Button>);
+    expect(button('Unused')).toHaveAttribute('aria-pressed', 'false');
+    unmount();
+
+    const on = renderWithProviders(<Button ariaPressed>All</Button>);
+    expect(button('All')).toHaveAttribute('aria-pressed', 'true');
+    on.unmount();
+
+    renderWithProviders(<Button>Save</Button>);
+    expect(button('Save')).not.toHaveAttribute('aria-pressed');
   });
 
   // The two square buttons (#1897): a fixed box with the mark centred in it and

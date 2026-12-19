@@ -37,13 +37,13 @@ export default function EntityDetailLayout({ left, right, children }) {
 export function AttributesTable({ title = 'Attributes', entries }) {
   const visible = entries.filter(([, v]) => v != null && v !== '');
   return (
-    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-2.5 bg-gray-50 dark:bg-gray-900/40 border-b border-gray-200 dark:border-gray-700">
-        <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200">{title}</h3>
-        <span className="text-xs text-gray-500 dark:text-gray-400">{visible.length}</span>
+    <div className="bg-surface border border-border rounded-lg overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-2.5 bg-surface-raised border-b border-border">
+        <h3 className="text-sm font-semibold text-text">{title}</h3>
+        <span className="text-xs text-text-muted">{visible.length}</span>
       </div>
       {visible.length === 0 ? (
-        <p className="text-sm text-gray-600 dark:text-gray-500 italic p-4">No attributes</p>
+        <p className="text-sm text-text-muted italic p-4">No attributes</p>
       ) : (
         <div>
           {/* table-fixed + a hard column width on the label keeps a long
@@ -60,18 +60,18 @@ export function AttributesTable({ title = 'Attributes', entries }) {
             </colgroup>
             <tbody>
               {visible.map(([key, val, meta]) => (
-                <tr key={key} className="border-b border-gray-50 dark:border-gray-700/50 last:border-b-0 hover:bg-gray-50/50 dark:hover:bg-gray-700/30">
-                  <td className="py-1.5 pl-4 pr-3 text-gray-500 dark:text-gray-400 align-top break-words">
+                <tr key={key} className="border-b border-border last:border-b-0 hover:bg-surface-raised">
+                  <td className="py-1.5 pl-4 pr-3 text-text-muted align-top break-words">
                     <span className="inline-flex items-start gap-1.5">
                       <span className="break-all" title={attributeLabel(key) ? key : undefined}>{attributeLabel(key) || friendlyLabel(key)}</span>
                       {meta?.extended && (
-                        <span className="inline-block px-1 py-0 rounded text-[9px] font-mono text-gray-600 dark:text-gray-500 bg-gray-100 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 shrink-0" title="From extendedAttributes">ext</span>
+                        <span className="inline-block px-1 py-0 rounded text-4xs font-mono text-text-muted bg-surface-raised border border-border shrink-0" title="From extendedAttributes">ext</span>
                       )}
                     </span>
                   </td>
-                  <td className="py-1.5 pr-4 text-gray-900 dark:text-gray-100 font-medium align-top break-words">
+                  <td className="py-1.5 pr-4 text-text font-medium align-top break-words">
                     {typeof val === 'object' && !Array.isArray(val) && !(val && val.props)
-                      ? <span className="text-gray-600 dark:text-gray-300 font-mono text-xs break-all">{JSON.stringify(val)}</span>
+                      ? <span className="text-text-muted font-mono text-xs break-all">{JSON.stringify(val)}</span>
                       : renderAttributeValue(key, val)}
                   </td>
                 </tr>

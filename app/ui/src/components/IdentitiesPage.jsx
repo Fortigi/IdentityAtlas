@@ -21,13 +21,13 @@ const FIELD_LABELS = {
 const TABLE_COLUMNS = [
   { key: 'displayName',       label: 'Name' },
   { key: 'primaryAccountUpn', label: 'Email', filterKey: 'email',
-    renderCell: (i) => <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs font-mono">{i.primaryAccountUpn || ''}</td> },
+    renderCell: (i) => <td className="px-3 py-2 text-text-muted text-xs font-mono">{i.primaryAccountUpn || ''}</td> },
   { key: 'accountCount',      label: 'Accounts', filterKey: 'rel.accounts',
-    renderCell: (i) => <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs">{i.accountCount ?? ''}</td> },
+    renderCell: (i) => <td className="px-3 py-2 text-text-muted text-xs">{i.accountCount ?? ''}</td> },
   { key: 'department',        label: 'Department',
-    renderCell: (i) => <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs">{i.department || ''}</td> },
+    renderCell: (i) => <td className="px-3 py-2 text-text-muted text-xs">{i.department || ''}</td> },
   { key: 'jobTitle',          label: 'Job Title',
-    renderCell: (i) => <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs">{i.jobTitle || ''}</td> },
+    renderCell: (i) => <td className="px-3 py-2 text-text-muted text-xs">{i.jobTitle || ''}</td> },
 ];
 
 export default function IdentitiesPage({ onOpenDetail }) {
@@ -41,7 +41,7 @@ export default function IdentitiesPage({ onOpenDetail }) {
       tableColumns={TABLE_COLUMNS}
       fieldLabels={FIELD_LABELS}
       renderEntityCell={(i, openDetail) => (
-        <td className="px-3 py-2 font-medium text-blue-600 hover:text-blue-800 cursor-pointer"
+        <td className="px-3 py-2 font-medium text-primary hover:text-primary-hover cursor-pointer"
           onClick={() => openDetail?.('identity', i.id, i.displayName)}>
           {i.displayName}
         </td>

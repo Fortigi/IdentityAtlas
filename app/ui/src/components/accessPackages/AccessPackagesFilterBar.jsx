@@ -1,4 +1,6 @@
 import IncludeDeletedToggle from '@ui/components/IncludeDeletedToggle';
+import Button from '@ui/components/ui/Button';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import { ACCESS_FILTERS, WAYS } from '@ui/components/businessRoles/accessModel';
 
 
@@ -14,13 +16,13 @@ export default function AccessPackagesFilterBar({
         onChange={e => setSearch(e.target.value)}
         aria-label="Search business roles by name or catalog"
         placeholder="Search by name or catalog..."
-        className="px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-xs w-56 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500"
+        className={inputClass('sm', 'w-56')}
       />
       <select
         aria-label="Filter by how the role is gained or lost"
         value={typeFilter || ''}
         onChange={e => setTypeFilter(e.target.value || null)}
-        className="px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-xs dark:bg-gray-700 dark:text-gray-200"
+        className={inputClass('sm')}
       >
         <option value="">All types</option>
         {ACCESS_FILTERS.map(({ label, direction, ways }) => (
@@ -32,20 +34,12 @@ export default function AccessPackagesFilterBar({
       <IncludeDeletedToggle checked={includeDeleted} onChange={setIncludeDeleted} noun="business roles" />
       {hasAnyFilter && (
         <>
-          <div className="border-l border-gray-300 dark:border-gray-600 h-5 mx-1" />
-          <button
-            onClick={onClearAll}
-            className="px-2 py-1 rounded text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700"
-          >
-            Clear all
-          </button>
+          <div className="border-l border-border h-5 mx-1" />
+          <Button variant="secondary" size="filter" onClick={onClearAll}>Clear all</Button>
         </>
       )}
       {onImportOwners && (
-        <button type="button" onClick={onImportOwners}
-          className="ml-auto px-2 py-1 rounded text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-300 dark:border-gray-600">
-          Import owners
-        </button>
+        <Button variant="secondary" size="filter" className="ml-auto" onClick={onImportOwners}>Import owners</Button>
       )}
     </div>
   );

@@ -18,12 +18,10 @@ describe('status/account badge dark-mode coverage', () => {
     }
   });
 
-  it('UserDetail ACCOUNT_TYPE_COLORS all carry dark: variants', () => {
-    const src = read('UserDetailPage.jsx');
-    for (const tok of ['dark:bg-blue-900/30', 'dark:bg-red-900/30', 'dark:bg-amber-900/30', 'dark:bg-purple-900/30', 'dark:bg-teal-900/30', 'dark:bg-gray-800']) {
-      expect(src, tok).toContain(tok);
-    }
-  });
+  // The principal-type badge map moved to utils/principalTypeStyles.js (#1899),
+  // where utils/principalTypeStyles.test.js asserts the same rule per ENTRY —
+  // fill, text and border — instead of against a hand-kept list of tokens, so a
+  // type added later is covered without an edit there. Nothing to guard here.
 
   it('ContextTreeSelector select inputs carry dark: variants', () => {
     const src = read('contexts/ContextTreeSelector.jsx');
