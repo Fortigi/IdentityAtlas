@@ -1,4 +1,5 @@
 import usePersistedState from '@ui/hooks/usePersistedState';
+import Button from '@ui/components/ui/Button';
 import { tagPillStyle } from '@ui/utils/colors';
 import { useIsDark } from '@ui/contexts/ThemeContext';
 import { splitTags } from './tagOverview';
@@ -11,14 +12,14 @@ function TagPill({ tag, active, label, onToggle, onDelete }) {
   return (
     <span
       className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium cursor-pointer border ${
-        active ? 'ring-2 ring-offset-1 ring-blue-400' : 'hover:opacity-80'
+        active ? 'ring-2 ring-offset-1 ring-focus-ring' : 'hover:opacity-80'
       }`}
       style={tagPillStyle(tag.color, isDark)}
       onClick={() => onToggle(tag)}
       title={`${tag.assignmentCount} ${label} tagged — click to filter`}
     >
       {tag.name}
-      <span className="text-[10px] opacity-70">({tag.assignmentCount})</span>
+      <span className="text-3xs opacity-70">({tag.assignmentCount})</span>
       {onDelete && (
         <button
           onClick={(e) => { e.stopPropagation(); onDelete(tag.id); }}
@@ -32,8 +33,6 @@ function TagPill({ tag, active, label, onToggle, onDelete }) {
     </span>
   );
 }
-
-const LINK_BUTTON = 'px-2 py-0.5 rounded text-xs text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 border border-blue-200 dark:border-blue-700';
 
 /**
  * The tag row above a list. Shows the viewer's own tags; tags made by others
@@ -54,20 +53,20 @@ export default function TagBar({ tags, activeTagName, label, onToggle, onDelete,
   return (
     <div className="mb-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium text-gray-600 dark:text-gray-400">{others.length > 0 ? 'My tags:' : 'Tags:'}</span>
+        <span className="font-medium text-text-muted">{others.length > 0 ? 'My tags:' : 'Tags:'}</span>
         {mine.map(t => pill(t, true))}
         {activeOther && pill(activeOther, false)}
         {others.length > 0 && (
-          <button onClick={() => setShowOthers(!showOthers)} aria-expanded={showOthers} className={LINK_BUTTON}>
+          <Button variant="info" size="sm" ariaExpanded={showOthers} onClick={() => setShowOthers(!showOthers)}>
             {showOthers ? 'Hide tags by others' : `Tags by others (${others.length})`}
-          </button>
+          </Button>
         )}
-        <button onClick={onNewTag} className={`${LINK_BUTTON} border-dashed`}>+ New Tag</button>
-        {tags.length > 0 && <button onClick={onManage} className={LINK_BUTTON}>Manage tags</button>}
+        <Button variant="dashedInfo" size="sm" onClick={onNewTag}>+ New Tag</Button>
+        {tags.length > 0 && <Button variant="info" size="sm" onClick={onManage}>Manage tags</Button>}
       </div>
       {showOthers && others.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 mt-2" role="group" aria-label="Tags by others">
-          <span className="font-medium text-gray-600 dark:text-gray-400">By others:</span>
+          <span className="font-medium text-text-muted">By others:</span>
           {others.map(t => pill(t, false))}
         </div>
       )}

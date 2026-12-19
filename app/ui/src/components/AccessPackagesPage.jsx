@@ -316,9 +316,9 @@ export default function AccessPackagesPage({ onOpenDetail }) {
 
       {/* Table */}
       {loading ? (
-        <div className="text-center text-gray-500 dark:text-gray-400 py-12">Loading business roles...</div>
+        <div className="text-center text-text-muted py-12">Loading business roles...</div>
       ) : packages.length === 0 ? (
-        <div className="text-center text-gray-500 dark:text-gray-400 py-12">
+        <div className="text-center text-text-muted py-12">
           {hasAnyFilter ? 'No business roles match the current filters.' : 'No business roles found.'}
         </div>
       ) : (

@@ -27,6 +27,10 @@ import { buttonClass } from './buttonStyles';
  *   ariaExpanded  for a button that opens something in place (a panel, a
  *              menu): whether it is open. Left out, the attribute is absent —
  *              a plain action button must not claim to be a disclosure.
+ *   ariaPressed   for a button that is a TOGGLE (one option of a quick filter,
+ *              a pressed tool): whether it is on. Left out, the attribute is
+ *              absent, so an ordinary action button is not announced as a
+ *              toggle that happens to be off.
  *   className  LAYOUT only (see above)
  *
  * An unknown variant or size falls back to the default rather than rendering an
@@ -41,6 +45,7 @@ export default function Button({
   children,
   ariaLabel,
   ariaExpanded,
+  ariaPressed,
   title,
   className = '',
 }) {
@@ -51,6 +56,7 @@ export default function Button({
       disabled={disabled}
       aria-label={ariaLabel}
       aria-expanded={ariaExpanded}
+      aria-pressed={ariaPressed}
       title={title}
       className={buttonClass(variant, size, className)}
     >

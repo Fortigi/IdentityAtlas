@@ -1,4 +1,5 @@
 import ColumnPicker from './ColumnPicker';
+import Chip from './ui/Chip';
 import { chosenChips } from './ColumnField.helpers';
 import { toggleColumnKey } from './listColumns.helpers';
 
@@ -24,17 +25,17 @@ export default function ColumnField({
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {chips.map(c => (
-        <span key={c.key}
-          className="inline-flex items-center gap-1 rounded-full border border-blue-600 bg-blue-50 py-0.5 pl-2.5 pr-1 text-xs font-medium text-blue-800 dark:border-blue-400 dark:bg-blue-900/30 dark:text-blue-200">
+        <Chip key={c.key} variant="info" size="md"
+          className="rounded-full py-0.5 pl-2.5 pr-1 font-medium">
           {c.label}
           <button type="button" aria-label={`Remove ${c.label}`}
             onClick={() => onChange(chosenKeys.filter(k => k !== c.key))}
-            className="rounded-full px-1 leading-none hover:bg-blue-100 dark:hover:bg-blue-800">
+            className="rounded-full px-1 leading-none hover:bg-info/20">
             ×
           </button>
-        </span>
+        </Chip>
       ))}
-      {chips.length === 0 && <span className="text-xs text-gray-600 dark:text-gray-400">{emptyText}</span>}
+      {chips.length === 0 && <span className="text-xs text-text-muted">{emptyText}</span>}
       <ColumnPicker
         catalog={catalog}
         chosenKeys={chosenKeys}

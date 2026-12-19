@@ -454,3 +454,68 @@ describe('EntityListPage columns picker', () => {
     expect(listUrls.at(-1)).not.toContain('columns=');
   });
 });
+
+// The scaffold paints from the design tokens (#1899) — no `dark:` counterpart
+// anywhere in it, and no second copy of the pager. These assert the classes
+// rather than the pixels: the screenshot baselines prove nothing MOVED, and
+// cannot tell a token apart from a hand-written class of the same colour.
+describe('EntityListPage design tokens', () => {
+  const rows = (total) => ({ data: Array.from({ length: Math.min(total, 2) }, (_, i) => (
+    { id: String(i + 1), displayName: `User ${i + 1}` })), total });
+
+  const af = (total) => makeAuthFetch((url) => {
+    const s = String(url);
+    if (s.includes(COLUMNS) || s.includes('/api/tags')) return [];
+    if (s.includes(LIST)) return rows(total);
+    return undefined;
+  });
+
+  it('draws the table chrome from the surface, border and text tokens', async () => {
+    const { container } = renderPage(af(2));
+    await screen.findByText('User 1');
+
+    const headerRow = container.querySelector('thead tr');
+    expect(headerRow.className).toContain('bg-surface-raised');
+    expect(headerRow.className).toContain('border-border');
+    // One class per colour: a `dark:` variant anywhere in the table the
+    // scaffold owns is the sprawl coming back. (The toggles beside the search
+    // box are another slice's — #1904's catch-all — so the table is the scope.)
+    const panel = container.querySelector('table').closest('.overflow-x-auto');
+    expect(panel.className).toContain('border-border');
+    expect(panel.innerHTML).not.toMatch(/dark:/);
+  });
+
+  it('marks a selected row with the info tint and the selection bar with it too', async () => {
+    const { container } = renderPage(af(2));
+    await screen.findByText('User 1');
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select User 1' }));
+    expect(await screen.findByText('1 selected')).toHaveClass('text-info');
+    const row = container.querySelector('tbody tr');
+    expect(row.className).toContain('bg-info/10');
+
+    // The bar's actions are the shared Button at the bar's own size step.
+    const assign = screen.getByRole('button', { name: 'Assign Tag' });
+    expect(assign).toHaveClass('bg-primary', 'px-3', 'py-1', 'text-sm');
+    expect(screen.getByRole('button', { name: 'Remove Tag' })).toHaveClass('text-danger');
+  });
+
+  it('pages through the shared Pagination instead of a second copy of it', async () => {
+    renderPage(af(250));
+    await screen.findByText('User 1');
+
+    // 250 rows over the hook's page size is more than one page, so the shared
+    // pager renders — with its Prev disabled on the first page.
+    const prev = await screen.findByRole('button', { name: 'Prev' });
+    expect(prev).toBeDisabled();
+    expect(prev).toHaveClass('border-border', 'bg-surface', 'px-3', 'py-1', 'text-sm');
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+    expect(screen.getByText(/Page 1 of /)).toBeInTheDocument();
+  });
+
+  it('renders no pager at all while everything fits on one page', async () => {
+    renderPage(af(2));
+    await screen.findByText('User 1');
+    expect(screen.queryByRole('button', { name: 'Prev' })).toBeNull();
+  });
+});

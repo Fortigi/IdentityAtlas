@@ -29,13 +29,26 @@
 //               corner of its own: the group draws the rounded box and clips
 //               its children, so a segment that rounded itself would leave a
 //               notch at every join.
+//
+// The entity list and detail pages (#1899) brought the last two, both for the
+// two bars every list page draws above its table:
+//   `filter`  — a control of the FILTER bar ("+ Add filter", "Clear all",
+//               "Columns", "Manage tags"). `sm`'s width at the row height of
+//               the search input beside it, so the bar reads as one row of
+//               controls rather than as buttons floating in it.
+//   `action`  — an action of the SELECTION bar ("Assign Tag", "Set Category")
+//               or of a pager (Prev / Next). `md`'s box at the 14px step,
+//               because both bars set their text at 14px and a 12px button in
+//               them reads as a different control.
 export const BUTTON_SIZES = {
   glyph: 'inline-flex h-4 w-4 shrink-0 items-center justify-center text-3xs leading-none rounded',
   icon: 'inline-flex h-6 w-6 shrink-0 items-center justify-center text-xs rounded',
   sm: 'px-2 py-0.5 text-xs rounded',
+  filter: 'px-2 py-1 text-xs rounded',
   md: 'px-3 py-1 text-xs rounded',
   segment: 'px-2.5 py-1 text-xs',
   heading: 'px-1.5 py-1 text-sm rounded',
+  action: 'px-3 py-1 text-sm rounded',
   lg: 'px-4 py-2 text-sm rounded-lg',
 };
 
@@ -79,12 +92,22 @@ export const isButtonSize = (size) => Object.hasOwn(BUTTON_SIZES, size);
 //   `quietDanger` — `quiet` for a mark that REMOVES something: the × on a
 //     filter chip or a sort row. Muted at rest like `quiet`, it turns danger
 //     rather than info on hover, because pressing it throws the row away.
+//
+// The list pages (#1899) completed the outlined-status set. `warning` and
+// `danger` were already "an outline in the status token, filled only on hover";
+// `info` is that same recipe in the interactive colour — the blue-outlined
+// button the list pages drew by hand for "Tags by others", "Manage tags",
+// "Convert" and "Tag all N matching". `dashedInfo` is `dashed` in it: the
+// opener of something that is not there yet ("+ Add filter", "+ New Tag",
+// "+ New Category"), where `dashed` is the grey one the matrix wizard uses.
 export const BUTTON_VARIANTS = {
   primary: 'bg-primary text-white hover:bg-primary-hover',
   secondary: 'border border-border bg-surface text-text hover:bg-surface-raised',
   selected: 'border border-info/40 bg-info/10 text-info hover:bg-info/20',
   subtle: 'bg-surface-raised text-text hover:bg-border',
   dashed: 'border border-dashed border-border text-text-muted hover:border-text-muted hover:text-text',
+  dashedInfo: 'border border-dashed border-info/40 text-info hover:bg-info/10',
+  info: 'border border-info/40 text-info hover:bg-info/10',
   ghost: 'text-text hover:bg-surface-raised',
   ghostDanger: 'text-danger hover:bg-surface-raised',
   quiet: 'text-text-muted hover:text-info',
@@ -101,10 +124,11 @@ const BASE = 'font-medium disabled:opacity-50 disabled:cursor-not-allowed';
  * to the default rather than returning an unstyled recipe.
  *
  * @param {string} [variant] 'primary' | 'secondary' | 'selected' | 'subtle'
- *                           | 'dashed' | 'ghost' | 'ghostDanger' | 'quiet'
- *                           | 'quietDanger' | 'warning' | 'danger' | 'link'
- * @param {string} [size]    'glyph' | 'icon' | 'sm' | 'md' | 'segment'
- *                           | 'heading' | 'lg'
+ *                           | 'dashed' | 'dashedInfo' | 'info' | 'ghost'
+ *                           | 'ghostDanger' | 'quiet' | 'quietDanger'
+ *                           | 'warning' | 'danger' | 'link'
+ * @param {string} [size]    'glyph' | 'icon' | 'sm' | 'filter' | 'md'
+ *                           | 'segment' | 'heading' | 'action' | 'lg'
  * @param {string} [className] layout-only extras (margin, width, alignment)
  */
 export function buttonClass(variant = 'primary', size = 'md', className = '') {

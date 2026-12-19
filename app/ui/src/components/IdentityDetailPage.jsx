@@ -48,22 +48,22 @@ function IdentityHeader({ data, onOpenDetail }) {
     <div className="flex items-center gap-3">
       {identity.photoDataUri
         ? <Avatar name={identity.displayName} photo={identity.photoDataUri} size="w-10 h-10" />
-        : <div className="w-10 h-10 rounded-lg bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-sm font-bold">ID</div>}
+        : <div className="w-10 h-10 rounded-lg bg-info/10 text-info flex items-center justify-center text-sm font-bold">ID</div>}
       <div>
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">{identity.displayName}</h2>
+        <h2 className="text-xl font-semibold text-text">{identity.displayName}</h2>
         <div className="flex items-center gap-3 mt-1">
-          <span className="text-sm text-gray-500 dark:text-gray-400">
+          <span className="text-sm text-text-muted">
             {identity.accountCount} account{identity.accountCount !== 1 ? 's' : ''}
           </span>
           {identity.contextDisplayName && (
             <button
               onClick={() => onOpenDetail?.('context', identity.contextId, identity.contextDisplayName)}
-              className="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-200 hover:underline">
+              className="text-sm text-info hover:underline">
               {identity.contextDisplayName}
             </button>
           )}
           {hrAccount?.jobTitle && (
-            <span className="text-sm text-gray-500 dark:text-gray-400">{hrAccount.jobTitle}</span>
+            <span className="text-sm text-text-muted">{hrAccount.jobTitle}</span>
           )}
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { useState, useEffect, useReducer, useMemo } from 'react';
 import EntityGraph from './EntityGraph';
+import Button from './ui/Button';
 import { AttributesTable } from './EntityDetailLayout';
 import ExpandedItemsList from './ExpandedItemsList';
 import TabBar from './TabBar';
@@ -26,13 +27,13 @@ const SHARED_VIEW_TABS = new Set(['attributes', 'relationships']);
 // Error guard — shown when the detail fetch rejects. Retry/Close only when onRetry.
 function DetailErrorState({ entityLabel, error, onRetry, onClose }) {
   return (
-    <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 rounded-lg p-6">
-      <h2 className="text-red-800 dark:text-red-300 font-semibold">Error loading {entityLabel}</h2>
-      <p className="text-red-600 dark:text-red-400 mt-1 text-sm">{error}</p>
+    <div className="bg-danger/10 border border-danger/30 rounded-lg p-6">
+      <h2 className="text-danger font-semibold">Error loading {entityLabel}</h2>
+      <p className="text-danger mt-1 text-sm">{error}</p>
       {onRetry && (
         <div className="flex gap-3 mt-3">
-          <button onClick={onRetry} className="text-sm text-red-700 dark:text-red-400 underline hover:text-red-900 dark:hover:text-red-200">Retry</button>
-          <button onClick={onClose} className="text-sm text-gray-500 dark:text-gray-400 underline hover:text-gray-700 dark:hover:text-gray-200">Close</button>
+          <Button variant="link" size="action" className="underline" onClick={onRetry}>Retry</Button>
+          <Button variant="quiet" size="action" className="underline" onClick={onClose}>Close</Button>
         </div>
       )}
     </div>
@@ -45,7 +46,7 @@ function DetailHeader({ headerCard, renderHeader, data, onClose }) {
     <>
       <div>{renderHeader(data)}</div>
       <button onClick={onClose}
-        className="text-gray-600 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+        className="text-text-muted hover:text-text p-1 rounded hover:bg-surface-raised"
         title="Close tab">
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -55,7 +56,7 @@ function DetailHeader({ headerCard, renderHeader, data, onClose }) {
   );
 
   return headerCard ? (
-    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 mb-4">
+    <div className="bg-surface border border-border rounded-lg p-6 mb-4">
       <div className="flex items-start justify-between">{headerInner}</div>
     </div>
   ) : (
@@ -91,7 +92,7 @@ function RelationshipsTab({ data, graph, graphCenterLabel, getDisplayName, rende
   }
   return (
     <div className="space-y-4">
-      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-3">
+      <div className="bg-surface border border-border rounded-lg p-3">
         <EntityGraph
           centerLabel={graphCenterLabel}
           centerSubLabel={getDisplayName(data)}
@@ -100,10 +101,10 @@ function RelationshipsTab({ data, graph, graphCenterLabel, getDisplayName, rende
           onNodeClick={graph.handleNodeClick}
         />
         {graph.pathDepth > 0 && (
-          <div className="text-xs text-gray-600 dark:text-gray-500 text-center pb-2">
-            <span className="font-medium text-gray-600 dark:text-gray-300">{graph.activeListLabel}</span>
+          <div className="text-xs text-text-muted text-center pb-2">
+            <span className="font-medium text-text">{graph.activeListLabel}</span>
             {' — '}
-            <button onClick={graph.reset} className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 underline">collapse</button>
+            <button onClick={graph.reset} className="text-text-muted hover:text-text underline">collapse</button>
           </div>
         )}
       </div>
@@ -115,8 +116,8 @@ function RelationshipsTab({ data, graph, graphCenterLabel, getDisplayName, rende
           onOpenDetail={onOpenDetail}
         />
       ) : (
-        <div className="bg-white dark:bg-gray-800 border border-dashed border-gray-200 dark:border-gray-700 rounded-lg p-6 text-center">
-          <p className="text-sm text-gray-600 dark:text-gray-500">Click a node in the graph to fan it out; click again to collapse.</p>
+        <div className="bg-surface border border-dashed border-border rounded-lg p-6 text-center">
+          <p className="text-sm text-text-muted">Click a node in the graph to fan it out; click again to collapse.</p>
         </div>
       )}
       {renderRelationshipsExtra?.(data, graph)}
@@ -247,7 +248,7 @@ export default function EntityDetailPage({
   });
 
   if (loading) {
-    return <div className="flex items-center justify-center h-64 text-gray-500 dark:text-gray-400">Loading {entityLabel} details...</div>;
+    return <div className="flex items-center justify-center h-64 text-text-muted">Loading {entityLabel} details...</div>;
   }
   if (error) {
     return <DetailErrorState entityLabel={entityLabel} error={error} onRetry={onRetry} onClose={onClose} />;
