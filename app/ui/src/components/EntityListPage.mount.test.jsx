@@ -182,6 +182,59 @@ describe('EntityListPage pagination', () => {
   });
 });
 
+describe('EntityListPage refetching', () => {
+  // Sorting re-fetches the page server-side. While that request is in flight the
+  // table stays mounted: swapping it for the "Loading users..." line unmounted the
+  // column header's button and threw keyboard focus back to the document, so a
+  // reader sorting with Enter lost the column after a single press (#1899).
+  it('keeps the table and the focused column header while a sort re-fetches', async () => {
+    let release;
+    const af = makeAuthFetch((url) => {
+      const s = String(url);
+      if (s.includes(COLUMNS) || s.includes('/api/tags')) return [];
+      if (s.includes(LIST)) {
+        const rows = { data: [{ id: '1', displayName: 'Jan' }], total: 1 };
+        // Hold the sorted request open so the in-flight render is observable.
+        if (s.includes('sort=')) return new Promise((resolve) => { release = () => resolve(jsonResponse(rows)); });
+        return rows;
+      }
+      return undefined;
+    });
+
+    renderPage(af);
+    await screen.findByText('Jan');
+
+    const header = screen.getByRole('columnheader', { name: /Name/ });
+    const button = within(header).getByRole('button', { name: /Name/ });
+    button.focus();
+    fireEvent.click(button);
+
+    // Mid-flight: no loading placeholder, the rows are still there, the header
+    // still holds the focus, and the panel says it is busy.
+    await waitFor(() => expect(header).toHaveAttribute('aria-sort', 'ascending'));
+    expect(screen.queryByText('Loading users...')).toBeNull();
+    expect(screen.getByText('Jan')).toBeInTheDocument();
+    expect(document.activeElement).toBe(button);
+    expect(button.closest('.overflow-x-auto')).toHaveAttribute('aria-busy', 'true');
+
+    release();
+    await waitFor(() => expect(button.closest('.overflow-x-auto')).not.toHaveAttribute('aria-busy'));
+  });
+
+  it('shows the loading line on the first load, when there is nothing to keep', async () => {
+    const af = makeAuthFetch((url) => {
+      const s = String(url);
+      if (s.includes(COLUMNS) || s.includes('/api/tags')) return [];
+      if (s.includes(LIST)) return new Promise(() => {});   // never resolves
+      return undefined;
+    });
+
+    renderPage(af);
+    expect(await screen.findByText('Loading users...')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+});
+
 describe('EntityListPage table wrapper (#758)', () => {
   it('wraps the table in a horizontally-scrolling container, not overflow-hidden', async () => {
     const af = makeAuthFetch((url) => {

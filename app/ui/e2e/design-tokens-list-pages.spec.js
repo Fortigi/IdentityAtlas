@@ -79,11 +79,16 @@ for (const { name, route, search } of LIST_PAGES) {
 
     // Keyboard, not a click: the button inside the <th> is what makes the
     // column operable without a mouse, and is the reason TableHeader exists.
-    await header.locator('button').focus();
+    const button = header.locator('button');
+    await button.focus();
     await page.keyboard.press('Enter');
     await expect(header).toHaveAttribute('aria-sort', /^(ascending|descending)$/);
     const first = await header.getAttribute('aria-sort');
 
+    // The header keeps the focus across the refetch the sort triggers — the
+    // table is not swapped for a loading placeholder — so the next Enter
+    // reverses the column instead of being swallowed by the document.
+    await expect(button).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(header).not.toHaveAttribute('aria-sort', String(first));
 
@@ -126,11 +131,14 @@ for (const theme of /** @type {const} */ (['light', 'dark'])) {
     expect(await computed(openTab, 'color')).toBe(hexToRgb(tokens.info));
     expect(await computed(openTab, 'border-bottom-color')).toBe(hexToRgb(tokens.info));
 
-    // The attributes table underneath sits on `surface` with `border` rows.
+    // The attributes table underneath sits on `surface` with `border` rows:
+    // the label cell's text is `text-muted`, and the rule under each row is
+    // drawn by the <tr> itself (a cell has no border of its own, so reading one
+    // off a <td> only reports its inherited `currentColor`).
     const attributes = page.locator('table').first();
-    const label = attributes.locator('tbody tr td').first();
-    expect(await computed(label, 'color')).toBe(hexToRgb(tokens['text-muted']));
-    expect(await computed(label, 'border-bottom-color')).toBe(hexToRgb(tokens.border));
+    const row = attributes.locator('tbody tr').first();
+    expect(await computed(row.locator('td').first(), 'color')).toBe(hexToRgb(tokens['text-muted']));
+    expect(await computed(row, 'border-bottom-color')).toBe(hexToRgb(tokens.border));
   });
 }
 

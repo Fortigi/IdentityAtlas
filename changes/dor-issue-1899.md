@@ -1,0 +1,3 @@
+- Repainted the entity list pages (Users, Resources, Identities, Business Roles) and the entity detail pages from the shared design tokens, so they follow the light/dark theme from one place.
+- Every sortable column header on those lists is now a real button inside the header cell: the column can be sorted with the keyboard and announces its sort direction to screen readers.
+- Sorting, filtering or paging a list no longer blanks the table while the new page loads — the rows stay on screen and the focused column header keeps the focus, so a second keypress reverses the sort instead of being lost.

@@ -283,9 +283,17 @@ function ColumnHeader({ col, ep }) {
 
 // The list body's four states (loading / error / empty / table) are their
 // own component so EntityListPage's render stays under the complexity ceiling.
+//
+// Only the FIRST load shows the loading line. A refetch — sorting a column,
+// paging, changing a filter — keeps the rows that are already on screen,
+// because replacing the table with a placeholder unmounts the column header's
+// button and drops the keyboard focus back to the document: a reader sorting
+// with Enter lost the column after one press and had to tab back to it. The
+// wrapper carries `aria-busy` while the new page is in flight instead.
 function EntityListTable({ ep, label, entityColumn, shownColumns, fieldLabels, renderEntityCell, onOpenDetail, isDark }) {
+  const firstLoad = ep.loading && ep.items.length === 0;
   return (
-    ep.loading ? (
+    firstLoad ? (
         <div className="text-center text-text-muted py-12">Loading {label}...</div>
       ) : ep.error ? (
         <div className="text-center py-12" role="alert">
@@ -312,7 +320,7 @@ function EntityListTable({ ep, label, entityColumn, shownColumns, fieldLabels, r
           />
         )
       ) : (
-        <div className="border border-border rounded-lg overflow-x-auto">
+        <div className="border border-border rounded-lg overflow-x-auto" aria-busy={ep.loading || undefined}>
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-surface-raised border-b border-border">
