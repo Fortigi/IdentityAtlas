@@ -35,7 +35,7 @@ function CurrentStateCard({ enabled, tenantId, clientId, requiredRoles, error, r
       <div className="flex items-start justify-between mb-3">
         <div>
           <h3 className="text-base font-semibold text-text">Authentication</h3>
-          <p className="text-sm text-text-muted mt-1">
+          <p className="text-sm text-text mt-1">
             {enabled
               ? 'Entra ID SSO is enabled. Users must sign in with their Microsoft account to access the application.'
               : 'Authentication is disabled. Anyone with the URL can access this application.'}
@@ -180,7 +180,7 @@ function SetupWalkthrough() {
               If you want to restrict access to specific groups of users, define App roles under <strong>App roles → Create app role</strong>
               {' '}(e.g. <code className="bg-surface-raised px-1 rounded">IdentityAtlas.Read</code>, <code className="bg-surface-raised px-1 rounded">IdentityAtlas.Admin</code>),
               then assign them to users via <strong>Enterprise applications → &lt;your app&gt; → Users and groups</strong>.
-              Pass the role names to the CLI's <code className="bg-gray-100 px-1 rounded">--roles</code> flag.
+              Pass the role names to the CLI's <code className="bg-surface-raised px-1 rounded">--roles</code> flag.
             </div>
           </div>
         </li>
