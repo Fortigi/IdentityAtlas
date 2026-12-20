@@ -124,7 +124,7 @@ function ModeDescription({ percentMode, subjectWord, contextMode, layered, layer
     <>Aggregated by your fold attributes — every attribute is shown as a header row, and each cell is {valueWord} in that group with a <span className="font-medium">Direct</span> assignment. <span className="font-medium">Click a value</span> to fold its group into a single count column; click a folded column to unfold it again.</>
   );
   if (contextMode && layered) return (
-    <>Aggregated by the <span className="font-semibold">Manager Hierarchy</span> — columns are org teams and each cell is {valueWord} in that team with a <span className="font-medium">Direct</span> assignment. The numbers above a team are its <span className="text-sky-600 dark:text-sky-400 font-medium">direct members</span> / total members (whole subtree) that hold one of the shown resources. <span className="font-medium">Click a team header</span> to split it into its sub-teams — they appear as a new header row beneath it; click the name in the row above to collapse it back. <span className="font-medium">▸</span> shows the people directly in a team.</>
+    <>Aggregated by the <span className="font-semibold">Manager Hierarchy</span> — columns are org teams and each cell is {valueWord} in that team with a <span className="font-medium">Direct</span> assignment. The numbers above a team are its <span className="text-rollup-members-ink font-medium">direct members</span> / total members (whole subtree) that hold one of the shown resources. <span className="font-medium">Click a team header</span> to split it into its sub-teams — they appear as a new header row beneath it; click the name in the row above to collapse it back. <span className="font-medium">▸</span> shows the people directly in a team.</>
   );
   if (contextMode) return (
     <>Aggregated by the <span className="font-semibold">Manager Hierarchy</span> — columns are the teams under the highlighted node, and each cell is {valueWord} anywhere under that team who {rolesOnly ? 'hold the business role on that row' : <>have a <span className="font-medium">Direct</span> assignment</>}. Click <span className="font-medium">⊕</span> to zoom into a team's sub-teams, <span className="font-medium">▸</span> to expand its direct people. Use the breadcrumb above to go back up.</>
@@ -452,19 +452,19 @@ export default function RollupMatrixView({
   // Folded attribute group at its own level — click to unfold into its values.
   const attrFoldedCell = (n, col, span, baseTh, L) => (
     <th key={`${col.key}-${L}`} colSpan={span} onClick={() => unfoldKey(n.id)}
-        className={`${baseTh} align-bottom bg-indigo-50 dark:bg-indigo-900/20 cursor-pointer hover:bg-blue-50 dark:hover:bg-blue-900/30`}
+        className={`${baseTh} align-bottom bg-rollup-team-soft cursor-pointer hover:bg-rollup-hover`}
         style={{ minWidth: '40px', height: '120px' }}
         title={`Folded — click to unfold ${orgShort(n.displayName)} into its ${n.childCount} values (${n.total} ${subjectWord})`}>
       <div className="flex flex-col items-center justify-end h-full gap-1">
         <span className="text-4xs leading-none text-text-muted shrink-0">{n.total}</span>
-        {vLabel('▸ ' + orgShort(n.displayName), 'text-indigo-800 dark:text-indigo-200')}
+        {vLabel('▸ ' + orgShort(n.displayName), 'text-rollup-team-ink')}
       </div>
     </th>
   );
   // Deepest visible attribute value — click folds its parent group.
   const attrLeafCell = (n, col, span, baseTh, L, parent) => (
     <th key={`${col.key}-${L}`} colSpan={span} onClick={parent ? () => foldToKey(parent) : undefined}
-        className={`${baseTh} align-bottom bg-surface-raised ${parent ? 'cursor-pointer hover:bg-blue-50 dark:hover:bg-blue-900/30' : ''}`}
+        className={`${baseTh} align-bottom bg-surface-raised ${parent ? 'cursor-pointer hover:bg-rollup-hover' : ''}`}
         style={{ minWidth: '40px', height: '120px' }}
         title={`${n.displayName} — ${n.total} ${subjectWord}${parent ? ' · click to fold this group' : ''}`}>
       <div className="flex flex-col items-center justify-end h-full gap-1">
@@ -475,11 +475,11 @@ export default function RollupMatrixView({
   );
   const attrBelowCell = (n, col, span, baseTh, L, isLast) => (
     <th key={`${col.key}-${L}`} colSpan={span} onClick={() => unfoldKey(n.id)}
-        className={`${baseTh} align-bottom bg-indigo-50/40 dark:bg-indigo-900/10 cursor-pointer hover:bg-blue-50 dark:hover:bg-blue-900/30`}
+        className={`${baseTh} align-bottom bg-rollup-team-faint cursor-pointer hover:bg-rollup-hover`}
         title={`Folded — click to unfold ${orgShort(n.displayName)}`}>
       {isLast
         ? vLabel('▸ ' + orgShort(n.displayName), 'text-text-muted')
-        : (L === (n.depth || 1) && n.childCount > 0 ? <span className="text-4xs text-indigo-700 dark:text-indigo-300">{n.childCount}</span> : null)}
+        : (L === (n.depth || 1) && n.childCount > 0 ? <span className="text-4xs text-rollup-count-ink">{n.childCount}</span> : null)}
     </th>
   );
   const layeredAttrCell = (col, L, isLast) => {
@@ -495,7 +495,7 @@ export default function RollupMatrixView({
       // ancestor value — click to fold this group to this level
       return { span, th: (
         <th key={`${col.key}-${L}`} colSpan={span} onClick={() => foldToKey(key(L + 1))}
-            className={`${baseTh} align-middle bg-surface-raised cursor-pointer hover:bg-blue-50 dark:hover:bg-blue-900/30`}
+            className={`${baseTh} align-middle bg-surface-raised cursor-pointer hover:bg-rollup-hover`}
             title={`Click to fold ${orgShort(n.pathNames?.[L] || '')}`}>
           <span className="text-3xs font-semibold text-text">{orgShort(n.pathNames?.[L] || '')}</span>
         </th>
@@ -511,7 +511,7 @@ export default function RollupMatrixView({
 
   // Small ▸/▾ toggle that shows/hides the people directly in a team.
   const TeamMembersButton = ({ n, col, btn, isMembersExp, loadingM }) => (
-    <button onClick={(e) => { e.stopPropagation(); toggleGroup(col.group); }} className={`${btn} ${isMembersExp ? 'text-sky-600 dark:text-sky-400' : 'text-text-muted'} hover:text-sky-600 dark:hover:text-sky-400`}
+    <button onClick={(e) => { e.stopPropagation(); toggleGroup(col.group); }} className={`${btn} ${isMembersExp ? 'text-rollup-members-ink' : 'text-text-muted'} hover:text-rollup-members-ink`}
       title={isMembersExp ? 'Hide the people directly in this team' : `Show the ${n.directMembers} ${subjectWord} directly in this team with a Direct assignment`}>{loadingM ? '⋯' : (isMembersExp ? '▾' : '▸')}</button>
   );
 
@@ -526,16 +526,16 @@ export default function RollupMatrixView({
     return (
       <th key={`${col.key}-${L}`} colSpan={span}
           onClick={canExpand ? () => expandOrg(col.group) : undefined}
-          className={`${baseTh} align-bottom ${canExpand ? 'bg-indigo-50 dark:bg-indigo-900/20 cursor-pointer hover:bg-blue-50 dark:hover:bg-blue-900/30' : 'bg-surface-raised'}`}
+          className={`${baseTh} align-bottom ${canExpand ? 'bg-rollup-team-soft cursor-pointer hover:bg-rollup-hover' : 'bg-surface-raised'}`}
           style={{ minWidth: '40px', height: '120px' }}
           title={canExpand ? `Click to split ${orgShort(n.displayName)} into its ${n.childCount} sub-teams — ${n.total} ${subjectWord}` : `${n.displayName} — ${n.total} ${subjectWord}`}>
         <div className="flex flex-col items-center justify-end h-full gap-1">
           <span className="text-4xs leading-none shrink-0 whitespace-nowrap" title={`${n.directMembers} ${subjectWord} directly in this team · ${n.total} in the whole subtree — counting only those with a Direct assignment to a shown resource`}>
-            <span className="font-semibold text-sky-600 dark:text-sky-400">{n.directMembers}</span>
+            <span className="font-semibold text-rollup-members-ink">{n.directMembers}</span>
             <span className="text-text-muted">/{n.total}</span>
           </span>
           {hasMembers && <TeamMembersButton n={n} col={col} btn={btn} isMembersExp={isMembersExp} loadingM={loadingM} />}
-          {vLabel((canExpand ? '▸ ' : '') + orgShort(n.displayName), canExpand ? 'text-indigo-800 dark:text-indigo-200' : 'text-text')}
+          {vLabel((canExpand ? '▸ ' : '') + orgShort(n.displayName), canExpand ? 'text-rollup-team-ink' : 'text-text')}
         </div>
       </th>
     );
@@ -543,11 +543,11 @@ export default function RollupMatrixView({
   // The collapsed column extending below the node's own level.
   const groupBelowCell = (n, col, span, baseTh, L, isLast) => (
     <th key={`${col.key}-${L}`} colSpan={span} onClick={n.childCount ? () => expandOrg(col.group) : undefined}
-        className={`${baseTh} align-bottom ${n.childCount ? 'bg-indigo-50/40 dark:bg-indigo-900/10 cursor-pointer hover:bg-blue-50 dark:hover:bg-blue-900/30' : 'bg-surface-raised/40'}`}
+        className={`${baseTh} align-bottom ${n.childCount ? 'bg-rollup-team-faint cursor-pointer hover:bg-rollup-hover' : 'bg-surface-raised/40'}`}
         title={n.childCount ? `Click to split into ${n.childCount} sub-teams` : undefined}>
       {isLast
         ? vLabel(orgShort(n.displayName), 'text-text-muted')
-        : (L === (n.depth || 1) && n.childCount > 0 ? <span className="text-4xs text-indigo-700 dark:text-indigo-300">{n.childCount}</span> : null)}
+        : (L === (n.depth || 1) && n.childCount > 0 ? <span className="text-4xs text-rollup-count-ink">{n.childCount}</span> : null)}
     </th>
   );
   const layeredGroupCell = (col, L, isLast) => {
@@ -562,9 +562,9 @@ export default function RollupMatrixView({
       // expanded ancestor — click to collapse this branch back into one column
       return { span, th: (
         <th key={`${col.key}-${L}`} colSpan={span} onClick={() => collapseOrg(n.pathIds[L])}
-            className={`${baseTh} align-middle bg-indigo-50 dark:bg-indigo-900/20 cursor-pointer hover:bg-blue-50 dark:hover:bg-blue-900/30`}
+            className={`${baseTh} align-middle bg-rollup-team-soft cursor-pointer hover:bg-rollup-hover`}
             title={`Collapse ${n.pathNames?.[L] || ''} back into one column`}>
-          <span className="text-3xs font-semibold text-indigo-800 dark:text-indigo-200">▾ {orgShort(n.pathNames?.[L] || '')}</span>
+          <span className="text-3xs font-semibold text-rollup-team-ink">▾ {orgShort(n.pathNames?.[L] || '')}</span>
         </th>
       ) };
     }
@@ -574,7 +574,7 @@ export default function RollupMatrixView({
   // A person column in the header — the name (vertical) shows on the pinned row.
   const userHeaderCell = (col, L, isLast, stick) => (
     <th key={`${col.key}-${L}`} className={`border-r border-border px-0 py-0 text-center align-bottom bg-info/10${stick}${isLast ? ' z-20 border-b' : ''}`} style={{ width: '24px', minWidth: '24px', height: isLast ? '120px' : undefined }} title={col.user.displayName}>
-      {isLast ? <div className="text-3xs font-medium text-info cursor-pointer hover:text-blue-600 dark:hover:text-blue-400 mx-auto" style={{ writingMode: 'vertical-lr', textOrientation: 'mixed', transform: 'rotate(180deg)', maxHeight: '110px', overflow: 'hidden', whiteSpace: 'nowrap' }} onClick={() => onOpenDetail?.(col.user.memberType === 'Identity' ? 'identity' : 'user', col.user.id, col.user.displayName)}>{col.user.displayName}</div> : null}
+      {isLast ? <div className="text-3xs font-medium text-info cursor-pointer hover:text-link-hover mx-auto" style={{ writingMode: 'vertical-lr', textOrientation: 'mixed', transform: 'rotate(180deg)', maxHeight: '110px', overflow: 'hidden', whiteSpace: 'nowrap' }} onClick={() => onOpenDetail?.(col.user.memberType === 'Identity' ? 'identity' : 'user', col.user.id, col.user.displayName)}>{col.user.displayName}</div> : null}
     </th>
   );
   // One business-role (SOLL) column header — the flat and the layered header both
@@ -582,12 +582,12 @@ export default function RollupMatrixView({
   const roleHeaderCell = (role, idx, extraClass = '') => (
     <th
       key={`role:${role.id}`}
-      className={`border-b border-r border-border px-0 py-0 align-bottom${extraClass} ${idx === 0 ? 'border-l-2 border-l-indigo-300 dark:border-l-indigo-500' : ''}`}
+      className={`border-b border-r border-border px-0 py-0 align-bottom${extraClass} ${idx === 0 ? 'border-l-2 border-l-rollup-edge' : ''}`}
       style={{ backgroundColor: getAccessPackageColor(idx, isDark), width: '40px', minWidth: '40px', height: '130px' }}
       title={`Business role: ${role.displayName}`}
     >
       <div
-        className="text-3xs font-medium text-text cursor-pointer hover:text-blue-600 dark:hover:text-blue-400 mx-auto"
+        className="text-3xs font-medium text-text cursor-pointer hover:text-link-hover mx-auto"
         style={{ writingMode: 'vertical-lr', textOrientation: 'mixed', transform: 'rotate(180deg)', maxHeight: '120px', overflow: 'hidden', whiteSpace: 'nowrap' }}
         onClick={() => onOpenDetail?.('access-package', role.id, role.displayName)}
       >
@@ -646,10 +646,10 @@ export default function RollupMatrixView({
           <span className="text-4xs leading-none text-text-muted shrink-0" title={`${node.total} ${subjectWord} in this org (whole subtree)`}>{node.total}</span>
         )}
         {hasMembers && (
-          <button onClick={() => toggleGroup(col.group)} className={`${btn} ${isExp ? 'text-sky-600 dark:text-sky-400' : 'text-text-muted'} hover:text-sky-600 dark:hover:text-sky-400`} title={isExp ? 'Hide the people directly in this team' : `Show the ${node.directMembers} ${subjectWord} directly in this team`}>{loading ? '⋯' : (isExp ? '▾' : '▸')}</button>
+          <button onClick={() => toggleGroup(col.group)} className={`${btn} ${isExp ? 'text-rollup-members-ink' : 'text-text-muted'} hover:text-rollup-members-ink`} title={isExp ? 'Hide the people directly in this team' : `Show the ${node.directMembers} ${subjectWord} directly in this team`}>{loading ? '⋯' : (isExp ? '▾' : '▸')}</button>
         )}
         {canZoom && (
-          <button onClick={() => zoomNode(col.group)} className={`${btn} text-text-muted hover:text-blue-600 dark:hover:text-blue-400`} title={`Zoom into ${ctxLabel(col.group)} — show its sub-teams`}>⊕</button>
+          <button onClick={() => zoomNode(col.group)} className={`${btn} text-text-muted hover:text-link-hover`} title={`Zoom into ${ctxLabel(col.group)} — show its sub-teams`}>⊕</button>
         )}
       </>
     );
@@ -660,7 +660,7 @@ export default function RollupMatrixView({
         <span className="text-4xs leading-none text-text-muted shrink-0" title={`${grpTotal} ${subjectWord} in this group`}>{grpTotal}</span>
       )}
       {canExpand && (
-        <button onClick={() => toggleGroup(col.group)} className="w-4 h-4 flex items-center justify-center text-3xs leading-none text-text-muted hover:text-blue-600 dark:hover:text-blue-400 shrink-0" title={isExp ? `Collapse ${col.group}` : `Expand ${col.group} into ${subjectWord}`}>{loading ? '⋯' : (isExp ? '▾' : '▸')}</button>
+        <button onClick={() => toggleGroup(col.group)} className="w-4 h-4 flex items-center justify-center text-3xs leading-none text-text-muted hover:text-link-hover shrink-0" title={isExp ? `Collapse ${col.group}` : `Expand ${col.group} into ${subjectWord}`}>{loading ? '⋯' : (isExp ? '▾' : '▸')}</button>
       )}
     </>
   );
@@ -716,7 +716,7 @@ export default function RollupMatrixView({
                 return (
                   <th key={col.key} className="border-b border-r border-border px-0 py-0 text-center bg-info/10 align-bottom" style={{ width: '24px', minWidth: '24px', height: '130px' }} title={col.user.displayName}>
                     <div
-                      className="text-3xs font-medium text-info cursor-pointer hover:text-blue-600 dark:hover:text-blue-400 mx-auto"
+                      className="text-3xs font-medium text-info cursor-pointer hover:text-link-hover mx-auto"
                       style={{ writingMode: 'vertical-lr', textOrientation: 'mixed', transform: 'rotate(180deg)', maxHeight: '120px', overflow: 'hidden', whiteSpace: 'nowrap' }}
                       onClick={() => onOpenDetail?.(col.user.memberType === 'Identity' ? 'identity' : 'user', col.user.id, col.user.displayName)}
                     >
@@ -741,9 +741,9 @@ export default function RollupMatrixView({
           </thead>
           <tbody>
             {shownResources.map(r => (
-              <tr key={r.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+              <tr key={r.id} className="hover:bg-grid-row-hover">
                 <td className="sticky left-0 z-10 bg-surface border-b border-r border-border px-2 py-1 text-text" style={{ minWidth: '280px' }}>
-                  <button className="text-left hover:text-blue-600 dark:hover:text-blue-400 truncate max-w-[260px] block" onClick={() => onOpenDetail?.(rowDetailKind, r.id, r.displayName)} title={r.displayName}>
+                  <button className="text-left hover:text-link-hover truncate max-w-[260px] block" onClick={() => onOpenDetail?.(rowDetailKind, r.id, r.displayName)} title={r.displayName}>
                     {r.displayName || r.id}
                   </button>
                 </td>
@@ -758,7 +758,7 @@ export default function RollupMatrixView({
                     const disp = fmtCell(n, col.group);
                     return (
                       <td key={col.key} className="border-b border-r border-border text-center px-1 py-0.5" style={{ minWidth: '40px' }} title={percentMode && n > 0 ? `${n} of ${groupTotalMap.get(col.group) || 0} ${subjectWord}` : undefined}>
-                        {disp ? <span className="inline-block text-2xs font-semibold text-text">{disp}</span> : <span className="text-gray-500 dark:text-gray-700">·</span>}
+                        {disp ? <span className="inline-block text-2xs font-semibold text-text">{disp}</span> : <span className="text-grid-empty-ink">·</span>}
                       </td>
                     );
                   }
@@ -768,14 +768,14 @@ export default function RollupMatrixView({
                 {visibleRoles.map((role, idx) => {
                   const n = roleCountMap.get(`${r.id}|${role.id}`) || 0;
                   return (
-                    <td key={`role:${role.id}`} className={`border-b border-r border-border text-center px-1 py-0.5 ${idx === 0 ? 'border-l-2 border-l-indigo-200 dark:border-l-indigo-700' : ''}`} style={{ minWidth: '40px' }}>
-                      {n > 0 ? <span className="inline-block text-2xs font-semibold text-indigo-800 dark:text-indigo-300">{n}</span> : <span className="text-gray-500 dark:text-gray-700">·</span>}
+                    <td key={`role:${role.id}`} className={`border-b border-r border-border text-center px-1 py-0.5 ${idx === 0 ? 'border-l-2 border-l-rollup-edge-soft' : ''}`} style={{ minWidth: '40px' }}>
+                      {n > 0 ? <span className="inline-block text-2xs font-semibold text-rollup-cell-ink">{n}</span> : <span className="text-grid-empty-ink">·</span>}
                     </td>
                   );
                 })}
                 {/* # total */}
                 <td className="border-b border-l-2 border-border text-center px-1 py-0.5 font-semibold text-text" style={{ minWidth: '40px' }}>
-                  {r._total || <span className="text-gray-500 dark:text-gray-700">·</span>}
+                  {r._total || <span className="text-grid-empty-ink">·</span>}
                 </td>
                 {/* Description */}
                 <td className="border-b border-border px-2 py-1 text-text-muted" style={{ minWidth: '420px' }} title={r.description || ''}>

@@ -9,13 +9,15 @@ import { NoAccessName } from './EntityLink';
 // right. Takes the output of diffSnapshots() (entityDiff.helpers.js); it does
 // not know where the snapshots came from, so it can also show a proposed state.
 
+// The two tints name the `diff-*` entries of the categorical palette in
+// index.css (#1906) — one theme-aware token each, so no `dark:` twin.
 const LEFT_TINT = {
-  removed: 'bg-red-50 text-red-800 dark:bg-red-900/25 dark:text-red-200',
-  changed: 'bg-red-50 text-red-800 dark:bg-red-900/25 dark:text-red-200',
+  removed: 'bg-diff-removed-soft text-diff-removed-ink',
+  changed: 'bg-diff-removed-soft text-diff-removed-ink',
 };
 const RIGHT_TINT = {
-  added: 'bg-green-50 text-green-800 dark:bg-green-900/25 dark:text-green-200',
-  changed: 'bg-green-50 text-green-800 dark:bg-green-900/25 dark:text-green-200',
+  added: 'bg-diff-added-soft text-diff-added-ink',
+  changed: 'bg-diff-added-soft text-diff-added-ink',
 };
 const EMPTY_SIDE = 'bg-canvas';
 const PLAIN = 'text-text';
@@ -93,7 +95,7 @@ export function AttributeDiffTable({ rows, beforeLabel, afterLabel }) {
 export function NoteList({ notes }) {
   if (notes.length === 0) return null;
   return (
-    <ul className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+    <ul className="space-y-1 rounded-lg border border-diff-note-edge bg-diff-note-soft px-3 py-2 text-xs text-diff-note-ink">
       {notes.map(n => <li key={n}>{n}</li>)}
     </ul>
   );

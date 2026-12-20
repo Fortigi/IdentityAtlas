@@ -7,7 +7,7 @@ describe('the compare tab', () => {
   it('is a detail route whose id is the comma-separated ids, closing back to the users list', () => {
     expect(parseDetailRoute('compare:a,b,c')).toEqual({ type: 'compare', id: 'a,b,c' });
     expect(closeFallbackPage('compare')).toBe('principals');
-    expect(detailTabIconBg('compare')).toContain('bg-blue-100');
+    expect(detailTabIconBg('compare')).toBe(detailTabIconBg('user'));
   });
 });
 

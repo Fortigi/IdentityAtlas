@@ -70,39 +70,43 @@ const ICONS = {
   folder: 'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z',
 };
 
-// Tailwind chip colours per family; every pair passes AA in both themes.
+// Chip colours per node family, from the `node-*` entries of the categorical
+// palette in index.css (#1906); every pair passes AA in both themes. Each is
+// one theme-aware token, so a chip needs no `dark:` twin — and the keys say
+// what a chip IS rather than which hue it happens to be, because several
+// families share one colour (an app and a permission are both `app`).
 const CHIPS = {
-  blue:   'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
-  indigo: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
-  navy:   'bg-blue-900 text-white dark:bg-blue-200 dark:text-blue-900',
-  teal:   'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300',
-  amber:  'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
-  purple: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
-  orange: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300',
-  slate:  'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
-  gray:   'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200',
-  lime:   'bg-lime-100 text-lime-800 dark:bg-lime-900/40 dark:text-lime-300',
+  account:   'bg-node-account-soft text-node-account-ink',
+  service:   'bg-node-service-soft text-node-service-ink',
+  person:    'bg-node-person-soft text-node-person-ink',
+  group:     'bg-node-group-soft text-node-group-ink',
+  role:      'bg-node-role-soft text-node-role-ink',
+  app:       'bg-node-app-soft text-node-app-ink',
+  directory: 'bg-node-directory-soft text-node-directory-ink',
+  machine:   'bg-node-machine-soft text-node-machine-ink',
+  other:     'bg-node-other-soft text-node-other-ink',
+  context:   'bg-node-context-soft text-node-context-ink',
 };
 
 const NON_HUMAN = new Set(['ServicePrincipal', 'ManagedIdentity', 'WorkloadIdentity', 'AIAgent']);
 export const isNonHumanAccount = (node) => node?.kind === 'principal' && NON_HUMAN.has(node.type);
 
 function principalLook(type) {
-  if (NON_HUMAN.has(type)) return { icon: ICONS.service, chip: CHIPS.indigo };
-  if (type === 'SharedMailbox') return { icon: ICONS.mailbox, chip: CHIPS.blue };
-  if (type === 'MachineAccount') return { icon: ICONS.machine, chip: CHIPS.slate };
-  return { icon: ICONS.account, chip: CHIPS.blue };
+  if (NON_HUMAN.has(type)) return { icon: ICONS.service, chip: CHIPS.service };
+  if (type === 'SharedMailbox') return { icon: ICONS.mailbox, chip: CHIPS.account };
+  if (type === 'MachineAccount') return { icon: ICONS.machine, chip: CHIPS.machine };
+  return { icon: ICONS.account, chip: CHIPS.account };
 }
 
 // resourceType is an open vocabulary: match on the families we know, grey cube otherwise.
 function resourceLook(type = '') {
-  if (type === 'Group') return { icon: ICONS.group, chip: CHIPS.teal };
-  if (type === 'BusinessRole') return { icon: ICONS.role, chip: CHIPS.amber };
-  if (/Role$|Permission$/.test(type) && type !== 'EntraDirectoryRole' && !/^Azure/.test(type)) return { icon: ICONS.key, chip: CHIPS.purple };
-  if (/^(Application|AppRegistration)$/.test(type)) return { icon: ICONS.app, chip: CHIPS.purple };
-  if (type === 'EntraDirectoryRole') return { icon: ICONS.shield, chip: CHIPS.orange };
-  if (/^Azure/.test(type)) return { icon: ICONS.cloud, chip: CHIPS.slate };
-  return { icon: ICONS.cube, chip: CHIPS.gray };
+  if (type === 'Group') return { icon: ICONS.group, chip: CHIPS.group };
+  if (type === 'BusinessRole') return { icon: ICONS.role, chip: CHIPS.role };
+  if (/Role$|Permission$/.test(type) && type !== 'EntraDirectoryRole' && !/^Azure/.test(type)) return { icon: ICONS.key, chip: CHIPS.app };
+  if (/^(Application|AppRegistration)$/.test(type)) return { icon: ICONS.app, chip: CHIPS.app };
+  if (type === 'EntraDirectoryRole') return { icon: ICONS.shield, chip: CHIPS.directory };
+  if (/^Azure/.test(type)) return { icon: ICONS.cloud, chip: CHIPS.machine };
+  return { icon: ICONS.cube, chip: CHIPS.other };
 }
 
 // What a context's members are, from its targetType: the word under its name
@@ -110,9 +114,9 @@ function resourceLook(type = '') {
 // the graph. A unit held as people and as resources (a project) is two contexts
 // with one name; this is how the two read apart.
 const HOLDS = {
-  Identity: { word: 'people', look: { icon: ICONS.person, chip: CHIPS.navy } },
-  Principal: { word: 'accounts', look: { icon: ICONS.account, chip: CHIPS.blue } },
-  Resource: { word: 'resources', look: { icon: ICONS.cube, chip: CHIPS.gray } },
+  Identity: { word: 'people', look: { icon: ICONS.person, chip: CHIPS.person } },
+  Principal: { word: 'accounts', look: { icon: ICONS.account, chip: CHIPS.account } },
+  Resource: { word: 'resources', look: { icon: ICONS.cube, chip: CHIPS.other } },
 };
 export const holdsOf = (node) => (node?.kind === 'context' ? HOLDS[node.holds] ?? null : null);
 
@@ -138,9 +142,9 @@ function contextLabel(node) {
 /** Icon path, chip classes and type label for a node. */
 export function nodeLook(node) {
   let look;
-  if (node.kind === 'identity') look = { icon: ICONS.person, chip: CHIPS.navy };
-  else if (node.kind === 'cluster') look = { icon: ICONS.stack, chip: CHIPS.gray };
-  else if (node.kind === 'context') look = { icon: ICONS.folder, chip: CHIPS.lime };
+  if (node.kind === 'identity') look = { icon: ICONS.person, chip: CHIPS.person };
+  else if (node.kind === 'cluster') look = { icon: ICONS.stack, chip: CHIPS.other };
+  else if (node.kind === 'context') look = { icon: ICONS.folder, chip: CHIPS.context };
   else if (node.kind === 'principal') look = principalLook(node.type);
   else look = resourceLook(node.type);
   return { ...look, type: typeLabel(node) };

@@ -22,6 +22,8 @@ export const INDEX_CSS = path.join(uiRoot, 'src', 'index.css');
 
 /** Prefix of the raw, per-theme custom properties `@theme inline` maps from. */
 export const RAW_PREFIX = '--ia-';
+/** Prefix of the type-scale source variables (`--type-base`). */
+export const TYPE_PREFIX = '--type-';
 
 /** Prefix of the painted-in-code palette — the colours read back in JS (#1905). */
 export const VIZ_PREFIX = '--viz-';
@@ -118,14 +120,49 @@ export function catTokens(theme) {
   return out;
 }
 
-/** `{ '<step>': { size, lineHeight } }` from the `@theme inline` type scale. */
+/**
+ * The `--type-*` source variables of the type scale, keyed with the prefix
+ * stripped. Only the base step has one today (#1906): `@theme inline`
+ * substitutes a value rather than a `var()`, so a step that is written as a
+ * literal there compiles to a frozen number and cannot be re-pointed at
+ * runtime, while `--text-base: var(--type-base)` compiles to a var reference
+ * and can.
+ *
+ * @returns {Record<string, string>}
+ */
+export function typeTokens() {
+  const css = readFileSync(INDEX_CSS, 'utf8');
+  /** @type {Record<string, string>} */
+  const out = {};
+  for (const [name, value] of Object.entries(declarations(ruleBody(css, ':root')))) {
+    if (name.startsWith(TYPE_PREFIX)) out[name.slice(TYPE_PREFIX.length)] = value;
+  }
+  return out;
+}
+
+/**
+ * `{ '<step>': { size, lineHeight, source } }` from the `@theme inline` type
+ * scale. A step declared as `var(--type-x)` reports the resolved size and names
+ * `x` as its `source`, so a caller sees the same number whichever way the step
+ * is wired.
+ */
 export function fontSizeSteps() {
   const theme = themeBlock();
-  /** @type {Record<string, { size: string, lineHeight: string | undefined }>} */
+  const types = typeTokens();
+  /** @type {Record<string, { size: string, lineHeight: string | undefined, source: string | undefined }>} */
   const steps = {};
   for (const [name, value] of Object.entries(theme)) {
     const m = /^--text-([\w-]+)$/.exec(name);
-    if (m) steps[m[1]] = { size: value, lineHeight: theme[`--text-${m[1]}--line-height`] };
+    if (!m) continue;
+    const ref = new RegExp(`^var\\(\\s*${TYPE_PREFIX}([\\w-]+)\\s*\\)$`).exec(value)?.[1];
+    if (ref !== undefined && types[ref] === undefined) {
+      throw new Error(`index.css: --text-${m[1]} references missing ${TYPE_PREFIX}${ref}`);
+    }
+    steps[m[1]] = {
+      size: ref === undefined ? value : types[ref],
+      lineHeight: theme[`--text-${m[1]}--line-height`],
+      source: ref,
+    };
   }
   return steps;
 }
@@ -194,6 +231,40 @@ export function hexToRgb(hex) {
   return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
 }
 
+// One parse of a colour-bearing utility class, shared by the two readers below
+// so "which token does this class name" is answered in a single place: an
+// optional variant, a colour-carrying prefix, an optional side segment
+// (`border-l-…`, `ring-offset-…`) and an optional `/opacity` tail.
+const COLOUR_CLASS =
+  /^(?:hover:|group-hover:|focus:|focus-visible:)?(?:bg|text|border|ring|outline|divide|fill|stroke|decoration)-(?:[lrtbxy]-|offset-)?([\w-]+?)(?:\/\d+)?$/;
+// Utilities that share a colour prefix but name no colour: a size or weight
+// (`text-xs`, `border-2`), an alignment (`text-left`), a bare side or axis
+// (`border-b`, `divide-y`), a line style (`decoration-dotted`,
+// `border-collapse`) or a CSS-wide keyword.
+const NOT_COLOUR = new RegExp('^(?:'
+  + String.raw`\d|xs$|sm$|base$|lg$|xl$|\dxl$|2xs$|3xs$|left$|right$|center$|transparent$|current$|inherit$|white$`
+  + '|' + ['[lrtbxyse]', 'collapse', 'separate', 'solid', 'dashed', 'dotted', 'double', 'wavy',
+    'none', 'auto', 'hidden', 'nowrap', 'ellipsis', 'clip'].map(k => `${k}$`).join('|')
+  + ')');
+
+/**
+ * The token a colour class names (`bg-tier-low-soft` → `tier-low-soft`,
+ * `border-l-rollup-edge` → `rollup-edge`), or null when the class carries no
+ * colour. A `dark:` prefix is stripped, so both forms answer the same.
+ *
+ * @param {string} cls
+ * @returns {string | null}
+ */
+export function colourTokenOf(cls) {
+  const m = COLOUR_CLASS.exec(cls.startsWith('dark:') ? cls.slice('dark:'.length) : cls);
+  return m && !NOT_COLOUR.test(m[1]) ? m[1] : null;
+}
+
+/** Every token name index.css declares — theme tokens and categorical palette alike. */
+export const declaredColourTokens = () => new Set([
+  ...Object.keys(darkTokens()), ...Object.keys(catTokens('dark')), ...Object.keys(paletteTokens()),
+]);
+
 /**
  * A declared token value with every hex colour inside it rewritten to the
  * `rgb(r, g, b)` form, so a value as written in `index.css` and the value the
@@ -227,12 +298,24 @@ export function normalizeColours(value) {
  * @returns {string[]}
  */
 export function unthemedColours(classString) {
-  const ok = new Set([...Object.keys(darkTokens()), ...Object.keys(catTokens('dark')), ...Object.keys(paletteTokens())]);
-  const NOT_COLOUR = /^(?:\d|xs$|sm$|base$|lg$|xl$|\dxl$|2xs$|3xs$|left$|right$|center$|transparent$|current$|inherit$|white$)/;
+  const ok = declaredColourTokens();
   return classString.split(/\s+/).filter(Boolean).filter((cls) => {
     if (cls.startsWith('dark:')) return true;
-    const m = /^(?:hover:|group-hover:|focus:|focus-visible:)?(?:bg|text|border|ring|outline|divide|fill|stroke)-(?:[lrtbxy]-)?([\w-]+?)(?:\/\d+)?$/.exec(cls);
-    if (!m || NOT_COLOUR.test(m[1])) return false;
-    return !ok.has(m[1]);
+    const token = colourTokenOf(cls);
+    return token !== null && !ok.has(token);
   });
+}
+
+/**
+ * The DECLARED palette / theme tokens a class string names — the other
+ * direction of the same parse, for asking which tokens a file actually paints
+ * with (the orphan half of badgePalette.guard.test.js).
+ *
+ * @param {string} classString
+ * @returns {string[]}
+ */
+export function themedColours(classString) {
+  const ok = declaredColourTokens();
+  return classString.split(/\s+/).filter(Boolean)
+    .map(colourTokenOf).filter(token => token !== null && ok.has(token));
 }

@@ -30,6 +30,7 @@ import {
   darkTokens,
   resolvedTokens,
   themeBlock,
+  typeTokens,
   tokenNames,
 } from '../../e2e/designTokens.js';
 
@@ -123,6 +124,27 @@ describe('design tokens — type scale (D8)', () => {
     for (const step of ['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl']) {
       expect(steps[step], `the ${step} step must be declared in index.css`).toBeDefined();
     }
+  });
+
+  it('wires the base step through a source variable, so it can be re-pointed', () => {
+    // `@theme inline` substitutes a VALUE, so a step written as a literal there
+    // compiles to a frozen number: changing it needs a rebuild and nothing can
+    // flip it at runtime. The base step therefore goes through `--type-base`
+    // (#1906), which is what makes "change the base font size in one file"
+    // provable on a running app — e2e/design-token-proof.spec.js asserts the
+    // flip reaches body text on every main screen.
+    const steps = fontSizeSteps();
+    expect(steps.base.source, 'text-base must read --type-base').toBe('base');
+    expect(steps.base.size, 'the base step is unchanged at 16px').toBe('1rem');
+    expect(typeTokens().base).toBe('1rem');
+    expect(
+      themeBlock()['--text-base'],
+      'the @theme entry must be the var() reference, not a copy of the value',
+    ).toBe('var(--type-base)');
+    // Its line-height is a unitless ratio, so a re-pointed size carries the
+    // leading with it instead of leaving 24px lines around 17.5px text.
+    expect(steps.base.lineHeight, 'the base leading must be a ratio').toMatch(/^calc\(/);
+    expect(steps.base.lineHeight).not.toMatch(/px|rem/);
   });
 
   // The dense end of the scale (#1897). The matrix grid's micro-typography —

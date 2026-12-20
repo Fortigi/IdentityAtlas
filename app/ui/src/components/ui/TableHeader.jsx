@@ -9,11 +9,17 @@
 // and the muted arrow now follows `text-muted`, so in dark mode it is one tier
 // brighter (gray-400 instead of gray-500) — the single visible difference in
 // this slice, and an improvement in contrast for a glyph that was below it.
-// The arrow keeps its `text-[10px]`: the named 2xs step is 11px, which would
-// move the glyph in both themes for no reason.
+// The arrow sits on the `text-3xs` step, which is exactly the 10px it was
+// written at (#1897 named it); `text-2xs` is 11px and would move the glyph.
 //
 // The header cell keeps the look of its own table: pass the table's <th>
 // classes as `className`. The button inherits font, case and colour from it.
+//
+// It also carries `data-ui="table-header"`, the marker e2e/design-token-proof
+// .spec.js looks for (#1906): a <th> rendered by this component can be told
+// apart from one a page drew by hand, which is how "editing this file changes
+// every sortable header" is provable on a running app rather than asserted by
+// reading imports. Do not drop it, and do not copy it onto a hand-drawn <th>.
 
 function ariaSort(active, dir) {
   if (!active) return 'none';
@@ -33,12 +39,13 @@ const BUTTON = 'inline-flex items-center gap-1 [font:inherit] [text-transform:in
  */
 export default function TableHeader({ label, active, dir, onSort, align = 'left', className = '' }) {
   return (
-    <th scope="col" aria-sort={ariaSort(active, dir)} className={`${className} ${align === 'right' ? 'text-right' : 'text-left'}`}>
+    <th scope="col" data-ui="table-header" aria-sort={ariaSort(active, dir)}
+        className={`${className} ${align === 'right' ? 'text-right' : 'text-left'}`}>
       <button type="button" onClick={onSort} className={BUTTON}>
         {label}
         <span
           aria-hidden="true"
-          className={`inline-block w-2 text-[10px] ${active ? 'text-info' : 'text-text-muted'}`}
+          className={`inline-block w-2 text-3xs ${active ? 'text-info' : 'text-text-muted'}`}
         >
           {active && dir === 'desc' ? '▼' : '▲'}
         </span>

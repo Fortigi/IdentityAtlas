@@ -59,8 +59,10 @@ describe('EntityDiff', () => {
     expect(rowFor('Alice Old').dataset.status).toBe('removed');
     expect(rowFor('Bob New').dataset.status).toBe('added');
     expect(rowFor('Head of Sales').dataset.status).toBe('added');
-    expect(screen.getByText('Sales').closest('div').className).toContain('bg-red-50');
-    expect(screen.getByText('Finance').closest('div').className).toContain('bg-green-50');
+    // The two tints are `diff-*` entries of the categorical palette (#1906):
+    // one theme-aware token per side, so no light/dark pair to assert.
+    expect(screen.getByText('Sales').closest('div').className).toContain('bg-diff-removed-soft');
+    expect(screen.getByText('Finance').closest('div').className).toContain('bg-diff-added-soft');
     expect(screen.getByText('2 added')).toBeTruthy();
     expect(screen.getByText('1 removed')).toBeTruthy();
     expect(screen.getByText('1 changed')).toBeTruthy();

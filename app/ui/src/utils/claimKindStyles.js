@@ -14,21 +14,25 @@
 //              reviewed (transcript.helpers.js adds the dashed underline);
 //   confirmed  the solid fill of a decided claim;
 //   swatch     the saturated chip the legend draws — a thin mark, so it keeps
-//              the 500 tier per the Style Guide's saturation rule, while the
-//              fills behind text stay in the soft 50–200 tiers.
+//              one saturated step per the Style Guide's saturation rule, while
+//              the fills behind text stay soft.
 //
-// Every class is written out in full so Tailwind's scanner keeps it.
+// Each class names a `claim-*` entry of the categorical palette in index.css
+// (#1906): `soft` / `fill` / `mark` are theme-aware (one class covers both
+// themes), and `swatch` is a constant because a thin mark is the same in
+// either theme. Every class is written out in full so Tailwind's scanner
+// keeps it; recolour a kind THERE, not here.
 export const CLAIM_KIND_STYLES = {
-  role: { proposed: 'bg-blue-50 decoration-blue-600 dark:bg-blue-900/30 dark:decoration-blue-300', confirmed: 'bg-blue-200 dark:bg-blue-700/60', swatch: 'bg-blue-500' },
-  roleHistory: { proposed: 'bg-indigo-50 decoration-indigo-600 dark:bg-indigo-900/30 dark:decoration-indigo-300', confirmed: 'bg-indigo-200 dark:bg-indigo-700/60', swatch: 'bg-indigo-500' },
-  membership: { proposed: 'bg-purple-50 decoration-purple-600 dark:bg-purple-900/30 dark:decoration-purple-300', confirmed: 'bg-purple-200 dark:bg-purple-700/60', swatch: 'bg-purple-500' },
-  alias: { proposed: 'bg-teal-50 decoration-teal-600 dark:bg-teal-900/30 dark:decoration-teal-300', confirmed: 'bg-teal-200 dark:bg-teal-700/60', swatch: 'bg-teal-500' },
-  property: { proposed: 'bg-amber-50 decoration-amber-600 dark:bg-amber-900/30 dark:decoration-amber-300', confirmed: 'bg-amber-200 dark:bg-amber-700/60', swatch: 'bg-amber-500' },
-  description: { proposed: 'bg-emerald-50 decoration-emerald-600 dark:bg-emerald-900/30 dark:decoration-emerald-300', confirmed: 'bg-emerald-200 dark:bg-emerald-700/60', swatch: 'bg-emerald-500' },
+  role: { proposed: 'bg-claim-role-soft decoration-claim-role-mark', confirmed: 'bg-claim-role-fill', swatch: 'bg-claim-role-swatch' },
+  roleHistory: { proposed: 'bg-claim-history-soft decoration-claim-history-mark', confirmed: 'bg-claim-history-fill', swatch: 'bg-claim-history-swatch' },
+  membership: { proposed: 'bg-claim-membership-soft decoration-claim-membership-mark', confirmed: 'bg-claim-membership-fill', swatch: 'bg-claim-membership-swatch' },
+  alias: { proposed: 'bg-claim-alias-soft decoration-claim-alias-mark', confirmed: 'bg-claim-alias-fill', swatch: 'bg-claim-alias-swatch' },
+  property: { proposed: 'bg-claim-property-soft decoration-claim-property-mark', confirmed: 'bg-claim-property-fill', swatch: 'bg-claim-property-swatch' },
+  description: { proposed: 'bg-claim-description-soft decoration-claim-description-mark', confirmed: 'bg-claim-description-fill', swatch: 'bg-claim-description-swatch' },
 };
 
 /** A rejected claim's mark: no kind colour left, struck through. */
 export const REJECTED_MARK = 'bg-surface-raised text-text-muted line-through';
 
 /** The text colour a mark sets over its fill, in both themes. */
-export const MARK_TEXT = 'text-gray-900 dark:text-gray-50';
+export const MARK_TEXT = 'text-claim-text';

@@ -74,6 +74,17 @@
      at ~5.8:1. */
   --ia-focus-ring: var(--ia-primary);
 
+  /* Base type size — the one step of the scale that is a SOURCE variable, so
+     the body-text size can be re-pointed at runtime the way a colour can
+     (#1906). `@theme inline` substitutes a value, not a `var()`, which is why
+     every other step compiles to a frozen number: flipping `--text-base` after
+     the build would move nothing. `--text-base: var(--type-base)` below makes
+     `.text-base` read this property instead, so one edit here moves every
+     element set at the base step — which is what e2e/design-token-proof.spec.js
+     asserts per screen. The step's line-height is a unitless ratio, so it
+     follows the new size by itself. */
+  --type-base: 1rem;              /* 16px at the 16px root */
+
   /* Categorical palette, theme-aware (#1904): the badge hues of the utils/
      style maps. One name per colour; .dark below re-points it, so a map
      names it once and needs no dark: variant. See the palette note further down. */
@@ -181,6 +192,162 @@
   --cat-tier-minimal-bar:             #9ca3af;
   --cat-tier-none-bar:                #e5e7eb;
 
+  /* ── The rest of the UI's colour, retokenized (#1906) ──────────────────
+     The last raw palette classes in the UI: the detail-tab glyphs, the
+     principal-type and resource-type pills, the interview-claim marks, the
+     access-graph node chips, the sync-log source pills, the timeline operation
+     badges, the snapshot-diff tints, the holdings chips, the roll-up grid, the
+     violet interview dot and the page dim. Same shape as the #1904 family above
+     — one theme-aware name per colour, its light step here and its dark step in
+     `.dark` — so a map names it once and needs no `dark:` twin, and the
+     style-debt baseline (`.ci/ui-palette-baseline.json`) ends empty.
+
+     Values are transcribed from the Tailwind steps each class was painted with,
+     so the migration is pixel-identical by construction (a tint drawn at an
+     opacity carries that opacity in its value, exactly as above). */
+  /* Detail-tab glyph badges (App.helpers.js) */
+  --cat-tab-account-soft:        oklch(93.2% 0.032 255.585);  /* blue-100 */
+  --cat-tab-account-ink:         oklch(48.8% 0.243 264.376);  /* blue-700 */
+  --cat-tab-resource-soft:       oklch(94.6% 0.033 307.174);  /* purple-100 */
+  --cat-tab-resource-ink:        oklch(49.6% 0.265 301.924);  /* purple-700 */
+  --cat-tab-department-soft:     oklch(96.2% 0.044 156.743);  /* green-100 */
+  --cat-tab-department-ink:      oklch(52.7% 0.154 150.069);  /* green-700 */
+  --cat-tab-context-soft:        oklch(95.1% 0.026 236.824);  /* sky-100 */
+  --cat-tab-context-ink:         oklch(50% 0.134 242.749);  /* sky-700 */
+  --cat-tab-workbench-soft:      oklch(95% 0.052 163.051);  /* emerald-100 */
+  --cat-tab-workbench-ink:       oklch(50.8% 0.118 165.612);  /* emerald-700 */
+  --cat-tab-report-soft:         oklch(96.2% 0.059 95.617);  /* amber-100 */
+  --cat-tab-report-ink:          oklch(55.5% 0.163 48.998);  /* amber-700 */
+  --cat-tab-other-soft:          oklch(93% 0.034 272.788);  /* indigo-100 */
+  --cat-tab-other-ink:           oklch(45.7% 0.24 277.023);  /* indigo-700 */
+  /* Principal-type pills (utils/principalTypeStyles.js) */
+  --cat-principal-member-soft:   oklch(93.2% 0.032 255.585);  /* blue-100 */
+  --cat-principal-member-ink:    oklch(42.4% 0.199 265.638);  /* blue-800 */
+  --cat-principal-member-edge:   oklch(88.2% 0.059 254.128);  /* blue-200 */
+  --cat-principal-guest-soft:    oklch(96.2% 0.059 95.617);  /* amber-100 */
+  --cat-principal-guest-ink:     oklch(47.3% 0.137 46.201);  /* amber-800 */
+  --cat-principal-guest-edge:    oklch(92.4% 0.12 95.746);  /* amber-200 */
+  --cat-principal-service-soft:  oklch(94.6% 0.033 307.174);  /* purple-100 */
+  --cat-principal-service-ink:   oklch(43.8% 0.218 303.724);  /* purple-800 */
+  --cat-principal-service-edge:  oklch(90.2% 0.063 306.703);  /* purple-200 */
+  --cat-principal-managed-soft:  oklch(95.3% 0.051 180.801);  /* teal-100 */
+  --cat-principal-managed-ink:   oklch(43.7% 0.078 188.216);  /* teal-800 */
+  --cat-principal-managed-edge:  oklch(91% 0.096 180.426);  /* teal-200 */
+  --cat-principal-machine-soft:  oklch(95.6% 0.045 203.388);  /* cyan-100 */
+  --cat-principal-machine-ink:   oklch(45% 0.085 224.283);  /* cyan-800 */
+  --cat-principal-machine-edge:  oklch(91.7% 0.08 205.041);  /* cyan-200 */
+  --cat-principal-deleted-soft:  oklch(93.6% 0.032 17.717);  /* red-100 */
+  --cat-principal-deleted-ink:   oklch(44.4% 0.177 26.899);  /* red-800 */
+  --cat-principal-deleted-edge:  oklch(88.5% 0.062 18.334);  /* red-200 */
+  --cat-principal-unknown-soft:  oklch(96.7% 0.003 264.542);  /* gray-100 */
+  --cat-principal-unknown-ink:   oklch(37.3% 0.034 259.733);  /* gray-700 */
+  --cat-principal-unknown-edge:  oklch(92.8% 0.006 264.531);  /* gray-200 */
+  /* Interview-claim marks (utils/claimKindStyles.js) */
+  --cat-claim-role-soft:         oklch(97% 0.014 254.604);  /* blue-50 */
+  --cat-claim-role-fill:         oklch(88.2% 0.059 254.128);  /* blue-200 */
+  --cat-claim-role-mark:         oklch(54.6% 0.245 262.881);  /* blue-600 */
+  --cat-claim-history-soft:      oklch(96.2% 0.018 272.314);  /* indigo-50 */
+  --cat-claim-history-fill:      oklch(87% 0.065 274.039);  /* indigo-200 */
+  --cat-claim-history-mark:      oklch(51.1% 0.262 276.966);  /* indigo-600 */
+  --cat-claim-membership-soft:   oklch(97.7% 0.014 308.299);  /* purple-50 */
+  --cat-claim-membership-fill:   oklch(90.2% 0.063 306.703);  /* purple-200 */
+  --cat-claim-membership-mark:   oklch(55.8% 0.288 302.321);  /* purple-600 */
+  --cat-claim-alias-soft:        oklch(98.4% 0.014 180.72);  /* teal-50 */
+  --cat-claim-alias-fill:        oklch(91% 0.096 180.426);  /* teal-200 */
+  --cat-claim-alias-mark:        oklch(60% 0.118 184.704);  /* teal-600 */
+  --cat-claim-property-soft:     oklch(98.7% 0.022 95.277);  /* amber-50 */
+  --cat-claim-property-fill:     oklch(92.4% 0.12 95.746);  /* amber-200 */
+  --cat-claim-property-mark:     oklch(66.6% 0.179 58.318);  /* amber-600 */
+  --cat-claim-description-soft:  oklch(97.9% 0.021 166.113);  /* emerald-50 */
+  --cat-claim-description-fill:  oklch(90.5% 0.093 164.15);  /* emerald-200 */
+  --cat-claim-description-mark:  oklch(59.6% 0.145 163.225);  /* emerald-600 */
+  --cat-claim-text:              oklch(21% 0.034 264.665);  /* gray-900 */
+  /* Access-graph node chips (components/accessGraph/accessGraphPresentation.js) */
+  --cat-node-account-soft:       oklch(93.2% 0.032 255.585);  /* blue-100 */
+  --cat-node-account-ink:        oklch(48.8% 0.243 264.376);  /* blue-700 */
+  --cat-node-service-soft:       oklch(93% 0.034 272.788);  /* indigo-100 */
+  --cat-node-service-ink:        oklch(45.7% 0.24 277.023);  /* indigo-700 */
+  --cat-node-person-soft:        oklch(37.9% 0.146 265.522);  /* blue-900 */
+  --cat-node-person-ink:         #ffffff;  /* white */
+  --cat-node-group-soft:         oklch(95.3% 0.051 180.801);  /* teal-100 */
+  --cat-node-group-ink:          oklch(51.1% 0.096 186.391);  /* teal-700 */
+  --cat-node-role-soft:          oklch(96.2% 0.059 95.617);  /* amber-100 */
+  --cat-node-role-ink:           oklch(47.3% 0.137 46.201);  /* amber-800 */
+  --cat-node-app-soft:           oklch(94.6% 0.033 307.174);  /* purple-100 */
+  --cat-node-app-ink:            oklch(49.6% 0.265 301.924);  /* purple-700 */
+  --cat-node-directory-soft:     oklch(95.4% 0.038 75.164);  /* orange-100 */
+  --cat-node-directory-ink:      oklch(55.3% 0.195 38.402);  /* orange-700 */
+  --cat-node-machine-soft:       oklch(92.9% 0.013 255.508);  /* slate-200 */
+  --cat-node-machine-ink:        oklch(37.2% 0.044 257.287);  /* slate-700 */
+  --cat-node-other-soft:         oklch(96.7% 0.003 264.542);  /* gray-100 */
+  --cat-node-other-ink:          oklch(37.3% 0.034 259.733);  /* gray-700 */
+  --cat-node-context-soft:       oklch(96.7% 0.067 122.328);  /* lime-100 */
+  --cat-node-context-ink:        oklch(45.3% 0.124 130.933);  /* lime-800 */
+  /* Resource-type pills (components/ResourceDetailPage.constants.js) */
+  --cat-restype-group-soft:      oklch(93.2% 0.032 255.585);  /* blue-100 */
+  --cat-restype-group-ink:       oklch(48.8% 0.243 264.376);  /* blue-700 */
+  --cat-restype-approle-soft:    oklch(94.6% 0.033 307.174);  /* purple-100 */
+  --cat-restype-approle-ink:     oklch(49.6% 0.265 301.924);  /* purple-700 */
+  --cat-restype-directoryrole-soft: oklch(95.4% 0.038 75.164);  /* orange-100 */
+  --cat-restype-directoryrole-ink: oklch(55.3% 0.195 38.402);  /* orange-700 */
+  --cat-restype-adminunit-soft:  oklch(95.3% 0.051 180.801);  /* teal-100 */
+  --cat-restype-adminunit-ink:   oklch(51.1% 0.096 186.391);  /* teal-700 */
+  /* Sync-log source pills (components/SyncLogPage.jsx) */
+  --cat-synclog-crawler-soft:    oklch(93% 0.034 272.788);  /* indigo-100 */
+  --cat-synclog-crawler-ink:     oklch(39.8% 0.195 277.366);  /* indigo-800 */
+  --cat-synclog-plugin-soft:     oklch(94.6% 0.033 307.174);  /* purple-100 */
+  --cat-synclog-plugin-ink:      oklch(43.8% 0.218 303.724);  /* purple-800 */
+  --cat-synclog-linking-soft:    oklch(95.3% 0.051 180.801);  /* teal-100 */
+  --cat-synclog-linking-ink:     oklch(43.7% 0.078 188.216);  /* teal-800 */
+  --cat-synclog-scoring-soft:    oklch(95.4% 0.038 75.164);  /* orange-100 */
+  --cat-synclog-scoring-ink:     oklch(47% 0.157 37.304);  /* orange-800 */
+  /* Timeline operation badges (components/RecentChangesSection.helpers.jsx) */
+  --cat-op-added-soft:           oklch(96.2% 0.059 95.617);  /* amber-100 */
+  --cat-op-added-ink:            oklch(47.3% 0.137 46.201);  /* amber-800 */
+  --cat-op-added-edge:           oklch(92.4% 0.12 95.746);  /* amber-200 */
+  --cat-op-removed-soft:         oklch(94.1% 0.03 12.58);  /* rose-100 */
+  --cat-op-removed-ink:          oklch(45.5% 0.188 13.697);  /* rose-800 */
+  --cat-op-removed-edge:         oklch(89.2% 0.058 10.001);  /* rose-200 */
+  --cat-op-changed-soft:         oklch(93.2% 0.032 255.585);  /* blue-100 */
+  --cat-op-changed-ink:          oklch(42.4% 0.199 265.638);  /* blue-800 */
+  --cat-op-changed-edge:         oklch(88.2% 0.059 254.128);  /* blue-200 */
+  /* Snapshot diff tints (components/SnapshotDiffView.jsx) */
+  --cat-diff-removed-soft:       oklch(97.1% 0.013 17.38);  /* red-50 */
+  --cat-diff-removed-ink:        oklch(44.4% 0.177 26.899);  /* red-800 */
+  --cat-diff-added-soft:         oklch(98.2% 0.018 155.826);  /* green-50 */
+  --cat-diff-added-ink:          oklch(44.8% 0.119 151.328);  /* green-800 */
+  --cat-diff-note-soft:          oklch(98.7% 0.022 95.277);  /* amber-50 */
+  --cat-diff-note-ink:           oklch(47.3% 0.137 46.201);  /* amber-800 */
+  --cat-diff-note-edge:          oklch(92.4% 0.12 95.746);  /* amber-200 */
+  /* "How it is held" chips (components/accessGraph/HoldingsList.jsx) */
+  --cat-how-direct-soft:         oklch(96.8% 0.007 247.896);  /* slate-100 */
+  --cat-how-direct-ink:          oklch(37.2% 0.044 257.287);  /* slate-700 */
+  --cat-how-role-soft:           oklch(97% 0.014 254.604);  /* blue-50 */
+  --cat-how-role-ink:            oklch(48.8% 0.243 264.376);  /* blue-700 */
+  --cat-how-nested-soft:         oklch(97.7% 0.014 308.299);  /* purple-50 */
+  --cat-how-nested-ink:          oklch(49.6% 0.265 301.924);  /* purple-700 */
+  --cat-how-eligible-soft:       oklch(98.7% 0.022 95.277);  /* amber-50 */
+  --cat-how-eligible-ink:        oklch(47.3% 0.137 46.201);  /* amber-800 */
+  --cat-how-owner-soft:          oklch(98.4% 0.014 180.72);  /* teal-50 */
+  --cat-how-owner-ink:           oklch(51.1% 0.096 186.391);  /* teal-700 */
+  /* The data grid (components/RollupMatrixView.jsx, components/RotatedMatrixView.jsx) */
+  --cat-rollup-team-soft:        oklch(96.2% 0.018 272.314);  /* indigo-50 */
+  --cat-rollup-team-faint:       oklch(96.2% 0.018 272.314 / 0.4);  /* indigo-50/40 */
+  --cat-rollup-team-ink:         oklch(39.8% 0.195 277.366);  /* indigo-800 */
+  --cat-rollup-count-ink:        oklch(45.7% 0.24 277.023);  /* indigo-700 */
+  --cat-rollup-cell-ink:         oklch(39.8% 0.195 277.366);  /* indigo-800 */
+  --cat-rollup-members-ink:      oklch(58.8% 0.158 241.966);  /* sky-600 */
+  --cat-rollup-hover:            oklch(97% 0.014 254.604);  /* blue-50 */
+  --cat-rollup-edge:             oklch(78.5% 0.115 274.713);  /* indigo-300 */
+  --cat-rollup-edge-soft:        oklch(87% 0.065 274.039);  /* indigo-200 */
+  --cat-grid-row-hover:          oklch(98.5% 0.002 247.839);  /* gray-50 */
+  --cat-grid-empty-ink:          oklch(55.1% 0.027 264.364);  /* gray-500 */
+  --cat-grid-veil:               rgb(255 255 255 / 0.6);  /* white/60 */
+  --cat-link-hover:              oklch(54.6% 0.245 262.881);  /* blue-600 */
+  /* Timeline moment dots (components/EntityTimeline.jsx) */
+  --cat-moment-interview-edge:   oklch(60.6% 0.25 292.717);  /* violet-500 */
+  /* The dim behind anything covering the page (components/ui/overlayStyles.js) */
+  --cat-overlay-dim:             rgb(0 0 0 / 0.4);  /* black/40 */
   /* ── Painted-in-code palette (#1905) ──────────────────────────────────
      The colours a component sets as a VALUE rather than a class: an SVG
      `stroke=` / `fill=` / `stopColor=` attribute, a `style={{…}}` colour, a
@@ -464,6 +631,150 @@
   --cat-kind-resource-chip:          oklch(37.3% 0.034 259.733);
   --cat-kind-resource-chip-ink:      oklch(92.8% 0.006 264.531);
 
+  /* The rest of the UI's colour (#1906) — the dark step of each entry. */
+  /* Detail-tab glyph badges (App.helpers.js) */
+  --cat-tab-account-soft:        oklch(37.9% 0.146 265.522 / 0.5);  /* blue-900/50 */
+  --cat-tab-account-ink:         oklch(80.9% 0.105 251.813);  /* blue-300 */
+  --cat-tab-resource-soft:       oklch(38.1% 0.176 304.987 / 0.5);  /* purple-900/50 */
+  --cat-tab-resource-ink:        oklch(82.7% 0.119 306.383);  /* purple-300 */
+  --cat-tab-department-soft:     oklch(39.3% 0.095 152.535 / 0.5);  /* green-900/50 */
+  --cat-tab-department-ink:      oklch(87.1% 0.15 154.449);  /* green-300 */
+  --cat-tab-context-soft:        oklch(39.1% 0.09 240.876 / 0.5);  /* sky-900/50 */
+  --cat-tab-context-ink:         oklch(82.8% 0.111 230.318);  /* sky-300 */
+  --cat-tab-workbench-soft:      oklch(37.8% 0.077 168.94 / 0.5);  /* emerald-900/50 */
+  --cat-tab-workbench-ink:       oklch(84.5% 0.143 164.978);  /* emerald-300 */
+  --cat-tab-report-soft:         oklch(41.4% 0.112 45.904 / 0.5);  /* amber-900/50 */
+  --cat-tab-report-ink:          oklch(87.9% 0.169 91.605);  /* amber-300 */
+  --cat-tab-other-soft:          oklch(35.9% 0.144 278.697 / 0.5);  /* indigo-900/50 */
+  --cat-tab-other-ink:           oklch(78.5% 0.115 274.713);  /* indigo-300 */
+  /* Principal-type pills (utils/principalTypeStyles.js) */
+  --cat-principal-member-soft:   oklch(37.9% 0.146 265.522 / 0.3);  /* blue-900/30 */
+  --cat-principal-member-ink:    oklch(80.9% 0.105 251.813);  /* blue-300 */
+  --cat-principal-member-edge:   oklch(48.8% 0.243 264.376);  /* blue-700 */
+  --cat-principal-guest-soft:    oklch(41.4% 0.112 45.904 / 0.3);  /* amber-900/30 */
+  --cat-principal-guest-ink:     oklch(87.9% 0.169 91.605);  /* amber-300 */
+  --cat-principal-guest-edge:    oklch(55.5% 0.163 48.998);  /* amber-700 */
+  --cat-principal-service-soft:  oklch(38.1% 0.176 304.987 / 0.3);  /* purple-900/30 */
+  --cat-principal-service-ink:   oklch(82.7% 0.119 306.383);  /* purple-300 */
+  --cat-principal-service-edge:  oklch(49.6% 0.265 301.924);  /* purple-700 */
+  --cat-principal-managed-soft:  oklch(38.6% 0.063 188.416 / 0.3);  /* teal-900/30 */
+  --cat-principal-managed-ink:   oklch(85.5% 0.138 181.071);  /* teal-300 */
+  --cat-principal-managed-edge:  oklch(51.1% 0.096 186.391);  /* teal-700 */
+  --cat-principal-machine-soft:  oklch(39.8% 0.07 227.392 / 0.3);  /* cyan-900/30 */
+  --cat-principal-machine-ink:   oklch(86.5% 0.127 207.078);  /* cyan-300 */
+  --cat-principal-machine-edge:  oklch(52% 0.105 223.128);  /* cyan-700 */
+  --cat-principal-deleted-soft:  oklch(39.6% 0.141 25.723 / 0.3);  /* red-900/30 */
+  --cat-principal-deleted-ink:   oklch(80.8% 0.114 19.571);  /* red-300 */
+  --cat-principal-deleted-edge:  oklch(50.5% 0.213 27.518);  /* red-700 */
+  --cat-principal-unknown-soft:  oklch(27.8% 0.033 256.848);  /* gray-800 */
+  --cat-principal-unknown-ink:   oklch(87.2% 0.01 258.338);  /* gray-300 */
+  --cat-principal-unknown-edge:  oklch(37.3% 0.034 259.733);  /* gray-700 */
+  /* Interview-claim marks (utils/claimKindStyles.js) */
+  --cat-claim-role-soft:         oklch(37.9% 0.146 265.522 / 0.3);  /* blue-900/30 */
+  --cat-claim-role-fill:         oklch(48.8% 0.243 264.376 / 0.6);  /* blue-700/60 */
+  --cat-claim-role-mark:         oklch(80.9% 0.105 251.813);  /* blue-300 */
+  --cat-claim-history-soft:      oklch(35.9% 0.144 278.697 / 0.3);  /* indigo-900/30 */
+  --cat-claim-history-fill:      oklch(45.7% 0.24 277.023 / 0.6);  /* indigo-700/60 */
+  --cat-claim-history-mark:      oklch(78.5% 0.115 274.713);  /* indigo-300 */
+  --cat-claim-membership-soft:   oklch(38.1% 0.176 304.987 / 0.3);  /* purple-900/30 */
+  --cat-claim-membership-fill:   oklch(49.6% 0.265 301.924 / 0.6);  /* purple-700/60 */
+  --cat-claim-membership-mark:   oklch(82.7% 0.119 306.383);  /* purple-300 */
+  --cat-claim-alias-soft:        oklch(38.6% 0.063 188.416 / 0.3);  /* teal-900/30 */
+  --cat-claim-alias-fill:        oklch(51.1% 0.096 186.391 / 0.6);  /* teal-700/60 */
+  --cat-claim-alias-mark:        oklch(85.5% 0.138 181.071);  /* teal-300 */
+  --cat-claim-property-soft:     oklch(41.4% 0.112 45.904 / 0.3);  /* amber-900/30 */
+  --cat-claim-property-fill:     oklch(55.5% 0.163 48.998 / 0.6);  /* amber-700/60 */
+  --cat-claim-property-mark:     oklch(87.9% 0.169 91.605);  /* amber-300 */
+  --cat-claim-description-soft:  oklch(37.8% 0.077 168.94 / 0.3);  /* emerald-900/30 */
+  --cat-claim-description-fill:  oklch(50.8% 0.118 165.612 / 0.6);  /* emerald-700/60 */
+  --cat-claim-description-mark:  oklch(84.5% 0.143 164.978);  /* emerald-300 */
+  --cat-claim-text:              oklch(98.5% 0.002 247.839);  /* gray-50 */
+  /* Access-graph node chips (components/accessGraph/accessGraphPresentation.js) */
+  --cat-node-account-soft:       oklch(37.9% 0.146 265.522 / 0.4);  /* blue-900/40 */
+  --cat-node-account-ink:        oklch(80.9% 0.105 251.813);  /* blue-300 */
+  --cat-node-service-soft:       oklch(35.9% 0.144 278.697 / 0.4);  /* indigo-900/40 */
+  --cat-node-service-ink:        oklch(78.5% 0.115 274.713);  /* indigo-300 */
+  --cat-node-person-soft:        oklch(88.2% 0.059 254.128);  /* blue-200 */
+  --cat-node-person-ink:         oklch(37.9% 0.146 265.522);  /* blue-900 */
+  --cat-node-group-soft:         oklch(38.6% 0.063 188.416 / 0.4);  /* teal-900/40 */
+  --cat-node-group-ink:          oklch(85.5% 0.138 181.071);  /* teal-300 */
+  --cat-node-role-soft:          oklch(41.4% 0.112 45.904 / 0.4);  /* amber-900/40 */
+  --cat-node-role-ink:           oklch(87.9% 0.169 91.605);  /* amber-300 */
+  --cat-node-app-soft:           oklch(38.1% 0.176 304.987 / 0.4);  /* purple-900/40 */
+  --cat-node-app-ink:            oklch(82.7% 0.119 306.383);  /* purple-300 */
+  --cat-node-directory-soft:     oklch(40.8% 0.123 38.172 / 0.4);  /* orange-900/40 */
+  --cat-node-directory-ink:      oklch(83.7% 0.128 66.29);  /* orange-300 */
+  --cat-node-machine-soft:       oklch(37.2% 0.044 257.287);  /* slate-700 */
+  --cat-node-machine-ink:        oklch(92.9% 0.013 255.508);  /* slate-200 */
+  --cat-node-other-soft:         oklch(37.3% 0.034 259.733);  /* gray-700 */
+  --cat-node-other-ink:          oklch(92.8% 0.006 264.531);  /* gray-200 */
+  --cat-node-context-soft:       oklch(40.5% 0.101 131.063 / 0.4);  /* lime-900/40 */
+  --cat-node-context-ink:        oklch(89.7% 0.196 126.665);  /* lime-300 */
+  /* Resource-type pills (components/ResourceDetailPage.constants.js) */
+  --cat-restype-group-soft:      oklch(37.9% 0.146 265.522 / 0.3);  /* blue-900/30 */
+  --cat-restype-group-ink:       oklch(80.9% 0.105 251.813);  /* blue-300 */
+  --cat-restype-approle-soft:    oklch(38.1% 0.176 304.987 / 0.3);  /* purple-900/30 */
+  --cat-restype-approle-ink:     oklch(82.7% 0.119 306.383);  /* purple-300 */
+  --cat-restype-directoryrole-soft: oklch(40.8% 0.123 38.172 / 0.3);  /* orange-900/30 */
+  --cat-restype-directoryrole-ink: oklch(83.7% 0.128 66.29);  /* orange-300 */
+  --cat-restype-adminunit-soft:  oklch(38.6% 0.063 188.416 / 0.3);  /* teal-900/30 */
+  --cat-restype-adminunit-ink:   oklch(85.5% 0.138 181.071);  /* teal-300 */
+  /* Sync-log source pills (components/SyncLogPage.jsx) */
+  --cat-synclog-crawler-soft:    oklch(35.9% 0.144 278.697 / 0.3);  /* indigo-900/30 */
+  --cat-synclog-crawler-ink:     oklch(78.5% 0.115 274.713);  /* indigo-300 */
+  --cat-synclog-plugin-soft:     oklch(38.1% 0.176 304.987 / 0.3);  /* purple-900/30 */
+  --cat-synclog-plugin-ink:      oklch(82.7% 0.119 306.383);  /* purple-300 */
+  --cat-synclog-linking-soft:    oklch(38.6% 0.063 188.416 / 0.3);  /* teal-900/30 */
+  --cat-synclog-linking-ink:     oklch(85.5% 0.138 181.071);  /* teal-300 */
+  --cat-synclog-scoring-soft:    oklch(40.8% 0.123 38.172 / 0.3);  /* orange-900/30 */
+  --cat-synclog-scoring-ink:     oklch(83.7% 0.128 66.29);  /* orange-300 */
+  /* Timeline operation badges (components/RecentChangesSection.helpers.jsx) */
+  --cat-op-added-soft:           oklch(41.4% 0.112 45.904 / 0.3);  /* amber-900/30 */
+  --cat-op-added-ink:            oklch(92.4% 0.12 95.746);  /* amber-200 */
+  --cat-op-added-edge:           oklch(55.5% 0.163 48.998);  /* amber-700 */
+  --cat-op-removed-soft:         oklch(41% 0.159 10.272 / 0.3);  /* rose-900/30 */
+  --cat-op-removed-ink:          oklch(89.2% 0.058 10.001);  /* rose-200 */
+  --cat-op-removed-edge:         oklch(51.4% 0.222 16.935);  /* rose-700 */
+  --cat-op-changed-soft:         oklch(37.9% 0.146 265.522 / 0.3);  /* blue-900/30 */
+  --cat-op-changed-ink:          oklch(88.2% 0.059 254.128);  /* blue-200 */
+  --cat-op-changed-edge:         oklch(48.8% 0.243 264.376);  /* blue-700 */
+  /* Snapshot diff tints (components/SnapshotDiffView.jsx) */
+  --cat-diff-removed-soft:       oklch(39.6% 0.141 25.723 / 0.25);  /* red-900/25 */
+  --cat-diff-removed-ink:        oklch(88.5% 0.062 18.334);  /* red-200 */
+  --cat-diff-added-soft:         oklch(39.3% 0.095 152.535 / 0.25);  /* green-900/25 */
+  --cat-diff-added-ink:          oklch(92.5% 0.084 155.995);  /* green-200 */
+  --cat-diff-note-soft:          oklch(41.4% 0.112 45.904 / 0.2);  /* amber-900/20 */
+  --cat-diff-note-ink:           oklch(92.4% 0.12 95.746);  /* amber-200 */
+  --cat-diff-note-edge:          oklch(47.3% 0.137 46.201);  /* amber-800 */
+  /* "How it is held" chips (components/accessGraph/HoldingsList.jsx) */
+  --cat-how-direct-soft:         oklch(37.2% 0.044 257.287);  /* slate-700 */
+  --cat-how-direct-ink:          oklch(92.9% 0.013 255.508);  /* slate-200 */
+  --cat-how-role-soft:           oklch(37.9% 0.146 265.522 / 0.3);  /* blue-900/30 */
+  --cat-how-role-ink:            oklch(80.9% 0.105 251.813);  /* blue-300 */
+  --cat-how-nested-soft:         oklch(38.1% 0.176 304.987 / 0.3);  /* purple-900/30 */
+  --cat-how-nested-ink:          oklch(82.7% 0.119 306.383);  /* purple-300 */
+  --cat-how-eligible-soft:       oklch(41.4% 0.112 45.904 / 0.3);  /* amber-900/30 */
+  --cat-how-eligible-ink:        oklch(87.9% 0.169 91.605);  /* amber-300 */
+  --cat-how-owner-soft:          oklch(38.6% 0.063 188.416 / 0.3);  /* teal-900/30 */
+  --cat-how-owner-ink:           oklch(85.5% 0.138 181.071);  /* teal-300 */
+  /* The data grid (components/RollupMatrixView.jsx, components/RotatedMatrixView.jsx) */
+  --cat-rollup-team-soft:        oklch(35.9% 0.144 278.697 / 0.2);  /* indigo-900/20 */
+  --cat-rollup-team-faint:       oklch(35.9% 0.144 278.697 / 0.1);  /* indigo-900/10 */
+  --cat-rollup-team-ink:         oklch(87% 0.065 274.039);  /* indigo-200 */
+  --cat-rollup-count-ink:        oklch(78.5% 0.115 274.713);  /* indigo-300 */
+  --cat-rollup-cell-ink:         oklch(78.5% 0.115 274.713);  /* indigo-300 */
+  --cat-rollup-members-ink:      oklch(74.6% 0.16 232.661);  /* sky-400 */
+  --cat-rollup-hover:            oklch(37.9% 0.146 265.522 / 0.3);  /* blue-900/30 */
+  --cat-rollup-edge:             oklch(58.5% 0.233 277.117);  /* indigo-500 */
+  --cat-rollup-edge-soft:        oklch(45.7% 0.24 277.023);  /* indigo-700 */
+  --cat-grid-row-hover:          oklch(27.8% 0.033 256.848 / 0.5);  /* gray-800/50 */
+  --cat-grid-empty-ink:          oklch(37.3% 0.034 259.733);  /* gray-700 */
+  --cat-grid-veil:               oklch(21% 0.034 264.665 / 0.6);  /* gray-900/60 */
+  --cat-link-hover:              oklch(70.7% 0.165 254.624);  /* blue-400 */
+  /* Timeline moment dots (components/EntityTimeline.jsx) */
+  --cat-moment-interview-edge:   oklch(70.2% 0.183 293.541);  /* violet-400 */
+  /* The dim behind anything covering the page (components/ui/overlayStyles.js) */
+  --cat-overlay-dim:             rgb(0 0 0 / 0.7);  /* black/70 */
   /* Painted-in-code palette (#1905) — the dark step of every entry that has
      one. An entry absent here is the same colour in both themes. */
   --viz-ap-1:                         #92400e;
@@ -582,7 +893,7 @@
   --text-xs--line-height: calc(1 / 0.75);     /* 16px */
   --text-sm: 0.875rem;                        /* 14px */
   --text-sm--line-height: calc(1.25 / 0.875); /* 20px */
-  --text-base: 1rem;                          /* 16px */
+  --text-base: var(--type-base);              /* 16px — see --type-base in :root */
   --text-base--line-height: calc(1.5 / 1);    /* 24px */
   --text-lg: 1.125rem;                        /* 18px */
   --text-lg--line-height: calc(1.75 / 1.125); /* 28px */
@@ -693,6 +1004,151 @@
   --color-kind-principal-chip:         var(--cat-kind-principal-chip);
   --color-kind-resource-chip:          var(--cat-kind-resource-chip);
   --color-kind-resource-chip-ink:      var(--cat-kind-resource-chip-ink);
+
+  /* The rest of the UI's colour (#1906) — theme-aware, declared in :root / .dark. */
+  /* Detail-tab glyph badges (App.helpers.js) */
+  --color-tab-account-soft:            var(--cat-tab-account-soft);
+  --color-tab-account-ink:             var(--cat-tab-account-ink);
+  --color-tab-resource-soft:           var(--cat-tab-resource-soft);
+  --color-tab-resource-ink:            var(--cat-tab-resource-ink);
+  --color-tab-department-soft:         var(--cat-tab-department-soft);
+  --color-tab-department-ink:          var(--cat-tab-department-ink);
+  --color-tab-context-soft:            var(--cat-tab-context-soft);
+  --color-tab-context-ink:             var(--cat-tab-context-ink);
+  --color-tab-workbench-soft:          var(--cat-tab-workbench-soft);
+  --color-tab-workbench-ink:           var(--cat-tab-workbench-ink);
+  --color-tab-report-soft:             var(--cat-tab-report-soft);
+  --color-tab-report-ink:              var(--cat-tab-report-ink);
+  --color-tab-other-soft:              var(--cat-tab-other-soft);
+  --color-tab-other-ink:               var(--cat-tab-other-ink);
+  /* Principal-type pills (utils/principalTypeStyles.js) */
+  --color-principal-member-soft:       var(--cat-principal-member-soft);
+  --color-principal-member-ink:        var(--cat-principal-member-ink);
+  --color-principal-member-edge:       var(--cat-principal-member-edge);
+  --color-principal-guest-soft:        var(--cat-principal-guest-soft);
+  --color-principal-guest-ink:         var(--cat-principal-guest-ink);
+  --color-principal-guest-edge:        var(--cat-principal-guest-edge);
+  --color-principal-service-soft:      var(--cat-principal-service-soft);
+  --color-principal-service-ink:       var(--cat-principal-service-ink);
+  --color-principal-service-edge:      var(--cat-principal-service-edge);
+  --color-principal-managed-soft:      var(--cat-principal-managed-soft);
+  --color-principal-managed-ink:       var(--cat-principal-managed-ink);
+  --color-principal-managed-edge:      var(--cat-principal-managed-edge);
+  --color-principal-machine-soft:      var(--cat-principal-machine-soft);
+  --color-principal-machine-ink:       var(--cat-principal-machine-ink);
+  --color-principal-machine-edge:      var(--cat-principal-machine-edge);
+  --color-principal-deleted-soft:      var(--cat-principal-deleted-soft);
+  --color-principal-deleted-ink:       var(--cat-principal-deleted-ink);
+  --color-principal-deleted-edge:      var(--cat-principal-deleted-edge);
+  --color-principal-unknown-soft:      var(--cat-principal-unknown-soft);
+  --color-principal-unknown-ink:       var(--cat-principal-unknown-ink);
+  --color-principal-unknown-edge:      var(--cat-principal-unknown-edge);
+  /* Interview-claim marks (utils/claimKindStyles.js) */
+  --color-claim-role-soft:             var(--cat-claim-role-soft);
+  --color-claim-role-fill:             var(--cat-claim-role-fill);
+  --color-claim-role-mark:             var(--cat-claim-role-mark);
+  --color-claim-history-soft:          var(--cat-claim-history-soft);
+  --color-claim-history-fill:          var(--cat-claim-history-fill);
+  --color-claim-history-mark:          var(--cat-claim-history-mark);
+  --color-claim-membership-soft:       var(--cat-claim-membership-soft);
+  --color-claim-membership-fill:       var(--cat-claim-membership-fill);
+  --color-claim-membership-mark:       var(--cat-claim-membership-mark);
+  --color-claim-alias-soft:            var(--cat-claim-alias-soft);
+  --color-claim-alias-fill:            var(--cat-claim-alias-fill);
+  --color-claim-alias-mark:            var(--cat-claim-alias-mark);
+  --color-claim-property-soft:         var(--cat-claim-property-soft);
+  --color-claim-property-fill:         var(--cat-claim-property-fill);
+  --color-claim-property-mark:         var(--cat-claim-property-mark);
+  --color-claim-description-soft:      var(--cat-claim-description-soft);
+  --color-claim-description-fill:      var(--cat-claim-description-fill);
+  --color-claim-description-mark:      var(--cat-claim-description-mark);
+  --color-claim-text:                  var(--cat-claim-text);
+  /* Access-graph node chips (components/accessGraph/accessGraphPresentation.js) */
+  --color-node-account-soft:           var(--cat-node-account-soft);
+  --color-node-account-ink:            var(--cat-node-account-ink);
+  --color-node-service-soft:           var(--cat-node-service-soft);
+  --color-node-service-ink:            var(--cat-node-service-ink);
+  --color-node-person-soft:            var(--cat-node-person-soft);
+  --color-node-person-ink:             var(--cat-node-person-ink);
+  --color-node-group-soft:             var(--cat-node-group-soft);
+  --color-node-group-ink:              var(--cat-node-group-ink);
+  --color-node-role-soft:              var(--cat-node-role-soft);
+  --color-node-role-ink:               var(--cat-node-role-ink);
+  --color-node-app-soft:               var(--cat-node-app-soft);
+  --color-node-app-ink:                var(--cat-node-app-ink);
+  --color-node-directory-soft:         var(--cat-node-directory-soft);
+  --color-node-directory-ink:          var(--cat-node-directory-ink);
+  --color-node-machine-soft:           var(--cat-node-machine-soft);
+  --color-node-machine-ink:            var(--cat-node-machine-ink);
+  --color-node-other-soft:             var(--cat-node-other-soft);
+  --color-node-other-ink:              var(--cat-node-other-ink);
+  --color-node-context-soft:           var(--cat-node-context-soft);
+  --color-node-context-ink:            var(--cat-node-context-ink);
+  /* Resource-type pills (components/ResourceDetailPage.constants.js) */
+  --color-restype-group-soft:          var(--cat-restype-group-soft);
+  --color-restype-group-ink:           var(--cat-restype-group-ink);
+  --color-restype-approle-soft:        var(--cat-restype-approle-soft);
+  --color-restype-approle-ink:         var(--cat-restype-approle-ink);
+  --color-restype-directoryrole-soft:  var(--cat-restype-directoryrole-soft);
+  --color-restype-directoryrole-ink:   var(--cat-restype-directoryrole-ink);
+  --color-restype-adminunit-soft:      var(--cat-restype-adminunit-soft);
+  --color-restype-adminunit-ink:       var(--cat-restype-adminunit-ink);
+  /* Sync-log source pills (components/SyncLogPage.jsx) */
+  --color-synclog-crawler-soft:        var(--cat-synclog-crawler-soft);
+  --color-synclog-crawler-ink:         var(--cat-synclog-crawler-ink);
+  --color-synclog-plugin-soft:         var(--cat-synclog-plugin-soft);
+  --color-synclog-plugin-ink:          var(--cat-synclog-plugin-ink);
+  --color-synclog-linking-soft:        var(--cat-synclog-linking-soft);
+  --color-synclog-linking-ink:         var(--cat-synclog-linking-ink);
+  --color-synclog-scoring-soft:        var(--cat-synclog-scoring-soft);
+  --color-synclog-scoring-ink:         var(--cat-synclog-scoring-ink);
+  /* Timeline operation badges (components/RecentChangesSection.helpers.jsx) */
+  --color-op-added-soft:               var(--cat-op-added-soft);
+  --color-op-added-ink:                var(--cat-op-added-ink);
+  --color-op-added-edge:               var(--cat-op-added-edge);
+  --color-op-removed-soft:             var(--cat-op-removed-soft);
+  --color-op-removed-ink:              var(--cat-op-removed-ink);
+  --color-op-removed-edge:             var(--cat-op-removed-edge);
+  --color-op-changed-soft:             var(--cat-op-changed-soft);
+  --color-op-changed-ink:              var(--cat-op-changed-ink);
+  --color-op-changed-edge:             var(--cat-op-changed-edge);
+  /* Snapshot diff tints (components/SnapshotDiffView.jsx) */
+  --color-diff-removed-soft:           var(--cat-diff-removed-soft);
+  --color-diff-removed-ink:            var(--cat-diff-removed-ink);
+  --color-diff-added-soft:             var(--cat-diff-added-soft);
+  --color-diff-added-ink:              var(--cat-diff-added-ink);
+  --color-diff-note-soft:              var(--cat-diff-note-soft);
+  --color-diff-note-ink:               var(--cat-diff-note-ink);
+  --color-diff-note-edge:              var(--cat-diff-note-edge);
+  /* "How it is held" chips (components/accessGraph/HoldingsList.jsx) */
+  --color-how-direct-soft:             var(--cat-how-direct-soft);
+  --color-how-direct-ink:              var(--cat-how-direct-ink);
+  --color-how-role-soft:               var(--cat-how-role-soft);
+  --color-how-role-ink:                var(--cat-how-role-ink);
+  --color-how-nested-soft:             var(--cat-how-nested-soft);
+  --color-how-nested-ink:              var(--cat-how-nested-ink);
+  --color-how-eligible-soft:           var(--cat-how-eligible-soft);
+  --color-how-eligible-ink:            var(--cat-how-eligible-ink);
+  --color-how-owner-soft:              var(--cat-how-owner-soft);
+  --color-how-owner-ink:               var(--cat-how-owner-ink);
+  /* The data grid (components/RollupMatrixView.jsx, components/RotatedMatrixView.jsx) */
+  --color-rollup-team-soft:            var(--cat-rollup-team-soft);
+  --color-rollup-team-faint:           var(--cat-rollup-team-faint);
+  --color-rollup-team-ink:             var(--cat-rollup-team-ink);
+  --color-rollup-count-ink:            var(--cat-rollup-count-ink);
+  --color-rollup-cell-ink:             var(--cat-rollup-cell-ink);
+  --color-rollup-members-ink:          var(--cat-rollup-members-ink);
+  --color-rollup-hover:                var(--cat-rollup-hover);
+  --color-rollup-edge:                 var(--cat-rollup-edge);
+  --color-rollup-edge-soft:            var(--cat-rollup-edge-soft);
+  --color-grid-row-hover:              var(--cat-grid-row-hover);
+  --color-grid-empty-ink:              var(--cat-grid-empty-ink);
+  --color-grid-veil:                   var(--cat-grid-veil);
+  --color-link-hover:                  var(--cat-link-hover);
+  /* Timeline moment dots (components/EntityTimeline.jsx) */
+  --color-moment-interview-edge:       var(--cat-moment-interview-edge);
+  /* The dim behind anything covering the page (components/ui/overlayStyles.js) */
+  --color-overlay-dim:                 var(--cat-overlay-dim);
 }
 
 /* ── Categorical palette ────────────────────────────────────────────────
@@ -742,6 +1198,16 @@
   --color-variant-generated-mark:      oklch(69.6% 0.17 162.48);  /* emerald-500 */
   --color-variant-manual-mark:         oklch(66.6% 0.179 58.318);  /* amber-600 */
   --color-variant-unknown-mark:        oklch(87.2% 0.01 258.338);  /* gray-300 */
+
+  /* The legend swatch of each interview-claim kind (#1906): a thin mark, so it
+     keeps one saturated step in both themes, like the marks above. */
+  /* Legend swatches of the interview claim kinds — a thin mark, the same in both themes */
+  --color-claim-role-swatch:         oklch(62.3% 0.214 259.815);  /* blue-500 */
+  --color-claim-history-swatch:      oklch(58.5% 0.233 277.117);  /* indigo-500 */
+  --color-claim-membership-swatch:   oklch(62.7% 0.265 303.9);  /* purple-500 */
+  --color-claim-alias-swatch:        oklch(70.4% 0.14 182.503);  /* teal-500 */
+  --color-claim-property-swatch:     oklch(76.9% 0.188 70.08);  /* amber-500 */
+  --color-claim-description-swatch:  oklch(69.6% 0.17 162.48);  /* emerald-500 */
 }
 
 /* ── Patterns ───────────────────────────────────────────────────────────

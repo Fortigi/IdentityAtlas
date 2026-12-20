@@ -13,19 +13,24 @@
 // that is ahead of us can still deliver a type we do not know — hence the grey
 // fallback in `principalTypeClass`, which is the "we have no colour for this"
 // state and not a type of its own.
+//
+// The classes name the `principal-*` entries of the categorical palette in
+// index.css (#1906). Each is one theme-aware token, so a pill carries no
+// `dark:` twin and a recolour happens there, not here.
 
 export const PRINCIPAL_TYPE_STYLES = {
-  Member:           'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-700',
-  Guest:            'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-700',
-  ServicePrincipal: 'bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300 border-purple-200 dark:border-purple-700',
-  Application:      'bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300 border-purple-200 dark:border-purple-700',
-  ManagedIdentity:  'bg-teal-100 dark:bg-teal-900/30 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-700',
-  MachineAccount:   'bg-cyan-100 dark:bg-cyan-900/30 text-cyan-800 dark:text-cyan-300 border-cyan-200 dark:border-cyan-700',
-  Deleted:          'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300 border-red-200 dark:border-red-700',
+  Member:           'bg-principal-member-soft text-principal-member-ink border-principal-member-edge',
+  Guest:            'bg-principal-guest-soft text-principal-guest-ink border-principal-guest-edge',
+  ServicePrincipal: 'bg-principal-service-soft text-principal-service-ink border-principal-service-edge',
+  Application:      'bg-principal-service-soft text-principal-service-ink border-principal-service-edge',
+  ManagedIdentity:  'bg-principal-managed-soft text-principal-managed-ink border-principal-managed-edge',
+  MachineAccount:   'bg-principal-machine-soft text-principal-machine-ink border-principal-machine-edge',
+  Deleted:          'bg-principal-deleted-soft text-principal-deleted-ink border-principal-deleted-edge',
 };
 
 /** The grey pill of a principal type this UI has no colour for. */
-export const PRINCIPAL_TYPE_UNKNOWN = 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700';
+export const PRINCIPAL_TYPE_UNKNOWN =
+  'bg-principal-unknown-soft text-principal-unknown-ink border-principal-unknown-edge';
 
 /** The badge classes for one principal type; the grey fallback for any other. */
 export function principalTypeClass(principalType) {

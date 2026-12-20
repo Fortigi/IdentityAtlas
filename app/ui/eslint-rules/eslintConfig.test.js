@@ -85,29 +85,40 @@ describe('local/no-raw-palette wiring', () => {
     expect((await ruleIdsFor(RAW, file))).not.toContain('local/no-raw-palette');
   });
 
-  it('is off for exactly the app/ui files the ratchet baseline grandfathers', async () => {
-    const baselined = Object.keys(baselineFiles()).filter(p => p.startsWith('app/ui/src/'));
-    // Guard against a vacuous pass if the baseline is ever emptied. Any count
-    // will do: the slices shrink it on purpose, and at 0 this test has nothing
-    // left to check and should be retired with the baseline.
-    expect(baselined.length).toBeGreaterThan(0);
-    const stillEnforced = [];
-    for (const path of baselined) {
-      if (await severityFor(path.slice('app/ui/'.length)) !== undefined) stillEnforced.push(path);
-    }
+  it('grandfathers nothing any more — the baseline is empty', async () => {
+    // #1906 migrated the last 316 raw palette classes onto the design tokens,
+    // so the derivation that used to exempt grandfathered files now exempts
+    // none: every src/ file outside the hand-written allowlist is linted. The
+    // assertion is the empty-set claim AND, per file, that the rule really is on.
     expect(
-      stillEnforced,
-      'a file the ratchet already grandfathers must not also be linted — the baseline is the one '
-      + 'source of truth for existing palette debt',
+      Object.keys(baselineFiles()),
+      'a baseline entry silently switches local/no-raw-palette off for that file — '
+      + 'fix the file instead of grandfathering it',
     ).toEqual([]);
+    for (const file of [
+      'src/App.helpers.js',
+      'src/components/SyncLogPage.jsx',
+      'src/components/RollupMatrixView.jsx',
+      'src/components/RotatedMatrixView.jsx',
+      'src/components/SnapshotDiffView.jsx',
+      'src/components/EntityTimeline.jsx',
+      'src/components/RecentChangesSection.helpers.jsx',
+      'src/components/ResourceDetailPage.constants.js',
+      'src/components/accessGraph/accessGraphPresentation.js',
+      'src/components/accessGraph/HoldingsList.jsx',
+    ]) {
+      expect(await severityFor(file), `${file} must be linted now that it left the baseline`).toBe(2);
+      expect(await ruleIdsFor(RAW, file)).toContain('local/no-raw-palette');
+    }
   });
 
-  it('takes over a file the moment the baseline stops listing it', async () => {
-    // Allowlisted AND carrying no palette class of its own, so not a fair probe:
-    // Button.jsx holds the component, buttonStyles.js holds the recipe (#1896),
-    // which is why the baseline grandfathers the latter and not this one.
-    const clean = 'src/components/ui/Button.jsx';
-    expect(Object.keys(baselineFiles())).not.toContain(`app/ui/${clean}`);
+  it('still derives its exemptions from the baseline, so an entry would switch it off', async () => {
+    // The derivation is the point, not the current emptiness: a future entry
+    // must exempt its file without a second hand-kept list here. Proven against
+    // a doctored baseline rather than by committing debt back.
+    const config = readFileSync(join(uiRoot, 'eslint.config.js'), 'utf8');
+    expect(config).toContain('ui-palette-baseline.json');
+    expect(config).toMatch(/\.filter\(p => p\.startsWith\(UI_PREFIX\)\)/);
     // A file that is neither allowlisted nor baselined is enforced.
     expect(Object.keys(baselineFiles())).not.toContain('app/ui/src/components/BrandNew.jsx');
     expect(await severityFor('src/components/BrandNew.jsx')).toBe(2);

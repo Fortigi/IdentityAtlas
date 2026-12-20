@@ -88,25 +88,26 @@ describe('UserDetailPage header', () => {
     const pill = [...heading.parentElement.querySelectorAll('span')]
       .find(el => el.textContent === 'MachineAccount');
     expect(pill).toBeDefined();
-    expect(pill.className).toContain('bg-cyan-100');
-    expect(pill.className).toContain('text-cyan-800');
-    // Dark mode ships with it, not as a later pass.
-    expect(pill.className).toContain('dark:bg-cyan-900/30');
-    expect(pill.className).toContain('dark:text-cyan-300');
+    expect(pill.className).toContain('bg-principal-machine-soft');
+    expect(pill.className).toContain('text-principal-machine-ink');
+    // Dark mode ships with it, not as a later pass: the token re-points itself
+    // under .dark (#1906), so one class covers both themes and a dark: twin
+    // here would mean the pill bypasses the palette.
+    expect(pill.className).not.toContain('dark:');
     // And it is not the unknown-type fallback.
-    expect(pill.className).not.toContain('bg-gray-100');
+    expect(pill.className).not.toContain('bg-principal-unknown-soft');
   });
 
   it('falls back to the grey pill for a principal type the UI does not know', async () => {
-    // The control for the test above: the cyan classes have to come from the
-    // MachineAccount entry, not from every type getting them.
+    // The control for the test above: the machine-account classes have to come
+    // from the MachineAccount entry, not from every type getting them.
     renderPage({ body: user({ displayName: 'SRV-FILE01$', principalType: 'Computer' }) });
 
     const heading = await screen.findByRole('heading', { name: 'SRV-FILE01$' });
     const pill = [...heading.parentElement.querySelectorAll('span')]
       .find(el => el.textContent === 'Computer');
-    expect(pill.className).toContain('bg-gray-100');
-    expect(pill.className).not.toContain('bg-cyan-100');
+    expect(pill.className).toContain('bg-principal-unknown-soft');
+    expect(pill.className).not.toContain('bg-principal-machine-soft');
   });
 
   it('renders an avatar initial even when the display name is missing', async () => {

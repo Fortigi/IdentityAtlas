@@ -339,7 +339,10 @@ def write_baseline(files, path=BASELINE, hex_files=None):
                          "and tools/crawlers/. EXACT match — a file that grows fails, and a file "
                          "that shrinks must lower its entry here in the same PR "
                          "(python tools/palette/ratchet.py --update). A file at 0 leaves the list, "
-                         "and local/no-raw-palette then enforces it. See the tool header."),
+                         "and local/no-raw-palette then enforces it. See the tool header. "
+                         "The list is EMPTY since #1906 migrated the last 316 classes onto the "
+                         "design tokens, and app/ui/src/__tests__/paletteBaseline.guard.test.js "
+                         "fails CI if an entry comes back: fix the file, do not grandfather it."),
             "_hexComment": ("Hex colour literals per file under app/ui/src/ (#1905), same exact-match "
                             "rule. Slice 6 took this to ZERO: the colours set in code live in the "
                             "--viz-* block of app/ui/src/index.css and are read through "

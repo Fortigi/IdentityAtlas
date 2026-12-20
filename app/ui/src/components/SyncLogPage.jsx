@@ -17,10 +17,10 @@ function formatDateTime(dateStr) {
 
 // One entry kind → a coloured chip.
 const KINDS = {
-  crawler: { label: 'Crawler sync',    color: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300' },
-  plugin:  { label: 'Plugin run',      color: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300' },
-  linking: { label: 'Account linking', color: 'bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-300' },
-  scoring: { label: 'Risk scoring',    color: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300' },
+  crawler: { label: 'Crawler sync',    color: 'bg-synclog-crawler-soft text-synclog-crawler-ink' },
+  plugin:  { label: 'Plugin run',      color: 'bg-synclog-plugin-soft text-synclog-plugin-ink' },
+  linking: { label: 'Account linking', color: 'bg-synclog-linking-soft text-synclog-linking-ink' },
+  scoring: { label: 'Risk scoring',    color: 'bg-synclog-scoring-soft text-synclog-scoring-ink' },
 };
 
 // A run's status, as one of the shared Badge's status variants. Both casings a

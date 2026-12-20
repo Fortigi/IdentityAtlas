@@ -10,6 +10,7 @@ import {
   wizardOpening,
   shouldAutoOpenDefault,
 } from './App.helpers';
+import { unthemedColours } from '../e2e/designTokens.js';
 
 describe('isDetailPage', () => {
   it('is true for every detail prefix', () => {
@@ -121,21 +122,36 @@ describe('closeFallbackPage', () => {
 });
 
 describe('detailTabIconBg', () => {
+  // Since #1906 the tints are `tab-*` entries of the categorical palette in
+  // index.css, so a tab is identified by its token family rather than by a hue.
+  const family = (type) => /bg-tab-([a-z]+)-soft/.exec(detailTabIconBg(type))?.[1];
+
   it('gives user/resource/group/department/context their own tint', () => {
-    expect(detailTabIconBg('user')).toContain('blue');
-    expect(detailTabIconBg('resource')).toContain('purple');
-    expect(detailTabIconBg('group')).toContain('purple');
-    expect(detailTabIconBg('department')).toContain('green');
-    expect(detailTabIconBg('context')).toContain('sky');
-    expect(detailTabIconBg('adjust-tree')).toContain('sky');
-    expect(detailTabIconBg('workbench')).toContain('emerald');
-    expect(detailTabIconBg('report')).toContain('amber');
+    expect(family('user')).toBe('account');
+    expect(family('resource')).toBe('resource');
+    expect(family('group')).toBe('resource');
+    expect(family('department')).toBe('department');
+    expect(family('context')).toBe('context');
+    expect(family('adjust-tree')).toBe('context');
+    expect(family('workbench')).toBe('workbench');
+    expect(family('report')).toBe('report');
   });
 
-  it('falls back to indigo for identity / run / unknown types', () => {
-    expect(detailTabIconBg('identity')).toContain('indigo');
-    expect(detailTabIconBg('run')).toContain('indigo');
-    expect(detailTabIconBg('access-package')).toContain('indigo');
+  it('falls back to the other tint for identity / run / unknown types', () => {
+    expect(family('identity')).toBe('other');
+    expect(family('run')).toBe('other');
+    expect(family('access-package')).toBe('other');
+  });
+
+  it('paints the glyph and its fill from the same family, and no dark: twin', () => {
+    // A mismatched pair (an account fill with a report label) still reads as
+    // styled; `unthemedColours` additionally catches a token index.css does not
+    // declare, which would compile to no colour at all.
+    for (const type of ['user', 'resource', 'department', 'context', 'workbench', 'report', 'nope']) {
+      const classes = detailTabIconBg(type);
+      expect(unthemedColours(classes), type).toEqual([]);
+      expect(classes, type).toBe(`bg-tab-${family(type)}-soft text-tab-${family(type)}-ink`);
+    }
   });
 });
 
