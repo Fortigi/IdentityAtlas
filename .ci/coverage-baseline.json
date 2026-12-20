@@ -584,7 +584,7 @@
     "app/ui/src/components/DashboardFeatureRow.jsx": 89,
     "app/ui/src/components/DashboardPage.jsx": 97,
     "app/ui/src/components/DashboardStatsPanel.jsx": 74,
-    "app/ui/src/components/DashboardTrendsTab.jsx": 93,
+    "app/ui/src/components/DashboardTrendsTab.jsx": 94,
     "app/ui/src/components/DeletedBadge.jsx": 99,
     "app/ui/src/components/DepartmentBadges.jsx": 99,
     "app/ui/src/components/DepartmentDetailPage.jsx": 99,
@@ -1149,6 +1149,7 @@
     "app/ui/src/utils/contextStyles.js": 99,
     "app/ui/src/utils/crawlerCredentials.js": 99,
     "app/ui/src/utils/crawlerMetaRegistry.js": 99,
+    "app/ui/src/utils/cssTokens.js": 99,
     "app/ui/src/utils/docsUrl.js": 99,
     "app/ui/src/utils/download.js": 99,
     "app/ui/src/utils/excelHelpers.js": 83,
@@ -1169,6 +1170,7 @@
     "app/ui/src/utils/resourceContexts.js": 99,
     "app/ui/src/utils/schedules.js": 99,
     "app/ui/src/utils/tabBadge.js": 99,
+    "app/ui/src/utils/themeTokens.js": 99,
     "app/ui/src/utils/tierStyles.js": 99
   }
 }
