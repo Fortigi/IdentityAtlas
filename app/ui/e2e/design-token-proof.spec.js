@@ -29,10 +29,12 @@
 // given kind is reported as exempt, with its reason, instead of failing — the
 // issue's own clause.
 //
-// NOT covered yet: the `--viz-*` flip (A1/AC10). Those tokens and
-// `utils/themeTokens.js` arrive with slice 6 (#1905), which is not on `main`;
-// the flip binds to its merged token names. Everything else in the amended spec
-// is here.
+// AC10, the painted-in-code flip, measures the Dashboard's brain graph rather
+// than the Matrix membership swatch the amended spec named: the swatch colours
+// (utils/colors.js TYPE_COLORS) are theme-constant and resolved from index.css's
+// text when the bundle loads, so an index.css edit reaches them but a runtime
+// flip cannot. The brain's edges are read from the live cascade through
+// useThemeTokens(), which is the path the pre-load injection proves.
 
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'fs';
@@ -299,6 +301,31 @@ test.describe('a style change is one file (#1906)', () => {
   // asserts the property that makes that true rather than re-running them: a
   // page opened with no init script shows no sentinel anywhere, which is what a
   // leaked override would break.
+  // AC10 — a colour set in code (an SVG `stroke=` attribute, which cannot
+  // resolve var()) follows its `--viz-*` token. utils/themeTokens.js reads the
+  // cascade once per theme and caches it, so the flip must be in place before
+  // the app boots; that is exactly what flipBeforeLoad does (D8).
+  for (const theme of THEMES) {
+    test(`AC10: re-pointing --viz-brain-edge reaches the Dashboard graph (${theme})`, async ({ page }) => {
+      const strokes = () => page.locator('#main-content svg path[stroke]')
+        .evaluateAll(paths => paths.map(p => p.getAttribute('stroke')));
+
+      // Control first, in its own context's page: unflipped, the edges carry
+      // index.css's value and never the sentinel.
+      await openScreen(page, 'dashboard', theme);
+      const before = await strokes();
+      expect(before.length, 'the Dashboard must draw its graph edges').toBeGreaterThan(0);
+      expect(before).not.toContain(SENTINEL_COLOUR);
+
+      await flipBeforeLoad(page, '--viz-brain-edge', SENTINEL_COLOUR);
+      await openScreen(page, 'dashboard', theme);
+      expect(
+        (await strokes()).filter(v => v === SENTINEL_COLOUR).length,
+        `Dashboard (${theme}): the active graph edges must follow --viz-brain-edge`,
+      ).toBeGreaterThan(0);
+    });
+  }
+
   test('AC5: a page opened without a flip carries no sentinel', async ({ page }) => {
     await pinTheme(page, 'dark');
     await page.goto(`${BASE}/#dashboard`);
