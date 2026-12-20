@@ -10,16 +10,16 @@ export default function ClusterList({ cluster, anchorLabel, hasClusters, authFet
   if (!cluster) {
     if (!hasClusters) return null;
     return (
-      <div className="bg-white dark:bg-gray-800 border border-dashed border-gray-200 dark:border-gray-700 rounded-lg p-4 text-center text-sm text-gray-600 dark:text-gray-400">
+      <div className="bg-surface border border-dashed border-border rounded-lg p-4 text-center text-sm text-text-muted">
         Click a stacked card in the graph to list everything it holds here, with an export to CSV.
       </div>
     );
   }
-  if (error) return <p className="text-sm text-red-700 dark:text-red-300">The list could not be loaded: {error.message}</p>;
+  if (error) return <p className="text-sm text-danger">The list could not be loaded: {error.message}</p>;
   return (
     <div className="flex flex-col gap-2">
       {data?.truncated && (
-        <p className="text-sm text-amber-800 dark:text-amber-300">Only the first {data.members.length.toLocaleString()} are listed.</p>
+        <p className="text-sm text-warning">Only the first {data.members.length.toLocaleString()} are listed.</p>
       )}
       <ExpandedItemsList label={clusterListTitle(cluster, anchorLabel)} items={data ? clusterListItems(data.members) : null}
         loading={loading} onOpenDetail={onOpenDetail} />

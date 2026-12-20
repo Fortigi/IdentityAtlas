@@ -1,4 +1,5 @@
 import { useMemo, useState, useRef, useEffect } from 'react';
+import Button from '@ui/components/ui/Button';
 
 // The graph's pulsing rings/edges use SVG SMIL <animate>, which the global
 // prefers-reduced-motion CSS rule can't reach. Subscribe to the media query so
@@ -376,13 +377,15 @@ export default function EntityGraph({
   return (
     <div className="relative">
       {isDirty && (
-        <button
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={resetView}
-          className="absolute top-2 right-2 z-10 px-2 py-0.5 text-[11px] rounded border border-gray-200 dark:border-gray-700 bg-white/90 dark:bg-gray-800/90 text-gray-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-800 backdrop-blur-sm shadow-sm"
+          className="absolute top-2 right-2 z-10 backdrop-blur-sm shadow-sm"
           title="Reset graph view to default position and zoom"
-        >Reset view</button>
+        >Reset view</Button>
       )}
-      <span className="absolute bottom-2 left-2 z-10 text-[10px] text-gray-600 dark:text-gray-500 select-none pointer-events-none">
+      <span className="absolute bottom-2 left-2 z-10 text-3xs text-text-muted select-none pointer-events-none">
         drag to pan · wheel to zoom{scale !== 1 ? ` · ${Math.round(scale * 100)}%` : ''}
       </span>
       <svg

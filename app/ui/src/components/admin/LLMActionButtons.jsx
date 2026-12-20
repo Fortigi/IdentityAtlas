@@ -6,7 +6,7 @@ export default function LLMActionButtons({ saving, testing, apiKeySet, onSave, o
       <button
         onClick={onSave}
         disabled={saving}
-        className="px-4 py-1.5 text-sm font-medium rounded bg-primary text-white hover:bg-primary-hover disabled:bg-border disabled:text-text-muted"
+        className="px-4 py-1.5 text-sm font-medium rounded bg-primary text-on-accent hover:bg-primary-hover disabled:bg-border disabled:text-text-muted"
       >
         {saving ? 'Saving…' : 'Save'}
       </button>

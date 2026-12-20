@@ -50,6 +50,23 @@
   --ia-danger: #b91c1c;           /* red-700 */
   --ia-info: #1d4ed8;             /* blue-700 */
 
+  /* The ink that sits ON a filled, saturated block: the primary button's
+     label, the initial in a coloured avatar, the skip link on its primary
+     fill. White in both themes — a filled accent is dark enough for white ink
+     whichever theme it is drawn in, which is exactly why `surface` is wrong
+     here (it would turn the label dark in dark mode). It was a literal
+     `text-white` in every file that drew one (#1903). */
+  --ia-on-accent: #ffffff;
+
+  /* Terminal — the one surface that is dark in BOTH themes: a pane showing
+     literal console output (a crawler job's trace, a docker command, a shell
+     snippet). It is not `surface` inverted — inverting would turn it white in
+     dark mode, which is the opposite of what a terminal is. Three panes wrote
+     `bg-gray-900 text-gray-100` by hand, one of them with a `dark:bg-black`
+     the other two lacked (#1903). */
+  --ia-terminal: #111827;         /* gray-900 */
+  --ia-terminal-text: #f3f4f6;    /* gray-100 */
+
   /* Focus ring — in light mode it DERIVES from primary, so recolouring the
      primary moves the ring with it, in one place. Dark mode deliberately
      does not derive: primary-dark (blue-700) on the dark surface measures
@@ -79,6 +96,13 @@
   --ia-danger: #fca5a5;           /* red-300 */
   --ia-info: #93c5fd;             /* blue-300 */
 
+  --ia-on-accent: #ffffff;
+
+  /* A terminal stays dark — here it goes one step further than the dark
+     surface, so the console pane reads as a hole in the panel it sits on. */
+  --ia-terminal: #000000;
+  --ia-terminal-text: #f3f4f6;    /* gray-100 */
+
   --ia-focus-ring: #60a5fa;       /* blue-400 — readable on dark surfaces */
 }
 
@@ -97,6 +121,9 @@
   --color-warning: var(--ia-warning);
   --color-danger: var(--ia-danger);
   --color-info: var(--ia-info);
+  --color-on-accent: var(--ia-on-accent);
+  --color-terminal: var(--ia-terminal);
+  --color-terminal-text: var(--ia-terminal-text);
   --color-focus-ring: var(--ia-focus-ring);
 
   /* The halo a live status dot wears — the dashboard's feature row draws one
@@ -106,6 +133,16 @@
      glow with it. It was an arbitrary `shadow-[0_0_8px_rgba(132,204,22,0.6)]`
      per state, with the colour spelled out in rgba and no dark counterpart. */
   --shadow-glow: 0 0 8px color-mix(in srgb, currentColor 60%, transparent);
+
+  /* The two offset copies behind a stacked card — the access graph draws one
+     per cluster node, which is how a card says "several things are folded in
+     here" (#1903). Each copy is a surface-coloured plate with a border-coloured
+     edge, so it is the same two tokens every other card is drawn from; it was
+     four hexes per theme in an arbitrary `shadow-[3px_3px_0_-1px_#fff,…]` with
+     a `dark:` counterpart repeating all four. */
+  --shadow-stack:
+    3px 3px 0 -1px var(--ia-surface), 3px 3px 0 0 var(--ia-border),
+    6px 6px 0 -1px var(--ia-surface), 6px 6px 0 0 var(--ia-border);
 
   /* Type scale. The 2xs step is new — dense table and badge text reaches for
      an arbitrary `text-[11px]` in ~95 files today and now has a named step.
@@ -150,6 +187,19 @@
   --text-4xl--line-height: calc(2.5 / 2.25);  /* 40px */
   --text-5xl: 3rem;                           /* 48px */
   --text-5xl--line-height: 1;
+}
+
+/* ── Patterns ───────────────────────────────────────────────────────────
+   A paint that is a PATTERN rather than a colour, so it has no place in the
+   token table above but still must not be spelled out in a component. */
+
+/* The dotted paper the access graph is drawn on (#1903). The dot takes the
+   border token, so it follows the theme with no `dark:` counterpart — it was
+   two `bg-[radial-gradient(#e5e7eb_1px,…)]` arbitrary values, one per theme,
+   plus a `bg-[size:20px_20px]`, all three written into GraphBox. */
+@utility graph-paper {
+  background-image: radial-gradient(var(--ia-border) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 
 /* ── Accessibility baseline ─────────────────────────────────────────────

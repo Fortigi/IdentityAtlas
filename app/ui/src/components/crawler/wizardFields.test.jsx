@@ -30,7 +30,7 @@ describe('wizard action button palette', () => {
     const next = screen.getByRole('button', { name: 'Next →' }).className;
     expect(next).toBe(buttonClass('primary', 'lg'));
     expect(next).toMatch(/\bbg-primary\b/);
-    expect(next).toMatch(/\btext-white\b/);
+    expect(next).toMatch(/\btext-on-accent\b/);
     expect(next).not.toMatch(OFF_PALETTE_ACTION_FILL);
   });
 
@@ -38,7 +38,7 @@ describe('wizard action button palette', () => {
     renderWithProviders(h(WizardNav, { onBack: vi.fn(), onNext: vi.fn() }));
     const back = screen.getByRole('button', { name: '← Back' }).className;
     expect(back).toBe(buttonClass('subtle', 'lg'));
-    expect(back).not.toMatch(/\btext-white\b/);
+    expect(back).not.toMatch(/\btext-on-accent\b/);
     expect(back).not.toMatch(OFF_PALETTE_ACTION_FILL);
     expect(back).not.toMatch(/\bbg-primary\b/);
   });

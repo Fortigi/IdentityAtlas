@@ -2,6 +2,8 @@
 import { useAuth } from '@ui/auth/AuthGate';
 import { formatDurationMs } from '@ui/utils/formatters';
 import AdjustTreePage from '@ui/components/adjustTree/AdjustTreePage';
+import Badge from '@ui/components/ui/Badge';
+import Button from '@ui/components/ui/Button';
 
 // ─── Plugin Run Detail Page ───────────────────────────────────────────────────
 // Opens in a detail tab via hash #run:<uuid>. Polls
@@ -52,14 +54,14 @@ export default function RunDetailPage({ runId, onClose }) {
   }, [fetchRun]);
 
   if (loading && !run) {
-    return <div className="p-8 text-sm text-gray-500 dark:text-gray-400">Loading run…</div>;
+    return <div className="p-8 text-sm text-text-muted">Loading run…</div>;
   }
   if (error && !run) {
     return (
-      <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 rounded-lg p-6 max-w-md mx-auto mt-12">
-        <h2 className="text-red-800 dark:text-red-300 font-semibold text-lg">Failed to load run</h2>
-        <p className="text-red-600 dark:text-red-400 mt-2 text-sm">{error}</p>
-        <button onClick={onClose} className="mt-3 text-sm text-gray-500 dark:text-gray-400 underline hover:text-gray-700 dark:hover:text-gray-300">Close</button>
+      <div className="bg-danger/10 border border-danger/30 rounded-lg p-6 max-w-md mx-auto mt-12">
+        <h2 className="text-danger font-semibold text-lg">Failed to load run</h2>
+        <p className="text-danger mt-2 text-sm">{error}</p>
+        <Button variant="link" size="sm" onClick={onClose} className="mt-3">Close</Button>
       </div>
     );
   }
@@ -81,50 +83,50 @@ export default function RunDetailPage({ runId, onClose }) {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6">
+      <div className="bg-surface border border-border rounded-lg p-6">
         <div className="flex items-start justify-between">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-xl font-semibold text-gray-900 dark:text-white">{run.algorithmDisplayName || run.algorithmName}</h2>
-              <span className={`text-[11px] px-2 py-0.5 rounded border ${statusMeta.className}`}>{statusMeta.label}</span>
+              <h2 className="text-xl font-semibold text-text">{run.algorithmDisplayName || run.algorithmName}</h2>
+              <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
             </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+            <p className="text-xs text-text-muted mt-2">
               Triggered by {run.triggeredBy || 'unknown'} · started {fmt(run.startedAt)}
               {isDone && durationMs != null && <> · took {formatDurationMs(durationMs)}</>}
             </p>
           </div>
-          <button onClick={onClose} className="text-gray-600 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400" aria-label="Close">
+          <Button variant="quiet" size="icon" onClick={onClose} ariaLabel="Close">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Status / progress */}
       {run.status === 'running' && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 text-sm text-blue-800">
-          <span className="inline-block w-3 h-3 mr-2 rounded-full bg-blue-500 animate-pulse" />
+        <div className="bg-info/10 border border-info/30 rounded-lg px-4 py-3 text-sm text-info">
+          <span className="inline-block w-3 h-3 mr-2 rounded-full bg-info animate-pulse" />
           Running… counts below update when the run completes.
         </div>
       )}
       {run.status === 'queued' && (
-        <div className="bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
+        <div className="bg-surface-raised border border-border rounded-lg px-4 py-3 text-sm text-text">
           Queued. Waiting to start.
         </div>
       )}
 
       {/* Error (if failed) */}
       {run.status === 'failed' && run.errorMessage && (
-        <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 rounded-lg p-6">
-          <h3 className="text-sm font-semibold text-red-800 dark:text-red-300 mb-2">Run failed</h3>
-          <pre className="text-xs text-red-700 dark:text-red-400 whitespace-pre-wrap break-words">{run.errorMessage}</pre>
+        <div className="bg-danger/10 border border-danger/30 rounded-lg p-6">
+          <h3 className="text-sm font-semibold text-danger mb-2">Run failed</h3>
+          <pre className="text-xs text-danger whitespace-pre-wrap break-words">{run.errorMessage}</pre>
         </div>
       )}
 
       {/* Counts */}
-      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6">
-        <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Reconciliation</h3>
+      <div className="bg-surface border border-border rounded-lg p-6">
+        <h3 className="text-sm font-semibold text-text mb-3">Reconciliation</h3>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
           <Stat label="Contexts created"  value={run.contextsCreated} />
           <Stat label="Contexts updated"  value={run.contextsUpdated} />
@@ -135,42 +137,42 @@ export default function RunDetailPage({ runId, onClose }) {
       </div>
 
       {/* Parameters */}
-      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6">
-        <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Parameters</h3>
+      <div className="bg-surface border border-border rounded-lg p-6">
+        <h3 className="text-sm font-semibold text-text mb-3">Parameters</h3>
         {run.parameters && Object.keys(run.parameters).length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2">
             {Object.entries(run.parameters).map(([k, v]) => (
               <div key={k} className="flex items-baseline gap-2 py-1">
-                <span className="text-xs text-gray-500 dark:text-gray-400 font-medium min-w-[140px]">{k}</span>
-                <span className="text-sm text-gray-900 dark:text-white break-all">{typeof v === 'object' ? JSON.stringify(v) : String(v)}</span>
+                <span className="text-xs text-text-muted font-medium min-w-[140px]">{k}</span>
+                <span className="text-sm text-text break-all">{typeof v === 'object' ? JSON.stringify(v) : String(v)}</span>
               </div>
             ))}
           </div>
         ) : (
-          <p className="text-xs text-gray-500 dark:text-gray-400">No parameters were supplied.</p>
+          <p className="text-xs text-text-muted">No parameters were supplied.</p>
         )}
       </div>
 
       {run.status === 'succeeded' && (
-        <p className="text-center text-xs text-gray-500 dark:text-gray-400">
+        <p className="text-center text-xs text-text-muted">
           Generated contexts are visible in the Contexts tab.{' '}
-          <button
-            onClick={() => { window.location.hash = 'contexts'; }}
-            className="text-blue-600 dark:text-blue-400 hover:underline"
-          >
+          <Button variant="link" size="sm" onClick={() => { window.location.hash = 'contexts'; }}>
             Go there now →
-          </button>
+          </Button>
         </p>
       )}
     </div>
   );
 }
 
+// A run's state, as one of the shared Badge's status variants — the four pills
+// were four hand-written tint/border recipes, two of which had no dark
+// counterpart for their border at all.
 const STATUS_META = {
-  queued:    { label: 'Queued',    className: 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700' },
-  running:   { label: 'Running',   className: 'bg-blue-100 text-blue-700 dark:text-blue-300 border-blue-200' },
-  succeeded: { label: 'Succeeded', className: 'bg-green-100 text-green-700 border-green-200' },
-  failed:    { label: 'Failed',    className: 'bg-red-100 text-red-700 dark:text-red-400 border-red-200 dark:border-red-700' },
+  queued:    { label: 'Queued',    variant: 'neutral' },
+  running:   { label: 'Running',   variant: 'info' },
+  succeeded: { label: 'Succeeded', variant: 'success' },
+  failed:    { label: 'Failed',    variant: 'danger' },
 };
 
 // How long a finished run took, in ms; null while it runs or without an end.
@@ -189,12 +191,12 @@ function RunSummaryLine({ run, durationMs, onClose }) {
     `${run.membersRemoved ?? 0} removed`,
   ].join(' · ');
   return (
-    <div data-testid="run-summary" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
-      <span className="font-medium text-gray-900 dark:text-white">{run.algorithmDisplayName || run.algorithmName}</span>
-      <span className={`text-[11px] px-2 py-0.5 rounded border ${STATUS_META.succeeded.className}`}>{STATUS_META.succeeded.label}</span>
+    <div data-testid="run-summary" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border bg-surface px-4 py-2 text-sm text-text">
+      <span className="font-medium text-text">{run.algorithmDisplayName || run.algorithmName}</span>
+      <Badge variant={STATUS_META.succeeded.variant}>{STATUS_META.succeeded.label}</Badge>
       <span>{durationMs != null ? `took ${formatDurationMs(durationMs)} · ` : ''}{counts}</span>
       <span className="flex-1" />
-      <button type="button" onClick={onClose} className="text-sm text-gray-600 underline hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">Close</button>
+      <Button variant="link" size="sm" onClick={onClose}>Close</Button>
     </div>
   );
 }
@@ -202,8 +204,8 @@ function RunSummaryLine({ run, durationMs, onClose }) {
 function Stat({ label, value }) {
   return (
     <div>
-      <div className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">{label}</div>
-      <div className="text-lg font-semibold text-gray-900 dark:text-white">{value ?? 0}</div>
+      <div className="text-2xs uppercase tracking-wide text-text-muted">{label}</div>
+      <div className="text-lg font-semibold text-text">{value ?? 0}</div>
     </div>
   );
 }

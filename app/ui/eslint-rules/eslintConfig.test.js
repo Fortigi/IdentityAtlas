@@ -87,8 +87,10 @@ describe('local/no-raw-palette wiring', () => {
 
   it('is off for exactly the app/ui files the ratchet baseline grandfathers', async () => {
     const baselined = Object.keys(baselineFiles()).filter(p => p.startsWith('app/ui/src/'));
-    // Guard against a vacuous pass if the baseline is ever emptied.
-    expect(baselined.length).toBeGreaterThan(50);
+    // Guard against a vacuous pass if the baseline is ever emptied. Any count
+    // will do: the slices shrink it on purpose, and at 0 this test has nothing
+    // left to check and should be retired with the baseline.
+    expect(baselined.length).toBeGreaterThan(0);
     const stillEnforced = [];
     for (const path of baselined) {
       if (await severityFor(path.slice('app/ui/'.length)) !== undefined) stillEnforced.push(path);

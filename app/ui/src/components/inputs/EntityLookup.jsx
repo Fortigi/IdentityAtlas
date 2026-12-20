@@ -25,6 +25,9 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import { useDebouncedValue } from '@ui/hooks/useDebouncedValue';
 import { dependencyQuery, disambiguate } from './EntityLookup.helpers';
+import Button from '@ui/components/ui/Button';
+import Chip from '@ui/components/ui/Chip';
+import { inputClass } from '@ui/components/ui/inputStyles';
 
 // The server's own cap. A field list offers built-ins plus every attribute the
 // data carries, so twenty would hide most of it until something was typed.
@@ -113,9 +116,9 @@ export default function EntityLookup({
   return (
     <div ref={boxRef} className="relative">
       {label && (
-        <label htmlFor={inputId} className="block text-xs font-medium text-gray-700 dark:text-gray-300">{label}</label>
+        <label htmlFor={inputId} className="block text-xs font-medium text-text">{label}</label>
       )}
-      {help && <p className="text-[11px] text-gray-500 dark:text-gray-400">{help}</p>}
+      {help && <p className="text-2xs text-text-muted">{help}</p>}
       <input
         id={inputId}
         type="text"
@@ -127,7 +130,7 @@ export default function EntityLookup({
         placeholder={placeholder}
         onChange={e => { setQuery(e.target.value); setOpen(true); }}
         onFocus={() => setOpen(true)}
-        className="mt-1 w-full rounded border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500"
+        className={inputClass('md', 'mt-1 w-full')}
       />
 
       {open && (
@@ -135,11 +138,11 @@ export default function EntityLookup({
           id={`${inputId}-results`}
           role="listbox"
           aria-label="Matching entries"
-          className="absolute left-0 right-0 z-20 mt-1 max-h-60 overflow-auto rounded border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800"
+          className="absolute left-0 right-0 z-20 mt-1 max-h-60 overflow-auto rounded border border-border bg-surface shadow-lg"
         >
-          {!settled && <p className="px-3 py-2 text-xs text-gray-500 dark:text-gray-400">Searching…</p>}
+          {!settled && <p className="px-3 py-2 text-xs text-text-muted">Searching…</p>}
           {settled && options.length === 0 && (
-            <p className="px-3 py-2 text-xs text-gray-500 dark:text-gray-400">
+            <p className="px-3 py-2 text-xs text-text-muted">
               {term ? `Nothing matches “${term}”.` : 'Nothing to pick here yet.'}
             </p>
           )}
@@ -151,15 +154,15 @@ export default function EntityLookup({
               aria-selected={selected.has(option.value)}
               disabled={selected.has(option.value)}
               onClick={() => add(option)}
-              className="flex w-full items-start justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-gray-50 disabled:opacity-50 dark:hover:bg-gray-700/50"
+              className="flex w-full items-start justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-surface-raised disabled:opacity-50"
             >
               <span className="min-w-0">
-                <span className="block truncate text-gray-900 dark:text-gray-100">{option.label}</span>
+                <span className="block truncate text-text">{option.label}</span>
                 {option.hint && (
-                  <span className="block truncate text-[11px] text-gray-600 dark:text-gray-400">{option.hint}</span>
+                  <span className="block truncate text-2xs text-text-muted">{option.hint}</span>
                 )}
               </span>
-              <span className="shrink-0 text-[11px] text-gray-600 dark:text-gray-400">
+              <span className="shrink-0 text-2xs text-text-muted">
                 {selected.has(option.value) ? 'selected' : 'add'}
               </span>
             </button>
@@ -170,19 +173,16 @@ export default function EntityLookup({
       {value.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Selected entries">
           {value.map(id => (
-            <li
-              key={id}
-              className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs text-blue-700 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300"
-            >
-              <span className="max-w-[18rem] truncate" title={id}>{labels[id] || id}</span>
-              <button
-                type="button"
-                onClick={() => onChange(value.filter(v => v !== id))}
-                aria-label={`Remove ${labels[id] || id}`}
-                className="text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-100"
-              >
-                ✕
-              </button>
+            <li key={id}>
+              <Chip variant="info" size="md" className="max-w-full">
+                <span className="max-w-[18rem] truncate" title={id}>{labels[id] || id}</span>
+                <Button
+                  variant="quietDanger"
+                  size="glyph"
+                  onClick={() => onChange(value.filter(v => v !== id))}
+                  ariaLabel={`Remove ${labels[id] || id}`}
+                >✕</Button>
+              </Chip>
             </li>
           ))}
         </ul>

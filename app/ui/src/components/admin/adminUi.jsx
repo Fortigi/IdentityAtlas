@@ -27,7 +27,7 @@ export function JsonViewer({ data }) {
         {open ? 'Hide' : 'Show'} raw JSON
       </button>
       {open && (
-        <pre className="mt-2 p-3 bg-gray-900 text-gray-100 text-xs rounded-lg overflow-auto max-h-96 leading-relaxed">
+        <pre className="mt-2 p-3 bg-terminal text-terminal-text text-xs rounded-lg overflow-auto max-h-96 leading-relaxed">
           {JSON.stringify(data, null, 2)}
         </pre>
       )}
@@ -76,7 +76,7 @@ export function FeatureToggleCard({ title, enabled, busy, disabled, onToggle, to
             aria-checked={enabled}
             aria-label={title}
             className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors ${
-              enabled ? 'bg-emerald-600' : 'bg-border'
+              enabled ? 'bg-primary' : 'bg-border'
             } disabled:opacity-50`}
             title={toggleTitle}
           >

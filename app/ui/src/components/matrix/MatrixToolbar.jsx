@@ -77,7 +77,7 @@ export default function MatrixToolbar({ managedFilter, setManagedFilter, onExpor
             aria-pressed={managedFilter === opt.key}
             className={`px-2 py-1 text-xs font-medium transition-colors ${
               managedFilter === opt.key
-                ? 'bg-primary text-white'
+                ? 'bg-primary text-on-accent'
                 : 'bg-surface text-text-muted hover:bg-surface-raised'
             }`}
           >

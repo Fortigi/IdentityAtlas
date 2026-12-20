@@ -3,6 +3,7 @@ import { useAuth } from '@ui/auth/AuthGate';
 import { WarningIcon } from './adminIcons';
 import CleanDatabasePlan, { CleanDatabaseResult } from './CleanDatabasePlan';
 import { docsUrl } from '@ui/utils/docsUrl';
+import Button from '@ui/components/ui/Button';
 
 const BACKUP_DOCS_PATH = '/admin/backup-restore-upgrade/';
 
@@ -88,12 +89,7 @@ export default function DangerZoneSection({ onRefresh, version }) {
         )}
 
         {confirmStep === 0 && (
-          <button
-            onClick={openConfirm}
-            className="px-4 py-2 bg-red-600 text-white rounded text-sm font-medium hover:bg-red-700"
-          >
-            Clean Database
-          </button>
+          <Button variant="danger" size="lg" onClick={openConfirm}>Clean Database</Button>
         )}
 
         {confirmStep === 1 && (
@@ -110,19 +106,10 @@ export default function DangerZoneSection({ onRefresh, version }) {
               You&apos;ll need to re-run your crawlers to populate the data again.
             </p>
             <div className="flex gap-2">
-              <button
-                onClick={() => setConfirmStep(2)}
-                disabled={!plan}
-                className="px-3 py-1.5 bg-red-600 text-white rounded text-sm hover:bg-red-700 disabled:opacity-50"
-              >
+              <Button variant="danger" size="toolbar" onClick={() => setConfirmStep(2)} disabled={!plan}>
                 Yes, continue
-              </button>
-              <button
-                onClick={() => setConfirmStep(0)}
-                className="px-3 py-1.5 bg-border text-text rounded text-sm hover:bg-border"
-              >
-                Cancel
-              </button>
+              </Button>
+              <Button variant="subtle" size="toolbar" onClick={() => setConfirmStep(0)}>Cancel</Button>
             </div>
           </div>
         )}
@@ -141,13 +128,10 @@ export default function DangerZoneSection({ onRefresh, version }) {
               className="w-full p-2 border border-border rounded mb-3 text-sm font-mono"
             />
             <div className="flex gap-2">
-              <button
-                onClick={handleClean}
-                disabled={cleaning || typedConfirm !== CLEAN_DATABASE_CONFIRMATION}
-                className="px-3 py-1.5 bg-red-600 text-white rounded text-sm hover:bg-red-700 disabled:opacity-50"
-              >
+              <Button variant="danger" size="toolbar" onClick={handleClean}
+                disabled={cleaning || typedConfirm !== CLEAN_DATABASE_CONFIRMATION}>
                 {cleaning ? 'Cleaning...' : 'Clean Database'}
-              </button>
+              </Button>
               <button
                 onClick={() => { setConfirmStep(0); setTypedConfirm(''); }}
                 className="px-3 py-1.5 bg-border text-text rounded text-sm hover:bg-border"

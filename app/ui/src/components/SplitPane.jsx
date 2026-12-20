@@ -24,7 +24,7 @@ function Divider({ pane, label }) {
       onPointerDown={(e) => { e.preventDefault(); pane.startDrag(e.clientX); }}
       onDoubleClick={pane.reset}
       onKeyDown={onKeyDown}
-      className="flex-shrink-0 w-1.5 -ml-px cursor-col-resize touch-none hover:bg-blue-200 dark:hover:bg-blue-800 focus:outline-none focus-visible:bg-blue-300 dark:focus-visible:bg-blue-700"
+      className="flex-shrink-0 w-1.5 -ml-px cursor-col-resize touch-none hover:bg-info/30 focus:outline-none focus-visible:bg-info/40"
     />
   );
 }
