@@ -1,18 +1,27 @@
 // Risk-tier presentation, declared once for the whole UI.
 //
+// The class strings name the `tier-*` entries of the categorical palette in
+// `src/index.css` (#1904) — recolour a tier THERE, not here. Each key is one
+// utility so a consumer can take the fill without the label, and each light
+// class has its `dark*` companion because the map is applied raw.
+//
 // Two tiers of saturation per hue, because the Style Guide (§ saturation) picks
 // saturation by how much area the colour covers: `dot` is the thin-mark colour
 // (the swatch beside a badge, a 2px rule) and stays saturated, while
 // TIER_BAR_COLORS below is the soft fill a solid block of colour uses. A score
 // bar painted from `dot` reads as "hard" next to everything else — don't reuse
 // one for the other.
+//
+// The five inline hexes per tier (`avatar`, `box`/`boxBorder` and their dark
+// counterparts) are colours set in code rather than class strings; they move
+// onto tokens with the rest of the inline palettes in #1905.
 export const TIER_STYLES = {
-  Critical: { bg: 'bg-red-100',    text: 'text-red-800',    border: 'border-red-200',    dot: 'bg-red-500',    avatar: '#ef4444', box: '#fef2f2', boxBorder: '#fca5a5',  darkBg: 'dark:bg-red-900/40',    darkText: 'dark:text-red-300',    darkBorder: 'dark:border-red-700',    darkBox: '#450a0a', darkBoxBorder: '#7f1d1d' },
-  High:     { bg: 'bg-orange-100', text: 'text-orange-800', border: 'border-orange-200', dot: 'bg-orange-500', avatar: '#f97316', box: '#fff7ed', boxBorder: '#fdba74',  darkBg: 'dark:bg-orange-900/40', darkText: 'dark:text-orange-300', darkBorder: 'dark:border-orange-700', darkBox: '#431407', darkBoxBorder: '#7c2d12' },
-  Medium:   { bg: 'bg-yellow-100', text: 'text-yellow-800', border: 'border-yellow-200', dot: 'bg-yellow-500', avatar: '#eab308', box: '#fefce8', boxBorder: '#fde047',  darkBg: 'dark:bg-yellow-900/40', darkText: 'dark:text-yellow-300', darkBorder: 'dark:border-yellow-700', darkBox: '#422006', darkBoxBorder: '#713f12' },
-  Low:      { bg: 'bg-blue-100',   text: 'text-blue-800',   border: 'border-blue-200',   dot: 'bg-blue-500',  avatar: '#3b82f6', box: '#eff6ff', boxBorder: '#93c5fd',  darkBg: 'dark:bg-blue-900/40',   darkText: 'dark:text-blue-300',   darkBorder: 'dark:border-blue-700',   darkBox: '#0c1a2e', darkBoxBorder: '#1e3a5f' },
-  Minimal:  { bg: 'bg-gray-100',   text: 'text-gray-600',   border: 'border-gray-200',   dot: 'bg-gray-400',  avatar: '#9ca3af', box: '#f9fafb', boxBorder: '#d1d5db',  darkBg: 'dark:bg-gray-700',      darkText: 'dark:text-gray-400',   darkBorder: 'dark:border-gray-600',   darkBox: '#1f2937', darkBoxBorder: '#374151' },
-  None:     { bg: 'bg-gray-50',    text: 'text-gray-500',   border: 'border-gray-100',   dot: 'bg-gray-300',  avatar: '#d1d5db', box: '#f3f4f6', boxBorder: '#e5e7eb',  darkBg: 'dark:bg-gray-800',      darkText: 'dark:text-gray-500',   darkBorder: 'dark:border-gray-700',   darkBox: '#111827', darkBoxBorder: '#1f2937' },
+  Critical: { bg: 'bg-tier-critical-soft', text: 'text-tier-critical-ink', border: 'border-tier-critical-edge', dot: 'bg-tier-critical-mark', avatar: '#ef4444', box: '#fef2f2', boxBorder: '#fca5a5',  darkBg: 'dark:bg-tier-critical-soft-dark/40', darkText: 'dark:text-tier-critical-ink-dark', darkBorder: 'dark:border-tier-critical-edge-dark', darkBox: '#450a0a', darkBoxBorder: '#7f1d1d' },
+  High:     { bg: 'bg-tier-high-soft',     text: 'text-tier-high-ink',     border: 'border-tier-high-edge',     dot: 'bg-tier-high-mark',     avatar: '#f97316', box: '#fff7ed', boxBorder: '#fdba74',  darkBg: 'dark:bg-tier-high-soft-dark/40',     darkText: 'dark:text-tier-high-ink-dark',     darkBorder: 'dark:border-tier-high-edge-dark',     darkBox: '#431407', darkBoxBorder: '#7c2d12' },
+  Medium:   { bg: 'bg-tier-medium-soft',   text: 'text-tier-medium-ink',   border: 'border-tier-medium-edge',   dot: 'bg-tier-medium-mark',   avatar: '#eab308', box: '#fefce8', boxBorder: '#fde047',  darkBg: 'dark:bg-tier-medium-soft-dark/40',   darkText: 'dark:text-tier-medium-ink-dark',   darkBorder: 'dark:border-tier-medium-edge-dark',   darkBox: '#422006', darkBoxBorder: '#713f12' },
+  Low:      { bg: 'bg-tier-low-soft',      text: 'text-tier-low-ink',      border: 'border-tier-low-edge',      dot: 'bg-tier-low-mark',      avatar: '#3b82f6', box: '#eff6ff', boxBorder: '#93c5fd',  darkBg: 'dark:bg-tier-low-soft-dark/40',      darkText: 'dark:text-tier-low-ink-dark',      darkBorder: 'dark:border-tier-low-edge-dark',      darkBox: '#0c1a2e', darkBoxBorder: '#1e3a5f' },
+  Minimal:  { bg: 'bg-tier-minimal-soft',  text: 'text-tier-minimal-ink',  border: 'border-tier-minimal-edge',  dot: 'bg-tier-minimal-mark',  avatar: '#9ca3af', box: '#f9fafb', boxBorder: '#d1d5db',  darkBg: 'dark:bg-tier-minimal-soft-dark',     darkText: 'dark:text-tier-minimal-ink-dark',  darkBorder: 'dark:border-tier-minimal-edge-dark',  darkBox: '#1f2937', darkBoxBorder: '#374151' },
+  None:     { bg: 'bg-tier-none-soft',     text: 'text-tier-none-ink',     border: 'border-tier-none-edge',     dot: 'bg-tier-none-mark',     avatar: '#d1d5db', box: '#f3f4f6', boxBorder: '#e5e7eb',  darkBg: 'dark:bg-tier-none-soft-dark',        darkText: 'dark:text-tier-none-ink-dark',     darkBorder: 'dark:border-tier-none-edge-dark',     darkBox: '#111827', darkBoxBorder: '#1f2937' },
 };
 
 // Soft (-400) tier fills for any solid block painted per tier — a score bar, a

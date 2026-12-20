@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { ASSIGNMENT_TYPE_STYLES, COMPLIANCE_STYLES } from '@ui/utils/accessPackageStyles';
 
 // The compliance + account-type badge maps are applied raw (no per-call dark:
 // override), so each colour entry must carry a dark: variant or the badge is
@@ -10,11 +11,21 @@ const here = dirname(fileURLToPath(import.meta.url));
 const read = (f) => readFileSync(join(here, f), 'utf8');
 
 describe('status/account badge dark-mode coverage', () => {
-  it('AccessPackages COMPLIANCE_STYLES all carry dark: variants', () => {
-    // COMPLIANCE_STYLES is the shared map in utils/accessPackageStyles.js.
-    const src = read('../utils/accessPackageStyles.js');
-    for (const tok of ['dark:bg-green-900/30', 'dark:bg-blue-900/30', 'dark:bg-red-900/30', 'dark:bg-amber-900/30']) {
-      expect(src, tok).toContain(tok);
+  // Per ENTRY rather than against a hand-kept list of class names: the maps now
+  // paint from the categorical palette (#1904), and a list of the new names
+  // would go stale exactly the way the list of `dark:bg-green-900/30` tokens it
+  // replaced did. A policy or compliance state added later is covered with no
+  // edit here. (The same reasoning as utils/principalTypeStyles.test.js below.)
+  it.each([
+    ['ASSIGNMENT_TYPE_STYLES', ASSIGNMENT_TYPE_STYLES],
+    ['COMPLIANCE_STYLES', COMPLIANCE_STYLES],
+  ])('every %s entry paints a fill, a label and an outline in both themes', (_name, map) => {
+    expect(Object.keys(map).length).toBeGreaterThan(0);
+    for (const [key, classes] of Object.entries(map)) {
+      for (const prefix of ['bg', 'text', 'border']) {
+        expect(classes, `${key} light ${prefix}`).toMatch(new RegExp(`(^|\\s)${prefix}-[a-z]`));
+        expect(classes, `${key} dark ${prefix}`).toMatch(new RegExp(`(^|\\s)dark:${prefix}-[a-z]`));
+      }
     }
   });
 

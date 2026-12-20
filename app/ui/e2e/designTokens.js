@@ -106,6 +106,24 @@ export function resolvedTokens(theme) {
 /** `@theme inline` declarations — the Tailwind-facing side of the tokens. */
 export const themeBlock = () => declarations(ruleBody(readFileSync(INDEX_CSS, 'utf8'), '@theme inline'));
 
+/**
+ * The categorical palette (#1904), keyed by token name with `--color-` stripped
+ * — the badge hues the `utils/` style maps paint from. It is a palette, not a
+ * theme, so it lives in its own plain `@theme` block: both steps of an entry
+ * exist in both themes and the `dark:` variant picks one. `ruleBody` matches a
+ * selector exactly, so `@theme` reaches that block and `@theme inline` the
+ * theme tokens above it.
+ *
+ * @returns {Record<string, string>}
+ */
+export function paletteTokens() {
+  const out = /** @type {Record<string, string>} */ ({});
+  for (const [name, value] of Object.entries(declarations(ruleBody(readFileSync(INDEX_CSS, 'utf8'), '@theme')))) {
+    if (name.startsWith('--color-')) out[name.slice('--color-'.length)] = value;
+  }
+  return out;
+}
+
 /** `{ '<step>': { size, lineHeight } }` from the `@theme inline` type scale. */
 export function fontSizeSteps() {
   const theme = themeBlock();

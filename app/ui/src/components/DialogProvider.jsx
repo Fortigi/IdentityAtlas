@@ -14,9 +14,9 @@
 // notices surface as auto-dismissing toasts top-right. One provider near the app
 // root keeps a single source of truth so the pattern doesn't re-spread.
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Modal, PrimaryButton, SecondaryButton } from './contexts/ModalPrimitives';
 import { DialogContext } from './dialogContext';
 import Button from '@ui/components/ui/Button';
+import Modal from '@ui/components/ui/Modal';
 import { inputClass } from '@ui/components/ui/inputStyles';
 
 // A toast wears its status token on a soft tint of it — the same recipe the
@@ -96,14 +96,10 @@ export function DialogProvider({ children }) {
             <p className="text-sm text-text whitespace-pre-line">{dialog.message}</p>
           )}
           <div className="flex justify-end gap-2 mt-4">
-            <SecondaryButton onClick={() => settle(false)}>{dialog.cancelLabel || 'Cancel'}</SecondaryButton>
-            {dialog.danger ? (
-              <Button variant="danger" onClick={() => settle(true)}>
-                {dialog.confirmLabel || 'Confirm'}
-              </Button>
-            ) : (
-              <PrimaryButton onClick={() => settle(true)}>{dialog.confirmLabel || 'Confirm'}</PrimaryButton>
-            )}
+            <Button variant="secondary" onClick={() => settle(false)}>{dialog.cancelLabel || 'Cancel'}</Button>
+            <Button variant={dialog.danger ? 'danger' : 'primary'} onClick={() => settle(true)}>
+              {dialog.confirmLabel || 'Confirm'}
+            </Button>
           </div>
         </Modal>
       )}
@@ -127,12 +123,12 @@ export function DialogProvider({ children }) {
               className={inputClass('md', 'w-full')}
             />
             <div className="flex justify-end gap-2 mt-4">
-              <SecondaryButton onClick={() => settle(null)}>{dialog.cancelLabel || 'Cancel'}</SecondaryButton>
+              <Button variant="secondary" onClick={() => settle(null)}>{dialog.cancelLabel || 'Cancel'}</Button>
               {/* Submits the form, so clicking it and pressing Enter in the
                   field take the same path. The shared Button is type="button"
                   unless asked (#1894) — before it moved there, this one
                   submitted only because a <button> with no type does. */}
-              <PrimaryButton type="submit">{dialog.confirmLabel || 'OK'}</PrimaryButton>
+              <Button variant="primary" type="submit">{dialog.confirmLabel || 'OK'}</Button>
             </div>
           </form>
         </Modal>

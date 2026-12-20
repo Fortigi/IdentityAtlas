@@ -1,8 +1,11 @@
+// How an assignment policy hands a business role out. The class strings name
+// the `policy-*` entries of the categorical palette in `src/index.css` (#1904)
+// — recolour a badge THERE, not here.
 export const ASSIGNMENT_TYPE_STYLES = {
-  'Auto-assigned':                    'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 border-green-200 dark:border-green-700',
-  'Request-based':                    'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-700',
-  'Request-based with auto-removal':  'bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-300 border-orange-200 dark:border-orange-700',
-  'Both':                             'bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300 border-purple-200 dark:border-purple-700',
+  'Auto-assigned':                    'bg-policy-auto-soft dark:bg-policy-auto-soft-dark/30 text-policy-auto-ink dark:text-policy-auto-ink-dark border-policy-auto-edge dark:border-policy-auto-edge-dark',
+  'Request-based':                    'bg-policy-request-soft dark:bg-policy-request-soft-dark/30 text-policy-request-ink dark:text-policy-request-ink-dark border-policy-request-edge dark:border-policy-request-edge-dark',
+  'Request-based with auto-removal':  'bg-policy-request-removal-soft dark:bg-policy-request-removal-soft-dark/30 text-policy-request-removal-ink dark:text-policy-request-removal-ink-dark border-policy-request-removal-edge dark:border-policy-request-removal-edge-dark',
+  'Both':                             'bg-policy-both-soft dark:bg-policy-both-soft-dark/30 text-policy-both-ink dark:text-policy-both-ink-dark border-policy-both-edge dark:border-policy-both-edge-dark',
 };
 
 // Access-package resource-role → matrix badge. Group ownership is its own
@@ -20,10 +23,11 @@ export function getApRoleBadge(roleName) {
 }
 
 // Review-compliance badge styles — shared by the Business Roles list and the
-// detail page's Overview so the badge/colour is identical in both.
+// detail page's Overview so the badge/colour is identical in both. The `review-*`
+// entries of the categorical palette in `src/index.css` (#1904) carry the colours.
 export const COMPLIANCE_STYLES = {
-  'Compliant':     'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/30 dark:text-green-300 dark:border-green-700',
-  'In Progress':   'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-700',
-  'Missed':        'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-700',
-  'Reviewed Late': 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-700',
+  'Compliant':     'bg-review-compliant-soft text-review-compliant-ink border-review-compliant-edge dark:bg-review-compliant-soft-dark/30 dark:text-review-compliant-ink-dark dark:border-review-compliant-edge-dark',
+  'In Progress':   'bg-review-in-progress-soft text-review-in-progress-ink border-review-in-progress-edge dark:bg-review-in-progress-soft-dark/30 dark:text-review-in-progress-ink-dark dark:border-review-in-progress-edge-dark',
+  'Missed':        'bg-review-missed-soft text-review-missed-ink border-review-missed-edge dark:bg-review-missed-soft-dark/30 dark:text-review-missed-ink-dark dark:border-review-missed-edge-dark',
+  'Reviewed Late': 'bg-review-late-soft text-review-late-ink border-review-late-edge dark:bg-review-late-soft-dark/30 dark:text-review-late-ink-dark dark:border-review-late-edge-dark',
 };
