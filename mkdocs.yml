@@ -76,6 +76,10 @@ plugins:
   - mike:
       canonical_version: stable
 
+# Included in the two architecture pages; not a page of its own.
+exclude_docs: |
+  /concepts/_questions.inc
+
 # The per-suite HTML coverage reports under docs/coverage/ are generated and
 # committed by .github/workflows/coverage.yml. They're linked from the curated
 # Test Coverage page rather than the nav, so silence the "not in nav" warnings.
@@ -84,6 +88,7 @@ not_in_nav: |
 
 extra_css:
   - assets/extra.css
+  - assets/functional-architecture.css
 
 nav:
   - Home: index.md
@@ -100,6 +105,8 @@ nav:
   # ── The mental models, easiest first. No screens here — just the ideas.
   - Learn:
       - The model:
+          - From Data to Understanding: concepts/from-data-to-understanding.md
+          - Functional Architecture: concepts/functional-architecture.md
           - Data Model: concepts/data-model.md
           - The Ontology, Visually: concepts/ontology.md
           - Governance & Business Roles: concepts/governance-model.md

@@ -18,7 +18,8 @@ You add a crawler in **Admin → Crawlers → Add Crawler**.
 | An application or IGA platform whose data sits in a Microsoft SQL Server database you may query | **SQL Database** | [SQL Server](mssql.md) |
 | An on-premises Active Directory | **Active Directory (LDAP)** | [Active Directory (LDAP)](ldap.md) |
 | ServiceNow | **ServiceNow** | [ServiceNow](servicenow.md) |
-| Windows file shares (share + NTFS permissions) | **File Shares (SMB)** | [File Shares (SMB)](fileshare.md) |
+| SharePoint sites, libraries and lists | **SharePoint Online**, after loading the Entra accounts and groups | [SharePoint Online](sharepoint.md) |
+| Windows file shares (share + NTFS permissions) | **File Shares (SMB)**, after loading Active Directory accounts and groups | [File Shares (SMB)](fileshare.md) |
 | Odoo, as your HR system (who works here, the department tree) | **Odoo HR** | [Odoo HR](odoo.md) |
 | Anything that offers a SCIM 2.0 endpoint | **SCIM 2.0** | [SCIM 2.0](scim.md) |
 | Anything that can export files, or that you can only reach by hand | **CSV Import** | [CSV Import](csv-import.md) |
@@ -48,6 +49,8 @@ Rules of thumb when more than one fits:
 | **SQL Database** | What your queries return | What your queries return | What your queries return | Business roles and what they contain | From a catalogue in the source |
 | **Active Directory (LDAP)** | Users, computers, managed service accounts | Groups, group ownerships | Direct and Indirect (nesting) | No | No |
 | **Odoo HR** | Persons (identities), including former employees | No | No | No | The department tree, with managers and members |
+| **SharePoint Online** | Uses Entra accounts | Sites, subsites, lists, libraries, SharePoint groups and permission levels | Site administrators and grants to users and groups, including indirect access | No | No |
+| **File Shares (SMB)** | Uses Active Directory accounts | Shares and folders | Share and NTFS permissions, including access through groups | No | No |
 | **ServiceNow** | Users, linked to their Entra ID account when provisioned from it | Groups, roles, group ownerships | Direct and Indirect (through groups and roles) | No | No |
 | **SCIM 2.0** | Users | Groups | Group memberships | No | No |
 | **CSV Import** | Users, identities | Any resource type | Yes | Business roles, certifications | Yes |
@@ -65,7 +68,7 @@ Two crawlers lean on another one:
 
 | Crawler | Direction | Refreshes |
 |---|---|---|
-| Microsoft Entra ID, Azure Resource Manager, Omada IGA, midPoint, SQL Database, Active Directory (LDAP), Odoo HR, ServiceNow, SCIM 2.0 | **Pull**: Identity Atlas connects to the source | On a schedule you set, or when you start a run |
+| Microsoft Entra ID, Azure Resource Manager, Omada IGA, midPoint, SQL Database, Active Directory (LDAP), SharePoint Online, File Shares (SMB), Odoo HR, ServiceNow, SCIM 2.0 | **Pull**: Identity Atlas connects to the source | On a schedule you set, or when you start a run |
 | CSV Import | **Pull from files** you upload | When you upload a new export and run it |
 | Custom Connector | **Push**: your process calls the ingest API | When your process sends data |
 | Demo Dataset | Loaded once | When you load it again |

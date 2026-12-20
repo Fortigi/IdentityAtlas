@@ -4,6 +4,8 @@ The Entra ID crawler reads your Microsoft Entra ID tenant through Microsoft Grap
 
 **Use this when** your organisation uses Microsoft Entra ID (Azure AD). It is the usual first crawler: most other sources refer to accounts that live here.
 
+If you also load Active Directory, see [how Identity Atlas recognises a synced account](ldap.md#accounts-synced-to-entra-id) and why both records keep their own permissions.
+
 ---
 
 ## What you get
