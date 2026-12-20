@@ -2136,6 +2136,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Pinning an exact release">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#upgrading-from-61-or-older-key-vault-permission-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upgrading from 6.1 or older: Key Vault permission model
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -6657,6 +6674,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Pinning an exact release">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#upgrading-from-61-or-older-key-vault-permission-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upgrading from 6.1 or older: Key Vault permission model
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -7095,16 +7129,39 @@ deploy pipeline, see <a href="../azure-gitops/">Managing the Azure deployment as
   point (Flexible Server point-in-time restore) before an upgrade, and restore it
   if you need to go back across a migration.</li>
 </ul>
+<h4 id="upgrading-from-61-or-older-key-vault-permission-model">Upgrading from 6.1 or older: Key Vault permission model<a class="headerlink" href="#upgrading-from-61-or-older-key-vault-permission-model" title="Permanent link">&para;</a></h4>
+<p>Up to 6.1 the template gave access to Key Vault through vault access policies.
+From 6.2 it uses Azure role-based access control (RBAC), because Microsoft is
+retiring access policies. The first redeploy with a 6.2 template switches the
+existing vault over in place. The stored secrets are kept.</p>
+<p>Azure only lets you make that switch when you may write role assignments
+<strong>without restrictions</strong>. The account or pipeline identity that runs the
+deployment needs one of these on the resource group or the subscription:</p>
+<ul>
+<li><code>Owner</code></li>
+<li><code>User Access Administrator</code></li>
+<li><code>Role Based Access Control Administrator</code> <strong>without a condition</strong></li>
+</ul>
+<p><code>Contributor</code> together with a <code>Role Based Access Control Administrator</code>
+assignment that has a condition (for example "may only assign these roles") is
+enough for a new 6.2 deployment and for every later redeploy, but <strong>not</strong> for
+this one upgrade. The deployment then fails within a minute on its <code>key-vault</code>
+step with:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>InsufficientPermissions: Caller is not allowed to change permission model.
+</code></pre></div>
+<p>Nothing has changed at that point: the vault still uses access policies and the
+running app keeps working. Give the deploying identity one of the roles above
+(you can take it away again afterwards) and redeploy.</p>
 <h3 id="pulling-the-images-from-your-own-registry">Pulling the images from your own registry<a class="headerlink" href="#pulling-the-images-from-your-own-registry" title="Permanent link">&para;</a></h3>
 <p>To keep your own copy of the images, for example when the deployment may not
 reach ghcr.io, or to keep exactly what you ran, mirror them into an Azure
 Container Registry with a cache rule, and point the template at that registry:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># One cache rule per image. The ghcr.io/fortigi images are public, so the rules</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="c1"># need no credentials.</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">for</span><span class="w"> </span>img<span class="w"> </span><span class="k">in</span><span class="w"> </span>identity-atlas<span class="w"> </span>identity-atlas-worker<span class="w"> </span>identity-atlas-report-generator<span class="p">;</span><span class="w"> </span><span class="k">do</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span>az<span class="w"> </span>acr<span class="w"> </span>cache<span class="w"> </span>create<span class="w"> </span>--registry<span class="w"> </span>&lt;acr&gt;<span class="w"> </span>--name<span class="w"> </span><span class="s2">"</span><span class="nv">$img</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span>--source-repo<span class="w"> </span><span class="s2">"ghcr.io/fortigi/</span><span class="nv">$img</span><span class="s2">"</span><span class="w"> </span>--target-repo<span class="w"> </span><span class="s2">"fortigi/</span><span class="nv">$img</span><span class="s2">"</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="k">done</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># One cache rule per image. The ghcr.io/fortigi images are public, so the rules</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="c1"># need no credentials.</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="k">for</span><span class="w"> </span>img<span class="w"> </span><span class="k">in</span><span class="w"> </span>identity-atlas<span class="w"> </span>identity-atlas-worker<span class="w"> </span>identity-atlas-report-generator<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span>az<span class="w"> </span>acr<span class="w"> </span>cache<span class="w"> </span>create<span class="w"> </span>--registry<span class="w"> </span>&lt;acr&gt;<span class="w"> </span>--name<span class="w"> </span><span class="s2">"</span><span class="nv">$img</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span>--source-repo<span class="w"> </span><span class="s2">"ghcr.io/fortigi/</span><span class="nv">$img</span><span class="s2">"</span><span class="w"> </span>--target-repo<span class="w"> </span><span class="s2">"fortigi/</span><span class="nv">$img</span><span class="s2">"</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="k">done</span>
 </code></pre></div>
 <p>Then deploy with <code>containerRegistryResourceId</code> set to the registry's full
 resource ID (<code>./deploy.ps1 -ContainerRegistryResourceId /subscriptions/.../registries/&lt;acr&gt;</code>).
@@ -7143,22 +7200,22 @@ secret — nothing to store, leak or renew.</p>
 <p>See <a href="../../sync/entra-id/#signing-in-without-a-secret-managed-identity">Syncing from Entra ID</a>
 for the steps.</p>
 <h3 id="logs">Logs<a class="headerlink" href="#logs" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># App Service stdout, live</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>az<span class="w"> </span>webapp<span class="w"> </span>log<span class="w"> </span>tail<span class="w"> </span>--name<span class="w"> </span>&lt;namePrefix&gt;-web<span class="w"> </span>--resource-group<span class="w"> </span>&lt;rg&gt;
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1"># Worker container logs, live</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>az<span class="w"> </span>containerapp<span class="w"> </span>logs<span class="w"> </span>show<span class="w"> </span>--name<span class="w"> </span>&lt;namePrefix&gt;-worker<span class="w"> </span>--resource-group<span class="w"> </span>&lt;rg&gt;<span class="w"> </span>--follow
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># App Service stdout, live</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>az<span class="w"> </span>webapp<span class="w"> </span>log<span class="w"> </span>tail<span class="w"> </span>--name<span class="w"> </span>&lt;namePrefix&gt;-web<span class="w"> </span>--resource-group<span class="w"> </span>&lt;rg&gt;
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="c1"># Worker container logs, live</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>az<span class="w"> </span>containerapp<span class="w"> </span>logs<span class="w"> </span>show<span class="w"> </span>--name<span class="w"> </span>&lt;namePrefix&gt;-worker<span class="w"> </span>--resource-group<span class="w"> </span>&lt;rg&gt;<span class="w"> </span>--follow
 </code></pre></div>
 <p>Or query Log Analytics (whether created here or BYO):
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">AppServiceConsoleLogs</span><span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">_ResourceId</span><span class="w"> </span><span class="n">endswith</span><span class="w"> </span><span class="s">"&lt;namePrefix&gt;-web"</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">ContainerAppConsoleLogs</span><span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">ContainerAppName</span><span class="w"> </span><span class="p">==</span><span class="w"> </span><span class="s">"&lt;namePrefix&gt;-worker"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">AppServiceConsoleLogs</span><span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">_ResourceId</span><span class="w"> </span><span class="n">endswith</span><span class="w"> </span><span class="s">"&lt;namePrefix&gt;-web"</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">ContainerAppConsoleLogs</span><span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">ContainerAppName</span><span class="w"> </span><span class="p">==</span><span class="w"> </span><span class="s">"&lt;namePrefix&gt;-worker"</span>
 </code></pre></div></p>
 <p>Key Vault and PostgreSQL send their logs to the same workspace through
 diagnostic settings: Key Vault's audit events (every secret read or write,
 including refused attempts) and the PostgreSQL server log (connections, failed
 sign-ins, errors), plus the metrics of both.
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">AzureDiagnostics</span><span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">ResourceProvider</span><span class="w"> </span><span class="p">==</span><span class="w"> </span><span class="s">"MICROSOFT.KEYVAULT"</span><span class="w"> </span><span class="k">and</span><span class="w"> </span><span class="n">Category</span><span class="w"> </span><span class="p">==</span><span class="w"> </span><span class="s">"AuditEvent"</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">AzureDiagnostics</span><span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">ResourceProvider</span><span class="w"> </span><span class="p">==</span><span class="w"> </span><span class="s">"MICROSOFT.DBFORPOSTGRESQL"</span><span class="w"> </span><span class="k">and</span><span class="w"> </span><span class="n">Category</span><span class="w"> </span><span class="p">==</span><span class="w"> </span><span class="s">"PostgreSQLLogs"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">AzureDiagnostics</span><span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">ResourceProvider</span><span class="w"> </span><span class="p">==</span><span class="w"> </span><span class="s">"MICROSOFT.KEYVAULT"</span><span class="w"> </span><span class="k">and</span><span class="w"> </span><span class="n">Category</span><span class="w"> </span><span class="p">==</span><span class="w"> </span><span class="s">"AuditEvent"</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">AzureDiagnostics</span><span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">ResourceProvider</span><span class="w"> </span><span class="p">==</span><span class="w"> </span><span class="s">"MICROSOFT.DBFORPOSTGRESQL"</span><span class="w"> </span><span class="k">and</span><span class="w"> </span><span class="n">Category</span><span class="w"> </span><span class="p">==</span><span class="w"> </span><span class="s">"PostgreSQLLogs"</span>
 </code></pre></div></p>
 <h3 id="network-modes">Network modes<a class="headerlink" href="#network-modes" title="Permanent link">&para;</a></h3>
 <p>The <code>networkMode</code> parameter picks the network shape.</p>
@@ -7220,8 +7277,8 @@ sign-ins, errors), plus the metrics of both.
 <p>During a private-mode or internal-mode redeploy, Key Vault and Storage are opened (default action Allow) while the bootstrap script runs and closed again at the end.</p>
 <h3 id="internal-mode-no-access-from-the-internet">Internal mode: no access from the internet<a class="headerlink" href="#internal-mode-no-access-from-the-internet" title="Permanent link">&para;</a></h3>
 <p>Choose <code>networkMode=internal</code> when Identity Atlas may only be used from your own network: in the office or over VPN. It is the private mode with one difference that matters: the web app has no public endpoint at all. Nothing on the internet can connect to it, signed in or not.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">az</span> <span class="n">deployment</span> <span class="nb">group </span><span class="n">create</span> <span class="n">-g</span> <span class="p">&lt;</span><span class="nb">new-rg</span><span class="p">&gt;</span> <span class="p">-</span><span class="n">-template</span><span class="o">-file</span> <span class="n">azure</span><span class="p">/</span><span class="n">main</span><span class="p">.</span><span class="n">bicep</span> <span class="p">`</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>  <span class="p">-</span><span class="n">-parameters</span> <span class="n">networkMode</span><span class="p">=</span><span class="n">internal</span> <span class="n">vnetAddressPrefix</span><span class="p">=</span><span class="n">10</span><span class="p">.</span><span class="n">42</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">/</span><span class="n">16</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">az</span> <span class="n">deployment</span> <span class="nb">group </span><span class="n">create</span> <span class="n">-g</span> <span class="p">&lt;</span><span class="nb">new-rg</span><span class="p">&gt;</span> <span class="p">-</span><span class="n">-template</span><span class="o">-file</span> <span class="n">azure</span><span class="p">/</span><span class="n">main</span><span class="p">.</span><span class="n">bicep</span> <span class="p">`</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>  <span class="p">-</span><span class="n">-parameters</span> <span class="n">networkMode</span><span class="p">=</span><span class="n">internal</span> <span class="n">vnetAddressPrefix</span><span class="p">=</span><span class="n">10</span><span class="p">.</span><span class="n">42</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">/</span><span class="n">16</span>
 </code></pre></div>
 <p>In the portal, set <strong>Network Mode</strong> to <code>internal</code> on the Deploy to Azure form.</p>
 <p><strong>What the template does in this mode</strong>, on top of the private mode:</p>
@@ -7238,8 +7295,8 @@ sign-ins, errors), plus the metrics of both.
 </ol>
 <p>Then set up sign-in as usual, with the app URL as the redirect URI. Sign-in itself still goes through Microsoft's public sign-in page, from the user's browser; that is Entra ID, not Identity Atlas.</p>
 <p><strong>Check that it is closed.</strong> From a machine outside your network:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>curl<span class="w"> </span>-i<span class="w"> </span>https://&lt;prefix&gt;-web.azurewebsites.net/api/health
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="c1"># HTTP/1.1 403 Forbidden  (answered by Azure's front end, not by Identity Atlas)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>curl<span class="w"> </span>-i<span class="w"> </span>https://&lt;prefix&gt;-web.azurewebsites.net/api/health
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="c1"># HTTP/1.1 403 Forbidden  (answered by Azure's front end, not by Identity Atlas)</span>
 </code></pre></div>
 <p>From inside your network the same call returns <code>200</code>.</p>
 <p><strong>What this mode does not do:</strong></p>
@@ -7258,7 +7315,7 @@ sign-ins, errors), plus the metrics of both.
 <p>The admin password is random, generated once by the bootstrap script and stored in Key Vault as <code>postgres-admin-password</code>; the template passes it to the server with <code>getSecret()</code> and the web app references the exact secret version. Nothing about it is derived from resource names.</p>
 <p>The <code>getSecret()</code> call sits in a wrapper module (<code>postgres-kv-password.bicep</code>) that gets the vault name from the key-vault module's output. Do not move it back to a vault named statically in <code>main.bicep</code>: ARM then resolves the reference during preflight validation, before the vault exists, and every fresh install fails with <code>KeyVaultParameterReferenceNotFound</code> (this happened in v6.0.0). <code>test/unit/AzureKeyVaultReferences.Tests.ps1</code> guards it.</p>
 <p><strong>Deployments created before this change</strong> used a password derived from the subscription ID and resource group name, which anyone who learns both can compute. Redeploying keeps that password (nothing rotates silently). Rotate it once, deliberately:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">az</span> <span class="n">deployment</span> <span class="nb">group </span><span class="n">create</span> <span class="n">-g</span> <span class="p">&lt;</span><span class="n">rg</span><span class="p">&gt;</span> <span class="p">-</span><span class="n">-template</span><span class="o">-file</span> <span class="n">azure</span><span class="p">/</span><span class="n">main</span><span class="p">.</span><span class="n">bicep</span> <span class="p">-</span><span class="n">-parameters</span> <span class="n">rotatePostgresPassword</span><span class="p">=</span><span class="n">true</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">az</span> <span class="n">deployment</span> <span class="nb">group </span><span class="n">create</span> <span class="n">-g</span> <span class="p">&lt;</span><span class="n">rg</span><span class="p">&gt;</span> <span class="p">-</span><span class="n">-template</span><span class="o">-file</span> <span class="n">azure</span><span class="p">/</span><span class="n">main</span><span class="p">.</span><span class="n">bicep</span> <span class="p">-</span><span class="n">-parameters</span> <span class="n">rotatePostgresPassword</span><span class="p">=</span><span class="n">true</span>
 </code></pre></div>
 <p>The bootstrap script writes a new random password to Key Vault, the Postgres server is updated, and the web app restarts onto the new secret version in the same deployment (expect a short interruption). Redeploy later without the parameter (it defaults to <code>false</code>); passing it again rotates again. In the portal, set <strong>Rotate Postgres Password</strong> to <code>true</code> on the Deploy to Azure form.</p>
 <p><strong>Entra ID authentication for Postgres</strong> (a managed-identity token instead of a password) is not enabled yet. It needs an Entra administrator on the server, a database role for the web app's managed identity, and token acquisition in the API; the schema is currently owned by the password-based admin role. Tracked as a follow-up.</p>
@@ -7272,7 +7329,7 @@ sign-ins, errors), plus the metrics of both.
 <p>The template turns on Azure's automatic backups with point-in-time restore, and keeps them for 7 days (the minimum; Azure allows up to 35). Geo-redundant backup is off, so the backups stay in the region; that can only be switched on when a server is created. High availability is off, and there are no resource locks: deleting the server or the resource group deletes its backups too. Key Vault, which holds the master key, has soft delete for 7 days with purge protection on.</p>
 <p>If that is not enough for you, raise the retention, add a <code>CanNotDelete</code> lock, use Azure Backup's vaulted backup for long-term copies, or take your own periodic <code>pg_dump</code>. How to do each, how to restore, and how to move to a new deployment are in <a href="../../admin/backup-restore-upgrade/#azure">Back up, restore and upgrade → Azure</a>.</p>
 <h3 id="tearing-down">Tearing down<a class="headerlink" href="#tearing-down" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>az<span class="w"> </span>group<span class="w"> </span>delete<span class="w"> </span>--name<span class="w"> </span>&lt;rg&gt;<span class="w"> </span>--yes
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>az<span class="w"> </span>group<span class="w"> </span>delete<span class="w"> </span>--name<span class="w"> </span>&lt;rg&gt;<span class="w"> </span>--yes
 </code></pre></div>
 <p>Key Vault has soft delete + purge protection (7-day retention). To redeploy with the same KV name within those 7 days, either wait or deploy into a different resource group — the name prefix is derived from the resource group ID, so it can no longer be chosen directly.</p>
 <h2 id="decisions-taken-and-why">Decisions taken (and why)<a class="headerlink" href="#decisions-taken-and-why" title="Permanent link">&para;</a></h2>
