@@ -4,7 +4,7 @@
 // the sorted column's in the `info` token, the others muted to show they sort.
 //
 // Moved here from components/SortableHeader.jsx (#1894), API unchanged; that
-// path is a re-export shim until slice 4i (#1904) retires it. The colours are
+// path stayed a re-export shim until #1904 deleted it. The colours are
 // the slice-1 tokens: `info` is exactly the blue-700/blue-300 pair it replaces,
 // and the muted arrow now follows `text-muted`, so in dark mode it is one tier
 // brighter (gray-400 instead of gray-500) — the single visible difference in

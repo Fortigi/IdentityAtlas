@@ -27,7 +27,7 @@
   ],
   "tests_comment": [
     "Standalone for the same sandbox reason as vitest.stryker.roles.config.js. The include traces the importers of the three mutated modules: their own unit test, and the wizard mount test that drives the flow end to end. Deleting a list (deleteList.helpers.js, useDeleteUploadedList.js) is exercised by the helper's own unit test and by ContextsPage.mount.test.jsx, the only place the hook is mounted: it drives the menu item, the confirmation, the DELETE and a refusal.",
-    "useDialogFocus.js (the focus trap, Escape and focus return of the shared Modal the upload wizard opens in) is measured by ModalPrimitives.mount.test.jsx, which drives open, Tab / Shift+Tab wrap, Escape handled or not by a child, and focus going back to the opener."
+    "useDialogFocus.js (the focus trap, Escape and focus return of the shared Modal the upload wizard opens in) is measured by components/ui/Modal.focus.mount.test.jsx, which drives open, Tab / Shift+Tab wrap, Escape handled or not by a child, and focus going back to the opener."
   ],
   "tests": [
     "src/components/contexts/upload/uploadMapping.helpers.test.js",
@@ -39,7 +39,7 @@
     "src/components/ContextsPage.mount.test.jsx",
     "src/components/matrix/contextRolePicker.helpers.test.js",
     "src/components/matrix/ContextRolePicker.mount.test.jsx",
-    "src/components/contexts/ModalPrimitives.mount.test.jsx",
+    "src/components/ui/Modal.focus.mount.test.jsx",
     "src/components/contextOwner/projectAccess.helpers.test.js",
     "src/components/contextOwner/ProjectAccess.mount.test.jsx"
   ],

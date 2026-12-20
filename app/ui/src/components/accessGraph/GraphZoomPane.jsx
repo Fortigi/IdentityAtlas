@@ -1,21 +1,20 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import Button from '@ui/components/ui/Button';
 import { clampZoom, stepZoom, fitZoom, anchoredScroll, zoomText } from './graphZoom';
 
 // How much of the window the drawing may take before it scrolls inside itself.
 const VIEW_SHARE = 0.75;
-const btn = 'w-8 h-8 flex items-center justify-center text-sm font-semibold text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700 disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600';
-
 const Icon = ({ d }) => (
   <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
 );
 
 function ZoomControls({ zoom, onStep, onFit, onReset }) {
   return (
-    <div role="group" aria-label="Zoom" className="absolute top-2 right-2 z-10 flex items-center rounded-lg border border-gray-200 bg-white shadow-sm divide-x divide-gray-200 dark:border-gray-600 dark:bg-gray-800 dark:divide-gray-600">
-      <button type="button" aria-label="Zoom out" title="Zoom out (Ctrl + scroll)" className={`${btn} rounded-l-lg`} onClick={() => onStep(-1)}><Icon d="M5 12h14" /></button>
-      <button type="button" aria-label={`Zoom to 100%, now ${zoomText(zoom)}`} title="Back to 100%" className="h-8 px-2 min-w-[3.25rem] text-xs font-semibold tabular-nums text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700" onClick={onReset}>{zoomText(zoom)}</button>
-      <button type="button" aria-label="Zoom in" title="Zoom in (Ctrl + scroll)" className={btn} onClick={() => onStep(1)}><Icon d="M12 5v14M5 12h14" /></button>
-      <button type="button" aria-label="Fit the whole graph" title="Fit the whole graph in view" className={`${btn} rounded-r-lg`} onClick={onFit}><Icon d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></button>
+    <div role="group" aria-label="Zoom" className="absolute top-2 right-2 z-10 flex items-center rounded-lg border border-border bg-surface shadow-sm divide-x divide-border">
+      <Button variant="ghost" size="control" ariaLabel="Zoom out" title="Zoom out (Ctrl + scroll)" className="rounded-l-lg" onClick={() => onStep(-1)}><Icon d="M5 12h14" /></Button>
+      <Button variant="ghost" size="control" ariaLabel={`Zoom to 100%, now ${zoomText(zoom)}`} title="Back to 100%" className="min-w-[3.25rem] tabular-nums" onClick={onReset}>{zoomText(zoom)}</Button>
+      <Button variant="ghost" size="control" ariaLabel="Zoom in" title="Zoom in (Ctrl + scroll)" onClick={() => onStep(1)}><Icon d="M12 5v14M5 12h14" /></Button>
+      <Button variant="ghost" size="control" ariaLabel="Fit the whole graph" title="Fit the whole graph in view" className="rounded-r-lg" onClick={onFit}><Icon d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></Button>
     </div>
   );
 }

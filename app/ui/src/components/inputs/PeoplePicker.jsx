@@ -16,6 +16,9 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import { useDebouncedValue } from '@ui/hooks/useDebouncedValue';
 import { toPerson } from './PeoplePicker.helpers';
+import Button from '@ui/components/ui/Button';
+import Chip from '@ui/components/ui/Chip';
+import { inputClass } from '@ui/components/ui/inputStyles';
 
 const RESULT_LIMIT = 10;
 
@@ -78,7 +81,7 @@ export default function PeoplePicker({
 
   return (
     <div ref={boxRef} className="relative">
-      <label htmlFor={inputId} className="block text-xs font-medium text-gray-700 dark:text-gray-300">{label}</label>
+      <label htmlFor={inputId} className="block text-xs font-medium text-text">{label}</label>
       <input
         id={inputId}
         type="text"
@@ -87,19 +90,19 @@ export default function PeoplePicker({
         onFocus={() => setOpen(true)}
         disabled={full}
         placeholder={full ? `At most ${max}` : 'Search by name or e-mail…'}
-        className="mt-1 w-full rounded border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500"
+        className={inputClass('md', 'mt-1 w-full')}
       />
-      {help && <p className="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">{help}</p>}
+      {help && <p className="mt-0.5 text-2xs text-text-muted">{help}</p>}
 
       {open && term && !full && (
         <div
           role="group"
           aria-label="Search results"
-          className="absolute left-0 right-0 z-20 mt-1 max-h-56 overflow-auto rounded border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800"
+          className="absolute left-0 right-0 z-20 mt-1 max-h-56 overflow-auto rounded border border-border bg-surface shadow-lg"
         >
-          {!settled && <p className="px-3 py-2 text-xs text-gray-500 dark:text-gray-400">Searching…</p>}
+          {!settled && <p className="px-3 py-2 text-xs text-text-muted">Searching…</p>}
           {settled && found.rows.length === 0 && (
-            <p className="px-3 py-2 text-xs text-gray-500 dark:text-gray-400">No people match “{term}”.</p>
+            <p className="px-3 py-2 text-xs text-text-muted">No people match “{term}”.</p>
           )}
           {settled && found.rows.map(row => {
             const person = toItem(row);
@@ -111,13 +114,13 @@ export default function PeoplePicker({
                 type="button"
                 disabled={already || unusable}
                 onClick={() => add(row)}
-                className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-gray-50 disabled:opacity-50 dark:hover:bg-gray-700/50"
+                className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-surface-raised disabled:opacity-50"
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-gray-900 dark:text-gray-100">{row.displayName || person.userKey}</span>
-                  <span className="block truncate text-[11px] text-gray-600 dark:text-gray-400">{person.subtitle ?? (person.userKey || 'no sign-in name')}</span>
+                  <span className="block truncate text-text">{row.displayName || person.userKey}</span>
+                  <span className="block truncate text-2xs text-text-muted">{person.subtitle ?? (person.userKey || 'no sign-in name')}</span>
                 </span>
-                <span className="shrink-0 text-[11px] text-gray-600 dark:text-gray-400">
+                <span className="shrink-0 text-2xs text-text-muted">
                   {unusable ? 'cannot sign in' : already ? 'already added' : 'add'}
                 </span>
               </button>
@@ -129,19 +132,16 @@ export default function PeoplePicker({
       {value.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Selected people">
           {value.map(p => (
-            <li
-              key={p.userKey}
-              className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs text-blue-700 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300"
-            >
-              <span className="max-w-[16rem] truncate" title={p.subtitle || p.userKey}>{p.displayName || p.userKey}</span>
-              <button
-                type="button"
-                onClick={() => remove(p.userKey)}
-                aria-label={`Remove ${p.displayName || p.userKey}`}
-                className="text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-100"
-              >
-                ✕
-              </button>
+            <li key={p.userKey}>
+              <Chip variant="info" size="md" className="max-w-full">
+                <span className="max-w-[16rem] truncate" title={p.subtitle || p.userKey}>{p.displayName || p.userKey}</span>
+                <Button
+                  variant="quietDanger"
+                  size="glyph"
+                  onClick={() => remove(p.userKey)}
+                  ariaLabel={`Remove ${p.displayName || p.userKey}`}
+                >✕</Button>
+              </Chip>
             </li>
           ))}
         </ul>

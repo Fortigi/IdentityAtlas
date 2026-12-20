@@ -47,15 +47,15 @@ describe('RiskScoreSection (mounted)', () => {
     const { container } = render({ ...baseAttrs, riskTier: 'High' });
     const bar = container.querySelector('.h-full.rounded-full');
     expect(bar).toBeTruthy();
-    expect(bar).toHaveStyle({ backgroundColor: TIER_BAR_COLORS.High });
+    expect(bar.style.backgroundColor).toBe(TIER_BAR_COLORS.High);
 
     const { container: crit } = render({ ...baseAttrs, riskTier: 'Critical' });
-    expect(crit.querySelector('.h-full.rounded-full')).toHaveStyle({ backgroundColor: TIER_BAR_COLORS.Critical });
+    expect(crit.querySelector('.h-full.rounded-full').style.backgroundColor).toBe(TIER_BAR_COLORS.Critical);
   });
 
   it('falls back to the None fill for an entity with no tier', () => {
     const { container } = render({ ...baseAttrs, riskTier: null });
-    expect(container.querySelector('.h-full.rounded-full')).toHaveStyle({ backgroundColor: TIER_BAR_COLORS.None });
+    expect(container.querySelector('.h-full.rounded-full').style.backgroundColor).toBe(TIER_BAR_COLORS.None);
   });
 
   it('toggles the details panel showing classifier matches and explanation', async () => {

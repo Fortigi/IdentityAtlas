@@ -51,12 +51,12 @@ const AdminRoute = ({ navigate, forceRefresh, onRiskScoresRefresh, features, ver
 // — whose endpoints the API refuses while the flag is off anyway.
 const RiskScoresRoute = ({ openDetailTab, riskScoresRefreshKey, features }) => (features?.riskScoring === true
   ? <RiskScoringPage key={riskScoresRefreshKey} onOpenDetail={openDetailTab} />
-  : <p className="px-2 text-sm text-gray-600 dark:text-gray-400">Risk scoring is not switched on for this installation.</p>);
+  : <p className="px-2 text-sm text-text-muted">Risk scoring is not switched on for this installation.</p>);
 
 // Reviews is experimental too (Composition review): the same notice while it is off.
 const ReviewsRoute = ({ features }) => (features?.compositionReview === true
   ? <ReviewsPage />
-  : <p className="px-2 text-sm text-gray-600 dark:text-gray-400">Reviews are not switched on for this installation.</p>);
+  : <p className="px-2 text-sm text-text-muted">Reviews are not switched on for this installation.</p>);
 
 // pageKey → component. Two things make dispatch on the user-controlled hash key
 // provably safe (CodeQL js/unvalidated-dynamic-method-call):

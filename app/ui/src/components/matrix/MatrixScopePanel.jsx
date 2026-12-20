@@ -327,15 +327,15 @@ function DepartmentBreakdown({ breakdown, drill, onDrill }) {
               return (
                 <Fragment key={g.group}>
                   <tr
-                    className={`${drillable ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40' : ''}`}
+                    className={`${drillable ? 'cursor-pointer hover:bg-surface-raised/40' : ''}`}
                     onClick={() => drillable && onDrill(g.group)}
                   >
-                    <td className="py-2 pr-4 text-gray-900 dark:text-gray-100">
-                      {drillable && <span className="inline-block w-3 text-gray-500 dark:text-gray-400">{isOpen ? '▾' : '▸'}</span>}
+                    <td className="py-2 pr-4 text-text">
+                      {drillable && <span className="inline-block w-3 text-text-muted">{isOpen ? '▾' : '▸'}</span>}
                       {g.group}
                     </td>
-                    <td className="py-2 pr-4 text-right tabular-nums text-gray-700 dark:text-gray-300">{num(g.principals)}</td>
-                    <td className="py-2 pr-4 text-right tabular-nums text-gray-700 dark:text-gray-300">{num(g.assignments)}</td>
+                    <td className="py-2 pr-4 text-right tabular-nums text-text">{num(g.principals)}</td>
+                    <td className="py-2 pr-4 text-right tabular-nums text-text">{num(g.assignments)}</td>
                     <td className="py-2 pr-4">
                       <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-border">
                         <div style={{ width: `${gWidth}%`, backgroundColor: GOV_FILL }} />
@@ -346,9 +346,9 @@ function DepartmentBreakdown({ breakdown, drill, onDrill }) {
                   </tr>
                   {isOpen && (
                     <tr>
-                      <td colSpan={5} className="bg-gray-50 dark:bg-gray-900/30 px-4 py-3">
+                      <td colSpan={5} className="bg-canvas/30 px-4 py-3">
                         {drill.points == null ? (
-                          <div className="text-xs text-gray-500 dark:text-gray-400">Loading {g.group} trend…</div>
+                          <div className="text-xs text-text-muted">Loading {g.group} trend…</div>
                         ) : drill.points.some(p => !p.beforeHistory) ? (
                           <MetricChart
                             title={`${g.group} — governed % over time`}
@@ -358,7 +358,7 @@ function DepartmentBreakdown({ breakdown, drill, onDrill }) {
                             isPct
                           />
                         ) : (
-                          <div className="text-xs text-gray-500 dark:text-gray-400">No history available for {g.group}.</div>
+                          <div className="text-xs text-text-muted">No history available for {g.group}.</div>
                         )}
                       </td>
                     </tr>

@@ -66,7 +66,7 @@ describe('Avatar', () => {
 
   it('tints the initial by risk tier', () => {
     const { container } = render(<Avatar name="Ada" tier="Critical" />);
-    expect(container.firstChild).toHaveStyle({ backgroundColor: TIER_STYLES.Critical.avatar });
+    expect(container.firstChild.style.backgroundColor).toBe(TIER_STYLES.Critical.avatar);
   });
 
   it('applies the requested size to both the photo and the initial', () => {

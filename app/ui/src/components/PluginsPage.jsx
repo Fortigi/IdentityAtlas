@@ -38,7 +38,7 @@ function DetailActions({ saving, removing, confirmRemove, setConfirmRemove, cont
   return (
     <div className="mt-4 flex flex-wrap items-center gap-2">
       <button onClick={onSaveRerun} disabled={saving || removing}
-        className="px-3 py-1.5 text-sm rounded text-white bg-primary hover:bg-primary-hover disabled:opacity-50">
+        className="px-3 py-1.5 text-sm rounded text-on-accent bg-primary hover:bg-primary-hover disabled:opacity-50">
         {saving ? 'Saving…' : 'Save & re-run'}
       </button>
       <button onClick={onRunUnchanged} disabled={saving || removing}
@@ -50,7 +50,7 @@ function DetailActions({ saving, removing, confirmRemove, setConfirmRemove, cont
         <div className="flex items-center gap-2">
           <span className="text-sm text-text-muted">Remove this tree and its {contextCount} contexts?</span>
           <button onClick={onRemove} disabled={removing}
-            className="px-3 py-1.5 text-sm rounded text-white bg-red-600 hover:bg-red-700 disabled:opacity-50">
+            className="px-3 py-1.5 text-sm rounded text-on-accent bg-danger hover:bg-danger/80 disabled:opacity-50">
             {removing ? 'Removing…' : 'Confirm remove'}
           </button>
           <button onClick={() => setConfirmRemove(false)} disabled={removing}
@@ -152,7 +152,7 @@ function PluginRow({ tree, isBusy, onOpen, onRun }) {
         <button
           onClick={(e) => { e.stopPropagation(); onRun(tree); }}
           disabled={isBusy}
-          className="text-xs px-2 py-1 rounded text-white bg-primary hover:bg-primary-hover disabled:opacity-50 whitespace-nowrap"
+          className="text-xs px-2 py-1 rounded text-on-accent bg-primary hover:bg-primary-hover disabled:opacity-50 whitespace-nowrap"
         >
           {isBusy ? 'Running…' : 'Run now'}
         </button>

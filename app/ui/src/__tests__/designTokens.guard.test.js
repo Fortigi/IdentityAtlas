@@ -210,6 +210,24 @@ describe('design tokens — borders stay visible', () => {
   });
 });
 
+describe('design tokens — ink on filled blocks', () => {
+  // `on-accent` is the label of a filled primary button (and an avatar
+  // initial), `terminal-text` the output in a console pane (#1903). Both are
+  // body-size text, so both must clear 4.5:1 on what they sit on, in both themes.
+  it('keeps on-accent readable on primary and primary-hover, and terminal text on the terminal', () => {
+    const failures = [];
+    for (const theme of /** @type {const} */ (['light', 'dark'])) {
+      const t = resolvedTokens(theme);
+      const pairs = [['on-accent', 'primary'], ['on-accent', 'primary-hover'], ['terminal-text', 'terminal']];
+      for (const [fg, bg] of pairs) {
+        const ratio = contrastRatio(rgb(t[fg]), rgb(t[bg]));
+        if (ratio < 4.5) failures.push(`${theme} ${fg} ${t[fg]} on ${bg} ${t[bg]}: ${ratio.toFixed(2)}:1`);
+      }
+    }
+    expect(failures, 'text on a filled block must clear 4.5:1').toEqual([]);
+  });
+});
+
 describe('dark surface guard (D7)', () => {
   it('keeps _DARK_SURFACE in utils/colors.js in step with the dark surface token', () => {
     const token = resolvedTokens('dark').surface.toLowerCase();

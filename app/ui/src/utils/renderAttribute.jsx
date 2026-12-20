@@ -55,7 +55,7 @@ export function renderAttributeValue(key, val) {
         href={val}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 hover:underline"
+        className="inline-flex items-center gap-1 text-info hover:underline hover:underline"
       >
         Open in Entra ID
         <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -75,7 +75,7 @@ export function renderAttributeValue(key, val) {
         href={val}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-blue-600 hover:text-blue-800 hover:underline break-all"
+        className="text-info hover:underline hover:underline break-all"
       >
         {val}
       </a>

@@ -5,19 +5,24 @@
 // Every text/badge class ships with a dark: variant: these metas are consumed
 // raw by every Contexts component, so a missing dark variant breaks the whole
 // tab in dark mode (contextStyles.test.js guards against regressions).
+//
+// The colours are the `variant-*`, `target-*`, `category-*`, `kind-*` and
+// `edited-*` entries of the categorical palette in `src/index.css` (#1904) —
+// recolour a badge THERE, not here. Each entry names the step drawn on a light
+// surface and, as `-dark`, the one drawn on a dark surface.
 
 export const VARIANT_META = {
-  synced:    { label: 'Synced',    borderClass: 'border-blue-500',    dotClass: 'bg-blue-500',    textClass: 'text-blue-700 dark:text-blue-400' },
-  generated: { label: 'Generated', borderClass: 'border-emerald-500', dotClass: 'bg-emerald-500', textClass: 'text-emerald-700 dark:text-emerald-400' },
-  manual:    { label: 'Manual',    borderClass: 'border-amber-600',   dotClass: 'bg-amber-600',   textClass: 'text-amber-700 dark:text-amber-400' },
+  synced:    { label: 'Synced',    borderClass: 'border-variant-synced-mark',    dotClass: 'bg-variant-synced-mark',    textClass: 'text-variant-synced-ink' },
+  generated: { label: 'Generated', borderClass: 'border-variant-generated-mark', dotClass: 'bg-variant-generated-mark', textClass: 'text-variant-generated-ink' },
+  manual:    { label: 'Manual',    borderClass: 'border-variant-manual-mark',   dotClass: 'bg-variant-manual-mark',   textClass: 'text-variant-manual-ink' },
 };
 
 export const TARGET_TYPE_META = {
-  Identity:  { label: 'Identity',  badgeClass: 'bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-900/30 dark:text-purple-300 dark:border-purple-700' },
-  Resource:  { label: 'Resource',  badgeClass: 'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300 dark:border-orange-700' },
+  Identity:  { label: 'Identity',  badgeClass: 'bg-target-identity-soft text-target-identity-ink border-target-identity-edge' },
+  Resource:  { label: 'Resource',  badgeClass: 'bg-target-resource-soft text-target-resource-ink border-target-resource-edge' },
   // Principal gets its own hue (sky) so it isn't visually identical to the Unknown fallback.
-  Principal: { label: 'Principal', badgeClass: 'bg-sky-100 text-sky-700 border-sky-200 dark:bg-sky-900/30 dark:text-sky-300 dark:border-sky-700' },
-  System:    { label: 'System',    badgeClass: 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-300 dark:border-yellow-700' },
+  Principal: { label: 'Principal', badgeClass: 'bg-target-principal-soft text-target-principal-ink border-target-principal-edge' },
+  System:    { label: 'System',    badgeClass: 'bg-target-system-soft text-target-system-ink border-target-system-edge' },
 };
 
 // The five context templates (phase B of the ontology, Catalog since
@@ -30,27 +35,27 @@ export const CATEGORY_META = {
   OrganizationalUnit: {
     label: 'Organisation', groupLabel: 'Organisation',
     description: 'A unit of the organisation: department, team, cost center, project.',
-    badgeClass: 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-900/30 dark:text-teal-300 dark:border-teal-700',
+    badgeClass: 'bg-category-organisation-soft text-category-organisation-ink border-category-organisation-edge',
   },
   LogicalApplication: {
     label: 'Application', groupLabel: 'Applications',
     description: 'A logical application: the resources that together make up one system.',
-    badgeClass: 'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-300 dark:border-indigo-700',
+    badgeClass: 'bg-category-application-soft text-category-application-ink border-category-application-edge',
   },
   Tag: {
     label: 'Tag', groupLabel: 'Tags',
     description: 'A label an analyst attaches to anything.',
-    badgeClass: 'bg-pink-100 text-pink-800 border-pink-200 dark:bg-pink-900/30 dark:text-pink-300 dark:border-pink-700',
+    badgeClass: 'bg-category-tag-soft text-category-tag-ink border-category-tag-edge',
   },
   Segment: {
     label: 'Segment', groupLabel: 'Segments',
     description: 'A slice of the data: a location, a type, a system membership.',
-    badgeClass: 'bg-lime-100 text-lime-800 border-lime-200 dark:bg-lime-900/30 dark:text-lime-300 dark:border-lime-700',
+    badgeClass: 'bg-category-segment-soft text-category-segment-ink border-category-segment-edge',
   },
   Catalog: {
     label: 'Role portfolio', groupLabel: 'Role portfolios',
     description: 'A set of business roles that its owners answer for, as the governance source groups them (an Entra ID access package catalog).',
-    badgeClass: 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-700',
+    badgeClass: 'bg-category-catalog-soft text-category-catalog-ink border-category-catalog-edge',
   },
 };
 
@@ -91,18 +96,18 @@ export function memberKindNoun(targetType, count = 2) {
 export const MEMBER_KIND_LOOK = {
   Identity: {
     icon: 'M3 6h18v12H3zM8.5 12.5a2 2 0 100-4 2 2 0 000 4zM5.5 16a3 3 0 016 0M14 10h4M14 13h4',
-    chip: 'bg-blue-900 text-white dark:bg-blue-200 dark:text-blue-900',
-    text: 'text-blue-900 dark:text-blue-200',
+    chip: 'bg-kind-identity-chip text-kind-identity-chip-ink',
+    text: 'text-kind-identity-ink',
   },
   Principal: {
     icon: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 20a8 8 0 0116 0',
-    chip: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
-    text: 'text-blue-700 dark:text-blue-300',
+    chip: 'bg-kind-principal-chip text-kind-principal-ink',
+    text: 'text-kind-principal-ink',
   },
   Resource: {
     icon: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5',
-    chip: 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200',
-    text: 'text-gray-700 dark:text-gray-300',
+    chip: 'bg-kind-resource-chip text-kind-resource-chip-ink',
+    text: 'text-kind-resource-ink',
   },
 };
 
@@ -213,7 +218,7 @@ export function contextSubtitle(attrs) {
 const OTHER_CATEGORY_META = {
   label: 'Other', groupLabel: 'Other',
   description: 'No template: the context type is not one of the four templates.',
-  badgeClass: 'bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-600',
+  badgeClass: 'bg-category-other-soft text-category-other-ink border-category-other-edge',
 };
 
 export function categoryMeta(c) {
@@ -221,11 +226,11 @@ export function categoryMeta(c) {
 }
 
 export function variantMeta(variant) {
-  return VARIANT_META[variant] || { label: variant || 'Unknown', borderClass: 'border-gray-300', dotClass: 'bg-gray-300', textClass: 'text-gray-600 dark:text-gray-400' };
+  return VARIANT_META[variant] || { label: variant || 'Unknown', borderClass: 'border-variant-unknown-mark', dotClass: 'bg-variant-unknown-mark', textClass: 'text-variant-unknown-ink' };
 }
 
 export function targetTypeMeta(t) {
-  return TARGET_TYPE_META[t] || { label: t || 'Unknown', badgeClass: 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600' };
+  return TARGET_TYPE_META[t] || { label: t || 'Unknown', badgeClass: 'bg-target-unknown-soft text-target-unknown-ink border-target-unknown-edge' };
 }
 
 // "Edited" treatment for a generated context an analyst has curated (renamed
@@ -244,7 +249,7 @@ export function editedMeta(node) {
   return {
     label: 'Edited',
     title: `Analyst-curated (${parts.join(' + ')}) — kept when the plugin re-runs`,
-    ringClass: 'ring-1 ring-amber-400 dark:ring-amber-500',
-    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-700',
+    ringClass: 'ring-1 ring-edited-ring',
+    badgeClass: 'bg-edited-soft text-edited-ink border-edited-edge',
   };
 }

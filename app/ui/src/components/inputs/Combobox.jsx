@@ -78,19 +78,19 @@ export default function Combobox({
         tabIndex={-1}
         aria-label="Toggle suggestions"
         onClick={() => setOpen((o) => !o)}
-        className="absolute right-1 top-1/2 -translate-y-1/2 p-1 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+        className="absolute right-1 top-1/2 -translate-y-1/2 p-1 text-text-muted hover:text-text"
       >
         <ChevronDown />
       </button>
       {open && (
-        <ul className="absolute z-20 mt-1 max-h-48 w-full overflow-auto rounded border border-gray-200 bg-white py-1 text-sm shadow-lg dark:border-gray-600 dark:bg-gray-700">
+        <ul className="absolute z-20 mt-1 max-h-48 w-full overflow-auto rounded border border-border bg-surface py-1 text-sm shadow-lg">
           {rows.map((r, idx) => (
             <li
               key={`${r.value}-${idx}`}
               onMouseDown={(e) => { e.preventDefault(); choose(r.value); }}
               onMouseEnter={() => setActive(idx)}
-              className={`cursor-pointer px-2 py-1 ${idx === active ? 'bg-blue-50 dark:bg-blue-900/30' : ''} ${
-                r.isDefault ? 'italic text-gray-500 dark:text-gray-400' : 'text-gray-800 dark:text-gray-200'
+              className={`cursor-pointer px-2 py-1 ${idx === active ? 'bg-info/10' : ''} ${
+                r.isDefault ? 'italic text-text-muted' : 'text-text'
               }`}
             >
               {r.label}

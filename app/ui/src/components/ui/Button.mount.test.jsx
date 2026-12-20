@@ -10,7 +10,7 @@ const button = (name) => screen.getByRole('button', { name });
 
 // Every variant's pinned class set — the recipe each one replaces, in tokens.
 const VARIANT_CLASSES = {
-  primary: ['bg-primary', 'text-white', 'hover:bg-primary-hover'],
+  primary: ['bg-primary', 'text-on-accent', 'hover:bg-primary-hover'],
   secondary: ['border-border', 'bg-surface', 'text-text', 'hover:bg-surface-raised'],
   selected: ['border-info/40', 'bg-info/10', 'text-info', 'hover:bg-info/20'],
   subtle: ['bg-surface-raised', 'text-text', 'hover:bg-border'],
@@ -53,7 +53,7 @@ describe('Button — variants and sizes', () => {
 
   it('falls back to primary and md rather than rendering an unstyled button', () => {
     renderWithProviders(<Button variant="nonexistent" size="huge">Odd</Button>);
-    expect(button('Odd')).toHaveClass('bg-primary', 'text-white', 'px-3', 'py-1');
+    expect(button('Odd')).toHaveClass('bg-primary', 'text-on-accent', 'px-3', 'py-1');
   });
 
   it('knows which size names it accepts, so a caller can keep its own default', () => {

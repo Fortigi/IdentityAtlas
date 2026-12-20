@@ -297,7 +297,6 @@
     "app/ui/src/components/contexts/ContextTreeView.jsx",
     "app/ui/src/components/contexts/ManualContextEditor.helpers.js",
     "app/ui/src/components/contexts/ManualContextEditor.jsx",
-    "app/ui/src/components/contexts/ModalPrimitives.jsx",
     "app/ui/src/components/contexts/NewContextSchemaForm.jsx",
     "app/ui/src/components/contexts/NewContextWizard.helpers.js",
     "app/ui/src/components/contexts/NewContextWizard.jsx",

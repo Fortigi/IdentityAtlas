@@ -12,9 +12,10 @@
 // mouse, a visually hidden suffix for a screen reader).
 
 import { NO_ACCESS_HINT, canOpenRef } from './entityLink.helpers';
+import Button from '@ui/components/ui/Button';
 
-const LINK = 'text-left font-medium text-blue-700 hover:underline dark:text-blue-300';
-const NO_ACCESS = 'text-gray-500 dark:text-gray-400';
+const LINK = 'text-left font-medium text-info hover:underline';
+const NO_ACCESS = 'text-text-muted';
 
 /** The name of an object the reader may not open: lighter, with the hint. */
 export function NoAccessName({ label, className = '' }) {
@@ -49,9 +50,9 @@ export default function EntityLink({ kind, id, label, accessible, onOpenDetail, 
 export function OpenDetailsButton({ kind, id, name, accessible, onOpenDetail }) {
   if (!canOpenRef({ id, accessible, onOpenDetail })) return null;
   return (
-    <button type="button" onClick={() => onOpenDetail(kind, id, name)} aria-label={`Open ${name}`}
-      className="ml-2 rounded border border-blue-200 px-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-blue-900/30">
+    <Button variant="info" size="sm" onClick={() => onOpenDetail(kind, id, name)} ariaLabel={`Open ${name}`}
+      className="ml-2">
       Open
-    </button>
+    </Button>
   );
 }

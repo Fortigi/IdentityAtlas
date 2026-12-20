@@ -65,7 +65,7 @@ function SbomTable({ rows }) {
     <div className="overflow-x-auto">
       <table className="w-full text-sm border-collapse">
         <thead>
-          <tr className="border-b border-gray-200 dark:border-gray-700 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+          <tr className="border-b border-border text-left text-xs font-semibold text-text-muted uppercase tracking-wide">
             <th className="py-2 pr-4 w-48">Package</th>
             <th className="py-2 pr-4 w-36">Version</th>
             <th className="py-2 pr-4">Purpose</th>
@@ -74,11 +74,11 @@ function SbomTable({ rows }) {
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.name} className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50">
-              <td className="py-2 pr-4 font-mono text-gray-800 dark:text-gray-100">{row.name}</td>
-              <td className="py-2 pr-4 font-mono text-gray-500 dark:text-gray-400 text-xs">{row.version}</td>
-              <td className="py-2 pr-4 text-gray-600 dark:text-gray-400">{row.purpose}</td>
-              <td className="py-2 text-gray-500 dark:text-gray-400">{row.license}</td>
+            <tr key={row.name} className="border-b border-border hover:bg-surface-raised">
+              <td className="py-2 pr-4 font-mono text-text">{row.name}</td>
+              <td className="py-2 pr-4 font-mono text-text-muted text-xs">{row.version}</td>
+              <td className="py-2 pr-4 text-text-muted">{row.purpose}</td>
+              <td className="py-2 text-text-muted">{row.license}</td>
             </tr>
           ))}
         </tbody>
@@ -92,10 +92,10 @@ export default function AboutPage() {
     <div className="max-w-4xl mx-auto space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">About Identity Atlas</h1>
-        <p className="mt-2 text-gray-500 dark:text-gray-400">
+        <h1 className="text-2xl font-bold text-text">About Identity Atlas</h1>
+        <p className="mt-2 text-text-muted">
           Identity Atlas is an open-source role-mining and identity governance platform built by{' '}
-          <a href="https://fortigi.nl" target="_blank" rel="noopener noreferrer" className="text-blue-600 underline">Fortigi</a>.
+          <a href="https://fortigi.nl" target="_blank" rel="noopener noreferrer" className="text-info underline">Fortigi</a>.
           It pulls authorization data from Microsoft Graph and other systems into a PostgreSQL database and
           surfaces it through a React role-mining UI.
         </p>
@@ -104,7 +104,7 @@ export default function AboutPage() {
             href="https://github.com/Fortigi/IdentityAtlas"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-blue-600 hover:underline"
+            className="inline-flex items-center gap-1.5 text-info hover:underline"
           >
             <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
               <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
@@ -115,7 +115,7 @@ export default function AboutPage() {
             href="https://github.com/Fortigi/IdentityAtlas/blob/main/LICENSE"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-blue-600 hover:underline"
+            className="text-info hover:underline"
           >
             MIT License
           </a>
@@ -123,7 +123,7 @@ export default function AboutPage() {
             href="https://github.com/Fortigi/IdentityAtlas/blob/main/docs/reference/sbom.md"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-blue-600 hover:underline"
+            className="text-info hover:underline"
           >
             Full SBOM (Markdown)
           </a>
@@ -131,23 +131,23 @@ export default function AboutPage() {
       </div>
 
       {/* License */}
-      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6">
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-4">License</h2>
-        <pre className="text-xs text-gray-600 dark:text-gray-400 whitespace-pre-wrap font-mono bg-gray-50 dark:bg-gray-900 rounded p-4 border border-gray-100 dark:border-gray-700 leading-relaxed">
+      <div className="bg-surface border border-border rounded-lg p-6">
+        <h2 className="text-lg font-semibold text-text mb-4">License</h2>
+        <pre className="text-xs text-text-muted whitespace-pre-wrap font-mono bg-canvas rounded p-4 border border-border leading-relaxed">
           {MIT_LICENSE}
         </pre>
       </div>
 
       {/* Software BOM */}
-      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6">
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-1">Software Bill of Materials</h2>
-        <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
+      <div className="bg-surface border border-border rounded-lg p-6">
+        <h2 className="text-lg font-semibold text-text mb-1">Software Bill of Materials</h2>
+        <p className="text-sm text-text-muted mb-6">
           All direct dependencies use permissive open-source licenses (MIT, Apache 2.0, or PostgreSQL License).
         </p>
         <div className="space-y-8">
           {SBOM_SECTIONS.map((section) => (
             <div key={section.title}>
-              <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3 pb-1 border-b border-gray-100 dark:border-gray-700">
+              <h3 className="text-sm font-semibold text-text mb-3 pb-1 border-b border-border">
                 {section.title}
               </h3>
               <SbomTable rows={section.rows} />

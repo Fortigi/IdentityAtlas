@@ -55,7 +55,7 @@ export default function MembersSection({
           {TIER_DISPLAY.filter(t => displayRisk.tierCounts[t] > 0).map(t => {
             const s = TIER_STYLES[t];
             return (
-              <span key={t} className={`${s.bg} ${s.text} ${s.darkBg} ${s.darkText} text-2xs px-2 py-0.5 rounded-full border ${s.border} ${s.darkBorder}`}>
+              <span key={t} className={`${s.bg} ${s.text} text-2xs px-2 py-0.5 rounded-full border ${s.border}`}>
                 {displayRisk.tierCounts[t]} {t}
               </span>
             );

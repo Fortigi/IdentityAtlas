@@ -316,7 +316,7 @@ function NewRiskProfileLauncher({ onRiskScoresRefresh }) {
           Walks you through generating an organisational profile and classifier set with the LLM, then optionally runs a scoring pass.
         </div>
       </div>
-      <button onClick={() => setOpen(true)} className="px-4 py-1.5 text-sm bg-primary text-white rounded hover:bg-primary-hover">
+      <button onClick={() => setOpen(true)} className="px-4 py-1.5 text-sm bg-primary text-on-accent rounded hover:bg-primary-hover">
         New profile
       </button>
       {open && (
@@ -380,7 +380,7 @@ export default function RiskScoringSection({ onRiskScoresRefresh }) {
           <button
             onClick={runNow}
             disabled={running}
-            className="flex-shrink-0 px-3 py-1.5 text-sm rounded bg-primary text-white hover:bg-primary-hover disabled:opacity-50"
+            className="flex-shrink-0 px-3 py-1.5 text-sm rounded bg-primary text-on-accent hover:bg-primary-hover disabled:opacity-50"
           >
             {running ? 'Starting…' : 'Run now'}
           </button>

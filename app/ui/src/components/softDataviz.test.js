@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { TIER_BAR_COLORS, TIER_STYLES, tierBarColor } from '@ui/utils/tierStyles';
+import { catTokens } from '../../e2e/designTokens.js';
 
 // Solid data-viz fills (bars, graph nodes) should use the app's soft pastel
 // tiers, not the hard 500/600 saturation that reads as "bright". Thin marks
@@ -26,7 +27,8 @@ describe('data-viz fills use soft tiers', () => {
     const src = read('ConfidenceBar.jsx');
     expect(src).not.toContain('bg-green-500');
     expect(src).not.toContain('bg-orange-500');
-    expect(src).toContain('bg-green-300');
+    // Soft tier: the status token at 40%, not a saturated fill.
+    expect(src).toContain('bg-success/40');
   });
 
   it('GovernancePage compliance bar uses pastel fills', () => {
@@ -41,11 +43,15 @@ describe('data-viz fills use soft tiers', () => {
     // The hard 500-tier hexes the bar fills must never fall back to. TIER_STYLES
     // keeps those for thin marks (`dot`, `avatar`); a bar reads from
     // TIER_BAR_COLORS, which is one step softer for the same hue.
+    // The fills are --cat-tier-*-bar tokens; read their values from index.css.
     const SATURATED = ['#ef4444', '#f97316', '#eab308', '#3b82f6'];
+    const cat = catTokens('light');
     for (const [tier, fill] of Object.entries(TIER_BAR_COLORS)) {
-      expect(SATURATED, `${tier} bar fill`).not.toContain(fill);
+      const name = /^var\(--cat-([\w-]+)\)$/.exec(fill)?.[1];
+      expect(name, `${tier} bar fill is a token`).toBeTruthy();
+      expect(SATURATED, `${tier} bar fill`).not.toContain(cat[name]);
     }
-    expect(TIER_BAR_COLORS.Critical).toBe('#f87171'); // red-400, not red-500
+    expect(cat['tier-critical-bar']).toBe('#f87171'); // red-400, not red-500
     // Every tier TIER_STYLES knows has a bar fill, so no bar silently greys out.
     expect(Object.keys(TIER_BAR_COLORS).sort()).toEqual(Object.keys(TIER_STYLES).sort());
   });

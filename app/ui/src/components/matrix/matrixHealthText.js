@@ -8,10 +8,10 @@ const UNCHECKED = 'unchecked';
 
 // Worst first: sorting on the Status column puts what needs attention on top.
 const STATUS = {
-  broken:      { label: 'Broken',      rank: 0, badge: 'bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-300' },
-  empty:       { label: 'Empty',       rank: 1, badge: 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300' },
-  [UNCHECKED]: { label: 'Not checked', rank: 2, badge: 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300' },
-  ok:          { label: 'Works',       rank: 3, badge: 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-300' },
+  broken:      { label: 'Broken',      rank: 0, badge: 'bg-danger/10 text-danger' },
+  empty:       { label: 'Empty',       rank: 1, badge: 'bg-warning/10 text-warning' },
+  [UNCHECKED]: { label: 'Not checked', rank: 2, badge: 'bg-surface-raised text-text' },
+  ok:          { label: 'Works',       rank: 3, badge: 'bg-success/10 text-success' },
 };
 
 // A row without health, or with a status this build does not know, reads as
