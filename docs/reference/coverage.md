@@ -7,7 +7,7 @@ Test quality across the project's automated suites — line/branch/method covera
 | Suite | Line | Branch | Method | Cyclomatic | Cognitive | Mutation | Lines covered |
 |-------|------|--------|--------|------------|-----------|----------|---------------|
 | [API (Node / Vitest — unit + contract)](../coverage/api/index.html) | 96.6% | 91.0% | 88.3% | 3.1 / 20 | 1.6 / 15 | 82.0% | 24,178 / 25,008 |
-| [UI (React / Vitest)](../coverage/ui/index.html) | 93.9% | 86.3% | 82.5% | 2.6 / 28 | 0.9 / 15 | 80.2% | 15,164 / 16,137 |
+| [UI (React / Vitest)](../coverage/ui/index.html) | 93.9% | 86.3% | 82.5% | 2.6 / 28 | 0.9 / 15 | 80.2% | 15,160 / 16,133 |
 | [PowerShell (Pester)](../coverage/powershell/index.html) | 92.2% | — | 97.3% | 3.8 / 15 | 3.8 / 15 | 78.6% | 8,099 / 8,782 |
 
 **Cyclomatic** / **Cognitive** are _average / max_ per unit (each function, and for PowerShell each script/module body too): PowerShell via [PSComplexity](https://github.com/Fortigi/PSComplexity), JS/TS via ESLint's `complexity` rule + [eslint-plugin-sonarjs](https://github.com/SonarSource/eslint-plugin-sonarjs). **Mutation** is the share of injected faults the tests catch via [PSMutant](https://github.com/Fortigi/PSMutant), PowerShell-only today. A suite without a given signal shows —.
@@ -40,4 +40,4 @@ Each suite links to a full per-file, line-by-line HTML report:
 - [UI (React / Vitest)](../coverage/ui/index.html)
 - [PowerShell (Pester)](../coverage/powershell/index.html)
 
-_Generated 2026-12-20 11:45 UTC from commit `ec9da3c2`._
+_Generated 2026-12-20 13:24 UTC from commit `ecff3179`._
