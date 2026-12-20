@@ -68,9 +68,9 @@ describe('signPrefix', () => {
 
 describe('classifierScoreClass', () => {
   it('bands the score into high / medium / low classes', () => {
-    expect(classifierScoreClass(75)).toContain('bg-red-100');
-    expect(classifierScoreClass(50)).toContain('bg-yellow-100');
-    expect(classifierScoreClass(10)).toContain('bg-gray-100');
+    expect(classifierScoreClass(75)).toContain('bg-danger/10');
+    expect(classifierScoreClass(50)).toContain('bg-warning/10');
+    expect(classifierScoreClass(10)).toContain('bg-surface-raised');
   });
 });
 
@@ -97,15 +97,15 @@ describe('humanizeLayerKey', () => {
 
 describe('adjustmentColorClass', () => {
   it('colours by sign of the adjustment', () => {
-    expect(adjustmentColorClass(5)).toContain('text-red-600');
-    expect(adjustmentColorClass(-5)).toContain('text-green-600');
-    expect(adjustmentColorClass(0)).toContain('text-gray-500');
+    expect(adjustmentColorClass(5)).toContain('text-danger');
+    expect(adjustmentColorClass(-5)).toContain('text-success');
+    expect(adjustmentColorClass(0)).toContain('text-text-muted');
   });
 });
 
 describe('overrideBadgeClass', () => {
   it('is red for positive overrides and green otherwise', () => {
-    expect(overrideBadgeClass(10)).toBe('bg-red-50 text-red-700');
-    expect(overrideBadgeClass(-10)).toBe('bg-green-50 text-green-700');
+    expect(overrideBadgeClass(10)).toBe('bg-danger/10 text-danger');
+    expect(overrideBadgeClass(-10)).toBe('bg-success/10 text-success');
   });
 });

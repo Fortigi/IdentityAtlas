@@ -5,6 +5,9 @@ import { formatDateOnly } from '@ui/utils/formatters';
 import EntityLink from '@ui/components/EntityLink';
 import DeletedBadge from '@ui/components/DeletedBadge';
 import Pagination from '@ui/components/Pagination';
+import Button from '@ui/components/ui/Button';
+import { inputClass } from '@ui/components/ui/inputStyles';
+import { TH_CLS } from '@ui/components/ui/tableStyles';
 import WayChips from './WayChips';
 import { WAYS, MEMBER_PAGE_SIZE, REVIEW_FILTER, countByWay, filterMembers } from './accessModel';
 
@@ -21,12 +24,9 @@ function WayFilter({ counts, way, onChange, reviewCount }) {
       {[null, ...options].map((w) => {
         const active = way === w;
         return (
-          <button key={w ?? 'all'} type="button" aria-pressed={active} onClick={() => onChange(w)}
-            className={`rounded border px-2 py-0.5 text-xs ${active
-              ? 'border-blue-600 bg-blue-50 text-blue-700 dark:border-blue-400 dark:bg-blue-900/30 dark:text-blue-300'
-              : 'border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700/50'}`}>
+          <Button key={w ?? 'all'} size="sm" variant={active ? 'selected' : 'secondary'} ariaPressed={active} onClick={() => onChange(w)}>
             {w ? labelOf(w) : 'All'}
-          </button>
+          </Button>
         );
       })}
     </div>
@@ -37,17 +37,17 @@ function MemberRow({ row, manualRole, onOpenDetail }) {
   const policies = (row.via ?? []).map(p => p.displayName).filter(Boolean);
   return (
     <tr>
-      <td className="px-4 py-2 text-gray-900 dark:text-gray-100">
+      <td className="px-4 py-2 text-text">
         <EntityLink kind="user" id={row.principalId} label={row.targetDisplayName || row.principalId} accessible={row.accessible} onOpenDetail={onOpenDetail} />
         {row.deleted && <DeletedBadge at={row.deletedAt} label="Deleted in source" className="ml-2" />}
       </td>
-      <td className="px-4 py-2 text-gray-700 dark:text-gray-300">{row.targetUPN || '—'}</td>
+      <td className="px-4 py-2 text-text">{row.targetUPN || '—'}</td>
       <td className="px-4 py-2">
         <WayChips ways={row.howHeld} direction="in" />
-        {manualRole && !row.automatic && <span className="ml-1 text-xs text-amber-700 dark:text-amber-300">needs review</span>}
+        {manualRole && !row.automatic && <span className="ml-1 text-xs text-warning">needs review</span>}
       </td>
-      <td className="px-4 py-2 text-xs text-gray-700 dark:text-gray-300">{policies.length > 0 ? policies.join(', ') : (row.originDetail || '—')}</td>
-      <td className="whitespace-nowrap px-4 py-2 text-xs text-gray-700 dark:text-gray-300">{row.expirationDateTime ? formatDateOnly(row.expirationDateTime) : '—'}</td>
+      <td className="px-4 py-2 text-xs text-text">{policies.length > 0 ? policies.join(', ') : (row.originDetail || '—')}</td>
+      <td className="whitespace-nowrap px-4 py-2 text-xs text-text">{row.expirationDateTime ? formatDateOnly(row.expirationDateTime) : '—'}</td>
     </tr>
   );
 }
@@ -64,9 +64,9 @@ export default function BusinessRoleMembers({ roleId, control, onOpenDetail }) {
   const manualRole = control === 'Manual';
   const reviewCount = manualRole ? rows.filter(r => !r.automatic).length : 0;
 
-  if (loading) return <p className="py-6 text-center text-sm text-gray-600 dark:text-gray-400">Loading people…</p>;
-  if (error) return <p role="alert" className="py-6 text-center text-sm text-red-700 dark:text-red-400">Could not load the people.</p>;
-  if (rows.length === 0) return <p className="py-6 text-center text-sm text-gray-600 dark:text-gray-400">Nobody holds this role.</p>;
+  if (loading) return <p className="py-6 text-center text-sm text-text-muted">Loading people…</p>;
+  if (error) return <p role="alert" className="py-6 text-center text-sm text-danger">Could not load the people.</p>;
+  if (rows.length === 0) return <p className="py-6 text-center text-sm text-text-muted">Nobody holds this role.</p>;
 
   const lastPage = Math.max(0, Math.ceil(shown.length / MEMBER_PAGE_SIZE) - 1);
   const current = Math.min(page, lastPage);
@@ -77,22 +77,22 @@ export default function BusinessRoleMembers({ roleId, control, onOpenDetail }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
         <input type="search" value={search} onChange={e => change(setSearch)(e.target.value)} aria-label="Search people in this role" placeholder="Search by name or e-mail…"
-          className="w-56 rounded border border-gray-300 px-2 py-1 text-xs dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500" />
+          className={inputClass('sm', 'w-56')} />
         <WayFilter counts={counts} way={way} onChange={change(setWay)} reviewCount={reviewCount} />
-        <span className="text-xs text-gray-600 dark:text-gray-400">{shown.length} of {rows.length}</span>
+        <span className="text-xs text-text-muted">{shown.length} of {rows.length}</span>
       </div>
-      <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
         <table className="w-full text-sm">
-          <thead className="bg-gray-50 text-left text-xs text-gray-700 dark:bg-gray-900/40 dark:text-gray-300">
+          <thead className="bg-surface-raised">
             <tr>
-              <th scope="col" className="px-4 py-2 font-medium">Name</th>
-              <th scope="col" className="px-4 py-2 font-medium">E-mail</th>
-              <th scope="col" className="px-4 py-2 font-medium">How they got it</th>
-              <th scope="col" className="px-4 py-2 font-medium">Through</th>
-              <th scope="col" className="px-4 py-2 font-medium">Ends</th>
+              <th scope="col" className={TH_CLS}>Name</th>
+              <th scope="col" className={TH_CLS}>E-mail</th>
+              <th scope="col" className={TH_CLS}>How they got it</th>
+              <th scope="col" className={TH_CLS}>Through</th>
+              <th scope="col" className={TH_CLS}>Ends</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100 dark:divide-gray-700/50">
+          <tbody className="divide-y divide-border">
             {pageRows.map(r => <MemberRow key={r.principalId} row={r} manualRole={manualRole} onOpenDetail={onOpenDetail} />)}
           </tbody>
         </table>

@@ -1,7 +1,7 @@
 {
   "_comment": "Written by app/ui/scripts/screenshots.sh --update. The build the baselines were captured from, and the image that rasterised them.",
-  "uiCommit": "9f53cd7c1450574349683836e2efa2d7c6af83ae",
-  "uiCommitSubject": "fix: Admin → Authentication contrast after the token migration (#1901)",
+  "uiCommit": "649c529762cc9a3404cf1ddb6f83d5cd036aaf6e",
+  "uiCommitSubject": "fix: mutation scope and a test for ChoiceCard (#1902)",
   "playwrightImage": "mcr.microsoft.com/playwright:v1.65.2-noble",
   "baselines": [
     "admin-crawlers-dark.png",

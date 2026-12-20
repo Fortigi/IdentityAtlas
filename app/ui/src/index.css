@@ -33,6 +33,13 @@
 
   /* Brand (green) — logo, active nav tab, section/heading accents */
   --ia-brand: #65b425;
+  /* The brand green as TEXT. The brand itself is bright by design (it echoes
+     the logo), so on a light surface it measures ~2.4:1 — below the 4.5:1 AA
+     minimum. The Style Guide has always named a darker step for green text and
+     links; it just had no token, so every dashboard heading, link and status
+     word wrote `text-lime-700 dark:text-lime-400` by hand (#1902). Dark mode
+     needs no darkening, so there it is the brand itself. */
+  --ia-brand-text: #4d7c0f;       /* lime-700 — 5.07:1 on surface */
 
   /* Status (semantic) — the text tier of the status colour pairs. Success and
      warning sit one step darker than danger/info: at the 700 step they measure
@@ -65,6 +72,7 @@
   --ia-text-muted: #9ca3af;       /* gray-400 */
 
   --ia-brand: #a3e635;            /* lime-400 */
+  --ia-brand-text: #a3e635;       /* lime-400 — 10.4:1 on the dark surface */
 
   --ia-success: #86efac;          /* green-300 */
   --ia-warning: #fcd34d;          /* amber-300 */
@@ -84,11 +92,20 @@
   --color-text: var(--ia-text);
   --color-text-muted: var(--ia-text-muted);
   --color-brand: var(--ia-brand);
+  --color-brand-text: var(--ia-brand-text);
   --color-success: var(--ia-success);
   --color-warning: var(--ia-warning);
   --color-danger: var(--ia-danger);
   --color-info: var(--ia-info);
   --color-focus-ring: var(--ia-focus-ring);
+
+  /* The halo a live status dot wears — the dashboard's feature row draws one
+     per feature (#1902). It takes its hue from `currentColor`, so one entry
+     covers every state the dot can be in (`bg-brand text-brand shadow-glow`,
+     `bg-warning text-warning shadow-glow`) and recolouring a token moves the
+     glow with it. It was an arbitrary `shadow-[0_0_8px_rgba(132,204,22,0.6)]`
+     per state, with the colour spelled out in rgba and no dark counterpart. */
+  --shadow-glow: 0 0 8px color-mix(in srgb, currentColor 60%, transparent);
 
   /* Type scale. The 2xs step is new — dense table and badge text reaches for
      an arbitrary `text-[11px]` in ~95 files today and now has a named step.

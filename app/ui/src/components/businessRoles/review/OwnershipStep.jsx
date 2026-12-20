@@ -1,4 +1,6 @@
 import { PersonSearch } from '@ui/components/contexts/ContextRoleModal';
+import Button from '@ui/components/ui/Button';
+import Chip from '@ui/components/ui/Chip';
 import { ownersOf, ownerChanges, personKey } from './reviewSteps';
 
 // ─── Step 1: who answers for the role ────────────────────────────────────
@@ -7,16 +9,15 @@ import { ownersOf, ownerChanges, personKey } from './reviewSteps';
 // be from the directory — a proposal stored with the review, never a change to
 // the role.
 
-const MUTED = 'text-xs text-gray-600 dark:text-gray-400';
-const CHIP = 'inline-flex items-center gap-1 rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-sm text-gray-800 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200';
+const MUTED = 'text-xs text-text-muted';
 
 const nameOf = (p) => p.displayName || 'Unnamed';
 
 function Row({ label, children }) {
   return (
     <div className="grid grid-cols-1 gap-1 sm:grid-cols-[9rem_1fr]">
-      <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{label}</div>
-      <div className="text-sm text-gray-800 dark:text-gray-200">{children}</div>
+      <div className="text-sm font-medium text-text">{label}</div>
+      <div className="text-sm text-text">{children}</div>
     </div>
   );
 }
@@ -31,10 +32,10 @@ export function CurrentOwners({ snapshot }) {
   const accountable = owners.filter(o => o.role === 'Accountable');
   const responsible = owners.filter(o => o.role === 'Responsible');
   const list = (people) => (people.length === 0
-    ? <span className="text-amber-800 dark:text-amber-300">Nobody</span>
+    ? <span className="text-warning">Nobody</span>
     : <ul>{people.map((o, i) => <li key={`${personKey(o) ?? o.displayName}-${i}`}>{nameOf(o)}<span className={MUTED}>{sourceNote(o)}</span></li>)}</ul>);
   return (
-    <section aria-label="Who answers for this role now" className="space-y-2 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
+    <section aria-label="Who answers for this role now" className="space-y-2 rounded-lg border border-border bg-surface p-4">
       <Row label="Accountable">{list(accountable)}</Row>
       <Row label="Responsible">{list(responsible)}</Row>
     </section>
@@ -54,15 +55,14 @@ export function ProposedOwners({ roleId, snapshot, proposal, onChange }) {
   const removeResponsible = (key) => onChange({ ...proposal, responsible: proposal.responsible.filter(r => personKey(r) !== key) });
 
   return (
-    <div className="space-y-3 rounded border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-900/40" data-testid="proposed-owners">
+    <div className="space-y-3 rounded border border-border bg-surface-raised p-3" data-testid="proposed-owners">
       <p className={MUTED}>Choose who it should be. This is a proposal: nothing changes on the role until someone makes the change.</p>
       <Row label="Accountable">
         <div className="space-y-1.5">
           <p>
             <span className="font-medium">{proposal.accountable ? nameOf(proposal.accountable) : 'Nobody'}</span>
             {proposal.accountable && (
-              <button type="button" onClick={() => onChange({ ...proposal, accountable: null })}
-                className="ml-2 text-xs text-blue-700 underline underline-offset-2 hover:text-blue-600 dark:text-blue-300">Nobody</button>
+              <Button variant="link" size="sm" className="ml-2" onClick={() => onChange({ ...proposal, accountable: null })}>Nobody</Button>
             )}
           </p>
           <div className="max-w-sm text-xs">
@@ -78,10 +78,12 @@ export function ProposedOwners({ roleId, snapshot, proposal, onChange }) {
             : (
               <ul aria-label="Proposed Responsible" className="flex flex-wrap gap-1.5">
                 {proposal.responsible.map(r => (
-                  <li key={personKey(r)} className={CHIP}>
-                    <span>{nameOf(r)}</span>
-                    <button type="button" onClick={() => removeResponsible(personKey(r))} aria-label={`Remove ${nameOf(r)} as Responsible`}
-                      className="leading-none text-gray-600 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400">✕</button>
+                  <li key={personKey(r)}>
+                    <Chip size="md">
+                      <span>{nameOf(r)}</span>
+                      <Button variant="quietDanger" size="glyph" onClick={() => removeResponsible(personKey(r))}
+                        ariaLabel={`Remove ${nameOf(r)} as Responsible`}>✕</Button>
+                    </Chip>
                   </li>
                 ))}
               </ul>
@@ -93,10 +95,9 @@ export function ProposedOwners({ roleId, snapshot, proposal, onChange }) {
       </Row>
       {changes.length > 0 && (
         <div data-testid="proposed-changes">
-          <p className="text-xs font-medium text-gray-700 dark:text-gray-300">You propose</p>
-          <ul className="list-disc pl-5 text-sm text-gray-800 dark:text-gray-200">{changes.map(c => <li key={c}>{c}</li>)}</ul>
-          <button type="button" onClick={() => onChange(current)}
-            className="mt-1 text-xs text-blue-700 underline underline-offset-2 hover:text-blue-600 dark:text-blue-300">Undo these choices</button>
+          <p className="text-xs font-medium text-text">You propose</p>
+          <ul className="list-disc pl-5 text-sm text-text">{changes.map(c => <li key={c}>{c}</li>)}</ul>
+          <Button variant="link" size="sm" className="mt-1" onClick={() => onChange(current)}>Undo these choices</Button>
         </div>
       )}
     </div>

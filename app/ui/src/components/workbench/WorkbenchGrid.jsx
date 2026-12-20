@@ -25,7 +25,7 @@ export function MarkSign({ mark }) {
   if (!mark) return null;
   const s = MARK_SIGN[mark];
   return (
-    <span aria-hidden="true" className={`absolute bottom-0 right-0 flex h-3 min-w-[0.75rem] items-center justify-center rounded-tl px-0.5 text-[8px] font-bold leading-3 ${s.mark}`}>
+    <span aria-hidden="true" className={`absolute bottom-0 right-0 flex h-3 min-w-[0.75rem] items-center justify-center rounded-tl px-0.5 text-5xs font-bold leading-3 ${s.mark}`}>
       {s.glyph}
     </span>
   );
@@ -112,10 +112,10 @@ function ColumnHeader({ col, inCandidate, onClick }) {
   const title = [col.displayName, col.resourceType, col.systemName, `${col.holders} ${col.holders === 1 ? 'person' : 'people'}`]
     .filter(Boolean).join(' · ');
   return (
-    <th scope="col" className={`z-20 h-36 w-6 min-w-[1.5rem] border-b border-r border-gray-100 px-0 align-bottom dark:border-gray-700 ${inCandidate ? 'bg-emerald-50 dark:bg-emerald-900/30' : 'bg-gray-50 dark:bg-gray-900'}`}>
+    <th scope="col" className={`z-20 h-36 w-6 min-w-[1.5rem] border-b border-r border-border px-0 align-bottom ${inCandidate ? 'bg-success/10' : 'bg-surface-raised'}`}>
       <button type="button" onClick={onClick} title={title} aria-label={`Select the column ${title}`}
-        className="flex h-36 w-6 items-end justify-center pb-1 hover:bg-blue-50 dark:hover:bg-blue-900/30">
-        <span className="max-h-32 overflow-hidden text-ellipsis whitespace-nowrap font-normal text-gray-700 dark:text-gray-200" style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>
+        className="flex h-36 w-6 items-end justify-center pb-1 hover:bg-info/10">
+        <span className="max-h-32 overflow-hidden text-ellipsis whitespace-nowrap font-normal text-text" style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>
           {col.displayName}
         </span>
       </button>
@@ -126,11 +126,11 @@ function ColumnHeader({ col, inCandidate, onClick }) {
 function GroupRow({ group, span, onSelect }) {
   return (
     <tr>
-      <th scope="rowgroup" colSpan={span + 1} className="sticky left-0 border-b border-t border-gray-200 bg-gray-100 px-3 py-1.5 text-left dark:border-gray-700 dark:bg-gray-900/80">
-        <button type="button" onClick={onSelect} className="text-sm font-semibold text-gray-800 hover:underline dark:text-gray-100" title="Select what this group holds">
+      <th scope="rowgroup" colSpan={span + 1} className="sticky left-0 border-b border-t border-border bg-surface-raised px-3 py-1.5 text-left">
+        <button type="button" onClick={onSelect} className="text-sm font-semibold text-text hover:underline" title="Select what this group holds">
           {group.label}
         </button>
-        <span className="ml-2 text-xs font-normal text-gray-600 dark:text-gray-400">
+        <span className="ml-2 text-xs font-normal text-text-muted">
           {group.count} {group.count === 1 ? 'person' : 'people'}{group.allProposed ? ' · proposed only, not confirmed' : ''}
         </span>
       </th>

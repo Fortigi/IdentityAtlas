@@ -23,6 +23,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import { useDialog } from '@ui/components/dialogContext';
 import { useElapsedTimer } from '@ui/hooks/useElapsedTimer';
+import Modal from '@ui/components/ui/Modal';
 import Stepper from './Stepper';
 import RiskProfileSourcesStep from './RiskProfileSourcesStep';
 import RiskProfileRefineStep from './RiskProfileRefineStep';
@@ -107,15 +108,13 @@ export default function RiskProfileWizard({ onClose, onSaved }) {
   useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current); }, []);
 
   if (llmReady === null) {
-    return <Modal onClose={onClose} title="Risk Profile Wizard"><div className="p-6 dark:text-gray-300">Loading…</div></Modal>;
+    return <Modal onClose={onClose} title="Risk Profile Wizard"><div className="text-text">Loading…</div></Modal>;
   }
   if (!llmReady) {
     return (
       <Modal onClose={onClose} title="Risk Profile Wizard">
-        <div className="p-6">
-          <div className="text-sm text-amber-700 dark:text-amber-400">
-            No LLM provider is configured yet. Open <strong>Admin → Risk Scoring LLM</strong> to add credentials, then come back.
-          </div>
+        <div className="text-sm text-warning">
+          No LLM provider is configured yet. Open <strong>Admin → Risk Scoring LLM</strong> to add credentials, then come back.
         </div>
       </Modal>
     );
@@ -305,13 +304,13 @@ export default function RiskProfileWizard({ onClose, onSaved }) {
   const removeUrl = (i) => setUrls(u => u.filter((_, idx) => idx !== i));
 
   return (
-    <Modal onClose={onClose} title="Risk Profile Wizard" wide>
+    <Modal onClose={onClose} title="Risk Profile Wizard" width={896} dismissOnBackdrop={false}>
       {/* Step indicator */}
-      <div className="px-6 py-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50">
+      <div className="-mx-5 px-5 py-3 border-y border-border bg-surface-raised">
         <Stepper steps={STEPS.map((s, i) => ({ n: i + 1, label: s.label }))} current={stepIdx + 1} />
       </div>
 
-      <div className="p-6 max-h-[70vh] overflow-y-auto">
+      <div className="pt-4 max-h-[70vh] overflow-y-auto">
         {stepIdx === 0 && (
           <RiskProfileSourcesStep
             domain={domain} setDomain={setDomain}
@@ -366,17 +365,3 @@ export default function RiskProfileWizard({ onClose, onSaved }) {
   );
 }
 
-// ─── Modal shell ─────────────────────────────────────────────────────
-function Modal({ children, onClose, title, wide }) {
-  return (
-    <div className="fixed inset-0 bg-black/40 dark:bg-black/60 z-50 flex items-center justify-center p-4">
-      <div className={`bg-white dark:bg-gray-800 rounded-lg shadow-xl ${wide ? 'max-w-4xl' : 'max-w-md'} w-full`}>
-        <div className="flex items-center justify-between px-6 py-3 border-b border-gray-200 dark:border-gray-700">
-          <h2 className="text-base font-semibold dark:text-white">{title}</h2>
-          <button onClick={onClose} className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 text-xl leading-none">×</button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
