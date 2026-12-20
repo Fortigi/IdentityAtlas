@@ -38,6 +38,11 @@ export default defineConfig({
     // worker thread cannot do is process.chdir(); src/test-utils/threadsPool.guard.test.js
     // keeps that out of the suite.
     pool: 'threads',
+    // Vitest blanks every stylesheet import, `?raw` included. utils/themeTokens.js
+    // reads its painted-in-code palette from `index.css?raw` (there is no second
+    // copy of the colours to fall back on), so let exactly that form through;
+    // ordinary CSS imports stay blank.
+    css: { include: [/\.css\?raw$/] },
     coverage: {
       provider: 'v8',
       // json-summary feeds tools/coverage/aggregate_floors.py (coverage.yml).

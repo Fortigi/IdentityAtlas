@@ -35,7 +35,7 @@
 // Excel export and `getAccessPackageColor` are not in a render), and
 // `useThemeTokens` in contexts/ThemeContext.jsx wraps it for components.
 
-import indexCss from '../index.css?raw';
+import indexCss from '@ui/index.css?raw';
 import { themeCustomProperties } from './cssTokens.js';
 
 // The painted-in-code palette: the `--viz-*` block, plus the card surface a

@@ -81,6 +81,8 @@ export function renderVitestConfig(pkg, name, tests) {
     '  test: {',
     ...includeBlock(tests, '    '),
     "    exclude: ['**/node_modules/**'],",
+    '    // As in vite.config.js: utils/themeTokens.js reads `index.css?raw`.',
+    '    css: { include: [/\\.css\\?raw$/] },',
     '  },',
     '});',
     '',
