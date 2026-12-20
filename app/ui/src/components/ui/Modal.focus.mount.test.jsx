@@ -1,9 +1,18 @@
 // @vitest-environment jsdom
+//
+// The shared Modal's dialog semantics, focus trap and Escape handling — the
+// keyboard behaviour it gets from hooks/useDialogFocus.js, which is the mutation
+// scope this file measures (app/ui/stryker.contextupload.config.json). Modal's
+// look and its two backdrop paths are Modal.mount.test.jsx beside it.
+//
+// It drove the same component through contexts/ModalPrimitives.jsx until #1904
+// deleted that shim; the component, the harness and every assertion are
+// unchanged by the move.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { useState } from 'react';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Modal } from './ModalPrimitives';
+import Modal from '@ui/components/ui/Modal';
 import Combobox from '@ui/components/inputs/Combobox';
 
 afterEach(cleanup);

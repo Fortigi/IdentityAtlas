@@ -43,6 +43,18 @@ Those roles are encoded as **design tokens** in [`app/ui/src/index.css`](https:/
 
 **Type scale.** The same block declares the font-size steps, including a `text-2xs` (11px) step for dense table and badge text that used to reach for an arbitrary `text-[11px]`. Prefer a named step over `text-[Npx]`.
 
+### The categorical palette — badge hues
+
+A second family in the same file (`@theme`, below the two theme blocks) holds the hues that **identify** rather than state: risk tiers, context variant / target type / template, member kind, the analyst-curated marker, assignment-policy and review-compliance badges, the in-tab toggle pill. They cannot collapse onto `success` / `warning` / `danger` / `info` — six context templates all reading as "info" is exactly the distinction a badge hue exists to draw.
+
+| | |
+|---|---|
+| Naming | `<family>-<entry>-<role>`, where role is `soft` (the tinted fill), `ink` (the label), `edge` (the outline) or `mark` (a dot / 2px rule) — the Style Guide's saturation roles |
+| Both themes | each entry is **one name that follows the theme**, like the status tokens: its light step is declared in `:root` and its dark step in `.dark` (as `--cat-<name>`), so a map names `bg-tier-low-soft` once with no `dark:` twin. A tint drawn at an opacity in dark mode carries that opacity in its dark value. Only the thin `mark` colours, the same in both themes, are constants |
+| Who applies it | only the four maps in `app/ui/src/utils/` listed under *Domain palettes* below. A feature file uses the map, never a palette token directly |
+
+Guarded by `app/ui/src/__tests__/badgePalette.guard.test.js`: a class naming a token `index.css` does not declare (which Tailwind compiles to **no colour at all** — an unpainted badge and a green unit test), a declared entry nothing uses, and any raw palette tier coming back into the four maps. The browser half — that Tailwind really generated those utilities, and that moving a token repaints the badge — is `app/ui/e2e/badge-palette.spec.js`.
+
 **Guarded by `app/ui/src/__tests__/designTokens.guard.test.js`:** every token exists in both themes and resolves to a literal colour, every token is exposed through `@theme inline`, the light focus ring still *references* `primary` instead of repeating its hex, the dark focus ring still clears 3:1, and `_DARK_SURFACE` in `utils/colors.js` (the backdrop the tag/category pill tints are mixed against) still equals the dark `surface` token, and every status token clears 4.5:1 on its own 10% tint over `surface` and `surface-raised` in both themes — the `<Badge>` / status-pill recipe (`bg-success/10 text-success`). That last rule is why light `success` and `warning` are the 800 step: at 700 they measure 4.38:1 on the tint.
 
 ### Visual baselines
@@ -67,10 +79,13 @@ Regenerate only when a change is *meant* to be visible, and review the PNG diff.
 | Info | `bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300` |
 
 ### Domain palettes (don't re-invent — import these)
-- `utils/colors.js` — `TYPE_COLORS` (membership-type badges D/I/E), `AP_COLORS`/`AP_COLORS_DARK` + `getAccessPackageColor`, `TAG_COLORS`.
-- `utils/tierStyles.js` — risk-tier styles (the reference for a complete light+dark token set).
-- `utils/accessPackageStyles.js` — assignment-policy badges.
-- `utils/contextStyles.js` — context variant/target badges.
+The four class-string maps paint from the categorical palette above; the colour itself is changed in `index.css`.
+- `utils/tierStyles.js` — risk-tier styles (the reference for a complete light+dark entry).
+- `utils/accessPackageStyles.js` — assignment-policy and review-compliance badges.
+- `utils/contextStyles.js` — context variant / target / template / member-kind badges.
+- `utils/pillStyles.js` — the in-tab toggle pill.
+- `utils/colors.js` — the inline hexes: `TYPE_COLORS` (membership-type badges D/I/E), `AP_COLORS`/`AP_COLORS_DARK` + `getAccessPackageColor`, `TAG_COLORS`. Colours set in code rather than in a class string; they move onto tokens in #1905.
+- `utils/claimKindStyles.js`, `utils/principalTypeStyles.js` — two more categorical maps, still on raw palette tiers (`.ci/ui-palette-baseline.json`).
 
 ### Saturation: match the fill to the shape
 The app reads as *soft* — badges are `bg-{color}-50/100`, the data-viz pastels in `AP_COLORS` sit around the 200 tier. Pick saturation by **how much area the colour covers**, not by hue:
@@ -86,7 +101,7 @@ The same hue therefore often needs *two* tokens — don't reuse a chart-line col
 **Every component ships dark mode from the start** — no cleanup pass later.
 
 - Every colour utility needs a `dark:` counterpart: `bg-white dark:bg-gray-800`, `text-gray-900 dark:text-white`, `border-gray-200 dark:border-gray-700`.
-- Style **maps/constants** (badge colour objects) must include `dark:` on every entry — they're applied raw, so a missing one breaks the whole surface. Guard them with a small test (see `contextStyles.test.js`).
+- Style **maps/constants** (badge colour objects) paint from theme-aware tokens, so an entry is one class per property and never needs a `dark:` twin. A new badge colour is a `--cat-*` pair in `index.css` (`:root` and `.dark`); `unthemedColours()` in `e2e/designTokens.js` is the check the map tests use (see `contextStyles.test.js`).
 - **Inline hex** (`style={{ color: '#…' }}`) is not theme-aware — avoid it for text; if unavoidable, switch on `useIsDark()`.
 
 ## 3. Accessibility (WCAG 2.1 AA)
@@ -98,13 +113,13 @@ The same hue therefore often needs *two* tokens — don't reuse a chart-line col
 
 ## 4. Components & interaction patterns
 
-- **Reuse before creating** (repo rule): search for an existing component/util first; 3+ copies of the same markup is a mandatory extraction. The shared set lives in **`app/ui/src/components/ui/`** — `Button`, `TableHeader`, `Badge`, `Card`, `Modal`, `Field`, `ErrorBox`, all built on the tokens above. `contexts/ModalPrimitives.jsx` and `components/SortableHeader.jsx` are re-export shims onto it (removed in #1904); `DetailSection.jsx` and `EmptyState.jsx` still live beside their features.
-- **`className` on a shared component is layout only** — margin, width, alignment. A colour passed in reopens the sprawl `components/ui/` closes; `src/__tests__/uiComponentShims.test.jsx` fails on a raw palette class in that folder, and the ESLint rule follows in #1895.
+- **Reuse before creating** (repo rule): search for an existing component/util first; 3+ copies of the same markup is a mandatory extraction. The shared set lives in **`app/ui/src/components/ui/`** — `Button`, `TableHeader`, `Badge`, `Card`, `Modal`, `Field`, `ErrorBox`, all built on the tokens above. `DetailSection.jsx` and `EmptyState.jsx` still live beside their features.
+- **`className` on a shared component is layout only** — margin, width, alignment. A colour passed in reopens the sprawl `components/ui/` closes; `src/__tests__/uiComponentTokens.test.js` fails on a raw palette class in that folder, and the ESLint rule follows in #1895.
 - **No native dialogs.** Never use `window.confirm` / `alert` / `prompt` — they're unstyled, not dark-mode aware, and untestable. Use an in-app confirm/toast. Enforced by `local/no-native-dialogs`.
 - **Feedback:** prefer inline messages / a toast over blocking dialogs. Loading/empty/error states should be explicit and, for empty states, offer a next step (`EmptyState` with a CTA).
 - **Buttons:** `components/ui/Button.jsx`, with the recipe in `components/ui/buttonStyles.js` — **that file is the list of variants and sizes**, each with a comment saying which role it is for; read it rather than reproducing the set here. One primary style (blue); don't hand-roll new colour/size combos. A role the scale genuinely does not cover is a new entry there, documented, never a class string in a feature file.
-- **Delete buttons:** `<Button variant="danger">` from `components/ui/Button.jsx` (`DangerButton` is its shim) — the word "Delete" (not an icon) in red on a red outline, `ariaLabel` naming what it deletes; `size="md"` beside toolbar buttons. It always opens the in-app `dialog.confirm({ danger: true })` before anything is deleted. (A tag pill's × and a red item in a ⋯ menu are the two established exceptions.)
-- **Sortable table headers:** `components/ui/TableHeader.jsx` (`SortableHeader.jsx` is its shim) — a `<button>` inside the `<th>` (Tab + Enter/Space), `aria-sort` on the `<th>`, an `info`-token ▲/▼ on the sorted column and a muted ▲ on the others. Never put `onClick` on the `<th>` itself.
+- **Delete buttons:** `<Button variant="danger">` from `components/ui/Button.jsx` — the word "Delete" (not an icon) in red on a red outline, `ariaLabel` naming what it deletes; `size="md"` beside toolbar buttons. It always opens the in-app `dialog.confirm({ danger: true })` before anything is deleted. (A tag pill's × and a red item in a ⋯ menu are the two established exceptions.)
+- **Sortable table headers:** `components/ui/TableHeader.jsx` — a `<button>` inside the `<th>` (Tab + Enter/Space), `aria-sort` on the `<th>`, an `info`-token ▲/▼ on the sorted column and a muted ▲ on the others. Never put `onClick` on the `<th>` itself.
 
 ## 5. Terminology (glossary)
 
@@ -138,7 +153,8 @@ CI runs these on every PR (the `Lint: ESLint` + `PR Hygiene` checks in [the PR p
 | `local/no-raw-palette` | error | a raw Tailwind palette class (`bg-blue-600`, `dark:text-gray-400`, and the literal `bg-white` / `text-black`) or a one-off arbitrary value for colour, font size or spacing (`bg-[#333]`, `text-[11px]`, `p-[3px]`) in any class string under `app/ui/src/`. It replaced `local/no-off-palette-action`, which only caught off-palette action buttons |
 | **Raw-palette ratchet** | error | the same two things, counted per file across **both** `app/ui/src/**` and `tools/crawlers/**`, against the shrink-only baseline in `.ci/ui-palette-baseline.json` — see below |
 | `designTokens.guard.test.js` | error | a design token missing from a theme, not exposed to Tailwind, a light focus ring that stopped deriving from `primary`, or `_DARK_SURFACE` drifting from the dark `surface` token |
-| `uiComponentShims.test.jsx` | error | a palette tier anywhere in `components/ui/` — one step stricter than the lint rule, which allowlists that folder |
+| `badgePalette.guard.test.js` | error | a badge map naming a categorical-palette token `index.css` does not declare, a declared entry nothing uses, or a raw palette tier back in one of the four maps |
+| `uiComponentTokens.test.js` | error | a palette tier anywhere in `components/ui/` — one step stricter than the lint rule, which allowlists that folder |
 | **PR Hygiene** | error | a UI/source change with no test, or no `changes/` changelog fragment |
 
 ### The raw-palette gate — two mechanisms, one matcher
@@ -154,7 +170,10 @@ two sets of files:
 
 - the **allowlist**, the files whose job is to hold colour — `components/ui/**`,
   `index.css`, `utils/colors.js`, `tierStyles.js`, `contextStyles.js`,
-  `accessPackageStyles.js`, `pillStyles.js`, and any `*.styles.js` / `*Styles.js`;
+  `accessPackageStyles.js`, `pillStyles.js`, and any `*.styles.js` / `*Styles.js`.
+  The four badge maps left the baseline in #1904 and are token-only now, so what
+  keeps a tier from coming back into them is `badgePalette.guard.test.js`, not
+  this rule;
 - every file listed in **`.ci/ui-palette-baseline.json`**. The exemption is
   *derived* from that baseline in `eslint.config.js` rather than hand-kept, so
   there is one list of grandfathered files. When a file reaches 0 it leaves the

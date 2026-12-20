@@ -13,11 +13,7 @@
     "app/ui/src/components/accessGraph/accessGraphPresentation.js": 40,
     "app/ui/src/components/ui/TableHeader.jsx": 1,
     "app/ui/src/components/ui/overlayStyles.js": 2,
-    "app/ui/src/utils/accessPackageStyles.js": 48,
     "app/ui/src/utils/claimKindStyles.js": 44,
-    "app/ui/src/utils/contextStyles.js": 108,
-    "app/ui/src/utils/pillStyles.js": 9,
-    "app/ui/src/utils/principalTypeStyles.js": 48,
-    "app/ui/src/utils/tierStyles.js": 42
+    "app/ui/src/utils/principalTypeStyles.js": 48
   }
 }

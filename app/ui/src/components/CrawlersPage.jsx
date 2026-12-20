@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useTransition, Suspense, lazy, createElement } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import { formatDurationSeconds as formatDurationHMS } from '@ui/utils/formatters';
-import { Modal } from './contexts/ModalPrimitives';
+import Modal from '@ui/components/ui/Modal';
 import { JobPhasesModal } from './JobPhasesModal';
 import { JOB_PROGRESS_TERMINAL, deriveJobProgressDisplay } from './CrawlersPage.helpers.js';
 import { crawlerMetaFor } from '@ui/utils/crawlerMetaRegistry';

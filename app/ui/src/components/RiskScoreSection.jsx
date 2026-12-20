@@ -18,7 +18,7 @@ import {
 function TierBadge({ tier }) {
   const s = TIER_STYLES[tier] || TIER_STYLES.None;
   return (
-    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${s.bg} ${s.text} ${s.darkBg} ${s.darkText} ${s.border} ${s.darkBorder} border`}>
+    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${s.bg} ${s.text} ${s.border} border`}>
       <span className={`w-2 h-2 rounded-full ${s.dot}`} />
       {tier || 'None'}
     </span>

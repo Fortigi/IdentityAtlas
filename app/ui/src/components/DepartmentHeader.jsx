@@ -47,7 +47,7 @@ export default function DepartmentHeader({ node, directMembers, directRisk, allR
           {TIER_DISPLAY.filter(t => allRisk.tierCounts[t] > 0).map(t => {
             const s = TIER_STYLES[t];
             return (
-              <span key={t} className={`${s.bg} ${s.text} ${s.darkBg} ${s.darkText} text-xs px-2.5 py-0.5 rounded-full border ${s.border} ${s.darkBorder}`}>
+              <span key={t} className={`${s.bg} ${s.text} text-xs px-2.5 py-0.5 rounded-full border ${s.border}`}>
                 {allRisk.tierCounts[t]} {t}
               </span>
             );
