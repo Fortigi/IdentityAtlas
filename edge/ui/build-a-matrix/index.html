@@ -49,6 +49,8 @@
     
       <link rel="stylesheet" href="../../assets/extra.css">
     
+      <link rel="stylesheet" href="../../assets/functional-architecture.css">
+    
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -268,7 +270,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../concepts/data-model/" class="md-tabs__link">
+        <a href="../../concepts/from-data-to-understanding/" class="md-tabs__link">
           
   
   
@@ -834,6 +836,62 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/from-data-to-understanding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    From Data to Understanding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/functional-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Functional Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -6670,7 +6728,7 @@
 <p>Then narrow down who is included. There are two lists, <strong>Include</strong> and <strong>Exclude</strong>, and each takes two kinds of condition:</p>
 <ul>
 <li><strong>+ Attribute</strong> — pick a <strong>Field</strong> (department, for instance), then tick one or more values. Any of the ticked values matches. Long value lists show only the first part; use <strong>Search values</strong> to find the rest.</li>
-<li><strong>+ Context</strong> — pick a <a href="../contexts/">context</a> from the tree: a department, a manager's team, a group somebody uploaded. The condition appears as a chip with <strong>incl. descendants</strong> ticked, so everything below that context counts too. Untick it to keep only the direct members. When the context's members have roles there (an uploaded project list with role columns), the chip also offers <strong>as</strong> <em>any role</em>: pick <em>Project manager</em> to keep only the project managers. Pick the parent of all projects with <strong>incl. descendants</strong> for "every project manager", or a single branch for "the project managers of the running projects".</li>
+<li><strong>+ Context</strong> — pick a <a href="../contexts/">context</a> from the tree: a department, a manager's team, a group somebody uploaded. The condition appears as a chip with <strong>incl. descendants</strong> ticked, so everything below that context counts too. Untick it to keep only the direct members. When the context's members have roles there (<a href="../contexts/#upload-a-project-list">an uploaded project list with role columns</a>), the chip also offers <strong>as</strong> <em>any role</em>: pick <em>Project manager</em> to keep only the project managers. Pick the parent of all projects with <strong>incl. descendants</strong> for "every project manager", or a single branch for "the project managers of the running projects".</li>
 </ul>
 <p>How the conditions combine:</p>
 <ul>
@@ -6800,7 +6858,7 @@
 </tr>
 <tr>
 <td><strong>Last opened</strong></td>
-<td>When it was last opened, and by whom. Hover to see how often and by how many people. Someone opening a shared link counts.</td>
+<td>When someone last opened the matrix. If they used a shared link, the list leaves their name blank. Hover for the number of opens and distinct people, including shared-link visits.</td>
 </tr>
 </tbody>
 </table>

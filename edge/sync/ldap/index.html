@@ -49,6 +49,8 @@
     
       <link rel="stylesheet" href="../../assets/extra.css">
     
+      <link rel="stylesheet" href="../../assets/functional-architecture.css">
+    
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -268,7 +270,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../concepts/data-model/" class="md-tabs__link">
+        <a href="../../concepts/from-data-to-understanding/" class="md-tabs__link">
           
   
   
@@ -836,6 +838,62 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/from-data-to-understanding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    From Data to Understanding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/functional-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Functional Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -2490,6 +2548,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#accounts-synced-to-entra-id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Accounts synced to Entra ID
+      
+    </span>
+  </a>
   
 </li>
       
@@ -6451,6 +6520,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#accounts-synced-to-entra-id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Accounts synced to Entra ID
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#prerequisites" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6696,11 +6776,9 @@ host name and operating system.</p>
 <p>Groups keep their scope (domain local, global, universal), whether they are
 security groups, their distinguished name, <code>sAMAccountName</code>, SID and <em>managed by</em>.</p>
 <h3 id="accounts-that-are-also-in-entra-id">Accounts that are also in Entra ID<a class="headerlink" href="#accounts-that-are-also-in-entra-id" title="Permanent link">&para;</a></h3>
-<p>An account synced to Entra ID by Entra Connect or Cloud Sync shows up twice: once
-from this crawler and once from the Entra ID crawler. Both carry the same
-employee id and usually the same email, so account correlation can put them under
-one identity. The AD account's <em>source anchor</em> and <em>SID</em> are kept, and they match
-the Entra account's <code>onPremisesImmutableId</code> and <code>onPremisesSecurityIdentifier</code>.</p>
+<h2 id="accounts-synced-to-entra-id">Accounts synced to Entra ID<a class="headerlink" href="#accounts-synced-to-entra-id" title="Permanent link">&para;</a></h2>
+<p>Entra Connect or Cloud Sync can copy an AD account into Entra ID. After both crawlers have run, Identity Atlas compares the AD source anchor with <code>onPremisesImmutableId</code> first, then the SID with <code>onPremisesSecurityIdentifier</code>. Only an exact match establishes a <strong>SyncedFrom</strong> link from the copy to the source. A shared email address or display name alone cannot establish that link.</p>
+<p>Both records keep their own access. For example, the AD account can belong to a file-share group while the Entra copy holds a cloud role. The <a href="../../ui/detail-pages/#trace-a-grant-in-the-access-graph">access graph</a> shows them together. A person's separate administrator and everyday accounts can belong to the same identity without being synced copies.</p>
 <hr />
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>

@@ -49,6 +49,8 @@
     
       <link rel="stylesheet" href="../../assets/extra.css">
     
+      <link rel="stylesheet" href="../../assets/functional-architecture.css">
+    
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -268,7 +270,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../concepts/data-model/" class="md-tabs__link">
+        <a href="../../concepts/from-data-to-understanding/" class="md-tabs__link">
           
   
   
@@ -834,6 +836,62 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/from-data-to-understanding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    From Data to Understanding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/functional-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Functional Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1661,6 +1719,17 @@
   
     <nav class="md-nav" aria-label="Create a context">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#upload-a-project-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upload a project list
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#derive-from-data" class="md-nav__link">
@@ -6503,6 +6572,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#upload-a-project-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upload a project list
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#derive-from-data" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6717,8 +6797,8 @@
 <h2 id="the-two-pane-layout">The two-pane layout<a class="headerlink" href="#the-two-pane-layout" title="Permanent link">&para;</a></h2>
 <p>The Contexts tab has one tab per template — <strong>Organisation</strong>, <strong>Applications</strong>, <strong>Role portfolios</strong>, <strong>Tags</strong> and <strong>Segments</strong> — and each is split in two:</p>
 <ul>
-<li><strong>Left — the trees.</strong> The tab's trees as one tree, under a heading per source (Imported · <em>system</em>, Derived · <em>rule</em>, Manager hierarchy, Created here). On Organisation, <strong>Show:</strong> switches between the People, Accounts and Resources trees, because each tree holds one kind of member. Each row shows one member count (everyone including sub-units; the direct share is in its tooltip). Filters at the top narrow by source, system and — on Tags and Segments — kind.</li>
-<li><strong>Right — the selected context.</strong> Selecting a unit, application, role portfolio, tag or segment shows its page in place: its key facts, who is accountable and responsible, its sub-units and the people overview. <strong>Open as page</strong> in the header's <strong>⋯</strong> menu opens it on its own.</li>
+<li><strong>Left — the trees.</strong> The tab's trees as one tree, under a heading per source (Imported · <em>system</em>, Derived · <em>rule</em>, Manager hierarchy, Created here). On <strong>Organisation</strong>, a unit appears once. Icons beside it give separate counts for people, accounts and resources. Drag the divider to give long names more room. Filters at the top narrow by source, system and — on Tags and Segments — kind.</li>
+<li><strong>Right — the selected context.</strong> Selecting a unit, application, role portfolio, tag or segment shows its page in place: its key facts, who is accountable and responsible, its sub-units and the people overview. Where a unit has several kinds of members, <strong>This unit as</strong> under the title lets you move between them. <strong>Open as page</strong> in the header's <strong>⋯</strong> menu opens it on its own.</li>
 </ul>
 <p>Expand a row with its arrow to see its sub-units. A unit's members are listed on its page.</p>
 <h3 id="the-timeline">The Timeline<a class="headerlink" href="#the-timeline" title="Permanent link">&para;</a></h3>
@@ -6778,7 +6858,7 @@
 </tr>
 <tr>
 <td><strong>Upload a list</strong></td>
-<td>Reads your own list of units or applications from a <code>.csv</code> or <code>.xlsx</code> file, with owners, members and attributes. Upload the file again later to update the tree.</td>
+<td>Reads your own list of units or applications from a <code>.csv</code> or <code>.xlsx</code> file, with owners, members and attributes. See <a href="#upload-a-project-list">Upload a project list</a>.</td>
 </tr>
 <tr>
 <td><strong>Describe it</strong></td>
@@ -6790,6 +6870,47 @@
 <p class="admonition-title">Describe it is experimental</p>
 <p>The <strong>Describe it</strong> card is only there when an operator has switched on the context assistant under <strong>Admin → Experimental</strong> and you hold the <strong>Build contexts</strong> permission.</p>
 </div>
+<h3 id="upload-a-project-list">Upload a project list<a class="headerlink" href="#upload-a-project-list" title="Permanent link">&para;</a></h3>
+<p>Suppose you want to review the project managers for active projects and find the groups each project uses. Start with one row per project in Excel or CSV. Use a stable key that also appears in your resource names.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Project</th>
+<th>Status</th>
+<th>Department</th>
+<th>Sponsor</th>
+<th>Project manager</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PRJ-25026</td>
+<td>Apollo</td>
+<td>Active</td>
+<td>Finance</td>
+<td>Sam Lee</td>
+<td>Alex Jones</td>
+</tr>
+<tr>
+<td>PRJ-25027</td>
+<td>Mercury</td>
+<td>Finished</td>
+<td>IT</td>
+<td>Jo Smith</td>
+<td>Kim Patel</td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li>Open <strong>Contexts → New → Upload a list</strong> and choose your file. Check that the wizard uses <strong>Project</strong> for the unit name and <strong>Key</strong> to identify it.</li>
+<li>Check both people columns. Keep <strong>Sponsor</strong> and <strong>Project manager</strong> as the <strong>Role here</strong> values. Mark the sponsor <strong>Accountable</strong> and the project manager <strong>Responsible</strong>. The first pair describes each person's role in the project. The second pair tells readers who answers for the unit.</li>
+<li>Under <strong>Arrange the units by</strong>, choose <strong>Status</strong> first and <strong>Department</strong> second. Apollo will appear under <strong>Active → Finance</strong>. You can group several status values under one heading. Choose the facts you want above each project's details, such as status and department.</li>
+<li>Choose to find resources by key. For Apollo, look for a group such as <code>PRJ_25026_Readers</code> in the preview. If some resources lack codes, you can also match by name. Check each suggested name match before importing. A name that fits two projects is skipped.</li>
+<li>Check the people and resources in the preview, then import. Open <strong>Active → Finance</strong> to see its projects and who answers for each. Open <strong>Apollo</strong> to check the roles beside its people and switch to its resources under <strong>This unit as</strong>.</li>
+</ol>
+<p>To review just the active project managers, open <a href="../build-a-matrix/">Build a matrix</a>. Under <strong>Subjects</strong>, add the <strong>Active</strong> people context, keep <strong>incl. descendants</strong> ticked and choose <strong>Project manager</strong> under <strong>as</strong>. The example includes Alex and excludes Kim. Leaving <strong>any role</strong> selected would also include Sam.</p>
+<p><strong>Update or remove the list.</strong> Upload the revised file again to update the tree. To undo the import, open the uploaded list's tree menu and choose <strong>Delete this list…</strong>. Read the confirmation for the number of units and memberships and any work recorded on them, including manual additions. Deleting the list removes all the trees it created. The people, accounts and resources themselves remain.</p>
 <h3 id="derive-from-data">Derive from data<a class="headerlink" href="#derive-from-data" title="Permanent link">&para;</a></h3>
 <ol>
 <li><strong>Pick a rule.</strong> The rules are listed per kind of member they group.</li>

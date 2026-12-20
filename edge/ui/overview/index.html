@@ -49,6 +49,8 @@
     
       <link rel="stylesheet" href="../../assets/extra.css">
     
+      <link rel="stylesheet" href="../../assets/functional-architecture.css">
+    
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -268,7 +270,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../concepts/data-model/" class="md-tabs__link">
+        <a href="../../concepts/from-data-to-understanding/" class="md-tabs__link">
           
   
   
@@ -842,6 +844,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../concepts/from-data-to-understanding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    From Data to Understanding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/functional-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Functional Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../concepts/data-model/" class="md-nav__link">
         
   
@@ -1355,6 +1413,17 @@
         
       </ul>
     </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#choose-columns-on-users-resources-and-identities" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choose columns on Users, Resources and Identities
+      
+    </span>
+  </a>
   
 </li>
         
@@ -6636,6 +6705,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#choose-columns-on-users-resources-and-identities" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choose columns on Users, Resources and Identities
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#filtering-on-relationships" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7029,6 +7109,46 @@ under <strong>Contexts</strong>, where it can get people who are accountable and
 <p>Converting is one way: a unit or an application cannot be turned back into a tag. It needs the
 <em>Build contexts</em> permission.</p>
 <p>The same tag row and overview are on the Resources and Identities tabs.</p>
+<h3 id="choose-columns-on-users-resources-and-identities">Choose columns on Users, Resources and Identities<a class="headerlink" href="#choose-columns-on-users-resources-and-identities" title="Permanent link">&para;</a></h3>
+<p>To find someone who can answer a question about a resource, start on <strong>Resources</strong>. You can show the person accountable for its application alongside the resource, even when that person is recorded on the people view of the application.</p>
+<ol>
+<li>Open <strong>Columns</strong>. Tick the resource name and any other fields you want to keep. Untick a default field to hide it.</li>
+<li>Open <strong>Applications</strong> and select the application's name. Then follow <strong>Applications → Accountable</strong> and select the email field. Keep both columns visible so you can see which application the address belongs to.</li>
+<li>Choose <strong>Done</strong>. Your choices are remembered separately for each list. To undo the changes, open <strong>Columns → Reset to default</strong>.</li>
+</ol>
+<p>You can also select extended attributes and counts. On long lists of fields, use the find box to search across linked items.</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>List</th>
+<th>What to select in Columns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Which department owns this resource?</td>
+<td>Resources</td>
+<td>Owners → Department</td>
+</tr>
+<tr>
+<td>Who manages the owner?</td>
+<td>Resources</td>
+<td>Owners → Manager → Name</td>
+</tr>
+<tr>
+<td>Who is two levels above this account?</td>
+<td>Users</td>
+<td>Manager → Manager → Name</td>
+</tr>
+<tr>
+<td>Who manages this person?</td>
+<td>Identities</td>
+<td>Manager → Name</td>
+</tr>
+</tbody>
+</table>
+<p>Choosing columns changes what you see for each row. To narrow the list itself, use <strong>+ Add filter</strong>. For example, filter on the number of linked applications to find resources with none, then display their owners to see who can help classify them.</p>
 <h3 id="filtering-on-relationships">Filtering on relationships<a class="headerlink" href="#filtering-on-relationships" title="Permanent link">&para;</a></h3>
 <p>The <strong>+ Add filter</strong> list holds a row's relationships next to its ordinary attributes, and they work
 the same way: pick the field, pick a value.</p>
@@ -7081,7 +7201,7 @@ can also be run by hand from <strong>Admin → Risk Scoring</strong>. Until scor
 and offers to run the scoring.
 See <a href="../../risk-scoring/overview/">Risk scoring</a> for how a score is built.</p>
 <h2 id="identities-optional-tab">Identities <em>(optional tab)</em><a class="headerlink" href="#identities-optional-tab" title="Permanent link">&para;</a></h2>
-<p>The people behind the accounts. Each identity lists the accounts that belong to the same person across
+<p>The people behind the accounts. A person's page shows a profile photo when one is available on a linked account. Each identity lists the accounts that belong to the same person across
 systems. Accounts are linked to people by the crawler or by account linking, which an administrator
 configures under <strong>Admin → Account Linking</strong>. See <a href="../../architecture/account-linking/">Account linking</a>.</p>
 <h2 id="contexts-optional-tab">Contexts <em>(optional tab)</em><a class="headerlink" href="#contexts-optional-tab" title="Permanent link">&para;</a></h2>
@@ -7092,7 +7212,7 @@ applications, tags. You browse and build them here, and use them to scope the ma
 <br />
 <figcaption>The Contexts tab, with a synced department tree selected.</figcaption>
 </figure>
-<p>See <a href="../contexts/">Contexts</a>.</p>
+<p>In <strong>Organisation</strong>, each unit appears once with counts for the kinds of members it holds. Drag the divider to widen the tree. Open a unit and use <strong>This unit as</strong> below its title to move between available views. See <a href="../contexts/">Contexts</a>.</p>
 <h2 id="reports">Reports<a class="headerlink" href="#reports" title="Permanent link">&para;</a></h2>
 <p><strong>Standard reports</strong> come with Identity Atlas. <strong>Saved views</strong> are standard reports with their settings
 stored under a name. <strong>Custom reports</strong> are built by people in your organisation; that part is
@@ -7171,11 +7291,7 @@ on the kind of run, or search by name or by who started it.</p>
 </tr>
 </tbody>
 </table>
-<figure>
-  <img alt="The Admin page on the Crawlers sub-tab, with the Add Crawler type picker listing Azure Resource Manager, CSV Import, Custom Connector, Demo Data, Microsoft Graph, midPoint, SQL Database and Omada IGA" src="../../assets/screenshots/crawlers.png" />
-<br />
-<figcaption>Admin → Crawlers, with the <strong>Add Crawler</strong> type picker open.</figcaption>
-</figure>
+<p>Open <strong>Admin → Crawlers → Add Crawler</strong> to choose a source. The <a href="../../sync/overview/">source comparison</a> shows what each crawler reads and which directory to load first.</p>
 <p>Where these are explained:
 <a href="../../admin/authentication/">Authentication</a> ·
 <a href="../../reference/permissions/">Permissions</a> ·

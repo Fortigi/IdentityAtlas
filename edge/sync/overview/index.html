@@ -49,6 +49,8 @@
     
       <link rel="stylesheet" href="../../assets/extra.css">
     
+      <link rel="stylesheet" href="../../assets/functional-architecture.css">
+    
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -268,7 +270,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../concepts/data-model/" class="md-tabs__link">
+        <a href="../../concepts/from-data-to-understanding/" class="md-tabs__link">
           
   
   
@@ -836,6 +838,62 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/from-data-to-understanding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    From Data to Understanding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/functional-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Functional Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -6650,8 +6708,13 @@ page helps you pick the right one. Each has its own page with the settings.</p>
 <td><a href="../servicenow/">ServiceNow</a></td>
 </tr>
 <tr>
+<td>SharePoint sites, libraries and lists</td>
+<td><strong>SharePoint Online</strong>, after loading the Entra accounts and groups</td>
+<td><a href="../sharepoint/">SharePoint Online</a></td>
+</tr>
+<tr>
 <td>Windows file shares (share + NTFS permissions)</td>
-<td><strong>File Shares (SMB)</strong></td>
+<td><strong>File Shares (SMB)</strong>, after loading Active Directory accounts and groups</td>
 <td><a href="../fileshare/">File Shares (SMB)</a></td>
 </tr>
 <tr>
@@ -6763,6 +6826,22 @@ page helps you pick the right one. Each has its own page with the settings.</p>
 <td>The department tree, with managers and members</td>
 </tr>
 <tr>
+<td><strong>SharePoint Online</strong></td>
+<td>Uses Entra accounts</td>
+<td>Sites, subsites, lists, libraries, SharePoint groups and permission levels</td>
+<td>Site administrators and grants to users and groups, including indirect access</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td><strong>File Shares (SMB)</strong></td>
+<td>Uses Active Directory accounts</td>
+<td>Shares and folders</td>
+<td>Share and NTFS permissions, including access through groups</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
 <td><strong>ServiceNow</strong></td>
 <td>Users, linked to their Entra ID account when provisioned from it</td>
 <td>Groups, roles, group ownerships</td>
@@ -6822,7 +6901,7 @@ page helps you pick the right one. Each has its own page with the settings.</p>
 </thead>
 <tbody>
 <tr>
-<td>Microsoft Entra ID, Azure Resource Manager, Omada IGA, midPoint, SQL Database, Active Directory (LDAP), Odoo HR, ServiceNow, SCIM 2.0</td>
+<td>Microsoft Entra ID, Azure Resource Manager, Omada IGA, midPoint, SQL Database, Active Directory (LDAP), SharePoint Online, File Shares (SMB), Odoo HR, ServiceNow, SCIM 2.0</td>
 <td><strong>Pull</strong>: Identity Atlas connects to the source</td>
 <td>On a schedule you set, or when you start a run</td>
 </tr>
