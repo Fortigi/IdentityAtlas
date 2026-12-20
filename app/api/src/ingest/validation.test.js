@@ -645,3 +645,35 @@ describe('validateRecords — principal-activity', () => {
     expect(AGG_RESOURCE_ID).toBe('00000000-0000-0000-0000-000000000000');
   });
 });
+
+// A schema field is a promise that the value is stored in a column. These were
+// promises nothing kept: the per-entity contextId columns went in migration 018
+// (membership is ContextMembers), and a context never had manager columns. The
+// ontology check (npm run ontology:check) holds the general rule; these name
+// the ones that were removed so they do not come back by copy-paste.
+describe('SCHEMAS — fields that had no column', () => {
+  it.each(['principals', 'resources', 'identities'])('%s no longer takes a contextId', async (entity) => {
+    const { SCHEMAS } = await import('./validation.js');
+    expect(Object.keys(SCHEMAS[entity].fields)).not.toContain('contextId');
+  });
+
+  it('a context no longer takes a manager', async () => {
+    const { SCHEMAS } = await import('./validation.js');
+    const fields = Object.keys(SCHEMAS.contexts.fields);
+    expect(fields).not.toContain('managerExternalId');
+    expect(fields).not.toContain('managerIdentityExternalId');
+    // Its parent and its source id are still there.
+    expect(fields).toEqual(expect.arrayContaining(['parentContextId', 'parentExternalId', 'externalId']));
+  });
+
+  it('a context membership still names its context', async () => {
+    const { SCHEMAS } = await import('./validation.js');
+    expect(SCHEMAS['context-members'].fields.contextId).toEqual({ type: 'uuid' });
+  });
+
+  it('an account and a person still take their manager by source id', async () => {
+    const { SCHEMAS } = await import('./validation.js');
+    expect(SCHEMAS.principals.fields.managerExternalId).toEqual({ type: 'string', maxLength: 500 });
+    expect(SCHEMAS.identities.fields.managerIdentityExternalId).toEqual({ type: 'string', maxLength: 500 });
+  });
+});
