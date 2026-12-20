@@ -10,12 +10,13 @@
 // paints the native tick in both themes from the one token, which is why there
 // is no custom-drawn SVG control here.
 //
+// The markup and the size steps live in ToggleControl, shared with Radio, so
+// the two cannot drift apart in shape or in colour. This file is the checkbox's
+// prop contract: it takes no `name`/`value`, which are a radio's alone.
+//
 // `className` is for LAYOUT ONLY (see Button.jsx).
 
-const SIZES = {
-  sm: 'h-3.5 w-3.5',
-  md: 'h-4 w-4',
-};
+import ToggleControl from './ToggleControl';
 
 /**
  * Props:
@@ -32,26 +33,23 @@ export default function Checkbox({
   label,
   checked,
   onChange,
-  size = 'md',
-  disabled = false,
+  size,
+  disabled,
   title,
   id,
-  className = '',
+  className,
 }) {
   return (
-    <label
+    <ToggleControl
+      type="checkbox"
+      label={label}
+      checked={checked}
+      onChange={onChange}
+      size={size}
+      disabled={disabled}
       title={title}
-      className={`inline-flex items-center gap-1.5 text-xs text-text${disabled ? ' opacity-50' : ''}${className ? ` ${className}` : ''}`}
-    >
-      <input
-        id={id}
-        type="checkbox"
-        checked={checked}
-        onChange={onChange}
-        disabled={disabled}
-        className={`${SIZES[size] || SIZES.md} shrink-0 accent-primary disabled:opacity-50`}
-      />
-      {label}
-    </label>
+      id={id}
+      className={className}
+    />
   );
 }

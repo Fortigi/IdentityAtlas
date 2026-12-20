@@ -82,7 +82,10 @@ test.describe('The hand-rolled controls gate (#2016)', () => {
     const wizard = 'tools/crawlers/entra-id/ConfigWizard.jsx';
     expect(Object.keys(baselineFiles()).filter(p => p.startsWith('tools/crawlers/')).length)
       .toBeGreaterThan(0);
-    expect(baselineFiles()).toHaveProperty(wizard);
+    // Asserted on the key list, not with toHaveProperty: a baseline key contains
+    // dots (`ConfigWizard.jsx`), which toHaveProperty reads as a nested property
+    // path, so it never matches the flat key the baseline actually holds.
+    expect(Object.keys(baselineFiles())).toContain(wizard);
 
     // In the baseline is not the same as measured: one over its entry must be
     // reported as stale, which only a file the ratchet really opened can be.

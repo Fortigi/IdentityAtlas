@@ -5,15 +5,13 @@
 //
 // Kept as its own file rather than a `type` prop on Checkbox: the two differ in
 // their props and in what they mean (one value out of a set, versus one
-// independent yes/no), and `components/ui/` is one component per file. The skin
-// is the same `accent-primary` token, so the two cannot drift apart in colour.
+// independent yes/no), and `components/ui/` is one component per file. The
+// markup, the size steps and the `accent-primary` skin come from the shared
+// ToggleControl, so the two cannot drift apart in shape or in colour.
 //
 // `className` is for LAYOUT ONLY (see Button.jsx).
 
-const SIZES = {
-  sm: 'h-3.5 w-3.5',
-  md: 'h-4 w-4',
-};
+import ToggleControl from './ToggleControl';
 
 /**
  * Props:
@@ -34,28 +32,25 @@ export default function Radio({
   value,
   checked,
   onChange,
-  size = 'md',
-  disabled = false,
+  size,
+  disabled,
   title,
   id,
-  className = '',
+  className,
 }) {
   return (
-    <label
+    <ToggleControl
+      type="radio"
+      label={label}
+      name={name}
+      value={value}
+      checked={checked}
+      onChange={onChange}
+      size={size}
+      disabled={disabled}
       title={title}
-      className={`inline-flex items-center gap-1.5 text-xs text-text${disabled ? ' opacity-50' : ''}${className ? ` ${className}` : ''}`}
-    >
-      <input
-        id={id}
-        type="radio"
-        name={name}
-        value={value}
-        checked={checked}
-        onChange={onChange}
-        disabled={disabled}
-        className={`${SIZES[size] || SIZES.md} shrink-0 accent-primary disabled:opacity-50`}
-      />
-      {label}
-    </label>
+      id={id}
+      className={className}
+    />
   );
 }
