@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { renderHook, act } from '@ui/test-utils/renderWithProviders';
+import { createElement as h, useContext, useEffect } from 'react';
+import { renderHook, act, renderWithProviders, screen, fireEvent, cleanup } from '@ui/test-utils/renderWithProviders';
+import { ThemeContext, useThemeTokens } from '@ui/contexts/ThemeContext';
+import { THEME_TOKENS } from '@ui/utils/themeTokens';
 import { useTheme } from './useTheme';
 
 // jsdom here has no origin (no window.localStorage) and does not implement
@@ -81,6 +84,64 @@ describe('useTheme', () => {
     act(() => mm.setMatches(true)); // OS flips to dark
     expect(result.current.isDark).toBe(true);
     expect(document.documentElement.classList.contains('dark')).toBe(true);
+  });
+
+  it('publishes the painted-in-code palette for the active theme', () => {
+    setup({ storage: { themeMode: 'dark' } });
+    const { result } = renderHook(() => useTheme());
+    expect(result.current.tokens).toEqual(THEME_TOKENS.dark);
+  });
+
+  it('has the class on <html> before any child effect reads the palette', () => {
+    setup();
+    const seen = [];
+    // The hazard the register pins (S6-3): React runs a CHILD's effects before
+    // its parent's, so a consumer that touches the document in an effect of its
+    // own — measuring, drawing to a canvas, re-reading a token — runs in the
+    // window between "the app says dark" and "the class says dark". Toggling in
+    // a layout effect closes it: layout effects run before any passive effect,
+    // child ones included.
+    function Probe() {
+      const { isDark } = useContext(ThemeContext);
+      const edge = useThemeTokens()['--viz-brain-edge'];
+      useEffect(() => {
+        seen.push({ isDark, classIsDark: document.documentElement.classList.contains('dark'), edge });
+      }, [isDark, edge]);
+      return h('span', { 'data-testid': 'edge' }, edge);
+    }
+    function Harness() {
+      const { isDark, mode, tokens, setTheme } = useTheme();
+      return h(ThemeContext.Provider, { value: { isDark, mode, tokens } },
+        h('button', { onClick: () => setTheme('dark') }, 'dark'),
+        h(Probe));
+    }
+
+    // renderWithProviders wraps its own ThemeContext; the Harness's provider is
+    // nested inside it, so the Probe reads the live one.
+    renderWithProviders(h(Harness));
+    const light = THEME_TOKENS.light['--viz-brain-edge'];
+    const dark = THEME_TOKENS.dark['--viz-brain-edge'];
+    expect(light, 'the two steps must differ or this proves nothing').not.toBe(dark);
+    expect(screen.getByTestId('edge').textContent).toBe(light);
+
+    act(() => { fireEvent.click(screen.getByText('dark')); });
+    expect(screen.getByTestId('edge').textContent).toBe(dark);
+
+    expect(seen.some(s => s.isDark), 'the toggle must actually have happened').toBe(true);
+    const disagreed = seen.filter(s => s.isDark !== s.classIsDark);
+    expect(
+      disagreed,
+      `a child effect saw the theme and the document disagree: ${JSON.stringify(seen)}`,
+    ).toEqual([]);
+    // The palette settles on the dark step, and no commit is left holding a
+    // colour for the wrong theme. (The toggle does produce one commit with the
+    // new class and the previous palette — React flushes the layout effect's
+    // state update before the browser paints, so that commit is never drawn;
+    // what the layout effect buys is that the DOCUMENT is already in the new
+    // theme by the time anything downstream looks at it.)
+    expect(seen.at(-1).edge).toBe(dark);
+    expect(seen.map(s => s.edge).filter(e => e !== light && e !== dark)).toEqual([]);
+    cleanup();
   });
 
   it('cycles light → auto → dark → light and persists each mode', () => {

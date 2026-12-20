@@ -99,7 +99,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsRef = useRef(null);
   const [riskScoresRefreshKey, setRiskScoresRefreshKey] = useState(0);
-  const { isDark, mode, setTheme } = useTheme();
+  const { isDark, mode, tokens: themeTokens, setTheme } = useTheme();
 
   // Warm the shared extendedAttributes display-name cache once for the whole app,
   // so every attribute name — detail tables, filter menus, matrix headers and
@@ -275,7 +275,7 @@ export default function App() {
   };
 
   return (
-    <ThemeContext.Provider value={{ isDark, mode }}>
+    <ThemeContext.Provider value={{ isDark, mode, tokens: themeTokens }}>
     <FeaturesContext.Provider value={features}>
     <ErrorBoundary>
     <div className="flex-1 min-h-0 flex flex-col bg-canvas">

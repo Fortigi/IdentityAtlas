@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useDialog } from '@ui/components/dialogContext';
 import { deleteTagMessage } from '@ui/components/tags/tagOverview';
 import { TARGET_TEXT } from '@ui/components/tags/tagConversion';
+import { NEW_TAG_COLOR } from '@ui/utils/colors';
 
 /**
  * The tags of a list page: the tag list, the "+ New Tag" form, and tagging or
@@ -22,7 +23,7 @@ export default function useListTags({ authFetch, entityType, resourceType, selec
   const [tags, setTags] = useState([]);
   const [showCreateTag, setShowCreateTag] = useState(false);
   const [newTagName, setNewTagName] = useState('');
-  const [newTagColor, setNewTagColor] = useState('#3b82f6');
+  const [newTagColor, setNewTagColor] = useState(NEW_TAG_COLOR);
   const [actionTag, setActionTag] = useState('');
   const [busy, setBusy] = useState(false);
 

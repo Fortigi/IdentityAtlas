@@ -12,6 +12,11 @@
  *     BOTH app/ui/src/** and tools/crawlers/** — the crawler wizards sit outside
  *     app/ui's ESLint base path, so the ratchet is their only enforcement.
  *
+ * The ratchet counts a third thing since #1905: hex colour literals under
+ * app/ui/src/**, at a baseline of ZERO. That half has no ESLint mechanism (the
+ * rule is allowlisted in exactly the files whose job is to hold colour), so the
+ * tests below are its only end-to-end proof.
+ *
  * The rule and the ratchet are unit-tested in isolation. What only a run against
  * the real tree can show is that the committed baseline actually matches the
  * shipped sources (a baseline measured on someone's branch is worthless), that
@@ -36,6 +41,7 @@ const BASELINE = join(repoRoot, '.ci', 'ui-palette-baseline.json');
 
 const RAW_CLASS = 'bg-blue-600';
 const PROBE = `export const CLS = '${RAW_CLASS}';\n`;
+const HEX_PROBE = "export const C = { color: '#123456' };\n";
 
 /** Run a command to completion and return its exit code plus combined output. */
 function run(command, args, { cwd = repoRoot, input } = {}) {
@@ -59,6 +65,13 @@ function baselineWithShift(file, delta) {
   const files = JSON.parse(readFileSync(BASELINE, 'utf8')).files;
   files[file] += delta;
   return tempBaseline(files);
+}
+
+/** Write a throwaway baseline holding the real palette counts plus `hexFiles`. */
+function hexBaseline(hexFiles) {
+  const path = join(mkdtempSync(join(tmpdir(), 'palette-')), 'baseline.json');
+  writeFileSync(path, JSON.stringify({ files: baselineFiles(), hexFiles }));
+  return path;
 }
 
 /** The in-scope files the ratchet's own scope function says it walks. */
@@ -190,6 +203,49 @@ test.describe('The raw-palette gate (#1895)', () => {
     expect(flagged.map(m => m.ruleId)).toEqual(Array(3).fill('local/no-raw-palette'));
     const allowed = lintAs("export const B = 'grid-cols-[auto_1fr] w-[320px] max-h-[40vh]';\n", file);
     expect(allowed.map(m => m.ruleId)).not.toContain('local/no-raw-palette');
+  });
+
+  test('the hex-literal baseline is at zero against the deployed sources', async () => {
+    const { status, out } = ratchet();
+    expect(out, 'the gate must report what it measured for hex too').toMatch(/hex colour literal/);
+    expect(out, out).toMatch(/0 hex colour literal\(s\) across 0 file\(s\)/);
+    expect(status, out).toBe(0);
+    expect(
+      JSON.parse(readFileSync(BASELINE, 'utf8')).hexFiles,
+      'nothing may be grandfathered: the colours set in code live in index.css now (#1905)',
+    ).toEqual({});
+  });
+
+  test('a hex colour literal in a component fails the gate, naming the file', async () => {
+    // Grandfathering a clean file at 1 is the same arithmetic as the file
+    // gaining a literal, without mutating the deployed tree — and it proves the
+    // scan really opened and counted that file rather than skipping it.
+    const file = 'app/ui/src/components/DashboardPage.jsx';
+    const { status, out } = ratchet(hexBaseline({ [file]: 1 }));
+    expect(status, out).toBe(1);
+    expect(out).toContain(`${file}: 0 hex colour literal`);
+    expect(out).toContain('the baseline is stale');
+    expect(out).toMatch(/::error file=/);
+
+    // And the other direction: a literal where the baseline says zero.
+    const { status: s2, out: o2 } = ratchet(hexBaseline({}));
+    expect(s2, o2).toBe(0);  // control: the tree really is clean
+    const scanned = run('python3', ['-c',
+      'import importlib.util,sys;'
+      + 's=importlib.util.spec_from_file_location("r","tools/palette/ratchet.py");'
+      + 'm=importlib.util.module_from_spec(s);s.loader.exec_module(m);'
+      + 'print(m.scan_hex_source(sys.stdin.read()))'], { input: HEX_PROBE });
+    expect(scanned.out).toContain('#123456');
+  });
+
+  test('the palette reader is the one file allowed to hold the values', async () => {
+    const reader = 'app/ui/src/utils/themeTokens.js';
+    expect(scannedFiles(), 'the reader is a tracked source file').toContain(reader);
+    // It holds index.css's committed values, so it must be out of the hex scan
+    // — and the guard test is what keeps it in step instead.
+    const { status, out } = ratchet(hexBaseline({ [reader]: 1 }));
+    expect(status, out).toBe(1);
+    expect(out).toContain(`${reader}: 0 hex colour literal`);
   });
 
   test('token classes are the fix, and pass both mechanisms', async () => {

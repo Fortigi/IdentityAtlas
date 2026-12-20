@@ -1,4 +1,5 @@
 import { MembershipBadge, BusinessRoleBadge } from './MatrixBadges';
+import { AP_COLORS } from '@ui/utils/colors';
 import { Marker } from './CellMarkerStrip';
 
 // On-screen key for the matrix. The grid encodes everything as single colored
@@ -78,7 +79,9 @@ export default function MatrixLegend({ showBusinessRoles = false }) {
 
       {/* Background / markers */}
       <div className="flex flex-col gap-1 border-t border-border pt-2">
-        <LegendRow mark={<span className="inline-block w-4 h-4 rounded-sm border border-border shrink-0" style={{ backgroundColor: '#fde68a' }} aria-hidden="true" />}>
+        {/* The example swatch is the AP band's first colour, as the band itself
+            draws it — not a hex of its own (#1905). */}
+        <LegendRow mark={<span className="inline-block w-4 h-4 rounded-sm border border-border shrink-0" style={{ backgroundColor: AP_COLORS[0] }} aria-hidden="true" />}>
           Coloured cell = membership is <span className="font-medium">governed</span> by a business role (the colour matches its column).
         </LegendRow>
         <div className="text-text-muted pt-1">
