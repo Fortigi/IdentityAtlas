@@ -250,6 +250,26 @@ export function hexToRgb(hex) {
 }
 
 /**
+ * A declared token value with every hex colour inside it rewritten to the
+ * `rgb(r, g, b)` form, so a value as written in `index.css` and the value the
+ * browser reports for it compare equal.
+ *
+ * The production bundle's CSS is minified, and the minifier re-serializes a
+ * colour it can shorten: `--viz-brain-backdrop`'s gradient is declared with
+ * `#ffffff` and served as `#fff`. Same paint, different bytes — and because a
+ * compound value (a gradient) carries its colours inline, there is no way to
+ * compare it as a colour rather than as a string without normalising first.
+ * Comparing the normalised forms keeps the check on the paint, which is what a
+ * token resolving wrongly would actually change.
+ *
+ * @param {string} value
+ * @returns {string}
+ */
+export function normalizeColours(value) {
+  return value.replace(/#(?:[0-9a-f]{3}|[0-9a-f]{6})\b/gi, hexToRgb);
+}
+
+/**
  * The classes in a style-map string that would NOT follow the theme: any
  * `dark:` class (the maps paint from theme-aware tokens, so one is a leftover
  * of the two-step palette), and any colour class naming neither a theme token

@@ -21,7 +21,9 @@
 // gradient, and a chart series on the Trends tab.
 
 import { test, expect } from '@playwright/test';
-import { hexToRgb, htmlThemeClass, paintedTokens, pinTheme, VIZ_PREFIX } from './designTokens.js';
+import {
+  hexToRgb, htmlThemeClass, normalizeColours, paintedTokens, pinTheme, VIZ_PREFIX,
+} from './designTokens.js';
 
 const BASE = process.env.E2E_BASE_URL || 'http://localhost:3001';
 
@@ -57,7 +59,7 @@ for (const theme of /** @type {const} */ (['light', 'dark'])) {
     }, names);
 
     const wrong = names
-      .filter(name => resolved[name] !== expected[name])
+      .filter(name => normalizeColours(resolved[name]) !== normalizeColours(expected[name]))
       .map(name => `${name}: browser has "${resolved[name]}", index.css declares "${expected[name]}"`);
     expect(wrong, `${theme}: a token the browser cannot resolve is a view painted with nothing`)
       .toEqual([]);
@@ -100,7 +102,39 @@ for (const theme of /** @type {const} */ (['light', 'dark'])) {
   });
 }
 
-test('the trend chart draws its series from the shared series palette', async ({ page }) => {
+// The series token each chart of the Trends tab is handed, in the order
+// DashboardTrendsTab lays them out. Asserting the whole ordered list (rather
+// than "the headline is green somewhere") is what catches two charts having
+// swapped palettes, or one falling back to the generic chart-line token.
+const CHART_SERIES = [
+  '--viz-series-governed-share',   // headline — % governed
+  '--viz-series-principals',
+  '--viz-series-resources',
+  '--viz-series-assignments',
+  '--viz-series-governed-count',   // governed, raw count
+];
+
+/**
+ * The colour each chart draws its series with, in document order: the line's
+ * stroke, or — for a one-point series — the lone dot's fill. Both are the
+ * `color` prop, so either proves which token the chart was handed, and a
+ * deployment whose snapshot history starts today has exactly one point.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @returns {Promise<string[]>}
+ */
+const seriesColours = (page) => page.evaluate(() => (
+  [...document.querySelectorAll('svg[role="img"]')]
+    .map((svg) => {
+      // The axis and grid lines are token-painted too, so match on the series
+      // stroke width (2) that only the line path carries.
+      const line = svg.querySelector('path[stroke][stroke-width="2"]');
+      return line ? line.getAttribute('stroke') : svg.querySelector('circle')?.getAttribute('fill');
+    })
+    .filter((c) => typeof c === 'string')
+));
+
+test('the trend charts draw their series from the shared series palette', async ({ page }) => {
   await openDashboard(page, 'light');
   await page.getByRole('tab', { name: 'Trends', exact: true }).click();
   await expect(page.getByText(/Governed assignments — % of total/i)).toBeVisible({ timeout: 10000 });
@@ -108,13 +142,13 @@ test('the trend chart draws its series from the shared series palette', async ({
   const token = await liveToken(page, '--viz-series-governed-share');
   expect(token, 'the series token must resolve').not.toBe('');
 
-  // The axis/grid lines are token-painted too, so match on the series stroke
-  // width (2) that only the line path carries.
-  const strokes = await page.evaluate(() => [...document.querySelectorAll('svg path[stroke]')]
-    .filter(p => p.getAttribute('stroke-width') === '2')
-    .map(p => p.getAttribute('stroke')));
-  expect(strokes, 'the headline chart draws its line with the governed-share token')
-    .toContain(token);
+  const light = paintedTokens('light');
+  const expected = CHART_SERIES.map(name => normalizeColours(light[name]));
+  // Polled: the five charts only carry a mark once the snapshot fetch resolves.
+  await expect.poll(
+    async () => (await seriesColours(page)).map(normalizeColours),
+    { message: 'each trend chart draws its series with its own palette token', timeout: 10000 },
+  ).toEqual(expected);
 });
 
 test('flipping the theme repaints the graph with no frame of the old colours', async ({ page }) => {
