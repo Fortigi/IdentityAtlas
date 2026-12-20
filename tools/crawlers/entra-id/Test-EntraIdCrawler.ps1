@@ -564,7 +564,6 @@ function Assert-PostSyncEndpoints {
 
     $endpoints = @(
         @{ Path = '/governance/summary';            Field = 'totalAPs' }
-        @{ Path = '/governance/categories';         Field = $null }
         @{ Path = '/governance/review-compliance';  Field = $null }
         @{ Path = '/admin/llm/status';              Field = 'configured' }
         @{ Path = '/admin/llm/config';              Field = 'providers' }

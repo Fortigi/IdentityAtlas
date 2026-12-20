@@ -58,6 +58,7 @@ const DROPPED = droppedTables(allMigrationSql(), readMigrationSchema().tables);
 describe('dropped tables', () => {
   it('finds the tables the migrations dropped, and not one a view replaced', () => {
     expect(DROPPED).toContain('GovernanceCatalogs');
+    expect(DROPPED).toEqual(expect.arrayContaining(['GovernanceCategories', 'GovernanceCategoryAssignments']));
     // "GraphTags" was dropped as a table and recreated as a compatibility view.
     expect(DROPPED).not.toContain('GraphTags');
     expect(DROPPED).not.toContain('Contexts');

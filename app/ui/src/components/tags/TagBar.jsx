@@ -19,7 +19,7 @@ function TagPill({ tag, active, label, onToggle, onDelete }) {
       title={`${tag.assignmentCount} ${label} tagged — click to filter`}
     >
       {tag.name}
-      <span className="text-3xs opacity-70">({tag.assignmentCount})</span>
+      <span className="text-3xs">({tag.assignmentCount})</span>
       {onDelete && (
         <button
           onClick={(e) => { e.stopPropagation(); onDelete(tag.id); }}

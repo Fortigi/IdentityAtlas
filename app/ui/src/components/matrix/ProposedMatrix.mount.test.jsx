@@ -31,7 +31,7 @@ const INV = {
   'inv-2': { id: 'inv-2', name: 'Second pass', contextId: 'unit-1', proposals: [{ id: 'p2', name: 'Lead', kind: 'requestable', members: ['i:bob'], entitlements: ['r2'] }] },
 };
 const PEOPLE = [{ key: 'i:ann', direct: true, accounts: [{ id: ANN }] }, { key: 'i:bob', direct: true, accounts: [{ id: BOB }] }];
-const REAL = [{ accessPackageId: 'br-1', accessPackageName: 'Claims Team', resourceId: 'r1', categoryName: 'Business' }];
+const REAL = [{ accessPackageId: 'br-1', accessPackageName: 'Claims Team', resourceId: 'r1' }];
 const DATA = [{ memberId: ANN, resourceId: 'r1' }, { memberId: BOB, resourceId: 'r9' }, { memberId: 'x', resourceId: 'r9' }];
 const COVERED = [{ memberId: ANN, resourceId: 'r1', accessPackageIds: ['br-1'] }];
 

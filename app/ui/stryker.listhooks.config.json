@@ -18,7 +18,10 @@
     "src/utils/matchedOn.js",
     "src/components/listColumns.helpers.js",
     "src/components/ColumnPicker.jsx",
-    "src/components/ui/TableHeader.jsx"
+    "src/components/ui/TableHeader.jsx",
+    "src/components/accessPackages/useBusinessRoleColumns.js",
+    "src/hooks/useListTags.js",
+    "src/hooks/useMemberColumns.js"
   ],
   "tests_comment": [
     "Standalone rather than spreading vite.config.js, for the same reason as the other",
@@ -43,7 +46,13 @@
     "",
     "src/components/listColumns.helpers.test.js + src/components/ColumnPicker.mount.test.jsx: the list pages' Columns picker joined this scope — which columns are offered, shown and asked of the API (listColumns.helpers.js) and the dialog's find box and toggles (ColumnPicker.jsx). A wrong decision there silently shows or hides a column. EntityListPage.mount.test.jsx above drives both end to end.",
     "",
-    "src/components/ui/TableHeader.mount.test.jsx: the one sortable column header every table uses (ui/TableHeader.jsx, formerly components/SortableHeader.jsx — moved with the shared component set in #1894, the test moving with it) joined this scope with the list pages, its first user. A wrong aria-sort or arrow silently tells a screen reader or a sighted user the list is sorted another way than it is; its own test pins aria-sort in all three states, the arrow per state, alignment and keyboard activation, and EntityListPage.mount.test.jsx drives it through a real list."
+    "src/components/ui/TableHeader.mount.test.jsx: the one sortable column header every table uses (ui/TableHeader.jsx, formerly components/SortableHeader.jsx — moved with the shared component set in #1894, the test moving with it) joined this scope with the list pages, its first user. A wrong aria-sort or arrow silently tells a screen reader or a sighted user the list is sorted another way than it is; its own test pins aria-sort in all three states, the arrow per state, alignment and keyboard activation, and EntityListPage.mount.test.jsx drives it through a real list.",
+    "",
+    "src/hooks/useListTags.test.jsx: the tag list, \"+ New Tag\" and tagging the selected rows moved out of useEntityPage into src/hooks/useListTags.js, shared with the Business roles page. Its own test pins the request bodies, the no-op guards (no tag chosen, nothing selected, blank name), the refusal message, confirm and cancel on delete, and the converted-tag message; useEntityPage.test.jsx, EntityListPage.mount.test.jsx and AccessPackagesPage.mount.test.jsx drive it through both kinds of list.",
+    "",
+    "src/hooks/useMemberColumns.js (a context's members table: the Columns choice per kind of list, stored in the browser) is killed by ContextRelationshipsTab.columns.mount.test.jsx, which drives the dialog end to end: untick, opt-in, stored choice per set, reset, malformed storage; and its field loading (the entity list's columns endpoint, a 403 or failed read) by ContextRelationshipsTab.extraColumns.mount.test.jsx.",
+    "",
+    "src/components/ContextRelationshipsTab.sort.mount.test.jsx: a context members table sorts through ui/TableHeader.jsx like the list pages do — which columns get a sort button and what they sort on."
   ],
   "tests": [
     "src/hooks/useEntityPage.test.jsx",
@@ -51,7 +60,12 @@
     "src/utils/matchedOn.test.js",
     "src/components/listColumns.helpers.test.js",
     "src/components/ColumnPicker.mount.test.jsx",
-    "src/components/ui/TableHeader.mount.test.jsx"
+    "src/components/ui/TableHeader.mount.test.jsx",
+    "src/components/AccessPackagesPage.mount.test.jsx",
+    "src/hooks/useListTags.test.jsx",
+    "src/components/ContextRelationshipsTab.columns.mount.test.jsx",
+    "src/components/ContextRelationshipsTab.extraColumns.mount.test.jsx",
+    "src/components/ContextRelationshipsTab.sort.mount.test.jsx"
   ],
   "mutationExclusions": {
     "src/components/SortableHeader.jsx": "A one-line re-export shim: the sortable header moved to src/components/ui/TableHeader.jsx (mutated above) in #1894 and this path keeps its five importers compiling until slice 4i (#1904) removes it. There is no behaviour here to mutate — src/__tests__/uiComponentShims.test.jsx pins that the file still re-exports the component and holds no styling of its own.",
@@ -66,7 +80,7 @@
     "src/components/tags/ConvertTagWizard.jsx": "Presentational: the three-step convert-tag wizard. No component file in this config is mutation-tested; ConvertTagWizard.mount.test.jsx walks both paths to the POST body, the disabled Next per step, the greyed-out target with its reason, the parent reset on another target, the API refusal and the load failure.",
     "src/components/tags/tagOverview.js": "Pure helpers of the tag bar and the Manage tags overview (mine/others split, quick filters, sorting, the used-in summary, the delete message). Not yet measured: no Stryker run on the Windows box this was written on. components/tags/tagOverview.test.js pins every quick filter, every sorter in both directions with missing values and ties, singular and plural per reference kind, and both delete messages verbatim. Candidate for this config’s mutate list.",
     "src/components/tags/TagBar.jsx": "Presentational: the tag row above a list. No component file in this config is mutation-tested; TagBar.mount.test.jsx pins what is shown collapsed and expanded, the active tag by someone else, delete on own tags only, and each callback.",
-    "src/components/InlineCreateForm.jsx": "Presentational: the inline create form above a list, for a tag on the entity lists and a category on the business roles page (name, colour, Create, Cancel). Its one decision, Create disabled for a blank name or while busy, and Enter-to-create are pinned by InlineCreateForm.mount.test.jsx with whitespace-only and busy inputs; creating the tag itself is useEntityPage.js, mutated above.",
+    "src/components/InlineCreateForm.jsx": "Presentational: the inline create form above a list, for a tag on the entity lists and the business roles page (name, colour, Create, Cancel). Its one decision, Create disabled for a blank name or while busy, and Enter-to-create are pinned by InlineCreateForm.mount.test.jsx with whitespace-only and busy inputs; creating the tag itself is useListTags.js, mutated above.",
     "src/components/tags/TagManager.jsx": "Presentational: the Manage tags table. Its filtering and sorting live in tagOverview.js; TagManager.mount.test.jsx pins the cells of each row, search, each quick filter with its count, sort direction and aria-sort, delete and its disabled state.",
     "src/components/ExtendedSearchToggle.jsx": "The \"All attributes\" checkbox: one label, one input, one tooltip, no decision of its own. Whether the extended search is actually sent — the 3-character rule and the remembered setting — is useEntityPage.js and src/utils/matchedOn.js, both mutated above; the checkbox driving it end to end is asserted in EntityListPage.mount.test.jsx and ContextSearchResults.mount.test.jsx.",
     "src/components/IncludeDeletedToggle.jsx": "The \"Include deleted\" checkbox: one label, one input, one tooltip, no decision of its own. What it changes — the includeDeleted query parameter — is useEntityPage.js (mutated above) and the AccessPackagesPage fetch; the checkbox driving the list end to end is asserted in EntityListPage.mount.test.jsx and AccessPackagesPage.mount.test.jsx.",
@@ -76,7 +90,9 @@
     "src/components/ui/inputStyles.js": "The form-control class recipe (#1898), the sibling of buttonStyles.js: one size table, isInputSize's Object.hasOwn and inputClass's size fallback and invalid border. inputStyles.test.js pins every size, the md default and fallback, the danger border, the layout extras and that no size holds a raw palette class; wizardFields.test.jsx reads the crawler field skin through it.",
     "src/components/ui/tableStyles.js": "Two class-string constants for data-table header and body cells (#1898). No logic to mutate; the raw-palette ratchet and src/__tests__/uiComponentShims.test.jsx keep them on the tokens.",
     "src/utils/principalTypeStyles.js": "The principal-type badge colours, moved out of UserDetailPage.jsx in #1899: a lookup table of Tailwind class strings and principalTypeClass's one fallback to the grey pill. StringLiteral mutants are excluded in every scope, so the only mutant left is the fallback, which principalTypeStyles.test.js pins for an unknown, undefined and empty type, together with every entry carrying dark: variants. The table itself is raw-palette debt on .ci/ui-palette-baseline.json until the badge maps move onto tokens (#1904).",
-    "src/components/ui/overlayStyles.js": "One class-string constant, the modal backdrop (#1901), shared by Modal.jsx and the interview review drawer so the two overlays cannot drift apart. No logic to mutate; overlayStyles.test.js pins the string and the raw-palette ratchet keeps it in check."
+    "src/components/ui/overlayStyles.js": "One class-string constant, the modal backdrop (#1901), shared by Modal.jsx and the interview review drawer so the two overlays cannot drift apart. No logic to mutate; overlayStyles.test.js pins the string and the raw-palette ratchet keeps it in check.",
+    "src/components/accessPackages/businessRoleTableColumns.jsx": "Presentational: the Business roles table's own columns (label, sort key, cell). No component file in this config is mutation-tested; AccessPackagesPage.mount.test.jsx renders every column, sorts on the sortable ones, checks the Tags column has no sort, hides one through the Columns button and checks the counts, review status and tag pills per row.",
+    "src/components/tags/ListTagBar.jsx": "Presentational: wires TagBar, TagManager, ConvertTagWizard and the + New Tag form to useListTags (mutated above), plus the selection bar's tag select and buttons and a row's tag pills. Its only decisions — Assign/Remove disabled until a tag is chosen or while busy — and every callback are asserted in AccessPackagesPage.mount.test.jsx and EntityListPage.mount.test.jsx."
   },
   "mutator": {
     "excludedMutations": [

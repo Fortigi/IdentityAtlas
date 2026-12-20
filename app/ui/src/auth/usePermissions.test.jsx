@@ -25,7 +25,6 @@ import {
   useCanExportUi,
   useCanExportApiKey,
   useCanWriteTags,
-  useCanWriteCategories,
   useCanWriteRisk,
   useCanWriteCertifications,
   useCanManageCrawlers,
@@ -123,7 +122,6 @@ describe('permission-to-verb mapping', () => {
     ['useCanExportUi', useCanExportUi, 'data.export.ui'],
     ['useCanExportApiKey', useCanExportApiKey, 'data.export.apikey'],
     ['useCanWriteTags', useCanWriteTags, 'data.write.tags'],
-    ['useCanWriteCategories', useCanWriteCategories, 'data.write.categories'],
     ['useCanWriteRisk', useCanWriteRisk, 'data.write.risk'],
     ['useCanWriteCertifications', useCanWriteCertifications, 'data.write.certifications'],
     ['useCanManageCrawlers', useCanManageCrawlers, 'admin.crawlers'],
@@ -165,7 +163,6 @@ describe('useCanSeeAdminTab', () => {
       'data.export.ui',
       'data.export.apikey',
       'data.write.tags',
-      'data.write.categories',
       'data.write.risk',
       'data.write.certifications',
     ]);

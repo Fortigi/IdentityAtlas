@@ -1,4 +1,3 @@
-import { PROPOSED_CATEGORY } from './accessPackageModel';
 // Pure helpers for the matrix column-header rows. Extracted from
 // MatrixColumnHeaders so the derivation logic (which grouping cells are
 // collapsible aggregates, member explosions or plain merged groups, plus the
@@ -93,19 +92,10 @@ export function computeGroupingCell({ col, rowIdx, span, onToggleCollapse, onTog
   };
 }
 
-// True when the access package at `idx` starts a new category band (or is first).
-export function isApCategoryBoundary(accessPackages, idx) {
-  if (idx === 0) return true;
-  const prev = accessPackages[idx - 1].categoryName || null;
-  const cur = accessPackages[idx].categoryName || null;
-  return prev !== cur;
-}
-
 // The first of the proposed roles that "+ Proposed roles" adds after the real
 // business roles (matrix/ProposedMatrix): where the proposals start.
 export function isProposedStart(accessPackages, idx) {
-  return idx > 0 && accessPackages[idx].categoryName === PROPOSED_CATEGORY
-    && accessPackages[idx - 1].categoryName !== PROPOSED_CATEGORY;
+  return idx > 0 && !!accessPackages[idx].proposed && !accessPackages[idx - 1].proposed;
 }
 
 // A gap before the proposed roles — a wide border in the page's own surface
@@ -119,13 +109,12 @@ export const PROPOSED_GAP_STYLE = Object.freeze({
   backgroundSize: '1px 100%', backgroundRepeat: 'no-repeat', backgroundPosition: 'left top',
 });
 
-// Left-border classes for an access-package band cell — the `info` token where
-// the business-role bands begin, the gap where the proposed roles start, a muted
-// rule at each other category boundary, none inside a category.
-export function apLeftBorderClass(idx, isCategoryBoundary, proposedStart = false) {
+// Left-border classes for an access-package band cell â€” the `info` token where
+// the business-role bands begin, the gap where the proposed roles start, none
+// elsewhere.
+export function apLeftBorderClass(idx, proposedStart = false) {
   if (idx === 0) return 'border-l-2 border-l-info/60';
   if (proposedStart) return PROPOSED_GAP_CLASS;
-  if (isCategoryBoundary) return 'border-l-2 border-l-text-muted';
   return '';
 }
 

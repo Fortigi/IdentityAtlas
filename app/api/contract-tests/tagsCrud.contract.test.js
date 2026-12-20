@@ -125,6 +125,28 @@ describe('tag CRUD lifecycle', () => {
     expect(findTag(relisted.body, tagId).assignmentCount).toBe(0);
   });
 
+  it('?resourceType= lists a tag on that kind, or on nothing, and counts that kind only', async () => {
+    const roleId = (await pool.query(
+      `INSERT INTO "Resources" ("id", "systemId", "displayName", "resourceType")
+       VALUES (gen_random_uuid(), $1, 'Contract Business Role', 'BusinessRole') RETURNING "id"`,
+      [systemId],
+    )).rows[0].id;
+    const roles = () => agent.get('/api/tags?entityType=resource&resourceType=BusinessRole');
+
+    // On nothing yet: listed, so a tag just made shows on the Business roles page.
+    expect(findTag((await roles()).body, tagId).assignmentCount).toBe(0);
+    // Only on a group: not a business role tag.
+    await agent.post(`/api/tags/${tagId}/assign`).send({ entityIds: [resourceId] });
+    expect(findTag((await roles()).body, tagId)).toBeUndefined();
+    // On a business role too: listed, counting the business role alone.
+    await agent.post(`/api/tags/${tagId}/assign`).send({ entityIds: [roleId] });
+    expect(findTag((await roles()).body, tagId).assignmentCount).toBe(1);
+    expect(findTag((await agent.get('/api/tags?entityType=resource')).body, tagId).assignmentCount).toBe(2);
+
+    await agent.post(`/api/tags/${tagId}/unassign`).send({ entityIds: [resourceId, roleId] });
+    await pool.query(`DELETE FROM "Resources" WHERE "id" = $1`, [roleId]);
+  });
+
   it('assign-by-filter tags entities matching a search', async () => {
     const res = await agent.post(`/api/tags/${tagId}/assign-by-filter`).send({ entityType: 'resource', search: 'Taggable' });
     expect(res.status).toBe(200);

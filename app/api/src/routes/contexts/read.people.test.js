@@ -94,7 +94,7 @@ describe('GET /contexts/:id/people', () => {
     query.mockResolvedValueOnce({ rows: [{ id: 'm1', displayName: 'Marked', overrideClaimId: 'c1', overrideSource: 'List', overrideBy: 'a', overrideAt: 'x' }] });
     queryOne.mockResolvedValueOnce({ current: 0, overridden: 1 });
     const out = await LISTED_PEOPLE_DEPS.loadMembers(CTX, 'Principal', { limit: 10, withTotal: true });
-    expect(out).toEqual({ rows: [{ id: 'm1', displayName: 'Marked', overridden: null }], total: 1, overriddenCount: 1 });
+    expect(out).toEqual({ rows: [{ id: 'm1', displayName: 'Marked', overridden: null, tags: [] }], total: 1, overriddenCount: 1 });
     expect(query.mock.calls[0][0]).not.toContain('AND o.id IS NULL');
   });
 

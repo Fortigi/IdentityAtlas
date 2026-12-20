@@ -8,20 +8,16 @@
 import { Router } from 'express';
 import { timedQuery } from '../../perf/sqlTimer.js';
 import { createParams } from '../../db/sqlParams.js';
-import { buildOrderBy } from '../../lib/listSort.js';
+import { buildListOrderBy } from '../../lib/listSort.js';
 import { useSql, db, hasTable } from './shared.js';
-import { parseTagString, buildIdentityListWhere, fetchIdentitySummary, fetchIdentityColumns } from './listQuery.js';
+import { parseTagString, buildIdentityListWhere, fetchIdentitySummary, fetchIdentityColumns, IDENTITY_LIST_COLUMNS } from './listQuery.js';
 import { parseExtendedSearch, withMatchedOn } from '../../lib/entitySearch.js';
-import { parseColumnsParam, buildListColumns, attachListColumns } from '../../lib/listColumns.js';
+import { parseColumnsParam, requestedWithSort, buildListColumns, attachListColumns } from '../../lib/listColumns.js';
+import { TAG_SORT_ORDER, tagSortSelect, withoutTagSort } from '../../lib/tagSort.js';
 
 const router = Router();
 
-// The Identities columns the filter bar offers (GET /identity-columns) — and so
-// also the ones the list can show as extra table columns (?columns=).
-const FILTER_COLS = [
-  'displayName', 'email', 'department', 'jobTitle',
-  'companyName', 'city', 'country', 'employeeId',
-];
+const FILTER_COLS = IDENTITY_LIST_COLUMNS;
 const FILTER_COL_SET = new Set(FILTER_COLS);
 
 // Columns the Identities page lets you sort by (its TABLE_COLUMNS keys), plus
@@ -35,6 +31,7 @@ const IDENTITY_SORTS = {
   jobTitle: '"jobTitle"',
   confidence: '"linkConfidence"',
   linkedAt: '"linkedAt"',
+  tags: TAG_SORT_ORDER,
 };
 
 // GET /api/identities — summary + paginated list
@@ -84,9 +81,10 @@ router.get('/identities', async (req, res) => {
 
     // Sort the whole result set server-side (audit H-14), column + direction
     // from the query; unknown columns fall back to displayName ASC.
-    const orderBy = buildOrderBy(sort, dir, IDENTITY_SORTS);
     // Columns the user added to the table — see lib/listColumns.js.
-    const listCols = buildListColumns(parseColumnsParam(req.query), { table: 'identities', alias: 'i', colNames: FILTER_COL_SET, hasSystem: false });
+    const listCols = buildListColumns(requestedWithSort(parseColumnsParam(req.query), sort, IDENTITY_SORTS), { table: 'identities', alias: 'i', colNames: FILTER_COL_SET, hasSystem: false });
+    // An added column can be the sort key too (lib/listSort.js buildListOrderBy).
+    const orderBy = buildListOrderBy(sort, dir, IDENTITY_SORTS, listCols.keys);
 
     // Page first, then resolve tags only for the page rows; count only on page 1.
     // (Same export-pagination fix as /api/users — the per-row tag subquery used to
@@ -102,7 +100,7 @@ router.get('/identities', async (req, res) => {
           i."givenName", i.surname, i."employeeId", i."companyName", NULL AS "employeeType",
           i.city, i.country, i."officeLocation", i."extendedAttributes",
           NULL AS "accountEnabled", i."linkedAt"
-          ${hasHrCols ? ', i."isHrAnchored", NULL AS "hrAccountId", i."orphanStatus"' : ''}${listCols.selectSql}
+          ${hasHrCols ? ', i."isHrAnchored", NULL AS "hrAccountId", i."orphanStatus"' : ''}${listCols.selectSql}${tagSortSelect(sort, 'i.id', 'Identity')}
         FROM "Identities" i
         ${identityTagJoin}
         ${where}
@@ -136,7 +134,7 @@ router.get('/identities', async (req, res) => {
     } else {
       dataResult = await timedQuery(p, 'identity-list', res, dataSql, params);
     }
-    const rows = dataResult.rows.map(row => {
+    const rows = dataResult.rows.map(withoutTagSort).map(row => {
       const { tagString, ...rest } = row;
       return attachListColumns({ ...rest, tags: parseTagString(tagString) }, listCols.keys);
     });

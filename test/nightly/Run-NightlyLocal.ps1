@@ -528,7 +528,7 @@ function Invoke-Phase4cSchema {
                         'Identities', 'IdentityMembers', 'Contexts', 'ContextMembers', 'AssignmentPolicies',
                         'AssignmentRequests', 'CertificationDecisions', 'Crawlers', 'CrawlerAuditLog',
                         'CrawlerConfigs', 'CrawlerJobs', 'WorkerConfig', 'GraphSyncLog',
-                        'GraphTags', 'GovernanceCategories', 'GraphRiskProfiles', 'GraphRiskClassifiers',
+                        'GraphTags', 'GraphRiskProfiles', 'GraphRiskClassifiers',
                         'RiskScores', 'AccountLinkingConfig', 'AccountLinkingRuns',
                         # Added by migration 009 (history) and 010 (secrets + risk v2)
                         '_history', 'Secrets', 'RiskProfiles', 'RiskClassifiers', 'ScoringRuns')
@@ -698,7 +698,7 @@ function Invoke-Phase4fSmoke {
         '/admin/crawlers', '/admin/crawler-configs', '/admin/crawler-jobs',
         '/systems', '/users', '/resources',
         '/contexts', '/identities', '/access-package-groups', '/permissions',
-        '/sync-log', '/preferences', '/perf', '/tags', '/categories',
+        '/sync-log', '/preferences', '/perf', '/tags', '/access-package-columns',
         '/risk-scores', '/risk-scores/users', '/risk-scores/groups',
         '/risk-scores/business-roles', '/risk-scores/contexts',
         '/risk-scores/identities', '/risk-scores/clusters',
