@@ -39,14 +39,17 @@ function summarize(moment) {
 
 // Dot border colour by kind, from the tokens (#1903): created = success (the
 // start), relationship-involving = warning (access changed — the notable
-// ones), an interview = the brand accent, attribute-only = info. The dot
+// ones), an interview = violet, attribute-only = info. The dot
 // itself is the surface with the change count in the text token inside it, so
 // the number stays WCAG-readable regardless of the kind colour.
 function dotBorder(moment) {
   const { rel, interview, created } = summarize(moment);
   if (created) return 'border-success';
   if (rel > 0) return 'border-warning';
-  if (interview > 0) return 'border-brand';
+  // Violet has no token: the four kinds must stay apart, and `brand` is a green
+  // that sits next to `success` (in dark mode #a3e635 vs #86efac). It stays a
+  // categorical colour until the domain colour maps move onto tokens (#1904).
+  if (interview > 0) return 'border-violet-500 dark:border-violet-400';
   return 'border-info';
 }
 

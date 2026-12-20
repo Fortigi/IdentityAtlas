@@ -33,6 +33,10 @@ Those roles are encoded as **design tokens** in [`app/ui/src/index.css`](https:/
 | `warning` | `#92400e` (amber-800) | `#fcd34d` (amber-300) | `text-amber-700 dark:text-amber-300` |
 | `danger` | `#b91c1c` (red-700) | `#fca5a5` (red-300) | `text-red-700 dark:text-red-300` |
 | `info` | `#1d4ed8` (blue-700) | `#93c5fd` (blue-300) | `text-blue-700 dark:text-blue-300` |
+| `canvas` | `#f9fafb` (gray-50) | `#111827` (gray-900) | `bg-gray-50 dark:bg-gray-900` — the page behind the panels |
+| `on-accent` | `#ffffff` (white) | `#ffffff` (white) | `text-white` on a filled accent (primary button, avatar initial) |
+| `terminal` | `#111827` (gray-900) | `#000000` (black) | `bg-gray-900 dark:bg-black` — console output, dark in both themes |
+| `terminal-text` | `#f3f4f6` (gray-100) | `#f3f4f6` (gray-100) | `text-gray-100` on a terminal pane |
 | `focus-ring` | *derived from* `primary` | `#60a5fa` (blue-400) | the two `:focus-visible` hexes |
 
 `focus-ring` is the one derived token: in light mode it is `var(--ia-primary)`, so recolouring the primary moves the focus ring with it. Dark mode deliberately does **not** derive — the dark primary (blue-700) on the dark surface measures ~2.2:1, below the 3:1 WCAG non-text minimum, where blue-400 clears it at ~5.8:1.

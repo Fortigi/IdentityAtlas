@@ -26,7 +26,8 @@ describe('data-viz fills use soft tiers', () => {
     const src = read('ConfidenceBar.jsx');
     expect(src).not.toContain('bg-green-500');
     expect(src).not.toContain('bg-orange-500');
-    expect(src).toContain('bg-green-300');
+    // Soft tier: the status token at 40%, not a saturated fill.
+    expect(src).toContain('bg-success/40');
   });
 
   it('GovernancePage compliance bar uses pastel fills', () => {

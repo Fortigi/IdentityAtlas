@@ -33,7 +33,7 @@ const STATUS_VARIANTS = {
   queued: 'neutral', pending: 'neutral', cancelled: 'neutral',
 };
 
-export const statusVariant = (status) => STATUS_VARIANTS[status] || 'neutral';
+const statusVariant = (status) => STATUS_VARIANTS[status] || 'neutral';
 
 export default function SyncLogPage({ navigate }) {
   const { authFetch } = useAuth();
