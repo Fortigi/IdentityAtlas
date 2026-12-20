@@ -1,5 +1,11 @@
 ## Changes in this PR
 
+- Pull requests are now checked against the documentation: the crawler list and "experimental" warnings in the guides must match the crawlers that ship, and a change to a mapped product area needs a guide change or a stated reason.
+- A pull request that changes a page shown in the guides gets an advisory comparison of the affected documentation screenshots, and an advisory review of the change against the reader guides.
+- The nightly documentation review continues from the last commit it reviewed successfully, so a failed night no longer leaves changes unreviewed.
+
+## Changes in this PR
+
 - CI now flags a pull request that loosens a shrink-only baseline under `.ci/` (a raised ceiling, a file added back to a grandfather list, a lowered coverage floor): each entry is named with its old and new value in the job summary and as a warning on the PR, so a one-line bump in a large diff is not missed. Warn-only; ordinary cleanups produce nothing.
 
 ## Changes in this PR

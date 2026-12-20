@@ -1,3 +1,0 @@
-- Pull requests are now checked against the documentation: the crawler list and "experimental" warnings in the guides must match the crawlers that ship, and a change to a mapped product area needs a guide change or a stated reason.
-- A pull request that changes a page shown in the guides gets an advisory comparison of the affected documentation screenshots, and an advisory review of the change against the reader guides.
-- The nightly documentation review continues from the last commit it reviewed successfully, so a failed night no longer leaves changes unreviewed.
