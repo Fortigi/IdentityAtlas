@@ -5,36 +5,26 @@
 // The colours a component sets as a VALUE — an SVG `stroke=` attribute, a
 // `style={{ … }}` colour, a chart series, an Excel fill — are declared in
 // `src/index.css` as `--viz-*` and read back through `src/utils/themeTokens.js`.
-// jsdom resolves no custom properties, so that module also COMMITS index.css's
-// values as the fallback every component test paints from. Two copies of one
-// palette, which is exactly the drift the Declare-once principle is about
-// (CLAUDE.md C2): the fallback can go stale and nothing in the build would say
-// a word — the app would keep painting the old colour in every test and in any
-// environment where the cascade cannot be read.
+// jsdom resolves no custom properties, so that module also needs index.css's
+// values as a fallback every component test paints from. It gets them by
+// parsing index.css itself (`index.css?raw`), not from a committed copy — one
+// source, so a colour change is one edit and nothing can drift (CLAUDE.md C2).
 //
-// So this parses both sides and fails on any difference, naming the token:
+// This holds:
 //
-//   • a `--viz-*` token added to index.css and not to the map (or the reverse);
-//   • a value changed on one side only, per theme;
-//   • `.dark` re-pointing a token the committed dark map does not re-point;
-//   • the `surface` token the tag-pill tints are mixed against drifting from
-//     index.css. That last one SUBSUMES the slice-1 `_DARK_SURFACE` guard (D7):
-//     `utils/colors.js` no longer keeps a hand-written copy of the dark surface
-//     at all, it reads the token, so the thing that guard watched is gone.
-//
-// It also holds the two properties the reader's correctness rests on: the
-// committed map is what a jsdom read returns, and a read for a theme the
-// `<html>` class does not match falls back rather than returning the wrong
-// theme's colours (the "charts flash the wrong theme on toggle" failure).
+//   • the runtime parse agrees with the guards' reading of index.css, per
+//     theme and per token, including `--ia-surface`, the card surface the
+//     tag-pill tints are mixed against. Reading that token SUBSUMES the
+//     slice-1 `_DARK_SURFACE` guard (D7): `utils/colors.js` keeps no
+//     hand-written copy of the dark surface at all;
+//   • `.dark` re-pointing a token reaches the dark map;
+//   • the two properties the reader's correctness rests on: the parsed map is
+//     what a jsdom read returns, and a read for a theme the `<html>` class
+//     does not match falls back rather than returning the wrong theme's
+//     colours (the "charts flash the wrong theme on toggle" failure).
 
 import { describe, it, expect, afterEach } from 'vitest';
-import {
-  INDEX_CSS,
-  THEME_TOKENS_JS,
-  VIZ_PREFIX,
-  committedThemeTokens,
-  paintedTokens,
-} from '../../e2e/designTokens.js';
+import { INDEX_CSS, VIZ_PREFIX, paintedTokens } from '../../e2e/designTokens.js';
 import {
   THEME_TOKENS,
   readThemeTokens,
@@ -51,39 +41,21 @@ afterEach(() => {
   refreshThemeTokens(false);
 });
 
-describe('the committed palette matches index.css', () => {
+describe('the palette is index.css\'s own', () => {
   it('reads a non-empty palette from both sides', () => {
     // Without this every comparison below could pass on two empty maps.
     expect(themeTokenNames().length).toBeGreaterThan(80);
     expect(Object.keys(paintedTokens('light')).length).toBeGreaterThan(80);
   });
 
-  it.each(THEMES)('declares exactly the same %s token names as index.css', (theme) => {
-    const declared = Object.keys(paintedTokens(theme)).sort();
-    const committed = Object.keys(THEME_TOKENS[theme]).sort();
+  it.each(THEMES)('resolves exactly the %s tokens and values index.css declares', (theme) => {
     expect(
-      committed,
-      `the ${theme} map in ${THEME_TOKENS_JS} must hold every ${VIZ_PREFIX}* token ${INDEX_CSS} declares`,
-    ).toEqual(declared);
-  });
-
-  it.each(THEMES)('holds index.css\'s exact %s value for every token', (theme) => {
-    const declared = paintedTokens(theme);
-    const committed = THEME_TOKENS[theme];
-    const drifted = Object.keys(declared)
-      .filter(name => declared[name] !== committed[name])
-      .map(name => `${name}: index.css has "${declared[name]}", themeTokens.js has "${committed[name]}"`);
-    expect(
-      drifted,
-      `the committed ${theme} fallback drifted from ${INDEX_CSS} — every component test and every `
-      + 'environment that cannot read the cascade would keep painting the stale colour',
-    ).toEqual([]);
+      THEME_TOKENS[theme],
+      `utils/themeTokens.js must read every ${VIZ_PREFIX}* token of ${INDEX_CSS}, resolved to its literal`,
+    ).toEqual(paintedTokens(theme));
   });
 
   it('keeps the two themes apart where index.css re-points a token', () => {
-    // The dark map is the light one with .dark's overrides applied, so a token
-    // index.css re-points must differ here too — otherwise a dark override was
-    // added to the CSS and never carried across.
     const changed = Object.keys(paintedTokens('dark'))
       .filter(name => paintedTokens('dark')[name] !== paintedTokens('light')[name]);
     expect(changed.length, 'index.css gives several tokens a dark step').toBeGreaterThan(20);
@@ -92,10 +64,17 @@ describe('the committed palette matches index.css', () => {
         .not.toBe(THEME_TOKENS.light[name]);
     }
   });
+
+  it('hands out literal colours, never a var() reference an SVG attribute cannot resolve', () => {
+    for (const theme of THEMES) {
+      const refs = Object.entries(THEME_TOKENS[theme]).filter(([, v]) => /\bvar\(/.test(v));
+      expect(refs, `${theme}: a presentation attribute does not resolve var()`).toEqual([]);
+    }
+  });
 });
 
 describe('reading the palette', () => {
-  it('falls back to the committed values where the cascade is unreadable (jsdom)', () => {
+  it('falls back to the parsed values where the cascade is unreadable (jsdom)', () => {
     // jsdom implements getComputedStyle but resolves no custom property, so
     // this is the path every mount test takes.
     expect(readThemeTokens(false)).toEqual(THEME_TOKENS.light);
@@ -112,7 +91,7 @@ describe('reading the palette', () => {
     const original = window.getComputedStyle;
     window.getComputedStyle = () => ({ getPropertyValue: () => '#abcdef' });
     try {
-      // Class says light, caller asks for dark → committed dark, not the live read.
+      // Class says light, caller asks for dark → parsed dark, not the live read.
       expect(refreshThemeTokens(true)[name]).toBe(THEME_TOKENS.dark[name]);
       // Class and caller agree → the live value wins.
       document.documentElement.classList.add('dark');
@@ -122,7 +101,7 @@ describe('reading the palette', () => {
     }
   });
 
-  it('keeps a token that resolves to an empty string on the committed value', () => {
+  it('keeps a token that resolves to an empty string on the parsed value', () => {
     // A browser returns '' for a custom property index.css does not declare.
     const original = window.getComputedStyle;
     window.getComputedStyle = () => ({ getPropertyValue: () => '  ' });

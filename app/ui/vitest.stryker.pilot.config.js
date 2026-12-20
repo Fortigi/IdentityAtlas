@@ -46,6 +46,8 @@ export default defineConfig({
       'src/components/matrix/openMatrixListModel.test.js',
       'src/hooks/useRecordMatrixOpened.test.jsx',
       'src/components/matrix/matrixHealthText.test.js',
+      'src/utils/cssTokens.test.js',
+      'src/__tests__/themeTokens.guard.test.js',
     ],
     exclude: ['**/node_modules/**'],
   },

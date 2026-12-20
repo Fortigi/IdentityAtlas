@@ -68,7 +68,7 @@ A third family, `--viz-*`, in the same `:root` / `.dark` blocks. Most of the UI 
 | How to read it | `useThemeTokens()` in a component, `readThemeTokens(isDark)` / `themeToken(isDark, name)` outside one (the Excel export, `getAccessPackageColor`) — both in `app/ui/src/utils/themeTokens.js`. Never write a hex |
 | Why a read and not a `var()` | see above. Where the colour genuinely goes into a CSS property (a risk bar's `backgroundColor`), referencing `var(--cat-tier-…-bar)` is still the lighter answer |
 
-That module also **commits** `index.css`'s values, because jsdom resolves no custom properties and every component test would otherwise paint `undefined`. The two copies are held together by `app/ui/src/__tests__/themeTokens.guard.test.js`, which fails on any name or value that differs, per theme, naming the token. The same guard holds the `surface` token the tag-pill tints are mixed against — which is what retired the slice-1 `_DARK_SURFACE` guard: `utils/colors.js` no longer keeps a copy of the dark surface, it reads the token.
+That module needs `index.css`'s values even where the cascade cannot be read, because jsdom resolves no custom properties and every component test would otherwise paint `undefined`. It gets them by **parsing `index.css` itself** (`import … from '../index.css?raw'`, through `utils/cssTokens.js`, the same parser the guards use), so there is no second copy: changing a chart colour is one edit to `index.css`. The parsed map includes the `surface` token the tag-pill tints are mixed against — which is what retired the slice-1 `_DARK_SURFACE` guard: `utils/colors.js` no longer keeps a copy of the dark surface, it reads the token.
 
 A **hex colour literal** anywhere under `app/ui/src/**` (outside that module and the test tree) fails the raw-palette ratchet — its `hexFiles` baseline is empty. See § The raw-palette gate.
 
@@ -169,7 +169,7 @@ CI runs these on every PR (the `Lint: ESLint` + `PR Hygiene` checks in [the PR p
 | **Raw-palette ratchet** | error | the same two things, counted per file across **both** `app/ui/src/**` and `tools/crawlers/**`, against the shrink-only baseline in `.ci/ui-palette-baseline.json` — see below |
 | **Hex-literal check** | error | a hex colour written into a value (`stroke="#65a30d"`, `{ color: '#fff' }`) anywhere under `app/ui/src/**`. Part of the same ratchet, baseline **zero** — declare it in the `--viz-*` block and read it through `utils/themeTokens.js` |
 | `designTokens.guard.test.js` | error | a design token missing from a theme, not exposed to Tailwind, or a light focus ring that stopped deriving from `primary` |
-| `themeTokens.guard.test.js` | error | the committed `--viz-*` fallback map in `utils/themeTokens.js` drifting from `index.css`, per theme and per token |
+| `themeTokens.guard.test.js` | error | `utils/themeTokens.js` resolving a `--viz-*` token differently from `index.css` (per theme, per token), handing out a `var()` an SVG attribute cannot resolve, or reading the live cascade for the wrong theme mid-toggle |
 | `badgePalette.guard.test.js` | error | a badge map naming a categorical-palette token `index.css` does not declare, a declared entry nothing uses, or a raw palette tier back in one of the four maps |
 | `uiComponentTokens.test.js` | error | a palette tier anywhere in `components/ui/` — one step stricter than the lint rule, which allowlists that folder |
 | **PR Hygiene** | error | a UI/source change with no test, or no `changes/` changelog fragment |

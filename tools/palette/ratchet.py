@@ -145,7 +145,7 @@ def find_violations(text):
 # exactly the files that most need this (`utils/colors.js` and the style maps
 # are allowlisted — holding colour is their job) and it lints the test tree,
 # where a hex is legitimate fixture data. The ratchet's own scope is the right
-# one, so it is the whole gate; see HEX_EXEMPT below.
+# one, so it is the whole gate.
 
 # `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, not followed by another word
 # character — so `#1905` (an issue reference) and an id like `#abcdefg` do not
@@ -154,12 +154,10 @@ HEX_COLOUR_RE = re.compile(
     r"#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![0-9A-Za-z_-])"
 )
 
-# app/ui/src only (the crawler wizards hold no hex), minus the two files whose
-# whole job is to hold the values: the palette itself is declared in index.css
-# (not a .js file, so out of scope anyway) and committed for jsdom in the
-# reader module, which the guard test keeps in step with index.css.
+# app/ui/src only (the crawler wizards hold no hex), with no exemption: the
+# palette is declared in index.css (not a .js file, so out of scope) and the
+# reader, utils/themeTokens.js, parses index.css rather than keeping a copy.
 HEX_SCAN_ROOTS = ("app/ui/src/",)
-HEX_EXEMPT = ("app/ui/src/utils/themeTokens.js",)
 
 
 def find_hex_colours(text):
@@ -282,8 +280,7 @@ def in_scope(path):
 
 def hex_in_scope(path):
     """True for a tracked source file the hex check counts."""
-    return (in_scope(path) and path.startswith(HEX_SCAN_ROOTS)
-            and path not in HEX_EXEMPT)
+    return in_scope(path) and path.startswith(HEX_SCAN_ROOTS)
 
 
 def tracked_source(repo=REPO):

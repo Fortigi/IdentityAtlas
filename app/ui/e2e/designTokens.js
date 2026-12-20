@@ -14,11 +14,11 @@
 import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { ruleBody, declarations } from '../src/utils/cssTokens.js';
 
 const uiRoot = path.resolve(fileURLToPath(import.meta.url), '../..');   // app/ui/
 
 export const INDEX_CSS = path.join(uiRoot, 'src', 'index.css');
-export const THEME_TOKENS_JS = path.join(uiRoot, 'src', 'utils', 'themeTokens.js');
 
 /** Prefix of the raw, per-theme custom properties `@theme inline` maps from. */
 export const RAW_PREFIX = '--ia-';
@@ -26,42 +26,9 @@ export const RAW_PREFIX = '--ia-';
 /** Prefix of the painted-in-code palette — the colours read back in JS (#1905). */
 export const VIZ_PREFIX = '--viz-';
 
-const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
-
-/**
- * The body of the first top-level `<selector> { … }` rule, brace-matched (so a
- * nested block inside it is included rather than cutting the body short).
- *
- * @param {string} css
- * @param {string} selector
- * @returns {string}
- */
-export function ruleBody(css, selector) {
-  const head = new RegExp(`(^|\\n)\\s*${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{`);
-  const start = css.search(head);
-  if (start === -1) throw new Error(`index.css has no "${selector}" rule`);
-  let i = css.indexOf('{', start);
-  let depth = 0;
-  for (let j = i; j < css.length; j++) {
-    if (css[j] === '{') depth++;
-    else if (css[j] === '}' && --depth === 0) return css.slice(i + 1, j);
-  }
-  throw new Error(`index.css: "${selector}" rule is never closed`);
-}
-
-/**
- * The `property: value` declarations of a rule body, in source order (custom
- * properties and ordinary ones alike).
- *
- * @param {string} body
- * @returns {Record<string, string>}
- */
-export function declarations(body) {
-  /** @type {Record<string, string>} */
-  const out = {};
-  for (const m of stripComments(body).matchAll(/([\w-]+)\s*:\s*([^;]+);/g)) out[m[1]] = m[2].trim();
-  return out;
-}
+// The parser is the app's own (src/utils/cssTokens.js), so the guards read
+// index.css exactly the way utils/themeTokens.js does at runtime.
+export { ruleBody, declarations };
 
 /** Raw `--ia-*` declarations of one theme, keyed by token name (prefix stripped). */
 function rawTokens(selector) {
@@ -184,28 +151,6 @@ export function paintedTokens(theme) {
   );
   const viz = theme === 'dark' ? { ...of(':root'), ...of('.dark') } : of(':root');
   return { ...viz, [`${RAW_PREFIX}surface`]: resolvedTokens(theme).surface };
-}
-
-/**
- * The committed fallback map `src/utils/themeTokens.js` ships, read out of the
- * source. Parsed rather than imported so the guard measures what is COMMITTED
- * (the two object literals) and cannot be fooled by a getter, and so no part of
- * the module has to be exported to be testable.
- *
- * @returns {{ light: Record<string, string>, dark: Record<string, string> }}
- */
-export function committedThemeTokens() {
-  const src = readFileSync(THEME_TOKENS_JS, 'utf8');
-  const objectLiteral = (name) => {
-    const start = src.indexOf(`const ${name} = {`);
-    if (start === -1) throw new Error(`utils/themeTokens.js: no ${name} object`);
-    const body = src.slice(start, src.indexOf('\n};', start));
-    return Object.fromEntries(
-      [...body.matchAll(/'(--[\w-]+)':\s*'([^']*)'/g)].map(m => [m[1], m[2]]),
-    );
-  };
-  const light = objectLiteral('LIGHT');
-  return { light, dark: { ...light, ...objectLiteral('DARK_OVERRIDES') } };
 }
 
 /**

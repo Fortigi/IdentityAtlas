@@ -102,7 +102,9 @@
     "src/components/admin/relativePermissionsGrid.helpers.js",
     "src/components/matrix/openMatrixListModel.js",
     "src/hooks/useRecordMatrixOpened.js",
-    "src/components/matrix/matrixHealthText.js"
+    "src/components/matrix/matrixHealthText.js",
+    "src/utils/cssTokens.js",
+    "src/utils/themeTokens.js"
   ],
   "tests_comment": [
     "Deliberately standalone rather than spreading vite.config.js, for two reasons",
@@ -155,7 +157,9 @@
     "src/components/admin/relativePermissionsGrid.helpers.test.js",
     "src/components/matrix/openMatrixListModel.test.js",
     "src/hooks/useRecordMatrixOpened.test.jsx",
-    "src/components/matrix/matrixHealthText.test.js"
+    "src/components/matrix/matrixHealthText.test.js",
+    "src/utils/cssTokens.test.js",
+    "src/__tests__/themeTokens.guard.test.js"
   ],
   "thresholds": {
     "high": 90,

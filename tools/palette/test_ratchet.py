@@ -260,10 +260,10 @@ def test_a_tokenised_component_scores_zero():
     assert ratchet.scan_hex_source(src) == []
 
 
-def test_the_hex_scope_is_app_ui_src_minus_the_palette_reader():
+def test_the_hex_scope_is_all_of_app_ui_src_the_palette_reader_included():
     assert ratchet.hex_in_scope("app/ui/src/components/EntityGraph.jsx")
-    # The committed fallback map's whole job is to hold index.css's values.
-    assert not ratchet.hex_in_scope("app/ui/src/utils/themeTokens.js")
+    # The reader parses index.css; a hex literal there would be a second copy.
+    assert ratchet.hex_in_scope("app/ui/src/utils/themeTokens.js")
     # The crawler wizards are in the palette scan but hold no hex.
     assert not ratchet.hex_in_scope("tools/crawlers/entra-id/ConfigWizard.jsx")
     # Test fixtures pass hex as DATA (a tag colour fed to tagPillStyle).
