@@ -3458,100 +3458,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#category-management" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Category Management
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Category Management">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#get-apicategories" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        GET /api/categories
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#post-apicategories" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        POST /api/categories
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#patch-apicategoriesid" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        PATCH /api/categories/:id
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#delete-apicategoriesid" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        DELETE /api/categories/:id
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#post-apicategoriesidassign" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        POST /api/categories/:id/assign
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#post-apicategoriesunassign" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        POST /api/categories/unassign
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#get-apicategory-assignments" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        GET /api/category-assignments
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#tag-management" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6639,100 +6545,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#category-management" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Category Management
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Category Management">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#get-apicategories" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        GET /api/categories
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#post-apicategories" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        POST /api/categories
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#patch-apicategoriesid" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        PATCH /api/categories/:id
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#delete-apicategoriesid" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        DELETE /api/categories/:id
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#post-apicategoriesidassign" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        POST /api/categories/:id/assign
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#post-apicategoriesunassign" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        POST /api/categories/unassign
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#get-apicategory-assignments" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        GET /api/category-assignments
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#tag-management" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6943,11 +6755,11 @@
 
 
 <h1 id="governance-business-roles-api">Governance &amp; Business Roles API<a class="headerlink" href="#governance-business-roles-api" title="Permanent link">&para;</a></h1>
-<p>These endpoints manage business roles (access packages), review compliance, categories, and tags. When authentication is enabled, all endpoints require <code>Authorization: Bearer &lt;JWT&gt;</code>.</p>
+<p>These endpoints manage business roles (access packages), review compliance, and tags. When authentication is enabled, all endpoints require <code>Authorization: Bearer &lt;JWT&gt;</code>.</p>
 <hr />
 <h2 id="business-roles-list">Business Roles List<a class="headerlink" href="#business-roles-list" title="Permanent link">&para;</a></h2>
 <h3 id="get-apiaccess-packages">GET /api/access-packages<a class="headerlink" href="#get-apiaccess-packages" title="Permanent link">&para;</a></h3>
-<p>Paginated list of business roles with category and compliance metadata. This powers the Access Packages page.</p>
+<p>Paginated list of business roles with their tags and compliance metadata. This powers the Business roles page.</p>
 <p><strong>Query Parameters</strong></p>
 <table>
 <thead>
@@ -6966,16 +6778,10 @@
 <td>Search <code>displayName</code> or catalog name (SQL <code>LIKE %term%</code>)</td>
 </tr>
 <tr>
-<td><code>categoryId</code></td>
-<td>int</td>
+<td><code>tagId</code></td>
+<td>uuid</td>
 <td></td>
-<td>Filter to roles assigned to this category</td>
-</tr>
-<tr>
-<td><code>uncategorized</code></td>
-<td>string</td>
-<td></td>
-<td><code>true</code> = only roles with no category assigned</td>
+<td>Only roles carrying this tag. A value that is not a uuid matches no role</td>
 </tr>
 <tr>
 <td><code>limit</code></td>
@@ -6993,7 +6799,7 @@
 <td><code>sortCol</code></td>
 <td>string</td>
 <td><code>displayName</code></td>
-<td>One of <code>displayName</code>, <code>totalAssignments</code>, <code>userCount</code>, <code>resourceCount</code>, <code>category</code>, <code>catalog</code></td>
+<td>One of <code>displayName</code>, <code>totalAssignments</code>, <code>userCount</code>, <code>resourceCount</code>, <code>catalog</code></td>
 </tr>
 <tr>
 <td><code>sortDir</code></td>
@@ -7009,10 +6815,6 @@
 </tr>
 </tbody>
 </table>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p><code>categoryId</code> and <code>uncategorized=true</code> are mutually exclusive. If both are provided, <code>categoryId</code> takes precedence.</p>
-</div>
 <p><strong>Response</strong></p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">"data"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
@@ -7026,7 +6828,7 @@
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">      </span><span class="nt">"totalAssignments"</span><span class="p">:</span><span class="w"> </span><span class="mi">48</span><span class="p">,</span>
 <a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">      </span><span class="nt">"userCount"</span><span class="p">:</span><span class="w"> </span><span class="mi">47</span><span class="p">,</span>
 <a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">      </span><span class="nt">"resourceCount"</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">      </span><span class="nt">"category"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Finance"</span><span class="p">,</span><span class="w"> </span><span class="nt">"color"</span><span class="p">:</span><span class="w"> </span><span class="s2">"#3B82F6"</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">      </span><span class="nt">"tags"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0b6d5a4e-1f2a-4c3b-9d8e-7f6a5b4c3d2e"</span><span class="p">,</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Finance"</span><span class="p">,</span><span class="w"> </span><span class="nt">"color"</span><span class="p">:</span><span class="w"> </span><span class="s2">"#3B82F6"</span><span class="w"> </span><span class="p">}],</span>
 <a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">      </span><span class="nt">"assignmentType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Request-based"</span><span class="p">,</span>
 <a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">      </span><span class="nt">"accessModel"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">        </span><span class="nt">"waysIn"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"Request"</span><span class="p">],</span>
@@ -7079,9 +6881,9 @@
 <td>Resources the role contains (<code>Contains</code>), excluding ones deleted in the source</td>
 </tr>
 <tr>
-<td><code>category</code></td>
-<td>object</td>
-<td>Assigned category <code>{ id, name, color }</code> (null if uncategorized)</td>
+<td><code>tags</code></td>
+<td>array</td>
+<td>The role's tags <code>{ id, name, color }</code>, by name (empty when it has none)</td>
 </tr>
 <tr>
 <td><code>assignmentType</code></td>
@@ -7100,7 +6902,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Reads From:</strong> <code>Resources</code> (<code>resourceType='BusinessRole'</code>) + <code>Contexts</code> (<code>contextCategory='Catalog'</code>) + <code>GovernanceCategoryAssignments</code> + <code>GovernanceCategories</code> + <code>ResourceAssignments</code> (<code>governed=true</code>) + <code>AssignmentPolicies</code> + <code>CertificationDecisions</code></p>
+<p><strong>Reads From:</strong> <code>Resources</code> (<code>resourceType='BusinessRole'</code>) + <code>Contexts</code> (<code>contextCategory='Catalog'</code>) + <code>GraphTags</code> / <code>GraphTagAssignments</code> + <code>ResourceAssignments</code> (<code>governed=true</code>) + <code>AssignmentPolicies</code> + <code>CertificationDecisions</code></p>
 <hr />
 <h2 id="review-compliance">Review Compliance<a class="headerlink" href="#review-compliance" title="Permanent link">&para;</a></h2>
 <p>These endpoints report on the state of certification reviews. Identity Atlas does not conduct reviews — decisions are made in the source IGA platform (e.g. Entra ID Access Reviews) and mirrored read-only into <code>CertificationDecisions</code> by the crawler. Both endpoints summarise, per access package, the <strong>most recent review instance</strong> only.</p>
@@ -7173,11 +6975,6 @@
 <td>string</td>
 <td>Restrict to one status: <code>compliant</code>, <code>overdue</code>, <code>reviewed-late</code>, or <code>in-progress</code>. Omit for all.</td>
 </tr>
-<tr>
-<td><code>category</code></td>
-<td>int / string</td>
-<td>Restrict to a category id, or <code>uncategorized</code> for access packages with no category. Omit for all.</td>
-</tr>
 </tbody>
 </table>
 <p><strong>Response</strong></p>
@@ -7187,20 +6984,18 @@
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">"resourceId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ap-001"</span><span class="p">,</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nt">"accessPackageName"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Finance Base Access"</span><span class="p">,</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="nt">"catalogName"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Corporate Catalog"</span><span class="p">,</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="nt">"categoryName"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Finance"</span><span class="p">,</span>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="nt">"categoryColor"</span><span class="p">:</span><span class="w"> </span><span class="s2">"#3B82F6"</span><span class="p">,</span>
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">    </span><span class="nt">"complianceStatus"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Missed"</span><span class="p">,</span>
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">    </span><span class="nt">"deadline"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-05-01T00:00:00.000Z"</span><span class="p">,</span>
-<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">    </span><span class="nt">"daysOverdue"</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span>
-<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">    </span><span class="nt">"totalDecisions"</span><span class="p">:</span><span class="w"> </span><span class="mi">48</span><span class="p">,</span>
-<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">    </span><span class="nt">"onTime"</span><span class="p">:</span><span class="w"> </span><span class="mi">40</span><span class="p">,</span>
-<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">    </span><span class="nt">"reviewedLate"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
-<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">    </span><span class="nt">"notReviewed"</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span>
-<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">    </span><span class="nt">"lastReviewedDate"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-05-03T09:12:00.000Z"</span><span class="p">,</span>
-<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="w">    </span><span class="nt">"lastReviewedBy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Alice Reviewer"</span><span class="p">,</span>
-<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="w">    </span><span class="nt">"reviewInstanceStatus"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Completed"</span>
-<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="p">]</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="nt">"complianceStatus"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Missed"</span><span class="p">,</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="nt">"deadline"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-05-01T00:00:00.000Z"</span><span class="p">,</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">    </span><span class="nt">"daysOverdue"</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">    </span><span class="nt">"totalDecisions"</span><span class="p">:</span><span class="w"> </span><span class="mi">48</span><span class="p">,</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">    </span><span class="nt">"onTime"</span><span class="p">:</span><span class="w"> </span><span class="mi">40</span><span class="p">,</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">    </span><span class="nt">"reviewedLate"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">    </span><span class="nt">"notReviewed"</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">    </span><span class="nt">"lastReviewedDate"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-05-03T09:12:00.000Z"</span><span class="p">,</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">    </span><span class="nt">"lastReviewedBy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Alice Reviewer"</span><span class="p">,</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">    </span><span class="nt">"reviewInstanceStatus"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Completed"</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="p">]</span>
 </code></pre></div>
 <p><strong>Response Fields</strong></p>
 <table>
@@ -7226,11 +7021,6 @@
 <td><code>catalogName</code></td>
 <td>string</td>
 <td>Name of the Catalog context the role is a member of (null if none)</td>
-</tr>
-<tr>
-<td><code>categoryName</code> / <code>categoryColor</code></td>
-<td>string</td>
-<td>Assigned category label and hex color (null if uncategorized)</td>
 </tr>
 <tr>
 <td><code>complianceStatus</code></td>
@@ -7284,115 +7074,10 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Reads From:</strong> <code>CertificationDecisions</code> + <code>Resources</code> (<code>resourceType='BusinessRole'</code>) + <code>Contexts</code> (<code>contextCategory='Catalog'</code>) + <code>GovernanceCategoryAssignments</code> + <code>GovernanceCategories</code></p>
-<hr />
-<h2 id="category-management">Category Management<a class="headerlink" href="#category-management" title="Permanent link">&para;</a></h2>
-<p>Categories are single-assignment labels for business roles. Unlike tags, a business role can have <strong>at most one</strong> category. This constraint is enforced by a primary key on <code>(resourceId)</code> in the <code>GovernanceCategoryAssignments</code> table.</p>
-<p>Categories drive business-role column ordering in the Matrix view — the columns are sorted first by category name, then by total assignment count within each category. Uncategorized business roles appear at the end. Category boundaries are marked with thicker borders and a colored indicator stripe.</p>
-<h3 id="get-apicategories">GET /api/categories<a class="headerlink" href="#get-apicategories" title="Permanent link">&para;</a></h3>
-<p>List all categories with the count of business roles assigned to each.</p>
-<p><strong>Response</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">"data"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="p">{</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">      </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Finance"</span><span class="p">,</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">      </span><span class="nt">"color"</span><span class="p">:</span><span class="w"> </span><span class="s2">"#3B82F6"</span><span class="p">,</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">      </span><span class="nt">"assignmentCount"</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">    </span><span class="p">},</span>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">    </span><span class="p">{</span>
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">      </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"HR"</span><span class="p">,</span>
-<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">      </span><span class="nt">"color"</span><span class="p">:</span><span class="w"> </span><span class="s2">"#10B981"</span><span class="p">,</span>
-<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">      </span><span class="nt">"assignmentCount"</span><span class="p">:</span><span class="w"> </span><span class="mi">8</span>
-<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">  </span><span class="p">]</span>
-<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="p">}</span>
-</code></pre></div>
-<p><strong>Reads From:</strong> <code>GovernanceCategories</code> + <code>GovernanceCategoryAssignments</code></p>
-<hr />
-<h3 id="post-apicategories">POST /api/categories<a class="headerlink" href="#post-apicategories" title="Permanent link">&para;</a></h3>
-<p>Create a new category.</p>
-<p><strong>Request Body</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Legal"</span><span class="p">,</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nt">"color"</span><span class="p">:</span><span class="w"> </span><span class="s2">"#F59E0B"</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="p">}</span>
-</code></pre></div>
-<table>
-<thead>
-<tr>
-<th>Field</th>
-<th>Required</th>
-<th>Constraints</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>name</code></td>
-<td>Yes</td>
-<td>Must be unique. Max 200 characters.</td>
-</tr>
-<tr>
-<td><code>color</code></td>
-<td>No</td>
-<td>Hex color string (<code>#RRGGBB</code> format). Validated with <code>/^#[0-9a-fA-F]{6}$/</code>.</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Response:</strong> <code>201 Created</code> with the new category object (including assigned <code>id</code>).</p>
-<hr />
-<h3 id="patch-apicategoriesid">PATCH /api/categories/:id<a class="headerlink" href="#patch-apicategoriesid" title="Permanent link">&para;</a></h3>
-<p>Update an existing category's name and/or color.</p>
-<p><strong>Request Body</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Legal &amp; Compliance"</span><span class="p">,</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="nt">"color"</span><span class="p">:</span><span class="w"> </span><span class="s2">"#EF4444"</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="p">}</span>
-</code></pre></div>
-<p>All fields are optional. Omitted fields are unchanged.</p>
-<p><strong>Response:</strong> <code>200 OK</code> with the updated category object.</p>
-<hr />
-<h3 id="delete-apicategoriesid">DELETE /api/categories/:id<a class="headerlink" href="#delete-apicategoriesid" title="Permanent link">&para;</a></h3>
-<p>Delete a category and cascade-remove all its assignments from <code>GovernanceCategoryAssignments</code>. Business roles that had this category become uncategorized.</p>
-<p><strong>Response:</strong> <code>204 No Content</code></p>
-<hr />
-<h3 id="post-apicategoriesidassign">POST /api/categories/:id/assign<a class="headerlink" href="#post-apicategoriesidassign" title="Permanent link">&para;</a></h3>
-<p>Assign a category to a business role. If the business role already has a category, it is <strong>replaced</strong> (not stacked).</p>
-<p><strong>Request Body</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">"resourceId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ap-001"</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="p">}</span>
-</code></pre></div>
-<p><strong>Response:</strong> <code>200 OK</code></p>
-<hr />
-<h3 id="post-apicategoriesunassign">POST /api/categories/unassign<a class="headerlink" href="#post-apicategoriesunassign" title="Permanent link">&para;</a></h3>
-<p>Remove the category from a business role (makes it uncategorized).</p>
-<p><strong>Request Body</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">"resourceId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ap-001"</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="p">}</span>
-</code></pre></div>
-<p><strong>Response:</strong> <code>200 OK</code></p>
-<hr />
-<h3 id="get-apicategory-assignments">GET /api/category-assignments<a class="headerlink" href="#get-apicategory-assignments" title="Permanent link">&para;</a></h3>
-<p>All category assignments as a flat list. Used by the Matrix view to determine column ordering without making per-category requests.</p>
-<p><strong>Response</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">"data"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">    </span><span class="p">{</span>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">      </span><span class="nt">"resourceId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ap-001"</span><span class="p">,</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">      </span><span class="nt">"categoryId"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">      </span><span class="nt">"categoryName"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Finance"</span><span class="p">,</span>
-<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">      </span><span class="nt">"categoryColor"</span><span class="p">:</span><span class="w"> </span><span class="s2">"#3B82F6"</span>
-<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">  </span><span class="p">]</span>
-<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="p">}</span>
-</code></pre></div>
-<p><strong>Reads From:</strong> <code>GovernanceCategoryAssignments</code> + <code>GovernanceCategories</code></p>
+<p><strong>Reads From:</strong> <code>CertificationDecisions</code> + <code>Resources</code> (<code>resourceType='BusinessRole'</code>) + <code>Contexts</code> (<code>contextCategory='Catalog'</code>)</p>
 <hr />
 <h2 id="tag-management">Tag Management<a class="headerlink" href="#tag-management" title="Permanent link">&para;</a></h2>
-<p>Tags are free-form labels for users and resources. Unlike categories, an entity can have <strong>multiple tags</strong>, and tags are scoped by <code>entityType</code> (<code>user</code>, <code>group</code>, <code>resource</code> or <code>identity</code>; <code>group</code> and <code>resource</code> both target Resources). Tags are stored as Contexts (<code>contextType='Tag'</code>) with their members in <code>ContextMembers</code>; reads go through <code>GraphTags</code> and <code>GraphTagAssignments</code>, which since the v6 Contexts redesign are <strong>read-only backward-compatibility views</strong> over that model, not standalone base tables.</p>
+<p>Tags are free-form labels for users, resources and business roles. An entity can have <strong>multiple tags</strong>, and tags are scoped by <code>entityType</code> (<code>user</code>, <code>group</code>, <code>resource</code> or <code>identity</code>; <code>group</code> and <code>resource</code> both target Resources, so a business role takes <code>resource</code> tags). Tags are stored as Contexts (<code>contextType='Tag'</code>) with their members in <code>ContextMembers</code>; reads go through <code>GraphTags</code> and <code>GraphTagAssignments</code>, which since the v6 Contexts redesign are <strong>read-only backward-compatibility views</strong> over that model, not standalone base tables.</p>
 <h3 id="get-apitags">GET /api/tags<a class="headerlink" href="#get-apitags" title="Permanent link">&para;</a></h3>
 <p>List all tags, optionally filtered by entity type, with who made each one and whether it is still in use.</p>
 <p><strong>Query Parameters</strong></p>
@@ -7410,28 +7095,33 @@
 <td>string</td>
 <td><code>user</code>, <code>group</code>, <code>resource</code> or <code>identity</code>. Omit to return all tags.</td>
 </tr>
+<tr>
+<td><code>resourceType</code></td>
+<td>string</td>
+<td>Only the tags on at least one live resource of this <code>resourceType</code>, plus tags on nothing yet (so a new tag is listed); <code>assignmentCount</code> then counts resources of that type only. The Business roles page sends <code>BusinessRole</code>.</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Response</strong> — an array, ordered by name:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">[</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="p">{</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"5f0c2a4e-8d1b-4c7a-9e3f-2b6d1a7c9e10"</span><span class="p">,</span>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"VIP"</span><span class="p">,</span>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">    </span><span class="nt">"color"</span><span class="p">:</span><span class="w"> </span><span class="s2">"#F59E0B"</span><span class="p">,</span>
-<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">    </span><span class="nt">"entityType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"user"</span><span class="p">,</span>
-<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">    </span><span class="nt">"assignmentCount"</span><span class="p">:</span><span class="w"> </span><span class="mi">17</span><span class="p">,</span>
-<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">    </span><span class="nt">"createdAt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-03-02T09:14:00.000Z"</span><span class="p">,</span>
-<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">    </span><span class="nt">"createdBy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ann@example.com"</span><span class="p">,</span>
-<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="w">    </span><span class="nt">"mine"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="w">    </span><span class="nt">"lastChangedAt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-11-20T13:05:00.000Z"</span><span class="p">,</span>
-<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="w">    </span><span class="nt">"lastChangedBy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ann@example.com"</span><span class="p">,</span>
-<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="w">    </span><span class="nt">"lastUsedAt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-01T08:30:00.000Z"</span><span class="p">,</span>
-<a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a><span class="w">    </span><span class="nt">"lastUsedBy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"bob@example.com"</span><span class="p">,</span>
-<a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a><span class="w">    </span><span class="nt">"usedIn"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a><span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">"kind"</span><span class="p">:</span><span class="w"> </span><span class="s2">"matrix"</span><span class="p">,</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"…"</span><span class="p">,</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"VIP access"</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a><span class="w">    </span><span class="p">]</span>
-<a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a><span class="p">]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">[</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="p">{</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"5f0c2a4e-8d1b-4c7a-9e3f-2b6d1a7c9e10"</span><span class="p">,</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"VIP"</span><span class="p">,</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="nt">"color"</span><span class="p">:</span><span class="w"> </span><span class="s2">"#F59E0B"</span><span class="p">,</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span><span class="nt">"entityType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"user"</span><span class="p">,</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">    </span><span class="nt">"assignmentCount"</span><span class="p">:</span><span class="w"> </span><span class="mi">17</span><span class="p">,</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">    </span><span class="nt">"createdAt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-03-02T09:14:00.000Z"</span><span class="p">,</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">    </span><span class="nt">"createdBy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ann@example.com"</span><span class="p">,</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">    </span><span class="nt">"mine"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">    </span><span class="nt">"lastChangedAt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-11-20T13:05:00.000Z"</span><span class="p">,</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">    </span><span class="nt">"lastChangedBy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ann@example.com"</span><span class="p">,</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">    </span><span class="nt">"lastUsedAt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-01T08:30:00.000Z"</span><span class="p">,</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">    </span><span class="nt">"lastUsedBy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"bob@example.com"</span><span class="p">,</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">    </span><span class="nt">"usedIn"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">"kind"</span><span class="p">:</span><span class="w"> </span><span class="s2">"matrix"</span><span class="p">,</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"…"</span><span class="p">,</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"VIP access"</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="w">    </span><span class="p">]</span>
+<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="p">]</span>
 </code></pre></div>
 <table>
 <thead>
@@ -7468,11 +7158,11 @@
 <h3 id="post-apitags">POST /api/tags<a class="headerlink" href="#post-apitags" title="Permanent link">&para;</a></h3>
 <p>Create a new tag.</p>
 <p><strong>Request Body</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">{</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Contractor"</span><span class="p">,</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">  </span><span class="nt">"color"</span><span class="p">:</span><span class="w"> </span><span class="s2">"#8B5CF6"</span><span class="p">,</span>
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">  </span><span class="nt">"entityType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"user"</span>
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Contractor"</span><span class="p">,</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nt">"color"</span><span class="p">:</span><span class="w"> </span><span class="s2">"#8B5CF6"</span><span class="p">,</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="nt">"entityType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"user"</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="p">}</span>
 </code></pre></div>
 <table>
 <thead>
@@ -7505,10 +7195,10 @@
 <h3 id="patch-apitagsid">PATCH /api/tags/:id<a class="headerlink" href="#patch-apitagsid" title="Permanent link">&para;</a></h3>
 <p>Update a tag's name and/or color. <code>entityType</code> cannot be changed.</p>
 <p><strong>Request Body</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="p">{</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"External Contractor"</span><span class="p">,</span>
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">  </span><span class="nt">"color"</span><span class="p">:</span><span class="w"> </span><span class="s2">"#7C3AED"</span>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"External Contractor"</span><span class="p">,</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="nt">"color"</span><span class="p">:</span><span class="w"> </span><span class="s2">"#7C3AED"</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="p">}</span>
 </code></pre></div>
 <p><strong>Response:</strong> <code>200 OK</code> with the updated tag object.</p>
 <hr />
@@ -7518,18 +7208,18 @@
 <hr />
 <h3 id="get-apitagsidconversion">GET /api/tags/:id/conversion<a class="headerlink" href="#get-apitagsidconversion" title="Permanent link">&para;</a></h3>
 <p>What a tag can become, for the convert wizard.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="p">{</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"5f0c2a4e-8d1b-4c7a-9e3f-2b6d1a7c9e10"</span><span class="p">,</span>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Finance"</span><span class="p">,</span>
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">  </span><span class="nt">"targetType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Resource"</span><span class="p">,</span>
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">  </span><span class="nt">"memberCount"</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span>
-<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">  </span><span class="nt">"hasChildren"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="w">  </span><span class="nt">"options"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"to"</span><span class="p">:</span><span class="w"> </span><span class="s2">"OrganizationalUnit"</span><span class="p">,</span><span class="w"> </span><span class="nt">"allowed"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"memberKinds"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"Identity"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Principal"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Resource"</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
-<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"to"</span><span class="p">:</span><span class="w"> </span><span class="s2">"LogicalApplication"</span><span class="p">,</span><span class="w"> </span><span class="nt">"allowed"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"memberKinds"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"Resource"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="w">  </span><span class="p">],</span>
-<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a><span class="w">  </span><span class="nt">"usedIn"</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
-<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"5f0c2a4e-8d1b-4c7a-9e3f-2b6d1a7c9e10"</span><span class="p">,</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Finance"</span><span class="p">,</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span><span class="nt">"targetType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Resource"</span><span class="p">,</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span><span class="nt">"memberCount"</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">  </span><span class="nt">"hasChildren"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">  </span><span class="nt">"options"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"to"</span><span class="p">:</span><span class="w"> </span><span class="s2">"OrganizationalUnit"</span><span class="p">,</span><span class="w"> </span><span class="nt">"allowed"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"memberKinds"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"Identity"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Principal"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Resource"</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"to"</span><span class="p">:</span><span class="w"> </span><span class="s2">"LogicalApplication"</span><span class="p">,</span><span class="w"> </span><span class="nt">"allowed"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"memberKinds"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"Resource"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">  </span><span class="p">],</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="w">  </span><span class="nt">"usedIn"</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="p">}</span>
 </code></pre></div>
 <hr />
 <h3 id="post-apitagsidconvert">POST /api/tags/:id/convert<a class="headerlink" href="#post-apitagsidconvert" title="Permanent link">&para;</a></h3>
@@ -7568,9 +7258,9 @@
 <h3 id="post-apitagsidassign">POST /api/tags/:id/assign<a class="headerlink" href="#post-apitagsidassign" title="Permanent link">&para;</a></h3>
 <p>Assign a tag to one or more entities.</p>
 <p><strong>Request Body</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="p">{</span>
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">  </span><span class="nt">"entityIds"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"uuid-1"</span><span class="p">,</span><span class="w"> </span><span class="s2">"uuid-2"</span><span class="p">,</span><span class="w"> </span><span class="s2">"uuid-3"</span><span class="p">]</span>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">"entityIds"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"uuid-1"</span><span class="p">,</span><span class="w"> </span><span class="s2">"uuid-2"</span><span class="p">,</span><span class="w"> </span><span class="s2">"uuid-3"</span><span class="p">]</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="p">}</span>
 </code></pre></div>
 <table>
 <thead>
@@ -7592,9 +7282,9 @@
 <h3 id="post-apitagsidunassign">POST /api/tags/:id/unassign<a class="headerlink" href="#post-apitagsidunassign" title="Permanent link">&para;</a></h3>
 <p>Remove a tag from one or more entities.</p>
 <p><strong>Request Body</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="p">{</span>
-<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">  </span><span class="nt">"entityIds"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"uuid-1"</span><span class="p">,</span><span class="w"> </span><span class="s2">"uuid-2"</span><span class="p">]</span>
-<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">"entityIds"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"uuid-1"</span><span class="p">,</span><span class="w"> </span><span class="s2">"uuid-2"</span><span class="p">]</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="p">}</span>
 </code></pre></div>
 <p>Maximum <strong>500 IDs</strong> per request. Uses a single batched <code>DELETE ... WHERE id IN (...)</code>.</p>
 <p><strong>Response:</strong> <code>200 OK</code></p>
@@ -7602,13 +7292,13 @@
 <h3 id="post-apitagsidassign-by-filter">POST /api/tags/:id/assign-by-filter<a class="headerlink" href="#post-apitagsidassign-by-filter" title="Permanent link">&para;</a></h3>
 <p>Bulk-assign a tag to all entities matching a server-side filter. Useful for tagging entire departments or job title groups at once.</p>
 <p><strong>Request Body</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="p">{</span>
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">  </span><span class="nt">"entityType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"user"</span><span class="p">,</span>
-<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">  </span><span class="nt">"search"</span><span class="p">:</span><span class="w"> </span><span class="s2">"contractor"</span><span class="p">,</span>
-<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="w">  </span><span class="nt">"filters"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="w">    </span><span class="nt">"department"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Finance"</span>
-<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">{</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="nt">"entityType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"user"</span><span class="p">,</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">  </span><span class="nt">"search"</span><span class="p">:</span><span class="w"> </span><span class="s2">"contractor"</span><span class="p">,</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">  </span><span class="nt">"filters"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">    </span><span class="nt">"department"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Finance"</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="p">}</span>
 </code></pre></div>
 <table>
 <thead>
@@ -7641,9 +7331,9 @@
 <p>This endpoint applies a <strong>50,000-row safety cap</strong> (<code>LIMIT 50000</code> in SQL). Adjust your filter to narrow the scope if the target set exceeds this limit.</p>
 </div>
 <p><strong>Response:</strong> <code>200 OK</code> with count of newly assigned entities.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="p">{</span>
-<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="w">  </span><span class="nt">"assigned"</span><span class="p">:</span><span class="w"> </span><span class="mi">134</span>
-<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">{</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nt">"assigned"</span><span class="p">:</span><span class="w"> </span><span class="mi">134</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="p">}</span>
 </code></pre></div>
 
 
