@@ -58,10 +58,10 @@ export default defineConfig({
       // coverage.yml runs tools/coverage/aggregate_floors.py on main's numbers.
       // Measured Nov 2026: S89.7 B83.0 F88.3 L91.4.
       thresholds: {
-        statements: 90,
-        branches: 83,
+        statements: 91,
+        branches: 84,
         functions: 89,
-        lines: 91,
+        lines: 92,
       },
     },
   },
