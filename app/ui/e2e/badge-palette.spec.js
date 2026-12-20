@@ -34,7 +34,7 @@ const PROPERTY = { bg: 'background-color', text: 'color', border: 'border-top-co
 
 /**
  * The categorical-palette colours one class string names:
- * `bg-target-system-soft text-target-system-ink` →
+ * `bg-target-principal-soft text-target-principal-ink` →
  * `[{ property, name, alpha }, …]`. The palette tokens are theme-aware (one
  * class covers both themes), so there is no light/dark split; the palette
  * families are the ones index.css declares, and anything else in the string

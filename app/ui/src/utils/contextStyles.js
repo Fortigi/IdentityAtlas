@@ -22,14 +22,13 @@ export const TARGET_TYPE_META = {
   Resource:  { label: 'Resource',  badgeClass: 'bg-target-resource-soft text-target-resource-ink border-target-resource-edge' },
   // Principal gets its own hue (sky) so it isn't visually identical to the Unknown fallback.
   Principal: { label: 'Principal', badgeClass: 'bg-target-principal-soft text-target-principal-ink border-target-principal-edge' },
-  System:    { label: 'System',    badgeClass: 'bg-target-system-soft text-target-system-ink border-target-system-edge' },
 };
 
 // The five context templates (phase B of the ontology, Catalog since
 // migration 117) plus "Other" for a
 // context whose contextCategory is null (a contextType the backfill did not
 // know). Hues stay clear of the variant (blue/emerald/amber) and target-type
-// (purple/orange/sky/yellow) metas so the three dimensions never look alike.
+// (purple/orange/sky) metas so the three dimensions never look alike.
 // `groupLabel` is the heading the tree selector groups roots under.
 export const CATEGORY_META = {
   OrganizationalUnit: {
@@ -67,7 +66,7 @@ export const CATEGORY_ORDER = ['OrganizationalUnit', 'LogicalApplication', 'Cata
 // people (identities), accounts (principals), resources. A unit exists as one
 // context per kind, so these are also the variants of a unit, in this order.
 export const MEMBER_KINDS = ['Identity', 'Principal', 'Resource'];
-const MEMBER_KIND_LABELS = { Identity: 'People', Principal: 'Accounts', Resource: 'Resources', System: 'Systems' };
+const MEMBER_KIND_LABELS = { Identity: 'People', Principal: 'Accounts', Resource: 'Resources' };
 
 export function memberKindLabel(targetType) {
   return MEMBER_KIND_LABELS[targetType] || 'Members';
@@ -80,7 +79,6 @@ const MEMBER_KIND_NOUNS = {
   Identity: ['person', 'people'],
   Principal: ['account', 'accounts'],
   Resource: ['resource', 'resources'],
-  System: ['system', 'systems'],
 };
 
 export function memberKindNoun(targetType, count = 2) {

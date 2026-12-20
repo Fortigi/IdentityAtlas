@@ -157,7 +157,6 @@ async function resourceGroups(pool, contextId, memberId, cap) {
 export async function loadMemberReferences(pool, contextId, memberType, memberId, cap = REFERENCE_CAP) {
   let groups;
   if (memberType === 'Resource') groups = await resourceGroups(pool, contextId, memberId, cap);
-  else if (memberType === 'System') groups = [toReferenceGroup('contexts', await otherContexts(pool, contextId, [memberId], cap), cap)];
   else groups = await accountOrPersonGroups(pool, contextId, memberType, memberId, cap);
   return { memberType, groups };
 }

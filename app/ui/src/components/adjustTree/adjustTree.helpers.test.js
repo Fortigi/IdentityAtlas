@@ -135,7 +135,7 @@ describe('words', () => {
     expect(memberWord('Identity', 3)).toBe('people');
     expect(memberWord('Resource', 1)).toBe('resource');
     expect(memberWord('Resource', 0)).toBe('resources');
-    expect(memberWord('System')).toBe('systems');
+    expect(memberWord('System')).toBe('members');
     expect(showMembersLabel('Resource')).toBe('Show resources');
     expect(showMembersLabel('Identity')).toBe('Show people');
   });

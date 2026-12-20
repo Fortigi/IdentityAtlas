@@ -150,7 +150,7 @@ is exported and imported again goes through the wizard and loses them.
 | `systemType` | **Default system type** | `systems` | Used when a row has no `systemType` column. Default `SQL` |
 | `contextType` | **Context type** | `contexts` | Required. For example `LogicalApplication` |
 | `rootDisplayName` | **Root name** | `contexts` | The name of the single root all contexts of the statement hang under. Default: the context type, pluralised |
-| `targetType` | **Groups** | `contexts` | What the contexts group: `Resource` (default), `Identity`, `Principal` or `System` |
+| `targetType` | **Groups** | `contexts` | What the contexts group: `Resource` (default), `Identity` or `Principal` |
 | `memberType` | **Member type** | `context-members` | What the members are, same values |
 | `watermarkColumn` | **Watermark column** | all except `systems`, `contexts`, `context-members` | The returned column the crawler remembers a position in. See [Schedule and refresh](#schedule-and-refresh) |
 | `sweep` | **Key sweep** | `assignments` | Periodically removes assignments the source no longer has. Only for a statement that uses `@Since`. Default off |

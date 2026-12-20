@@ -119,9 +119,6 @@
   --cat-target-principal-soft:       oklch(95.1% 0.026 236.824);  /* sky-100 */
   --cat-target-principal-ink:        oklch(50% 0.134 242.749);  /* sky-700 */
   --cat-target-principal-edge:       oklch(90.1% 0.058 230.902);  /* sky-200 */
-  --cat-target-system-soft:          oklch(97.3% 0.071 103.193);  /* yellow-100 */
-  --cat-target-system-ink:           oklch(47.6% 0.114 61.907);  /* yellow-800 */
-  --cat-target-system-edge:          oklch(94.5% 0.129 101.54);  /* yellow-200 */
   --cat-target-unknown-soft:         oklch(96.7% 0.003 264.542);  /* gray-100 */
   --cat-target-unknown-ink:          oklch(37.3% 0.034 259.733);  /* gray-700 */
   --cat-target-unknown-edge:         oklch(92.8% 0.006 264.531);  /* gray-200 */
@@ -566,9 +563,6 @@
   --cat-target-principal-soft:       oklch(39.1% 0.09 240.876 / 0.3);  /* sky-900 */
   --cat-target-principal-ink:        oklch(82.8% 0.111 230.318);  /* sky-300 */
   --cat-target-principal-edge:       oklch(50% 0.134 242.749);  /* sky-700 */
-  --cat-target-system-soft:          oklch(42.1% 0.095 57.708 / 0.3);  /* yellow-900 */
-  --cat-target-system-ink:           oklch(90.5% 0.182 98.111);  /* yellow-300 */
-  --cat-target-system-edge:          oklch(55.4% 0.135 66.442);  /* yellow-700 */
   --cat-target-unknown-soft:         oklch(27.8% 0.033 256.848);  /* gray-800 */
   --cat-target-unknown-ink:          oklch(87.2% 0.01 258.338);  /* gray-300 */
   --cat-target-unknown-edge:         oklch(44.6% 0.03 256.802);  /* gray-600 */
@@ -940,9 +934,6 @@
   --color-target-principal-soft:       var(--cat-target-principal-soft);
   --color-target-principal-ink:        var(--cat-target-principal-ink);
   --color-target-principal-edge:       var(--cat-target-principal-edge);
-  --color-target-system-soft:          var(--cat-target-system-soft);
-  --color-target-system-ink:           var(--cat-target-system-ink);
-  --color-target-system-edge:          var(--cat-target-system-edge);
   --color-target-unknown-soft:         var(--cat-target-unknown-soft);
   --color-target-unknown-ink:          var(--cat-target-unknown-ink);
   --color-target-unknown-edge:         var(--cat-target-unknown-edge);

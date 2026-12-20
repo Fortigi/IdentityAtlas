@@ -66,7 +66,7 @@ export function WizardResourcesStep({ filter, onFlagChange, ...conditionProps })
       <ConditionStep
         intro="Narrow down the resources in the matrix. Includes are AND'd; excludes negate."
         block={filter.resource}
-        allowedTargets={['Resource', 'System']}
+        allowedTargets={['Resource']}
         entity="Resource"
         includeHint="No include filters — every resource matches."
         {...conditionProps}

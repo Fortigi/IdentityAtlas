@@ -238,14 +238,5 @@ function buildContextClause({ entity, contextId, includeChildren, contextTargetT
   if (entity === 'Identity' && contextTargetType === 'Principal') {
     return `id IN (SELECT "identityId" FROM "IdentityMembers" WHERE "principalId" IN ${scope})`;
   }
-  // System context constraining Resource entity → match on systemId. The
-  // ContextMembers.memberId is UUID, but System ids are integers, so this
-  // works only if the upstream sync writes the integer id as a UUID-shaped
-  // string. If it doesn't, the filter just matches nothing — which is the
-  // same behaviour as the legacy contextFilters helper.
-  if (entity === 'Resource' && contextTargetType === 'System') {
-    return `"systemId"::text IN ${scope}`;
-  }
-
   return null;
 }

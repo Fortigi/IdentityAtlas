@@ -401,7 +401,6 @@ describe('GET /contexts/:id/members', () => {
     ['Principal', 'm.email, m."jobTitle", m."principalType", m."accountEnabled"'],
     ['Identity', 'm.email, m."jobTitle", m.department'],
     ['Resource', 'm."resourceType", m.description, m.enabled'],
-    ['System', 'm.description'],
   ])('selects the shown columns for %s members', async (targetType, columns) => {
     queryOne.mockResolvedValueOnce({ targetType });
     query.mockResolvedValueOnce({ rows: [] });
@@ -476,22 +475,26 @@ describe('GET /contexts/:id/members', () => {
     expect(res.body.data.map(m => [m.displayName, m.interview])).toEqual([['Jan Smit', undefined], ['Piet de Vries', undefined]]);
   });
 
-  it('keeps the text comparison for System members (integer ids)', async () => {
-    queryOne.mockResolvedValueOnce({ targetType: 'System' });
+  // Every kind of member has a uuid id, so the join compares uuid with uuid and
+  // keeps both indexes usable; a text cast on either side hides them.
+  it.each([
+    ['Identity', 'Identities'], ['Resource', 'Resources'], ['Principal', 'Principals'],
+  ])('joins %s members on their uuid, without a text cast', async (targetType, table) => {
+    queryOne.mockResolvedValueOnce({ targetType });
     query.mockResolvedValueOnce({ rows: [] });
     queryOne.mockResolvedValueOnce({ current: 0, overridden: 0 });
     await request(app).get(`/api/contexts/${ID}/members`);
-    expect(query.mock.calls[0][0]).toContain('JOIN "Systems" m ON m.id::text = cm."memberId"::text');
+    expect(query.mock.calls[0][0]).toContain(`JOIN "${table}" m ON m.id = cm."memberId"`);
+    expect(query.mock.calls[0][0]).not.toContain('::text = cm.');
   });
 
   // Contexts are generated views of current state: a soft-deleted principal or
-  // resource drops out of the page AND the total. Identities and Systems have no
-  // tombstone column, so their queries must not reference one.
+  // resource drops out of the page AND the total. Identities have no tombstone
+  // column, so their queries must not reference one.
   it.each([
     ['Principal', true],
     ['Resource', true],
     ['Identity', false],
-    ['System', false],
   ])('filters soft-deleted %s members out of the page and the total: %s', async (targetType, live) => {
     queryOne.mockResolvedValueOnce({ targetType });
     query.mockResolvedValueOnce({ rows: [] });

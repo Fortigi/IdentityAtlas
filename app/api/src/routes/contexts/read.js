@@ -41,7 +41,6 @@ const MEMBER_TABLE = {
   Identity:  'Identities',
   Resource:  'Resources',
   Principal: 'Principals',
-  System:    'Systems',
 };
 
 // What a member row carries besides its name, per kind of member — the columns
@@ -54,21 +53,15 @@ export const MEMBER_COLUMNS = {
   Identity:  'm.email, m."jobTitle", m.department',
   Resource:  'm."resourceType", m.description, m.enabled, m."extendedAttributes"',
   Principal: 'm.email, m."jobTitle", m."principalType", m."accountEnabled"',
-  System:    'm.description',
 };
 
 // How a member row joins its entity. ContextMembers."memberId" is a uuid, and so
-// is the id of every member table except Systems (integer). Compare like with
-// like: casting both sides to text hides both indexes, and the planner then falls
-// back to a nested loop that checks every entity against every member — 4 minutes
-// for one page of a 106k-member context at 41M assignments, and a deep page that
-// never finished (docs/architecture/scale-rehearsal.md). Systems keep the text
-// comparison; the table is tiny and its ids cannot equal a uuid either way.
-export function memberJoinOn(targetType) {
-  return targetType === 'System'
-    ? 'm.id::text = cm."memberId"::text'
-    : 'm.id = cm."memberId"';
-}
+// is the id of every member table. Compare like with like: casting both sides to
+// text hides both indexes, and the planner then falls back to a nested loop that
+// checks every entity against every member — 4 minutes for one page of a
+// 106k-member context at 41M assignments, and a deep page that never finished
+// (docs/architecture/scale-rehearsal.md).
+export const MEMBER_JOIN_ON = 'm.id = cm."memberId"';
 
 // ─── Owner resolution ────────────────────────────────────────────────
 // "Contexts"."ownerUserId" is free text: whatever the source calls the owner of
@@ -451,7 +444,7 @@ export async function loadMembers(contextId, targetType, {
   const liveClause = SOFT_DELETE_TABLES.has(table) ? ' AND m."deletedAt" IS NULL' : '';
   const from = `
       FROM "ContextMembers" cm
-      JOIN "${table}" m ON ${memberJoinOn(targetType)}
+      JOIN "${table}" m ON ${MEMBER_JOIN_ON}
       ${OVERRIDE_JOIN}
      WHERE ${contextFilter}
        AND cm."memberType" = '${targetType}'${liveClause}

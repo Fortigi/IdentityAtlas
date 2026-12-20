@@ -18,7 +18,7 @@
 #region Configuration
 
 $script:SqlTargets       = @('systems', 'identities', 'principals', 'identity-members', 'resources', 'assignments', 'relationships', 'contexts', 'context-members')
-$script:SqlContextTargetTypes = @('Resource', 'Identity', 'Principal', 'System')
+$script:SqlContextTargetTypes = @('Resource', 'Identity', 'Principal')
 $script:SqlAssignTypes   = @('Direct', 'Indirect', 'Eligible')
 $script:SqlRelTypes      = @('Contains', 'GrantsAccessTo')
 $script:SqlPrincipalTypes = @('User', 'ServicePrincipal', 'ManagedIdentity', 'WorkloadIdentity', 'AIAgent', 'ExternalUser', 'SharedMailbox', 'MachineAccount')

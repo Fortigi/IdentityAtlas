@@ -2,11 +2,10 @@
   "$schema": "./vocabulary.schema.json",
   "name": "context-target-types",
   "appliesTo": "Contexts.targetType, ContextMembers.memberType",
-  "description": "Which kind of node a context groups — and, for a member row, which kind of node that member is. The two columns share one list: a context of a kind holds members of that kind.",
+  "description": "Which kind of node a context groups — and, for a member row, which kind of node that member is. The two columns share one list: a context of a kind holds members of that kind. Every kind has a uuid id, which is what ContextMembers.memberId holds; a source system has an integer id, so systems are not a kind (migration 139).",
   "values": [
     { "value": "Identity" },
     { "value": "Resource" },
-    { "value": "Principal" },
-    { "value": "System" }
+    { "value": "Principal" }
   ]
 }

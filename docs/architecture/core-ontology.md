@@ -208,7 +208,7 @@ ontology on 2026-10-19: none draws the data model, and the few model terms they 
 
 Verified against the code and its tests, not against earlier design documents.
 
-- **One kind of member per context.** `targetType` (Identity, Resource, Principal, System) is set on the
+- **One kind of member per context.** `targetType` (Identity, Resource, Principal) is set on the
   context; every `ContextMembers` row of it has that `memberType`. A plugin has one fixed `targetType`
   and the runner stamps it on everything it writes — which is why accounts-by-system and
   resources-by-system are two plugins. Each context type in the ontology lists the kinds it may group
@@ -244,25 +244,26 @@ Verified against the code and its tests, not against earlier design documents.
 
 ## Inconsistencies found
 
-Found while writing the ontology. None is fixed here — this feature describes, it does not change
-behaviour — except stale documentation. The implementation-side ones are recorded as known gaps in
-`ontology/validation.json`, so the check passes today and fails when one is fixed without removing
-its entry (the list only shrinks).
+Found while writing the ontology, which described them and did not change behaviour. The
+implementation-side ones were recorded as known gaps in `ontology/validation.json`, a list that
+fails the check when a gap is fixed without removing its entry. Items 1, 3, 4 and 5 have since been
+fixed and that list is empty; a new gap the check finds now fails it.
 
-1. **`contextId` is still accepted by the ingest on principals, resources and identities**, but the
-   columns were dropped by the v6 Contexts redesign (migration 018). The value ends up in
-   `extendedAttributes`.
-2. **Contexts have no manager columns.** `validation.js`, `normalization.js` and the data-model page
-   say a context carries `managerId` / `managerIdentityId`; the table has neither, so
-   `managerExternalId` / `managerIdentityExternalId` on a context never resolve.
+1. *Fixed.* **`contextId` was still accepted by the ingest on principals, resources and identities**,
+   but the columns were dropped by the v6 Contexts redesign (migration 018). The ingest no longer
+   offers the field.
+2. **Contexts have no manager columns.** The ingest offered `managerExternalId` /
+   `managerIdentityExternalId` on a context, which never resolved; it no longer does.
    `routes/riskScores/list.js` (the `contexts` entity type) still selects `Contexts.managerId`,
    `department` and `memberCount`, none of which exist — that query fails at runtime.
-3. **`ContextMembers.memberId` is a uuid, `Systems.id` an integer**, yet `memberType` / `targetType`
-   admit `System`. A System member cannot reference its system; `routes/contexts/read.js` compares the
-   two as text, which never matches.
-4. **`policyId`** is validated as free text by the ingest but is a `uuid` column, so a non-uuid
-   policy id passes validation and fails at insert.
-5. **`IdentityMembers` has no `extendedAttributes` column**, but the ingest accepts the field.
+3. *Fixed.* **`ContextMembers.memberId` is a uuid, `Systems.id` an integer**, yet `memberType` /
+   `targetType` admitted `System`, so a System member could never reference its system. Systems are
+   no longer a kind of context: migration 139 removed the kind from the CHECKs and the rows that
+   used it, and the ingest refuses it.
+4. *Fixed.* **`policyId`** was validated as free text by the ingest but is a `uuid` column, so a
+   non-uuid policy id passed validation and failed at insert. The ingest now checks for a uuid.
+5. *Fixed.* **`IdentityMembers` has no `extendedAttributes` column**, but the ingest accepted the
+   field and dropped it. The ingest no longer offers it.
 6. **`ResourceRelationships.relationshipType` has no CHECK constraint** — only the ingest enforces
    the list — while `assignmentType`, `origin` and `PrincipalRelationships.relationshipType` are
    enforced by both. `principalType` likewise has no CHECK.
@@ -272,7 +273,8 @@ its entry (the list only shrinks).
 9. **The same lists are kept by hand in crawler code**: `tools/crawlers/mssql/wizardLogic.js`
    (`PRINCIPAL_TYPES`, `RELATIONSHIP_TYPES`, `CONTEXT_TARGET_TYPES`), `SqlCrawler.Functions.ps1`
    (`$SqlRelTypes`, `$SqlContextTargetTypes`) and the SQL crawler's `crawler.json` enum. They are
-   subsets today and nothing keeps them in step.
+   subsets today. The two context-kind copies are now held to the shared vocabulary by a test
+   (`tools/crawlers/mssql/wizardLogic.test.js`); the others are not.
 10. **Stale documentation, fixed here:** the data-model ERD showed `linkedAt` on IdentityMembers (it is
     on Identities only), typed `extendedAttributes` as TEXT and `riskScore` as decimal (they are jsonb
     and integer), and omitted PrincipalRelationships; the PrincipalActivity section named columns

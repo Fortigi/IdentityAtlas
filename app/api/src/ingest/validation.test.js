@@ -645,3 +645,94 @@ describe('validateRecords — principal-activity', () => {
     expect(AGG_RESOURCE_ID).toBe('00000000-0000-0000-0000-000000000000');
   });
 });
+
+// A schema field is a promise that the value is stored in a column. These were
+// promises nothing kept: the per-entity contextId columns went in migration 018
+// (membership is ContextMembers), and a context never had manager columns. The
+// ontology check (npm run ontology:check) holds the general rule; these name
+// the ones that were removed so they do not come back by copy-paste.
+describe('SCHEMAS — fields that had no column', () => {
+  it.each(['principals', 'resources', 'identities'])('%s no longer takes a contextId', async (entity) => {
+    const { SCHEMAS } = await import('./validation.js');
+    expect(Object.keys(SCHEMAS[entity].fields)).not.toContain('contextId');
+  });
+
+  it('a context no longer takes a manager', async () => {
+    const { SCHEMAS } = await import('./validation.js');
+    const fields = Object.keys(SCHEMAS.contexts.fields);
+    expect(fields).not.toContain('managerExternalId');
+    expect(fields).not.toContain('managerIdentityExternalId');
+    // Its parent and its source id are still there.
+    expect(fields).toEqual(expect.arrayContaining(['parentContextId', 'parentExternalId', 'externalId']));
+  });
+
+  it('a context membership still names its context', async () => {
+    const { SCHEMAS } = await import('./validation.js');
+    expect(SCHEMAS['context-members'].fields.contextId).toEqual({ type: 'uuid' });
+  });
+
+  it('an account and a person still take their manager by source id', async () => {
+    const { SCHEMAS } = await import('./validation.js');
+    expect(SCHEMAS.principals.fields.managerExternalId).toEqual({ type: 'string', maxLength: 500 });
+    expect(SCHEMAS.identities.fields.managerIdentityExternalId).toEqual({ type: 'string', maxLength: 500 });
+  });
+});
+
+// ResourceAssignments.policyId is a uuid column. Validated as free text, a
+// policy id that is not one passed validation and failed the whole batch at
+// insert, with a database error instead of a message naming the record.
+describe('validateRecords — an assignment\'s policyId', () => {
+  const POLICY = '11111111-2222-3333-4444-555555555555';
+  const principalLevel = { resourceId: POLICY, principalId: POLICY, assignmentType: 'Direct' };
+  const personLevel = { resourceId: POLICY, identityId: POLICY, assignmentType: 'Direct' };
+
+  it.each([
+    ['resource-assignments', principalLevel],
+    ['resource-assignments-identity', personLevel],
+  ])('%s takes a uuid and names the record that sends anything else', (entity, record) => {
+    expect(validateRecords([{ ...record, policyId: POLICY }], entity)).toEqual({ valid: true, errors: [] });
+    const r = validateRecords([{ ...record, policyId: POLICY }, { ...record, policyId: 'policy-7' }], entity);
+    expect(r.valid).toBe(false);
+    expect(r.errors).toEqual(["Record 1: 'policyId' must be a valid UUID"]);
+  });
+
+  it('stays optional', () => {
+    expect(validateRecords([principalLevel], 'resource-assignments').valid).toBe(true);
+    expect(validateRecords([{ ...principalLevel, policyId: null }], 'resource-assignments').valid).toBe(true);
+  });
+});
+
+// IdentityMembers has no extendedAttributes column: the field was accepted and
+// then silently dropped. It is no longer part of the identity-members schema,
+// and the fields the table does have are all still there.
+describe('the identity-members schema', () => {
+  it('offers no extendedAttributes and keeps the link\'s own columns', async () => {
+    const { SCHEMAS } = await import('./validation.js');
+    const fields = Object.keys(SCHEMAS['identity-members'].fields);
+    expect(fields).not.toContain('extendedAttributes');
+    expect(fields).toEqual(expect.arrayContaining(['identityId', 'principalId', 'displayName', 'accountType', 'isPrimary', 'accountEnabled']));
+  });
+});
+
+// ContextMembers.memberId is a uuid and Systems.id an integer, so a system can
+// never be a member; migration 139 took 'System' out of the CHECKs as well.
+describe('validateRecords — the kind of a context and its members', () => {
+  const CTX = '11111111-2222-3333-4444-555555555555';
+  const member = (memberType) => ({ contextId: CTX, memberId: CTX, memberType });
+  const context = (targetType) => ({ displayName: 'Sales', variant: 'synced', targetType, contextType: 'Department' });
+
+  it.each(['Identity', 'Resource', 'Principal'])('accepts a %s member and context', (kind) => {
+    expect(validateRecords([member(kind)], 'context-members')).toEqual({ valid: true, errors: [] });
+    expect(validateRecords([context(kind)], 'contexts')).toEqual({ valid: true, errors: [] });
+  });
+
+  it('refuses a System member and a System context, naming the record', () => {
+    const m = validateRecords([member('Resource'), member('System')], 'context-members');
+    expect(m.valid).toBe(false);
+    expect(m.errors).toHaveLength(1);
+    expect(m.errors[0]).toMatch(/^Record 1: 'memberType'/);
+    const c = validateRecords([context('System')], 'contexts');
+    expect(c.valid).toBe(false);
+    expect(c.errors[0]).toMatch(/^Record 0: 'targetType'/);
+  });
+});

@@ -320,7 +320,6 @@ function RowAction({ action, onRemove }) {
 function memberDetailKind(targetType, member) {
   if (targetType === 'Identity') return 'identity';
   if (targetType === 'Resource') return member?.resourceType === 'BusinessRole' ? 'access-package' : 'group';
-  if (targetType === 'System') return 'system';
   return 'user';
 }
 
