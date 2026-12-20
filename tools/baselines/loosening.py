@@ -50,6 +50,7 @@ FLOOR = "floor"
 # path (from the repo root) → (what a reviewer calls it, which way is looser)
 BASELINES = {
     ".ci/ui-palette-baseline.json": ("palette baseline", CEILING),
+    ".ci/ui-controls-baseline.json": ("controls baseline", CEILING),
     ".ci/filesize-baseline.json": ("file-length baseline", CEILING),
     ".ci/complexity-baseline.json": ("cyclomatic complexity baseline", CEILING),
     ".ci/cognitive-baseline.json": ("cognitive complexity baseline", CEILING),

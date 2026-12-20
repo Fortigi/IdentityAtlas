@@ -128,3 +128,72 @@ describe('local/no-raw-palette wiring', () => {
     expect(resolved['local/no-off-palette-action']).toBeUndefined();
   });
 });
+
+// ── local/no-handrolled-controls: who it applies to (#2016) ──────────────────
+// The rule itself is unit-tested in no-handrolled-controls.test.js. What matters
+// here is the wiring: which files it is live on, which are allowlisted because
+// they ARE the shared recipe, and that the existing-debt exemption is DERIVED
+// from the controls ratchet's baseline rather than hand-kept beside it.
+describe('local/no-handrolled-controls wiring', () => {
+  const HANDROLLED = 'export const B = <button className="bg-primary px-3 py-1 rounded">Go</button>;\n';
+  const RULE = 'local/no-handrolled-controls';
+  const severityFor = async (file) =>
+    (await linter.calculateConfigForFile(join(uiRoot, file))).rules[RULE]?.[0];
+
+  const baselineFiles = () => JSON.parse(
+    readFileSync(join(repoRoot, '.ci', 'ui-controls-baseline.json'), 'utf8'),
+  ).files;
+
+  it('is an error for an ordinary src/ file, naming the shared route and the line', async () => {
+    expect(await severityFor('src/components/Spinner.jsx')).toBe(2);
+    const messages = (await linter.lintText(HANDROLLED, {
+      filePath: join(uiRoot, 'src/components/ZzControlProbe.jsx'),
+    }))[0].messages;
+    const [msg] = messages.filter(m => m.ruleId === RULE);
+    expect(msg.message).toContain('<Button>');
+    expect(msg.message).toContain('buttonClass()');
+    expect(msg.message).toContain('bg-primary px-3 py-1 rounded');
+    expect(msg.line).toBe(1);
+  });
+
+  it.each([
+    ['the shared component set, which renders the native elements itself', 'src/components/ui/Button.jsx'],
+    ['a new shared component', 'src/components/ui/Checkbox.jsx'],
+    ['the shared native select', 'src/components/inputs/Select.jsx'],
+    ['the shared combobox', 'src/components/inputs/Combobox.jsx'],
+  ])('is off for %s', async (_label, file) => {
+    expect(await severityFor(file)).toBeUndefined();
+    expect(await ruleIdsFor(HANDROLLED, file)).not.toContain(RULE);
+  });
+
+  it('is off for every file the controls baseline grandfathers, and on for the rest', async () => {
+    const baselined = Object.keys(baselineFiles()).filter(p => p.startsWith('app/ui/src/'));
+    expect(baselined.length, 'the baseline records the existing controls — it is not empty')
+      .toBeGreaterThan(10);
+    for (const file of baselined.slice(0, 5).map(p => p.replace('app/ui/', ''))) {
+      expect(await severityFor(file), `${file} is baselined, so the ratchet owns it`).toBeUndefined();
+    }
+    expect(Object.keys(baselineFiles())).not.toContain('app/ui/src/components/BrandNew.jsx');
+    expect(await severityFor('src/components/BrandNew.jsx')).toBe(2);
+  });
+
+  it('derives that exemption from the baseline, and tolerates the file being absent', () => {
+    // One helper, two baselines: the palette debt and the controls debt come
+    // from the same derivation, so there is no second hand-kept list. The
+    // existsSync guard matters because the complexity ratchet loads this config
+    // through `--rule` injection, where a throw would break an unrelated gate.
+    const config = readFileSync(join(uiRoot, 'eslint.config.js'), 'utf8');
+    expect(config).toContain('ui-controls-baseline.json');
+    expect(config).toMatch(/function ratchetDebt\(baseline\)/);
+    expect(config).toMatch(/if \(!existsSync\(path\)\) return \[\];/);
+    expect(config).toContain("ratchetDebt('ui-palette-baseline.json')");
+  });
+
+  it('leaves a layout-only control and the sanctioned recipe route alone', async () => {
+    const file = 'src/components/ZzControlProbe.jsx';
+    expect(await ruleIdsFor('export const A = <button className="flex w-full items-center gap-2">Row</button>;\n', file))
+      .not.toContain(RULE);
+    expect(await ruleIdsFor("export const B = <button className={buttonClass('secondary', 'sm')}>Go</button>;\n", file))
+      .not.toContain(RULE);
+  });
+});

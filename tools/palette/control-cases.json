@@ -1,0 +1,175 @@
+{
+  "_comment": [
+    "Shared fixtures for the hand-rolled-controls gate (#2016). One matcher, two languages:",
+    "the ESLint rule (app/ui/eslint-rules/no-handrolled-controls.js) is JS and reads the JSX",
+    "AST, the shrink-only ratchet (tools/palette/controls_ratchet.py) is pinned Python and",
+    "walks the source text, so neither can import the other. Both are tested against this",
+    "file, so a divergence fails CI naming it:",
+    "  app/ui/eslint-rules/no-handrolled-controls.test.js   (vitest)",
+    "  tools/palette/test_controls_ratchet.py               (pytest)",
+    "Add a case here FIRST when changing what counts, then make both sides agree.",
+    "",
+    "`input`   = a JSX snippet, exactly as it would appear in a source file.",
+    "`flagged` = the native controls expected to be reported, in source order:",
+    "            `element` the tag name, `route` the shared component it is pointed at",
+    "            ('button' | 'field' | 'checkbox' | 'radio'), `skin` the classes that made",
+    "            it a skin, in order, as written.",
+    "",
+    "One known difference the two sides are not asked to resolve: Python decides 'this",
+    "string is an argument of a call' by parenthesis depth, so a class string wrapped in",
+    "GROUPING parentheses (`className={(a ? 'p-2' : '')}`) is read as a call argument there",
+    "and as a conditional by the AST. Nobody writes that, and no case below relies on it."
+  ],
+  "cases": [
+    {
+      "why": "the issue's example — a button rebuilt from the tokens",
+      "input": "const b = <button className=\"bg-primary text-white px-3 py-1 rounded\">Go</button>;",
+      "flagged": [
+        {
+          "element": "button",
+          "route": "button",
+          "skin": ["bg-primary", "text-white", "px-3", "py-1", "rounded"]
+        }
+      ]
+    },
+    {
+      "why": "the sanctioned escape route — a recipe call contributes no static class",
+      "input": "const b = <button ref={r} aria-expanded={open} className={buttonClass('secondary', 'sm')}>Go</button>;",
+      "flagged": []
+    },
+    {
+      "why": "a menu row is layout only, and must not be flagged",
+      "input": "const b = <button className=\"flex w-full items-center gap-2\" onClick={pick}>Row</button>;",
+      "flagged": []
+    },
+    {
+      "why": "a layout-only field is layout only too",
+      "input": "const f = <input className=\"w-full\" />;",
+      "flagged": []
+    },
+    {
+      "why": "a hand-skinned field, pointed at the field route",
+      "input": "const f = <input className=\"w-full rounded border border-border px-2 py-1 text-xs\" />;",
+      "flagged": [
+        {
+          "element": "input",
+          "route": "field",
+          "skin": ["rounded", "border", "border-border", "px-2", "py-1", "text-xs"]
+        }
+      ]
+    },
+    {
+      "why": "a checkbox is in scope in v1 and is pointed at <Checkbox>",
+      "input": "const c = <input type=\"checkbox\" className=\"h-4 w-4 accent-primary\" />;",
+      "flagged": [{ "element": "input", "route": "checkbox", "skin": ["accent-primary"] }]
+    },
+    {
+      "why": "a radio is pointed at <Radio>",
+      "input": "const r = <input type=\"radio\" name=\"k\" className=\"accent-primary\" />;",
+      "flagged": [{ "element": "input", "route": "radio", "skin": ["accent-primary"] }]
+    },
+    {
+      "why": "a bare checkbox — today's common call site — carries no className and passes",
+      "input": "const c = <input type=\"checkbox\" checked={on} onChange={e => set(e.target.checked)} />;",
+      "flagged": []
+    },
+    {
+      "why": "range / file / color stay exempt in v1: no shared component covers them",
+      "input": "const r = <input type=\"range\" className=\"accent-primary\" />;\nconst f = <input type=\"file\" className=\"text-sm\" />;\nconst k = <input type=\"color\" className=\"rounded border\" />;",
+      "flagged": []
+    },
+    {
+      "why": "select and textarea are in scope, on the field route",
+      "input": "const s = <select className=\"rounded border-border text-sm\"><option>a</option></select>;\nconst t = <textarea className=\"p-2\" rows={3} />;",
+      "flagged": [
+        { "element": "select", "route": "field", "skin": ["rounded", "border-border", "text-sm"] },
+        { "element": "textarea", "route": "field", "skin": ["p-2"] }
+      ]
+    },
+    {
+      "why": "no className, an empty one, and an undefined one all pass",
+      "input": "const a = <button>Go</button>;\nconst b = <button className=\"\">Go</button>;\nconst c = <button className={undefined}>Go</button>;",
+      "flagged": []
+    },
+    {
+      "why": "a skin inside a template literal's static part counts",
+      "input": "const b = <button className={`${extra} px-3 py-1 bg-primary`}>Go</button>;",
+      "flagged": [{ "element": "button", "route": "button", "skin": ["px-3", "py-1", "bg-primary"] }]
+    },
+    {
+      "why": "a skin inside a conditional counts, on either arm",
+      "input": "const b = <button className={on ? 'bg-primary text-on-accent' : 'text-text-muted'}>Go</button>;",
+      "flagged": [
+        {
+          "element": "button",
+          "route": "button",
+          "skin": ["bg-primary", "text-on-accent", "text-text-muted"]
+        }
+      ]
+    },
+    {
+      "why": "a class string handed to a helper is the accepted blind spot — a call is a call",
+      "input": "const b = <button className={clsx('bg-primary px-3', on && 'ring-2')}>Go</button>;",
+      "flagged": []
+    },
+    {
+      "why": "variants and the ! marker are part of the class and do not buy an exemption",
+      "input": "const b = <button className=\"dark:bg-primary hover:text-info !px-2\">Go</button>;",
+      "flagged": [
+        { "element": "button", "route": "button", "skin": ["dark:bg-primary", "hover:text-info", "!px-2"] }
+      ]
+    },
+    {
+      "why": "a raw palette tier and an arbitrary value are skins too (the shared matcher)",
+      "input": "const b = <button className=\"bg-blue-600 text-[11px] p-[3px]\">Go</button>;",
+      "flagged": [
+        { "element": "button", "route": "button", "skin": ["bg-blue-600", "text-[11px]", "p-[3px]"] }
+      ]
+    },
+    {
+      "why": "margin, size, flex, gap, alignment, truncation and focus plumbing are not skins",
+      "input": "const b = <button className=\"ml-2 mt-1 w-full max-w-xs h-8 flex items-center justify-between gap-2 text-left truncate outline-none overflow-hidden shrink-0\">Go</button>;",
+      "flagged": []
+    },
+    {
+      "why": "layout brackets are not skins either, exactly as in the palette gate",
+      "input": "const b = <button className=\"w-[320px] max-h-[40vh] z-[60] grid-cols-[auto_1fr]\">Go</button>;",
+      "flagged": []
+    },
+    {
+      "why": "a shadow, a corner, a font weight and a ring width each make it a skin on their own",
+      "input": "const a = <button className=\"shadow-sm\">A</button>;\nconst b = <button className=\"rounded-lg\">B</button>;\nconst c = <button className=\"font-semibold\">C</button>;\nconst d = <button className=\"ring-2\">D</button>;",
+      "flagged": [
+        { "element": "button", "route": "button", "skin": ["shadow-sm"] },
+        { "element": "button", "route": "button", "skin": ["rounded-lg"] },
+        { "element": "button", "route": "button", "skin": ["font-semibold"] },
+        { "element": "button", "route": "button", "skin": ["ring-2"] }
+      ]
+    },
+    {
+      "why": "a `>` inside a prop expression does not end the tag early",
+      "input": "const b = <button onClick={() => count > 2 && go()} title=\"a > b\" className=\"px-3\">Go</button>;",
+      "flagged": [{ "element": "button", "route": "button", "skin": ["px-3"] }]
+    },
+    {
+      "why": "a non-native component is never a hand-rolled control, however it is styled",
+      "input": "const b = <Button className=\"bg-primary px-3\">Go</Button>;\nconst c = <MyInput className=\"rounded border px-2\" />;",
+      "flagged": []
+    },
+    {
+      "why": "a styled control is still found when a sibling tag is clean",
+      "input": "const row = <div className=\"flex gap-2\"><button className=\"px-2\">A</button><button className=\"flex\">B</button></div>;",
+      "flagged": [{ "element": "button", "route": "button", "skin": ["px-2"] }]
+    },
+    {
+      "why": "a dynamic type is not statically exempt, so the control stays in scope",
+      "input": "const f = <input type={kind} className=\"rounded px-2\" />;",
+      "flagged": [{ "element": "input", "route": "field", "skin": ["rounded", "px-2"] }]
+    },
+    {
+      "why": "a file with no JSX at all",
+      "input": "export const sum = (a, b) => a + b;",
+      "flagged": []
+    }
+  ]
+}

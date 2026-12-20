@@ -51,10 +51,15 @@ const uiFiles = () => readdirSync(uiDir)
 const componentFiles = () => uiFiles().filter(f => f.endsWith('.jsx'));
 
 describe('the shared UI components are built on the tokens', () => {
-  it('found the components/ui folder, with the nine components in it', () => {
-    // Without this the palette assertion below passes vacuously.
+  it('found the components/ui folder, with the eleven components in it', () => {
+    // Without this the palette assertion below passes vacuously. Checkbox and
+    // Radio joined the set with the controls gate (#2016): the rule points a
+    // hand-skinned `<input type="checkbox">` at them, so they have to exist.
     const names = componentFiles().map(f => path.basename(f, '.jsx')).sort();
-    expect(names).toEqual(['Badge', 'Button', 'Card', 'Chip', 'ErrorBox', 'Field', 'Modal', 'Notice', 'TableHeader']);
+    expect(names).toEqual([
+      'Badge', 'Button', 'Card', 'Checkbox', 'Chip', 'ErrorBox', 'Field', 'Modal', 'Notice',
+      'Radio', 'TableHeader',
+    ]);
   });
 
   it('uses no raw Tailwind palette class', () => {
