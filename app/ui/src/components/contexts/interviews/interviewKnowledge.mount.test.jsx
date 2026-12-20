@@ -180,12 +180,12 @@ describe('the source text', () => {
     expect(legend).toHaveTextContent('RoleRole historyMembershipAlso known asPropertyDescriptionproposedconfirmedrejected');
     expect(legend.className).toContain('text-xs');
     const lead = within(panel).getByRole('button', { name: 'Role, confirmed: Piet de Vries — Lead (works on it)' });
-    expect(lead.className).toContain('bg-blue-200');
+    expect(lead.className).toContain('bg-claim-role-fill');
     expect(lead.className).not.toContain('decoration-dashed');
     expect(within(panel).getByRole('button', { name: /^Description, rejected/ }).className).toContain('line-through');
     const alias = within(panel).getByRole('button', { name: 'Also known as, proposed: Port Co' });
     expect(alias.className).toContain('decoration-dashed');
-    expect(alias.className).toContain('bg-teal-50');
+    expect(alias.className).toContain('bg-claim-alias-soft');
   });
 
   it('a quote over two turns is highlighted in both; where two quotes overlap the piece names both claims', async () => {
@@ -195,7 +195,7 @@ describe('the source text', () => {
     const karel = within(panel).getAllByRole('button', { name: /Karel/ });
     expect(karel.map(m => m.textContent)).toEqual(['last month', ',', 'and Karel worked on it']);
     expect(karel.map(m => m.getAttribute('data-claim-ids'))).toEqual(['m-jan m-karel', 'm-karel', 'm-karel']);
-    expect(karel[0].className).toContain('bg-purple-50');
+    expect(karel[0].className).toContain('bg-claim-membership-soft');
     expect(karel[0].className).toContain('outline');
   });
 

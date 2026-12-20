@@ -1,0 +1,3 @@
+- All remaining raw palette colours in the UI moved onto the design tokens — the style-debt baseline is now empty and CI keeps it that way. Recolouring a badge, a pill, a chip or the page dim is now one edit in one file, in both themes at once.
+- Added a standing CI proof that a style change — primary colour, dark surface, base font size, table header — applies across all main screens from a single file, in light and dark mode, and keeps applying as new screens are added.
+- The body-text size can now be changed from one declaration, like a colour; it was previously frozen into every compiled style.

@@ -267,7 +267,10 @@ def write_baseline(files, path=BASELINE):
                          "and tools/crawlers/. EXACT match — a file that grows fails, and a file "
                          "that shrinks must lower its entry here in the same PR "
                          "(python tools/palette/ratchet.py --update). A file at 0 leaves the list, "
-                         "and local/no-raw-palette then enforces it. See the tool header."),
+                         "and local/no-raw-palette then enforces it. See the tool header. "
+                         "The list is EMPTY since #1906 migrated the last 316 classes onto the "
+                         "design tokens, and app/ui/src/__tests__/paletteBaseline.guard.test.js "
+                         "fails CI if an entry comes back: fix the file, do not grandfather it."),
             "files": dict(sorted(files.items())),
         }, f, indent=2)
         f.write("\n")

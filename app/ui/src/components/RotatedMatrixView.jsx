@@ -98,7 +98,7 @@ export default function RotatedMatrixView({
         <>
         <div ref={gridRef} className="relative border border-border rounded-lg overflow-auto" style={{ maxHeight: gridMaxH ? `${gridMaxH}px` : undefined }}>
           {refreshing && (
-            <div className="absolute inset-0 bg-white/60 dark:bg-gray-900/60 z-10 flex items-center justify-center">
+            <div className="absolute inset-0 bg-grid-veil z-10 flex items-center justify-center">
               <span className="text-xs text-text-muted bg-surface border border-border rounded px-2 py-1 shadow-sm">Updating…</span>
             </div>
           )}
@@ -164,7 +164,7 @@ export default function RotatedMatrixView({
                     title={`${r.displayName}\n${r.resourceType || ''}\n${r.systemName || ''}`}
                   >
                     <div
-                      className="text-3xs text-text font-medium cursor-pointer hover:text-blue-600 dark:hover:text-blue-400"
+                      className="text-3xs text-text font-medium cursor-pointer hover:text-link-hover"
                       style={{
                         writingMode: 'vertical-lr',
                         textOrientation: 'mixed',
@@ -186,7 +186,7 @@ export default function RotatedMatrixView({
               {users.map(u => (
                 <tr key={u.id}>
                   <td
-                    className="sticky left-0 z-10 bg-surface border-b border-r border-border px-2 py-1 text-xs text-text truncate cursor-pointer hover:text-blue-600 dark:hover:text-blue-400"
+                    className="sticky left-0 z-10 bg-surface border-b border-r border-border px-2 py-1 text-xs text-text truncate cursor-pointer hover:text-link-hover"
                     style={{ minWidth: '220px', maxWidth: '220px' }}
                     title={u.displayName}
                     onClick={() => {

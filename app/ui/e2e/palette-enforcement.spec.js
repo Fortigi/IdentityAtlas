@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * The raw-palette gate, proven against the deployed tree (#1895).
+ * The raw-palette gate, proven against the deployed tree (#1895, #1906).
  *
  * Colours and sizes come from the design tokens in src/index.css. Two mechanisms
  * keep new code there, and this spec runs both the way CI runs them — against
@@ -19,13 +19,19 @@
  * published gate commands themselves still work. Each acceptance criterion from
  * the issue is one test below.
  *
+ * Since #1906 the committed baseline is EMPTY, so the tests that used to sample
+ * a real grandfathered entry out of it now either fabricate their own baseline
+ * (`tempBaseline`) or run the committed ratchet over a throwaway repo that
+ * carries debt (`repoWithDebt`) — the gate's failure paths must stay covered
+ * once there is no debt left to point at.
+ *
  * No browser: the gate is static, and the app that is running is the thing whose
  * sources are being checked.
  */
 
 import { test, expect } from '@playwright/test';
 import { spawnSync } from 'child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
@@ -54,12 +60,38 @@ function tempBaseline(files) {
   return path;
 }
 
-/** A copy of the committed baseline with one file's count shifted by `delta`. */
-function baselineWithShift(file, delta) {
-  const files = JSON.parse(readFileSync(BASELINE, 'utf8')).files;
-  files[file] += delta;
-  return tempBaseline(files);
+/**
+ * A throwaway repo holding a copy of the COMMITTED ratchet plus `files`
+ * ({ repo-relative path: source }), git-staged so `git ls-files` finds them.
+ *
+ * The committed baseline is empty since #1906, so every in-scope file in the
+ * real tree measures 0 — the "this file gained a violation" path can no longer
+ * be reached by doctoring the baseline, because 0 is never above it. Running
+ * the same tool over a tree that does carry debt is how that half of the gate
+ * stays covered, and it exercises the real CLI (exit code, `::error`
+ * annotation, message text) rather than a unit-level call.
+ *
+ * @param {Record<string, string>} files
+ * @returns {string}
+ */
+function repoWithDebt(files) {
+  const repo = mkdtempSync(join(tmpdir(), 'palette-repo-'));
+  mkdirSync(join(repo, 'tools', 'palette'), { recursive: true });
+  for (const name of ['ratchet.py', 'matcher-cases.json']) {
+    cpSync(join(repoRoot, 'tools', 'palette', name), join(repo, 'tools', 'palette', name));
+  }
+  for (const [path, source] of Object.entries(files)) {
+    mkdirSync(join(repo, dirname(path)), { recursive: true });
+    writeFileSync(join(repo, path), source);
+  }
+  expect(run('git', ['init', '-q'], { cwd: repo }).status).toBe(0);
+  expect(run('git', ['add', '-A'], { cwd: repo }).status).toBe(0);
+  return repo;
 }
+
+/** The copied ratchet inside a throwaway repo, against `baseline`. */
+const ratchetIn = (repo, baseline) =>
+  run('python3', [join(repo, 'tools', 'palette', 'ratchet.py'), '--baseline', baseline], { cwd: repo });
 
 /** The in-scope files the ratchet's own scope function says it walks. */
 function scannedFiles() {
@@ -130,22 +162,46 @@ test.describe('The raw-palette gate (#1895)', () => {
       .toContain('local/no-raw-palette');
   });
 
+  test('the committed baseline grandfathers nothing at all', async () => {
+    // #1906's acceptance criterion, asserted against the deployed checkout:
+    // the list is empty, so local/no-raw-palette (which derives its exemptions
+    // from it) is switched off for no file, and the ratchet is the gate only
+    // for tools/crawlers/**, which ESLint cannot reach.
+    expect(baselineFiles()).toEqual({});
+    expect(JSON.parse(readFileSync(BASELINE, 'utf8')).hexFiles ?? {}).toEqual({});
+    expect(ratchet().out).toContain('(0 baselined)');
+  });
+
   test('a file that gains a violation fails the ratchet, naming the file', async () => {
-    // Lowering a baseline entry by one is the same arithmetic as the file gaining
-    // one class, without mutating the deployed tree.
-    const [file] = Object.keys(baselineFiles());
-    const { status, out } = ratchet(baselineWithShift(file, -1));
+    const file = 'app/ui/src/components/Gained.jsx';
+    const repo = repoWithDebt({ [file]: PROBE });
+    const { status, out } = ratchetIn(repo, tempBaseline({}));
     expect(status, out).toBe(1);
     expect(out).toContain(file);
-    expect(out).toContain('grew past its baseline');
+    expect(out).toContain('is not in the baseline');
+    expect(out).toContain(RAW_CLASS);
     expect(out).toMatch(/::error file=/);
+
+    // The same file one class over its entry is the "grew past" message.
+    const grew = ratchetIn(repo, tempBaseline({ [file]: 0 }));
+    expect(grew.status, grew.out).toBe(1);
+    expect(grew.out).toContain('grew past its baseline (0)');
+
+    // And at its measured count it passes — the arithmetic, not just the text.
+    const held = ratchetIn(repo, tempBaseline({ [file]: 1 }));
+    expect(held.status, held.out).toBe(0);
+    expect(held.out).toContain('Raw-palette ratchet OK');
   });
 
   test('a baseline left stale by a cleanup fails too, and says how to fix it', async () => {
-    const [file] = Object.keys(baselineFiles()).filter(p => p.startsWith('app/ui/src/'));
-    const { status, out } = ratchet(baselineWithShift(file, +1));
+    // Every file in the deployed tree measures 0 now, so grandfathering any real
+    // one at 1 is exactly the state a cleanup leaves behind when the baseline is
+    // not lowered with it.
+    const file = 'app/ui/src/components/SyncLogPage.jsx';
+    expect(scannedFiles()).toContain(file);
+    const { status, out } = ratchet(tempBaseline({ [file]: 1 }));
     expect(status, out).toBe(1);
-    expect(out).toContain(file);
+    expect(out).toContain(`${file}: 0 raw palette`);
     expect(out).toContain('the baseline is stale');
     expect(out).toContain('--update');
   });
@@ -175,13 +231,26 @@ test.describe('The raw-palette gate (#1895)', () => {
     }
   });
 
-  test('a file the ratchet already grandfathers is left to the ratchet', async () => {
-    const [baselined] = Object.keys(baselineFiles()).filter(p => p.startsWith('app/ui/src/'));
-    const ids = lintAs(PROBE, join(repoRoot, baselined)).map(m => m.ruleId);
-    expect(
-      ids,
-      `${baselined} carries a non-zero baseline entry, so the ratchet owns it until it reaches 0`,
-    ).not.toContain('local/no-raw-palette');
+  test('the files that left the baseline are linted now, not left to the ratchet', async () => {
+    // The handover the empty baseline is supposed to produce: each of these
+    // carried an entry before #1906, which switched the rule off for it; with
+    // the entry gone the rule owns the file. Two files allowlisted for holding
+    // colour (components/ui/**, *Styles.js) stay off by design — asserted here
+    // too so "the rule is on everywhere" cannot pass by accident.
+    for (const file of [
+      'src/App.helpers.js',
+      'src/components/SyncLogPage.jsx',
+      'src/components/RollupMatrixView.jsx',
+      'src/components/accessGraph/accessGraphPresentation.js',
+    ]) {
+      expect(baselineFiles()).not.toHaveProperty(`app/ui/${file}`);
+      expect(lintAs(PROBE, join(uiRoot, file)).map(m => m.ruleId), file)
+        .toContain('local/no-raw-palette');
+    }
+    for (const file of ['src/components/ui/overlayStyles.js', 'src/utils/principalTypeStyles.js']) {
+      expect(lintAs(PROBE, join(uiRoot, file)).map(m => m.ruleId), file)
+        .not.toContain('local/no-raw-palette');
+    }
   });
 
   test('an arbitrary colour, font size or spacing value is caught; layout brackets are not', async () => {

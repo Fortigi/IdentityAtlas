@@ -1,20 +1,21 @@
-// Guard for the categorical palette (#1904) and the four `utils/` style maps
-// that paint from it — `tierStyles.js`, `contextStyles.js`,
-// `accessPackageStyles.js`, `pillStyles.js`.
+// Guard for the categorical palette (#1904, #1906) and every file that paints
+// from it — the four `utils/` style maps (`tierStyles.js`, `contextStyles.js`,
+// `accessPackageStyles.js`, `pillStyles.js`) plus the files slice 5 retokenized
+// when the raw-palette baseline went to zero.
 //
 // Why a test and not review: a class string is only text until Tailwind
 // resolves it. `bg-tier-critcal-soft` compiles to nothing at all — the badge
 // loses its fill, in one theme or both, and no build step says a word. The two
 // halves of the wiring are therefore asserted against each other:
 //
-//   • every colour class in the maps names a token that `src/index.css`
+//   • every colour class in those files names a token that `src/index.css`
 //     declares (the typo above fails here);
-//   • every token the palette declares is used by a map (a renamed entry can't
-//     leave an orphan behind, which is the other half of the same typo);
-//   • no raw Tailwind palette class is left in any of the four — the files are
-//     allowlisted by local/no-raw-palette (their job is to hold colour), so
-//     without this nothing stops one coming back. They left
-//     `.ci/ui-palette-baseline.json` in this PR; this keeps them out.
+//   • every token the palette declares is painted by one of them (a renamed
+//     entry can't leave an orphan behind, the other half of the same typo);
+//   • no raw Tailwind palette class is left in any of them, and no `dark:`
+//     twin either — several are allowlisted by local/no-raw-palette (their job
+//     is to hold colour) and all of them left `.ci/ui-palette-baseline.json`,
+//     so without this nothing stops a palette tier coming back.
 //
 // The dark-mode half ("every light class has its dark companion") stays beside
 // each map, in contextStyles.test.js / tierStyles.test.js / pillStyles.test.js.
@@ -23,19 +24,48 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { catTokens, paletteTokens, themeBlock, tokenNames } from '../../e2e/designTokens.js';
-import { COLOUR_PREFIXES, findViolations, baseUtility } from '../../eslint-rules/no-raw-palette.js';
+import {
+  catTokens, paletteTokens, themeBlock, tokenNames, themedColours, unthemedColours,
+} from '../../e2e/designTokens.js';
+import { findViolations } from '../../eslint-rules/no-raw-palette.js';
 import * as tierStyles from '@ui/utils/tierStyles';
 import * as contextStyles from '@ui/utils/contextStyles';
 import * as accessPackageStyles from '@ui/utils/accessPackageStyles';
 import * as pillStyles from '@ui/utils/pillStyles';
 
-const utilsDir = path.resolve(fileURLToPath(import.meta.url), '../..', 'utils');
+const srcDir = path.resolve(fileURLToPath(import.meta.url), '../..');
 
-/** The maps this slice moved onto the palette. */
-const MAPS = ['tierStyles.js', 'contextStyles.js', 'accessPackageStyles.js', 'pillStyles.js'];
+/** The maps #1904 moved onto the palette, which also have their shape frozen below. */
+const MAPS = ['utils/tierStyles.js', 'utils/contextStyles.js',
+  'utils/accessPackageStyles.js', 'utils/pillStyles.js'];
 
-const source = (file) => readFileSync(path.join(utilsDir, file), 'utf8');
+/**
+ * The files #1906 moved onto the palette to empty the raw-palette baseline.
+ * They are not style maps — a page, a timeline, a matrix — but they name the
+ * same tokens, so they are held to the same two rules. Keeping them in one
+ * list here is what makes the orphan check below meaningful: a token exists
+ * because something paints with it, wherever that something lives.
+ */
+const RETOKENIZED = [
+  'App.helpers.js',
+  'utils/principalTypeStyles.js',
+  'utils/claimKindStyles.js',
+  'components/ResourceDetailPage.constants.js',
+  'components/RecentChangesSection.helpers.jsx',
+  'components/SnapshotDiffView.jsx',
+  'components/SyncLogPage.jsx',
+  'components/RollupMatrixView.jsx',
+  'components/RotatedMatrixView.jsx',
+  'components/EntityTimeline.jsx',
+  'components/accessGraph/accessGraphPresentation.js',
+  'components/accessGraph/HoldingsList.jsx',
+  'components/ui/overlayStyles.js',
+];
+
+/** Every file that paints from the categorical palette. */
+const PAINTERS = [...MAPS, ...RETOKENIZED];
+
+const source = (file) => readFileSync(path.join(srcDir, file), 'utf8');
 
 // Comments name the palette steps a colour replaced (`/* red-100 */`), which is
 // documentation, not styling — the same exclusion uiComponentShims.test.jsx makes.
@@ -45,37 +75,33 @@ const stripComments = (src) => src
   .filter(line => !line.trim().startsWith('//'))
   .join('\n');
 
-/** Every single-quoted string literal in a file. */
-const literals = (src) => [...stripComments(src).matchAll(/'([^'\n]*)'/g)].map(m => m[1]);
-
-const COLOUR_UTILITY = new RegExp(`^(?:${COLOUR_PREFIXES.join('|')})-(.+)$`);
-
 /**
- * The token every colour-bearing class in a string refers to: variants
- * (`dark:`, `hover:`) and the `/40` opacity tail removed, the utility prefix
- * stripped. A class that carries no colour (`px-2`, `ring-1`, `rounded`) and a
- * palette/SVG value that is not a utility at all are skipped.
+ * Every quoted string literal in a file — a `className` value, a class-string
+ * constant or a style-map entry. Double quotes and backticks are included
+ * because the retokenized files are components, where the class string most
+ * often sits in `className="…"` rather than in a map.
  */
-function colourTokens(classString) {
-  return classString.split(/\s+/).filter(Boolean).flatMap((token) => {
-    const utility = baseUtility(token).replace(/\/(?:\d{1,3}|\[[^\]]*\])$/, '');
-    const m = COLOUR_UTILITY.exec(utility);
-    // `ring-1` / `border-2` set a width, not a colour.
-    return m && !/^\d/.test(m[1]) ? [m[1]] : [];
-  });
-}
+const literals = (src) => [...stripComments(src).matchAll(/(['"`])([^'"`\n]*)\1/g)].map(m => m[2]);
 
-/** Tokens the maps reference, by name, across all four files. */
-function referencedTokens() {
+/** Only class strings: an icon path, a URL or a label carries no utilities. */
+const looksLikeClasses = (literal) =>
+  /(^|\s)(?:dark:|hover:|group-hover:|focus:|focus-visible:)*(?:bg|text|border|ring|divide|decoration)-/.test(literal);
+
+/** The declared palette / theme tokens `files` paint with, by name. */
+function referencedTokens(files = PAINTERS) {
   const used = new Set();
-  for (const file of MAPS) {
-    for (const literal of literals(source(file))) {
-      // Only class strings: an icon path or a label carries no utilities.
-      if (!/(^|\s)(?:dark:)?(?:hover:)?(?:bg|text|border|ring)-/.test(literal)) continue;
-      for (const token of colourTokens(literal)) used.add(token);
+  for (const file of files) {
+    for (const literal of literals(source(file)).filter(looksLikeClasses)) {
+      for (const token of themedColours(literal)) used.add(token);
     }
   }
   return used;
+}
+
+/** `file: class` for every colour class in `files` that names no declared token. */
+function undeclaredColours(files = PAINTERS) {
+  return files.flatMap(file => literals(source(file)).filter(looksLikeClasses)
+    .flatMap(literal => unthemedColours(literal).map(cls => `${file}: ${cls}`)));
 }
 
 // The exported shape of all four maps, frozen. Retokenizing changed the class
@@ -136,7 +162,7 @@ const SHAPE = {
   'utils/pillStyles.js': { module: pillStyles, exports: ['pillClass'], maps: {} },
 };
 
-describe('the badge maps keep their exported shape', () => {
+describe('the four shape-frozen badge maps keep their exported shape', () => {
   it.each(Object.entries(SHAPE))('%s exports exactly what its consumers import', (_file, spec) => {
     expect(Object.keys(spec.module).sort()).toEqual([...spec.exports].sort());
   });
@@ -172,12 +198,16 @@ describe('the badge maps keep their exported shape', () => {
   });
 });
 
-describe('the badge maps paint from the categorical palette', () => {
-  it('reads the four maps and a non-empty palette', () => {
+describe('every painter paints from the categorical palette', () => {
+  it('reads all the painters and a non-empty palette', () => {
     // Without this every assertion below could pass on an empty set.
-    expect(MAPS.every(file => source(file).length > 0)).toBe(true);
-    expect(Object.keys(paletteTokens()).length).toBeGreaterThan(50);
-    expect(referencedTokens().size).toBeGreaterThan(50);
+    expect(PAINTERS.every(file => source(file).length > 0)).toBe(true);
+    expect(PAINTERS.length).toBeGreaterThan(15);
+    expect(Object.keys(paletteTokens()).length).toBeGreaterThan(200);
+    expect(referencedTokens().size).toBeGreaterThan(200);
+    // Each half of the list must contribute, or dropping one would go unnoticed.
+    expect(referencedTokens(MAPS).size).toBeGreaterThan(50);
+    expect(referencedTokens(RETOKENIZED).size).toBeGreaterThan(100);
   });
 
   it('names only tokens that index.css declares', () => {
@@ -188,6 +218,13 @@ describe('the badge maps paint from the categorical palette', () => {
       'a colour class naming a token index.css does not declare compiles to nothing — '
       + 'the badge simply loses that colour. Declare it in the categorical palette, or fix the name.',
     ).toEqual([]);
+    // The same claim from the other side: not one colour class in the painters
+    // resolves to nothing. `referencedTokens` only collects names that ARE
+    // declared, so on its own it could not see a typo at all.
+    expect(
+      undeclaredColours().sort(),
+      'every colour class in these files must name a token index.css declares.',
+    ).toEqual([]);
   });
 
   it('leaves no palette token unused', () => {
@@ -195,19 +232,20 @@ describe('the badge maps paint from the categorical palette', () => {
     const orphans = Object.keys(paletteTokens()).filter(name => !used.has(name));
     expect(
       orphans.sort(),
-      'every entry of the categorical palette exists for one of the badge maps; '
+      'every entry of the categorical palette exists for something that paints with it; '
       + 'an unused one is a renamed or mistyped class string, or a colour nothing paints any more.',
     ).toEqual([]);
   });
 
   it('keeps every raw Tailwind palette class out of them', () => {
-    const offenders = MAPS.flatMap(file => (
+    const offenders = PAINTERS.flatMap(file => (
       findViolations(stripComments(source(file)).replace(/\n/g, ' ')).map(cls => `${file}: ${cls}`)
     ));
     expect(
       offenders,
-      'these four left .ci/ui-palette-baseline.json in #1904. local/no-raw-palette allowlists them '
-      + '(their job is to hold colour), so this assertion is what keeps a palette tier from coming back.',
+      'these files left .ci/ui-palette-baseline.json in #1904 / #1906, which is now empty. '
+      + 'Several are allowlisted by local/no-raw-palette (their job is to hold colour), so this '
+      + 'assertion is what keeps a palette tier from coming back.',
     ).toEqual([]);
   });
 });
@@ -223,14 +261,14 @@ describe('the categorical palette follows the theme', () => {
     expect(exposed.filter(n => !(n in dark)), 'missing a dark step in .dark').toEqual([]);
   });
 
-  it('leaves the maps without a dark: variant', () => {
-    const offenders = MAPS.flatMap(file => (
+  it('leaves the painters without a dark: variant', () => {
+    const offenders = PAINTERS.flatMap(file => (
       [...stripComments(source(file)).matchAll(/\bdark:[\w:/-]+/g)].map(m => `${file}: ${m[0]}`)
     ));
     expect(
       offenders,
-      'a badge token re-points itself under .dark (index.css), so a dark: twin in a map is '
-      + 'either redundant or a colour that bypasses the palette.',
+      'a badge token re-points itself under .dark (index.css), so a dark: twin in one of these '
+      + 'is either redundant or a colour that bypasses the palette.',
     ).toEqual([]);
   });
 });

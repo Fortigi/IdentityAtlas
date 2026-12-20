@@ -5,11 +5,13 @@
 
 import { NoAccessName } from './EntityLink';
 
-// Exported so the timeline tabs share the exact same operation badges.
+// Exported so the timeline tabs share the exact same operation badges. The
+// classes name the `op-*` entries of the categorical palette in index.css
+// (#1906) — one theme-aware token each, so no `dark:` twin.
 export const OP_STYLES = {
-  added:   { badge: 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-700',       label: 'Added' },
-  removed: { badge: 'bg-rose-100 dark:bg-rose-900/30 text-rose-800 dark:text-rose-200 border-rose-200 dark:border-rose-700',              label: 'Removed' },
-  changed: { badge: 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-700',              label: 'Changed' },
+  added:   { badge: 'bg-op-added-soft text-op-added-ink border-op-added-edge',         label: 'Added' },
+  removed: { badge: 'bg-op-removed-soft text-op-removed-ink border-op-removed-edge',   label: 'Removed' },
+  changed: { badge: 'bg-op-changed-soft text-op-changed-ink border-op-changed-edge',   label: 'Changed' },
 };
 
 export const KIND_TO_TAB = {
@@ -32,7 +34,7 @@ export function renderSummaryWithLink(ev, target, onOpenDetail) {
     ? <NoAccessName label={label} />
     : (
       <button onClick={() => onOpenDetail?.(target, ev.counterpartyId, label)}
-              className="text-blue-700 dark:text-blue-300 hover:underline font-medium">
+              className="text-info hover:underline font-medium">
         {label}
       </button>
     );

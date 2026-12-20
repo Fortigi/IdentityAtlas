@@ -82,22 +82,24 @@ export function closeFallbackPage(type) {
   return CLOSE_FALLBACK[type] || 'matrix';
 }
 
-// Tailwind badge-background classes for a detail tab's type glyph.
+// Badge-background classes for a detail tab's type glyph, from the `tab-*`
+// entries of the categorical palette in index.css (#1906). Each is one
+// theme-aware token — the palette re-points it under `.dark` — so a tab needs
+// no `dark:` twin here; recolour a tab glyph THERE, not in this map.
 const DETAIL_TAB_ICON_BG = {
-  user: 'bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300',
-  resource: 'bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300',
-  group: 'bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300',
-  department: 'bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-300',
-  context: 'bg-sky-100 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300',
-  'context-builder': 'bg-sky-100 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300',
-  'adjust-tree': 'bg-sky-100 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300',
-  workbench: 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300',
-  report: 'bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300',
-  'report-builder': 'bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300',
-  compare: 'bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300',
+  user: 'bg-tab-account-soft text-tab-account-ink',
+  resource: 'bg-tab-resource-soft text-tab-resource-ink',
+  group: 'bg-tab-resource-soft text-tab-resource-ink',
+  department: 'bg-tab-department-soft text-tab-department-ink',
+  context: 'bg-tab-context-soft text-tab-context-ink',
+  'context-builder': 'bg-tab-context-soft text-tab-context-ink',
+  'adjust-tree': 'bg-tab-context-soft text-tab-context-ink',
+  workbench: 'bg-tab-workbench-soft text-tab-workbench-ink',
+  report: 'bg-tab-report-soft text-tab-report-ink',
+  'report-builder': 'bg-tab-report-soft text-tab-report-ink',
+  compare: 'bg-tab-account-soft text-tab-account-ink',
 };
-const DETAIL_TAB_ICON_BG_DEFAULT =
-  'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300';
+const DETAIL_TAB_ICON_BG_DEFAULT = 'bg-tab-other-soft text-tab-other-ink';
 export function detailTabIconBg(type) {
   return DETAIL_TAB_ICON_BG[type] || DETAIL_TAB_ICON_BG_DEFAULT;
 }

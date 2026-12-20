@@ -46,10 +46,11 @@ function dotBorder(moment) {
   const { rel, interview, created } = summarize(moment);
   if (created) return 'border-success';
   if (rel > 0) return 'border-warning';
-  // Violet has no token: the four kinds must stay apart, and `brand` is a green
-  // that sits next to `success` (in dark mode #a3e635 vs #86efac). It stays a
-  // categorical colour until the domain colour maps move onto tokens (#1904).
-  if (interview > 0) return 'border-violet-500 dark:border-violet-400';
+  // The four kinds must stay apart, and `brand` is a green that sits next to
+  // `success` (in dark mode #a3e635 vs #86efac), so the interview dot keeps a
+  // violet of its own — now a theme-aware entry of the categorical palette
+  // in index.css rather than a raw tier (#1906).
+  if (interview > 0) return 'border-moment-interview-edge';
   return 'border-info';
 }
 

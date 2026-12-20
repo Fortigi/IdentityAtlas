@@ -41,7 +41,7 @@ Those roles are encoded as **design tokens** in [`app/ui/src/index.css`](https:/
 
 `focus-ring` is the one derived token: in light mode it is `var(--ia-primary)`, so recolouring the primary moves the focus ring with it. Dark mode deliberately does **not** derive — the dark primary (blue-700) on the dark surface measures ~2.2:1, below the 3:1 WCAG non-text minimum, where blue-400 clears it at ~5.8:1.
 
-**Type scale.** The same block declares the font-size steps, including a `text-2xs` (11px) step for dense table and badge text that used to reach for an arbitrary `text-[11px]`. Prefer a named step over `text-[Npx]`.
+**Type scale.** The same block declares the font-size steps, including a `text-2xs` (11px) step for dense table and badge text that used to reach for an arbitrary `text-[11px]`. Prefer a named step over `text-[Npx]`. The **base** step is the one written as `--text-base: var(--type-base)`, with `--type-base` declared in `:root`: `@theme inline` substitutes a *value*, so a step written as a literal there compiles to a frozen number that nothing can re-point at runtime. Routing the base step through a source variable is what lets the standing proof below change the body-text size on a running app, the same way it changes a colour.
 
 ### The categorical palette — badge hues
 
@@ -51,11 +51,62 @@ A second family in the same file (`@theme`, below the two theme blocks) holds th
 |---|---|
 | Naming | `<family>-<entry>-<role>`, where role is `soft` (the tinted fill), `ink` (the label), `edge` (the outline) or `mark` (a dot / 2px rule) — the Style Guide's saturation roles |
 | Both themes | each entry is **one name that follows the theme**, like the status tokens: its light step is declared in `:root` and its dark step in `.dark` (as `--cat-<name>`), so a map names `bg-tier-low-soft` once with no `dark:` twin. A tint drawn at an opacity in dark mode carries that opacity in its dark value. Only the thin `mark` colours, the same in both themes, are constants |
-| Who applies it | only the four maps in `app/ui/src/utils/` listed under *Domain palettes* below. A feature file uses the map, never a palette token directly |
+| Who applies it | the four maps in `app/ui/src/utils/` listed under *Domain palettes* below, plus the ten files #1906 retokenized (the `tab-*`, `principal-*`, `claim-*`, `node-*`, `restype-*`, `synclog-*`, `op-*`, `diff-*`, `how-*`, `rollup-*`, `grid-*`, `overlay-*` families). A feature file uses one of those, never a palette token straight out of `index.css` |
 
-Guarded by `app/ui/src/__tests__/badgePalette.guard.test.js`: a class naming a token `index.css` does not declare (which Tailwind compiles to **no colour at all** — an unpainted badge and a green unit test), a declared entry nothing uses, and any raw palette tier coming back into the four maps. The browser half — that Tailwind really generated those utilities, and that moving a token repaints the badge — is `app/ui/e2e/badge-palette.spec.js`.
+Guarded by `app/ui/src/__tests__/badgePalette.guard.test.js`: a class naming a token `index.css` does not declare (which Tailwind compiles to **no colour at all** — an unpainted badge and a green unit test), a declared entry nothing uses, and any raw palette tier or `dark:` twin coming back into one of the files that paint from the palette. The browser half — that Tailwind really generated those utilities, and that moving a token repaints the badge — is `app/ui/e2e/badge-palette.spec.js`.
 
 **Guarded by `app/ui/src/__tests__/designTokens.guard.test.js`:** every token exists in both themes and resolves to a literal colour, every token is exposed through `@theme inline`, the light focus ring still *references* `primary` instead of repeating its hex, the dark focus ring still clears 3:1, and `_DARK_SURFACE` in `utils/colors.js` (the backdrop the tag/category pill tints are mixed against) still equals the dark `surface` token, and every status token clears 4.5:1 on its own 10% tint over `surface` and `surface-raised` in both themes — the `<Badge>` / status-pill recipe (`bg-success/10 text-success`). That last rule is why light `success` and `warning` are the 800 step: at 700 they measure 4.38:1 on the tint.
+
+### The proof — a style change really is one file
+
+The tokens are only worth having if a change to one of them reaches the screen.
+`app/ui/e2e/design-token-proof.spec.js` (#1906, closing #1882) asserts that on
+the **running app**, on every PR that touches `app/ui/**`, and it is the
+standing answer to "is this still true?" rather than a one-off check.
+
+How it works. `@theme inline` substitutes a *value*, so `bg-primary` compiles to
+`background-color: var(--ia-primary)` — the per-theme source property `index.css`
+declares under `:root` / `.dark`. The proof re-points that source property as an
+inline style on `<html>`, which outranks both selectors, so one mechanism serves
+light and dark. It uses sentinel values no real step resolves to
+(`rgb(1, 2, 3)`, `17.5px`), so a pass cannot be a coincidence, and each flip runs
+in its own browser context, so no assertion can inherit a previous one.
+
+| What it flips | What must follow |
+|---|---|
+| `--ia-primary` | the primary button on every covered screen, light and dark |
+| `--ia-surface` (dark) | the surface panel on every covered screen |
+| `--type-base` | body text on every covered screen, light and dark |
+| `--ia-info` | the sorted-column arrow of every sortable table header |
+
+It also asserts the single-renderer property behind the table header: on a
+covered screen, **every** `<th aria-sort>` carries `data-ui="table-header"`, the
+marker `components/ui/TableHeader.jsx` emits. A page that drew its own sortable
+header shows up as the difference between those two counts — which is what makes
+"editing `TableHeader.jsx` changes every header" a measured claim.
+
+**Which screens, and how to add one.** The covered set is pinned in
+[`app/ui/e2e/tokenProof.screens.js`](https://github.com/Fortigi/IdentityAtlas/blob/main/app/ui/e2e/tokenProof.screens.js):
+one entry per page, each naming — per criterion — either the element to measure
+or `exempt: '<reason>'`. A screen that genuinely has no primary button (a
+populated dashboard does not) is listed with its reason and reported in the test
+output, rather than failing. `app/ui/src/__tests__/tokenProof.screens.guard.test.js`
+asserts the registry holds exactly the keys of `src/pageRegistry.jsx` plus the
+two screens `App.jsx` owns (`matrix`, `user-detail`), so **adding a page fails CI
+until it is classified**. Add the key, name its locators or say why it has none.
+
+**The one-time demonstration.** Recolouring the primary — the change #1857 made
+to the crawler wizards — is one declaration in `index.css`:
+
+```
+- --ia-primary: #2563eb;          /* blue-600 */
++ --ia-primary: #7c3aed;          /* violet-600 */
+```
+
+`git diff --stat` reports `app/ui/src/index.css | 1 file changed`, and the only
+line that moves in the built stylesheet is that declaration: every rule that
+paints a primary — the wizards' `buttonClass('primary', 'lg')` among them — reads
+`var(--ia-primary)` rather than a copy of the value.
 
 ### Visual baselines
 
@@ -85,7 +136,9 @@ The four class-string maps paint from the categorical palette above; the colour 
 - `utils/contextStyles.js` — context variant / target / template / member-kind badges.
 - `utils/pillStyles.js` — the in-tab toggle pill.
 - `utils/colors.js` — the inline hexes: `TYPE_COLORS` (membership-type badges D/I/E), `AP_COLORS`/`AP_COLORS_DARK` + `getAccessPackageColor`, `TAG_COLORS`. Colours set in code rather than in a class string; they move onto tokens in #1905.
-- `utils/claimKindStyles.js`, `utils/principalTypeStyles.js` — two more categorical maps, still on raw palette tiers (`.ci/ui-palette-baseline.json`).
+
+Ten more files hold colour without being style maps — the detail-tab glyphs (`App.helpers.js`), the resource-type and sync-log pills, the timeline operation badges, the snapshot-diff tints, the access-graph node and holdings chips, the roll-up grid, the timeline moment dots and the page dim (`components/ui/overlayStyles.js`). #1906 moved all of them onto the `--cat-*` families too; `badgePalette.guard.test.js` holds every one of them to the same two rules as the four maps.
+- `utils/claimKindStyles.js` — the interview-claim marks; `utils/principalTypeStyles.js` — the principal-type pills. Both moved onto the categorical palette in #1906, so they carry no raw tier and no `dark:` twin either.
 
 ### Saturation: match the fill to the shape
 The app reads as *soft* — badges are `bg-{color}-50/100`, the data-viz pastels in `AP_COLORS` sit around the 200 tier. Pick saturation by **how much area the colour covers**, not by hue:
@@ -151,16 +204,22 @@ CI runs these on every PR (the `Lint: ESLint` + `PR Hygiene` checks in [the PR p
 | `local/no-native-dialogs` | error | `confirm()` / `alert()` / `prompt()` |
 | `local/no-legacy-jargon` | error | "SOLL", "IST", "Org Unit", "Start-FGSync" in UI strings |
 | `local/no-raw-palette` | error | a raw Tailwind palette class (`bg-blue-600`, `dark:text-gray-400`, and the literal `bg-white` / `text-black`) or a one-off arbitrary value for colour, font size or spacing (`bg-[#333]`, `text-[11px]`, `p-[3px]`) in any class string under `app/ui/src/`. It replaced `local/no-off-palette-action`, which only caught off-palette action buttons |
-| **Raw-palette ratchet** | error | the same two things, counted per file across **both** `app/ui/src/**` and `tools/crawlers/**`, against the shrink-only baseline in `.ci/ui-palette-baseline.json` — see below |
+| **Raw-palette ratchet** | error | the same two things, counted per file across **both** `app/ui/src/**` and `tools/crawlers/**`, against the baseline in `.ci/ui-palette-baseline.json`, which is now **empty** — see below |
+| `paletteBaseline.guard.test.js` | error | a file put back into `.ci/ui-palette-baseline.json`. The baseline is empty since #1906, and an entry would both re-open the debt and switch `local/no-raw-palette` off for that file |
+| `tokenProof.screens.guard.test.js` | error | a page added to `pageRegistry.jsx` that `e2e/tokenProof.screens.js` does not classify, or an exemption with no reason — what keeps the token proof below from going stale |
 | `designTokens.guard.test.js` | error | a design token missing from a theme, not exposed to Tailwind, a light focus ring that stopped deriving from `primary`, or `_DARK_SURFACE` drifting from the dark `surface` token |
-| `badgePalette.guard.test.js` | error | a badge map naming a categorical-palette token `index.css` does not declare, a declared entry nothing uses, or a raw palette tier back in one of the four maps |
+| `badgePalette.guard.test.js` | error | a file naming a categorical-palette token `index.css` does not declare, a declared entry nothing uses, or a raw palette tier / `dark:` twin back in one of the files that paint from the palette |
 | `uiComponentTokens.test.js` | error | a palette tier anywhere in `components/ui/` — one step stricter than the lint rule, which allowlists that folder |
 | **PR Hygiene** | error | a UI/source change with no test, or no `changes/` changelog fragment |
 
 ### The raw-palette gate — two mechanisms, one matcher
 
 New code must paint from the tokens. Existing debt (≈12k class occurrences across
-385 files when the gate landed) is tolerated per file and may only shrink.
+385 files when the gate landed) was tolerated per file and could only shrink. It
+is **gone**: #1906 migrated the last 316 classes in 14 files, so
+`.ci/ui-palette-baseline.json` holds `"files": {}` and grandfathers nothing.
+`app/ui/src/__tests__/paletteBaseline.guard.test.js` fails CI if an entry comes
+back — the fix for a violation is the file, not the baseline.
 
 **The lint rule** (`app/ui/eslint-rules/no-raw-palette.js`) checks every string
 literal and template part, not only `className` attributes — class strings are
@@ -174,10 +233,11 @@ two sets of files:
   The four badge maps left the baseline in #1904 and are token-only now, so what
   keeps a tier from coming back into them is `badgePalette.guard.test.js`, not
   this rule;
-- every file listed in **`.ci/ui-palette-baseline.json`**. The exemption is
-  *derived* from that baseline in `eslint.config.js` rather than hand-kept, so
-  there is one list of grandfathered files. When a file reaches 0 it leaves the
-  baseline and the rule starts enforcing it automatically.
+- every file listed in **`.ci/ui-palette-baseline.json`** — today, none. The
+  exemption is *derived* from that baseline in `eslint.config.js` rather than
+  hand-kept, so there is one list of grandfathered files, and when a file
+  reaches 0 it leaves the baseline and the rule starts enforcing it
+  automatically. That is how the 14 files #1906 migrated came under the rule.
 
 **The ratchet** (`tools/palette/ratchet.py`) is the enforcement for
 `tools/crawlers/**`, which lies outside app/ui's ESLint base path, and for the

@@ -5,11 +5,16 @@
 // panel at /30 and /60 — so opening a drawer and opening a modal darkened the
 // same page by visibly different amounts. The constant is only worth having if
 // the call sites actually read it, which is what the last test holds.
+//
+// #1906 moved the two alphas into the `overlay-dim` entry of the categorical
+// palette (its light strength in `:root`, its dark one in `.dark`), so the
+// strengths are read from index.css rather than off the class name.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { OVERLAY_CLS } from '@ui/components/ui/overlayStyles';
+import { catTokens, unthemedColours } from '../../../e2e/designTokens.js';
 
 const srcRoot = path.resolve(fileURLToPath(import.meta.url), '../../..');  // app/ui/src/
 
@@ -28,11 +33,24 @@ describe('OVERLAY_CLS', () => {
     expect(OVERLAY_CLS).toMatch(/\binset-0\b/);
   });
 
+  it('dims from one theme-aware token, so it needs no dark: twin', () => {
+    expect(OVERLAY_CLS).toMatch(/(^|\s)bg-overlay-dim(\s|$)/);
+    expect(
+      unthemedColours(OVERLAY_CLS),
+      'the dim follows the theme through index.css; a dark: class here bypasses it',
+    ).toEqual([]);
+  });
+
   it('dims in both themes, and dims harder in dark mode', () => {
-    const alpha = (cls) => Number(new RegExp(`\\b${cls}bg-black/(\\d+)\\b`).exec(OVERLAY_CLS)?.[1]);
-    const light = alpha('');
-    const dark = alpha('dark:');
+    // Read off the token values, which is where the two strengths now live.
+    const alpha = (theme) => {
+      const value = catTokens(theme)['overlay-dim'];
+      return Number(/\/\s*([\d.]+)\s*\)$/.exec(value ?? '')?.[1]);
+    };
+    const light = alpha('light');
+    const dark = alpha('dark');
     expect(light, 'the light dim must be a black alpha').toBeGreaterThan(0);
+    expect(light, 'a dim is translucent, not a solid black page').toBeLessThan(1);
     expect(
       dark,
       'a dark UI needs more dim than a light one to separate the panel from the page behind it',
@@ -55,7 +73,7 @@ describe('the sheets that cover the page', () => {
     const source = readFileSync(path.join(srcRoot, file), 'utf8');
     expect(source, `${file} must import the shared dim`).toContain('OVERLAY_CLS');
     expect(
-      source.match(/bg-black[\w/[\].]*/g) ?? [],
+      source.match(/bg-(?:black|overlay-dim)[\w/[\].]*/g) ?? [],
       `${file} writes its own dim — the whole point of OVERLAY_CLS is that it cannot`,
     ).toEqual([]);
   });

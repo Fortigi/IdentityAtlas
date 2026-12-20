@@ -9,12 +9,14 @@ import { detailTarget } from './accessGraphPresentation';
 import { holdingFacets, filterHoldings, holdingsCsv, syncedNote, HOW_LABELS } from './accessGraphHoldings';
 
 const PAGE = 25;
+// From the `how-*` entries of the categorical palette in index.css (#1906) —
+// one theme-aware token each, so no `dark:` twin.
 const HOW_CHIP = {
-  direct: 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
-  role: 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300',
-  nested: 'bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300',
-  eligible: 'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
-  owner: 'bg-teal-50 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300',
+  direct: 'bg-how-direct-soft text-how-direct-ink',
+  role: 'bg-how-role-soft text-how-role-ink',
+  nested: 'bg-how-nested-soft text-how-nested-ink',
+  eligible: 'bg-how-eligible-soft text-how-eligible-ink',
+  owner: 'bg-how-owner-soft text-how-owner-ink',
 };
 const cell = 'px-4 py-2 text-sm text-text align-top';
 
