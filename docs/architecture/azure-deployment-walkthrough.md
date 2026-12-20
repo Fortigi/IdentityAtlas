@@ -35,7 +35,7 @@ Total time: **~15 minutes**.
 
 | Scope | Role |
 |-------|------|
-| Subscription | `Owner` (or `Contributor` + `Role Based Access Control Administrator`/`User Access Administrator`: the template creates the Key Vault role assignments) |
+| Subscription | `Owner` (or `Contributor` + `Role Based Access Control Administrator`/`User Access Administrator`: the template creates the Key Vault role assignments). To upgrade a deployment made with 6.1 or older, `Role Based Access Control Administrator` must be without a condition: see [Upgrading from 6.1 or older](azure-deployment.md#upgrading-from-61-or-older-key-vault-permission-model) |
 | Entra directory | `Application Administrator` (or `Cloud Application Administrator` + `Application Developer`) |
 
 Both roles are granted by your tenant admin under **Entra ID → Roles and administrators**.

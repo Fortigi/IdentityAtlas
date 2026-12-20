@@ -20,15 +20,15 @@ export default function ContextDetails({ attrs, hasProfile = false, framed = fal
   if (entries.length === 0) return null;
 
   const frame = framed
-    ? 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-6 py-3'
-    : 'mt-3 pt-3 border-t border-gray-100 dark:border-gray-700';
+    ? 'bg-surface border border-border rounded-lg px-6 py-3'
+    : 'mt-3 pt-3 border-t border-border';
   return (
     <section aria-label="More details" className={frame}>
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
-        className="flex items-center gap-1 text-xs font-semibold text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white">
+        className="flex items-center gap-1 text-xs font-semibold text-text hover:text-text">
         <span aria-hidden="true">{open ? '▼' : '▶'}</span>
         More details
-        <span className="font-normal text-gray-600 dark:text-gray-400">({entries.length})</span>
+        <span className="font-normal text-text-muted">({entries.length})</span>
       </button>
       {open && (
         <dl className="mt-2 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_1fr_auto_1fr] gap-x-3 gap-y-1 text-xs">
@@ -44,8 +44,8 @@ export default function ContextDetails({ attrs, hasProfile = false, framed = fal
 function DetailRow({ label, value }) {
   return (
     <>
-      <dt className="text-gray-500 dark:text-gray-400">{label}</dt>
-      <dd className="text-gray-900 dark:text-gray-200 break-all whitespace-pre-wrap">{formatValue(value)}</dd>
+      <dt className="text-text-muted">{label}</dt>
+      <dd className="text-text break-all whitespace-pre-wrap">{formatValue(value)}</dd>
     </>
   );
 }

@@ -4,8 +4,8 @@
 // the exact name) is applied by POST /api/nl-reports/resolve — no model round-trip.
 
 import { useState } from 'react';
-
-const CHOICE = 'rounded border border-gray-300 bg-white px-3 py-1.5 text-left text-sm text-gray-800 hover:border-blue-400 disabled:opacity-50 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200';
+import Button from '@ui/components/ui/Button';
+import { inputClass } from '@ui/components/ui/inputStyles';
 
 function humanType(type) {
   return type ? type.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase() : '';
@@ -24,15 +24,15 @@ function TermChoices({ confirm, onChoose, busy }) {
       <p>{confirm.message}</p>
       <div className="flex flex-wrap items-center gap-2">
         {confirm.choices.map(c => (
-          <button key={c.name} type="button" className={CHOICE} disabled={busy}
+          <Button key={c.name} variant="secondary" size="toolbar" className="text-left" disabled={busy}
             onClick={() => onChoose({ ...base, name: c.name, fields: c.fields })}>
             <span className="font-medium">{c.name}</span>
-          </button>
+          </Button>
         ))}
-        <button type="button" className="text-xs text-blue-700 hover:underline dark:text-blue-300" disabled={busy}
+        <Button variant="link" size="sm" className="px-0" disabled={busy}
           onClick={() => onChoose({ ...base, name: `Leave “${confirm.name}” out`, skip: true })}>
           Leave “{confirm.name}” out
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -65,26 +65,26 @@ function NameChoices({ confirm, onChoose, busy }) {
       {records.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {records.map(c => (
-            <button key={c.id} type="button" className={CHOICE} disabled={busy}
+            <Button key={c.id} variant="secondary" size="toolbar" className="text-left" disabled={busy}
               onClick={() => choose({ name: c.name, id: confirm.kind === 'value' ? undefined : c.id })}>
               <span className="font-medium">{c.name}</span>
-              {c.type && <span className="ml-1.5 text-xs text-gray-600 dark:text-gray-400">{humanType(c.type)}</span>}
-            </button>
+              {c.type && <span className="ml-1.5 text-xs text-text-muted">{humanType(c.type)}</span>}
+            </Button>
           ))}
         </div>
       )}
       <form className="flex flex-wrap items-center gap-2" onSubmit={e => { e.preventDefault(); if (typed.trim()) choose({ name: typed }); }}>
-        <label htmlFor={`confirm-${confirm.path.join('-')}`} className="text-xs text-gray-700 dark:text-gray-300">
+        <label htmlFor={`confirm-${confirm.path.join('-')}`} className="text-xs text-text">
           {records.length ? 'None of these — exact name:' : 'Exact name:'}
         </label>
         <input id={`confirm-${confirm.path.join('-')}`} value={typed} onChange={e => setTyped(e.target.value)} disabled={busy}
-          className="w-64 rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100" />
-        <button type="submit" className={CHOICE} disabled={busy || !typed.trim()}>Use this name</button>
+          className={inputClass('md', 'w-64')} />
+        <Button type="submit" variant="secondary" size="toolbar" disabled={busy || !typed.trim()}>Use this name</Button>
         {confirm.kind !== 'reference' && (
-          <button type="button" className="text-xs text-blue-700 hover:underline dark:text-blue-300" disabled={busy}
+          <Button variant="link" size="sm" className="px-0" disabled={busy}
             onClick={() => choose({ name: confirm.name, keep: true })}>
             {keepLabel}
-          </button>
+          </Button>
         )}
       </form>
     </div>

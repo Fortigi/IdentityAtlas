@@ -1,3 +1,4 @@
+import { inputClass } from '@ui/components/ui/inputStyles';
 import { KIND_OPTIONS, SHAPE_OPTIONS, RESPONSIBILITY_OPTIONS, canAnswerFor, addMemberColumn, updateMember, removeMember, aiSuggested } from './uploadMapping.helpers';
 import AiMark from './AiMark';
 
@@ -7,21 +8,21 @@ import AiMark from './AiMark';
 // and whether they answer for the unit: Accountable (one column) or Responsible.
 // Each kind of member becomes its own tree; at most two.
 
-const SELECT = 'border rounded px-1.5 py-0.5 text-xs bg-white dark:bg-gray-800 dark:text-gray-200 dark:border-gray-600';
-const INPUT = `${SELECT} w-32`;
+const SELECT = inputClass('sm');
+const INPUT = inputClass('sm', 'w-32');
 
 export default function UploadMemberColumns({ mapping, columns, aiFields, onChange }) {
   const rows = mapping.memberColumns;
   return (
     <div>
-      <div className="flex items-center text-xs font-medium text-gray-700 dark:text-gray-300">
+      <div className="flex items-center text-xs font-medium text-text">
         Members<AiMark show={aiSuggested(aiFields, 'memberColumns')} />
       </div>
-      {rows.length === 0 && <p className="mt-1 text-[11px] text-gray-600 dark:text-gray-400">No member columns: the units are created empty.</p>}
+      {rows.length === 0 && <p className="mt-1 text-2xs text-text-muted">No member columns: the units are created empty.</p>}
       {rows.length > 0 && (
         <table className="mt-1 w-full text-xs">
           <thead>
-            <tr className="text-left text-gray-600 dark:text-gray-400">
+            <tr className="text-left text-text-muted">
               <th className="font-normal">Column</th><th className="font-normal">Holds</th><th className="font-normal">Shape</th>
               <th className="font-normal">Role here</th><th className="font-normal">Answers for it</th><th />
             </tr>
@@ -56,7 +57,7 @@ export default function UploadMemberColumns({ mapping, columns, aiFields, onChan
                 </td>
                 <td className="py-0.5 text-right">
                   <button type="button" aria-label={`Remove member column ${m.column}`} onClick={() => onChange(removeMember(mapping, i))}
-                    className="text-gray-600 hover:text-red-700 dark:text-gray-400 dark:hover:text-red-400">✕</button>
+                    className="text-text-muted hover:text-danger">✕</button>
                 </td>
               </tr>
             ))}
@@ -64,7 +65,7 @@ export default function UploadMemberColumns({ mapping, columns, aiFields, onChan
         </table>
       )}
       <button type="button" onClick={() => onChange(addMemberColumn(mapping, columns))}
-        className="mt-1 text-[11px] text-blue-700 hover:underline dark:text-blue-400">+ Add a member column</button>
+        className="mt-1 text-2xs text-info hover:underline">+ Add a member column</button>
     </div>
   );
 }

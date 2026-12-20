@@ -15,19 +15,19 @@ export default function LLMModelField({
   const buttonLabel = modelsLoading ? 'Loading…' : models ? 'Refresh' : 'Discover models';
   const placeholder = placeholderModel || (isAzure ? 'e.g. gpt-4o-prod' : '');
   const inputClass =
-    'w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded font-mono dark:bg-gray-700 dark:text-gray-200';
+    'w-full px-3 py-1.5 text-sm border border-border rounded font-mono';
 
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
-        <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
+        <label className="block text-xs font-medium text-text">
           {isAzure ? 'Deployment' : 'Model'}
         </label>
         <button
           type="button"
           onClick={onRefresh}
           disabled={modelsLoading || !apiKeyAvailable}
-          className="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-200 disabled:text-gray-400 dark:disabled:text-gray-600"
+          className="text-xs text-info hover:text-info disabled:text-text-muted"
           title={apiKeyAvailable ? 'Fetch available models from the provider' : 'Enter an API key first'}
         >
           {buttonLabel}
@@ -50,14 +50,14 @@ export default function LLMModelField({
           value={model}
           onChange={e => onModelChange(e.target.value)}
           placeholder={placeholder}
-          className={`${inputClass} dark:placeholder-gray-500`}
+          className={`${inputClass} `}
         />
       )}
       {modelsError && (
-        <div className="text-xs text-red-600 dark:text-red-400 mt-1">Model discovery failed: {modelsError}</div>
+        <div className="text-xs text-danger mt-1">Model discovery failed: {modelsError}</div>
       )}
       {models && models.length === 0 && (
-        <div className="text-xs text-amber-600 dark:text-amber-400 mt-1">No models returned — check your API key permissions.</div>
+        <div className="text-xs text-warning mt-1">No models returned — check your API key permissions.</div>
       )}
     </div>
   );

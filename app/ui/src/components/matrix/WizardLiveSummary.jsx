@@ -22,10 +22,13 @@ function sizeState(filter, rollupOn, assignmentCount) {
   };
 }
 
+// The counts and the box around them say the same thing: the strip is a
+// warning only when the size is one, so the tone travels with the state rather
+// than being decided per element.
 function tone({ blocked, large }) {
-  if (blocked) return { count: 'font-semibold text-red-700 dark:text-red-400', border: 'border-red-300 dark:border-red-700' };
-  if (large) return { count: 'font-semibold text-amber-700 dark:text-amber-400', border: 'border-amber-300 dark:border-amber-700' };
-  return { count: 'font-semibold text-gray-800 dark:text-gray-200', border: 'border-gray-100 dark:border-gray-700' };
+  if (blocked) return { count: 'font-semibold text-danger', border: 'border-danger/40' };
+  if (large) return { count: 'font-semibold text-warning', border: 'border-warning/40' };
+  return { count: 'font-semibold text-text', border: 'border-border' };
 }
 
 export default function WizardLiveSummary({ preview, loading, filter, rollupOn }) {
@@ -34,28 +37,28 @@ export default function WizardLiveSummary({ preview, loading, filter, rollupOn }
   const cls = tone(state);
 
   return (
-    <div className={`mt-3 text-xs bg-gray-50 dark:bg-gray-700/30 border rounded px-3 py-2 flex flex-wrap items-center gap-x-4 gap-y-1 ${cls.border} text-gray-600 dark:text-gray-400`}>
+    <div className={`mt-3 text-xs bg-surface-raised border rounded px-3 py-2 flex flex-wrap items-center gap-x-4 gap-y-1 ${cls.border} text-text-muted`}>
       <div>
-        <span className="font-semibold text-gray-800 dark:text-gray-200">{preview.subjectCount.toLocaleString()}</span>
+        <span className="font-semibold text-text">{preview.subjectCount.toLocaleString()}</span>
         {' '}of {preview.subjectTotal.toLocaleString()} {subjectLabel}
-        <span className="text-gray-600 dark:text-gray-400"> · {pctOf(preview.subjectCount, preview.subjectTotal)}%</span>
+        <span> · {pctOf(preview.subjectCount, preview.subjectTotal)}%</span>
       </div>
-      <div className="text-gray-500 dark:text-gray-400">×</div>
+      <div>×</div>
       <div>
-        <span className="font-semibold text-gray-800 dark:text-gray-200">{preview.resourceCount.toLocaleString()}</span>
+        <span className="font-semibold text-text">{preview.resourceCount.toLocaleString()}</span>
         {' '}of {preview.resourceTotal.toLocaleString()} resources
-        <span className="text-gray-600 dark:text-gray-400"> · {pctOf(preview.resourceCount, preview.resourceTotal)}%</span>
+        <span> · {pctOf(preview.resourceCount, preview.resourceTotal)}%</span>
       </div>
-      <div className="text-gray-500 dark:text-gray-400">·</div>
+      <div>·</div>
       <div>
         <span className={cls.count}>{preview.assignmentCount.toLocaleString()}</span>
         {' '}assignments
-        {state.blocked && <span className="ml-1 text-red-700 dark:text-red-400">— too large to load as a per-subject grid (folding only collapses the view, not the load). Sort by Manager Hierarchy or roll up by an attribute, or add filters to get below {BLOCK_ASSIGNMENTS.toLocaleString()}.</span>}
-        {state.large  && <span className="ml-1 text-amber-700 dark:text-amber-400">— large, consider narrowing</span>}
-        {state.bigAgg && <span className="ml-1 text-blue-700 dark:text-blue-400">— aggregated on the server, loads at any size</span>}
+        {state.blocked && <span className="ml-1 text-danger">— too large to load as a per-subject grid (folding only collapses the view, not the load). Sort by Manager Hierarchy or roll up by an attribute, or add filters to get below {BLOCK_ASSIGNMENTS.toLocaleString()}.</span>}
+        {state.large  && <span className="ml-1 text-warning">— large, consider narrowing</span>}
+        {state.bigAgg && <span className="ml-1 text-info">— aggregated on the server, loads at any size</span>}
       </div>
       {loading && (
-        <div className="ml-auto text-[10px] text-gray-600 dark:text-gray-400">updating…</div>
+        <div className="ml-auto text-3xs">updating…</div>
       )}
     </div>
   );

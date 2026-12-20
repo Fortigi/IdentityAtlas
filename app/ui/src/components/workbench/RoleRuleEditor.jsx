@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { PersonSearch } from '@ui/components/contexts/ContextRoleModal';
+import Button from '@ui/components/ui/Button';
+import { buttonClass } from '@ui/components/ui/buttonStyles';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import { ROLE_KINDS, JOINER_POLICIES, LEAVER_POLICIES, ruleSentence, usesOrgKnowledge } from './workbench.rule';
 
 // ─── How a proposed role is assigned ─────────────────────────────────────
@@ -10,19 +13,19 @@ import { ROLE_KINDS, JOINER_POLICIES, LEAVER_POLICIES, ruleSentence, usesOrgKnow
 // ("Use the current filters"), shown as one sentence. A rule on activity, expertise
 // or duty rests on knowledge the IGA system does not hold: noted, not blocked.
 
-const FIELD = 'rounded border border-gray-300 bg-white px-1 py-0.5 text-xs dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100';
-const LINK = 'text-xs text-blue-700 hover:underline dark:text-blue-300';
-const BTN = 'rounded border border-gray-300 px-2 py-0.5 text-xs text-gray-800 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-100 dark:hover:bg-gray-700';
+const FIELD = inputClass('sm');
+const LINK = buttonClass('link', 'sm');
+const BTN = buttonClass('secondary', 'sm');
 
 export function KindPicker({ onPick, suggested }) {
   return (
     <div role="group" aria-label="How is this role assigned?" className="space-y-2">
-      <p className="text-xs font-semibold text-gray-800 dark:text-gray-100">How is this role assigned?</p>
+      <p className="text-xs font-semibold text-text">How is this role assigned?</p>
       {ROLE_KINDS.map(k => (
         <button key={k.key} type="button" onClick={() => onPick(k.key)}
-          className="block w-full rounded-lg border border-gray-300 p-2 text-left hover:border-blue-500 hover:bg-blue-50 dark:border-gray-600 dark:hover:border-blue-400 dark:hover:bg-blue-900/30">
-          <span className="block text-sm font-semibold text-gray-900 dark:text-white">{k.title}{suggested === k.key ? ' · as the source does today' : ''}</span>
-          <span className="block text-xs text-gray-700 dark:text-gray-300">{k.help}</span>
+          className="block w-full rounded-lg border border-border p-2 text-left hover:border-info/40 hover:bg-info/10">
+          <span className="block text-sm font-semibold text-text">{k.title}{suggested === k.key ? ' · as the source does today' : ''}</span>
+          <span className="block text-xs text-text">{k.help}</span>
         </button>
       ))}
     </div>
@@ -32,10 +35,10 @@ export function KindPicker({ onPick, suggested }) {
 function Radios({ legend, name, options, value, onChange }) {
   return (
     <fieldset className="text-xs">
-      <legend className="font-medium text-gray-800 dark:text-gray-200">{legend}</legend>
+      <legend className="font-medium text-text">{legend}</legend>
       <div className="mt-0.5 flex flex-wrap gap-x-3">
         {options.map(o => (
-          <label key={o.key} className="flex items-center gap-1 text-gray-700 dark:text-gray-300">
+          <label key={o.key} className="flex items-center gap-1 text-text">
             <input type="radio" name={name} checked={value === o.key} onChange={() => onChange(o.key)} className="h-3 w-3" />{o.label}
           </label>
         ))}
@@ -50,7 +53,7 @@ function Approver({ approver, accountable, onChange }) {
   const choose = (kind) => { if (kind === 'person') setSearching(true); else onChange(kind ? { kind } : null); };
   return (
     <div className="text-xs">
-      <label className="flex flex-wrap items-center gap-1 font-medium text-gray-800 dark:text-gray-200">
+      <label className="flex flex-wrap items-center gap-1 font-medium text-text">
         Approved by
         <select value={value} onChange={e => choose(e.target.value)} aria-label="Approved by" className={FIELD}>
           <option value="">— choose —</option>
@@ -72,7 +75,7 @@ function RuleControls({ candidate, dispatch, onUseAsRule, requestable }) {
   const rule = candidate.rule;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <label className="flex items-center gap-1 text-xs text-gray-700 dark:text-gray-300">
+      <label className="flex items-center gap-1 text-xs text-text">
         <input type="checkbox" checked={rule.includeChildren} onChange={e => dispatch({ type: 'setRule', rule: { ...rule, includeChildren: e.target.checked } })} className="h-3 w-3" />
         Include sub-units
       </label>
@@ -91,27 +94,27 @@ export default function RoleRuleEditor({ candidate, dispatch, unitName, accounta
   const sentence = ruleSentence(candidate, unitName, people, accountable);
   const name = (k) => peopleByKey.get(k)?.displayName ?? k;
   return (
-    <section aria-label="Assignment rule" className="space-y-2 rounded border border-gray-200 p-2 dark:border-gray-700">
+    <section aria-label="Assignment rule" className="space-y-2 rounded border border-border p-2">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400">Assignment rule</span>
-        <span className="rounded bg-gray-100 px-1.5 text-[11px] text-gray-800 dark:bg-gray-700 dark:text-gray-100" title={`Assignment origin: ${kind.origin}`}>{kind.title}</span>
+        <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">Assignment rule</span>
+        <span className="rounded bg-surface-raised px-1.5 text-2xs text-text" title={`Assignment origin: ${kind.origin}`}>{kind.title}</span>
         <button type="button" onClick={() => dispatch({ type: 'setKind', kind: null })} className={LINK}>Change</button>
       </div>
-      {sentence && <p className="text-xs text-gray-900 dark:text-gray-100" data-testid="rule-sentence">{sentence}</p>}
+      {sentence && <p className="text-xs text-text" data-testid="rule-sentence">{sentence}</p>}
       {!rule && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-gray-700 dark:text-gray-300">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-text">
           <span>{requestable ? 'Anyone may request it.' : 'Members chosen by hand — no rule yet.'}</span>
           <button type="button" onClick={onUseAsRule} className={BTN}>{requestable ? 'Use the current filters for who may request it' : 'Use the current filters as the assignment rule'}</button>
         </div>
       )}
       {rule && <RuleControls candidate={candidate} dispatch={dispatch} onUseAsRule={onUseAsRule} requestable={requestable} />}
       {rule && !requestable && (
-        <p className="text-xs text-gray-700 dark:text-gray-300">
+        <p className="text-xs text-text">
           Matches now: <span className="font-semibold">{candidate.members.size}</span> · the rule would also apply to people who join the unit later.
         </p>
       )}
       {rule && usesOrgKnowledge(rule) && (
-        <p role="note" className="rounded bg-amber-50 px-2 py-1 text-[11px] text-amber-900 dark:bg-amber-900/30 dark:text-amber-100">
+        <p role="note" className="rounded bg-warning/10 px-2 py-1 text-2xs text-warning">
           This rule uses organisational knowledge (activity, expertise or duty) the IGA system doesn&apos;t hold; it can&apos;t be enforced automatically there.
         </p>
       )}
@@ -125,10 +128,10 @@ export default function RoleRuleEditor({ candidate, dispatch, unitName, accounta
       <Radios legend={requestable ? 'When a holder leaves the unit' : 'When someone stops matching'} name={`leaver-${candidate.id}`} options={LEAVER_POLICIES}
         value={candidate.leaverPolicy} onChange={(v) => dispatch({ type: 'edit', field: 'leaverPolicy', value: v })} />
       <label className="block text-xs">
-        <span className="font-medium text-gray-800 dark:text-gray-200">Why this role</span>
+        <span className="font-medium text-text">Why this role</span>
         <textarea value={candidate.rationale} onChange={e => dispatch({ type: 'edit', field: 'rationale', value: e.target.value })} rows={2}
           placeholder="e.g. Every property handler needs the claims suite to do the job" aria-label="Why this role"
-          className="mt-0.5 w-full rounded border border-gray-300 bg-white px-2 py-1 text-xs dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100" />
+          className={inputClass('sm', 'mt-0.5 w-full')} />
       </label>
     </section>
   );
@@ -137,12 +140,12 @@ export default function RoleRuleEditor({ candidate, dispatch, unitName, accounta
 function Exceptions({ include, exclude, name, onUninclude, onUnexclude }) {
   if (include.length === 0 && exclude.length === 0) return null;
   const pill = (k, onRemove, label) => (
-    <span key={k} className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-800 dark:bg-gray-700 dark:text-gray-100">
-      {name(k)}<button type="button" onClick={() => onRemove(k)} aria-label={`${label} ${name(k)}`} className="hover:text-red-600">✕</button>
+    <span key={k} className="inline-flex items-center gap-1 rounded-full bg-surface-raised px-2 py-0.5 text-2xs text-text">
+      {name(k)}<Button variant="quietDanger" size="glyph" onClick={() => onRemove(k)} ariaLabel={`${label} ${name(k)}`}>✕</Button>
     </span>
   );
   return (
-    <div className="space-y-1 text-xs text-gray-700 dark:text-gray-300">
+    <div className="space-y-1 text-xs text-text">
       {include.length > 0 && <div className="flex flex-wrap items-center gap-1">Always include: {include.map(k => pill(k, onUninclude, 'Stop always including'))}</div>}
       {exclude.length > 0 && <div className="flex flex-wrap items-center gap-1">Always exclude: {exclude.map(k => pill(k, onUnexclude, 'Stop always excluding'))}</div>}
     </div>

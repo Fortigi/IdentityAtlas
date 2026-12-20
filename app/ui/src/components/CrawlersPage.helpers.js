@@ -46,6 +46,8 @@ export function deriveJobProgressDisplay(job, configLabel, now) {
     updatedAt,
     secondsSince,
     staleness,
-    stalenessColor: staleness === 'stale' ? 'text-amber-700' : 'text-blue-700',
+    // Tokens, not palette tiers (#1896) — the "no updates" warning and the
+    // ordinary "Xs ago" line are the warning / info steps of the same scale.
+    stalenessColor: staleness === 'stale' ? 'text-warning' : 'text-info',
   };
 }

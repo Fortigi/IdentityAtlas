@@ -19,6 +19,7 @@ import { useAuth } from '@ui/auth/AuthGate';
 import { useFetch } from '@ui/hooks/useFetch';
 import { useCanShareMatrix } from '@ui/hooks/useCanShareMatrix';
 import { useDialog } from '@ui/components/dialogContext';
+import Button from '@ui/components/ui/Button';
 import SavedMatrixMenu from './SavedMatrixMenu';
 import SaveMatrixDialog from './SaveMatrixDialog';
 import MatrixHistoryDialog from './MatrixHistoryDialog';
@@ -114,28 +115,28 @@ export default function MatrixNameBar({ filter, onLoad, onAdjust, onShare }) {
       />
 
       {diverged && (
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => onAdjust?.({ step: SAVE_STEP })}
-          className="rounded border border-gray-300 bg-white px-2 py-0.5 text-[11px] text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700/50"
           title="This matrix differs from the saved one — open it to save the changes"
         >
           Unsaved changes
-        </button>
+        </Button>
       )}
 
       {/* Self-gating on the flag + `data.share`: no permission, no share
           affordance. An unshared matrix gets none here either — creating a share
           is the wizard's last step. */}
       {canShare && onShare && current?.shared && (
-        <button
-          type="button"
+        <Button
+          variant="selected"
+          size="sm"
           onClick={() => onShare({ savedFilterId: current.id, savedName: current.name })}
-          className="rounded border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700 hover:bg-blue-100 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300 dark:hover:bg-blue-900/40"
           title="See and change who this matrix is shared with"
         >
           {sharedWithLabel(current.recipientCount)} <span aria-hidden="true">▾</span>
-        </button>
+        </Button>
       )}
 
       {naming.state && <NamingDialog naming={naming} />}

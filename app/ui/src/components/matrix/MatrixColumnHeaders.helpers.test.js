@@ -155,8 +155,8 @@ describe('computeGroupingCell', () => {
 });
 
 describe('apLeftBorderClass', () => {
-  it('picks indigo first and nothing between two real roles', () => {
-    expect(apLeftBorderClass(0)).toContain('indigo');
+  it('picks the info rule first and nothing between two real roles', () => {
+    expect(apLeftBorderClass(0)).toContain('border-l-info');
     expect(apLeftBorderClass(2)).toBe('');
     expect(apLeftBorderClass(2, false)).toBe('');
   });
@@ -250,9 +250,9 @@ describe('where the proposed roles start', () => {
     expect(isProposedStart([{ proposed: true }], 0)).toBe(false);
   });
 
-  it('opens a gap there; the first band stays indigo', () => {
+  it('opens a gap there; the first band keeps the info rule', () => {
     expect(apLeftBorderClass(2, true)).toBe(PROPOSED_GAP_CLASS);
-    expect(apLeftBorderClass(0, true)).toContain('indigo');
+    expect(apLeftBorderClass(0, true)).toContain('border-l-info');
     expect(apLeftBorderClass(1, false)).toBe('');
   });
 });

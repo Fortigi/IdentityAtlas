@@ -22,13 +22,19 @@ import { useFetch } from '@ui/hooks/useFetch';
 import { useDialog } from '@ui/components/dialogContext';
 import { useCanBuildReports } from '@ui/hooks/useCanBuildReports';
 import EmptyState from '@ui/components/EmptyState';
+import Button from '@ui/components/ui/Button';
 import { formatDateOnly } from '@ui/utils/formatters';
 import ReportError from './reports/ReportError';
 
-const SECONDARY = 'rounded bg-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600';
-const DANGER = 'rounded border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-300 dark:hover:bg-red-900/20';
-const SECTION_TITLE = 'text-base font-semibold text-gray-900 dark:text-white';
-const SECTION_HINT = 'mt-0.5 text-sm text-gray-600 dark:text-gray-400';
+// The three sections read alike, so their heading and their one-line hint are
+// each declared once as a component rather than as a class string every section
+// repeats (#1900).
+const SectionTitle = ({ id, children }) => (
+  <h3 id={id} className="text-base font-semibold text-text">{children}</h3>
+);
+const SectionHint = ({ className = '', children }) => (
+  <p className={`mt-0.5 text-sm text-text-muted${className ? ` ${className}` : ''}`}>{children}</p>
+);
 
 export default function ReportsPage({ onOpenDetail }) {
   const { authFetch } = useAuth();
@@ -61,7 +67,7 @@ export default function ReportsPage({ onOpenDetail }) {
   };
 
   if (loading) {
-    return <div className="flex h-64 items-center justify-center text-gray-500 dark:text-gray-400">Loading reports…</div>;
+    return <div className="flex h-64 items-center justify-center text-text-muted">Loading reports…</div>;
   }
   if (error) return <ReportError title="Error loading reports" message={error.message} />;
 
@@ -74,8 +80,8 @@ export default function ReportsPage({ onOpenDetail }) {
 
   return (
     <div>
-      <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Reports</h2>
-      <p className="mb-6 mt-1 text-sm text-gray-600 dark:text-gray-400">
+      <h2 className="text-lg font-semibold text-text">Reports</h2>
+      <p className="mb-6 mt-1 text-sm text-text-muted">
         Open a report to run it against the latest data in its own tab, where it can be refreshed
         and downloaded.
       </p>
@@ -86,8 +92,8 @@ export default function ReportsPage({ onOpenDetail }) {
         <div className="space-y-8">
           {standard.length > 0 && (
             <section aria-labelledby="reports-standard">
-              <h3 id="reports-standard" className={SECTION_TITLE}>Standard reports</h3>
-              <p className={`${SECTION_HINT} mb-3`}>Included with Identity Atlas.</p>
+              <SectionTitle id="reports-standard">Standard reports</SectionTitle>
+              <SectionHint className="mb-3">Included with Identity Atlas.</SectionHint>
               <ul className="space-y-2">
                 {standard.map(report => (
                   <li key={report.name} className="flex items-stretch gap-2">
@@ -100,20 +106,20 @@ export default function ReportsPage({ onOpenDetail }) {
 
           {views.length > 0 && (
             <section aria-labelledby="reports-views">
-              <h3 id="reports-views" className={SECTION_TITLE}>Saved views</h3>
-              <p className={`${SECTION_HINT} mb-3`}>
+              <SectionTitle id="reports-views">Saved views</SectionTitle>
+              <SectionHint className="mb-3">
                 Standard reports with their settings saved under a name, shared with everyone who can read data.
                 Open one and choose “Edit view” to change it.
-              </p>
+              </SectionHint>
               <ul className="space-y-2">
                 {views.map(report => (
                   <li key={report.name} className="flex items-stretch gap-2">
                     <ReportListItem report={report} onOpenDetail={onOpenDetail} />
                     {canSaveViews && (
                       <div className="flex flex-col justify-center">
-                        <button type="button" aria-label={`Delete ${report.displayName}`} onClick={() => deleteReport(report)} className={DANGER}>
+                        <Button variant="danger" size="toolbar" ariaLabel={`Delete ${report.displayName}`} onClick={() => deleteReport(report)}>
                           Delete
-                        </button>
+                        </Button>
                       </div>
                     )}
                   </li>
@@ -126,18 +132,15 @@ export default function ReportsPage({ onOpenDetail }) {
             <section aria-labelledby="reports-custom">
               <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h3 id="reports-custom" className={SECTION_TITLE}>Custom reports</h3>
-                  <p className={SECTION_HINT}>Built by people in this deployment, and shared with everyone who can read data.</p>
+                  <SectionTitle id="reports-custom">Custom reports</SectionTitle>
+                  <SectionHint>Built by people in this deployment, and shared with everyone who can read data.</SectionHint>
                 </div>
                 {canBuild && (
-                  <button type="button" onClick={newReport}
-                    className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600">
-                    New report
-                  </button>
+                  <Button size="toolbar" onClick={newReport}>New report</Button>
                 )}
               </div>
               {custom.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-600 dark:border-gray-600 dark:text-gray-400">
+                <p className="rounded-lg border border-dashed border-border p-4 text-sm text-text-muted">
                   No custom reports yet. Build one when the standard reports do not answer your question.
                 </p>
               ) : (
@@ -147,14 +150,14 @@ export default function ReportsPage({ onOpenDetail }) {
                       <ReportListItem report={report} onOpenDetail={onOpenDetail} />
                       {report.editable && canBuild && (
                         <div className="flex flex-col justify-center gap-1.5">
-                          <button type="button" className={SECONDARY} aria-label={`Edit ${report.displayName}`}
+                          <Button variant="subtle" size="toolbar" ariaLabel={`Edit ${report.displayName}`}
                             onClick={() => onOpenDetail?.('report-builder', report.editable.builderId, report.displayName)}>
                             Edit
-                          </button>
-                          <button type="button" aria-label={`Delete ${report.displayName}`} onClick={() => deleteReport(report)}
-                            className={DANGER}>
+                          </Button>
+                          <Button variant="danger" size="toolbar" ariaLabel={`Delete ${report.displayName}`}
+                            onClick={() => deleteReport(report)}>
                             Delete
-                          </button>
+                          </Button>
                         </div>
                       )}
                     </li>
@@ -203,19 +206,19 @@ function ReportListItem({ report, onOpenDetail }) {
     <a
       href={`#report:${encodeURIComponent(report.name)}`}
       onClick={open}
-      className="flex flex-1 items-start justify-between gap-4 rounded-lg border border-gray-200 bg-white p-4 hover:border-blue-400 hover:bg-blue-50 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-blue-500 dark:hover:bg-gray-700/50"
+      className="flex flex-1 items-start justify-between gap-4 rounded-lg border border-border bg-surface p-4 hover:border-info/60 hover:bg-info/10"
     >
       <div>
-        <h4 className="text-base font-semibold text-blue-700 dark:text-blue-300">{report.displayName}</h4>
+        <h4 className="text-base font-semibold text-info">{report.displayName}</h4>
         {report.view && (
-          <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">View of {report.view.reportDisplayName}</p>
+          <p className="mt-0.5 text-xs text-text-muted">View of {report.view.reportDisplayName}</p>
         )}
         {report.description && (
-          <p className="mt-1 max-w-3xl text-sm text-gray-600 dark:text-gray-400">{report.description}</p>
+          <p className="mt-1 max-w-3xl text-sm text-text-muted">{report.description}</p>
         )}
-        {byline && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{byline}</p>}
+        {byline && <p className="mt-1 text-xs text-text-muted">{byline}</p>}
       </div>
-      <span className="whitespace-nowrap text-sm text-gray-600 dark:text-gray-400" aria-hidden="true">Open →</span>
+      <span className="whitespace-nowrap text-sm text-text-muted" aria-hidden="true">Open →</span>
     </a>
   );
 }

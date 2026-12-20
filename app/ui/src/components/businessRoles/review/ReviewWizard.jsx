@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import { useFetch } from '@ui/hooks/useFetch';
 import WizardShell from '@ui/components/WizardShell';
+import Button from '@ui/components/ui/Button';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import BusinessRoleLifecycle from '@ui/components/businessRoles/BusinessRoleLifecycle';
 import BusinessRoleResources from '@ui/components/businessRoles/BusinessRoleResources';
 import StepVerdict from './StepVerdict';
@@ -22,9 +24,7 @@ import { IMPROVEMENTS, judgedImprovements } from './improvementSteps';
 // The improvements step is the one without three choices: the reviewer decides
 // on each suggestion role mining makes, asked for as the wizard opens.
 
-const MUTED = 'text-sm text-gray-600 dark:text-gray-400';
-const PRIMARY = 'rounded bg-blue-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50';
-const SECONDARY = 'rounded border border-gray-300 px-3 py-1.5 text-sm text-gray-800 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700/50';
+const MUTED = 'text-sm text-text-muted';
 
 function StepBody({ step, roleId, data, current, onOpenDetail }) {
   if (step === 'ownership') return <CurrentOwners snapshot={current} />;
@@ -44,15 +44,15 @@ function SignStep({ steps, answers, current, found, notes, onNotes }) {
   const judged = steps.map(step => (step === IMPROVEMENTS ? judgedImprovements(answers[step], found) : { step, ...answers[step] }));
   return (
     <div className="space-y-4">
-      <section aria-label="Your review" className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
-        <h4 className="mb-2 text-sm font-semibold text-gray-900 dark:text-gray-100">Your review: {outcomeText(judged)}</h4>
+      <section aria-label="Your review" className="rounded-lg border border-border bg-surface p-4">
+        <h4 className="mb-2 text-sm font-semibold text-text">Your review: {outcomeText(judged)}</h4>
         <ReviewRecord steps={judged} snapshot={current} />
       </section>
       <label className="block">
-        <span className="mb-1 block text-sm font-medium text-gray-900 dark:text-gray-100">Anything else?</span>
+        <span className="mb-1 block text-sm font-medium text-text">Anything else?</span>
         <textarea value={notes} onChange={e => onNotes(e.target.value)} rows={4} maxLength={10000}
           placeholder="General comments or suggestions to improve this role (optional)"
-          className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500" />
+          className={inputClass('md', 'w-full')} />
       </label>
       <p className={MUTED}>
         By signing you confirm that you reviewed this role as it is shown today. A review with findings is a finished review too:
@@ -120,12 +120,12 @@ export default function ReviewWizard({ roleId, data, steps, verdicts, current, o
             </>
           )}
           <div className="flex items-center justify-between gap-3">
-            <button type="button" className={SECONDARY} onClick={() => go(index - 1)} disabled={index === 0 || busy}>Back</button>
+            <Button variant="secondary" size="toolbar" onClick={() => go(index - 1)} disabled={index === 0 || busy}>Back</Button>
             <div className="flex items-center gap-3">
-              {problem && (answer?.verdict || screen === IMPROVEMENTS) && <span className="text-xs text-amber-800 dark:text-amber-300">{problem}</span>}
+              {problem && (answer?.verdict || screen === IMPROVEMENTS) && <span className="text-xs text-warning">{problem}</span>}
               {signing
-                ? <button type="button" className={PRIMARY} onClick={sign} disabled={busy}>{busy ? 'Saving…' : 'Sign and finish the review'}</button>
-                : <button type="button" className={PRIMARY} onClick={() => go(index + 1)} disabled={!!problem}>Next</button>}
+                ? <Button size="toolbar" onClick={sign} disabled={busy}>{busy ? 'Saving…' : 'Sign and finish the review'}</Button>
+                : <Button size="toolbar" onClick={() => go(index + 1)} disabled={!!problem}>Next</Button>}
             </div>
           </div>
         </div>

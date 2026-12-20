@@ -19,12 +19,12 @@ export function ReviewRequestsBanner({ requests, roles, onOpenRole }) {
   const shown = byRole.slice(0, MAX_SHOWN);
   return (
     <section role="status" aria-label="Reviews waiting for you" data-testid="review-requests-banner"
-      className="border-b border-amber-300 bg-amber-50 px-6 py-3 text-amber-950 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-100">
+      className="border-b border-warning/30 bg-warning/10 px-6 py-3 text-warning">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <p className="text-sm font-semibold">{what}</p>
         <p className="text-sm">
           {late > 0
-            ? <span className="font-medium text-red-800 dark:text-red-300">{late === byRole.length ? 'Past the date it was due.' : `${late} past the date ${late === 1 ? 'it was' : 'they were'} due.`}</span>
+            ? <span className="font-medium text-danger">{late === byRole.length ? 'Past the date it was due.' : `${late} past the date ${late === 1 ? 'it was' : 'they were'} due.`}</span>
             : <>Due by {formatUtcDay(firstDue)}.</>}
           {' '}You find them under Role portfolios.
         </p>
@@ -37,11 +37,11 @@ export function ReviewRequestsBanner({ requests, roles, onOpenRole }) {
             <li key={r.id}>
               {role ? (
                 <button type="button" onClick={() => onOpenRole(role)} title={`${r.campaignName} · due ${formatUtcDay(r.dueAt)}`}
-                  className="rounded border border-amber-400 bg-white px-2.5 py-1 text-sm font-medium text-amber-950 hover:bg-amber-100 dark:border-amber-600 dark:bg-gray-800 dark:text-amber-100 dark:hover:bg-gray-700">
+                  className="rounded border border-warning/30 bg-surface px-2.5 py-1 text-sm font-medium text-warning hover:bg-warning/10">
                   Review {label}
                 </button>
               ) : (
-                <span className="inline-block rounded border border-amber-300 px-2.5 py-1 text-sm dark:border-amber-700" title="You cannot open this role yet. Ask an administrator.">
+                <span className="inline-block rounded border border-warning/30 px-2.5 py-1 text-sm" title="You cannot open this role yet. Ask an administrator.">
                   {label} <span className="text-xs">(you cannot open this role yet)</span>
                 </span>
               )}

@@ -77,6 +77,12 @@ status and the pull request that fixed it:
 - [Maintenance audit, June 2026](https://docs.identityatlas.io/edge/security/maintenance-audit-2026-06/)
   ([source](docs/security/maintenance-audit-2026-06.md))
 
+Known vulnerabilities in Identity Atlas or its dependencies that we have
+assessed are recorded as [OpenVEX](https://github.com/openvex/spec) statements in
+[`security/vex/`](security/vex/README.md): which images are affected, and for
+each "not affected" the reason why. Our image scans read the same record, so a
+finding we have not assessed still fails the build.
+
 ## Deployment notes for security teams
 
 - **Authentication is off by default in the Docker Compose files.** `AUTH_ENABLED`

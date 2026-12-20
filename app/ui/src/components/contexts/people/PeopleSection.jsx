@@ -1,5 +1,9 @@
 import { useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
+import Button from '@ui/components/ui/Button';
+import Card from '@ui/components/ui/Card';
+import { buttonClass } from '@ui/components/ui/buttonStyles';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import ContextMemberPicker from '@ui/components/contexts/ContextMemberPicker';
 import { removeContextMember } from '@ui/components/contexts/memberEdits';
 import { MembersPagination } from '@ui/components/ContextRelationshipsTab';
@@ -25,23 +29,23 @@ import { PEOPLE_FILTERS, countsLine } from './people.helpers';
 // calls its people "People", the same as a unit; its members (resources) are a
 // list of their own.
 
-const CARD = 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 scroll-mt-4';
-const TAB = 'rounded-full px-3 py-1 text-sm font-medium';
-const TAB_ON = 'bg-gray-800 text-white dark:bg-gray-200 dark:text-gray-900';
-const TAB_OFF = 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600';
+// A filter is one of several things to show, so it is the rounded `pill` step:
+// pressed it is the primary button, at rest the quiet filled one. "To decide"
+// is the same pill in the warning token, because it counts open contradictions.
+const tabClass = (on) => buttonClass(on ? 'primary' : 'subtle', 'pill');
 
 function FilterTabs({ filter, counts, onChange }) {
   return (
     <div role="group" aria-label="Show" className="flex flex-wrap items-center gap-1.5">
       {PEOPLE_FILTERS.map(f => (
         <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => onChange(f.key)}
-          className={`${TAB} ${filter === f.key ? TAB_ON : TAB_OFF}`}>
+          className={tabClass(filter === f.key)}>
           {f.label} <span className="tabular-nums">{counts[f.key] ?? 0}</span>
         </button>
       ))}
       {counts.decide > 0 && (
         <button type="button" aria-pressed={filter === 'decide'} onClick={() => onChange('decide')}
-          className={`${TAB} ${filter === 'decide' ? 'bg-amber-700 text-white dark:bg-amber-300 dark:text-gray-900' : 'bg-amber-50 text-amber-900 hover:bg-amber-100 dark:bg-amber-900/30 dark:text-amber-100'}`}>
+          className={buttonClass(filter === 'decide' ? 'selected' : 'warning', 'pill')}>
           To decide <span className="tabular-nums">{counts.decide}</span>
         </button>
       )}
@@ -53,7 +57,7 @@ function PeopleTable({ people, onRemove, ...rowProps }) {
   return (
     <table className="w-full text-sm">
       <thead className="hidden sm:table-header-group">
-        <tr className="text-left text-xs text-gray-600 dark:text-gray-400 border-b border-gray-100 dark:border-gray-700">
+        <tr className="text-left text-xs text-text-muted border-b border-border">
           <th className="pb-2 pr-3 font-medium">Person</th>
           <th className="pb-2 pr-3 font-medium">Status</th>
           <th className="pb-2 pr-3 font-medium">Role</th>
@@ -71,9 +75,9 @@ function PeopleTable({ people, onRemove, ...rowProps }) {
 }
 
 function Body({ list, ...tableProps }) {
-  if (list.loading && list.people.length === 0) return <p className="py-6 text-center text-sm text-gray-600 dark:text-gray-400">Loading people…</p>;
-  if (list.error) return <p role="alert" className="py-6 text-center text-sm text-red-700 dark:text-red-400">People could not be loaded ({list.error.message}).</p>;
-  if (list.people.length === 0) return <p className="py-6 text-center text-sm text-gray-600 dark:text-gray-400">Nobody here.</p>;
+  if (list.loading && list.people.length === 0) return <p className="py-6 text-center text-sm text-text-muted">Loading people…</p>;
+  if (list.error) return <p role="alert" className="py-6 text-center text-sm text-danger">People could not be loaded ({list.error.message}).</p>;
+  if (list.people.length === 0) return <p className="py-6 text-center text-sm text-text-muted">Nobody here.</p>;
   return <PeopleTable people={list.people} {...tableProps} />;
 }
 
@@ -91,19 +95,18 @@ export default function PeopleSection({ id, attrs, filter, onFilterChange, versi
   function added() { list.reload(); onMembersChanged?.(); }
 
   return (
-    <section id={id} aria-label="People" className={CARD}>
+    <Card id={id} ariaLabel="People" padding="lg" className="scroll-mt-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
-          People <span className="ml-1 text-xs font-normal text-gray-600 dark:text-gray-400">{countsLine(list.counts)}</span>
+        <h3 className="text-sm font-semibold text-text">
+          People <span className="ml-1 text-xs font-normal text-text-muted">{countsLine(list.counts)}</span>
         </h3>
         <div className="flex flex-wrap items-center gap-2">
           <input type="search" value={list.search} onChange={e => list.setSearch(e.target.value)} aria-label="Search people" placeholder="Search…"
-            className="w-full rounded-lg border border-gray-200 bg-white px-3 py-1 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500 sm:w-56" />
+            className={inputClass('md', 'w-full sm:w-56')} />
           {canEditMembers && (
-            <button type="button" onClick={() => setEditing(e => !e)} aria-pressed={editMode}
-              className="rounded bg-gray-200 px-3 py-1 text-sm font-medium text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">
+            <Button variant="subtle" size="action" ariaPressed={editMode} onClick={() => setEditing(e => !e)}>
               {editMode ? 'Done' : 'Edit members'}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -117,6 +120,6 @@ export default function PeopleSection({ id, attrs, filter, onFilterChange, versi
         <Body list={list} listName={attrs.scopeSystemName} linkedResources={list.linkedResources} contextId={attrs.id} targetType={attrs.targetType} onOpenDetail={onOpenDetail} onRemove={editMode ? remove : undefined} />
       </div>
       {list.pages > 1 && <MembersPagination memberPage={list.page} totalPages={list.pages} onMemberPageChange={list.setPage} />}
-    </section>
+    </Card>
   );
 }

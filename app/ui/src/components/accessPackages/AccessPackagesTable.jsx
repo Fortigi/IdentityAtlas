@@ -1,7 +1,9 @@
 import AccessPackageRow from './AccessPackageRow';
-import SortableHeader from '@ui/components/SortableHeader';
+import TableHeader from '@ui/components/ui/TableHeader';
 
-const TH = 'px-3 py-2 font-medium text-gray-700 dark:text-gray-300';
+// This table sets its text at 14px throughout, so its header is the page's
+// 14px label rather than the dense small-caps TH_CLS of a data table.
+const TH = 'px-3 py-2 font-medium text-text';
 
 // The Business Roles table (header + rows), wrapped in a horizontal scroller.
 // `columns` are the shown columns after the name (useBusinessRoleColumns): the
@@ -16,10 +18,10 @@ export default function AccessPackagesTable({
 }) {
   const ctx = { isDark };
   return (
-    <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-x-auto">
+    <div className="border border-border rounded-lg overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-700">
+          <tr className="bg-surface-raised border-b border-border">
             <th className="w-10 px-3 py-2">
               <input
                 type="checkbox"
@@ -29,7 +31,7 @@ export default function AccessPackagesTable({
                 className="rounded"
               />
             </th>
-            <SortableHeader
+            <TableHeader
               label="Name"
               active={sortCol === 'displayName'}
               dir={sortDir}
@@ -38,7 +40,7 @@ export default function AccessPackagesTable({
             />
             {columns.map(col => (col.builtIn && col.sortKey
               ? (
-                <SortableHeader
+                <TableHeader
                   key={col.key}
                   label={col.label}
                   active={sortCol === col.sortKey}
@@ -48,9 +50,9 @@ export default function AccessPackagesTable({
                   className={TH}
                 />
               )
-              : <th key={col.key} scope="col" className={`${TH} text-left${col.builtIn ? '' : ' min-w-[8rem]'}`}>{col.label}</th>
+              : <th key={col.key} scope="col" className={`${TH} text-left${col.builtIn ? '' : ' min-w-32'}`}>{col.label}</th>
             ))}
-            <SortableHeader label="Tags" active={sortCol === 'tags'} dir={sortDir} onSort={() => onToggleSort('tags')} className={TH} />
+            <TableHeader label="Tags" active={sortCol === 'tags'} dir={sortDir} onSort={() => onToggleSort('tags')} className={TH} />
           </tr>
         </thead>
         <tbody>

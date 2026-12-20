@@ -18,8 +18,8 @@
 #                   core ontology check)
 #   5. unit-ui    — Vitest tests for the UI
 #   6. node-launcher-ui-build — crawler wizard bundle check
-#   7. static-gates — six small checks as steps of one job: file-length ratchet,
-#                   migration immutability, Node-version consistency, OpenAPI lint,
+#   7. static-gates — seven small checks as steps of one job: file-length ratchet,
+#                   raw-palette ratchet, migration immutability, Node-version consistency, OpenAPI lint,
 #                   crawler-manifest completeness, compiled Azure templates
 #   8. audit      — npm audit on frontend and API packages
 #   9. hygiene    — tests + changelog fragment required for code changes
@@ -1067,6 +1067,7 @@ jobs:
           bash test/ci-scripts/test-dor-push-lease.sh
           bash test/ci-scripts/test-dor-finalize-merged-pr.sh
           bash test/ci-scripts/test-dor-sidekick-claim.sh
+          bash test/ci-scripts/test-dor-approval-evidence.sh
           bash test/ci-scripts/test-dor-sparse-workspace.sh
           bash test/ci-scripts/test-dor-run-touched-tests.sh
           bash test/ci-scripts/test-dor-drop-workflow-labels.sh
@@ -1138,8 +1139,8 @@ jobs:
       - name: Build the site with warnings as errors
         run: mkdocs build --strict --site-dir /tmp/docs-site
 
-  # ── Static gates: six small checks in one job ───────────────────────────
-  # File-length ratchet, migration immutability, Node-version consistency, OpenAPI
+  # ── Static gates: seven small checks in one job ─────────────────────────
+  # File-length ratchet, raw-palette ratchet, migration immutability, Node-version consistency, OpenAPI
   # lint, crawler-manifest completeness and the compiled Azure templates. Each does
   # 5-20 s of work; as six separate jobs each also paid a 15-20 s runner start +
   # checkout and held its own runner slot — six slots per push for about a minute
@@ -1175,6 +1176,18 @@ jobs:
           # loads the model on demand and unloads it when idle. Standard library only.
           python3 -m pytest setup/docker/report-generator/test_supervisor.py -q
           python3 tools/filesize/ratchet.py
+
+      # ── Raw-palette ratchet (scope: code) ──────────────────────────────────
+      # Shrink-only baseline of raw Tailwind palette classes and arbitrary values
+      # (.ci/ui-palette-baseline.json). The only CI guard for the crawler wizards
+      # and for the app/ui files ESLint's local/no-raw-palette exempts as debt.
+      - name: 'Raw-palette ratchet'
+        id: palette
+        if: always() && (env.ALL == 'true' || needs.filter.outputs.code == 'true')
+        continue-on-error: true
+        run: |
+          python3 -m pytest tools/palette/test_ratchet.py -q
+          python3 tools/palette/ratchet.py
 
       # ── Migration immutability (scope: migrations) ─────────────────────────
       - name: 'Migration immutability gate'
@@ -1317,6 +1330,7 @@ jobs:
         env:
           OUTCOMES: >-
             File-length=${{ steps.filesize.outcome }}
+            Raw-palette=${{ steps.palette.outcome }}
             Migration-immutability=${{ steps.migrations.outcome }}
             Node-version=${{ steps.node_version.outcome }}
             OpenAPI=${{ steps.openapi.outcome }}

@@ -18,7 +18,7 @@ function RiskProfileSection() {
   }, [authFetch]);
 
   const content = () => {
-    if (loading) return <p className="mt-4 text-sm text-gray-600 dark:text-gray-500">Loading...</p>;
+    if (loading) return <p className="mt-4 text-sm text-text-muted">Loading...</p>;
     if (!data?.available) {
       return (
         <div className="mt-4">
@@ -38,7 +38,7 @@ function RiskProfileSection() {
       <div className="mt-4 space-y-4">
         <div className="flex flex-wrap gap-2">
           {!data.isActive && (
-            <span className="px-2 py-0.5 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 text-xs rounded-full border border-amber-200 dark:border-amber-700">
+            <span className="px-2 py-0.5 bg-warning/10 text-warning text-xs rounded-full border border-warning/30">
               Not active — showing most recent
             </span>
           )}
@@ -53,20 +53,20 @@ function RiskProfileSection() {
 
         {cp.description && (
           <div>
-            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Organization Description</p>
-            <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">{cp.description}</p>
+            <p className="text-xs font-semibold text-text-muted uppercase tracking-wide mb-1">Organization Description</p>
+            <p className="text-sm text-text leading-relaxed">{cp.description}</p>
           </div>
         )}
 
         {regulations.length > 0 && (
           <div>
-            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Applicable Regulations ({regulations.length})</p>
+            <p className="text-xs font-semibold text-text-muted uppercase tracking-wide mb-1">Applicable Regulations ({regulations.length})</p>
             <div className="flex flex-wrap gap-1.5">
               {regulations.map((r, i) => (
                 <span
                   key={i}
                   title={r.relevance || ''}
-                  className="px-2 py-0.5 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-xs rounded-full border border-blue-200 dark:border-blue-700"
+                  className="px-2 py-0.5 bg-info/10 text-info text-xs rounded-full border border-info/30"
                 >
                   {r.name || r.id || String(r)}
                 </span>
@@ -77,14 +77,14 @@ function RiskProfileSection() {
 
         {criticalRoles.length > 0 && (
           <div>
-            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Critical Roles ({criticalRoles.length})</p>
+            <p className="text-xs font-semibold text-text-muted uppercase tracking-wide mb-1">Critical Roles ({criticalRoles.length})</p>
             <div className="space-y-1">
               {criticalRoles.map((r, i) => {
                 const titles = Array.isArray(r.title_patterns) ? r.title_patterns.join(', ') : (r.title || String(r));
                 return (
-                  <div key={i} className="text-xs text-gray-700 dark:text-gray-300 flex gap-2">
-                    <span className="font-mono text-gray-500 dark:text-gray-400 shrink-0">{titles}</span>
-                    {r.rationale && <span className="text-gray-500 dark:text-gray-400">— {r.rationale}</span>}
+                  <div key={i} className="text-xs text-text flex gap-2">
+                    <span className="font-mono text-text-muted shrink-0">{titles}</span>
+                    {r.rationale && <span className="text-text-muted">— {r.rationale}</span>}
                   </div>
                 );
               })}
@@ -94,16 +94,16 @@ function RiskProfileSection() {
 
         {knownSystems.length > 0 && (
           <div>
-            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Known Systems ({knownSystems.length})</p>
+            <p className="text-xs font-semibold text-text-muted uppercase tracking-wide mb-1">Known Systems ({knownSystems.length})</p>
             <div className="flex flex-wrap gap-1.5">
               {knownSystems.map((s, i) => (
                 <span
                   key={i}
                   title={s.description || s.type || ''}
                   className={`px-2 py-0.5 text-xs rounded-full border ${
-                    s.criticality === 'critical' ? 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 border-red-200 dark:border-red-700' :
-                    s.criticality === 'high' ? 'bg-orange-50 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-700' :
-                    'bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-600'
+                    s.criticality === 'critical' ? 'bg-danger/10 text-danger border-danger/30' :
+                    s.criticality === 'high' ? 'bg-warning/10 text-warning border-warning/30' :
+                    'bg-surface-raised text-text border-border'
                   }`}
                 >
                   {s.name || String(s)}
@@ -115,8 +115,8 @@ function RiskProfileSection() {
 
         {criticalProcesses.length > 0 && (
           <div>
-            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Critical Business Processes ({criticalProcesses.length})</p>
-            <ul className="text-xs text-gray-700 dark:text-gray-300 space-y-0.5 list-disc list-inside">
+            <p className="text-xs font-semibold text-text-muted uppercase tracking-wide mb-1">Critical Business Processes ({criticalProcesses.length})</p>
+            <ul className="text-xs text-text space-y-0.5 list-disc list-inside">
               {criticalProcesses.map((p, i) => <li key={i}>{typeof p === 'string' ? p : (p.name || JSON.stringify(p))}</li>)}
             </ul>
           </div>
@@ -124,16 +124,16 @@ function RiskProfileSection() {
 
         {riskDomains.length > 0 && (
           <div>
-            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">Risk Domains ({riskDomains.length})</p>
+            <p className="text-xs font-semibold text-text-muted uppercase tracking-wide mb-1">Risk Domains ({riskDomains.length})</p>
             <div className="flex flex-wrap gap-1.5">
               {riskDomains.map((d, i) => (
                 <span
                   key={i}
                   title={d.description || ''}
-                  className="px-2 py-0.5 bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 text-xs rounded-full border border-purple-200 dark:border-purple-700"
+                  className="px-2 py-0.5 bg-info/10 text-info text-xs rounded-full border border-info/30"
                 >
                   {d.domain || d.name || String(d)}
-                  {d.weight != null && <span className="ml-1 text-[10px] text-purple-500 dark:text-purple-400">{d.weight}</span>}
+                  {d.weight != null && <span className="ml-1 text-3xs text-info">{d.weight}</span>}
                 </span>
               ))}
             </div>
@@ -155,19 +155,19 @@ function RiskProfileSection() {
 // each classifier: { id, label, description, patterns:[], score, tier, domain }
 
 const TIER_STYLES_SMALL = {
-  critical: 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300',
-  high:     'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300',
-  medium:   'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300',
-  low:      'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300',
+  critical: 'bg-danger/10 text-danger',
+  high:     'bg-warning/10 text-warning',
+  medium:   'bg-warning/10 text-warning',
+  low:      'bg-info/10 text-info',
 };
 
 function ClassifierTable({ rules, emptyMsg }) {
-  if (!rules?.length) return <p className="text-xs text-gray-600 dark:text-gray-500 mt-2">{emptyMsg}</p>;
+  if (!rules?.length) return <p className="text-xs text-text-muted mt-2">{emptyMsg}</p>;
   return (
-    <div className="mt-2 overflow-x-auto rounded border border-gray-200 dark:border-gray-700">
+    <div className="mt-2 overflow-x-auto rounded border border-border">
       <table className="w-full text-xs">
         <thead>
-          <tr className="bg-gray-50 dark:bg-gray-700/50 text-left text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+          <tr className="bg-surface-raised text-left text-text-muted uppercase tracking-wide">
             <th className="px-3 py-2 font-semibold">Label</th>
             <th className="px-3 py-2 font-semibold">Patterns</th>
             <th className="px-3 py-2 font-semibold w-16 text-center">Score</th>
@@ -175,19 +175,19 @@ function ClassifierTable({ rules, emptyMsg }) {
             <th className="px-3 py-2 font-semibold">Domain</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+        <tbody className="divide-y divide-border">
           {rules.map((rule, i) => {
             const patterns = Array.isArray(rule.patterns) ? rule.patterns : (rule.patterns ? [rule.patterns] : []);
             const tier = (rule.tier || '').toLowerCase();
             return (
-              <tr key={rule.id || i} className="hover:bg-gray-50 dark:hover:bg-gray-700/30 align-top">
-                <td className="px-3 py-2 font-medium text-gray-800 dark:text-gray-200">
+              <tr key={rule.id || i} className="hover:bg-surface-raised align-top">
+                <td className="px-3 py-2 font-medium text-text">
                   {rule.label || rule.id || '—'}
                   {rule.description && (
-                    <p className="text-gray-600 dark:text-gray-500 font-normal mt-0.5 leading-relaxed">{rule.description}</p>
+                    <p className="text-text-muted font-normal mt-0.5 leading-relaxed">{rule.description}</p>
                   )}
                 </td>
-                <td className="px-3 py-2 text-gray-600 dark:text-gray-400 font-mono">
+                <td className="px-3 py-2 text-text-muted font-mono">
                   {patterns.length === 0 ? '—' : (
                     <div className="space-y-0.5">
                       {patterns.map((p, pi) => <div key={pi}>{p}</div>)}
@@ -196,19 +196,19 @@ function ClassifierTable({ rules, emptyMsg }) {
                 </td>
                 <td className="px-3 py-2 text-center">
                   <span className={`px-1.5 py-0.5 rounded text-xs font-semibold ${
-                    (rule.score || 0) >= 70 ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300' :
-                    (rule.score || 0) >= 40 ? 'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300' :
-                    'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400'
+                    (rule.score || 0) >= 70 ? 'bg-danger/10 text-danger' :
+                    (rule.score || 0) >= 40 ? 'bg-warning/10 text-warning' :
+                    'bg-surface-raised text-text-muted'
                   }`}>{rule.score ?? '—'}</span>
                 </td>
                 <td className="px-3 py-2 text-center">
                   {tier ? (
-                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase ${TIER_STYLES_SMALL[tier] || 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400'}`}>
+                    <span className={`px-1.5 py-0.5 rounded text-3xs font-semibold uppercase ${TIER_STYLES_SMALL[tier] || 'bg-surface-raised text-text-muted'}`}>
                       {tier}
                     </span>
                   ) : '—'}
                 </td>
-                <td className="px-3 py-2 text-gray-600 dark:text-gray-400">{rule.domain || '—'}</td>
+                <td className="px-3 py-2 text-text-muted">{rule.domain || '—'}</td>
               </tr>
             );
           })}
@@ -233,7 +233,7 @@ function ClassifiersSection() {
   }, [authFetch]);
 
   const content = () => {
-    if (loading) return <p className="mt-4 text-sm text-gray-600 dark:text-gray-500">Loading...</p>;
+    if (loading) return <p className="mt-4 text-sm text-text-muted">Loading...</p>;
     if (!data?.available) {
       return (
         <div className="mt-4">
@@ -251,7 +251,7 @@ function ClassifiersSection() {
       <div className="mt-4 space-y-3">
         <div className="flex flex-wrap gap-2">
           {!data.isActive && (
-            <span className="px-2 py-0.5 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 text-xs rounded-full border border-amber-200 dark:border-amber-700">
+            <span className="px-2 py-0.5 bg-warning/10 text-warning text-xs rounded-full border border-warning/30">
               Not active — showing most recent
             </span>
           )}
@@ -265,7 +265,7 @@ function ClassifiersSection() {
         </div>
 
         {/* Sub-tabs */}
-        <div className="flex gap-2 border-b border-gray-200 dark:border-gray-700 mt-2">
+        <div className="flex gap-2 border-b border-border mt-2">
           {[
             ['groups', `Groups (${groupRules.length})`],
             ['users',  `Users (${userRules.length})`],
@@ -276,8 +276,8 @@ function ClassifiersSection() {
               onClick={() => setActiveTab(key)}
               className={`pb-2 px-1 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === key
-                  ? 'border-blue-500 text-blue-600'
-                  : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+                  ? 'border-info/40 text-info'
+                  : 'border-transparent text-text-muted hover:text-text'
               }`}
             >
               {label}
@@ -290,8 +290,8 @@ function ClassifiersSection() {
         {activeTab === 'agents' && <ClassifierTable rules={agentRules} emptyMsg="No agent classifiers." />}
 
         {data.isActive && (
-          <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
-            <p className="text-xs text-gray-500 dark:text-gray-400">
+          <div className="mt-6 pt-4 border-t border-border">
+            <p className="text-xs text-text-muted">
               While active, risk scoring runs automatically after every crawl. Use Run now above for an ad-hoc run.
             </p>
           </div>
@@ -309,14 +309,14 @@ function NewRiskProfileLauncher({ onRiskScoresRefresh }) {
   const [open, setOpen] = useState(false);
   const [bumpKey, setBumpKey] = useState(0);
   return (
-    <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg p-4 flex items-center justify-between">
+    <div className="bg-info/10 border border-info/30 rounded-lg p-4 flex items-center justify-between">
       <div>
-        <div className="text-sm font-medium text-blue-900 dark:text-blue-200">Create a new risk profile</div>
-        <div className="text-xs text-blue-700 dark:text-blue-300 mt-0.5">
+        <div className="text-sm font-medium text-info">Create a new risk profile</div>
+        <div className="text-xs text-info mt-0.5">
           Walks you through generating an organisational profile and classifier set with the LLM, then optionally runs a scoring pass.
         </div>
       </div>
-      <button onClick={() => setOpen(true)} className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700">
+      <button onClick={() => setOpen(true)} className="px-4 py-1.5 text-sm bg-primary text-white rounded hover:bg-primary-hover">
         New profile
       </button>
       {open && (
@@ -359,7 +359,7 @@ export default function RiskScoringSection({ onRiskScoresRefresh }) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-amber-200 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-4 text-sm text-amber-900 dark:text-amber-200">
+      <div className="rounded-lg border border-warning/30 bg-warning/10 p-4 text-sm text-warning">
         Risk scoring is an <span className="font-medium">experimental</span> feature: it is kept, but not certified
         per release. Switch it on or off under <span className="font-medium">Admin → Experimental</span>.
       </div>
@@ -367,20 +367,20 @@ export default function RiskScoringSection({ onRiskScoresRefresh }) {
       <NewRiskProfileLauncher onRiskScoresRefresh={onRiskScoresRefresh} />
 
       {/* Run now */}
-      <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-5">
+      <div className="rounded-lg border border-border bg-surface p-5">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h3 className="text-base font-semibold text-gray-900 dark:text-white">Run risk scoring</h3>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+            <h3 className="text-base font-semibold text-text">Run risk scoring</h3>
+            <p className="text-sm text-text-muted mt-1">
               Scoring runs automatically after every crawl. Use this to re-score the active classifier on demand.
             </p>
-            {runMsg && <div className="mt-2 text-sm text-emerald-700 dark:text-emerald-300">{runMsg}</div>}
-            {runErr && <div className="mt-2 text-sm text-red-700 dark:text-red-300">{runErr}</div>}
+            {runMsg && <div className="mt-2 text-sm text-success">{runMsg}</div>}
+            {runErr && <div className="mt-2 text-sm text-danger">{runErr}</div>}
           </div>
           <button
             onClick={runNow}
             disabled={running}
-            className="flex-shrink-0 px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
+            className="flex-shrink-0 px-3 py-1.5 text-sm rounded bg-primary text-white hover:bg-primary-hover disabled:opacity-50"
           >
             {running ? 'Starting…' : 'Run now'}
           </button>

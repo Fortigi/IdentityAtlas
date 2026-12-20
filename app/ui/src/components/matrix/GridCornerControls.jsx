@@ -15,12 +15,9 @@
 
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
+import { buttonClass } from '@ui/components/ui/buttonStyles';
 import MatrixLegend from './MatrixLegend';
 import { usePopover } from './usePopover';
-
-const BASE_BTN = 'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 dark:focus-visible:ring-blue-400 dark:focus-visible:ring-offset-gray-800 disabled:cursor-not-allowed disabled:opacity-40';
-const IDLE_BTN = 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700';
-const ACTIVE_BTN = 'border-blue-300 bg-blue-50 text-blue-800 hover:bg-blue-100 dark:border-blue-700 dark:bg-blue-900/40 dark:text-blue-200 dark:hover:bg-blue-900/60';
 
 // Stroke paths (24×24, heroicons-outline geometry) for the corner icons.
 const ICONS = {
@@ -43,11 +40,18 @@ function Icon({ name }) {
 }
 
 // A 24px icon button. `pressed` (true / false / 'mixed') makes it a toggle.
+//
+// It asks buttonStyles for the shared recipe rather than rendering <Button>: it
+// needs a ref (the legend popover anchors to it) and the aria-expanded /
+// aria-haspopup a popover trigger carries, neither of which <Button> takes. The
+// local focus ring it used to carry is gone with the recipe — index.css paints a
+// global :focus-visible outline from the focus-ring token, and the old
+// `focus:outline-none` was suppressing it.
 export function CornerIconButton({ label, title, pressed, onClick, children, ...rest }) {
   const active = pressed === true || pressed === 'mixed';
   return (
     <button type="button" aria-label={label} title={title || label} aria-pressed={pressed} onClick={onClick}
-      className={`${BASE_BTN} ${active ? ACTIVE_BTN : IDLE_BTN}`} {...rest}>
+      className={buttonClass(active ? 'selected' : 'secondary', 'icon')} {...rest}>
       {children}
     </button>
   );
@@ -102,7 +106,7 @@ export function ColumnLevelControls({ level = 0, maxLevel = 0, onSetLevel }) {
         onClick={() => onSetLevel(level - 1)}>
         <Icon name="foldColumns" />
       </CornerIconButton>
-      <span className="shrink-0 text-[10px] font-medium tabular-nums text-gray-600 dark:text-gray-400" aria-hidden="true">
+      <span className="shrink-0 text-3xs font-medium tabular-nums text-text-muted" aria-hidden="true">
         {level}/{maxLevel}
       </span>
       <CornerIconButton
@@ -140,9 +144,9 @@ export function MatrixLegendButton({ showBusinessRoles = false }) {
       </CornerIconButton>
       {open && createPortal(
         <div ref={panelRef} role="dialog" aria-label="How to read this matrix" tabIndex={-1}
-          className="fixed z-50 max-h-[70vh] overflow-y-auto rounded-lg border border-gray-200 bg-white p-3 text-left font-normal shadow-lg focus:outline-none dark:border-gray-700 dark:bg-gray-800"
+          className="fixed z-50 max-h-[70vh] overflow-y-auto rounded-lg border border-border bg-surface p-3 text-left font-normal shadow-lg focus:outline-none"
           style={{ top: pos.top, left: pos.left, width: PANEL_W, maxWidth: 'calc(100vw - 16px)' }}>
-          <div className="mb-2 text-xs font-semibold text-gray-800 dark:text-gray-100">How to read this matrix</div>
+          <div className="mb-2 text-xs font-semibold text-text">How to read this matrix</div>
           <MatrixLegend showBusinessRoles={showBusinessRoles} />
         </div>,
         document.body,

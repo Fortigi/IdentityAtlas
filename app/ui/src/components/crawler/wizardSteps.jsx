@@ -13,7 +13,7 @@ function wizardSteps(labels) {
 export function CredentialsStep({ intro, authMethod, values, onChange, isEdit, placeholders, onBack, onNext, nextDisabled }) {
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gray-500 dark:text-gray-400">
+      <p className="text-sm text-text-muted">
         {intro}
         {isEdit && <span className="ml-2 text-xs">(leave the password blank to keep the stored value)</span>}
       </p>
@@ -30,7 +30,7 @@ export function ScheduleSaveStep({ intro, schedules, onChange, defaultSchedule, 
   else if (isEdit) label = 'Save Changes';
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gray-500 dark:text-gray-400">{intro}</p>
+      <p className="text-sm text-text-muted">{intro}</p>
       <ScheduleList schedules={schedules} onChange={onChange} defaultSchedule={defaultSchedule} />
       <WizardNav onBack={onBack} onNext={onSave} nextDisabled={saving} nextLabel={label} />
     </div>

@@ -1,6 +1,6 @@
 {
   "summary": {
-    "generatedon": "2026-12-18T08:19:52Z",
+    "generatedon": "2026-12-20T08:08:15Z",
     "parser": "MultiReport (2x LCov)",
     "assemblies": 1,
     "classes": 549,
@@ -8,10 +8,10 @@
     "coveredlines": 24196,
     "uncoveredlines": 835,
     "coverablelines": 25031,
-    "totallines": 79808,
+    "totallines": 79814,
     "linecoverage": 96.6,
-    "coveredbranches": 19861,
-    "totalbranches": 21830,
+    "coveredbranches": 19860,
+    "totalbranches": 21829,
     "branchcoverage": 90.9,
     "coveredmethods": 5922,
     "fullcoveredmethods": 6352,
@@ -21,7 +21,7 @@
  },
   "coverage": {
     "assemblies": [
-      { "name": "Default", "classes": 549, "coverage": 96.6, "coveredlines": 24196, "coverablelines": 25031, "totallines": 79808, "branchcoverage": 90.9, "coveredbranches": 19861, "totalbranches": 21830, "methodcoverage": 88.3, "fullmethodcoverage": 94.7, "coveredmethods": 5922, "fullcoveredmethods": 6352, "totalmethods": 6701, "classesinassembly": [
+      { "name": "Default", "classes": 549, "coverage": 96.6, "coveredlines": 24196, "coverablelines": 25031, "totallines": 79814, "branchcoverage": 90.9, "coveredbranches": 19860, "totalbranches": 21829, "methodcoverage": 88.3, "fullmethodcoverage": 94.7, "coveredmethods": 5922, "fullcoveredmethods": 6352, "totalmethods": 6701, "classesinassembly": [
         { "name": "src/accessGraph/build.js", "coverage": 100, "coveredlines": 126, "coverablelines": 126, "totallines": 266, "branchcoverage": 95, "coveredbranches": 95, "totalbranches": 100, "methodcoverage": 84.4, "fullmethodcoverage": 100, "coveredmethods": 38, "fullcoveredmethods": 45, "totalmethods": 45 },
         { "name": "src/accessGraph/edges.js", "coverage": 100, "coveredlines": 59, "coverablelines": 59, "totallines": 187, "branchcoverage": 100, "coveredbranches": 52, "totalbranches": 52, "methodcoverage": 100, "fullmethodcoverage": 100, "coveredmethods": 17, "fullcoveredmethods": 17, "totalmethods": 17 },
         { "name": "src/accessGraph/holdings.js", "coverage": 100, "coveredlines": 36, "coverablelines": 36, "totallines": 96, "branchcoverage": 100, "coveredbranches": 38, "totalbranches": 38, "methodcoverage": 80, "fullmethodcoverage": 100, "coveredmethods": 8, "fullcoveredmethods": 10, "totalmethods": 10 },
@@ -549,7 +549,7 @@
         { "name": "src/routes/tags/references.js", "coverage": 100, "coveredlines": 23, "coverablelines": 23, "totallines": 59, "branchcoverage": 100, "coveredbranches": 17, "totalbranches": 17, "methodcoverage": 88.8, "fullmethodcoverage": 100, "coveredmethods": 8, "fullcoveredmethods": 9, "totalmethods": 9 },
         { "name": "src/routes/tags/shared.js", "coverage": 100, "coveredlines": 20, "coverablelines": 20, "totallines": 63, "branchcoverage": 100, "coveredbranches": 14, "totalbranches": 14, "methodcoverage": 100, "fullmethodcoverage": 100, "coveredmethods": 4, "fullcoveredmethods": 4, "totalmethods": 4 },
         { "name": "src/routes/updates.js", "coverage": 82.3, "coveredlines": 56, "coverablelines": 68, "totallines": 213, "branchcoverage": 98.1, "coveredbranches": 52, "totalbranches": 53, "methodcoverage": 88.8, "fullmethodcoverage": 33.3, "coveredmethods": 8, "fullcoveredmethods": 3, "totalmethods": 9 },
-        { "name": "src/scheduler.js", "coverage": 76.6, "coveredlines": 79, "coverablelines": 103, "totallines": 378, "branchcoverage": 92.5, "coveredbranches": 74, "totalbranches": 80, "methodcoverage": 69.2, "fullmethodcoverage": 65.3, "coveredmethods": 18, "fullcoveredmethods": 17, "totalmethods": 26 },
+        { "name": "src/scheduler.js", "coverage": 76.6, "coveredlines": 79, "coverablelines": 103, "totallines": 384, "branchcoverage": 92.4, "coveredbranches": 73, "totalbranches": 79, "methodcoverage": 69.2, "fullmethodcoverage": 65.3, "coveredmethods": 18, "fullcoveredmethods": 17, "totalmethods": 26 },
         { "name": "src/secrets/crawlerSecrets.js", "coverage": 100, "coveredlines": 52, "coverablelines": 52, "totallines": 136, "branchcoverage": 96.4, "coveredbranches": 27, "totalbranches": 28, "methodcoverage": 91.6, "fullmethodcoverage": 100, "coveredmethods": 22, "fullcoveredmethods": 24, "totalmethods": 24 },
         { "name": "src/secrets/masterKeyStore.js", "coverage": 100, "coveredlines": 83, "coverablelines": 83, "totallines": 200, "branchcoverage": 97.9, "coveredbranches": 47, "totalbranches": 48, "methodcoverage": 91.6, "fullmethodcoverage": 100, "coveredmethods": 11, "fullcoveredmethods": 12, "totalmethods": 12 },
         { "name": "src/secrets/migrateCrawlerSecrets.js", "coverage": 96.6, "coveredlines": 29, "coverablelines": 30, "totallines": 75, "branchcoverage": 100, "coveredbranches": 11, "totalbranches": 11, "methodcoverage": 100, "fullmethodcoverage": 75, "coveredmethods": 4, "fullcoveredmethods": 3, "totalmethods": 4 },

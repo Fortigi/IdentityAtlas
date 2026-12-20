@@ -62,18 +62,18 @@ export default function HistoryRetentionSection() {
   const valid = days !== '' && !isNaN(parseInt(days, 10)) && parseInt(days, 10) >= 0 && parseInt(days, 10) <= 3650;
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5 mb-4">
-      <h4 className="font-semibold text-gray-900 dark:text-white mb-1">Deleted Data &amp; History Retention</h4>
-      <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+    <div className="bg-surface rounded-lg border border-border p-5 mb-4">
+      <h4 className="font-semibold text-text mb-1">Deleted Data &amp; History Retention</h4>
+      <p className="text-sm text-text-muted mb-4">
         How long deleted records and row-level change history are kept. Entities removed in a source system are
         soft-deleted (hidden but kept for audit); after this many days they&apos;re permanently purged, and audit-log
         entries older than this are pruned too. Runs automatically every 6 hours.
-        Set to <code className="dark:text-gray-300">0</code> to disable purging and keep everything forever.
+        Set to <code className="">0</code> to disable purging and keep everything forever.
       </p>
 
       <div className="flex items-end gap-3">
         <div>
-          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Retention (days)</label>
+          <label className="block text-xs font-medium text-text mb-1">Retention (days)</label>
           <input
             type="number"
             aria-label="History retention (days)"
@@ -82,30 +82,30 @@ export default function HistoryRetentionSection() {
             value={days}
             onChange={e => setDays(e.target.value)}
             disabled={loading}
-            className="w-32 px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-gray-200"
+            className="w-32 px-3 py-1.5 text-sm border border-border rounded"
           />
         </div>
         <button
           onClick={save}
           disabled={!dirty || !valid || saving || loading}
-          className="px-4 py-1.5 text-sm font-medium rounded bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-300 dark:disabled:bg-gray-600 disabled:text-gray-500 dark:disabled:text-gray-400"
+          className="px-4 py-1.5 text-sm font-medium rounded bg-primary text-white hover:bg-primary-hover disabled:bg-border disabled:text-text-muted"
         >
           {saving ? 'Saving…' : 'Save'}
         </button>
         <button
           onClick={pruneNow}
           disabled={pruning || loading}
-          className="px-4 py-1.5 text-sm font-medium rounded border border-gray-300 dark:border-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50"
+          className="px-4 py-1.5 text-sm font-medium rounded border border-border hover:bg-surface-raised disabled:opacity-50"
         >
           {pruning ? 'Pruning…' : 'Prune now'}
         </button>
         {totalRows != null && (
-          <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">{totalRows.toLocaleString()} history rows stored</span>
+          <span className="ml-2 text-xs text-text-muted">{totalRows.toLocaleString()} history rows stored</span>
         )}
       </div>
 
       {message && (
-        <div className={`mt-3 text-sm ${message.kind === 'ok' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}>
+        <div className={`mt-3 text-sm ${message.kind === 'ok' ? 'text-success' : 'text-danger'}`}>
           {message.text}
         </div>
       )}

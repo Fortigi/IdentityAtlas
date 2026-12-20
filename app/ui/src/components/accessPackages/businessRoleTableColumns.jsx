@@ -30,4 +30,4 @@ export const BUSINESS_ROLE_TABLE_COLUMNS = [
   },
 ];
 
-const NUMBER_TD = 'px-3 py-2 text-right tabular-nums text-gray-700 dark:text-gray-300';
+const NUMBER_TD = 'px-3 py-2 text-right tabular-nums text-text';

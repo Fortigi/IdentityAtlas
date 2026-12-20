@@ -15,6 +15,8 @@
 // or ends. One pass over the turns with the highlights sorted by start, so a
 // long transcript with many claims stays linear.
 
+import { CLAIM_KIND_STYLES, MARK_TEXT, REJECTED_MARK } from '@ui/utils/claimKindStyles';
+
 // "Name:" at the start of a line: 1–5 words, the first a capital, the rest
 // capitalised, a number ("Speaker 2") or a name particle (van, de, der, …). A
 // clock time ("10:30") or a sentence with a colon later on is no speaker.
@@ -85,26 +87,20 @@ export function primaryClaimId(ids, spans) {
   return best?.id ?? null;
 }
 
-// One colour per kind of claim; the fill says the status: a light fill with a
-// dashed underline while proposed, a solid fill once confirmed, grey and struck
-// through when rejected. Every class is written out so Tailwind keeps it.
-export const KIND_STYLES = {
-  role: { proposed: 'bg-blue-50 decoration-blue-600 dark:bg-blue-900/30 dark:decoration-blue-300', confirmed: 'bg-blue-200 dark:bg-blue-700/60', swatch: 'bg-blue-500' },
-  roleHistory: { proposed: 'bg-indigo-50 decoration-indigo-600 dark:bg-indigo-900/30 dark:decoration-indigo-300', confirmed: 'bg-indigo-200 dark:bg-indigo-700/60', swatch: 'bg-indigo-500' },
-  membership: { proposed: 'bg-purple-50 decoration-purple-600 dark:bg-purple-900/30 dark:decoration-purple-300', confirmed: 'bg-purple-200 dark:bg-purple-700/60', swatch: 'bg-purple-500' },
-  alias: { proposed: 'bg-teal-50 decoration-teal-600 dark:bg-teal-900/30 dark:decoration-teal-300', confirmed: 'bg-teal-200 dark:bg-teal-700/60', swatch: 'bg-teal-500' },
-  property: { proposed: 'bg-amber-50 decoration-amber-600 dark:bg-amber-900/30 dark:decoration-amber-300', confirmed: 'bg-amber-200 dark:bg-amber-700/60', swatch: 'bg-amber-500' },
-  description: { proposed: 'bg-emerald-50 decoration-emerald-600 dark:bg-emerald-900/30 dark:decoration-emerald-300', confirmed: 'bg-emerald-200 dark:bg-emerald-700/60', swatch: 'bg-emerald-500' },
-};
+/** The per-kind colours, re-exported so a view needs one import. */
+export { CLAIM_KIND_STYLES as KIND_STYLES } from '@ui/utils/claimKindStyles';
 
-const REJECTED = 'bg-gray-100 text-gray-500 line-through dark:bg-gray-700/50 dark:text-gray-400';
-
-/** The classes of a highlight of this kind in this status. Pure. */
+/**
+ * The classes of a highlight of this kind in this status: the kind's colour
+ * from the style map, the fill telling the status — a light fill with a dashed
+ * underline while proposed, a solid fill once confirmed, and no kind colour at
+ * all once rejected. Pure.
+ */
 export function markClass(kind, status) {
-  if (status === 'rejected') return REJECTED;
-  const style = KIND_STYLES[kind] || KIND_STYLES.description;
-  if (status === 'confirmed' || status === 'edited') return `${style.confirmed} text-gray-900 dark:text-gray-50`;
-  return `${style.proposed} underline decoration-dashed decoration-2 underline-offset-2 text-gray-900 dark:text-gray-100`;
+  if (status === 'rejected') return REJECTED_MARK;
+  const style = CLAIM_KIND_STYLES[kind] || CLAIM_KIND_STYLES.description;
+  if (status === 'confirmed' || status === 'edited') return `${style.confirmed} ${MARK_TEXT}`;
+  return `${style.proposed} underline decoration-dashed decoration-2 underline-offset-2 ${MARK_TEXT}`;
 }
 
 export const STATUS_WORDS = { proposed: 'proposed', confirmed: 'confirmed', edited: 'confirmed (edited)', rejected: 'rejected' };

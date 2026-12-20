@@ -49,8 +49,8 @@ function ChartHeader({ title, subtitle }) {
   if (!title && !subtitle) return null;
   return (
     <div className="mb-1 px-1">
-      {title    && <div className="text-sm font-medium text-gray-800 dark:text-gray-200">{title}</div>}
-      {subtitle && <div className="text-xs text-gray-500 dark:text-gray-400">{subtitle}</div>}
+      {title    && <div className="text-sm font-medium text-text">{title}</div>}
+      {subtitle && <div className="text-xs text-text-muted">{subtitle}</div>}
     </div>
   );
 }

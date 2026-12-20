@@ -3,6 +3,8 @@ import TagBar from './TagBar';
 import TagManager from './TagManager';
 import ConvertTagWizard from './ConvertTagWizard';
 import InlineCreateForm from '@ui/components/InlineCreateForm';
+import Button from '@ui/components/ui/Button';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import { tagPillStyle } from '@ui/utils/colors';
 import { useIsDark } from '@ui/contexts/ThemeContext';
 
@@ -59,27 +61,17 @@ export function TagSelectionActions({ tagState }) {
         aria-label="Tag for the selected rows"
         value={tagState.actionTag}
         onChange={e => tagState.setActionTag(e.target.value)}
-        className="px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm dark:bg-gray-700 dark:text-gray-200"
+        className={inputClass('md')}
       >
         <option value="">Select tag...</option>
         {tagState.tags.map(t => (
           <option key={t.id} value={t.id}>{t.name}</option>
         ))}
       </select>
-      <button
-        onClick={tagState.assignTag}
-        disabled={!tagState.actionTag || tagState.busy}
-        className="px-3 py-1 rounded text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 disabled:opacity-50"
-      >
-        Assign Tag
-      </button>
-      <button
-        onClick={tagState.removeTagFromSelected}
-        disabled={!tagState.actionTag || tagState.busy}
-        className="px-3 py-1 rounded text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 border border-red-200 dark:border-red-700 disabled:opacity-50"
-      >
+      <Button size="action" disabled={!tagState.actionTag || tagState.busy} onClick={tagState.assignTag}>Assign Tag</Button>
+      <Button variant="danger" size="action" disabled={!tagState.actionTag || tagState.busy} onClick={tagState.removeTagFromSelected}>
         Remove Tag
-      </button>
+      </Button>
     </>
   );
 }
@@ -91,7 +83,7 @@ export function TagPills({ tags, isDark }) {
       {(tags || []).map(t => (
         <span
           key={t.id}
-          className="inline-block px-1.5 py-0.5 rounded-full text-[10px] font-medium border"
+          className="inline-block px-1.5 py-0.5 rounded-full text-3xs font-medium border"
           style={tagPillStyle(t.color, isDark)}
         >
           {t.name}

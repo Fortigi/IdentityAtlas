@@ -1,5 +1,82 @@
 ## Changes in this PR
 
+- Upgrade note (Azure): the first redeploy of a deployment made with 6.1 or older switches its Key Vault from access policies to Azure RBAC. Azure only allows that switch to an account that may write role assignments without restrictions: `Owner`, `User Access Administrator`, or `Role Based Access Control Administrator` without a condition. With `Contributor` plus a conditioned `Role Based Access Control Administrator` the upgrade stops with "Caller is not allowed to change permission model"; nothing is changed, and it works after you give the deploying account one of those roles. New 6.2 deployments are not affected.
+- Release notes now always open with a "Before you upgrade" section that holds every upgrade note and breaking change of the release.
+
+## Changes in this PR
+
+- Repainted the dashboards, risk scoring and risk-profile wizard, governance and access-package screens, the business-role pages and review wizard, the entity comparison view, the review campaigns and the role-mining workbench from the design tokens, so they follow the light/dark theme in step with the rest of the app instead of carrying their own colours.
+- Gave the risk-level and business-role access colours one definition each, so a risk band or an access route is the same colour everywhere it appears — in a badge, in a table cell and in a chart.
+- Made the choice cards in the business-role review wizard one shared control, so selecting an option looks and behaves the same in every step.
+
+## Changes in this PR
+
+- Repainted the contexts, context-owner, org-adjustment and admin screens from the design tokens, so they follow the light/dark theme in step with the rest of the app instead of carrying their own colours.
+- Unified the dim behind every panel that covers the page: a modal, the review drawer and the transcript panel now darken the page by the same amount.
+- Gave interview claim colours one definition, so a claim's kind is the same colour everywhere it appears — in the transcript, in the review list and in the legend.
+
+## Changes in this PR
+
+- Repainted the Reports page, the report tabs and the report builder (including the "describe it" assistant) from the shared design tokens and UI components, so they follow the light/dark theme from one place. No visual change was intended.
+- Report notices, truncated-report warnings and report errors now use the same status colours as the rest of the app, so a warning in a report reads like a warning anywhere else.
+- Every action on these screens — New report, Edit, Delete, Refresh, Download, Save, the wizard's Back/Next and the assistant's choices — is now the one shared button, so they share a size, a focus ring and a disabled state instead of each carrying its own.
+
+## Changes in this PR
+
+- Repainted the entity list pages (Users, Resources, Identities, Business Roles) and the entity detail pages from the shared design tokens, so they follow the light/dark theme from one place.
+- Every sortable column header on those lists is now a real button inside the header cell: the column can be sorted with the keyboard and announces its sort direction to screen readers.
+- Sorting, filtering or paging a list no longer blanks the table while the new page loads — the rows stay on screen and the focused column header keeps the focus, so a second keypress reverses the sort instead of being lost.
+
+## Changes in this PR
+
+- The matrix dialogs (filter wizard, save, share, history, inheritance path) and the saved and shared matrix pages now take their colours, buttons, inputs and notices from the shared design tokens and components, so they read consistently in both the light and the dark theme.
+- New shared `Chip` and `Notice` components replace the chip and inline-note styling those dialogs each kept privately.
+
+## Changes in this PR
+
+- The access matrix grid (cells, markers, legend, toolbar, row headers and the scope panel) now takes its colours and its small text sizes from the shared design tokens, so it reads consistently in both the light and the dark theme.
+- The matrix's corner controls, toggles and expand/collapse chevrons now use the shared button component, so a pressed toggle looks the same everywhere in the grid.
+
+## Changes in this PR
+
+- The crawler configuration wizards and the Crawlers page now draw every button from the shared button component, so the step buttons, the per-crawler actions and the forms look the same across all crawler types and read correctly in both the light and the dark theme.
+- Added quiet and "heavy action" button styles, so secondary actions (Back, Configure, Export, Details) recede next to the primary action and an action like Run Full stands out without being coloured as destructive.
+- Wizard buttons are no longer drawn with hand-written colours, which removes the remaining dark-mode contrast problems in the wizards — most visibly the amber Run Full button, which was unreadable in dark mode.
+
+## Changes in this PR
+
+- CI now blocks new raw palette classes and one-off sizes in the UI and the crawler wizards; existing styling debt is tracked per file by a shrink-only baseline that can only go down.
+- The retired off-palette action-button check is replaced by the broader design-token rule, which covers colours, font sizes and spacing rather than just action buttons.
+
+## Changes in this PR
+
+- Added a shared UI component set (buttons, sortable table headers, badges, cards, modals, form fields and error messages) so every screen draws the same control the same way, in both the light and the dark theme.
+- The shared components are built entirely on the design tokens, so a colour change now happens in one place instead of in every screen that drew that control.
+- Crawler configuration wizards can use the same components as the rest of the app.
+- Existing screens are unchanged: the previous component paths keep working, so nothing moved or looks different — with one exception, the muted sort arrow on an unsorted column is now one tier brighter in dark mode, where it sat below the contrast minimum.
+- Fixed the Azure part of the release test no longer moving to the next region when a region has no capacity for the PostgreSQL server (`SkuNotAvailable`): it failed the variant instead.
+- Fixed the Azure part of the release test still losing its Azure login after about 55 minutes: a renewed sign-in kept using the old token.
+
+## Changes in this PR
+
+- Assessments of known vulnerabilities in Identity Atlas and its dependencies are now recorded in a standard OpenVEX document (`security/vex/`), with the reason for every "not affected"; the image scans read the same record, so an unassessed finding still fails the build.
+
+## Changes in this PR
+
+- Fixed the Azure part of the release test failing after about 55 minutes with an expired Azure login (`AADSTS700024`), which also left its test resource groups behind: the test now renews its login during long deployments.
+
+## Changes in this PR
+
+- A build that had to wait for a free sidekick, or paused on a usage limit, no longer asks for approval again when it resumes, as long as the approved specification has not changed. A changed specification, an approval older than 30 days or an issue that is already built still needs a new approval.
+
+## Changes in this PR
+
+- Fixed: forcing a full sync for a crawler's next run now actually takes effect. A crawler whose schedules each name their own mode (Delta or Full) — which is every crawler set up through the wizard — kept running a delta on the next scheduled run, and the setting stayed on forever. The next scheduled run is now a full one, from whichever schedule fires first.
+- A forced full run stays pending until a full run succeeds, so one that fails is retried on the next occurrence instead of being lost. Asking for a delta is still the default and never downgrades a schedule set to Full.
+- Documented how to force one full run outside its scheduled slot in [Schedule and run crawlers](docs/sync/scheduling.md).
+
+## Changes in this PR
+
 - Fixed the build pipeline sending builds that were approved together to the same sidekick: each build now takes its own free box, the oldest issue first, and a build only waits when every box is in use.
 - A paused build that waits for a free sidekick is now picked up again only when one is free, instead of asking for approval again every six hours.
 

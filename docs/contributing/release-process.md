@@ -242,9 +242,12 @@ From 6.2.0 on, Cut Release does this itself.
 4. **Azure portal → Subscriptions → IIDemos → Access control (IAM) → Add → Add role assignment**:
    - Role **Contributor** → Members: **User, group, or service principal** → select `Identity Atlas release test (GitHub)` → **Review + assign**.
    - Again, role **Role Based Access Control Administrator** → same member → **Conditions: Allow user to only assign selected roles to selected principals (fewer privileges)** → roles **AcrPull**, **Website Contributor**, **Key Vault Secrets User** and **Key Vault Secrets Officer** → **Review + assign**. These are the only roles the templates assign (the two Key Vault roles since the vault moved to Azure RBAC, #1638).
+   - Again, role **User Access Administrator** → same member, no condition → **Review + assign**. The upgrade variants install the previous stable release and deploy the candidate over it. While the previous stable is 6.1, that deployment switches the Key Vault from access policies to Azure RBAC, and Azure refuses that switch to a caller whose right to write role assignments has a condition (`InsufficientPermissions: Caller is not allowed to change permission model`). Remove this role again once the previous stable is 6.2 or newer: from then on the conditioned role above is enough.
 5. Copy the **Subscription ID** of IIDemos.
 
 Neither role can remove a resource lock, and the workflow only ever names resource groups starting with `ia-reltest-` (`tools/release/ReleaseTest.Azure.ps1`, proven by `test/unit/ReleaseTestAzure.Tests.ps1`). The locks on HRSystem stay as they are.
+
+**The login is renewed during the run.** A `main.json` deployment takes about 55 minutes, and the login `azure/login` makes cannot be renewed after its first five minutes. The release test therefore signs in again by itself, with a new GitHub OIDC token, whenever its login is older than half an hour (`Update-AzLogin` in `tools/release/ReleaseTest.Azure.ps1`), and it starts a deployment and then polls it instead of waiting inside one `az` call. It needs nothing beyond the federated credential above and the three `AZURE_*` variables of section 4.
 
 ### 3. The sign-in apps (IIDemos tenant)
 

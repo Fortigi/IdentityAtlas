@@ -49,10 +49,10 @@ function AccessPackageHeader({ data, onOpenDetail }) {
   return (
     <>
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 flex items-center justify-center text-lg font-bold">BR</div>
+        <div className="w-10 h-10 rounded-full bg-info/10 text-info flex items-center justify-center text-lg font-bold">BR</div>
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">{attributes.displayName}</h2>
+            <h2 className="text-xl font-semibold text-text">{attributes.displayName}</h2>
             <span data-testid="role-type"><WayChips ways={[accessModel?.control ?? 'Unknown']} direction="control" /></span>
             {(tags || []).map(t => (
               <span key={t.id} className="inline-block px-2 py-0.5 rounded-full text-xs font-medium border"
@@ -63,18 +63,18 @@ function AccessPackageHeader({ data, onOpenDetail }) {
             {attributes.deletedAt && <DeletedBadge at={attributes.deletedAt} label="Deleted in source" />}
           </div>
           {attributes.catalogName && (
-            <p className="text-sm text-gray-500 dark:text-gray-400">
+            <p className="text-sm text-text-muted">
               Role portfolio:{' '}
               {attributes.catalogId && onOpenDetail ? (
                 <button type="button" onClick={() => onOpenDetail('context', attributes.catalogId, attributes.catalogName)}
-                  className="text-blue-700 hover:underline dark:text-blue-300">{attributes.catalogName}</button>
+                  className="text-info hover:underline">{attributes.catalogName}</button>
               ) : attributes.catalogName}
             </p>
           )}
         </div>
       </div>
       {attributes.description && (
-        <p className="text-sm text-gray-600 dark:text-gray-400 mt-2 max-w-2xl">{attributes.description}</p>
+        <p className="text-sm text-text-muted mt-2 max-w-2xl">{attributes.description}</p>
       )}
     </>
   );

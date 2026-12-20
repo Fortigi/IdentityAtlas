@@ -4,6 +4,7 @@ import useCredentialFields from '@ui/components/crawler/useCredentialFields';
 import useCrawlerSave from '@ui/components/crawler/useCrawlerSave';
 import { CrawlerField, OptionList, WizardNav } from '@ui/components/crawler/wizardFields';
 import { BindCrawlerWizard } from '@ui/components/crawler/wizardSteps';
+import Button from '@ui/components/ui/Button';
 import {
   OBJECT_OPTIONS, SECURITY_MODES, buildLdapConfigPayload, canSubmitConnection, defaultPort,
   isValidBaseDn, isValidCaPem, isValidPort, objectSelectionWarning, seedWizardState,
@@ -63,10 +64,10 @@ export function ConnectionStep({ fields: f, onNext, nextDisabled }) {
         </>
       )}
 
-      <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
-        <button type="button" onClick={() => setShowAdvanced(a => !a)} className="text-sm text-blue-700 dark:text-blue-400 hover:underline">
+      <div className="border-t border-border pt-4">
+        <Button variant="link" size="lg" onClick={() => setShowAdvanced(a => !a)}>
           {showAdvanced ? '▲ Hide' : '▶ Advanced (paging, timeout, system name)'}
-        </button>
+        </Button>
         {showAdvanced && (
           <div className="mt-3 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -135,7 +136,8 @@ export default function LdapConfigWizard({ onComplete, onCancel, initialConfig, 
       connection={<ConnectionStep fields={connectionFields} onNext={() => setStep(2)} nextDisabled={!canStep1} />}
       credentials={{
         intro: <>A read-only account is enough: any domain user can read users, groups and memberships.
-          Give the name as <code>reader@corp.local</code>, <code>CORPeader</code> or a distinguished name.</>,
+          Give the name as <code>reader@corp.local</code>, <code>CORP
+eader</code> or a distinguished name.</>,
         authMethod: AUTH_METHOD, values: creds, onChange: setCred,
         placeholders: { username: 'svc-identityatlas@corp.local' }, nextDisabled: !canStep2,
       }}
@@ -145,14 +147,14 @@ export default function LdapConfigWizard({ onComplete, onCancel, initialConfig, 
       }}
     >
       <div className="space-y-4">
-        <p className="text-sm text-gray-500 dark:text-gray-400">
+        <p className="text-sm text-text-muted">
           What to read. Every run reads the selection in full and removes what the directory no longer has.
         </p>
         <OptionList
           options={OBJECT_OPTIONS} type="checkbox" name="selectedObjects" selected={selectedObjects}
           onSelect={(key, checked) => setSelectedObjects(prev => ({ ...prev, [key]: checked }))}
         />
-        {selectionWarning && <p className="text-xs text-amber-600 dark:text-amber-400">{selectionWarning}</p>}
+        {selectionWarning && <p className="text-xs text-warning">{selectionWarning}</p>}
         <WizardNav onBack={() => setStep(2)} onNext={() => setStep(4)} nextDisabled={!canStep3} />
       </div>
     </BindCrawlerWizard>

@@ -9,8 +9,8 @@ import { TagPills } from '@ui/components/tags/ListTagBar';
 export default function AccessPackageRow({ ap, columns, ctx, selected, onToggleSelect, onOpenDetail }) {
   return (
     <tr
-      className={`border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer ${
-        selected ? 'bg-blue-50 dark:bg-blue-900/30' : ''
+      className={`border-b border-border hover:bg-surface-raised cursor-pointer ${
+        selected ? 'bg-info/10' : ''
       }`}
       onClick={() => onToggleSelect(ap.id)}
     >
@@ -26,7 +26,7 @@ export default function AccessPackageRow({ ap, columns, ctx, selected, onToggleS
       <td className="px-3 py-2 font-medium" onClick={e => e.stopPropagation()}>
         <button
           onClick={() => onOpenDetail?.('access-package', ap.id, ap.displayName)}
-          className="text-blue-600 hover:text-blue-800 hover:underline text-left"
+          className="text-primary hover:text-primary-hover hover:underline text-left"
         >
           {ap.displayName}
         </button>
@@ -34,7 +34,7 @@ export default function AccessPackageRow({ ap, columns, ctx, selected, onToggleS
       </td>
       {columns.map(col => (col.renderCell
         ? col.renderCell(ap, ctx)
-        : <td key={col.key} className="px-3 py-2 text-xs text-gray-600 dark:text-gray-400">{formatValue(ap.columns?.[col.key])}</td>
+        : <td key={col.key} className="px-3 py-2 text-xs text-text-muted">{formatValue(ap.columns?.[col.key])}</td>
       ))}
       <td className="px-3 py-2"><TagPills tags={ap.tags} isDark={ctx.isDark} /></td>
     </tr>

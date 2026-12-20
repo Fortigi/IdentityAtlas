@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { KIND_STYLE, STATE_LABEL, evidenceLine } from './workbench.labels';
 import { cellValues } from './workbench.columns';
+import Button from '@ui/components/ui/Button';
+import { buttonClass } from '@ui/components/ui/buttonStyles';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import ColumnFilterMenu from './ColumnFilterMenu';
 
 // ─── The people columns: headers and one person's cells ─────────────────
@@ -13,14 +16,14 @@ import ColumnFilterMenu from './ColumnFilterMenu';
 // "+" to state a new one.
 
 // z-index by style: a cell whose popover is open rises above the frozen cells after it.
-const STICKY = 'sticky border-b border-r border-gray-200 dark:border-gray-700';
+const STICKY = 'sticky border-b border-r border-border';
 const cellStyle = (column, left, z) => ({ left, zIndex: z, width: column.width, minWidth: column.width, maxWidth: column.width });
 
 export function PeopleHeader({ columns, offsets, people, filters, sort, onSort, onFilter }) {
   const [open, setOpen] = useState(null);
   return columns.map((column, i) => (
     <th key={column.key} scope="col" data-sticky-left style={cellStyle(column, offsets[i], open === column.key ? 45 : 30)}
-      className={`${STICKY} top-0 bg-gray-50 px-2 py-1 text-left align-bottom text-[11px] font-semibold text-gray-700 dark:bg-gray-900 dark:text-gray-200`}>
+      className={`${STICKY} top-0 bg-surface-raised px-2 py-1 text-left align-bottom text-2xs font-semibold text-text`}>
       <HeaderControls column={column} people={people} filter={filters[column.key]} sort={sort} onSort={onSort} onFilter={onFilter}
         open={open === column.key} onOpenChange={(v) => setOpen(v ? column.key : null)} />
     </th>
@@ -39,8 +42,8 @@ export function HeaderControls({ column, people, values, filter, sort, onSort, o
       <button type="button" onClick={() => onSort(column.key)} className="min-w-0 flex-1 truncate text-left hover:underline" title={`Sort by ${column.label}`} aria-label={`Sort by ${column.label}`}>
         {column.label}{sorted}
       </button>
-      <button type="button" onClick={() => onOpenChange(!open)} aria-label={`Filter ${column.label}`} aria-expanded={open}
-        className={`rounded px-1 ${filter ? 'bg-blue-600 text-white dark:bg-blue-500' : 'text-gray-600 hover:bg-gray-200 dark:text-gray-300 dark:hover:bg-gray-700'}`}>▾</button>
+      <Button variant={filter ? 'primary' : 'quiet'} size="icon" onClick={() => onOpenChange(!open)}
+        ariaLabel={`Filter ${column.label}`} ariaExpanded={open}>▾</Button>
       {open && (
         <ColumnFilterMenu column={column} people={people} values={values} filter={filter}
           onApply={(f) => { onFilter(column.key, f); onOpenChange(false); }} onClose={() => onOpenChange(false)} />
@@ -52,10 +55,10 @@ export function HeaderControls({ column, people, values, filter, sort, onSort, o
 export function PersonCells({ person, columns, offsets, member, onSelectRow, onDecide, onAdd, knownNames, busy }) {
   const [open, setOpen] = useState(null);
   const [adding, setAdding] = useState(null);
-  const bg = member ? 'bg-emerald-50 dark:bg-emerald-950' : 'bg-white dark:bg-gray-800';
+  const bg = member ? 'bg-success/10' : 'bg-surface';
   const add = async (kind, value) => { await onAdd(person, kind, value); setAdding(null); };
   return columns.map((column, i) => (
-    <td key={column.key} style={cellStyle(column, offsets[i], open || adding ? 25 : 10)} className={`${STICKY} ${bg} px-2 py-0.5 align-top text-[11px] text-gray-800 dark:text-gray-200`}>
+    <td key={column.key} style={cellStyle(column, offsets[i], open || adding ? 25 : 10)} className={`${STICKY} ${bg} px-2 py-0.5 align-top text-2xs text-text`}>
       <div className="relative">
         {column.type === 'name' && <NameCell person={person} member={member} onSelectRow={onSelectRow} />}
         {column.type === 'knowledge' && (
@@ -64,7 +67,7 @@ export function PersonCells({ person, columns, offsets, member, onSelectRow, onD
               <Chip key={v.value} link={v.link} open={open === v.link} onToggle={() => setOpen(open === v.link ? null : v.link)} />
             ))}
             <button type="button" onClick={() => setAdding(adding === column.key ? null : column.key)} aria-label={`Add ${column.label.toLowerCase()} for ${person.displayName}`}
-              className="rounded border border-dashed border-gray-300 px-1 text-[10px] leading-4 text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700">+</button>
+              className={buttonClass('dashed', 'glyph')}>+</button>
           </div>
         )}
         {(column.type === 'text' || column.type === 'multi' || column.type === 'count') && (
@@ -80,10 +83,10 @@ export function PersonCells({ person, columns, offsets, member, onSelectRow, onD
 function NameCell({ person, member, onSelectRow }) {
   return (
     <div className="flex min-w-0 items-baseline gap-1">
-      <button type="button" onClick={onSelectRow} className="truncate text-xs font-medium text-gray-900 hover:underline dark:text-gray-100" title="Select what this person holds">
+      <button type="button" onClick={onSelectRow} className="truncate text-xs font-medium text-text hover:underline" title="Select what this person holds">
         {person.displayName}
       </button>
-      {member && <span className="text-[9px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">member</span>}
+      {member && <span className="text-4xs font-semibold uppercase tracking-wide text-success">member</span>}
       <Accounts person={person} />
     </div>
   );
@@ -93,7 +96,7 @@ function Accounts({ person }) {
   const n = person.accounts.length;
   if (n <= 1) return null;
   const list = person.accounts.map(a => `${a.displayName || a.id}${a.systemName ? ` (${a.systemName})` : ''}`).join('\n');
-  return <span className="shrink-0 rounded bg-gray-100 px-1 text-[9px] text-gray-700 dark:bg-gray-700 dark:text-gray-200" title={`Accounts:\n${list}`}>{n} accounts</span>;
+  return <span className="shrink-0 rounded bg-surface-raised px-1 text-4xs text-text" title={`Accounts:\n${list}`}>{n} accounts</span>;
 }
 
 const STATE_MARK = { confirmed: '✓', proposed: '?', disputed: '!' };
@@ -104,31 +107,31 @@ export function Chip({ link, open, onToggle }) {
   const text = `${style.label}: ${link.name} — ${STATE_LABEL[link.state]}`;
   return (
     <button type="button" onClick={onToggle} aria-expanded={open} aria-label={text} title={text}
-      className={`max-w-full truncate rounded border px-1 text-[10px] leading-4 ${style.cls} ${dashed}`}>
+      className={`max-w-full truncate rounded border px-1 text-3xs leading-4 ${style.cls} ${dashed}`}>
       <span aria-hidden="true">{STATE_MARK[link.state]} </span>{link.name}
     </button>
   );
 }
 
-const POPOVER = 'absolute left-0 top-full z-40 mt-1 w-72 rounded border border-gray-200 bg-white p-2 text-[11px] shadow-lg dark:border-gray-600 dark:bg-gray-900';
+const POPOVER = 'absolute left-0 top-full z-40 mt-1 w-72 rounded border border-border bg-surface p-2 text-2xs shadow-lg';
 
 export function Evidence({ link, onDecide, busy, onClose }) {
   const style = KIND_STYLE[link.kind];
   return (
     <div role="dialog" aria-label={`Evidence for ${link.name}`} className={POPOVER}>
       <div className="flex items-start justify-between gap-2">
-        <div className="font-semibold text-gray-900 dark:text-gray-100">{style.label}: {link.name} <span className="font-normal text-gray-600 dark:text-gray-400">· {STATE_LABEL[link.state]}</span></div>
-        <button type="button" onClick={onClose} aria-label="Close" className="text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-100">✕</button>
+        <div className="font-semibold text-text">{style.label}: {link.name} <span className="font-normal text-text-muted">· {STATE_LABEL[link.state]}</span></div>
+        <Button variant="quiet" size="glyph" onClick={onClose} ariaLabel="Close">✕</Button>
       </div>
       <ul className="mt-1 space-y-1">
         {link.claims.map(c => (
-          <li key={c.id} className="border-t border-gray-100 pt-1 dark:border-gray-700">
-            <div className="text-gray-700 dark:text-gray-300">{evidenceLine(c)}</div>
-            {c.quote && <blockquote className="mt-0.5 border-l-2 border-gray-300 pl-1 italic text-gray-600 dark:border-gray-600 dark:text-gray-400">“{c.quote}”</blockquote>}
+          <li key={c.id} className="border-t border-border pt-1">
+            <div className="text-text">{evidenceLine(c)}</div>
+            {c.quote && <blockquote className="mt-0.5 border-l-2 border-border pl-1 italic text-text-muted">“{c.quote}”</blockquote>}
             {c.status === 'proposed' && (
               <div className="mt-1 flex gap-2">
-                <button type="button" disabled={busy} onClick={() => onDecide(c.id, 'confirmed')} className="rounded bg-blue-600 px-2 py-0.5 text-white hover:bg-blue-700 disabled:opacity-50 dark:bg-blue-500">Confirm</button>
-                <button type="button" disabled={busy} onClick={() => onDecide(c.id, 'rejected')} className="rounded border border-gray-300 px-2 py-0.5 text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">Reject</button>
+                <Button size="sm" disabled={busy} onClick={() => onDecide(c.id, 'confirmed')}>Confirm</Button>
+                <Button variant="secondary" size="sm" disabled={busy} onClick={() => onDecide(c.id, 'rejected')}>Reject</Button>
               </div>
             )}
           </li>
@@ -144,12 +147,12 @@ function AddLink({ person, kind, knownNames, busy, onAdd, onCancel }) {
   const submit = (e) => { e.preventDefault(); if (value.trim()) onAdd(kind, value.trim()); };
   return (
     <form onSubmit={submit} className={`${POPOVER} flex flex-wrap items-center gap-1`} aria-label={`Add for ${person.displayName}`}>
-      <span className="text-gray-700 dark:text-gray-300">{KIND_STYLE[kind].label}</span>
+      <span className="text-text">{KIND_STYLE[kind].label}</span>
       <input value={value} onChange={e => setValue(e.target.value)} list={listId} placeholder="e.g. Handle claims" aria-label="Name"
-        className="w-36 rounded border border-gray-300 bg-white px-1 text-[11px] dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" />
+        className={inputClass('sm', 'w-36')} />
       <datalist id={listId}>{(knownNames[kind] || []).map(n => <option key={n} value={n} />)}</datalist>
-      <button type="submit" disabled={busy || !value.trim()} className="rounded bg-blue-600 px-2 text-[11px] text-white disabled:opacity-50 dark:bg-blue-500">Add</button>
-      <button type="button" onClick={onCancel} className="text-[11px] text-gray-600 hover:underline dark:text-gray-300">Cancel</button>
+      <Button type="submit" size="sm" disabled={busy || !value.trim()}>Add</Button>
+      <Button variant="ghost" size="sm" onClick={onCancel}>Cancel</Button>
     </form>
   );
 }

@@ -15,10 +15,10 @@ export function AdjustTreeMenuItem({ contextId, className, autoFocus, onOpen, on
       aria-disabled={!ready || undefined}
       onClick={() => { if (!ready) return; onDone?.(); onOpen(tree.treeKey, adjustTabTitle(tree.name)); }}
       title={ready ? 'Correct this tree: move, split, rename units and set managers' : reason || undefined}
-      className={`${className} ${ready ? 'text-gray-800 dark:text-gray-200' : 'cursor-default text-gray-600 dark:text-gray-400'}`}
+      className={`${className} ${ready ? 'text-text' : 'cursor-default text-text-muted'}`}
     >
       {state === 'loading' ? 'Adjust tree…' : 'Adjust tree'}
-      {reason && <span className="block text-xs text-gray-600 dark:text-gray-400">{reason}</span>}
+      {reason && <span className="block text-xs text-text-muted">{reason}</span>}
     </button>
   );
 }

@@ -5,16 +5,22 @@ import FilterBar from './FilterBar';
 import EmptyState from './EmptyState';
 import ExtendedSearchToggle from './ExtendedSearchToggle';
 import IncludeDeletedToggle from './IncludeDeletedToggle';
+import Pagination from './Pagination';
 import ListTagBar, { TagSelectionActions, TagPills } from './tags/ListTagBar';
 import { formatMatchedOn } from '@ui/utils/matchedOn';
 import { useIsDark } from '@ui/contexts/ThemeContext';
 import usePersistedState from '@ui/hooks/usePersistedState';
 import { formatValue } from '@ui/utils/formatters';
 import ColumnPicker from './ColumnPicker';
-import SortableHeader from './SortableHeader';
+import Button from './ui/Button';
+import TableHeader from './ui/TableHeader';
+import { inputClass } from './ui/inputStyles';
 import {
   buildColumnCatalog, defaultColumnKeys, visibleColumns, extraColumnKeys, toggleColumnKey,
 } from './listColumns.helpers';
+
+// The thin rule between two groups of controls in the filter bar.
+const DIVIDER = 'border-l border-border h-5 mx-1';
 
 /**
  * Shared scaffold for Resources, Users, and Identities list pages.
@@ -27,7 +33,11 @@ import {
  *                       filterKey names the filter field the column already shows, when it differs
  *                       from key, so the column picker doesn't offer it twice. Tags are added automatically.
  *   fieldLabels         {column: 'Human Label'} — passed to getFilterFields
- *   renderEntityCell    (item, onOpenDetail) => <td> — the entity-name link cell
+ *   renderEntityCell    (item, onOpenDetail) => <td> — the entity-name link cell.
+ *                       Its link wears the `primary` token pair rather than
+ *                       `info`: that is the pair which reproduces the blue this
+ *                       column has always been in both themes, and #1899 is a
+ *                       migration that may not move a pixel.
  *
  *   The "Columns" button lets the user hide default columns and add any filter
  *   field as a column (values come from the list endpoint's ?columns=). The
@@ -92,8 +102,8 @@ export default function EntityListPage({
     <div>
       {/* Header */}
       <div className="flex items-center gap-4 mb-4">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{title}</h2>
-        <span className="text-sm text-gray-500 dark:text-gray-400">{ep.total.toLocaleString()} total</span>
+        <h2 className="text-lg font-semibold text-text">{title}</h2>
+        <span className="text-sm text-text-muted">{ep.total.toLocaleString()} total</span>
       </div>
 
       {subTabBar}
@@ -118,7 +128,7 @@ export default function EntityListPage({
           loading={ep.columnsLoading}
         />
 
-        <div className="border-l border-gray-300 dark:border-gray-600 h-5 mx-1" />
+        <div className={DIVIDER} />
 
         <input
           type="text"
@@ -126,7 +136,7 @@ export default function EntityListPage({
           onChange={e => ep.setSearch(e.target.value)}
           aria-label={searchPlaceholder}
           placeholder={searchPlaceholder}
-          className="px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-xs w-64 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500"
+          className={inputClass('sm', 'w-64')}
         />
         <ExtendedSearchToggle checked={ep.extendedSearch} onChange={ep.setExtendedSearch} />
 
@@ -136,13 +146,8 @@ export default function EntityListPage({
 
         {ep.hasAnyFilter && (
           <>
-            <div className="border-l border-gray-300 dark:border-gray-600 h-5 mx-1" />
-            <button
-              onClick={ep.clearAllFilters}
-              className="px-2 py-1 rounded text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700"
-            >
-              Clear all
-            </button>
+            <div className={DIVIDER} />
+            <Button variant="secondary" size="filter" onClick={ep.clearAllFilters}>Clear all</Button>
           </>
         )}
 
@@ -174,30 +179,13 @@ export default function EntityListPage({
       />
 
       {/* Pagination */}
-      {ep.totalPages > 1 && (
-        <div className="flex items-center justify-between mt-3 text-sm text-gray-600 dark:text-gray-400">
-          <span>
-            Showing {ep.page * ep.PAGE_SIZE + 1}&ndash;{Math.min((ep.page + 1) * ep.PAGE_SIZE, ep.total)} of {ep.total.toLocaleString()}
-          </span>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => ep.setPage(p => Math.max(0, p - 1))}
-              disabled={ep.page === 0}
-              className="px-3 py-1 rounded border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700/50 disabled:opacity-40"
-            >
-              Prev
-            </button>
-            <span>Page {ep.page + 1} of {ep.totalPages}</span>
-            <button
-              onClick={() => ep.setPage(p => Math.min(ep.totalPages - 1, p + 1))}
-              disabled={ep.page >= ep.totalPages - 1}
-              className="px-3 py-1 rounded border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700/50 disabled:opacity-40"
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      )}
+      <Pagination
+        page={ep.page}
+        setPage={ep.setPage}
+        totalPages={ep.totalPages}
+        total={ep.total}
+        pageSize={ep.PAGE_SIZE}
+      />
     </div>
   );
 }
@@ -207,35 +195,33 @@ export default function EntityListPage({
 // render stays under the complexity ceiling.
 function SelectionBar({ ep, label, renderSelectionActions }) {
   return (
-    <div className="flex items-center gap-3 mb-3 p-2 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700 rounded-lg text-sm">
-      <span className="font-medium text-blue-700 dark:text-blue-300">{ep.selected.size} selected</span>
-      <div className="border-l border-blue-200 dark:border-blue-700 h-5" />
+    <div className="flex items-center gap-3 mb-3 p-2 bg-info/10 border border-info/30 rounded-lg text-sm">
+      <span className="font-medium text-info">{ep.selected.size} selected</span>
+      <div className="border-l border-info/30 h-5" />
       {renderSelectionActions && (
         <>
           {renderSelectionActions([...ep.selected])}
-          <div className="border-l border-blue-200 dark:border-blue-700 h-5" />
+          <div className="border-l border-info/30 h-5" />
         </>
       )}
       <TagSelectionActions tagState={ep} />
       {ep.hasAnyFilter && ep.total > ep.selected.size && (
         <>
-          <div className="border-l border-blue-200 dark:border-blue-700 h-5" />
-          <button
-            onClick={ep.assignTagToAll}
+          <div className="border-l border-info/30 h-5" />
+          <Button
+            variant="selected"
+            size="action"
             disabled={!ep.actionTag || ep.busy}
-            className="px-3 py-1 rounded text-sm font-medium text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border border-blue-300 dark:border-blue-700 disabled:opacity-50"
+            onClick={ep.assignTagToAll}
             title={`Tag all ${ep.total} ${label} matching current filters`}
           >
             Tag all {ep.total} matching
-          </button>
+          </Button>
         </>
       )}
-      <button
-        onClick={() => ep.setSelected(new Set())}
-        className="px-2 py-1 rounded text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 ml-auto"
-      >
+      <Button variant="ghost" size="filter" className="ml-auto" onClick={() => ep.setSelected(new Set())}>
         Clear selection
-      </button>
+      </Button>
     </div>
   );
 }
@@ -244,31 +230,34 @@ function SelectionBar({ ep, label, renderSelectionActions }) {
 // key, an added column (a field or linked item) by its key (lib/listSort.js
 // buildListOrderBy on the API).
 function ColumnHeader({ col, ep }) {
-  const base = 'text-left px-3 py-2 font-medium text-gray-700 dark:text-gray-300';
+  const base = 'text-left px-3 py-2 font-medium text-text';
   // An added column's label is a path (Applications › Accountable › Name) over short values:
   // without a floor the column shrinks to its values and the label stacks word by word.
-  const className = col.builtIn === false ? `${base} min-w-[8rem]` : base;
-  return <SortableHeader label={col.label} active={ep.sortCol === col.key} dir={ep.sortDir} onSort={() => ep.toggleSort(col.key)} className={className} />;
+  const className = col.builtIn === false ? `${base} min-w-32` : base;
+  return <TableHeader label={col.label} active={ep.sortCol === col.key} dir={ep.sortDir} onSort={() => ep.toggleSort(col.key)} className={className} />;
 }
 
 // The list body's four states (loading / error / empty / table) are their
 // own component so EntityListPage's render stays under the complexity ceiling.
+//
+// Only the FIRST load shows the loading line. A refetch — sorting a column,
+// paging, changing a filter — keeps the rows that are already on screen,
+// because replacing the table with a placeholder unmounts the column header's
+// button and drops the keyboard focus back to the document: a reader sorting
+// with Enter lost the column after one press and had to tab back to it. The
+// wrapper carries `aria-busy` while the new page is in flight instead.
 function EntityListTable({ ep, label, entityColumn, shownColumns, fieldLabels, renderEntityCell, onOpenDetail, isDark }) {
+  const firstLoad = ep.loading && ep.items.length === 0;
   return (
-    ep.loading ? (
-        <div className="text-center text-gray-500 dark:text-gray-400 py-12">Loading {label}...</div>
+    firstLoad ? (
+        <div className="text-center text-text-muted py-12">Loading {label}...</div>
       ) : ep.error ? (
         <div className="text-center py-12" role="alert">
-          <p className="text-red-700 dark:text-red-300 font-medium">Couldn&apos;t load {label}.</p>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+          <p className="text-danger font-medium">Couldn&apos;t load {label}.</p>
+          <p className="text-sm text-text-muted mt-1">
             {ep.error.message || 'The request failed. Check your connection and try again.'}
           </p>
-          <button
-            onClick={ep.fetchItems}
-            className="mt-4 px-3 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700"
-          >
-            Retry
-          </button>
+          <Button size="action" className="mt-4" onClick={ep.fetchItems}>Retry</Button>
         </div>
       ) : ep.items.length === 0 ? (
         ep.hasAnyFilter ? (
@@ -287,10 +276,10 @@ function EntityListTable({ ep, label, entityColumn, shownColumns, fieldLabels, r
           />
         )
       ) : (
-        <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-x-auto">
+        <div className="border border-border rounded-lg overflow-x-auto" aria-busy={ep.loading || undefined}>
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-700">
+              <tr className="bg-surface-raised border-b border-border">
                 <th className="w-10 px-3 py-2">
                   <input
                     type="checkbox"
@@ -304,19 +293,19 @@ function EntityListTable({ ep, label, entityColumn, shownColumns, fieldLabels, r
                   <ColumnHeader key={col.key} col={col} ep={ep} />
                 ))}
                 {ep.extendedActive && (
-                  <th className="text-left px-3 py-2 font-medium text-gray-700 dark:text-gray-300">Matched on</th>
+                  <th className="text-left px-3 py-2 font-medium text-text">Matched on</th>
                 )}
-                {/* Tags sort on the server by the row's tag names, A–Z (lib/tagSort.js). */}
-                <SortableHeader label="Tags" active={ep.sortCol === 'tags'} dir={ep.sortDir} onSort={() => ep.toggleSort('tags')}
-                  className="text-left px-3 py-2 font-medium text-gray-700 dark:text-gray-300" />
+                {/* Tags sort on the server by the row's tag names, Aâ€“Z (lib/tagSort.js). */}
+                <TableHeader label="Tags" active={ep.sortCol === 'tags'} dir={ep.sortDir} onSort={() => ep.toggleSort('tags')}
+                  className="text-left px-3 py-2 font-medium text-text" />
               </tr>
             </thead>
             <tbody>
               {ep.sortedItems.map(item => (
                 <tr
                   key={item.id}
-                  className={`border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer ${
-                    ep.selected.has(item.id) ? 'bg-blue-50 dark:bg-blue-900/30' : ''
+                  className={`border-b border-border hover:bg-surface-raised cursor-pointer ${
+                    ep.selected.has(item.id) ? 'bg-info/10' : ''
                   }`}
                   onClick={() => ep.toggleSelect(item.id)}
                 >
@@ -333,12 +322,12 @@ function EntityListTable({ ep, label, entityColumn, shownColumns, fieldLabels, r
                   {shownColumns.map(col => (
                     col.renderCell
                       ? <Fragment key={col.key}>{col.renderCell(item)}</Fragment>
-                      : <td key={col.key} className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs">
+                      : <td key={col.key} className="px-3 py-2 text-text-muted text-xs">
                           {formatValue(item.columns?.[col.key])}
                         </td>
                   ))}
                   {ep.extendedActive && (
-                    <td className="px-3 py-2 text-xs text-gray-600 dark:text-gray-400">
+                    <td className="px-3 py-2 text-xs text-text-muted">
                       {formatMatchedOn(item.matchedOn, fieldLabels)}
                     </td>
                   )}

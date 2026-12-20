@@ -60,19 +60,19 @@ import { OWNER_OPENABLE } from './contextOwner/ownerOpenable';
 // their initial.
 function OwnerHeader({ isDark, userName, photo, onSignOut }) {
   return (
-    <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+    <header className="bg-surface border-b border-border">
       <div className="px-6 py-3 flex items-center gap-4">
         <Brand isDark={isDark} />
         <div className="flex-1" />
         {userName && (
-          <span className="flex min-w-0 items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+          <span className="flex min-w-0 items-center gap-2 text-sm text-text">
             <Avatar name={userName} photo={photo} />
             <span className="truncate">{userName}</span>
           </span>
         )}
         {onSignOut && (
           <button type="button" onClick={onSignOut}
-            className="rounded border border-gray-300 dark:border-gray-600 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700">
+            className="rounded border border-border px-3 py-1.5 text-sm font-medium text-text hover:bg-surface-raised">
             Sign out
           </button>
         )}
@@ -87,7 +87,7 @@ function OwnerHeader({ isDark, userName, photo, onSignOut }) {
 function KindIcon({ category }) {
   const label = categoryMeta(category).label;
   return (
-    <span className="shrink-0 text-gray-600 dark:text-gray-400" title={label} data-testid="context-kind">
+    <span className="shrink-0 text-text-muted" title={label} data-testid="context-kind">
       <ContextTemplateIcon category={category} />
       <span className="sr-only">{label}: </span>
     </span>
@@ -96,15 +96,15 @@ function KindIcon({ category }) {
 
 function ContextList({ contexts, selectedId, onSelect }) {
   return (
-    <nav aria-label="What you answer for" className="h-full border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3 overflow-y-auto">
-      <h2 className="px-2 mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">What you answer for</h2>
+    <nav aria-label="What you answer for" className="h-full border-r border-border bg-surface p-3 overflow-y-auto">
+      <h2 className="px-2 mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">What you answer for</h2>
       <ul className="space-y-1">
         {contexts.map(c => (
           <li key={c.id}>
             <button type="button" onClick={() => onSelect(c.id)} aria-current={c.id === selectedId ? 'true' : undefined}
               className={`w-full text-left flex items-center justify-between gap-2 rounded px-2 py-1.5 text-sm ${c.id === selectedId
-                ? 'bg-blue-50 text-blue-900 dark:bg-blue-900/30 dark:text-blue-100'
-                : 'text-gray-800 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-700'}`}>
+                ? 'bg-info/10 text-info'
+                : 'text-text hover:bg-surface-raised'}`}>
               <span className="flex min-w-0 items-center gap-2">
                 <KindIcon category={c.contextCategory} />
                 <span className="truncate">{c.displayName}</span>
@@ -214,10 +214,10 @@ export default function ContextOwnerPage() {
         <ContextOwnerScopeContext.Provider value={scope}>
         <OwnedBusinessRolesContext.Provider value={ownedRoles}>
           <ErrorBoundary>
-            <div className="flex-1 min-h-0 flex flex-col bg-gray-50 dark:bg-gray-900">
+            <div className="flex-1 min-h-0 flex flex-col bg-canvas">
               <OwnerHeader isDark={isDark} userName={account?.name || account?.username} photo={me?.photo} onSignOut={logout} />
               <OwnerReviewRequests enabled={features.compositionReview === true} roles={businessRoles} onOpenRole={pickRole}>
-              {tabs.length > 0 && <div className="bg-white dark:bg-gray-800"><TemplateTabs tabs={tabs} active={active} onChange={switchTab} /></div>}
+              {tabs.length > 0 && <div className="bg-surface"><TemplateTabs tabs={tabs} active={active} onChange={switchTab} /></div>}
               <SplitPane pane={navPane} label="navigation" side={ownerNav({ tree, contexts, selectedId, onSelect: selectContext,
                 roleGroups: shownGroups, roleId: role?.id ?? null, onSelectRole: pickRole })}>
                 <OwnerMain current={current} backLabel={backLabel} onBack={back} onOpenDetail={openDetail}

@@ -9,12 +9,12 @@ export default function MatrixApLabelCell({ accessPackages, idx, isDark, rowSpan
   return (
     <th
       rowSpan={rowSpan}
-      className={`sticky top-0 z-20 border-b border-r border-gray-200 dark:border-gray-600 px-0 py-0 text-center ${apLeftBorderClass(idx, proposedStart)}`}
+      className={`sticky top-0 z-20 border-b border-r border-border px-0 py-0 text-center ${apLeftBorderClass(idx, proposedStart)}`}
       style={{ backgroundColor: getAccessPackageColor(idx, isDark), width: '24px', minWidth: '24px', height: '100px', verticalAlign: 'bottom', ...(proposedStart ? PROPOSED_GAP_STYLE : {}) }}
       title={`${ap.displayName}\nRole portfolio: ${ap.catalogName || ''}`}
     >
       <div
-        className="text-[10px] text-gray-700 dark:text-gray-200 font-medium select-none cursor-pointer hover:text-blue-600 dark:hover:text-blue-400"
+        className="text-3xs text-text font-medium select-none cursor-pointer hover:text-info"
         style={{ writingMode: 'vertical-lr', textOrientation: 'mixed', transform: 'rotate(180deg)', maxHeight: '95px', overflow: 'hidden', whiteSpace: 'nowrap', margin: '0 auto' }}
         onClick={() => onOpenDetail?.('access-package', ap.id, ap.displayName)}
       >

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useIsSharedView } from '@ui/contexts/SharedViewContext';
-import { TIER_STYLES } from '@ui/utils/tierStyles';
+import { TIER_STYLES, tierBarColor } from '@ui/utils/tierStyles';
+import Button from '@ui/components/ui/Button';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import {
   parseJSON,
   formatScoredAt,
@@ -25,16 +27,15 @@ function TierBadge({ tier }) {
 
 function ScoreBar({ score, tier, maxScore = 100, width = 'w-32' }) {
   const pct = Math.min(100, Math.max(0, (score / maxScore) * 100));
-  // Colour by the backend-provided tier via the shared TIER_STYLES map — the
+  // Colour by the backend-provided tier via the shared tier palette — the
   // single UI source of tier→colour — rather than re-deriving cutoffs here (they
   // used to duplicate, and drift from, the engine's tierFor thresholds).
-  const color = (TIER_STYLES[tier] || TIER_STYLES.None).dot;
   return (
     <div className="flex items-center gap-2">
-      <div className={`${width} h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden`}>
-        <div className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
+      <div className={`${width} h-2 bg-surface-raised rounded-full overflow-hidden`}>
+        <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: tierBarColor(tier) }} />
       </div>
-      <span className="text-xs font-mono text-gray-600 dark:text-gray-400 w-6 text-right">{score ?? 0}</span>
+      <span className="text-xs font-mono text-text-muted w-6 text-right">{score ?? 0}</span>
     </div>
   );
 }
@@ -44,10 +45,10 @@ function ScoreBar({ score, tier, maxScore = 100, width = 'w-32' }) {
 
 function RiskHeader({ scoredAt }) {
   return (
-    <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
+    <h3 className="text-sm font-semibold text-text mb-3 flex items-center gap-2">
       Risk Assessment
       {scoredAt && (
-        <span className="text-xs font-normal text-gray-600 dark:text-gray-500">
+        <span className="text-xs font-normal text-text-muted">
           scored {formatScoredAt(scoredAt)}
         </span>
       )}
@@ -78,9 +79,9 @@ function RiskLayerBreakdown({ layers }) {
     <div className="grid grid-cols-4 gap-3 mb-3">
       {layers.map(l => (
         <div key={l.key} className="text-center">
-          <div className="text-[10px] text-gray-600 dark:text-gray-500 uppercase tracking-wide mb-1">{l.label}</div>
-          <div className="text-lg font-semibold text-gray-800 dark:text-gray-200">{l.score ?? 0}</div>
-          <div className="text-[10px] text-gray-600 dark:text-gray-500">{l.weight} weight</div>
+          <div className="text-3xs text-text-muted uppercase tracking-wide mb-1">{l.label}</div>
+          <div className="text-lg font-semibold text-text">{l.score ?? 0}</div>
+          <div className="text-3xs text-text-muted">{l.weight} weight</div>
         </div>
       ))}
     </div>
@@ -89,31 +90,27 @@ function RiskLayerBreakdown({ layers }) {
 
 function RiskActionButtons({ detailsOpen, onToggleDetails, hasOverride, onToggleOverride }) {
   return (
-    <div className="flex items-center gap-2 border-t border-gray-100 dark:border-gray-700 pt-3">
-      <button
-        onClick={onToggleDetails}
-        className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 border border-gray-200 dark:border-gray-600 rounded px-2 py-1 hover:bg-gray-50 dark:hover:bg-gray-700"
-      >
+    <div className="flex items-center gap-2 border-t border-border pt-3">
+      <Button variant="secondary" size="filter" ariaExpanded={detailsOpen} onClick={onToggleDetails}>
         {detailsOpen ? 'Hide Details' : 'Show Details'}
-      </button>
-      {onToggleOverride && <button
-        onClick={onToggleOverride}
-        className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 border border-gray-200 dark:border-gray-600 rounded px-2 py-1 hover:bg-gray-50 dark:hover:bg-gray-700"
-      >
-        {hasOverride ? 'Edit Override' : 'Adjust Score'}
-      </button>}
+      </Button>
+      {onToggleOverride && (
+        <Button variant="secondary" size="filter" onClick={onToggleOverride}>
+          {hasOverride ? 'Edit Override' : 'Adjust Score'}
+        </Button>
+      )}
     </div>
   );
 }
 
 function ClassifierMatchRow({ match }) {
   return (
-    <div className="flex items-start gap-2 text-xs bg-gray-50 dark:bg-gray-700/50 rounded px-2 py-1.5">
-      <span className={`shrink-0 px-1.5 py-0.5 rounded font-mono text-[10px] ${classifierScoreClass(match.score)}`}>
+    <div className="flex items-start gap-2 text-xs bg-surface-raised rounded px-2 py-1.5">
+      <span className={`shrink-0 px-1.5 py-0.5 rounded font-mono text-3xs ${classifierScoreClass(match.score)}`}>
         {match.score}
       </span>
-      <span className="text-gray-500 dark:text-gray-400 shrink-0">{match.category || match.id}</span>
-      {match.rationale && <span className="text-gray-700 dark:text-gray-300">{match.rationale}</span>}
+      <span className="text-text-muted shrink-0">{match.category || match.id}</span>
+      {match.rationale && <span className="text-text">{match.rationale}</span>}
     </div>
   );
 }
@@ -122,7 +119,7 @@ function ClassifierMatchesBlock({ matches }) {
   if (!matches || matches.length === 0) return null;
   return (
     <div>
-      <h4 className="text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1.5">Classifier Matches</h4>
+      <h4 className="text-xs font-semibold text-text-muted mb-1.5">Classifier Matches</h4>
       <div className="space-y-1">
         {matches.map((m, i) => <ClassifierMatchRow key={i} match={m} />)}
       </div>
@@ -132,7 +129,7 @@ function ClassifierMatchesBlock({ matches }) {
 
 function ReasonList({ reasons }) {
   return (
-    <ul className="text-xs text-gray-600 dark:text-gray-400 list-disc list-inside space-y-0.5">
+    <ul className="text-xs text-text-muted list-disc list-inside space-y-0.5">
       {reasons.map((r, i) => <li key={i}>{reasonText(r)}</li>)}
     </ul>
   );
@@ -143,12 +140,12 @@ function ExplanationLayer({ layerKey, layerData }) {
   if (!reasons || (Array.isArray(reasons) && reasons.length === 0)) return null;
   return (
     <div>
-      <div className="text-[10px] text-gray-600 dark:text-gray-500 uppercase tracking-wide mb-0.5">
+      <div className="text-3xs text-text-muted uppercase tracking-wide mb-0.5">
         {humanizeLayerKey(layerKey)}
       </div>
       {Array.isArray(reasons)
         ? <ReasonList reasons={reasons} />
-        : <p className="text-xs text-gray-600 dark:text-gray-400">{JSON.stringify(reasons)}</p>}
+        : <p className="text-xs text-text-muted">{JSON.stringify(reasons)}</p>}
     </div>
   );
 }
@@ -157,7 +154,7 @@ function ScoreExplanationBlock({ explanation }) {
   if (!explanation) return null;
   return (
     <div>
-      <h4 className="text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1.5">Score Explanation</h4>
+      <h4 className="text-xs font-semibold text-text-muted mb-1.5">Score Explanation</h4>
       <div className="space-y-2">
         {Object.entries(explanation).map(([layerKey, layerData]) => (
           <ExplanationLayer key={layerKey} layerKey={layerKey} layerData={layerData} />
@@ -170,9 +167,9 @@ function ScoreExplanationBlock({ explanation }) {
 function OverrideReasonBlock({ reason }) {
   if (!reason) return null;
   return (
-    <div className="bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700 rounded px-3 py-2">
-      <div className="text-[10px] text-amber-600 dark:text-amber-400 uppercase tracking-wide mb-0.5">Analyst Override Reason</div>
-      <p className="text-xs text-amber-800 dark:text-amber-300">{reason}</p>
+    <div className="bg-warning/10 border border-warning/30 rounded px-3 py-2">
+      <div className="text-3xs text-warning uppercase tracking-wide mb-0.5">Analyst Override Reason</div>
+      <p className="text-xs text-warning">{reason}</p>
     </div>
   );
 }
@@ -180,7 +177,7 @@ function OverrideReasonBlock({ reason }) {
 // Expanded details: classifier matches, per-layer explanation, override reason.
 function RiskDetailsPanel({ classifierMatches, explanation, localOverrideReason }) {
   return (
-    <div className="mt-3 border-t border-gray-100 dark:border-gray-700 pt-3 space-y-3">
+    <div className="mt-3 border-t border-border pt-3 space-y-3">
       <ClassifierMatchesBlock matches={classifierMatches} />
       <ScoreExplanationBlock explanation={explanation} />
       <OverrideReasonBlock reason={localOverrideReason} />
@@ -195,23 +192,23 @@ function RiskOverrideForm({
 }) {
   const saveDisabled = saving || adjustment === 0 || !reason.trim() || reason.trim().length < 3;
   return (
-    <div className="mt-3 border-t border-gray-100 dark:border-gray-700 pt-3">
-      <div className="bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-lg p-3 space-y-3">
+    <div className="mt-3 border-t border-border pt-3">
+      <div className="bg-surface-raised border border-border rounded-lg p-3 space-y-3">
         <div className="flex items-center justify-between">
-          <h5 className="text-xs font-semibold text-gray-700 dark:text-gray-300">Analyst Override</h5>
-          <button onClick={onCancel} className="text-gray-600 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 text-xs">Cancel</button>
+          <h5 className="text-xs font-semibold text-text">Analyst Override</h5>
+          <Button variant="ghost" size="sm" onClick={onCancel}>Cancel</Button>
         </div>
 
         <div>
-          <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">
+          <label className="block text-xs text-text-muted mb-1">
             Score Adjustment ({signPrefix(adjustment)}{adjustment})
           </label>
           <input
             type="range" min={-50} max={50} value={adjustment}
             onChange={e => setAdjustment(parseInt(e.target.value))}
-            className="w-full h-2 bg-gray-200 dark:bg-gray-600 rounded-lg appearance-none cursor-pointer"
+            className="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer"
           />
-          <div className="flex justify-between text-[10px] text-gray-600 dark:text-gray-500 mt-0.5">
+          <div className="flex justify-between text-3xs text-text-muted mt-0.5">
             <span>-50 (lower risk)</span>
             <span className={`font-mono font-bold ${adjustmentColorClass(adjustment)}`}>
               {signPrefix(adjustment)}{adjustment}
@@ -221,33 +218,27 @@ function RiskOverrideForm({
         </div>
 
         <div>
-          <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Reason (required)</label>
+          <label htmlFor="risk-override-reason" className="block text-xs text-text-muted mb-1">Reason (required)</label>
           <textarea
+            id="risk-override-reason"
             value={reason} onChange={e => setReason(e.target.value)}
             placeholder="Explain why you're adjusting this score..."
-            className="w-full text-sm border border-gray-200 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 rounded-lg px-2 py-1.5 placeholder-gray-400 dark:placeholder-gray-500 resize-none"
+            className={inputClass('md', 'w-full resize-none')}
             rows={2} maxLength={500}
           />
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            onClick={onSave}
-            disabled={saveDisabled}
-            className="px-3 py-1 text-xs font-medium text-white bg-gray-900 dark:bg-gray-600 rounded-lg disabled:opacity-40 hover:bg-gray-800 dark:hover:bg-gray-500"
-          >
+          <Button size="md" onClick={onSave} disabled={saveDisabled}>
             {saving ? 'Saving...' : 'Save Override'}
-          </button>
+          </Button>
           {hasOverride && (
-            <button
-              onClick={onRemove} disabled={saving}
-              className="px-3 py-1 text-xs font-medium text-red-700 dark:text-red-400 border border-red-200 dark:border-red-700 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/30 disabled:opacity-40"
-            >
+            <Button variant="danger" size="md" onClick={onRemove} disabled={saving}>
               Remove Override
-            </button>
+            </Button>
           )}
           {adjustment !== 0 && (
-            <span className="text-xs text-gray-600 dark:text-gray-500">
+            <span className="text-xs text-text-muted">
               Effective: {score} {signPrefix(adjustment)}{adjustment} = {clampScore(score + adjustment)}
             </span>
           )}
@@ -334,7 +325,7 @@ export default function RiskScoreSection({ attributes, entityType, entityId, aut
   };
 
   return (
-    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 mb-4">
+    <div className="bg-surface border border-border rounded-lg p-4 mb-4">
       <RiskHeader scoredAt={attributes.riskScoredAt} />
 
       <RiskSummaryRow tier={tier} effectiveScore={effectiveScore} localOverride={localOverride} />

@@ -25,12 +25,12 @@ Those roles are encoded as **design tokens** in [`app/ui/src/index.css`](https:/
 | `primary-hover` | `#1d4ed8` (blue-700) | `#2563eb` (blue-600) | `hover:bg-blue-700 dark:hover:bg-blue-600` |
 | `surface` | `#ffffff` (white) | `#1f2937` (gray-800) | `bg-white dark:bg-gray-800` |
 | `surface-raised` | `#f9fafb` (gray-50) | `#374151` (gray-700) | `bg-gray-50 dark:bg-gray-700` |
-| `border` | `#e5e7eb` (gray-200) | `#374151` (gray-700) | `border-gray-200 dark:border-gray-700` |
+| `border` | `#e5e7eb` (gray-200) | `#4b5563` (gray-600) | `border-gray-200 dark:border-gray-600` |
 | `text` | `#111827` (gray-900) | `#ffffff` (white) | `text-gray-900 dark:text-white` |
 | `text-muted` | `#6b7280` (gray-500) | `#9ca3af` (gray-400) | `text-gray-500 dark:text-gray-400` |
 | `brand` | `#65b425` | `#a3e635` (lime-400) | the hardcoded brand green / `dark:text-lime-400` |
-| `success` | `#15803d` (green-700) | `#86efac` (green-300) | `text-green-700 dark:text-green-300` |
-| `warning` | `#b45309` (amber-700) | `#fcd34d` (amber-300) | `text-amber-700 dark:text-amber-300` |
+| `success` | `#166534` (green-800) | `#86efac` (green-300) | `text-green-700 dark:text-green-300` |
+| `warning` | `#92400e` (amber-800) | `#fcd34d` (amber-300) | `text-amber-700 dark:text-amber-300` |
 | `danger` | `#b91c1c` (red-700) | `#fca5a5` (red-300) | `text-red-700 dark:text-red-300` |
 | `info` | `#1d4ed8` (blue-700) | `#93c5fd` (blue-300) | `text-blue-700 dark:text-blue-300` |
 | `focus-ring` | *derived from* `primary` | `#60a5fa` (blue-400) | the two `:focus-visible` hexes |
@@ -39,7 +39,7 @@ Those roles are encoded as **design tokens** in [`app/ui/src/index.css`](https:/
 
 **Type scale.** The same block declares the font-size steps, including a `text-2xs` (11px) step for dense table and badge text that used to reach for an arbitrary `text-[11px]`. Prefer a named step over `text-[Npx]`.
 
-**Guarded by `app/ui/src/__tests__/designTokens.guard.test.js`:** every token exists in both themes and resolves to a literal colour, every token is exposed through `@theme inline`, the light focus ring still *references* `primary` instead of repeating its hex, the dark focus ring still clears 3:1, and `_DARK_SURFACE` in `utils/colors.js` (the backdrop the tag/category pill tints are mixed against) still equals the dark `surface` token.
+**Guarded by `app/ui/src/__tests__/designTokens.guard.test.js`:** every token exists in both themes and resolves to a literal colour, every token is exposed through `@theme inline`, the light focus ring still *references* `primary` instead of repeating its hex, the dark focus ring still clears 3:1, and `_DARK_SURFACE` in `utils/colors.js` (the backdrop the tag/category pill tints are mixed against) still equals the dark `surface` token, and every status token clears 4.5:1 on its own 10% tint over `surface` and `surface-raised` in both themes — the `<Badge>` / status-pill recipe (`bg-success/10 text-success`). That last rule is why light `success` and `warning` are the 800 step: at 700 they measure 4.38:1 on the tint.
 
 ### Visual baselines
 
@@ -94,12 +94,13 @@ The same hue therefore often needs *two* tokens — don't reuse a chart-line col
 
 ## 4. Components & interaction patterns
 
-- **Reuse before creating** (repo rule): search for an existing component/util first; 3+ copies of the same markup is a mandatory extraction. Shared primitives live alongside the features today (`contexts/ModalPrimitives.jsx`, `DetailSection.jsx`, `EmptyState.jsx`) and are migrating into a shared set.
+- **Reuse before creating** (repo rule): search for an existing component/util first; 3+ copies of the same markup is a mandatory extraction. The shared set lives in **`app/ui/src/components/ui/`** — `Button`, `TableHeader`, `Badge`, `Card`, `Modal`, `Field`, `ErrorBox`, all built on the tokens above. `contexts/ModalPrimitives.jsx` and `components/SortableHeader.jsx` are re-export shims onto it (removed in #1904); `DetailSection.jsx` and `EmptyState.jsx` still live beside their features.
+- **`className` on a shared component is layout only** — margin, width, alignment. A colour passed in reopens the sprawl `components/ui/` closes; `src/__tests__/uiComponentShims.test.jsx` fails on a raw palette class in that folder, and the ESLint rule follows in #1895.
 - **No native dialogs.** Never use `window.confirm` / `alert` / `prompt` — they're unstyled, not dark-mode aware, and untestable. Use an in-app confirm/toast. Enforced by `local/no-native-dialogs`.
 - **Feedback:** prefer inline messages / a toast over blocking dialogs. Loading/empty/error states should be explicit and, for empty states, offer a next step (`EmptyState` with a CTA).
-- **Buttons:** one primary style (blue). Don't hand-roll new colour/size combos.
-- **Delete buttons:** `DangerButton` from `contexts/ModalPrimitives.jsx` — the word "Delete" (not an icon) in red on a red outline, `ariaLabel` naming what it deletes; `size="md"` beside toolbar buttons. It always opens the in-app `dialog.confirm({ danger: true })` before anything is deleted. (A tag pill's × and a red item in a ⋯ menu are the two established exceptions.)
-- **Sortable table headers:** `SortableHeader.jsx` — a `<button>` inside the `<th>` (Tab + Enter/Space), `aria-sort` on the `<th>`, blue ▲/▼ on the sorted column and a muted ▲ on the others. Never put `onClick` on the `<th>` itself.
+- **Buttons:** `components/ui/Button.jsx`, with the recipe in `components/ui/buttonStyles.js` — **that file is the list of variants and sizes**, each with a comment saying which role it is for; read it rather than reproducing the set here. One primary style (blue); don't hand-roll new colour/size combos. A role the scale genuinely does not cover is a new entry there, documented, never a class string in a feature file.
+- **Delete buttons:** `<Button variant="danger">` from `components/ui/Button.jsx` (`DangerButton` is its shim) — the word "Delete" (not an icon) in red on a red outline, `ariaLabel` naming what it deletes; `size="md"` beside toolbar buttons. It always opens the in-app `dialog.confirm({ danger: true })` before anything is deleted. (A tag pill's × and a red item in a ⋯ menu are the two established exceptions.)
+- **Sortable table headers:** `components/ui/TableHeader.jsx` (`SortableHeader.jsx` is its shim) — a `<button>` inside the `<th>` (Tab + Enter/Space), `aria-sort` on the `<th>`, an `info`-token ▲/▼ on the sorted column and a muted ▲ on the others. Never put `onClick` on the `<th>` itself.
 
 ## 5. Terminology (glossary)
 
@@ -117,7 +118,7 @@ Use the left column in all user-facing text. Banned terms are enforced by `local
 ## 6. Typography & spacing
 
 - Prefer the type scale declared in `index.css` (`text-2xs/xs/sm/base/lg`) over arbitrary `text-[Npx]` values — `text-2xs` is the named 11px step.
-- Buttons: small `px-3 py-1.5`, default `px-4 py-2`. Cards: `rounded-lg p-4` with `ring-1`/`border` + the surface/border tokens above.
+- Buttons: don't write the padding — pick the size step that names the role (`toolbar` is the `px-3 py-1.5` page/panel action, `lg` the `px-4 py-2` wizard step; see `buttonStyles.js`). Cards: `<Card>`, which is `rounded-lg p-4` on the surface/border tokens above.
 
 ---
 
@@ -130,8 +131,61 @@ CI runs these on every PR (the `Lint: ESLint` + `PR Hygiene` checks in [the PR p
 | `local/no-low-contrast-text` | error | bare light-mode `text-{color}-300/400` |
 | `local/no-native-dialogs` | error | `confirm()` / `alert()` / `prompt()` |
 | `local/no-legacy-jargon` | error | "SOLL", "IST", "Org Unit", "Start-FGSync" in UI strings |
-| `local/no-off-palette-action` | error | an action button in indigo / green / emerald / teal / violet (a solid `bg-{colour}-500…900` under `text-white`) instead of the blue primary. `tools/crawlers/` is outside the UI's ESLint base path, so `src/__tests__/design-system-eslint-rules.test.js` runs the same check over the crawler wizards |
+| `local/no-raw-palette` | error | a raw Tailwind palette class (`bg-blue-600`, `dark:text-gray-400`, and the literal `bg-white` / `text-black`) or a one-off arbitrary value for colour, font size or spacing (`bg-[#333]`, `text-[11px]`, `p-[3px]`) in any class string under `app/ui/src/`. It replaced `local/no-off-palette-action`, which only caught off-palette action buttons |
+| **Raw-palette ratchet** | error | the same two things, counted per file across **both** `app/ui/src/**` and `tools/crawlers/**`, against the shrink-only baseline in `.ci/ui-palette-baseline.json` — see below |
 | `designTokens.guard.test.js` | error | a design token missing from a theme, not exposed to Tailwind, a light focus ring that stopped deriving from `primary`, or `_DARK_SURFACE` drifting from the dark `surface` token |
+| `uiComponentShims.test.jsx` | error | a palette tier anywhere in `components/ui/` — one step stricter than the lint rule, which allowlists that folder |
 | **PR Hygiene** | error | a UI/source change with no test, or no `changes/` changelog fragment |
+
+### The raw-palette gate — two mechanisms, one matcher
+
+New code must paint from the tokens. Existing debt (≈12k class occurrences across
+385 files when the gate landed) is tolerated per file and may only shrink.
+
+**The lint rule** (`app/ui/eslint-rules/no-raw-palette.js`) checks every string
+literal and template part, not only `className` attributes — class strings are
+routinely held in a constant or a style map, and checking only the attribute
+would leave "move the string into a constant" as a free dodge. It is **off** for
+two sets of files:
+
+- the **allowlist**, the files whose job is to hold colour — `components/ui/**`,
+  `index.css`, `utils/colors.js`, `tierStyles.js`, `contextStyles.js`,
+  `accessPackageStyles.js`, `pillStyles.js`, and any `*.styles.js` / `*Styles.js`;
+- every file listed in **`.ci/ui-palette-baseline.json`**. The exemption is
+  *derived* from that baseline in `eslint.config.js` rather than hand-kept, so
+  there is one list of grandfathered files. When a file reaches 0 it leaves the
+  baseline and the rule starts enforcing it automatically.
+
+**The ratchet** (`tools/palette/ratchet.py`) is the enforcement for
+`tools/crawlers/**`, which lies outside app/ui's ESLint base path, and for the
+grandfathered files. It belongs in the `static-gates` job of the PR pipeline,
+next to the file-length ratchet (run its pytest suite first, then the gate, the
+way that step does). Unlike the file-length ratchet it matches **exactly**, so
+the baseline cannot go stale:
+
+| Measured vs. baseline | Result |
+|---|---|
+| more | fail, naming the file — new violations |
+| fewer | fail as stale — lower the baseline in the same PR |
+| equal | pass |
+| 0 | the file leaves the baseline; the lint rule takes over |
+
+```bash
+python3 tools/palette/ratchet.py            # check (what CI runs)
+python3 tools/palette/ratchet.py --update   # after a cleanup: lower / drop entries
+```
+
+`--update` only ever improves an entry. Raising one, or grandfathering a file
+that had none, needs `--update --allow-increase` and prints every file accepted.
+
+The rule is JS and the ratchet is pinned Python, so neither can import the
+other's matcher. **`tools/palette/matcher-cases.json`** is the shared fixture
+both are tested against (`app/ui/eslint-rules/no-raw-palette.test.js` and
+`tools/palette/test_ratchet.py`), so a matcher that drifts fails CI naming that
+fixture. Change what counts there first, then make both sides agree.
+
+Layout brackets — `grid-cols-[auto_1fr]`, `w-[320px]`, `max-h-[40vh]`,
+`inset-[2px]`, `z-[60]`, `calc(…)` — deliberately do **not** count: they mostly
+have no token equivalent.
 
 **Warnings fail CI too.** Both `npm run lint` scripts (UI and API) run with `--max-warnings 0`, so a rule set to `warn` blocks a PR exactly like an `error` does — there is no "yellow but green" state. A warning gets fixed, or — where a human has checked that the rule is wrong for that line — suppressed with `// eslint-disable-next-line <rule> -- <why it is safe>`. A suppression that stops matching anything is itself reported, so it can't outlive the code it was written for.

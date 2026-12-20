@@ -17,15 +17,15 @@ export default function InterviewMentions({ holder, onOpenDetail }) {
     { authFetch, initialData: [], transform: b => b.data || [] });
   if (!data || data.length === 0) return null;
   return (
-    <section aria-label="Mentioned in interviews" className="mt-4 rounded-lg border border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-800">
-      <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Mentioned in interviews</h3>
+    <section aria-label="Mentioned in interviews" className="mt-4 rounded-lg border border-border bg-surface px-4 py-3">
+      <h3 className="text-sm font-semibold text-text">Mentioned in interviews</h3>
       <ul className="mt-1 space-y-0.5 text-sm">
         {data.map(m => (
-          <li key={m.contextId} className="text-gray-900 dark:text-gray-200">
+          <li key={m.contextId} className="text-text">
             {onOpenDetail
-              ? <button type="button" onClick={() => onOpenDetail('context', m.contextId, m.contextName)} className="font-medium text-blue-700 hover:underline dark:text-blue-300">{m.contextName}</button>
+              ? <button type="button" onClick={() => onOpenDetail('context', m.contextId, m.contextName)} className="font-medium text-info hover:underline">{m.contextName}</button>
               : <span className="font-medium">{m.contextName}</span>}
-            <span className="text-xs text-gray-600 dark:text-gray-400"> · {m.claims} claim{m.claims === 1 ? '' : 's'} · last interview {m.lastInterviewedAt}</span>
+            <span className="text-xs text-text-muted"> · {m.claims} claim{m.claims === 1 ? '' : 's'} · last interview {m.lastInterviewedAt}</span>
           </li>
         ))}
       </ul>

@@ -1,4 +1,5 @@
-import { Field } from '@ui/components/contexts/ModalPrimitives';
+import Field from '@ui/components/ui/Field';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import { TEMPLATE_OPTIONS, ROLE_FIELDS, withRole, toggleAttribute, usedColumns, treesOf, aiSuggested } from './uploadMapping.helpers';
 import UploadMemberColumns from './UploadMemberColumns';
 import UploadFindResources from './UploadFindResources';
@@ -10,14 +11,14 @@ import AiMark from './AiMark';
 // parent, the member columns, how to arrange the units and what to show on each, whether to find each unit's resources by its key,
 // and which columns are kept as attributes.
 
-const INPUT = 'w-full border rounded px-2 py-1 text-sm bg-white dark:bg-gray-800 dark:text-gray-200 dark:border-gray-600';
+const INPUT = inputClass('md', 'w-full');
 
 export default function UploadMappingStep({ analysis, mapping, onChange, listLocked, existingOffer, onUseExisting }) {
   const columns = analysis.columns.map(c => c.header);
   const ai = analysis.aiFields;
   return (
     <div className="space-y-3">
-      <p className="text-xs text-gray-600 dark:text-gray-400">
+      <p className="text-xs text-text-muted">
         {analysis.rowCount} rows in {analysis.fileName}. This is a best guess{analysis.aiUsed ? ', partly by the AI' : ''}; change anything that is wrong.
       </p>
       {existingOffer && <ExistingListOffer list={existingOffer} onUse={onUseExisting} />}
@@ -45,7 +46,7 @@ export default function UploadMappingStep({ analysis, mapping, onChange, listLoc
       <UploadArrangeBy analysis={analysis} mapping={mapping} onChange={onChange} />
       <UploadFindResources mapping={mapping} onChange={onChange} />
       <AttributeColumns analysis={analysis} mapping={mapping} onChange={onChange} />
-      <p className="text-[11px] text-gray-600 dark:text-gray-400">Trees: {treesOf(mapping).join(' and ')}.</p>
+      <p className="text-2xs text-text-muted">Trees: {treesOf(mapping).join(' and ')}.</p>
     </div>
   );
 }
@@ -72,15 +73,15 @@ function AttributeColumns({ analysis, mapping, onChange }) {
   if (free.length === 0) return null;
   return (
     <fieldset>
-      <legend className="text-xs font-medium text-gray-700 dark:text-gray-300">Keep as attributes</legend>
+      <legend className="text-xs font-medium text-text">Keep as attributes</legend>
       <ul className="mt-1 grid grid-cols-1 gap-x-3 sm:grid-cols-2">
         {free.map(c => (
           <li key={c.header}>
-            <label className="flex items-start gap-1.5 text-xs text-gray-800 dark:text-gray-200">
+            <label className="flex items-start gap-1.5 text-xs text-text">
               <input type="checkbox" checked={mapping.attributeColumns.includes(c.header)} onChange={() => onChange(toggleAttribute(mapping, c.header))} className="mt-0.5" />
               <span>
                 {c.header}
-                {c.samples?.length > 0 && <span className="block text-[11px] text-gray-600 dark:text-gray-400">{c.samples.slice(0, 3).join(', ')}</span>}
+                {c.samples?.length > 0 && <span className="block text-2xs text-text-muted">{c.samples.slice(0, 3).join(', ')}</span>}
               </span>
             </label>
           </li>
@@ -93,7 +94,7 @@ function AttributeColumns({ analysis, mapping, onChange }) {
 // A list of this name was uploaded before: offer to update it (never assume).
 function ExistingListOffer({ list, onUse }) {
   return (
-    <div className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300" role="status">
+    <div className="rounded border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning" role="status">
       A list called “{list.listName}” was uploaded before{list.lastFileName ? ` (${list.lastFileName})` : ''}.
       <button type="button" onClick={onUse} className="ml-1 font-medium underline">Update that list</button>
       {' '}or give this one another name.

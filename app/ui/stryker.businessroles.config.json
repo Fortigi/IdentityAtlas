@@ -69,5 +69,8 @@
       "StringLiteral",
       "ObjectLiteral"
     ]
+  },
+  "mutationExclusions": {
+    "src/components/businessRoles/review/ChoiceCard.jsx": "Presentational: one radio choice drawn as a card (#1902), shared by the review wizard steps and the matrix filter wizard. Its one decision, the chosen vs idle classes, is pinned by ChoiceCard.mount.test.jsx together with the click-anywhere label and the radio group name."
   }
 }

@@ -23,7 +23,9 @@
 import { useEffect, useReducer, useState, useCallback, useRef } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import Stepper from '@ui/components/Stepper';
-import { Modal, PrimaryButton, SecondaryButton } from '@ui/components/contexts/ModalPrimitives';
+import Button from '@ui/components/ui/Button';
+import Modal from '@ui/components/ui/Modal';
+import Notice from '@ui/components/ui/Notice';
 import { useDialog } from '@ui/components/dialogContext';
 import { normalizeMatrixFilter } from '@ui/utils/matrixFilter';
 import {
@@ -266,7 +268,7 @@ export default function MatrixFilterWizard({
       onClose={onClose}
       width={760}
     >
-      <div className="flex items-center justify-end gap-2 mb-3 pb-3 border-b border-gray-100 dark:border-gray-700">
+      <div className="flex items-center justify-end gap-2 mb-3 pb-3 border-b border-border">
         <StepIndicator steps={steps} current={activeStep} onJump={setStep} />
       </div>
 
@@ -312,21 +314,17 @@ export default function MatrixFilterWizard({
       )}
       <WizardLiveSummary preview={preview} loading={previewLoading} filter={filter} rollupOn={rollupOn} />
 
-      {warning && (
-        <p className="mt-3 rounded border border-blue-200 bg-blue-50 px-2 py-1.5 text-[11px] text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300">
-          {warning}
-        </p>
-      )}
-      <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-gray-100 dark:border-gray-700">
-        <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
-        {curPos > 0 && <SecondaryButton onClick={goBack}>Back</SecondaryButton>}
+      <Notice className="mt-3">{warning}</Notice>
+      <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-border">
+        <Button variant="secondary" onClick={onClose}>Cancel</Button>
+        {curPos > 0 && <Button variant="secondary" onClick={goBack}>Back</Button>}
         {isLast
           ? (
-            <PrimaryButton onClick={save.submit} disabled={blocked || save.busy}>
+            <Button onClick={save.submit} disabled={blocked || save.busy}>
               {save.busy ? 'Saving…' : save.action.label}
-            </PrimaryButton>
+            </Button>
           )
-          : <PrimaryButton onClick={goNext}>Next</PrimaryButton>}
+          : <Button onClick={goNext}>Next</Button>}
       </div>
     </Modal>
   );

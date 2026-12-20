@@ -3,10 +3,14 @@
 // "Duty" is the brief's holdsResponsibility: called duty on screen so it is never
 // read as the role "Responsible" a unit or an application has.
 
+// Three kinds, three tokens — what someone DOES is the interactive blue, what
+// they KNOW the brand green, what they ANSWER FOR the warning amber (a duty is
+// an obligation). Each chip carries its kind's label as well, so the colour is a
+// reminder and not the only signal (#1902).
 export const KIND_STYLE = {
-  activity: { label: 'Activity', cls: 'border-sky-400 bg-sky-50 text-sky-800 dark:border-sky-500 dark:bg-sky-900/40 dark:text-sky-200' },
-  expertise: { label: 'Expertise', cls: 'border-violet-400 bg-violet-50 text-violet-800 dark:border-violet-500 dark:bg-violet-900/40 dark:text-violet-200' },
-  duty: { label: 'Duty', cls: 'border-rose-400 bg-rose-50 text-rose-800 dark:border-rose-500 dark:bg-rose-900/40 dark:text-rose-200' },
+  activity: { label: 'Activity', cls: 'border-info/40 bg-info/10 text-info' },
+  expertise: { label: 'Expertise', cls: 'border-brand/40 bg-brand/10 text-brand-text' },
+  duty: { label: 'Duty', cls: 'border-warning/40 bg-warning/10 text-warning' },
 };
 
 export const STATE_LABEL = {

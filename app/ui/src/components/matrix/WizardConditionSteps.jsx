@@ -10,6 +10,8 @@
 
 import { useState } from 'react';
 import ContextPicker from '@ui/components/contexts/ContextPicker';
+import Button from '@ui/components/ui/Button';
+import Chip from '@ui/components/ui/Chip';
 import { variantMeta, targetTypeMeta } from '@ui/utils/contextStyles';
 import AttributePicker from './AttributePicker';
 import ContextRolePicker from './ContextRolePicker';
@@ -96,7 +98,7 @@ function RelatedAccessOptions({ filter, onFlagChange }) {
   const unscoped = filter.resource.include.length === 0 && filter.resource.exclude.length === 0;
   return (
     <fieldset className="space-y-2">
-      <legend className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Related access</legend>
+      <legend className="text-xs font-medium text-text mb-1">Related access</legend>
       <CheckboxToggle
         label="Also show the groups that grant this access"
         checked={!!filter.includeGrantingGroups}
@@ -114,7 +116,7 @@ function RelatedAccessOptions({ filter, onFlagChange }) {
         member of.
       </CheckboxToggle>
       {on && unscoped && (
-        <p className="text-[11px] text-amber-700 dark:text-amber-300">
+        <p className="text-2xs text-warning">
           Add a resource filter first — without one every resource is already shown.
         </p>
       )}
@@ -127,7 +129,7 @@ function RelatedAccessOptions({ filter, onFlagChange }) {
 function ConditionStep({ intro, block, allowedTargets, entity, contextMeta, columns, onContextResolved, onAdd, onRemove, onUpdate, includeHint }) {
   return (
     <div className="space-y-3">
-      <p className="text-xs text-gray-600 dark:text-gray-400">{intro}</p>
+      <p className="text-xs text-text-muted">{intro}</p>
       {[
         { title: 'Include', side: 'include', emptyHint: includeHint },
         { title: 'Exclude', side: 'exclude', emptyHint: 'No exclude filters.' },
@@ -151,24 +153,22 @@ function ConditionStep({ intro, block, allowedTargets, entity, contextMeta, colu
   );
 }
 
-const ADD_BUTTON = 'text-[11px] px-2 py-0.5 rounded border border-dashed border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:border-gray-400 hover:text-gray-800 dark:hover:text-gray-200';
-
 function ConditionList({ title, conditions, contextMeta, columns, entity, onContextResolved, onAdd, onRemove, onUpdate, emptyHint, allowedTargets }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [attrOpen, setAttrOpen] = useState(false);
 
   return (
-    <div className="border border-gray-200 dark:border-gray-700 rounded">
-      <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-gray-50 dark:bg-gray-700/30 border-b border-gray-100 dark:border-gray-700">
-        <span className="text-xs font-medium text-gray-700 dark:text-gray-300">{title}</span>
+    <div className="border border-border rounded">
+      <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-surface-raised border-b border-border">
+        <span className="text-xs font-medium text-text">{title}</span>
         <div className="flex items-center gap-1">
-          <button type="button" onClick={() => setPickerOpen(true)} className={ADD_BUTTON}>+ Context</button>
-          <button type="button" onClick={() => setAttrOpen(true)} className={ADD_BUTTON}>+ Attribute</button>
+          <Button variant="dashed" size="sm" onClick={() => setPickerOpen(true)}>+ Context</Button>
+          <Button variant="dashed" size="sm" onClick={() => setAttrOpen(true)}>+ Attribute</Button>
         </div>
       </div>
       <div className="p-2 space-y-1.5">
         {conditions.length === 0 ? (
-          <p className="text-[11px] text-gray-600 dark:text-gray-400 italic">{emptyHint}</p>
+          <p className="text-2xs text-text-muted italic">{emptyHint}</p>
         ) : (
           conditions.map((cond, idx) => (
             <ConditionRow
@@ -209,12 +209,8 @@ function ConditionList({ title, conditions, contextMeta, columns, entity, onCont
   );
 }
 
-const CHIP = 'inline-flex items-center gap-1 bg-slate-50 dark:bg-gray-700/50 border border-slate-200 dark:border-gray-600 rounded px-2 py-1 flex-1 min-w-0';
-
 function RemoveButton({ onClick }) {
-  return (
-    <button type="button" onClick={onClick} className="text-gray-600 dark:text-gray-500 hover:text-red-500 dark:hover:text-red-400" aria-label="Remove">×</button>
-  );
+  return <Button variant="quietDanger" size="icon" onClick={onClick} ariaLabel="Remove">×</Button>;
 }
 
 function ContextConditionRow({ cond, contextMeta, onRemove, onUpdate }) {
@@ -223,25 +219,25 @@ function ContextConditionRow({ cond, contextMeta, onRemove, onUpdate }) {
   const target = meta ? targetTypeMeta(meta.targetType) : null;
   return (
     <div className="flex items-center gap-2 text-xs">
-      <span className={CHIP}>
+      <Chip size="md" className="flex-1 min-w-0">
         {variant && <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${variant.dotClass}`} aria-hidden="true" />}
-        <span className="text-gray-500 dark:text-gray-400 font-medium uppercase text-[10px]">Context</span>
-        <span className="truncate text-gray-800 dark:text-gray-200" title={meta ? meta.displayName : cond.contextId}>
+        <span className="text-text-muted font-medium uppercase text-3xs">Context</span>
+        <span className="truncate" title={meta ? meta.displayName : cond.contextId}>
           {meta ? meta.displayName : cond.contextId.slice(0, 8)}
         </span>
-        {target && <span className={`text-[9px] px-1 rounded border flex-shrink-0 ${target.badgeClass}`}>{target.label}</span>}
-        <label className="inline-flex items-center gap-1 text-slate-500 dark:text-gray-400 cursor-pointer ml-auto text-[10px]">
+        {target && <span className={`text-4xs px-1 rounded border flex-shrink-0 ${target.badgeClass}`}>{target.label}</span>}
+        <label className="inline-flex items-center gap-1 text-text-muted cursor-pointer ml-auto text-3xs">
           <input
             type="checkbox"
             checked={!!cond.includeChildren}
             onChange={() => onUpdate({ includeChildren: !cond.includeChildren })}
-            className="w-3 h-3"
+            className="w-3 h-3 accent-primary"
           />
           <span>incl. descendants</span>
         </label>
         <ContextRolePicker contextId={cond.contextId} includeChildren={cond.includeChildren} value={cond.roleNames}
           onChange={(roleNames) => onUpdate({ roleNames })} />
-      </span>
+      </Chip>
       <RemoveButton onClick={onRemove} />
     </div>
   );
@@ -254,13 +250,13 @@ function ConditionRow({ cond, contextMeta, onRemove, onUpdate }) {
   if (cond.kind !== 'attribute') return null;
   return (
     <div className="flex items-center gap-2 text-xs">
-      <span className={CHIP}>
-        <span className="text-gray-500 dark:text-gray-400 font-medium uppercase text-[10px]">{cond.field}</span>
-        <span className="text-gray-600 dark:text-gray-500">in</span>
-        <span className="truncate text-gray-800 dark:text-gray-200 flex-1">
+      <Chip size="md" className="flex-1 min-w-0">
+        <span className="text-text-muted font-medium uppercase text-3xs">{cond.field}</span>
+        <span className="text-text-muted">in</span>
+        <span className="truncate flex-1">
           {(cond.values || []).join(', ')}
         </span>
-      </span>
+      </Chip>
       <RemoveButton onClick={onRemove} />
     </div>
   );

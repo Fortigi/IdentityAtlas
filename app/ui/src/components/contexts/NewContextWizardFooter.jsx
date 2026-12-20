@@ -1,4 +1,4 @@
-import { PrimaryButton, SecondaryButton } from './ModalPrimitives';
+import Button from '@ui/components/ui/Button';
 import { runLabel, runDisabled, nextLabel } from './NewContextWizard.helpers';
 
 // Wizard footer: the "Missing: …" hint on the left, Back + the context-aware
@@ -12,7 +12,7 @@ export default function WizardFooter({
     <div className="mt-5 flex items-center justify-between gap-2">
       <FooterHint source={source} step={step} pluginMissing={pluginMissing} />
       <div className="flex items-center gap-2">
-        {showBack && <SecondaryButton onClick={onBack}>Back</SecondaryButton>}
+        {showBack && <Button variant="secondary" onClick={onBack}>Back</Button>}
         <WizardPrimaryButton
           source={source} step={step} previewStep={previewStep} editing={editing} previewCount={previewCount}
           running={running} dryRunning={dryRunning} mode={mode} refreshKey={refreshKey}
@@ -27,7 +27,7 @@ export default function WizardFooter({
 function FooterHint({ source, step, pluginMissing }) {
   const show = source === 'plugin' && step === 3 && pluginMissing.length > 0;
   return (
-    <div className="text-[11px] text-gray-500 dark:text-gray-400">
+    <div className="text-2xs text-text-muted">
       {show ? `Missing: ${pluginMissing.join(', ')}` : ''}
     </div>
   );
@@ -39,21 +39,21 @@ function WizardPrimaryButton({
 }) {
   if (source === 'plugin' && step === previewStep) {
     return (
-      <PrimaryButton onClick={onRun} disabled={runDisabled(running, dryRunning, mode, refreshKey, editing, previewCount)}>
+      <Button onClick={onRun} disabled={runDisabled(running, dryRunning, mode, refreshKey, editing, previewCount)}>
         {runLabel(running, mode, editing)}
-      </PrimaryButton>
+      </Button>
     );
   }
   if (source === 'manual' && step === 2) {
     return (
-      <PrimaryButton onClick={onCreate} disabled={!manualValid || creating}>
+      <Button onClick={onCreate} disabled={!manualValid || creating}>
         {creating ? 'Creating…' : 'Create'}
-      </PrimaryButton>
+      </Button>
     );
   }
   return (
-    <PrimaryButton onClick={onNext} disabled={!canNext}>
+    <Button onClick={onNext} disabled={!canNext}>
       {nextLabel(step, source)}
-    </PrimaryButton>
+    </Button>
   );
 }

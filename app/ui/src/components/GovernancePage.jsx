@@ -2,6 +2,8 @@
 import { useFetch } from '@ui/hooks/useFetch';
 import { useAuth } from '@ui/auth/AuthGate';
 import { formatDate } from '@ui/utils/formatters';
+import { CollapsibleSection } from './DetailSection';
+import { TH_CLS } from './ui/tableStyles';
 
 function formatNum(n) {
   if (n == null) return '0';
@@ -9,66 +11,42 @@ function formatNum(n) {
 }
 
 // ─── Stat card ─────────────────────────────────────────────
-function StatCard({ label, value, sub, color = 'gray', onClick }) {
-  const colorMap = {
-    gray:   'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700',
-    blue:   'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-700',
-    green:  'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-700',
-    red:    'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-700',
-    yellow: 'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-700',
-    orange: 'bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-700',
-  };
-  const textMap = {
-    gray:   'text-gray-900 dark:text-white',
-    blue:   'text-blue-900 dark:text-blue-200',
-    green:  'text-green-900 dark:text-green-200',
-    red:    'text-red-900 dark:text-red-200',
-    yellow: 'text-yellow-900 dark:text-yellow-200',
-    orange: 'text-orange-900 dark:text-orange-200',
-  };
+// One tone per compliance bucket: the tile's tint and the colour its number is
+// drawn in. The tones are the status tokens, so "overdue" here is the same red
+// as every other danger state in the app.
+const TILE_TONES = {
+  neutral: { box: 'bg-surface-raised border-border', value: 'text-text' },
+  info:    { box: 'bg-info/10 border-info/30',       value: 'text-info' },
+  success: { box: 'bg-success/10 border-success/30', value: 'text-success' },
+  warning: { box: 'bg-warning/10 border-warning/30', value: 'text-warning' },
+  danger:  { box: 'bg-danger/10 border-danger/30',   value: 'text-danger' },
+};
+
+function StatCard({ label, value, sub, tone = 'neutral', onClick }) {
+  const { box, value: valueClass } = TILE_TONES[tone] || TILE_TONES.neutral;
   const clickable = !!onClick;
   return (
     <div
-      className={`rounded-lg border p-4 ${colorMap[color] || colorMap.gray} ${clickable ? 'cursor-pointer hover:ring-2 hover:ring-offset-1 hover:ring-blue-300 transition-shadow' : ''}`}
+      className={`rounded-lg border p-4 ${box} ${clickable ? 'cursor-pointer hover:ring-2 hover:ring-offset-1 hover:ring-focus-ring transition-shadow' : ''}`}
       onClick={onClick}
       role={clickable ? 'button' : undefined}
       tabIndex={clickable ? 0 : undefined}
       onKeyDown={clickable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined}
     >
-      <div className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{label}</div>
-      <div className={`text-2xl font-bold mt-1 ${textMap[color] || textMap.gray}`}>{value}</div>
-      {sub && <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">{sub}</div>}
-      {clickable && <div className="text-[10px] text-gray-600 dark:text-gray-500 mt-1">Click to view details</div>}
-    </div>
-  );
-}
-
-// ─── Collapsible section ───────────────────────────────────
-function CollapsibleSection({ title, count, children, open: controlledOpen, onToggle }) {
-  const [internalOpen, setInternalOpen] = useState(false);
-  const isOpen = controlledOpen !== undefined ? controlledOpen : internalOpen;
-  const handleToggle = onToggle || (() => setInternalOpen(o => !o));
-  return (
-    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg mt-6">
-      <button
-        onClick={handleToggle}
-        className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-300 p-5 pb-4 w-full text-left hover:text-gray-900 dark:hover:text-white"
-      >
-        <span className="text-xs">{isOpen ? '▼' : '▶'}</span>
-        {title}
-        {count != null && <span className="text-xs font-normal text-gray-600 dark:text-gray-500">({count})</span>}
-      </button>
-      {isOpen && <div className="px-5 pb-5">{children}</div>}
+      <div className="text-xs font-medium text-text-muted uppercase tracking-wide">{label}</div>
+      <div className={`text-2xl font-bold mt-1 ${valueClass}`}>{value}</div>
+      {sub && <div className="text-xs text-text-muted mt-1">{sub}</div>}
+      {clickable && <div className="text-3xs text-text-muted mt-1">Click to view details</div>}
     </div>
   );
 }
 
 // ─── Compliance status badge ───────────────────────────────
 const STATUS_STYLES = {
-  Overdue:        'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300',
-  'Reviewed Late':'bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-300',
-  'In Progress':  'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300',
-  Compliant:      'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300',
+  Overdue:        'bg-danger/10 text-danger',
+  'Reviewed Late':'bg-warning/10 text-warning',
+  'In Progress':  'bg-info/10 text-info',
+  Compliant:      'bg-success/10 text-success',
 };
 
 // Drill-down section titles keyed by the compliance-bucket filter.
@@ -81,14 +59,14 @@ const FILTER_LABELS = {
 
 // A stat tile that becomes a drill-down button once its bucket is non-empty; an
 // empty bucket stays green and inert (matching the "0 = nothing to review" look).
-function ClickableStatCard({ label, count, sub, activeColor, filter, onTileClick }) {
+function ClickableStatCard({ label, count, sub, activeTone, filter, onTileClick }) {
   const clickable = count > 0;
   return (
     <StatCard
       label={label}
       value={formatNum(count)}
       sub={sub}
-      color={clickable ? activeColor : 'green'}
+      tone={clickable ? activeTone : 'success'}
       onClick={clickable ? () => onTileClick(filter) : undefined}
     />
   );
@@ -99,36 +77,52 @@ function StatCards({ summary, compliantPct, onTileClick }) {
   const { totalAPs, compliant, overdue, reviewedLate, inProgress } = summary;
   return (
     <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-4">
-      <StatCard label="Business Roles" value={formatNum(totalAPs)} sub="with periodic reviews" color="gray" />
+      <StatCard label="Business Roles" value={formatNum(totalAPs)} sub="with periodic reviews" tone="neutral" />
       <ClickableStatCard label="Compliant" count={compliant} sub={`${compliantPct}% on time`}
-        activeColor="green" filter="compliant" onTileClick={onTileClick} />
+        activeTone="success" filter="compliant" onTileClick={onTileClick} />
       <ClickableStatCard label="Overdue" count={overdue} sub="deadline passed, not reviewed"
-        activeColor="red" filter="overdue" onTileClick={onTileClick} />
+        activeTone="danger" filter="overdue" onTileClick={onTileClick} />
       <ClickableStatCard label="Reviewed Late" count={reviewedLate} sub="completed after deadline"
-        activeColor="orange" filter="reviewed-late" onTileClick={onTileClick} />
+        activeTone="warning" filter="reviewed-late" onTileClick={onTileClick} />
       <ClickableStatCard label="In Progress" count={inProgress} sub="deadline not yet passed"
-        activeColor="blue" filter="in-progress" onTileClick={onTileClick} />
+        activeTone="info" filter="in-progress" onTileClick={onTileClick} />
     </div>
   );
 }
 
 // ─── Stacked compliance bar ────────────────────────────────
+// One bucket of the stacked bar: its fill and the label under it. The fill is a
+// soft tint of the bucket's status token (a block of colour, per the Style
+// Guide's saturation rule), and the legend dot reads from the same entry — a bar
+// segment and its legend swatch cannot drift apart.
+const COMPLIANCE_BUCKETS = [
+  { key: 'compliant',    label: 'Compliant',     fill: 'bg-success/40' },
+  { key: 'overdue',      label: 'Overdue',       fill: 'bg-danger/40' },
+  { key: 'reviewedLate', label: 'Reviewed Late', fill: 'bg-warning/40' },
+  { key: 'inProgress',   label: 'In Progress',   fill: 'bg-info/40' },
+];
+
 function ComplianceBar({ summary }) {
-  const { totalAPs, compliant, overdue, reviewedLate, inProgress } = summary;
+  const { totalAPs } = summary;
   if (totalAPs <= 0) return null;
   return (
     <div>
-      <div className="flex rounded-full h-4 overflow-hidden bg-gray-100 dark:bg-gray-700">
-        <div className="bg-green-300" style={{ width: `${(compliant / totalAPs * 100)}%` }} title={`${compliant} compliant`} />
-        <div className="bg-red-300" style={{ width: `${(overdue / totalAPs * 100)}%` }} title={`${overdue} overdue`} />
-        <div className="bg-orange-300" style={{ width: `${(reviewedLate / totalAPs * 100)}%` }} title={`${reviewedLate} reviewed late`} />
-        <div className="bg-blue-300" style={{ width: `${(inProgress / totalAPs * 100)}%` }} title={`${inProgress} in progress`} />
+      <div className="flex rounded-full h-4 overflow-hidden bg-surface-raised">
+        {COMPLIANCE_BUCKETS.map(b => (
+          <div
+            key={b.key}
+            className={b.fill}
+            style={{ width: `${((summary[b.key] || 0) / totalAPs * 100)}%` }}
+            title={`${summary[b.key] || 0} ${b.label.toLowerCase()}`}
+          />
+        ))}
       </div>
-      <div className="flex gap-4 text-xs text-gray-500 dark:text-gray-400 mt-1">
-        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-green-300 inline-block" />Compliant</span>
-        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-300 inline-block" />Overdue</span>
-        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-orange-300 inline-block" />Reviewed Late</span>
-        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-blue-300 inline-block" />In Progress</span>
+      <div className="flex gap-4 text-xs text-text-muted mt-1">
+        {COMPLIANCE_BUCKETS.map(b => (
+          <span key={b.key} className="flex items-center gap-1">
+            <span className={`w-2 h-2 rounded-full inline-block ${b.fill}`} />{b.label}
+          </span>
+        ))}
       </div>
     </div>
   );
@@ -169,13 +163,13 @@ export default function GovernancePage() {
   }, [authFetch]);
 
   if (loading) {
-    return <div className="flex items-center justify-center h-64 text-gray-500 dark:text-gray-400">Loading certification data...</div>;
+    return <div className="flex items-center justify-center h-64 text-text-muted">Loading certification data...</div>;
   }
   if (error) {
     return (
-      <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 rounded-lg p-6">
-        <h2 className="text-red-800 dark:text-red-300 font-semibold">Error loading certification data</h2>
-        <p className="text-red-600 dark:text-red-400 mt-1 text-sm">{error.message}</p>
+      <div className="bg-danger/10 border border-danger/30 rounded-lg p-6">
+        <h2 className="text-danger font-semibold">Error loading certification data</h2>
+        <p className="text-danger mt-1 text-sm">{error.message}</p>
       </div>
     );
   }
@@ -187,8 +181,8 @@ export default function GovernancePage() {
   return (
     <div>
       <div className="mb-6">
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Certification Compliance</h2>
-        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+        <h2 className="text-xl font-semibold text-text">Certification Compliance</h2>
+        <p className="text-sm text-text-muted mt-1">
           Per business role: is the latest periodic review completed on time?
         </p>
       </div>
@@ -209,8 +203,8 @@ export default function GovernancePage() {
 // ─── Drill-down table ────────────────────────────────────────
 
 function DrilldownTable({ data: drilldown }) {
-  if (drilldown.loading) return <div className="text-sm text-gray-600 dark:text-gray-500 animate-pulse">Loading...</div>;
-  if (!drilldown.data || drilldown.data.length === 0) return <p className="text-sm text-gray-600 dark:text-gray-500 italic">No business roles found</p>;
+  if (drilldown.loading) return <div className="text-sm text-text-muted animate-pulse">Loading...</div>;
+  if (!drilldown.data || drilldown.data.length === 0) return <p className="text-sm text-text-muted italic">No business roles found</p>;
 
   const rows = drilldown.data;
 
@@ -218,48 +212,48 @@ function DrilldownTable({ data: drilldown }) {
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-left text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600">
-            <th className="px-3 py-2 font-medium">Business Role</th>
-            <th className="px-3 py-2 font-medium">Status</th>
-            <th className="px-3 py-2 font-medium">Review Deadline</th>
-            <th className="px-3 py-2 font-medium text-right">Days Overdue</th>
-            <th className="px-3 py-2 font-medium text-right">Decisions</th>
-            <th className="px-3 py-2 font-medium text-right">Not Reviewed</th>
-            <th className="px-3 py-2 font-medium">Last Reviewed By</th>
+          <tr className="bg-surface-raised border-b border-border">
+            <th scope="col" className={TH_CLS}>Business Role</th>
+            <th scope="col" className={TH_CLS}>Status</th>
+            <th scope="col" className={TH_CLS}>Review Deadline</th>
+            <th scope="col" className={`${TH_CLS} text-right`}>Days Overdue</th>
+            <th scope="col" className={`${TH_CLS} text-right`}>Decisions</th>
+            <th scope="col" className={`${TH_CLS} text-right`}>Not Reviewed</th>
+            <th scope="col" className={TH_CLS}>Last Reviewed By</th>
           </tr>
         </thead>
         <tbody>
           {rows.map(r => (
-            <tr key={r.accessPackageId} className={`border-b border-gray-50 dark:border-gray-700 ${
-              r.complianceStatus === 'Overdue' ? 'hover:bg-red-50 dark:hover:bg-red-900/20' :
-              r.complianceStatus === 'Reviewed Late' ? 'hover:bg-orange-50 dark:hover:bg-orange-900/20' :
-              'hover:bg-gray-50 dark:hover:bg-gray-700/50'
+            <tr key={r.accessPackageId} className={`border-b border-border ${
+              r.complianceStatus === 'Overdue' ? 'hover:bg-danger/10' :
+              r.complianceStatus === 'Reviewed Late' ? 'hover:bg-warning/10' :
+              'hover:bg-surface-raised'
             }`}>
               <td className="px-3 py-2">
-                <div className="text-gray-900 dark:text-white font-medium">{r.accessPackageName}</div>
-                {r.catalogName && <div className="text-xs text-gray-600 dark:text-gray-500">{r.catalogName}</div>}
+                <div className="text-text font-medium">{r.accessPackageName}</div>
+                {r.catalogName && <div className="text-xs text-text-muted">{r.catalogName}</div>}
               </td>
               <td className="px-3 py-2">
-                <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${STATUS_STYLES[r.complianceStatus] || 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400'}`}>
+                <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${STATUS_STYLES[r.complianceStatus] || 'bg-surface-raised text-text-muted'}`}>
                   {r.complianceStatus}
                 </span>
               </td>
-              <td className="px-3 py-2 text-gray-500 dark:text-gray-400 text-xs whitespace-nowrap">{formatDate(r.deadline)}</td>
+              <td className="px-3 py-2 text-text-muted text-xs whitespace-nowrap">{formatDate(r.deadline)}</td>
               <td className="px-3 py-2 text-right">
                 {r.daysOverdue > 0 ? (
-                  <span className="text-red-600 dark:text-red-400 font-semibold">{r.daysOverdue}d</span>
+                  <span className="text-danger font-semibold">{r.daysOverdue}d</span>
                 ) : (
-                  <span className="text-gray-600 dark:text-gray-500">{'—'}</span>
+                  <span className="text-text-muted">{'—'}</span>
                 )}
               </td>
-              <td className="px-3 py-2 text-right text-gray-700 dark:text-gray-300">{r.totalDecisions}</td>
+              <td className="px-3 py-2 text-right text-text">{r.totalDecisions}</td>
               <td className="px-3 py-2 text-right">
                 {r.notReviewed > 0
-                  ? <span className="text-red-600 dark:text-red-400 font-medium">{r.notReviewed}</span>
-                  : <span className="text-gray-600 dark:text-gray-500">0</span>
+                  ? <span className="text-danger font-medium">{r.notReviewed}</span>
+                  : <span className="text-text-muted">0</span>
                 }
               </td>
-              <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs">{r.lastReviewedBy || '—'}</td>
+              <td className="px-3 py-2 text-text-muted text-xs">{r.lastReviewedBy || '—'}</td>
             </tr>
           ))}
         </tbody>
