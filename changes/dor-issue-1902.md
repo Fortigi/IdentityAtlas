@@ -1,3 +1,0 @@
-- Repainted the dashboards, risk scoring and risk-profile wizard, governance and access-package screens, the business-role pages and review wizard, the entity comparison view, the review campaigns and the role-mining workbench from the design tokens, so they follow the light/dark theme in step with the rest of the app instead of carrying their own colours.
-- Gave the risk-level and business-role access colours one definition each, so a risk band or an access route is the same colour everywhere it appears — in a badge, in a table cell and in a chart.
-- Made the choice cards in the business-role review wizard one shared control, so selecting an option looks and behaves the same in every step.
