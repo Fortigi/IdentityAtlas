@@ -8,7 +8,7 @@ import {
   cellDeviation, heldOutsideRole, holdsBusinessRole, NO_DEVIATION, NO_HELD_OUTSIDE,
 } from './coverageDeviation';
 import { getAccessPackageColor } from '@ui/utils/colors';
-import { isApCategoryBoundary, apLeftBorderClass, isProposedStart, PROPOSED_GAP_STYLE } from './MatrixColumnHeaders.helpers';
+import { apLeftBorderClass, isProposedStart, PROPOSED_GAP_STYLE } from './MatrixColumnHeaders.helpers';
 import { getApRoleBadge } from '@ui/utils/accessPackageStyles';
 import RowParentLabel from './RowParentLabel';
 import Button from '@ui/components/ui/Button';
@@ -395,7 +395,7 @@ export default function MatrixGroupRow({
         return (
           <td
             key={ap.id}
-            className={`px-0 py-0 text-center border-r border-b border-border ${apLeftBorderClass(idx, isApCategoryBoundary(accessPackages, idx), proposedStart)}`}
+            className={`px-0 py-0 text-center border-r border-b border-border ${apLeftBorderClass(idx, proposedStart)}`}
             style={{
               ...(proposedStart ? PROPOSED_GAP_STYLE : {}),
               backgroundColor: hasMapping ? getAccessPackageColor(idx, isDark) : undefined,
@@ -403,7 +403,7 @@ export default function MatrixGroupRow({
               width: '24px',
               height: '24px',
             }}
-            title={hasMapping ? `${ap.displayName} (${roleName})${ap.categoryName ? ' — Category: ' + ap.categoryName : ''}` : undefined}
+            title={hasMapping ? `${ap.displayName} (${roleName})` : undefined}
           >
             {hasMapping && (() => {
               const badge = getApRoleBadge(roleName);

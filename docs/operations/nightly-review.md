@@ -43,7 +43,7 @@ completes successfully it runs:
   end-of-run.
 - **`Assert-PostSyncEndpoints`** — pings all the routes that were broken or
   T-SQL-leftover after the postgres rewrite (governance/summary,
-  governance/categories, governance/review-compliance, admin/llm/status,
+  governance/review-compliance, admin/llm/status,
   admin/llm/config, admin/history-retention, risk-profiles, risk-classifiers,
   risk-scoring/runs).
 

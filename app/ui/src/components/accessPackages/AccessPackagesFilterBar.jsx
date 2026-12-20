@@ -4,9 +4,10 @@ import { inputClass } from '@ui/components/ui/inputStyles';
 import { ACCESS_FILTERS, WAYS } from '@ui/components/businessRoles/accessModel';
 
 
-// Search box + how-gained-or-lost filter + "Include deleted" + "Clear all" (shown only when filtering).
+// Search box + how-gained-or-lost filter + "Include deleted" + "Clear all" (shown only when filtering);
+// on the right "Import owners" (when allowed) and the Columns button (`columnPicker`).
 export default function AccessPackagesFilterBar({
-  search, setSearch, typeFilter, setTypeFilter, includeDeleted, setIncludeDeleted, hasAnyFilter, onClearAll, onImportOwners,
+  search, setSearch, typeFilter, setTypeFilter, includeDeleted, setIncludeDeleted, hasAnyFilter, onClearAll, onImportOwners, columnPicker,
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2 mb-3 text-sm">
@@ -14,8 +15,8 @@ export default function AccessPackagesFilterBar({
         type="text"
         value={search}
         onChange={e => setSearch(e.target.value)}
-        aria-label="Search business roles by name or catalog"
-        placeholder="Search by name or catalog..."
+        aria-label="Search business roles by name or role portfolio"
+        placeholder="Search by name or role portfolio..."
         className={inputClass('sm', 'w-56')}
       />
       <select
@@ -38,9 +39,12 @@ export default function AccessPackagesFilterBar({
           <Button variant="secondary" size="filter" onClick={onClearAll}>Clear all</Button>
         </>
       )}
-      {onImportOwners && (
-        <Button variant="secondary" size="filter" className="ml-auto" onClick={onImportOwners}>Import owners</Button>
-      )}
+      <div className="ml-auto flex items-center gap-2">
+        {onImportOwners && (
+          <Button variant="secondary" size="filter" onClick={onImportOwners}>Import owners</Button>
+        )}
+        {columnPicker}
+      </div>
     </div>
   );
 }

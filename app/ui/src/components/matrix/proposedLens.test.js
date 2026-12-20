@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  proposalPrincipals, draftLabel, lensPackages, withProposalCoverage, investigationLabel, PROPOSED_CATEGORY,
+  proposalPrincipals, draftLabel, lensPackages, withProposalCoverage, investigationLabel,
 } from './proposedLens';
 
 const A1 = 'AAAAAAAA-0000-0000-0000-000000000001';
@@ -43,14 +43,14 @@ describe('draftLabel', () => {
 });
 
 describe('lensPackages', () => {
-  it('gives one business-role row per entitlement, under the Proposed category', () => {
+  it('gives one business-role row per entitlement, flagged as proposed', () => {
     const rows = lensPackages([
       { id: 'p1', name: 'Handler', entitlements: ['r1', 'r2'], principals: ['a', 'b', 'c'], investigationName: 'First pass' },
       { id: 'p2', name: 'Lead', entitlements: [], principals: [] },
     ]);
     expect(rows).toEqual([
-      { accessPackageId: 'p1', accessPackageName: 'Draft: Handler', resourceId: 'r1', groupId: 'r1', roleName: 'Member', catalogName: 'First pass', categoryName: PROPOSED_CATEGORY, totalAssignments: 3 },
-      { accessPackageId: 'p1', accessPackageName: 'Draft: Handler', resourceId: 'r2', groupId: 'r2', roleName: 'Member', catalogName: 'First pass', categoryName: PROPOSED_CATEGORY, totalAssignments: 3 },
+      { accessPackageId: 'p1', accessPackageName: 'Draft: Handler', resourceId: 'r1', groupId: 'r1', roleName: 'Member', catalogName: 'First pass', proposed: true, totalAssignments: 3 },
+      { accessPackageId: 'p1', accessPackageName: 'Draft: Handler', resourceId: 'r2', groupId: 'r2', roleName: 'Member', catalogName: 'First pass', proposed: true, totalAssignments: 3 },
     ]);
   });
 

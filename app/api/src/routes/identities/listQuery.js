@@ -13,11 +13,16 @@ import { extractRelFilters, buildRelationshipWhere, discoverReferenceFields } fr
 import { discoverExtendedAttrValues } from '../../db/columnCache.js';
 import { withAttributeLabels } from '../../lib/attributeLabels.js';
 
-// Whitelisted columns the useEntityPage filter bar can filter on (equality).
-const IDENTITY_FILTER_COLS = new Set([
-  'displayName', 'email', 'department', 'jobTitle', 'companyName',
-  'city', 'country', 'employeeId', 'accountCount',
+// The Identities columns the filter bar offers (GET /identity-columns) — and so
+// also the ones a list of persons can show as extra table columns (?columns=):
+// the Identities page and a context's member list.
+export const IDENTITY_LIST_COLUMNS = Object.freeze([
+  'displayName', 'email', 'department', 'jobTitle',
+  'companyName', 'city', 'country', 'employeeId',
 ]);
+
+// Whitelisted columns the useEntityPage filter bar can filter on (equality).
+const IDENTITY_FILTER_COLS = new Set([...IDENTITY_LIST_COLUMNS, 'accountCount']);
 
 // Parse the per-row tag aggregate ("id:name:color|...") into objects. Pure.
 export function parseTagString(tagString) {

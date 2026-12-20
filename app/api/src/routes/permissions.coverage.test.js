@@ -48,7 +48,6 @@ vi.mock('../db/connection.js', () => ({
 }));
 
 vi.mock('./tags.js', () => ({ ensureTagTables: async () => {} }));
-vi.mock('./categories.js', () => ({ ensureCategoryTables: async () => {} }));
 vi.mock('../mock/data.js', () => ({ permissionAssignments: [] }));
 
 const getPrincipalOrUserColumns = vi.fn(async () => []);

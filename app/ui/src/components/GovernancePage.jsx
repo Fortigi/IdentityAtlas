@@ -3,7 +3,6 @@ import { useFetch } from '@ui/hooks/useFetch';
 import { useAuth } from '@ui/auth/AuthGate';
 import { formatDate } from '@ui/utils/formatters';
 import { CollapsibleSection } from './DetailSection';
-import { inputClass } from './ui/inputStyles';
 import { TH_CLS } from './ui/tableStyles';
 
 function formatNum(n) {
@@ -42,20 +41,6 @@ function StatCard({ label, value, sub, tone = 'neutral', onClick }) {
   );
 }
 
-// ─── Category badge ────────────────────────────────────────
-function CategoryBadge({ name, color }) {
-  if (!name) return null;
-  return (
-    <span
-      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium"
-      style={{ backgroundColor: color ? `${color}20` : '#f3f4f6', color: color || '#6b7280', border: `1px solid ${color || '#d1d5db'}40` }}
-    >
-      {color && <span className="w-2 h-2 rounded-full inline-block flex-shrink-0" style={{ backgroundColor: color }} />}
-      {name}
-    </span>
-  );
-}
-
 // ─── Compliance status badge ───────────────────────────────
 const STATUS_STYLES = {
   Overdue:        'bg-danger/10 text-danger',
@@ -71,28 +56,6 @@ const FILTER_LABELS = {
   compliant: 'Compliant Business Roles',
   'in-progress': 'Reviews In Progress',
 };
-
-// ─── Category filter dropdown ──────────────────────────────
-function CategoryFilter({ categories, value, onChange }) {
-  if (!categories || categories.length === 0) return null;
-  return (
-    <div className="mb-4 flex items-center gap-2">
-      <label htmlFor="governance-category" className="text-xs font-medium text-text-muted uppercase tracking-wide">Category:</label>
-      <select
-        id="governance-category"
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        className={inputClass('md')}
-      >
-        <option value="">All Categories</option>
-        {categories.map(cat => (
-          <option key={cat.id} value={cat.id}>{cat.name}</option>
-        ))}
-        <option value="uncategorized">Uncategorized</option>
-      </select>
-    </div>
-  );
-}
 
 // A stat tile that becomes a drill-down button once its bucket is non-empty; an
 // empty bucket stays green and inert (matching the "0 = nothing to review" look).
@@ -185,37 +148,19 @@ function DrilldownSection({ drilldown, open, onToggle }) {
 // ═══════════════════════════════════════════════════════════
 export default function GovernancePage() {
   const { authFetch } = useAuth();
-  // Summary drives the page's loading/error; categories is a best-effort
-  // secondary fetch (feeds the filter dropdown) — its own errors are ignored,
-  // matching the previous Promise.all where a categories failure fell back to [].
   const { data: summary, loading, error } = useFetch('/api/governance/summary', { authFetch });
-  const { data: categories } = useFetch('/api/governance/categories', { authFetch, initialData: [] });
 
   const [drilldown, setDrilldown] = useState(null);
   const [drilldownOpen, setDrilldownOpen] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState('');
 
-  const loadDrilldown = useCallback((filter, category) => {
-    setDrilldown({ filter, category, data: null, loading: true });
+  const handleTileClick = useCallback((filter) => {
+    setDrilldown({ filter, data: null, loading: true });
     setDrilldownOpen(true);
-    let url = `/api/governance/review-compliance?filter=${encodeURIComponent(filter)}`;
-    if (category) url += `&category=${encodeURIComponent(category)}`;
-    authFetch(url)
+    authFetch(`/api/governance/review-compliance?filter=${encodeURIComponent(filter)}`)
       .then(r => r.json())
       .then(data => setDrilldown(prev => ({ ...prev, data, loading: false })))
       .catch(() => setDrilldown(prev => ({ ...prev, data: [], loading: false })));
   }, [authFetch]);
-
-  const handleCategoryChange = useCallback((newCategory) => {
-    setSelectedCategory(newCategory);
-    if (drilldown?.filter) {
-      loadDrilldown(drilldown.filter, newCategory);
-    }
-  }, [drilldown, loadDrilldown]);
-
-  const handleTileClick = useCallback((filter) => {
-    loadDrilldown(filter, selectedCategory);
-  }, [loadDrilldown, selectedCategory]);
 
   if (loading) {
     return <div className="flex items-center justify-center h-64 text-text-muted">Loading certification data...</div>;
@@ -241,8 +186,6 @@ export default function GovernancePage() {
           Per business role: is the latest periodic review completed on time?
         </p>
       </div>
-
-      <CategoryFilter categories={categories} value={selectedCategory} onChange={handleCategoryChange} />
 
       <StatCards summary={summary} compliantPct={compliantPct} onTileClick={handleTileClick} />
 
@@ -271,7 +214,6 @@ function DrilldownTable({ data: drilldown }) {
         <thead>
           <tr className="bg-surface-raised border-b border-border">
             <th scope="col" className={TH_CLS}>Business Role</th>
-            <th scope="col" className={TH_CLS}>Category</th>
             <th scope="col" className={TH_CLS}>Status</th>
             <th scope="col" className={TH_CLS}>Review Deadline</th>
             <th scope="col" className={`${TH_CLS} text-right`}>Days Overdue</th>
@@ -290,12 +232,6 @@ function DrilldownTable({ data: drilldown }) {
               <td className="px-3 py-2">
                 <div className="text-text font-medium">{r.accessPackageName}</div>
                 {r.catalogName && <div className="text-xs text-text-muted">{r.catalogName}</div>}
-              </td>
-              <td className="px-3 py-2">
-                {r.categoryName
-                  ? <CategoryBadge name={r.categoryName} color={r.categoryColor} />
-                  : <span className="text-text-muted text-xs">{'—'}</span>
-                }
               </td>
               <td className="px-3 py-2">
                 <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${STATUS_STYLES[r.complianceStatus] || 'bg-surface-raised text-text-muted'}`}>

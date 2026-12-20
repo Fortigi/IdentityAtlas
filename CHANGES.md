@@ -1,5 +1,10 @@
 ## Changes in this PR
 
+- Upgrade note (Azure): the first redeploy of a deployment made with 6.1 or older switches its Key Vault from access policies to Azure RBAC. Azure only allows that switch to an account that may write role assignments without restrictions: `Owner`, `User Access Administrator`, or `Role Based Access Control Administrator` without a condition. With `Contributor` plus a conditioned `Role Based Access Control Administrator` the upgrade stops with "Caller is not allowed to change permission model"; nothing is changed, and it works after you give the deploying account one of those roles. New 6.2 deployments are not affected.
+- Release notes now always open with a "Before you upgrade" section that holds every upgrade note and breaking change of the release.
+
+## Changes in this PR
+
 - Repainted the dashboards, risk scoring and risk-profile wizard, governance and access-package screens, the business-role pages and review wizard, the entity comparison view, the review campaigns and the role-mining workbench from the design tokens, so they follow the light/dark theme in step with the rest of the app instead of carrying their own colours.
 - Gave the risk-level and business-role access colours one definition each, so a risk band or an access route is the same colour everywhere it appears — in a badge, in a table cell and in a chart.
 - Made the choice cards in the business-role review wizard one shared control, so selecting an option looks and behaves the same in every step.
