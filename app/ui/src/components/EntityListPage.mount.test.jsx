@@ -473,7 +473,7 @@ describe('EntityListPage columns picker', () => {
     localStorage.setItem('iatlas.list.user.columns', JSON.stringify(['department', 'city']));
     renderWithColumns(af());
     const added = await screen.findByRole('columnheader', { name: 'City' });
-    expect(added.className).toMatch(/\bmin-w-\[8rem\]/);
+    expect(added.className).toMatch(/\bmin-w-32\b/);
     expect(screen.getByRole('columnheader', { name: /Department/ }).className).not.toMatch(/min-w/);
   });
 

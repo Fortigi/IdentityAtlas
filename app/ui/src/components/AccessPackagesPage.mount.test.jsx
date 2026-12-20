@@ -464,7 +464,7 @@ describe('AccessPackagesPage columns', () => {
     expect(await screen.findByText('Grants payroll')).toBeInTheDocument();
     const header = screen.getByRole('columnheader', { name: 'Description' });
     // An added column keeps a minimum width and does not sort.
-    expect(header.className).toMatch(/\bmin-w-\[8rem\]/);
+    expect(header.className).toMatch(/\bmin-w-32\b/);
     expect(within(header).queryByRole('button')).toBeNull();
     // A role the API sent no value for shows a dash, not an empty cell.
     expect(screen.getAllByText('\u2014').length).toBeGreaterThanOrEqual(2);
