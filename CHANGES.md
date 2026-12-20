@@ -1,5 +1,25 @@
 ## Changes in this PR
 
+- The Business roles page has a Columns button, like the Users, Identities and Resources pages: hide the default columns, or add any field business roles carry (description, source system, extended attributes) and their relations (members, owners, role portfolios), including one step further, such as the Accountable of a role's portfolio
+- The Columns picker on the list pages and the Business roles search box say "role portfolio" instead of "catalog", like the rest of the app
+- Business roles: the Tags column is always shown, last, as on the Users, Resources and Identities lists; it is no longer offered in the Columns dialog.
+- Business roles: the tag bar and the tag picker show only tags used on business roles (and new tags not used anywhere yet), no longer every tag of groups, app roles and other resources; the count on a tag is the number of business roles carrying it.
+- Business roles are now tagged like users and resources: the Business roles page has the same tag bar (filter on a tag, create, manage and delete tags), a Tags column, and Assign Tag / Remove Tag for the selected roles. A business role's tags also show in its header and in the Excel export
+- Business-role categories are gone: on upgrade, every existing category becomes a resource tag with the same name, colour and business roles (an existing resource tag with the same name is reused), and roles that could manage categories can now manage tags
+- The Certification compliance page no longer has a category filter or column, and the Matrix orders business-role columns by assignment count instead of by category
+- Tag counts on tag chips are easier to read: they no longer fade into the chip colour.
+- The members list on a context page (organisation units, applications, role portfolios, tags) now has a Columns button, the same one the Users, Resources and Identities lists have: tick or untick the columns you want to see. Your choice is kept in your browser for every list of the same kind of members, and "Reset to default" brings the standard columns back.
+- A role portfolio's members can show the business role's Status (Active / Disabled) again as an optional column.
+- The Columns button on a context's members list now also offers the fields and linked items the Users, Resources and Identities lists offer for that kind of member — for example a resource's extended attributes or source system, or its owners' department — so you can add them as columns. Context owners keep the standard columns only.
+- The members table of a context now shows each member's tags (accounts, resources, persons), always as the last column, and can be sorted on them like the other lists: by tag names, untagged members at the end. Context owners do not see tags.
+- The members table's Columns dialog no longer offers the tag field as an extra column, since tags have their own column.
+- The Tags column can now be sorted on the Users, Resources, Identities and Business roles lists: rows are ordered by their tag names (A–Z, or Z–A on a second click) across the whole list, with untagged rows at the end.
+- Columns you add to the Users, Resources and Identities lists (fields, extended attributes, the system, linked items such as an owner's department) can now be sorted like the standard columns: click the header to sort the whole list, click again to reverse it.
+- The members table of a context can now be sorted: click a column header (name, e-mail, job title, type, status, description or any column you added) to sort all members, not just the page shown. Columns worked out per member (owner, user count, business roles) are not sortable.
+- With "Include sub-units" on, the members list is now in name order rather than in an arbitrary order.
+
+## Changes in this PR
+
 - Upgrade note (Azure): the first redeploy of a deployment made with 6.1 or older switches its Key Vault from access policies to Azure RBAC. Azure only allows that switch to an account that may write role assignments without restrictions: `Owner`, `User Access Administrator`, or `Role Based Access Control Administrator` without a condition. With `Contributor` plus a conditioned `Role Based Access Control Administrator` the upgrade stops with "Caller is not allowed to change permission model"; nothing is changed, and it works after you give the deploying account one of those roles. New 6.2 deployments are not affected.
 - Release notes now always open with a "Before you upgrade" section that holds every upgrade note and breaking change of the release.
 

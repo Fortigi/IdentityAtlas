@@ -1,1 +1,0 @@
-- The Columns button on a context's members list now also offers the fields and linked items the Users, Resources and Identities lists offer for that kind of member — for example a resource's extended attributes or source system, or its owners' department — so you can add them as columns. Context owners keep the standard columns only.

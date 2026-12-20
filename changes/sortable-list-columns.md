@@ -1,3 +1,0 @@
-- Columns you add to the Users, Resources and Identities lists (fields, extended attributes, the system, linked items such as an owner's department) can now be sorted like the standard columns: click the header to sort the whole list, click again to reverse it.
-- The members table of a context can now be sorted: click a column header (name, e-mail, job title, type, status, description or any column you added) to sort all members, not just the page shown. Columns worked out per member (owner, user count, business roles) are not sortable.
-- With "Include sub-units" on, the members list is now in name order rather than in an arbitrary order.

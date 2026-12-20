@@ -1,2 +1,0 @@
-- The members table of a context now shows each member's tags (accounts, resources, persons), always as the last column, and can be sorted on them like the other lists: by tag names, untagged members at the end. Context owners do not see tags.
-- The members table's Columns dialog no longer offers the tag field as an extra column, since tags have their own column.

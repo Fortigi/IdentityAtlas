@@ -1,2 +1,0 @@
-- Business roles: the Tags column is always shown, last, as on the Users, Resources and Identities lists; it is no longer offered in the Columns dialog.
-- Business roles: the tag bar and the tag picker show only tags used on business roles (and new tags not used anywhere yet), no longer every tag of groups, app roles and other resources; the count on a tag is the number of business roles carrying it.

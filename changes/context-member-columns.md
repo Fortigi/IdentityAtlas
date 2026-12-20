@@ -1,2 +1,0 @@
-- The members list on a context page (organisation units, applications, role portfolios, tags) now has a Columns button, the same one the Users, Resources and Identities lists have: tick or untick the columns you want to see. Your choice is kept in your browser for every list of the same kind of members, and "Reset to default" brings the standard columns back.
-- A role portfolio's members can show the business role's Status (Active / Disabled) again as an optional column.

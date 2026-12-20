@@ -1,2 +1,0 @@
-- The Business roles page has a Columns button, like the Users, Identities and Resources pages: hide the default columns, or add any field business roles carry (description, source system, extended attributes) and their relations (members, owners, role portfolios), including one step further, such as the Accountable of a role's portfolio
-- The Columns picker on the list pages and the Business roles search box say "role portfolio" instead of "catalog", like the rest of the app
