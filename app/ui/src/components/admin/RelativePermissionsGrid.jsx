@@ -12,7 +12,7 @@ import { CAPABILITY_COLUMNS, OWNER_ROLES, isOn, needsView, subjectLabel, withCel
 const URL = '/api/admin/context-owner-access';
 
 function Cell({ subject, role, capability, applies, policy, busy, onToggle }) {
-  if (!applies) return <td className="px-3 py-2 text-center text-gray-500 dark:text-gray-400" aria-hidden="true">–</td>;
+  if (!applies) return <td className="px-3 py-2 text-center text-text-muted" aria-hidden="true">–</td>;
   const blocked = needsView(capability) && !isOn(policy, subject, role, 'view');
   const name = `${subjectLabel(subject)} · ${role} · ${CAPABILITY_COLUMNS.find(c => c.key === capability).label}`;
   return (
@@ -64,25 +64,25 @@ export default function RelativePermissionsGrid() {
   return (
     <div>
       <div className="overflow-x-auto">
-        <table className="min-w-full text-sm border border-gray-200 dark:border-gray-700">
-          <thead className="bg-gray-50 dark:bg-gray-700/50">
+        <table className="min-w-full text-sm border border-border">
+          <thead className="bg-surface-raised">
             <tr>
-              <th scope="col" className="px-3 py-2 text-left font-medium text-gray-700 dark:text-gray-200">They answer for</th>
-              <th scope="col" className="px-3 py-2 text-left font-medium text-gray-700 dark:text-gray-200">As</th>
+              <th scope="col" className="px-3 py-2 text-left font-medium text-text">They answer for</th>
+              <th scope="col" className="px-3 py-2 text-left font-medium text-text">As</th>
               {CAPABILITY_COLUMNS.map(c => (
-                <th key={c.key} scope="col" title={c.hint} className="px-3 py-2 text-center font-medium text-gray-700 dark:text-gray-200">{c.label}</th>
+                <th key={c.key} scope="col" title={c.hint} className="px-3 py-2 text-center font-medium text-text">{c.label}</th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+          <tbody className="divide-y divide-border">
             {subjects.flatMap(({ subject, capabilities }) => OWNER_ROLES.map((role, i) => (
               <tr key={`${subject}-${role}`}>
                 {i === 0 && (
-                  <th scope="rowgroup" rowSpan={OWNER_ROLES.length} className="px-3 py-2 text-left align-top font-medium text-gray-900 dark:text-white">
+                  <th scope="rowgroup" rowSpan={OWNER_ROLES.length} className="px-3 py-2 text-left align-top font-medium text-text">
                     {subjectLabel(subject)}
                   </th>
                 )}
-                <td className="px-3 py-2 text-gray-700 dark:text-gray-300">{role}</td>
+                <td className="px-3 py-2 text-text">{role}</td>
                 {CAPABILITY_COLUMNS.map(c => (
                   <Cell key={c.key} subject={subject} role={role} capability={c.key} applies={capabilities.includes(c.key)}
                     policy={policy} busy={busy} onToggle={toggle} />
@@ -92,7 +92,7 @@ export default function RelativePermissionsGrid() {
           </tbody>
         </table>
       </div>
-      <ul className="mt-3 space-y-1 text-xs text-gray-600 dark:text-gray-400">
+      <ul className="mt-3 space-y-1 text-xs text-text-muted">
         {CAPABILITY_COLUMNS.map(c => <li key={c.key}><span className="font-medium">{c.label}</span> — {c.hint}</li>)}
         <li>
           Everything is read-only and limited to what they answer for; a sub-unit&apos;s own owner sees only their part.
@@ -100,7 +100,7 @@ export default function RelativePermissionsGrid() {
           People with an Identity Atlas role keep their normal access.
         </li>
       </ul>
-      {message && <p role="alert" className="mt-2 text-xs text-red-700 dark:text-red-400">{message}</p>}
+      {message && <p role="alert" className="mt-2 text-xs text-danger">{message}</p>}
     </div>
   );
 }

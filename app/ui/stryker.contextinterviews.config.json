@@ -91,7 +91,8 @@
     "src/components/contexts/AttentionLine.jsx": "Presentational: up to three links, each left out at zero, each calling its handler. The text and each link destination are asserted by ProfileBody.mount.test.jsx. Not yet measured.",
     "src/components/contexts/memberEdits.js": "One DELETE with a status check, resolving true or false; the success path (the URL, then a re-read) is asserted by PeopleSection.mount.test.jsx and the members-table tests. Not yet measured.",
     "src/components/contexts/page/ProfileBody.jsx": "Layout of a unit page with one routing decision (to decide → People filter, or What we know when only unit contradictions are open) asserted both ways, plus the section order for analyst and reader, by ProfileBody.mount.test.jsx. Not yet measured.",
-    "src/components/contexts/page/PageSections.jsx": "Two folded sections (Timeline read only once opened, Risk only with a score) around existing components; the detail-page mount tests open both. Not yet measured."
+    "src/components/contexts/page/PageSections.jsx": "Two folded sections (Timeline read only once opened, Risk only with a score) around existing components; the detail-page mount tests open both. Not yet measured.",
+    "src/utils/claimKindStyles.js": "The interview transcript's claim-kind highlight colours (#1901): lookup tables of Tailwind class strings and two constants, no branches. StringLiteral and ObjectLiteral mutants are excluded in every scope, so nothing is left to mutate; claimKindStyles.test.js pins that every kind has its proposed, confirmed and swatch classes, each with dark: variants. The table is categorical-colour debt on .ci/ui-palette-baseline.json."
   },
   "mutator": {
     "excludedMutations": [

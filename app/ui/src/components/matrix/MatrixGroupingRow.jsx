@@ -13,12 +13,12 @@ export default function MatrixGroupingRow({
       {/* Corner cell spanning the info columns; shows which attribute this row groups */}
       <th
         colSpan={infoColumnCount}
-        className="sticky left-0 z-30 bg-gray-100 dark:bg-gray-800 border-b border-r border-gray-300 dark:border-gray-600 px-2 py-1"
+        className="sticky left-0 z-30 bg-surface-raised border-b border-r border-border px-2 py-1"
       >
         <div className="flex items-start justify-between gap-2">
-          <div className="text-[11px] text-gray-600 dark:text-gray-400 font-normal text-left">
-            {rowIdx === 0 ? <div className="text-[10px]">Drag rows to reorder</div> : null}
-            <div className="font-medium text-gray-600 dark:text-gray-300">{attributeLabel(row.attribute) || friendlyLabel(String(row.attribute).replace(/^ext\./, ''))}</div>
+          <div className="text-2xs text-text-muted font-normal text-left">
+            {rowIdx === 0 ? <div className="text-3xs">Drag rows to reorder</div> : null}
+            <div className="font-medium text-text-muted">{attributeLabel(row.attribute) || friendlyLabel(String(row.attribute).replace(/^ext\./, ''))}</div>
           </div>
           {/* Column-axis corner controls (legend, fold all columns) — row 0 only. */}
           {corner}
@@ -42,9 +42,9 @@ export default function MatrixGroupingRow({
       ))}
 
       {/* Right metadata column placeholders (#, Type, Description) */}
-      <th className="border-b border-l-2 border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-800" style={{ minWidth: '40px' }} />
-      <th className="border-b border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-800" style={{ minWidth: '180px' }} />
-      <th className="border-b border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-800" style={{ minWidth: '500px' }} />
+      <th className="border-b border-l-2 border-border bg-surface-raised" style={{ minWidth: '40px' }} />
+      <th className="border-b border-border bg-surface-raised" style={{ minWidth: '180px' }} />
+      <th className="border-b border-border bg-surface-raised" style={{ minWidth: '500px' }} />
     </tr>
   );
 }

@@ -2,10 +2,11 @@
 
 export const KIND_LABELS = Object.freeze({ signin: 'Signed in', read: 'Viewed', write: 'Changed' });
 
+// Status tints from the design tokens, so each kind reads the same in both themes.
 export const KIND_BADGES = Object.freeze({
-  signin: 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300',
-  read: 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300',
-  write: 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300',
+  signin: 'bg-info/10 text-info',
+  read: 'bg-surface-raised text-text',
+  write: 'bg-warning/10 text-warning',
 });
 
 export const LEVEL_LABELS = Object.freeze({

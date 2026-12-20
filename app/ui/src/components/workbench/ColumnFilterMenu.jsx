@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { distinctValues } from './workbench.columns';
+import Button from '@ui/components/ui/Button';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import { CONTEXT_MODES } from './workbench.permissions';
 
 // ─── An Excel-like filter on one column ──────────────────────────────────
@@ -39,9 +41,9 @@ export default function ColumnFilterMenu({ column, people, values: given, filter
 
   return (
     <div role="dialog" aria-label={`Filter ${column.label}`} onClick={e => e.stopPropagation()}
-      className="absolute left-0 top-full z-50 mt-1 w-64 rounded-md border border-gray-200 bg-white p-2 text-left text-xs font-normal normal-case shadow-lg dark:border-gray-600 dark:bg-gray-800">
+      className="absolute left-0 top-full z-50 mt-1 w-64 rounded-md border border-border bg-surface p-2 text-left text-xs font-normal normal-case shadow-lg">
       {column.type === 'context' && (
-        <div role="radiogroup" aria-label="Context filter" className="mb-1 flex flex-wrap gap-x-2 text-gray-800 dark:text-gray-100">
+        <div role="radiogroup" aria-label="Context filter" className="mb-1 flex flex-wrap gap-x-2 text-text">
           {CONTEXT_MODES.map(m => (
             <label key={m.key} className="flex items-center gap-1">
               <input type="radio" name={`mode-${column.key}`} checked={mode === m.key} onChange={() => switchMode(m.key)} className="h-3 w-3" />{m.label}
@@ -50,39 +52,39 @@ export default function ColumnFilterMenu({ column, people, values: given, filter
         </div>
       )}
       <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search…" aria-label={`Search ${column.label} values`}
-        className="mb-1 w-full rounded border border-gray-300 bg-white px-2 py-0.5 text-gray-900 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100" />
+        className={inputClass('sm', 'mb-1 w-full')} />
       <div className="mb-1 flex gap-2">
-        <button type="button" onClick={() => setAll(true)} className="text-blue-700 hover:underline dark:text-blue-300">Select all</button>
-        <button type="button" onClick={() => setAll(false)} className="text-blue-700 hover:underline dark:text-blue-300">None</button>
+        <Button variant="link" size="sm" onClick={() => setAll(true)}>Select all</Button>
+        <Button variant="link" size="sm" onClick={() => setAll(false)}>None</Button>
       </div>
-      <ul className="max-h-56 overflow-auto rounded border border-gray-100 dark:border-gray-700">
+      <ul className="max-h-56 overflow-auto rounded border border-border">
         {shown.map(v => (
           <li key={v.value}>
-            <label className="flex cursor-pointer items-center gap-1.5 px-2 py-0.5 hover:bg-gray-50 dark:hover:bg-gray-700/40">
+            <label className="flex cursor-pointer items-center gap-1.5 px-2 py-0.5 hover:bg-surface-raised">
               <input type="checkbox" checked={ticked.has(v.value)} onChange={() => toggle(v.value)} className="h-3 w-3" />
-              <span className="flex-1 truncate text-gray-800 dark:text-gray-100">{v.label}</span>
-              <span className="text-gray-600 dark:text-gray-400">{v.count}</span>
+              <span className="flex-1 truncate text-text">{v.label}</span>
+              <span className="text-text-muted">{v.count}</span>
             </label>
           </li>
         ))}
-        {shown.length === 0 && <li className="px-2 py-1 italic text-gray-600 dark:text-gray-400">No values</li>}
+        {shown.length === 0 && <li className="px-2 py-1 italic text-text-muted">No values</li>}
       </ul>
       {textColumn && (
-        <label className="mt-1 block text-gray-700 dark:text-gray-300">
+        <label className="mt-1 block text-text">
           Or contains
           <input value={contains} onChange={e => setContains(e.target.value)} placeholder="e.g. handler, lead" aria-label={`${column.label} contains`}
-            className="mt-0.5 w-full rounded border border-gray-300 bg-white px-2 py-0.5 text-gray-900 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100" />
+            className={inputClass('sm', 'mt-0.5 w-full')} />
         </label>
       )}
       {column.type === 'knowledge' && (
-        <label className="mt-1 flex items-center gap-1.5 text-gray-700 dark:text-gray-300">
+        <label className="mt-1 flex items-center gap-1.5 text-text">
           <input type="checkbox" checked={includeProposed} onChange={e => setIncludeProposed(e.target.checked)} className="h-3 w-3" />
           Count proposed (not yet confirmed) values
         </label>
       )}
       <div className="mt-2 flex justify-end gap-2">
-        <button type="button" onClick={onClose} className="rounded border border-gray-300 px-2 py-0.5 text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">Cancel</button>
-        <button type="button" onClick={apply} className="rounded bg-blue-600 px-2 py-0.5 text-white hover:bg-blue-700 dark:bg-blue-500">OK</button>
+        <Button variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
+        <Button size="sm" onClick={apply}>OK</Button>
       </div>
     </div>
   );

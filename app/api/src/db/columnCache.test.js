@@ -618,3 +618,48 @@ describe('discoverExtendedAttrKeys — the shared field catalog', () => {
     expect(queryMock).not.toHaveBeenCalled();
   });
 });
+
+describe('discoverScopedColumnValues — the values among the rows a fixed filter selects', () => {
+  const WHERE = `"resourceType" = 'BusinessRole' AND "deletedAt" IS NULL`;
+  const cols = (...specs) => specs.map(([name, type = 'text']) => ({ name, rawName: name, type }));
+
+  it('reads columns and ext keys of the selected rows only, and merges both halves', async () => {
+    queryMock.mockImplementation(async (sql) => (/jsonb_each/.test(sql)
+      ? { rows: [{ col: 'ext.costCenter', val: 'CC-1' }] }
+      : { rows: [{ col: 'description', val: 'Payroll' }, { col: 'description', val: 'Sales' }] }));
+    const mod = await freshModule();
+    const out = await mod.discoverScopedColumnValues('Resources', cols(['description'], ['extendedAttributes', 'jsonb']), WHERE, 50);
+
+    expect(out.values).toEqual({ description: ['Payroll', 'Sales'], 'ext.costCenter': ['CC-1'] });
+    // Two queries — the ext pass is a WITH query and cannot be a UNION branch
+    // (that is the syntax error a single UNION of both produced).
+    expect(queryMock).toHaveBeenCalledTimes(2);
+    for (const [sql] of queryMock.mock.calls) {
+      expect(sql).toContain(`AND ("resourceType" = 'BusinessRole' AND "deletedAt" IS NULL)`);
+      expect(sql).not.toMatch(/UNION ALL\s*WITH/);
+    }
+    // A column of a type nobody filters on (jsonb) is not unpivoted.
+    expect(queryMock.mock.calls.find(([s]) => /LATERAL \(VALUES/.test(s))[0]).not.toContain('extendedAttributes"::text');
+  });
+
+  it('runs only the ext pass when no column is filterable', async () => {
+    queryMock.mockResolvedValue({ rows: [] });
+    const mod = await freshModule();
+    const out = await mod.discoverScopedColumnValues('Resources', cols(['blob', 'bytea']), WHERE, 50);
+    expect(out.values).toEqual({});
+    expect(queryMock).toHaveBeenCalledTimes(1);
+    expect(queryMock.mock.calls[0][0]).toMatch(/jsonb_each/);
+  });
+
+  it('refuses a table name that is not a plain identifier', async () => {
+    const mod = await freshModule();
+    await expect(mod.discoverScopedColumnValues('Resources"; DROP', [], WHERE)).rejects.toThrow(/Invalid table name/);
+    expect(queryMock).not.toHaveBeenCalled();
+  });
+
+  it('adds no row filter to the unscoped passes', async () => {
+    const mod = await freshModule();
+    expect(mod.sharedColumnPass('Resources', cols(['a'], ['b']), 10)).not.toContain('AND (');
+    expect(mod.extendedAttrValuesSql('Resources', 10, 5)).not.toContain('AND (');
+  });
+});

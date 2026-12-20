@@ -13,7 +13,7 @@ export function factTitle(fact) {
 
 /** A proposed claim reads as not yet known: dashed and italic; a confirmed one is plain. */
 export function factClass(status) {
-  return CONFIRMED.has(status) ? '' : 'italic border-b border-dashed border-gray-400 dark:border-gray-500';
+  return CONFIRMED.has(status) ? '' : 'italic border-b border-dashed border-border';
 }
 
 const capitalize = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);

@@ -125,7 +125,11 @@ export function DialogProvider({ children }) {
             />
             <div className="flex justify-end gap-2 mt-4">
               <SecondaryButton onClick={() => settle(null)}>{dialog.cancelLabel || 'Cancel'}</SecondaryButton>
-              <PrimaryButton onClick={() => settle(promptValue)}>{dialog.confirmLabel || 'OK'}</PrimaryButton>
+              {/* Submits the form, so clicking it and pressing Enter in the
+                  field take the same path. The shared Button is type="button"
+                  unless asked (#1894) — before it moved there, this one
+                  submitted only because a <button> with no type does. */}
+              <PrimaryButton type="submit">{dialog.confirmLabel || 'OK'}</PrimaryButton>
             </div>
           </form>
         </Modal>

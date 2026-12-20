@@ -19,6 +19,8 @@ import { useAuth } from '@ui/auth/AuthGate';
 import { useFetch } from '@ui/hooks/useFetch';
 import { useCanShareMatrix } from '@ui/hooks/useCanShareMatrix';
 import { useDialog } from '@ui/components/dialogContext';
+import Notice from '@ui/components/ui/Notice';
+import { TH_CLS } from '@ui/components/ui/tableStyles';
 import EmptyState from './EmptyState';
 import SharedMatrixRow from './shared/SharedMatrixRow';
 
@@ -70,19 +72,17 @@ export default function SharedMatricesPage() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gray-600 dark:text-gray-400">
+      <p className="text-sm text-text-muted">
         Every matrix shared by a link, who shared it, who it was shared with, and who has
         opened it. Use Manage to adjust who it is shared with or copy the link again; revoking
         closes the link off and keeps the saved matrix and the usage history.
       </p>
 
-      {loading && <p className="text-sm text-gray-500 dark:text-gray-400">Loading shared matrices…</p>}
+      {loading && <p className="text-sm text-text-muted">Loading shared matrices…</p>}
 
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-700 dark:bg-red-900/30 dark:text-red-300">
-          Could not load shared matrices: {error.message}
-        </div>
-      )}
+      <Notice variant="danger" size="md">
+        {error ? `Could not load shared matrices: ${error.message}` : null}
+      </Notice>
 
       {!loading && !error && shares.length === 0 && (
         <EmptyState
@@ -92,19 +92,17 @@ export default function SharedMatricesPage() {
       )}
 
       {shares.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
           <table className="min-w-full text-sm">
-            <thead className="bg-gray-50 dark:bg-gray-700/50">
-              <tr className="text-left text-xs uppercase tracking-wider text-gray-600 dark:text-gray-400">
-                <th scope="col" className="px-4 py-2 font-semibold">Matrix</th>
-                <th scope="col" className="px-4 py-2 font-semibold">Shared by</th>
-                <th scope="col" className="px-4 py-2 font-semibold">Shared with</th>
-                <th scope="col" className="px-4 py-2 font-semibold">Opened by</th>
-                <th scope="col" className="px-4 py-2 font-semibold">Status</th>
-                <th scope="col" className="px-4 py-2 font-semibold"><span className="sr-only">Actions</span></th>
+            <thead className="bg-surface-raised">
+              <tr>
+                {['Matrix', 'Shared by', 'Shared with', 'Opened by', 'Status'].map(label => (
+                  <th key={label} scope="col" className={TH_CLS}>{label}</th>
+                ))}
+                <th scope="col" className={TH_CLS}><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+            <tbody className="divide-y divide-border">
               {shares.map(share => (
                 <SharedMatrixRow
                   key={share.id}

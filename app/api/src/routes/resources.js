@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { timedQuery } from '../perf/sqlTimer.js';
 import { createParams } from '../db/sqlParams.js';
-import { buildOrderBy } from '../lib/listSort.js';
+import { buildListOrderBy } from '../lib/listSort.js';
 import { getResourceColumns, getResourceColumnValues } from '../db/columnCache.js';
 import { ensureTagTables } from './tags.js';
 import { discoverReferenceFields } from '../lib/referenceFilters.js';
@@ -12,7 +12,8 @@ import { isMissingSchema } from '../db/schemaErrors.js';
 import { buildResourceContextsSql } from '../matrix/resourceContexts.js';
 import { parseResourceListParams, buildResourceListWhere, mapResourceRow } from './resources/list.js';
 import { withMatchedOn } from '../lib/entitySearch.js';
-import { parseColumnsParam, buildListColumns, attachListColumns } from '../lib/listColumns.js';
+import { parseColumnsParam, requestedWithSort, buildListColumns, attachListColumns } from '../lib/listColumns.js';
+import { TAG_SORT_ORDER, tagSortSelect, withoutTagSort } from '../lib/tagSort.js';
 import {
   fetchResourceAttributes, mergeResourceRiskScore, fetchResourceTags, fetchMemberBreakdown,
   fetchAccessPackageCount, fetchParentResourceCount, fetchResourceHistoryCount, fetchResourceContextCount,
@@ -29,6 +30,7 @@ const RESOURCE_SORTS = {
   displayName: '"displayName"',
   resourceType: '"resourceType"',
   description: '"description"',
+  tags: TAG_SORT_ORDER,
 };
 
 let db = null;
@@ -65,9 +67,10 @@ router.get('/resources', async (req, res) => {
     // Sort the whole result set server-side (audit H-14) so "top N" is correct
     // past page 1; the same expression orders the page window and the outer
     // tag-resolving select, both over the page CTE's output aliases.
-    const orderBy = buildOrderBy(req.query.sort, req.query.dir, RESOURCE_SORTS);
     // Columns the user added to the table (any filterable field) — see lib/listColumns.js.
-    const listCols = buildListColumns(parseColumnsParam(req.query), { table: 'resources', alias: 'r', colNames });
+    const listCols = buildListColumns(requestedWithSort(parseColumnsParam(req.query), req.query.sort, RESOURCE_SORTS), { table: 'resources', alias: 'r', colNames });
+    // An added column can be the sort key too (lib/listSort.js buildListOrderBy).
+    const orderBy = buildListOrderBy(req.query.sort, req.query.dir, RESOURCE_SORTS, listCols.keys);
     const baseSql = `
       WITH page AS (
         SELECT r.id, r."displayName", r."description", r."resourceType", r."governanceResource",
@@ -75,7 +78,7 @@ router.get('/resources', async (req, res) => {
                r."createdDateTime", r."extendedAttributes",
                r."mail", r."visibility", r."externalId",
                r."isHidden", r."modifiedDateTime",
-               r."riskScore", r."riskTier", r."deletedAt"${listCols.selectSql}
+               r."riskScore", r."riskTier", r."deletedAt"${listCols.selectSql}${tagSortSelect(req.query.sort, 'r.id', 'Resource')}
           FROM "Resources" r
           ${resourceTagJoin}
          WHERE ${where}
@@ -92,7 +95,7 @@ router.get('/resources', async (req, res) => {
        ORDER BY ${orderBy}`;
     const dataResult = await db.query(baseSql, params);
 
-    const data = withMatchedOn('resource', dataResult.rows.map(row => attachListColumns(mapResourceRow(row), listCols.keys)), parsed.search, {
+    const data = withMatchedOn('resource', dataResult.rows.map(row => attachListColumns(mapResourceRow(withoutTagSort(row)), listCols.keys)), parsed.search, {
       extended: parsed.extendedSearch,
     });
 

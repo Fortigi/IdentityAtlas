@@ -79,15 +79,17 @@ describe('DashboardPage (mounted)', () => {
 
     // A clickable, populated card (Business Roles, value 12) and a
     // non-clickable populated card (Assignments) are the two states that used
-    // to carry `bg-gradient-to-br`. Both must now use the flat standard surface.
+    // to carry `bg-gradient-to-br`. Both must now use the flat standard
+    // surface — the `surface` design token since #1902, which is what paints
+    // white in light mode and gray-800 in dark with no `dark:` counterpart.
     const clickable = (await screen.findByText('Business Roles')).closest('.rounded-xl');
     // "Assignments" also labels an SVG brain-graph node; take the stat-card one.
     const plain = screen.getAllByText('Assignments').find(el => !el.closest('svg')).closest('.rounded-xl');
     for (const card of [clickable, plain]) {
       expect(card).toBeTruthy();
       expect(card.className).not.toContain('bg-gradient');
-      expect(card.className).toContain('bg-white');
-      expect(card.className).toContain('dark:bg-gray-800');
+      expect(card.className).toContain('bg-surface');
+      expect(card.className).not.toMatch(/dark:bg-/);
     }
   });
 

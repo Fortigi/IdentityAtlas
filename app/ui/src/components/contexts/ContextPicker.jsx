@@ -6,7 +6,8 @@
 // value and functional (prev => next) updates, just like a useState setter.
 const setStateReducer = (s, a) => (typeof a === 'function' ? a(s) : a);
 import { useAuth } from '@ui/auth/AuthGate';
-import { Modal, SecondaryButton } from './ModalPrimitives';
+import Button from '@ui/components/ui/Button';
+import Modal from '@ui/components/ui/Modal';
 import { variantMeta, targetTypeMeta } from '@ui/utils/contextStyles';
 import { matchesTargetTypes } from './ContextPicker.helpers.js';
 
@@ -179,22 +180,22 @@ export default function ContextPicker({
           onChange={e => setSearch(e.target.value)}
           aria-label="Search contexts"
           placeholder="Search contexts…"
-          className="flex-1 px-2 py-1 border border-gray-200 dark:border-gray-700 rounded text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:focus:ring-sky-500"
+          className="flex-1 px-2 py-1 border border-border rounded text-sm bg-surface text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring"
         />
-        <div className="flex items-center bg-gray-100 dark:bg-gray-700 rounded p-0.5">
+        <div className="flex items-center bg-surface-raised rounded p-0.5">
           <button
             onClick={() => setView('tree')}
-            className={`px-2 py-0.5 text-xs rounded ${view === 'tree' ? 'bg-white dark:bg-gray-800 shadow-sm text-gray-900 dark:text-white' : 'text-gray-600 dark:text-gray-400'}`}
+            className={`px-2 py-0.5 text-xs rounded ${view === 'tree' ? 'bg-surface shadow-sm text-text' : 'text-text-muted'}`}
           >Tree</button>
           <button
             onClick={() => setView('list')}
-            className={`px-2 py-0.5 text-xs rounded ${view === 'list' ? 'bg-white dark:bg-gray-800 shadow-sm text-gray-900 dark:text-white' : 'text-gray-600 dark:text-gray-400'}`}
+            className={`px-2 py-0.5 text-xs rounded ${view === 'list' ? 'bg-surface shadow-sm text-text' : 'text-text-muted'}`}
           >List</button>
         </div>
       </div>
 
       {/* Body */}
-      <div className="border border-gray-200 dark:border-gray-700 rounded bg-white dark:bg-gray-800 max-h-[60vh] overflow-auto p-3">
+      <div className="border border-border rounded bg-surface max-h-[60vh] overflow-auto p-3">
         <PickerBody
           loading={loading}
           error={error}
@@ -211,10 +212,10 @@ export default function ContextPicker({
       </div>
 
       <div className="mt-4 flex items-center justify-between">
-        <span className="text-[11px] text-gray-500 dark:text-gray-400">
+        <span className="text-2xs text-text-muted">
           Click a node to select. Currently shown: {countNodes(filteredTrees, matchedSet)}
         </span>
-        <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
+        <Button variant="secondary" onClick={onClose}>Cancel</Button>
       </div>
     </Modal>
   );
@@ -227,11 +228,11 @@ function PickerBody({
   loading, error, filteredTrees, view, targetType, flat,
   expanded, onToggleExpand, matchedSet, value, onPick,
 }) {
-  if (loading) return <div className="text-xs text-gray-500 dark:text-gray-400">Loading…</div>;
-  if (error) return <div className="text-xs text-red-700 dark:text-red-400">{error}</div>;
+  if (loading) return <div className="text-xs text-text-muted">Loading…</div>;
+  if (error) return <div className="text-xs text-danger">{error}</div>;
   if (filteredTrees.length === 0) {
     return (
-      <div className="text-xs text-gray-500 dark:text-gray-400">
+      <div className="text-xs text-text-muted">
         {targetType
           ? `No ${targetType}-targeted contexts available.`
           : 'No contexts available.'}
@@ -258,12 +259,12 @@ function PickerBody({
     );
   }
   return (
-    <ul className="text-sm divide-y divide-gray-100 dark:divide-gray-700">
+    <ul className="text-sm divide-y divide-border">
       {flat.map(n => (
         <PickerListRow key={n.id} node={n} value={value} onPick={onPick} />
       ))}
       {flat.length === 0 && (
-        <li className="text-xs text-gray-500 dark:text-gray-400 px-2 py-2">No matches.</li>
+        <li className="text-xs text-text-muted px-2 py-2">No matches.</li>
       )}
     </ul>
   );
@@ -302,7 +303,7 @@ function PickerNode({ node, depth, isLast, expanded, onToggleExpand, matchedSet,
           <button
             aria-expanded={isOpen}
             onClick={() => onToggleExpand(node.id)}
-            className="w-5 h-5 flex items-center justify-center text-gray-600 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded shrink-0"
+            className="w-5 h-5 flex items-center justify-center text-text-muted hover:text-text hover:bg-surface-raised rounded shrink-0"
             title={isOpen ? 'Collapse' : 'Expand'}
           >
             {isOpen ? '▾' : '▸'}
@@ -315,18 +316,18 @@ function PickerNode({ node, depth, isLast, expanded, onToggleExpand, matchedSet,
           onClick={() => onPick(node)}
           className={`flex items-center gap-2 min-w-0 px-3 py-1.5 rounded-full border text-left shrink max-w-full transition-shadow ${
             isSelected
-              ? 'border-sky-400 dark:border-sky-500 bg-sky-50 dark:bg-sky-900/30 text-gray-900 dark:text-white shadow-sm'
-              : 'border-slate-200 dark:border-gray-600 bg-white dark:bg-gray-800 hover:bg-slate-50 dark:hover:bg-gray-700/50 hover:border-slate-300 dark:hover:border-gray-500 hover:shadow-sm'
+              ? 'border-info/40 bg-info/10 text-text shadow-sm'
+              : 'border-border bg-surface hover:bg-surface-raised hover:border-border hover:shadow-sm'
           }`}
         >
           <span
-            className={`w-2.5 h-2.5 rounded-full ${v.dotClass} ring-2 ring-white dark:ring-gray-800 outline outline-1 outline-slate-200 dark:outline-gray-600 shrink-0`}
+            className={`w-2.5 h-2.5 rounded-full ${v.dotClass} ring-2 ring-surface outline outline-1 outline-border shrink-0`}
             aria-hidden="true"
           />
-          <span className="font-medium text-gray-900 dark:text-white truncate" title={node.displayName}>{node.displayName}</span>
-          <span className={`text-[10px] px-1.5 py-0.5 rounded border ${t.badgeClass} whitespace-nowrap shrink-0`}>{t.label}</span>
+          <span className="font-medium text-text truncate" title={node.displayName}>{node.displayName}</span>
+          <span className={`text-3xs px-1.5 py-0.5 rounded border ${t.badgeClass} whitespace-nowrap shrink-0`}>{t.label}</span>
           {node.contextType && (
-            <span className="text-[10px] text-gray-600 dark:text-gray-500 whitespace-nowrap shrink-0">{node.contextType}</span>
+            <span className="text-3xs text-text-muted whitespace-nowrap shrink-0">{node.contextType}</span>
           )}
           <MemberCount direct={node.directMemberCount} total={node.totalMemberCount} />
         </button>
@@ -364,15 +365,15 @@ function PickerListRow({ node, value, onPick }) {
         onClick={() => onPick(node)}
         className={`w-full text-left flex items-center gap-2 px-2 py-1.5 transition-colors ${
           isSelected
-            ? 'bg-sky-50 dark:bg-sky-900/30'
-            : 'hover:bg-gray-50 dark:hover:bg-gray-700/50'
+            ? 'bg-info/10'
+            : 'hover:bg-surface-raised'
         }`}
       >
         <span style={{ paddingLeft: `${node._depth * 16}px` }} className="inline-block" />
         <span className={`w-2 h-2 rounded-full ${v.dotClass} shrink-0`} aria-hidden="true" />
-        <span className="font-medium text-gray-900 dark:text-white truncate flex-1 min-w-0" title={node.displayName}>{node.displayName}</span>
-        <span className="text-[10px] text-gray-600 dark:text-gray-500 whitespace-nowrap">{node.contextType}</span>
-        <span className={`text-[10px] px-1.5 py-0.5 rounded border ${t.badgeClass} whitespace-nowrap`}>{t.label}</span>
+        <span className="font-medium text-text truncate flex-1 min-w-0" title={node.displayName}>{node.displayName}</span>
+        <span className="text-3xs text-text-muted whitespace-nowrap">{node.contextType}</span>
+        <span className={`text-3xs px-1.5 py-0.5 rounded border ${t.badgeClass} whitespace-nowrap`}>{t.label}</span>
         <MemberCount direct={node.directMemberCount} total={node.totalMemberCount} />
       </button>
     </li>
@@ -385,12 +386,12 @@ function MemberCount({ direct, total }) {
   const t = total  || 0;
   if (t > d) {
     return (
-      <span className="text-[11px] text-gray-600 dark:text-gray-500 whitespace-nowrap shrink-0">
-        {d} · <span className="text-gray-600 dark:text-gray-400">{t}</span>
+      <span className="text-2xs text-text-muted whitespace-nowrap shrink-0">
+        {d} · <span className="text-text-muted">{t}</span>
       </span>
     );
   }
-  return <span className="text-[11px] text-gray-600 dark:text-gray-500 whitespace-nowrap shrink-0">{d}</span>;
+  return <span className="text-2xs text-text-muted whitespace-nowrap shrink-0">{d}</span>;
 }
 
 // Counts visible nodes after filters / search.

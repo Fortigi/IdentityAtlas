@@ -19,15 +19,15 @@ export default function ChangeRequestsPanel({ id, requests, open, onOpenChange }
 
   return (
     <FoldSection id={id} title="Change requests" testId="change-requests" summary={countLabel(requests)} open={open} onOpenChange={onOpenChange}>
-      <p className="text-xs text-gray-600 dark:text-gray-400">
+      <p className="text-xs text-text-muted">
         What the source still has to change. Identity Atlas already shows the decision; a request closes itself when the source is corrected.
       </p>
       {pending.length > 0 && (
         <ul className="space-y-1">
           {pending.map(r => (
             <li key={r.id} className="text-sm">
-              <span className="text-gray-900 dark:text-gray-100">{r.summary}</span>
-              <span className="block text-xs text-gray-600 dark:text-gray-400">{raisedLine(r)}</span>
+              <span className="text-text">{r.summary}</span>
+              <span className="block text-xs text-text-muted">{raisedLine(r)}</span>
             </li>
           ))}
         </ul>
@@ -35,15 +35,15 @@ export default function ChangeRequestsPanel({ id, requests, open, onOpenChange }
       {closed.length > 0 && (
         <div>
           <button type="button" onClick={() => setShowClosed(v => !v)} aria-expanded={showClosed}
-            className="text-xs text-blue-700 hover:underline dark:text-blue-300">
+            className="text-xs text-info hover:underline">
             {showClosed ? 'Hide' : 'Show'} closed ({closed.length})
           </button>
           {showClosed && (
             <ul className="mt-1 space-y-1">
               {closed.map(r => (
                 <li key={r.id} className="text-sm">
-                  <span className="text-gray-700 line-through decoration-gray-400 dark:text-gray-300">{r.summary}</span>
-                  <span className="block text-xs text-gray-600 dark:text-gray-400">{closedLine(r)}</span>
+                  <span className="text-text line-through decoration-text-muted">{r.summary}</span>
+                  <span className="block text-xs text-text-muted">{closedLine(r)}</span>
                 </li>
               ))}
             </ul>

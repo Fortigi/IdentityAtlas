@@ -6,7 +6,7 @@ import TabBar from '@ui/components/TabBar';
 export default function TemplateTabs({ tabs, active, onChange }) {
   const plain = (tabs || []).map(({ key, label }) => ({ key, label }));
   return (
-    <div className="px-4 pt-3 border-b border-gray-200 dark:border-gray-700">
+    <div className="px-4 pt-3 border-b border-border">
       <TabBar tabs={plain} active={active} onChange={onChange} />
     </div>
   );

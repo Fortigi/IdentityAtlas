@@ -4,7 +4,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { useState } from 'react';
 import { renderWithProviders, screen, within, userEvent } from '@ui/test-utils/renderWithProviders';
-import SortableHeader from '@ui/components/SortableHeader';
+import TableHeader from '@ui/components/ui/TableHeader';
 
 // A two-column table that flips like the real ones: the sorted column toggles,
 // another column starts ascending.
@@ -18,8 +18,8 @@ function Table({ onSortSpy = () => {} }) {
     <table>
       <thead>
         <tr>
-          <SortableHeader label="Name" active={sort.key === 'name'} dir={sort.dir} onSort={() => toggle('name')} className="px-3" />
-          <SortableHeader label="Count" active={sort.key === 'count'} dir={sort.dir} onSort={() => toggle('count')} align="right" />
+          <TableHeader label="Name" active={sort.key === 'name'} dir={sort.dir} onSort={() => toggle('name')} className="px-3" />
+          <TableHeader label="Count" active={sort.key === 'count'} dir={sort.dir} onSort={() => toggle('count')} align="right" />
         </tr>
       </thead>
     </table>
@@ -28,7 +28,7 @@ function Table({ onSortSpy = () => {} }) {
 
 const header = (name) => screen.getByRole('columnheader', { name });
 
-describe('SortableHeader', () => {
+describe('TableHeader', () => {
   it('puts a named button inside a column header, keeping the table\'s classes and alignment', () => {
     renderWithProviders(<Table />);
     const name = header('Name');
@@ -68,11 +68,13 @@ describe('SortableHeader', () => {
     expect(spy.mock.calls).toEqual([['name'], ['count']]);
   });
 
-  it('shows the arrow in blue on the sorted column and muted on the others', () => {
+  // The colours are the design tokens, not a palette tier: `info` is the same
+  // blue-700/blue-300 pair the arrow had before the move (#1894).
+  it('shows the arrow in the info token on the sorted column and muted on the others', () => {
     renderWithProviders(<Table />);
     const arrows = screen.getAllByText('▲');
-    expect(arrows[0]).toHaveClass('text-blue-700');
-    expect(arrows[1]).toHaveClass('text-gray-500');
-    expect(arrows[1]).not.toHaveClass('text-blue-700');
+    expect(arrows[0]).toHaveClass('text-info');
+    expect(arrows[1]).toHaveClass('text-text-muted');
+    expect(arrows[1]).not.toHaveClass('text-info');
   });
 });

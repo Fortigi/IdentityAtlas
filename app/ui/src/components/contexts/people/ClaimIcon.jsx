@@ -24,9 +24,9 @@ const PATHS = {
 };
 
 const VARIANT_CLASS = {
-  proposed: 'border border-dashed border-gray-500 text-gray-700 dark:border-gray-400 dark:text-gray-200',
-  confirmed: 'border border-gray-700 bg-gray-700 text-white dark:border-gray-200 dark:bg-gray-200 dark:text-gray-900',
-  warning: 'border border-amber-600 bg-amber-100 text-amber-900 dark:border-amber-400 dark:bg-amber-900/50 dark:text-amber-100',
+  proposed: 'border border-dashed border-border text-text',
+  confirmed: 'border border-text-muted bg-text-muted text-surface',
+  warning: 'border border-warning/30 bg-warning/10 text-warning',
 };
 
 export function Glyph({ name, className = 'h-3.5 w-3.5' }) {
@@ -66,11 +66,11 @@ export default function ClaimIcon({ label, glyph, variant = 'confirmed', onActiv
       onKeyDown={onKeyDown} onBlur={onBlur}>
       <button ref={buttonRef} type="button" aria-label={label} aria-describedby={popoverId} aria-expanded={shown}
         data-testid={testId} data-variant={variant} onFocus={() => setOpen(true)} onClick={onClick}
-        className={`inline-flex h-6 w-6 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-400 ${VARIANT_CLASS[variant]}`}>
+        className={`inline-flex h-6 w-6 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${VARIANT_CLASS[variant]}`}>
         <Glyph name={glyph} />
       </button>
       <div id={popoverId} role="group" aria-label={label} hidden={!shown}
-        className="absolute left-0 sm:left-auto sm:right-0 top-full z-30 mt-1 w-80 max-w-[calc(100vw-2rem)] space-y-2 rounded-lg border border-gray-200 bg-white p-3 text-left shadow-lg dark:border-gray-600 dark:bg-gray-800">
+        className="absolute left-0 sm:left-auto sm:right-0 top-full z-30 mt-1 w-80 max-w-[calc(100vw-2rem)] space-y-2 rounded-lg border border-border bg-surface p-3 text-left shadow-lg">
         {children}
       </div>
     </span>

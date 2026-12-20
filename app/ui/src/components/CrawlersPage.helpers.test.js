@@ -65,7 +65,7 @@ describe('deriveJobProgressDisplay', () => {
     expect(view.updatedAt).toBeNull();
     expect(view.secondsSince).toBeNull();
     expect(view.staleness).toBeNull();
-    expect(view.stalenessColor).toBe('text-blue-700');
+    expect(view.stalenessColor).toBe('text-info');
   });
 
   it('derives progress fields and freshness from a JSON progress string', () => {
@@ -82,7 +82,7 @@ describe('deriveJobProgressDisplay', () => {
     expect(view.detail).toBe('page 3');
     expect(view.secondsSince).toBe(5);
     expect(view.staleness).toBe('fresh');
-    expect(view.stalenessColor).toBe('text-blue-700');
+    expect(view.stalenessColor).toBe('text-info');
     expect(view.updatedAt.getTime()).toBe(updatedAt.getTime());
   });
 
@@ -92,7 +92,7 @@ describe('deriveJobProgressDisplay', () => {
     const job = { status: 'running', jobType: 'x', progress: { updatedAt: updatedAt.toISOString() } };
     const view = deriveJobProgressDisplay(job, null, now);
     expect(view.staleness).toBe('stale');
-    expect(view.stalenessColor).toBe('text-amber-700');
+    expect(view.stalenessColor).toBe('text-warning');
   });
 
   it('never reports negative elapsed seconds when the clock is behind', () => {

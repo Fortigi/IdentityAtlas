@@ -8,11 +8,13 @@ import { useAuth } from '@ui/auth/AuthGate';
 import { useDebouncedValue } from '@ui/hooks/useDebouncedValue';
 import Select from '@ui/components/inputs/Select';
 import EmptyState from '@ui/components/EmptyState';
+import Button from '@ui/components/ui/Button';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import { formatDate } from '@ui/utils/formatters';
 import { KIND_BADGES, KIND_LABELS, describeEvent, eventsUrl, outcomeOf } from './auditLog.helpers';
 
 export const PAGE_SIZE = 100;
-const INPUT = 'px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-200 dark:placeholder-gray-500';
+const INPUT = inputClass('md');
 const TH = 'py-2 pr-3 font-medium';
 
 // One page at a time, appended; the loaded pages belong to the filters they were
@@ -52,9 +54,9 @@ function useAuditEvents(filters, refresh) {
 
 function Outcome({ statusCode }) {
   const outcome = outcomeOf(statusCode);
-  if (outcome === 'ok') return <span className="text-gray-600 dark:text-gray-400">OK</span>;
+  if (outcome === 'ok') return <span className="text-text-muted">OK</span>;
   return (
-    <span className="px-1.5 py-0.5 rounded text-xs bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-300">
+    <span className="px-1.5 py-0.5 rounded text-xs bg-danger/10 text-danger">
       {outcome === 'refused' ? 'Refused' : 'Failed'} ({statusCode})
     </span>
   );
@@ -63,10 +65,10 @@ function Outcome({ statusCode }) {
 function EventRow({ event, open, onToggle, onPickUser }) {
   return (
     <Fragment>
-      <tr className="border-t border-gray-200 dark:border-gray-700 text-gray-900 dark:text-gray-100 align-top">
+      <tr className="border-t border-border text-text align-top">
         <td className="py-1.5 pr-3 whitespace-nowrap">{formatDate(event.occurredAt)}</td>
         <td className="py-1.5 pr-3">
-          <button type="button" onClick={() => onPickUser(event.userName)} className="text-blue-700 dark:text-blue-400 hover:underline text-left break-all">
+          <button type="button" onClick={() => onPickUser(event.userName)} className="text-info hover:underline text-left break-all">
             {event.userName}
           </button>
         </td>
@@ -75,21 +77,21 @@ function EventRow({ event, open, onToggle, onPickUser }) {
           {describeEvent(event)}
         </td>
         <td className="py-1.5 pr-3">
-          <code className="text-xs text-gray-700 dark:text-gray-300 break-all">{event.method} {event.path}</code>
+          <code className="text-xs text-text break-all">{event.method} {event.path}</code>
         </td>
         <td className="py-1.5 pr-3 whitespace-nowrap"><Outcome statusCode={event.statusCode} /></td>
         <td className="py-1.5 text-right whitespace-nowrap">
           {event.details && (
-            <button type="button" onClick={onToggle} aria-expanded={open} className="text-xs text-blue-700 dark:text-blue-400 hover:underline">
+            <button type="button" onClick={onToggle} aria-expanded={open} className="text-xs text-info hover:underline">
               {open ? 'Hide details' : 'Details'}
             </button>
           )}
         </td>
       </tr>
       {open && (
-        <tr className="bg-gray-50 dark:bg-gray-700/50">
+        <tr className="bg-surface-raised">
           <td colSpan={6} className="px-3 py-2">
-            <pre className="text-xs text-gray-900 dark:text-gray-100 whitespace-pre-wrap break-all max-h-80 overflow-auto">{JSON.stringify(event.details, null, 2)}</pre>
+            <pre className="text-xs text-text whitespace-pre-wrap break-all max-h-80 overflow-auto">{JSON.stringify(event.details, null, 2)}</pre>
           </td>
         </tr>
       )}
@@ -105,14 +107,14 @@ export default function AuditTimeline({ user, onUserChange, refresh }) {
   const { events, nextBefore, error, loading, loadOlder } = useAuditEvents({ user, kind, q }, refresh);
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5">
+    <div className="bg-surface rounded-lg border border-border p-5">
       <div className="flex flex-wrap items-end gap-3 mb-3">
         <div>
-          <label htmlFor="audit-search" className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Search</label>
+          <label htmlFor="audit-search" className="block text-xs font-medium text-text mb-1">Search</label>
           <input id="audit-search" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Part of a name or path" className={`${INPUT} w-64`} />
         </div>
         <div>
-          <label htmlFor="audit-kind" className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Show</label>
+          <label htmlFor="audit-kind" className="block text-xs font-medium text-text mb-1">Show</label>
           <Select id="audit-kind" value={kind} onChange={e => setKind(e.target.value)} className={INPUT} wrapperClassName="w-44">
             <option value="">Everything</option>
             <option value="signin">Sign-ins</option>
@@ -121,15 +123,15 @@ export default function AuditTimeline({ user, onUserChange, refresh }) {
           </Select>
         </div>
         {user && (
-          <span className="inline-flex items-center gap-2 px-2 py-1 rounded bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300 text-sm">
+          <span className="inline-flex items-center gap-2 px-2 py-1 rounded bg-info/10 text-info text-sm">
             Only {user}
             <button type="button" onClick={() => onUserChange(null)} aria-label={`Stop filtering on ${user}`} className="font-semibold hover:underline">✕</button>
           </span>
         )}
       </div>
 
-      {error && <p className="text-sm text-red-700 dark:text-red-300 mb-2">Could not load the audit log ({error}).</p>}
-      {loading && <p className="text-sm text-gray-600 dark:text-gray-400">Loading…</p>}
+      {error && <p className="text-sm text-danger mb-2">Could not load the audit log ({error}).</p>}
+      {loading && <p className="text-sm text-text-muted">Loading…</p>}
       {!loading && !error && events.length === 0 && (
         <EmptyState title="Nothing recorded for this selection" hint="Events appear here as people use Identity Atlas. What is recorded is set above." />
       )}
@@ -137,7 +139,7 @@ export default function AuditTimeline({ user, onUserChange, refresh }) {
         <>
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-gray-600 dark:text-gray-400">
+              <tr className="text-left text-text-muted">
                 <th className={TH}>When</th>
                 <th className={TH}>Who</th>
                 <th className={TH}>What</th>
@@ -159,9 +161,9 @@ export default function AuditTimeline({ user, onUserChange, refresh }) {
             </tbody>
           </table>
           {nextBefore != null && (
-            <button type="button" onClick={loadOlder} className="mt-3 px-4 py-1.5 text-sm font-medium rounded border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+            <Button variant="secondary" onClick={loadOlder} className="mt-3">
               Show older
-            </button>
+            </Button>
           )}
         </>
       )}

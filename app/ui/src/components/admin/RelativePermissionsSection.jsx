@@ -9,16 +9,16 @@ import RelativePermissionsGrid from './RelativePermissionsGrid';
 export default function RelativePermissionsSection() {
   return (
     <section aria-labelledby="relative-permissions-heading"
-      className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm p-6 my-6">
-      <h3 id="relative-permissions-heading" className="font-semibold text-gray-900 dark:text-white">
+      className="bg-surface border border-border rounded-lg shadow-sm p-6 my-6">
+      <h3 id="relative-permissions-heading" className="font-semibold text-text">
         Relative permissions
       </h3>
-      <p className="text-sm text-gray-600 dark:text-gray-300 mt-1 mb-4">
+      <p className="text-sm text-text-muted mt-1 mb-4">
         Access people get because they are Accountable or Responsible for something, without holding one of the
         roles above. Choose per kind of thing and per role what that gives them; everything starts off.
       </p>
       <RelativePermissionsGrid />
-      <p className="mt-4 text-xs text-gray-600 dark:text-gray-400">
+      <p className="mt-4 text-xs text-text-muted">
         Matrix-share recipients are not one of them: someone a matrix is shared with needs a role above,
         such as Servicedesk, to open it. Signing in without a role opens nothing except what the grid gives.
       </p>

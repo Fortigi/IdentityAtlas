@@ -13,10 +13,10 @@ export default function MemberReferences({ contextId, memberId }) {
   const { authFetch } = useAuth();
   const { data, loading, error } = useFetch(`/api/contexts/${contextId}/members/${memberId}/references`, { authFetch });
 
-  if (loading) return <p className="text-xs text-gray-600 dark:text-gray-400">Loading references…</p>;
-  if (error) return <p role="alert" className="text-xs text-red-700 dark:text-red-400">References could not be loaded ({error.message}).</p>;
+  if (loading) return <p className="text-xs text-text-muted">Loading references…</p>;
+  if (error) return <p role="alert" className="text-xs text-danger">References could not be loaded ({error.message}).</p>;
   const groups = data?.groups || [];
-  if (groups.length === 0) return <p className="text-xs text-gray-600 dark:text-gray-400">No references.</p>;
+  if (groups.length === 0) return <p className="text-xs text-text-muted">No references.</p>;
   return (
     <div className="grid gap-4 sm:grid-cols-3">
       {groups.map(g => <ReferenceGroup key={g.key} group={g} />)}
@@ -29,25 +29,25 @@ function ReferenceGroup({ group }) {
   const more = moreText(group);
   return (
     <section aria-label={label} className="min-w-0">
-      <h4 className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-        {label} <span className="font-normal text-gray-600 dark:text-gray-400">({formatCount(group.total)})</span>
+      <h4 className="text-xs font-semibold text-text mb-1">
+        {label} <span className="font-normal text-text-muted">({formatCount(group.total)})</span>
       </h4>
       {group.items.length === 0
-        ? <p className="text-xs text-gray-600 dark:text-gray-400">None</p>
+        ? <p className="text-xs text-text-muted">None</p>
         : (
           <ul className="space-y-0.5">
             {group.items.map((item, i) => (
               // Names only: an item has no id, and the list never reorders.
-              <li key={`${i}:${item.displayName}`}className="text-xs text-gray-900 dark:text-gray-100 truncate">
+              <li key={`${i}:${item.displayName}`}className="text-xs text-text truncate">
                 {item.displayName}
                 {referenceDetail(group.key, item) && (
-                  <span className="ml-1.5 text-gray-600 dark:text-gray-400">{referenceDetail(group.key, item)}</span>
+                  <span className="ml-1.5 text-text-muted">{referenceDetail(group.key, item)}</span>
                 )}
               </li>
             ))}
           </ul>
         )}
-      {more && <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{more}</p>}
+      {more && <p className="mt-1 text-xs text-text-muted">{more}</p>}
     </section>
   );
 }

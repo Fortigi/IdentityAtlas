@@ -6,9 +6,16 @@
 // saying and this draws it. A "0 rows" table and a "0 rows, because nothing was
 // measured" table look identical without this.
 
-const SEVERITY_STYLES = {
-  warning: 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300',
-  info: 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300',
+import Notice from '@ui/components/ui/Notice';
+
+// A notice's severity is a closed set of two, and each maps onto the status
+// token that says the same thing (#1900). Kept as an explicit map rather than
+// handing the severity straight to `Notice`: a severity the API has not agreed
+// to send must read as a note, not pick up whichever colour happens to share
+// its name.
+const SEVERITY_VARIANTS = {
+  warning: 'warning',
+  info: 'info',
 };
 
 export default function ReportNotices({ notices }) {
@@ -16,12 +23,13 @@ export default function ReportNotices({ notices }) {
   return (
     <div className="mb-3 space-y-2" role="status">
       {notices.map((notice, i) => (
-        <p
+        <Notice
           key={`${notice.severity}-${i}`}
-          className={`rounded-lg border px-3 py-2 text-sm ${SEVERITY_STYLES[notice.severity] || SEVERITY_STYLES.info}`}
+          variant={SEVERITY_VARIANTS[notice.severity] || SEVERITY_VARIANTS.info}
+          size="md"
         >
           {notice.text}
-        </p>
+        </Notice>
       ))}
     </div>
   );

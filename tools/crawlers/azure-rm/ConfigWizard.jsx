@@ -2,7 +2,7 @@ import { useState } from 'react';
 import ScheduleEditor from '@ui/components/ScheduleEditor';
 import WizardShell from '@ui/components/WizardShell';
 import { SECRET_PLACEHOLDER } from '@ui/utils/crawlerCredentials';
-import { WIZARD_NEXT_CLS, WIZARD_BACK_CLS } from '@ui/components/crawler/wizardFields';
+import Button from '@ui/components/ui/Button';
 
 // Pure, independently-testable credential gate. The client secret is required on create but
 // optional on edit (blank = keep the stored value). See credentialGating.test.js.
@@ -137,8 +137,8 @@ export default function AzureRmConfigWizard({ onComplete, onCancel, initialConfi
     { n: 3, label: 'Schedule' },
   ];
 
-  const labelCls = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1';
-  const inputCls = 'w-full border border-gray-200 rounded px-3 py-2 text-sm bg-white dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200';
+  const labelCls = 'block text-sm font-medium text-text mb-1';
+  const inputCls = 'w-full border border-border rounded px-3 py-2 text-sm bg-surface';
 
   return (
     <WizardShell
@@ -154,7 +154,7 @@ export default function AzureRmConfigWizard({ onComplete, onCancel, initialConfi
       {/* Step 1 — Service Principal */}
       {step === 1 && (
         <div className="space-y-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-sm text-text-muted">
             A service principal (app registration) with a client secret, granted the built-in <strong>Reader</strong> role
             at the management group or subscription you want crawled. Reader is sufficient — no write access is needed.
           </p>
@@ -174,11 +174,10 @@ export default function AzureRmConfigWizard({ onComplete, onCancel, initialConfi
             <label className={labelCls}>Client Secret</label>
             <input type="password" value={clientSecret} onChange={(e) => setClientSecret(e.target.value)} className={inputCls}
               placeholder={isEdit ? SECRET_PLACEHOLDER : ''} />
-            {isEdit && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Leave blank to keep the stored secret.</p>}
+            {isEdit && <p className="mt-1 text-xs text-text-muted">Leave blank to keep the stored secret.</p>}
           </div>
           <div className="flex justify-end">
-            <button onClick={() => goToStep(2)} disabled={!canStep1}
-              className={WIZARD_NEXT_CLS}>Next →</button>
+            <Button size="lg" onClick={() => goToStep(2)} disabled={!canStep1}>Next →</Button>
           </div>
         </div>
       )}
@@ -190,32 +189,31 @@ export default function AzureRmConfigWizard({ onComplete, onCancel, initialConfi
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className={labelCls + ' mb-0'}>What should this crawler cover?</label>
-              <button onClick={() => fetchScope(true)} disabled={discovering}
-                className="text-xs text-blue-700 dark:text-blue-400 hover:underline disabled:opacity-50">
+              <Button variant="link" onClick={() => fetchScope(true)} disabled={discovering}>
                 {discovering ? 'Loading…' : '↻ Refresh'}
-              </button>
+              </Button>
             </div>
             <div className="flex gap-2">
               <button type="button"
                 onClick={() => setScopeMode('subscriptions')}
                 className={`flex-1 px-3 py-2 text-sm rounded border transition-colors ${
                   scopeMode === 'subscriptions'
-                    ? 'border-blue-600 bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-900/30 dark:text-blue-300'
-                    : 'border-gray-200 text-gray-600 hover:border-gray-300 dark:border-gray-600 dark:text-gray-400'
+                    ? 'border-primary bg-info/10 text-info'
+                    : 'border-border text-text-muted'
                 }`}>Specific subscriptions</button>
               <button type="button"
                 onClick={() => { setScopeMode('mg'); if (!managementGroupId && availableMGs[0]) setManagementGroupId(availableMGs[0].name); }}
                 className={`flex-1 px-3 py-2 text-sm rounded border transition-colors ${
                   scopeMode === 'mg'
-                    ? 'border-blue-600 bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-900/30 dark:text-blue-300'
-                    : 'border-gray-200 text-gray-600 hover:border-gray-300 dark:border-gray-600 dark:text-gray-400'
+                    ? 'border-primary bg-info/10 text-info'
+                    : 'border-border text-text-muted'
                 }`}>A management group</button>
             </div>
           </div>
 
-          {discovering && <p className="text-xs text-gray-500 dark:text-gray-400 italic">Discovering subscriptions and management groups…</p>}
+          {discovering && <p className="text-xs text-text-muted italic">Discovering subscriptions and management groups…</p>}
           {discoverError && (
-            <p className="text-xs text-amber-600 dark:text-amber-400">Live discovery unavailable ({discoverError}). You can still enter subscription IDs manually below.</p>
+            <p className="text-xs text-warning">Live discovery unavailable ({discoverError}). You can still enter subscription IDs manually below.</p>
           )}
 
           {/* Subscriptions (checkable) */}
@@ -223,12 +221,12 @@ export default function AzureRmConfigWizard({ onComplete, onCancel, initialConfi
             <div>
               <label className={labelCls}>Subscriptions</label>
               {availableSubs.length > 0 ? (
-                <div className="space-y-1 max-h-56 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded p-2">
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Leave all unchecked to crawl every accessible subscription.</p>
+                <div className="space-y-1 max-h-56 overflow-y-auto border border-border rounded p-2">
+                  <p className="text-xs text-text-muted mb-1">Leave all unchecked to crawl every accessible subscription.</p>
                   {availableSubs.map((s) => (
-                    <label key={s.id} className="flex items-center gap-2 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
+                    <label key={s.id} className="flex items-center gap-2 cursor-pointer text-sm text-text">
                       <input type="checkbox" checked={selectedSubs.includes(s.id)} onChange={() => toggleSub(s.id)} />
-                      <span>{s.name} <span className="text-xs text-gray-400 font-mono">{s.id}</span></span>
+                      <span>{s.name} <span className="text-xs text-text-muted font-mono">{s.id}</span></span>
                     </label>
                   ))}
                 </div>
@@ -242,14 +240,14 @@ export default function AzureRmConfigWizard({ onComplete, onCancel, initialConfi
           {/* Management groups (nested) */}
           {scopeMode === 'mg' && (
             <div>
-              <label className={labelCls}>Management Group <span className="text-gray-400 font-normal">(crawls the whole subtree)</span></label>
+              <label className={labelCls}>Management Group <span className="text-text-muted font-normal">(crawls the whole subtree)</span></label>
               {availableMGs.length > 0 ? (
-                <div className="space-y-1 max-h-48 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded p-2">
+                <div className="space-y-1 max-h-48 overflow-y-auto border border-border rounded p-2">
                   {availableMGs.map((mg) => (
-                    <label key={mg.name} className="flex items-center gap-2 cursor-pointer text-sm text-gray-700 dark:text-gray-300"
+                    <label key={mg.name} className="flex items-center gap-2 cursor-pointer text-sm text-text"
                       style={{ paddingLeft: `${mg.depth * 1.25}rem` }}>
                       <input type="radio" name="mg" checked={managementGroupId === mg.name} onChange={() => setManagementGroupId(mg.name)} />
-                      <span>{mg.displayName} <span className="text-xs text-gray-400 font-mono">{mg.name}</span></span>
+                      <span>{mg.displayName} <span className="text-xs text-text-muted font-mono">{mg.name}</span></span>
                     </label>
                   ))}
                 </div>
@@ -261,33 +259,33 @@ export default function AzureRmConfigWizard({ onComplete, onCancel, initialConfi
           )}
 
           {/* Options */}
-          <div className="space-y-2 border-t border-gray-200 dark:border-gray-700 pt-4">
+          <div className="space-y-2 border-t border-border pt-4">
             <label className="flex items-start gap-3 cursor-pointer">
               <input type="checkbox" checked={onlyEntraPrincipals} onChange={(e) => setOnlyEntraPrincipals(e.target.checked)} className="mt-0.5" />
               <div>
-                <span className="text-sm font-medium text-gray-800 dark:text-gray-200">Only load assignments for principals in Entra ID</span>
-                <span className="text-xs text-gray-500 dark:text-gray-400 ml-2">skip role assignments whose principal isn&apos;t in the directory (run the Entra ID crawler first). Off: load them but flag the principal as orphaned</span>
+                <span className="text-sm font-medium text-text">Only load assignments for principals in Entra ID</span>
+                <span className="text-xs text-text-muted ml-2">skip role assignments whose principal isn&apos;t in the directory (run the Entra ID crawler first). Off: load them but flag the principal as orphaned</span>
               </div>
             </label>
             <label className="flex items-start gap-3 cursor-pointer">
               <input type="checkbox" checked={includeCustomRoles} onChange={(e) => setIncludeCustomRoles(e.target.checked)} className="mt-0.5" />
               <div>
-                <span className="text-sm font-medium text-gray-800 dark:text-gray-200">Include custom role definitions</span>
-                <span className="text-xs text-gray-500 dark:text-gray-400 ml-2">resolve tenant custom roles, not just built-in ones</span>
+                <span className="text-sm font-medium text-text">Include custom role definitions</span>
+                <span className="text-xs text-text-muted ml-2">resolve tenant custom roles, not just built-in ones</span>
               </div>
             </label>
             <label className="flex items-start gap-3 cursor-pointer">
               <input type="checkbox" checked={includeResourceLevel} onChange={(e) => setIncludeResourceLevel(e.target.checked)} className="mt-0.5" />
               <div>
-                <span className="text-sm font-medium text-gray-800 dark:text-gray-200">Include individual resources</span>
-                <span className="text-xs text-gray-500 dark:text-gray-400 ml-2">enumerate every resource (high volume; off by default)</span>
+                <span className="text-sm font-medium text-text">Include individual resources</span>
+                <span className="text-xs text-text-muted ml-2">enumerate every resource (high volume; off by default)</span>
               </div>
             </label>
           </div>
 
           <div className="flex justify-between">
-            <button onClick={() => setStep(1)} className={WIZARD_BACK_CLS}>← Back</button>
-            <button onClick={() => setStep(3)} className={WIZARD_NEXT_CLS}>Next →</button>
+            <Button variant="subtle" size="lg" onClick={() => setStep(1)}>← Back</Button>
+            <Button size="lg" onClick={() => setStep(3)}>Next →</Button>
           </div>
         </div>
       )}
@@ -296,7 +294,7 @@ export default function AzureRmConfigWizard({ onComplete, onCancel, initialConfi
       {step === 3 && (
         <div className="space-y-4">
           {schedules.length === 0 && (
-            <div className="p-4 bg-gray-50 border border-gray-200 rounded text-center text-sm text-gray-500 dark:bg-gray-700/50 dark:border-gray-600 dark:text-gray-400">
+            <div className="p-4 bg-surface-raised border border-border rounded text-center text-sm text-text-muted">
               No schedules configured. The crawler will only run when you click "Run".
             </div>
           )}
@@ -307,14 +305,14 @@ export default function AzureRmConfigWizard({ onComplete, onCancel, initialConfi
               onRemove={() => setSchedules(schedules.filter((_, idx) => idx !== i))}
             />
           ))}
-          <button onClick={() => setSchedules([...schedules, { enabled: true, syncMode: 'full', frequency: 'daily', hour: 3, minute: 0 }])}
-            className="px-3 py-1.5 text-xs bg-gray-200 rounded hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">+ Add Schedule</button>
+          <Button variant="subtle" onClick={() => setSchedules([...schedules, { enabled: true, syncMode: 'full', frequency: 'daily', hour: 3, minute: 0 }])}>
+            + Add Schedule
+          </Button>
           <div className="flex justify-between">
-            <button onClick={() => setStep(2)} className={WIZARD_BACK_CLS}>← Back</button>
-            <button onClick={handleSave} disabled={saving}
-              className={WIZARD_NEXT_CLS}>
+            <Button variant="subtle" size="lg" onClick={() => setStep(2)}>← Back</Button>
+            <Button size="lg" onClick={handleSave} disabled={saving}>
               {saving ? 'Saving…' : isEdit ? 'Save Changes' : 'Add Crawler'}
-            </button>
+            </Button>
           </div>
         </div>
       )}

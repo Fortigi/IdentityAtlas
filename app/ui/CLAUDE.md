@@ -24,6 +24,10 @@ className="text-gray-600 dark:text-gray-400"
 ``
 Exception: shades 100–200 are not flagged because they are routinely used as near-white text on dark/colored button backgrounds (`bg-gray-900 text-gray-100`). Use them only in that context.
 
+**Rule: new code paints from the design tokens, not from the palette.** The ESLint rule `local/no-raw-palette` (in `eslint-rules/no-raw-palette.js`) blocks any raw Tailwind palette class (`bg-blue-600`, `dark:text-gray-400`, and the literal `bg-white` / `text-black`) and any one-off arbitrary value for colour, font size or spacing (`bg-[#333]`, `text-[11px]`, `p-[3px]`) in a class string under `src/`. Use `bg-surface` / `bg-surface-raised` / `border-border` / `text-text` / `text-text-muted` / `bg-primary` / `text-danger` / `text-2xs` — the full list is in `src/index.css` — or build the screen from `components/ui/`. Layout brackets (`grid-cols-[auto_1fr]`, `w-[320px]`, `max-h-[40vh]`) are fine.
+
+The rule is **off** for the files whose job is to hold colour (`components/ui/**`, `index.css`, `utils/colors.js`, the `*Styles.js` / `*.styles.js` style maps) and for every file listed in `.ci/ui-palette-baseline.json` — the ~12k occurrences of existing debt, which `tools/palette/ratchet.py` keeps shrink-only across `app/ui/src/**` **and** `tools/crawlers/**` (the wizards are outside this package's ESLint base path, so the ratchet is their only gate). Remove violations from a file and lower its baseline entry in the same PR (`python3 tools/palette/ratchet.py --update`) — the ratchet matches exactly, so a stale baseline fails too. See [`docs/contributing/style-guide.md`](../../docs/contributing/style-guide.md) § Enforcement. The "Common patterns" below are the pre-token recipes those tokens replace; prefer the token.
+
 **Rule: every interactive control needs an accessible name — a placeholder is not a label.** Search/filter boxes and other inputs must carry a real `<label>` (associated via `htmlFor`/`id`) or an `aria-label`; `placeholder=` alone leaves the field unlabelled for screen readers (and disappears once the user types). Test by querying the field by role + name — `getByRole('textbox', { name: /…/ })` — not by placeholder, so a dropped label fails the test.
 
 **Common patterns:**
@@ -94,7 +98,7 @@ Before writing any utility function, helper, constant, or component — **search
 
 **Known shared utilities in `src/utils/` and `src/hooks/`:**
 - `utils/formatters.js` — `formatDate`, `formatDateOnly`, `formatDurationSeconds`, `formatDurationMs`, `formatRelativeTime`, `formatCompactNumber`, `formatBytes` (B…TB — the one byte-size formatter), `formatValue`, `computeHistoryDiffs`, `friendlyLabel`
-- `utils/colors.js` — `TAG_COLORS`, AP color palettes, `getAccessPackageColor`, `TYPE_COLORS`, `tagPillStyle(hex, isDark)` (contrast-safe inline styles for a tag/category pill built from arbitrary hex — use this instead of `color + '20'`), `contrastRatio(a, b)` (WCAG ratio between two `{r,g,b}` colors)
+- `utils/colors.js` — `TAG_COLORS`, AP color palettes, `getAccessPackageColor`, `TYPE_COLORS`, `tagPillStyle(hex, isDark)` (contrast-safe inline styles for a tag pill built from arbitrary hex — use this instead of `color + '20'`), `contrastRatio(a, b)` (WCAG ratio between two `{r,g,b}` colors)
 - `utils/accessPackageStyles.js` — `ASSIGNMENT_TYPE_STYLES` badge classes
 - `utils/attributeEntries.js` — `buildAttributeEntries` (merges core + extendedAttributes)
 - `utils/tierStyles.js` — `TIER_STYLES` (risk tier colors) and `tierClass(tier)` helper
@@ -102,11 +106,19 @@ Before writing any utility function, helper, constant, or component — **search
 - `auth/AuthGate.js` — `useAuth()` hook and `AuthContext` (component provider is `auth/AuthGateProvider.jsx`)
 - `hooks/useEntityPage.js` — search, filter, tags, and pagination for list pages
 - `hooks/useDebouncedValue.js` — `useDebouncedValue(value, delay)` hook
-- `hooks/useDialogFocus.js` — `useDialogFocus(ref, onClose) → onKeyDown`: modal-dialog keyboard behaviour (focus moves in on open, Tab/Shift+Tab wrap inside, Escape → `onClose` unless a child called `preventDefault`, focus returns to the opener on close). `Modal` in `components/contexts/ModalPrimitives.jsx` already uses it (plus `role="dialog"`, `aria-modal`, `aria-labelledby` on its title) — prefer `Modal`; use the hook directly only for a dialog with a different shape (drawer, side panel)
+- `hooks/useDialogFocus.js` — `useDialogFocus(ref, onClose) → onKeyDown`: modal-dialog keyboard behaviour (focus moves in on open, Tab/Shift+Tab wrap inside, Escape → `onClose` unless a child called `preventDefault`, focus returns to the opener on close). `Modal` in `components/ui/Modal.jsx` already uses it (plus `role="dialog"`, `aria-modal`, `aria-labelledby` on its title) — prefer `Modal`; use the hook directly only for a dialog with a different shape (drawer, side panel)
 - `hooks/useFetch.js` — `useFetch(url, { authFetch, enabled?, transform?, initialData?, onError? }) → { data, loading, error, reload }`. The shared GET-fetch lifecycle (loading/error/abort-on-unmount-or-dep-change). **Prefer this over hand-rolling a `useState`+`useEffect` fetch** — it uses `useReducer` internally so it doesn't trip `react-hooks/set-state-in-effect` (a synchronous `setLoading(true)` at the top of an effect does). Use it for a single GET → single data shape; bespoke cases (multiple `Promise.all` fetches, polling, locally-mutated results) still hand-roll. `error` is an `Error` (render `error.message`).
 - `components/dialogContext.js` + `components/DialogProvider.jsx` — the in-app replacement for the browser's native `alert`/`confirm`/`prompt` (which are blocked by the `local/no-native-dialogs` ESLint rule — they don't theme/dark-mode and block the thread). `DialogProvider` is mounted once at the app root (`main.jsx`); call `const dialog = useDialog()` and use its **async** API. **Never call `window.alert/confirm/prompt`.** See "In-app dialogs" below.
-- `components/SortableHeader.jsx` — the one sortable column header (`label`, `active`, `dir`, `onSort`, `align?`, `className` = the table's own `<th>` classes): a button inside the `<th>` with `aria-sort`. Use it for every sortable table
-- `components/contexts/ModalPrimitives.jsx` — `Modal`, `Field`, `ErrorBox`, `PrimaryButton`, `SecondaryButton`, and `DangerButton` (the delete button: red outline, `ariaLabel`, `size` `sm`|`md`; pair it with `dialog.confirm({ danger: true })`)
+- **`components/ui/` — the shared component set. Build a screen from these; they already follow the design tokens.** One file per component, each with a `*.mount.test.jsx`:
+  - `Button.jsx` — the one button. `variant` `primary`|`secondary`|`danger`|`link`, `size` `md` (default)|`sm`, plus `type` (`button` by default), `onClick`, `disabled`, `children`, `ariaLabel?`, `title?`. An unknown variant or size falls back to `primary`/`md`. Pair a `danger` button with `dialog.confirm({ danger: true })`
+  - `TableHeader.jsx` — the one sortable column header (`label`, `active`, `dir`, `onSort`, `align?`, `className` = the table's own `<th>` classes): a button inside the `<th>` with `aria-sort`. Use it for every sortable table
+  - `Badge.jsx` — the status pill. `variant` `neutral` (default)|`info`|`success`|`warning`|`danger`; an absent or empty label renders nothing. A pill coloured from **data** (a tag/category hex) is not this — use `tagPillStyle()`
+  - `Card.jsx` — the container card (surface + border + rounded), with an optional `title` that renders a heading only when given
+  - `Modal.jsx` — the modal dialog (`title`, `subtitle?`, `onClose`, `width?`, `dismissOnBackdrop?`); real dialog semantics via `useDialogFocus`
+  - `Field.jsx` — one labelled form row (`label`, `help?`)
+  - `ErrorBox.jsx` — the inline failure message (`message`); no message renders nothing
+  - **Rule: `className` on these is for LAYOUT ONLY** (margin, width, alignment — and `TableHeader`'s `<th>` classes). Colours come from the tokens in `index.css`, never from a class passed in; `src/__tests__/uiComponentShims.test.jsx` fails on a raw Tailwind palette class anywhere in `components/ui/`
+- `components/SortableHeader.jsx` and `components/contexts/ModalPrimitives.jsx` — **re-export shims only** (#1894). The implementations moved to `components/ui/`; `ModalPrimitives`' `PrimaryButton` / `SecondaryButton` / `DangerButton` are zero-styling adapters onto `<Button variant=…>`. Import from `components/ui/` in new code — both shims go away in #1904
 - `components/ConfidenceBar.jsx` — correlation confidence bar
 - `components/DetailSection.jsx` — `Section` and `CollapsibleSection` for detail pages
 - `components/ScheduleEditor.jsx` — one schedule-entry editor (frequency/intervalMinutes/hour/minute/day/syncMode), used by every crawler wizard's Schedule step; props: `schedule: {frequency, intervalMinutes?, hour?, minute?, day?, syncMode}`, `onChange(updated)`, `onRemove()` — the component is uncontrolled-by-index, so the caller owns the schedules array and supplies one `schedule`/`onChange`/`onRemove` per entry (see `tools/crawlers/omada/ConfigWizard.jsx`'s Schedule step for the list-of-entries pattern)
@@ -158,7 +170,7 @@ function MyThing() {
 }
 ```
 
-- `confirm(opts) → Promise<boolean>` and `prompt(opts) → Promise<string|null>` render as modals (reusing `ModalPrimitives`). Always `await` them; converting a handler that called `confirm()` means making it `async`.
+- `confirm(opts) → Promise<boolean>` and `prompt(opts) → Promise<string|null>` render as modals (reusing the shared `Modal`/`Button`). Always `await` them; converting a handler that called `confirm()` means making it `async`.
 - `toast(message, opts)` / `alert(message, opts)` are fire-and-forget toasts (`variant`: `info`/`success`/`error`/`warning`). `action: { label, onClick }` adds one button (e.g. Undo) that runs once and closes the toast.
 - `opts`: `message`, `title?`, `confirmLabel?`, `cancelLabel?`, `danger?` (red confirm button), `defaultValue?`/`placeholder?` (prompt), `width?`.
 - **Testing**: drive the dialog like a real user — click the confirm button by its `confirmLabel`, or type into the prompt's textbox then click confirm. See `components/DialogProvider.mount.test.jsx`.
@@ -168,7 +180,7 @@ function MyThing() {
 **Matrix view:**
 - Staircase sort: rows grouped by leftmost AP bucket; unmanaged groups at bottom. Custom drag order persists via versioned localStorage. Bump `ROW_ORDER_VERSION` in `useMatrixRowOrder.js` when changing default sort logic.
 - Owner rows: `(Owner)` rows are separate from D/I/E rows. Synthetic rows use `id: groupId__owner` with `realGroupId` pointing to the original group.
-- AP column order: sorted by category name, then by assignment count within category; uncategorized APs at the end.
+- AP column order: by assignment count (most first), then name; the proposed roles added by "+ Proposed roles" come after every real one.
 
 **Entity detail pages:**
 - Three-region layout: Attributes table (left) + radial relationship graph (right).

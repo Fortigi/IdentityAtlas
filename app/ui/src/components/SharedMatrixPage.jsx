@@ -108,7 +108,7 @@ export default function SharedMatrixPage({ token }) {
     <ThemeContext.Provider value={{ isDark, mode }}>
       <SharedViewContext.Provider value={true}>
         <ErrorBoundary>
-          <div className="flex-1 min-h-0 flex flex-col bg-gray-50 dark:bg-gray-900">
+          <div className="flex-1 min-h-0 flex flex-col bg-canvas">
             <SharedMatrixHeader
               isDark={isDark}
               shareName={status === 'ready' ? share?.name : null}

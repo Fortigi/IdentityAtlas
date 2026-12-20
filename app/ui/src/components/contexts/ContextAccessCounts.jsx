@@ -12,7 +12,7 @@ export default function ContextAccessCounts({ attrs }) {
   const parts = accessCountParts(attrs);
   if (parts.length === 0) return null;
   return (
-    <p className="text-xs text-gray-600 dark:text-gray-400 mt-1" title="Counted after the last sync, for this context's own resources">
+    <p className="text-xs text-text-muted mt-1" title="Counted after the last sync, for this context's own resources">
       {parts.join(' · ')}
     </p>
   );

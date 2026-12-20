@@ -233,7 +233,7 @@ export function accessFromClaims(decoded) {
 // per-handler middleware (mixed routers with read GETs + admin POSTs).
 //
 //   app.use('/api', authMiddleware, requirePermission('admin.crawlers'), adminCrawlersRouter);
-//   router.post('/categories', requirePermission('data.write.categories'), handler);
+//   router.post('/tags', requirePermission('data.write.tags'), handler);
 //
 // Accepts one or more permission strings — having ANY one of them is enough.
 // When auth is disabled the gate is a no-op (open mode bypass).

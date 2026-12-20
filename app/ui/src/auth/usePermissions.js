@@ -35,7 +35,6 @@ export function useIsAdmin()                 { return useHasPermission('admin.au
 export function useCanExportUi()             { return useHasPermission('data.export.ui'); }
 export function useCanExportApiKey()         { return useHasPermission('data.export.apikey'); }
 export function useCanWriteTags()            { return useHasPermission('data.write.tags'); }
-export function useCanWriteCategories()      { return useHasPermission('data.write.categories'); }
 export function useCanWriteRisk()            { return useHasPermission('data.write.risk'); }
 export function useCanWriteCertifications()  { return useHasPermission('data.write.certifications'); }
 export function useCanManageCrawlers()       { return useHasPermission('admin.crawlers'); }

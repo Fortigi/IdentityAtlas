@@ -4,6 +4,8 @@
 // Timeline (every event, newest first). Picking a user in either view opens the
 // timeline for that person. Above both: what is recorded and for how long.
 import { useState } from 'react';
+import Button from '@ui/components/ui/Button';
+import { buttonClass } from '@ui/components/ui/buttonStyles';
 import AuditLogSettings from './auditLog/AuditLogSettings';
 import AuditTimeline from './auditLog/AuditTimeline';
 import AuditUsers from './auditLog/AuditUsers';
@@ -27,7 +29,7 @@ export default function AuditLogPage() {
       <AuditLogSettings onSaved={() => setRefresh(n => n + 1)} />
 
       <div className="flex items-center justify-between">
-        <div role="tablist" aria-label="Audit log view" className="inline-flex rounded border border-gray-300 dark:border-gray-600 overflow-hidden">
+        <div role="tablist" aria-label="Audit log view" className="inline-flex rounded border border-border overflow-hidden">
           {VIEWS.map(v => (
             <button
               key={v.key}
@@ -35,23 +37,15 @@ export default function AuditLogPage() {
               role="tab"
               aria-selected={view === v.key}
               onClick={() => setView(v.key)}
-              className={`px-4 py-1.5 text-sm font-medium ${
-                view === v.key
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
-              }`}
+              className={buttonClass(view === v.key ? 'primary' : 'ghost', 'segment')}
             >
               {v.label}
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={() => setRefresh(n => n + 1)}
-          className="px-3 py-1.5 text-sm font-medium rounded border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
-        >
+        <Button variant="secondary" onClick={() => setRefresh(n => n + 1)}>
           Refresh
-        </button>
+        </Button>
       </div>
 
       {view === 'timeline'

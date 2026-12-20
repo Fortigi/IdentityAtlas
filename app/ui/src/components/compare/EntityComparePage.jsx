@@ -4,6 +4,7 @@ import useEntitySnapshots from '@ui/hooks/useEntitySnapshots';
 import PeoplePicker from '@ui/components/inputs/PeoplePicker';
 import EntityCompareView from './EntityCompareView';
 import { NoteList } from '@ui/components/SnapshotDiffView';
+import Badge from '@ui/components/ui/Badge';
 import {
   MAX_COMPARE, parseCompareIds, compareRouteId, compareSnapshots, visibleComparison,
   toAccount, snapshotName, compareTabLabel,
@@ -19,7 +20,7 @@ const ENTITY_KIND = 'user';
 
 function Toggle({ checked, onChange, children }) {
   return (
-    <label className="flex items-center gap-1.5 text-xs text-gray-700 dark:text-gray-300">
+    <label className="flex items-center gap-1.5 text-xs text-text">
       <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} />
       {children}
     </label>
@@ -29,12 +30,8 @@ function Toggle({ checked, onChange, children }) {
 function Summary({ counts }) {
   return (
     <div className="flex flex-wrap gap-2" aria-label="Summary of the comparison">
-      <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300">
-        {counts.differs} differ
-      </span>
-      <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300">
-        {counts.same} the same
-      </span>
+      <Badge variant="warning">{`${counts.differs} differ`}</Badge>
+      <Badge>{`${counts.same} the same`}</Badge>
     </div>
   );
 }
@@ -81,8 +78,8 @@ export default function EntityComparePage({ compareId, onOpenDetail, onReplaceRo
 
   return (
     <div className="space-y-4">
-      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-3 space-y-3">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Compare users</h2>
+      <div className="bg-surface border border-border rounded-lg px-4 py-3 space-y-3">
+        <h2 className="text-lg font-semibold text-text">Compare users</h2>
         <PeoplePicker
           value={pickerValue(ids, entries)}
           onChange={onPick}
@@ -104,12 +101,12 @@ export default function EntityComparePage({ compareId, onOpenDetail, onReplaceRo
       </div>
 
       {ids.length < 2 && (
-        <p className="p-6 text-center text-sm text-gray-600 dark:text-gray-400">
+        <p className="p-6 text-center text-sm text-text-muted">
           Pick {ids.length === 0 ? 'two or three users' : 'one or two more users'} to compare.
         </p>
       )}
       {ids.length >= 2 && loading && !comparison && (
-        <div className="p-6 text-center text-sm text-gray-500 dark:text-gray-400">Loading comparison…</div>
+        <div className="p-6 text-center text-sm text-text-muted">Loading comparison…</div>
       )}
       {ids.length >= 2 && !loading && <Notes entries={entries} />}
       {shown && (

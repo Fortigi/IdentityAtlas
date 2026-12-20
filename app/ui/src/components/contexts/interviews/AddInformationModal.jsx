@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import { PersonSearch } from '@ui/components/contexts/ContextRoleModal';
-import { Modal, ErrorBox, PrimaryButton, SecondaryButton } from '@ui/components/contexts/ModalPrimitives';
+import Button from '@ui/components/ui/Button';
+import ErrorBox from '@ui/components/ui/ErrorBox';
+import Modal from '@ui/components/ui/Modal';
+import { inputClass } from '@ui/components/ui/inputStyles';
 
 // ─── Add information about a unit or an application ──────────────────────
 // Anything that says something about it: a transcript, notes, an Excel or CSV
@@ -17,17 +20,14 @@ export const ACCEPT = '.txt,.md,.docx,.vtt,.srt,.csv,.xlsx';
 export const INTRO = 'A transcript, notes, an Excel or CSV list, a Word document — anything that says something about this unit.';
 const today = () => new Date().toISOString().slice(0, 10);
 
-const TAB = 'rounded px-2.5 py-1 text-xs font-medium';
-const TAB_ON = 'bg-gray-800 text-white dark:bg-gray-200 dark:text-gray-900';
-const TAB_OFF = 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600';
-const INPUT = 'mt-1 w-full rounded border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200';
+const INPUT = inputClass('md', 'mt-1 w-full');
 
 function WhoFrom({ person, onPick, onClear }) {
   if (!person) return <PersonSearch inputId="source-person-search" label="Who is this from? (optional)" onPick={onPick} />;
   return (
-    <p className="text-gray-700 dark:text-gray-300">
-      From: <span className="font-medium text-gray-900 dark:text-white">{person.displayName}</span>{' '}
-      <button type="button" onClick={onClear} className="text-blue-700 underline dark:text-blue-300">change</button>
+    <p className="text-text">
+      From: <span className="font-medium text-text">{person.displayName}</span>{' '}
+      <Button variant="link" size="sm" onClick={onClear}>change</Button>
     </p>
   );
 }
@@ -67,34 +67,36 @@ export default function AddInformationModal({ contextId, onAdded, onClose }) {
     <Modal title="Add information" subtitle={INTRO} onClose={onClose} width={520} dismissOnBackdrop={false}>
       <div className="space-y-3 text-xs">
         <div role="group" aria-label="What to add" className="flex gap-1.5">
-          <button type="button" aria-pressed={mode === 'file'} onClick={() => setMode('file')} className={`${TAB} ${mode === 'file' ? TAB_ON : TAB_OFF}`}>Upload a file</button>
-          <button type="button" aria-pressed={mode === 'text'} onClick={() => setMode('text')} className={`${TAB} ${mode === 'text' ? TAB_ON : TAB_OFF}`}>Paste text</button>
+          <Button variant={mode === 'file' ? 'primary' : 'subtle'} size="md" ariaPressed={mode === 'file'}
+            onClick={() => setMode('file')}>Upload a file</Button>
+          <Button variant={mode === 'text' ? 'primary' : 'subtle'} size="md" ariaPressed={mode === 'text'}
+            onClick={() => setMode('text')}>Paste text</Button>
         </div>
         {mode === 'file' ? (
           <div>
-            <label htmlFor="source-file" className="block font-medium text-gray-700 dark:text-gray-300">File (.txt, .md, .docx, .vtt, .srt, .csv or .xlsx)</label>
+            <label htmlFor="source-file" className="block font-medium text-text">File (.txt, .md, .docx, .vtt, .srt, .csv or .xlsx)</label>
             <input id="source-file" type="file" accept={ACCEPT} onChange={e => setFile(e.target.files?.[0] || null)}
-              className="mt-1 block w-full text-xs text-gray-700 dark:text-gray-300" />
-            <p className="mt-1 text-gray-600 dark:text-gray-400">A list is read one row at a time, as “Header: value; Header: value”.</p>
+              className="mt-1 block w-full text-xs text-text" />
+            <p className="mt-1 text-text-muted">A list is read one row at a time, as “Header: value; Header: value”.</p>
           </div>
         ) : (
           <div>
-            <label htmlFor="source-text" className="block font-medium text-gray-700 dark:text-gray-300">Text</label>
+            <label htmlFor="source-text" className="block font-medium text-text">Text</label>
             <textarea id="source-text" rows={8} value={text} onChange={e => setText(e.target.value)}
               placeholder="Notes, an e-mail, what someone told you…" className={INPUT} />
           </div>
         )}
         <WhoFrom person={person} onPick={setPerson} onClear={() => setPerson(null)} />
         <div>
-          <label htmlFor="source-date" className="block font-medium text-gray-700 dark:text-gray-300">Date</label>
+          <label htmlFor="source-date" className="block font-medium text-text">Date</label>
           <input id="source-date" type="date" value={date} onChange={e => setDate(e.target.value)}
-            className="mt-1 rounded border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200" />
+            className={inputClass('md', 'mt-1')} />
         </div>
       </div>
       <ErrorBox message={error} />
       <div className="mt-3 flex justify-end gap-2">
-        <SecondaryButton onClick={onClose} disabled={busy}>Cancel</SecondaryButton>
-        <PrimaryButton onClick={submit} disabled={busy || !ready}>{busy ? 'Adding…' : 'Add'}</PrimaryButton>
+        <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
+        <Button onClick={submit} disabled={busy || !ready}>{busy ? 'Adding…' : 'Add'}</Button>
       </div>
     </Modal>
   );

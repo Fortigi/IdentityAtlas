@@ -14,13 +14,13 @@ export default function OwnerExplorePane({ item, backLabel, onBack, onOpenDetail
   return (
     <div className="space-y-4">
       <button type="button" onClick={onBack} data-testid="owner-back"
-        className="inline-flex items-center gap-1 text-sm font-medium text-blue-700 hover:underline dark:text-blue-300">
+        className="inline-flex items-center gap-1 text-sm font-medium text-info hover:underline">
         <span aria-hidden="true">←</span> Back to {backLabel}
       </button>
       {item.type === 'team-matrix' ? (
         <OwnerTeamMatrix key={item.id} contextId={item.id} onOpenDetail={onOpenDetail} />
       ) : (
-        <Suspense fallback={<p className="py-10 text-center text-sm text-gray-600 dark:text-gray-400">Loading…</p>}>
+        <Suspense fallback={<p className="py-10 text-center text-sm text-text-muted">Loading…</p>}>
           <DetailRoute page={`${item.type}:${item.id}`} detailCacheRef={detailCacheRef} onCacheData={noop}
             openDetailTab={onOpenDetail} closeDetailTab={onBack} />
         </Suspense>

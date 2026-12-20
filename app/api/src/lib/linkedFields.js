@@ -88,7 +88,10 @@ export function linkedValueSql(name, alias, target = 'account') {
   if (f.field === 'accountEnabled') {
     return `(CASE ${alias}."accountEnabled" WHEN true THEN 'Yes' WHEN false THEN 'No' END)`;
   }
-  return `${alias}."${f.field}"`;
+  // The column name written into the SQL is the one from the fixed core list,
+  // never the name that was asked for.
+  const core = linkedCoreFields(target).find((c) => c.field === f.field);
+  return `${alias}."${core.field}"`;
 }
 
 /** How many distinct values one cell lists at most, so a group of 50,000 members stays a cell. */

@@ -46,7 +46,7 @@ import permissionsRouter from './routes/permissions.js';
 import matrixRouter from './routes/matrix.js';
 import effectiveAccessRouter from './routes/effectiveAccess.js';
 import tagsRouter from './routes/tags.js';
-import categoriesRouter from './routes/categories.js';
+import businessRoleListRouter from './routes/businessRoleList.js';
 import detailsRouter from './routes/details.js';
 import recentChangesRouter from './routes/recentChanges.js';
 import governanceRouter from './routes/governance.js';
@@ -405,7 +405,7 @@ export function createApp() {
   app.use('/api', authMiddleware, matrixRouter);
   app.use('/api', authMiddleware, effectiveAccessRouter);
   app.use('/api', authMiddleware, tagsRouter);
-  app.use('/api', authMiddleware, categoriesRouter);
+  app.use('/api', authMiddleware, businessRoleListRouter);
   app.use('/api', authMiddleware, detailsRouter);
   app.use('/api', authMiddleware, recentChangesRouter);
   app.use('/api', authMiddleware, riskRouter);

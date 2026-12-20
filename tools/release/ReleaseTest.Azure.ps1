@@ -204,6 +204,12 @@ function Update-AzLogin {
     .DESCRIPTION
         Also on the first call of a process: a step that starts late in the job
         (the group deletion) inherits a login that may already have expired.
+
+        Signs out first. az keeps the access token of the login before, and a
+        new login over it does not fetch another: az went on with the old token
+        and, when that ran out, tried to renew it with an OIDC token that had
+        expired long before (run 50260335700: signed in again at 30 minutes,
+        failed at 55 all the same).
     #>
     [CmdletBinding(SupportsShouldProcess)]
     param([datetime] $Now = (Get-Date))
@@ -212,6 +218,7 @@ function Update-AzLogin {
     if (-not $PSCmdlet.ShouldProcess($env:AZURE_CLIENT_ID, 'az login')) { return }
     $assertion = Get-GitHubOidcToken
     Write-Host "::add-mask::$assertion"
+    Invoke-AzCommand account clear | Out-Null
     Invoke-AzCommand login --service-principal --username $env:AZURE_CLIENT_ID --tenant $env:AZURE_TENANT_ID --federated-token $assertion --allow-no-subscriptions | Out-Null
     if ($env:AZURE_SUBSCRIPTION_ID) { Invoke-AzCommand account set --subscription $env:AZURE_SUBSCRIPTION_ID | Out-Null }
     $script:AzLoginAt = $Now
@@ -260,13 +267,41 @@ function Get-StaleReleaseTestGroup {
     Select-StaleReleaseTestGroup -Groups $groups -Now (Get-Date) -MaxAgeHours $MaxAgeHours
 }
 
+function Get-ReleaseTestDeploymentFailure {
+    <#
+    .SYNOPSIS
+        The errors of a deployment's failed operations, each with its full
+        nested details. Empty when they cannot be read.
+    .DESCRIPTION
+        `az deployment group show` gives a failed deployment's error only two
+        levels deep: "the nested deployment postgres failed". The reason
+        (SkuNotAvailable, four levels down) is in the failed operation's
+        statusMessage, which a waiting `az deployment group create` prints
+        and a polled one must fetch. Run 50260335700 did not, so a full region
+        failed the variant instead of moving it to the next one.
+    #>
+    [CmdletBinding()]
+    [OutputType([object[]])]
+    param([Parameter(Mandatory)][string] $Group, [Parameter(Mandatory)][string] $Name)
+    Assert-ReleaseTestGroupName $Group
+    # The deployment's own error is still thrown when this listing fails.
+    try { $operations = @(Invoke-Az deployment operation group list --resource-group $Group --name $Name) } catch { return @() }
+    @(foreach ($operation in $operations) {
+        $properties = Get-Prop $operation 'properties'
+        if ((Get-Prop $properties 'provisioningState') -ne 'Failed') { continue }
+        $failure = Get-Prop (Get-Prop $properties 'statusMessage') 'error'
+        if ($failure) { $failure }
+    })
+}
+
 function Wait-ReleaseTestDeployment {
     <#
     .SYNOPSIS
         Polls a started deployment until it ends; returns it, or throws its error.
     .DESCRIPTION
         The error is thrown in the shape a waiting `az deployment group create`
-        prints it, so Test-SkuNotAvailable reads both alike.
+        prints it, the failed operations' errors as its details, so
+        Test-SkuNotAvailable reads both alike.
     #>
     [CmdletBinding()]
     param(
@@ -281,7 +316,10 @@ function Wait-ReleaseTestDeployment {
         $state = Get-Prop $properties 'provisioningState'
         if ($state -eq 'Succeeded') { return $deployment }
         if ($state -in 'Failed', 'Canceled') {
-            $failure = [ordered]@{ status = $state; error = Get-Prop $properties 'error' } | ConvertTo-Json -Depth 30 -Compress
+            $own = Get-Prop $properties 'error'
+            $operations = @(Get-ReleaseTestDeploymentFailure -Group $Group -Name $Name)
+            $reported = if ($operations) { [ordered]@{ code = Get-Prop $own 'code'; message = Get-Prop $own 'message'; details = $operations } } else { $own }
+            $failure = [ordered]@{ status = $state; error = $reported } | ConvertTo-Json -Depth 30 -Compress
             throw "az deployment group failed:`nERROR: $failure"
         }
         Start-Sleep -Seconds $PollSeconds

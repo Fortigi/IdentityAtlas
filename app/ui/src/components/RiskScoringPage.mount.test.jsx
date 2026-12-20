@@ -2,6 +2,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createElement as h } from 'react';
 import RiskScoringPage from './RiskScoringPage';
+import { TIER_BAR_COLORS } from '@ui/utils/tierStyles';
 import { renderWithProviders, makeAuthFetch, jsonResponse, screen, fireEvent, waitFor, userEvent } from '@ui/test-utils/renderWithProviders';
 
 // ─── Fixtures ────────────────────────────────────────────────────────
@@ -127,6 +128,27 @@ describe('RiskScoringPage (mounted)', () => {
     expect(screen.getByText('+1')).toBeInTheDocument();
     // small-group bonus shown for u2 (no matches, membershipScore>0).
     expect(screen.getByText('small-group bonus')).toBeInTheDocument();
+  });
+
+  it('paints the score bars and distribution bars from the soft tier fills', async () => {
+    // Solid fills take the soft tier, never the saturated dot colour the badges
+    // wear (Style Guide § saturation), and the score bar's band agrees with the
+    // engine's cutoffs: Alice scores 88 → High, Domain Admins 95 → Critical.
+    const { container } = renderWithProviders(h(RiskScoringPage, { onOpenDetail: () => {} }), { auth: { authFetch: routes() } });
+    await screen.findByText('Sysadmin');
+
+    // jsdom reports an inline colour as `rgb(...)`, so compare against the
+    // tier fills put through the same conversion.
+    const asRendered = (hex) => { const p = document.createElement('div'); p.style.backgroundColor = hex; return p.style.backgroundColor; };
+    const fills = [...container.querySelectorAll('div[style*="background-color"]')].map(el => el.style.backgroundColor);
+
+    expect(fills.length).toBeGreaterThan(0);
+    const soft = Object.values(TIER_BAR_COLORS).map(asRendered);
+    for (const fill of fills) expect(soft, `bar fill ${fill}`).toContain(fill);
+    // Alice's 88 lands in the High band, Domain Admins' 95 in Critical — so a
+    // score-to-band regression shows up here, not just a hue change.
+    expect(fills).toContain(asRendered(TIER_BAR_COLORS.High));
+    expect(fills).toContain(asRendered(TIER_BAR_COLORS.Critical));
   });
 
   it('shows the not-available notice when scores have not been computed', async () => {

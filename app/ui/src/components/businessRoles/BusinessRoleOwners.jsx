@@ -110,7 +110,7 @@ export default function BusinessRoleOwners({ roleId, onOpenDetail }) {
         {guess('Responsible', o.responsible)}
       </RoleBlock>
       {message && !editing && (
-        <div role="alert" className="text-xs text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 rounded px-2 py-1">{message}</div>
+        <div role="alert" className="text-xs text-danger bg-danger/10 border border-danger/30 rounded px-2 py-1">{message}</div>
       )}
       {editing && (
         <ContextRoleModal role={editing} label={editing} helper={HELPERS[editing]}

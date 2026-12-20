@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import ScheduleEditor from '@ui/components/ScheduleEditor';
 import WizardShell from '@ui/components/WizardShell';
+import Button from '@ui/components/ui/Button';
 import SignInMethodFields from './SignInMethodFields.jsx';
 import {
   CLIENT_SECRET, MANAGED_IDENTITY, credentialConfig, canSubmitCredentials, usesStoredCredentials, signInConfig,
@@ -39,55 +40,47 @@ function AttributePicker({ title, available, selected, onChange, coreAttrs = [] 
   return (
     <div className="mb-3">
       <div className="flex items-center justify-between mb-2">
-        <h5 className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+        <h5 className="text-xs font-semibold text-text">
           {title} ({selected.length} extra + {coreAttrs.length} core)
         </h5>
         <div className="flex items-center gap-2">
-          <button
-            onClick={selectAll}
-            className="px-2 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700"
-            type="button"
-          >
+          <Button size="sm" onClick={selectAll} ariaLabel={`Select all ${title}`}>
             Select All
-          </button>
-          <button
-            onClick={deselectAll}
-            className="px-2 py-1 text-xs bg-gray-200 text-gray-700 rounded hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
-            type="button"
-          >
+          </Button>
+          <Button variant="subtle" size="sm" onClick={deselectAll} ariaLabel={`Deselect all ${title}`}>
             Deselect All
-          </button>
+          </Button>
           <input type="text" value={filter} onChange={e => setFilter(e.target.value)}
             placeholder="Filter..."
-            className="px-2 py-1 text-xs border border-gray-200 rounded w-48 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500" />
+            className="px-2 py-1 text-xs border border-border rounded w-48" />
         </div>
       </div>
-      <div className="max-h-72 overflow-y-auto border border-gray-200 rounded bg-white dark:border-gray-600 dark:bg-gray-800">
+      <div className="max-h-72 overflow-y-auto border border-border rounded bg-surface">
         {visible.length === 0 ? (
-          <div className="text-xs text-gray-600 italic p-2 dark:text-gray-500">No attributes match filter</div>
+          <div className="text-xs text-text-muted italic p-2">No attributes match filter</div>
         ) : (
-          <div className="divide-y divide-gray-100 dark:divide-gray-700">
+          <div className="divide-y divide-border">
             {visible.map(attr => {
               const isCore = coreSet.has(attr);
               const isSelected = isCore || selected.includes(attr);
               return (
                 <label key={attr}
                   className={`flex items-center gap-2 text-xs px-2 py-1 ${
-                    isCore ? 'cursor-default bg-blue-50/40 dark:bg-blue-900/20' : 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700'
+                    isCore ? 'cursor-default bg-info/10' : 'cursor-pointer hover:bg-surface-raised'
                   }`}
                   title={isCore ? 'Core attribute (always synced)' : attr}>
                   <input type="checkbox" checked={isSelected} disabled={isCore}
                     onChange={() => toggle(attr)} className="rounded flex-shrink-0" />
                   <span className="truncate">{attr}</span>
-                  {isCore && <span className="text-blue-700 text-[10px] flex-shrink-0">core</span>}
+                  {isCore && <span className="text-info text-2xs flex-shrink-0">core</span>}
                 </label>
               );
             })}
           </div>
         )}
       </div>
-      <p className="text-xs text-gray-600 mt-1 dark:text-gray-500">
-        <span className="text-blue-500 dark:text-blue-400">core</span> = always synced.
+      <p className="text-xs text-text-muted mt-1">
+        <span className="text-info">core</span> = always synced.
         Extras go into the extendedAttributes JSON column.
       </p>
     </div>
@@ -527,49 +520,48 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
       {/* ─── Step 1: Name + Credentials ─────────────────────────── */}
       {step === 1 && (
         <div>
-          <p className="text-sm text-gray-500 mb-4 dark:text-gray-400">
+          <p className="text-sm text-text-muted mb-4">
             Enter a name for this crawler and how it signs in to Microsoft Graph. We'll validate the sign-in and check which permissions are granted.
           </p>
           <div className="mb-4">
-            <label className="block text-sm font-medium mb-1 dark:text-gray-200">Crawler Name *</label>
+            <label className="block text-sm font-medium mb-1">Crawler Name *</label>
             <input type="text" value={crawlerName} onChange={e => setCrawlerName(e.target.value)}
               placeholder="e.g., Entra ID — Production"
-              className="w-full max-w-md p-2 border border-gray-200 rounded text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500" />
+              className="w-full max-w-md p-2 border border-border rounded text-sm" />
           </div>
           <SignInMethodFields authMethod={authMethod} onChange={setAuthMethod} managedIdentity={managedIdentity} />
           {!isManagedIdentity && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
             <div>
-              <label className="block text-sm font-medium mb-1 dark:text-gray-200">Tenant ID *</label>
+              <label className="block text-sm font-medium mb-1">Tenant ID *</label>
               <input type="text" value={tenantId} onChange={e => setTenantId(e.target.value)}
                 placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                className="w-full p-2 border border-gray-200 rounded font-mono text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500" />
+                className="w-full p-2 border border-border rounded font-mono text-sm" />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1 dark:text-gray-200">Client ID *</label>
+              <label className="block text-sm font-medium mb-1">Client ID *</label>
               <input type="text" value={clientId} onChange={e => setClientId(e.target.value)}
                 placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                className="w-full p-2 border border-gray-200 rounded font-mono text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500" />
+                className="w-full p-2 border border-border rounded font-mono text-sm" />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1 dark:text-gray-200">
+              <label className="block text-sm font-medium mb-1">
                 Client Secret {isEdit ? '(leave blank to keep)' : '*'}
               </label>
               <input type="password" value={clientSecret} onChange={e => setClientSecret(e.target.value)}
                 placeholder={isEdit ? '••••••••' : 'Enter client secret'}
-                className="w-full p-2 border border-gray-200 rounded text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500" />
+                className="w-full p-2 border border-border rounded text-sm" />
             </div>
           </div>
           )}
           {validationError && (
-            <div className="mb-3 p-2 bg-red-50 border border-red-200 rounded text-sm text-red-700 dark:bg-red-900/20 dark:border-red-700 dark:text-red-300">{validationError}</div>
+            <div className="mb-3 p-2 bg-danger/10 border border-danger/30 rounded text-sm text-danger">{validationError}</div>
           )}
           <div className="flex justify-end">
-            <button onClick={handleValidate}
-              disabled={validating || !canSubmitCredentials({ ...credentials, crawlerName, isEdit })}
-              className="px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 disabled:opacity-50">
+            <Button size="lg" onClick={handleValidate}
+              disabled={validating || !canSubmitCredentials({ ...credentials, crawlerName, isEdit })}>
               {validating ? 'Validating...' : (storedCredentials ? 'Next' : 'Validate & Next')}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -577,32 +569,32 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
       {/* ─── Step 2: Object Type Selection ──────────────────────── */}
       {step === 2 && (validation || isEdit) && (
         <div>
-          <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded dark:bg-green-900/20 dark:border-green-700">
-            <span className="font-medium text-green-800 dark:text-green-300">
+          <div className="mb-4 p-3 bg-success/10 border border-success/30 rounded">
+            <span className="font-medium text-success">
               Connected to {validation?.organization || 'tenant'}
             </span>
           </div>
 
           {Object.keys(validation?.permissions || {}).length > 0 ? (
             <div className="mb-5">
-              <h4 className="text-sm font-semibold mb-2 dark:text-gray-200">Granted Permissions</h4>
+              <h4 className="text-sm font-semibold mb-2">Granted Permissions</h4>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-1">
                 {Object.entries(validation.permissions || {}).sort(([a], [b]) => a.localeCompare(b)).map(([perm, granted]) => (
                   <div key={perm} className="flex items-center gap-2 text-sm py-1">
-                    <span className={granted ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>{granted ? '✓' : '✗'}</span>
-                    <span className={granted ? 'dark:text-gray-200' : 'text-gray-600 line-through dark:text-gray-500'}>{perm}</span>
+                    <span className={granted ? 'text-success' : 'text-danger'}>{granted ? '✓' : '✗'}</span>
+                    <span className={granted ? '' : 'text-text-muted line-through'}>{perm}</span>
                   </div>
                 ))}
               </div>
             </div>
           ) : (
-            <div className="mb-5 text-xs text-gray-500 dark:text-gray-400">
+            <div className="mb-5 text-xs text-text-muted">
               Permissions weren't re-checked (no new client secret entered). Re-enter the secret on the previous step to verify Graph permissions — object types are still selectable here. Make sure the app has the permissions a type needs before enabling it.
             </div>
           )}
 
           <div className="mb-5">
-            <h4 className="text-sm font-semibold mb-2 dark:text-gray-200">Object Types to Sync</h4>
+            <h4 className="text-sm font-semibold mb-2">Object Types to Sync</h4>
             <div className="space-y-2">
               {objectTypesCatalog.map(ot => {
                 const canSelect = canObjectBeSelected(ot.key);
@@ -612,11 +604,11 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
                       onChange={() => canSelect && toggleObject(ot.key)} disabled={!canSelect}
                       className="mt-0.5 rounded" />
                     <div>
-                      <span className="text-sm font-medium dark:text-gray-200">{ot.label}</span>
-                      <span className="text-xs text-gray-500 ml-2 dark:text-gray-400">{ot.description}</span>
-                      {!canSelect && <span className="text-xs text-red-600 ml-2">(missing permissions)</span>}
+                      <span className="text-sm font-medium">{ot.label}</span>
+                      <span className="text-xs text-text-muted ml-2">{ot.description}</span>
+                      {!canSelect && <span className="text-xs text-danger ml-2">(missing permissions)</span>}
                       {ot.warning && (
-                        <p className="text-xs text-amber-700 dark:text-amber-400 mt-1">{ot.warning}</p>
+                        <p className="text-xs text-warning mt-1">{ot.warning}</p>
                       )}
                     </div>
                   </label>
@@ -626,8 +618,8 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
           </div>
 
           <div className="flex justify-between">
-            <button onClick={prevStep} className="px-4 py-2 bg-gray-200 rounded text-sm dark:bg-gray-700 dark:text-gray-300">Back</button>
-            <button onClick={nextStep} className="px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700">Next</button>
+            <Button variant="subtle" size="lg" onClick={prevStep}>Back</Button>
+            <Button size="lg" onClick={nextStep}>Next</Button>
           </div>
         </div>
       )}
@@ -635,38 +627,38 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
       {/* ─── Step 3: Identity Configuration ─────────────────────── */}
       {step === 3 && (
         <div>
-          <h4 className="text-sm font-semibold mb-3 dark:text-gray-200">Identity Configuration</h4>
+          <h4 className="text-sm font-semibold mb-3">Identity Configuration</h4>
 
           {/* Identity filter */}
-          <div className="mb-5 p-4 bg-gray-50 rounded border border-gray-200 dark:bg-gray-700/50 dark:border-gray-600">
+          <div className="mb-5 p-4 bg-surface-raised rounded border border-border">
             <div className="flex items-center gap-3 mb-3">
               <input type="checkbox" checked={idFilterEnabled} onChange={e => setIdFilterEnabled(e.target.checked)} className="rounded" />
-              <h5 className="text-sm font-semibold dark:text-gray-200">Identity Filter</h5>
+              <h5 className="text-sm font-semibold">Identity Filter</h5>
             </div>
-            <p className="text-xs text-gray-500 mb-3 dark:text-gray-400">Select which users should be synced as identities. Users not matching the filter will be skipped from the identities table.</p>
+            <p className="text-xs text-text-muted mb-3">Select which users should be synced as identities. Users not matching the filter will be skipped from the identities table.</p>
 
             {idFilterEnabled && (
               <div className="ml-6 grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-medium mb-1 dark:text-gray-300">Attribute</label>
+                  <label className="block text-xs font-medium mb-1">Attribute</label>
                   {discovering ? (
-                    <div className="text-xs text-gray-500 dark:text-gray-400">Discovering...</div>
+                    <div className="text-xs text-text-muted">Discovering...</div>
                   ) : userAttrCatalog?.attributes?.length > 0 ? (
                     <select value={idFilterAttr} onChange={e => setIdFilterAttr(e.target.value)}
-                      className="w-full p-2 border border-gray-200 rounded text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200">
+                      className="w-full p-2 border border-border rounded text-sm">
                       {userAttrCatalog.attributes.map(a => (
                         <option key={a} value={a}>{a}</option>
                       ))}
                     </select>
                   ) : (
                     <input type="text" value={idFilterAttr} onChange={e => setIdFilterAttr(e.target.value)}
-                      className="w-full p-2 border border-gray-200 rounded text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200" />
+                      className="w-full p-2 border border-border rounded text-sm" />
                   )}
                 </div>
                 <div>
-                  <label className="block text-xs font-medium mb-1 dark:text-gray-300">Condition</label>
+                  <label className="block text-xs font-medium mb-1">Condition</label>
                   <select value={idFilterCondition} onChange={e => setIdFilterCondition(e.target.value)}
-                    className="w-full p-2 border border-gray-200 rounded text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200">
+                    className="w-full p-2 border border-border rounded text-sm">
                     <option value="isNotNull">Is not empty</option>
                     <option value="equals">Equals</option>
                     <option value="notEquals">Not equals</option>
@@ -678,19 +670,19 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
                   const isBool = filterType === 'Boolean';
                   return (
                     <div>
-                      <label className="block text-xs font-medium mb-1 dark:text-gray-300">
-                        Value{filterType && <span className="ml-1 text-gray-600 dark:text-gray-500">({filterType})</span>}
+                      <label className="block text-xs font-medium mb-1">
+                        Value{filterType && <span className="ml-1 text-text-muted">({filterType})</span>}
                       </label>
                       {isBool && idFilterCondition !== 'inValues' ? (
                         <select value={idFilterValue || 'true'} onChange={e => setIdFilterValue(e.target.value)}
-                          className="w-full p-2 border border-gray-200 rounded text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200">
+                          className="w-full p-2 border border-border rounded text-sm">
                           <option value="true">true</option>
                           <option value="false">false</option>
                         </select>
                       ) : (
                         <input type="text" value={idFilterValue} onChange={e => setIdFilterValue(e.target.value)}
                           placeholder={idFilterCondition === 'inValues' ? 'a, b, c' : 'value'}
-                          className="w-full p-2 border border-gray-200 rounded text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500" />
+                          className="w-full p-2 border border-border rounded text-sm" />
                       )}
                     </div>
                   );
@@ -700,11 +692,11 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
           </div>
 
           {/* Identity attributes to sync */}
-          <div className="mb-5 p-4 bg-gray-50 rounded border border-gray-200 dark:bg-gray-700/50 dark:border-gray-600">
-            <h5 className="text-sm font-semibold mb-2 dark:text-gray-200">Identity Attributes to Sync</h5>
-            <p className="text-xs text-gray-500 mb-3 dark:text-gray-400">Pick which user attributes get stored in extendedAttributes JSON for identities. Core fields (displayName, email, employeeId) are always included.</p>
-            {discovering && !userAttrCatalog && <div className="text-sm text-gray-500 dark:text-gray-400">Discovering attributes from Microsoft Graph...</div>}
-            {userAttrCatalog?.error && <div className="text-sm text-red-500 dark:text-red-400">Discovery failed: {userAttrCatalog.error}</div>}
+          <div className="mb-5 p-4 bg-surface-raised rounded border border-border">
+            <h5 className="text-sm font-semibold mb-2">Identity Attributes to Sync</h5>
+            <p className="text-xs text-text-muted mb-3">Pick which user attributes get stored in extendedAttributes JSON for identities. Core fields (displayName, email, employeeId) are always included.</p>
+            {discovering && !userAttrCatalog && <div className="text-sm text-text-muted">Discovering attributes from Microsoft Graph...</div>}
+            {userAttrCatalog?.error && <div className="text-sm text-danger">Discovery failed: {userAttrCatalog.error}</div>}
             {userAttrCatalog?.attributes && (
               <AttributePicker
                 title="Identity attributes"
@@ -717,8 +709,8 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
           </div>
 
           <div className="flex justify-between">
-            <button onClick={prevStep} className="px-4 py-2 bg-gray-200 rounded text-sm dark:bg-gray-700 dark:text-gray-300">Back</button>
-            <button onClick={nextStep} className="px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700">Next</button>
+            <Button variant="subtle" size="lg" onClick={prevStep}>Back</Button>
+            <Button size="lg" onClick={nextStep}>Next</Button>
           </div>
         </div>
       )}
@@ -726,14 +718,14 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
       {/* ─── Step 4: Users & Groups Attributes ──────────────────── */}
       {step === 4 && (
         <div>
-          <h4 className="text-sm font-semibold mb-3 dark:text-gray-200">User & Group Attributes</h4>
-          <p className="text-xs text-gray-500 mb-3 dark:text-gray-400">Pick which attributes to fetch. Core fields (displayName, givenName, surname, mail, etc.) are always synced and shown locked.</p>
+          <h4 className="text-sm font-semibold mb-3">User & Group Attributes</h4>
+          <p className="text-xs text-text-muted mb-3">Pick which attributes to fetch. Core fields (displayName, givenName, surname, mail, etc.) are always synced and shown locked.</p>
 
           {discovering && (!userAttrCatalog || !groupAttrCatalog) && (
-            <div className="text-sm text-gray-500 mb-3 dark:text-gray-400">Discovering attributes from Microsoft Graph...</div>
+            <div className="text-sm text-text-muted mb-3">Discovering attributes from Microsoft Graph...</div>
           )}
           {userAttrCatalog?.attributes && (
-            <div className="mb-4 p-4 bg-gray-50 rounded border border-gray-200 dark:bg-gray-700/50 dark:border-gray-600">
+            <div className="mb-4 p-4 bg-surface-raised rounded border border-border">
               <AttributePicker
                 title="User attributes"
                 available={userAttrCatalog.attributes}
@@ -744,7 +736,7 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
             </div>
           )}
           {groupAttrCatalog?.attributes && (
-            <div className="mb-4 p-4 bg-gray-50 rounded border border-gray-200 dark:bg-gray-700/50 dark:border-gray-600">
+            <div className="mb-4 p-4 bg-surface-raised rounded border border-border">
               <AttributePicker
                 title="Group attributes"
                 available={groupAttrCatalog.attributes}
@@ -756,8 +748,8 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
           )}
 
           <div className="flex justify-between">
-            <button onClick={prevStep} className="px-4 py-2 bg-gray-200 rounded text-sm dark:bg-gray-700 dark:text-gray-300">Back</button>
-            <button onClick={nextStep} className="px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700">Next</button>
+            <Button variant="subtle" size="lg" onClick={prevStep}>Back</Button>
+            <Button size="lg" onClick={nextStep}>Next</Button>
           </div>
         </div>
       )}
@@ -765,11 +757,11 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
       {/* ─── Step 5: Schedules ──────────────────────────────────── */}
       {step === 5 && (
         <div>
-          <h4 className="text-sm font-semibold mb-3 dark:text-gray-200">Schedule</h4>
-          <p className="text-xs text-gray-500 mb-3 dark:text-gray-400">Configure when this crawler runs automatically. You can add multiple schedules (e.g., a delta every 15 minutes + a daily full sync). A delta run takes minutes because it only reads what changed in users, service principals, groups and their direct members and owners. PIM, governance, app roles and permissions, directory roles, nested group memberships and sign-in activity are refreshed by full runs, so keep at least one full run a day.</p>
+          <h4 className="text-sm font-semibold mb-3">Schedule</h4>
+          <p className="text-xs text-text-muted mb-3">Configure when this crawler runs automatically. You can add multiple schedules (e.g., a delta every 15 minutes + a daily full sync). A delta run takes minutes because it only reads what changed in users, service principals, groups and their direct members and owners. PIM, governance, app roles and permissions, directory roles, nested group memberships and sign-in activity are refreshed by full runs, so keep at least one full run a day.</p>
 
           {schedules.length === 0 && (
-            <div className="mb-3 p-4 bg-gray-50 border border-gray-200 rounded text-center text-sm text-gray-500 dark:bg-gray-700/50 dark:border-gray-600 dark:text-gray-400">
+            <div className="mb-3 p-4 bg-surface-raised border border-border rounded text-center text-sm text-text-muted">
               No schedules configured. The crawler will only run when you click "Run Now".
             </div>
           )}
@@ -782,25 +774,22 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
             />
           ))}
 
-          <button onClick={() => setSchedules([...schedules, { enabled: true, frequency: 'daily', hour: 2, minute: 0 }])}
-            className="mb-4 px-3 py-1.5 text-xs bg-gray-200 rounded hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">
+          <Button variant="subtle" className="mb-4"
+            onClick={() => setSchedules([...schedules, { enabled: true, frequency: 'daily', hour: 2, minute: 0 }])}>
             + Add Schedule
-          </button>
+          </Button>
 
           {/* ─── Advanced options ──────────────────────────────── */}
-          <div className="mt-4 mb-4 border-t pt-4 dark:border-gray-700">
-            <button
-              type="button"
-              onClick={() => setShowAdvanced(!showAdvanced)}
-              className="text-sm text-gray-700 hover:text-gray-900 flex items-center gap-1 dark:text-gray-300 dark:hover:text-white"
-            >
+          <div className="mt-4 mb-4 border-t pt-4">
+            <Button variant="link" size="lg" onClick={() => setShowAdvanced(!showAdvanced)}
+              className="flex items-center gap-1">
               <span className={`inline-block transition-transform ${showAdvanced ? 'rotate-90' : ''}`}>▶</span>
               Advanced options
-            </button>
+            </Button>
             {showAdvanced && (
-              <div className="mt-3 space-y-4 p-4 bg-gray-50 border border-gray-200 rounded dark:bg-gray-800 dark:border-gray-700">
+              <div className="mt-3 space-y-4 p-4 bg-surface-raised border border-border rounded">
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1 dark:text-gray-300">
+                  <label className="block text-xs font-medium text-text mb-1">
                     Sign-in logs window (days)
                   </label>
                   <input
@@ -809,14 +798,14 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
                     max="30"
                     value={signInLogsDays}
                     onChange={e => setSignInLogsDays(e.target.value)}
-                    className="w-24 px-2 py-1 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                    className="w-24 px-2 py-1 text-sm border border-border rounded"
                   />
-                  <p className="text-xs text-gray-500 mt-1 dark:text-gray-400">
+                  <p className="text-xs text-text-muted mt-1">
                     How many days of <code>/auditLogs/signIns</code> to fetch per run. Graph retains events for up to 30 days; default is 7 so daily runs overlap a day.
                   </p>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1 dark:text-gray-300">
+                  <label className="block text-xs font-medium text-text mb-1">
                     Extra AI-agent name patterns (one regex per line)
                   </label>
                   <textarea
@@ -824,9 +813,9 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
                     value={aiNamePatterns}
                     onChange={e => setAiNamePatterns(e.target.value)}
                     placeholder="e.g. mycustom.*copilot&#10;\bassistant\b"
-                    className="w-full px-2 py-1 text-sm font-mono border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                    className="w-full px-2 py-1 text-sm font-mono border border-border rounded"
                   />
-                  <p className="text-xs text-gray-500 mt-1 dark:text-gray-400">
+                  <p className="text-xs text-text-muted mt-1">
                     Combined with the built-in list (copilot, openai, bot, azure-ai, gpt, …). Case-insensitive. Matches on <code>servicePrincipal.displayName</code>. Leave empty to use the default set.
                   </p>
                 </div>
@@ -834,12 +823,11 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
             )}
           </div>
 
-          <div className="flex justify-between border-t pt-4 dark:border-gray-700">
-            <button onClick={prevStep} className="px-4 py-2 bg-gray-200 rounded text-sm dark:bg-gray-700 dark:text-gray-300">Back</button>
-            <button onClick={handleSave} disabled={saving}
-              className="px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 disabled:opacity-50">
+          <div className="flex justify-between border-t pt-4">
+            <Button variant="subtle" size="lg" onClick={prevStep}>Back</Button>
+            <Button size="lg" onClick={handleSave} disabled={saving}>
               {saving ? 'Saving...' : (isEdit ? 'Save Changes' : 'Deploy to Worker')}
-            </button>
+            </Button>
           </div>
         </div>
       )}

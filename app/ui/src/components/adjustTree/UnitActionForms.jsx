@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { PersonSearch } from '@ui/components/contexts/ContextRoleModal';
-import ActionForm, { INPUT_CLASS, TextField } from './ActionForm';
+import ActionForm, { TextField } from './ActionForm';
+import { FIELD_CLASS } from './actionFormStyles';
 import { moveTargets, withReason } from './adjustTree.helpers';
 
 // The forms behind the unit panel's actions. Each builds one adjustment (or,
@@ -29,8 +30,8 @@ export function MoveForm({ unit, units, onPost }) {
       hint="Its sub-units and members move with it."
       onSubmit={reason => onPost(withReason({ op: 'moveUnit', subjectId: unit.id, toParentId: to === 'top' ? null : to }, reason))}>
       <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor="move-to" className="text-xs font-medium text-gray-700 dark:text-gray-300">Move under</label>
-        <select id="move-to" value={to} onChange={e => setTo(e.target.value)} className={INPUT_CLASS}>
+        <label htmlFor="move-to" className="text-xs font-medium text-text">Move under</label>
+        <select id="move-to" value={to} onChange={e => setTo(e.target.value)} className={FIELD_CLASS}>
           <option value="">(pick a unit)</option>
           {!atTop && <option value="top">Top level</option>}
           {targets.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -92,15 +93,15 @@ export function SetManagerForm({ unit, onPost }) {
       hint="An interim manager is temporary: when the date passes, the change shows up for review."
       onSubmit={reason => onPost(withReason(body(), reason))}>
       <PersonSearch inputId="manager-search" label="Find a person" onPick={setPerson} />
-      {person && <p className="text-sm text-gray-700 dark:text-gray-300">New manager: <span className="font-medium text-gray-900 dark:text-white">{person.displayName}</span></p>}
-      <div className="flex flex-wrap items-center gap-3 text-sm text-gray-700 dark:text-gray-300">
+      {person && <p className="text-sm text-text">New manager: <span className="font-medium text-text">{person.displayName}</span></p>}
+      <div className="flex flex-wrap items-center gap-3 text-sm text-text">
         <label className="flex items-center gap-1.5">
           <input type="checkbox" checked={interim} onChange={e => setInterim(e.target.checked)} /> Interim
         </label>
         {interim && (
           <label className="flex items-center gap-1.5">
             Until
-            <input type="date" value={until} onChange={e => setUntil(e.target.value)} className={INPUT_CLASS} />
+            <input type="date" value={until} onChange={e => setUntil(e.target.value)} className={FIELD_CLASS} />
           </label>
         )}
       </div>

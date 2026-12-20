@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
-import { Modal, ErrorBox, PrimaryButton, SecondaryButton } from '@ui/components/contexts/ModalPrimitives';
+import Button from '@ui/components/ui/Button';
+import ErrorBox from '@ui/components/ui/ErrorBox';
+import Modal from '@ui/components/ui/Modal';
+import Notice from '@ui/components/ui/Notice';
 
 // Set the owners of many business roles from one list: choose a file, see what
 // would change, then apply. Nothing is written before Apply.
@@ -33,14 +36,14 @@ function downloadTemplate() {
 
 function PlanRow({ row }) {
   if (row.problem) {
-    return <li className="py-1 text-red-700 dark:text-red-400">Line {row.line}: {row.businessRole || '(empty)'}: {row.problem}</li>;
+    return <li className="py-1 text-danger">Line {row.line}: {row.businessRole || '(empty)'}: {row.problem}</li>;
   }
   return (
-    <li className="py-1 text-gray-800 dark:text-gray-200">
+    <li className="py-1 text-text">
       <span className="font-medium">{row.businessRoleName}</span>
       <ul className="ml-3">
         {row.changes.map(c => (
-          <li key={`${c.role}|${c.value}`} className={PROBLEM.has(c.action) ? 'text-red-700 dark:text-red-400' : 'text-gray-700 dark:text-gray-300'}>
+          <li key={`${c.role}|${c.value}`} className={PROBLEM.has(c.action) ? 'text-danger' : 'text-text'}>
             {c.role}: {c.displayName || c.value}, {ACTION_TEXT[c.action]}
           </li>
         ))}
@@ -53,16 +56,16 @@ function Preview({ plan }) {
   const { summary, rows, nearMatches = [] } = plan;
   return (
     <div className="space-y-2" data-testid="owner-import-preview">
-      <p className="text-gray-800 dark:text-gray-200">
+      <p className="text-text">
         {summary.toWrite} to write across {summary.roles} roles, {summary.unchanged} unchanged, {summary.kept} kept, {summary.problems} with a problem.
       </p>
       {nearMatches.length > 0 && (
-        <div className="rounded border border-amber-200 bg-amber-50 px-2 py-1 text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300">
-          <p className="font-medium">Matched on a similar name, please check:</p>
-          <ul>{nearMatches.map(n => <li key={n.value}>{n.value} → {n.matched}</li>)}</ul>
-        </div>
+        <Notice variant="warning">
+          <span className="font-medium">Matched on a similar name, please check:</span>
+          {nearMatches.map(n => <span key={n.value} className="block">{n.value} → {n.matched}</span>)}
+        </Notice>
       )}
-      <ul className="max-h-64 divide-y divide-gray-100 overflow-auto rounded border border-gray-200 px-2 dark:divide-gray-700/50 dark:border-gray-700">
+      <ul className="max-h-64 divide-y divide-border overflow-auto rounded border border-border px-2">
         {rows.map(row => <PlanRow key={row.line} row={row} />)}
       </ul>
     </div>
@@ -100,21 +103,21 @@ export default function BusinessRoleOwnerImport({ onClose }) {
     <Modal title="Import business role owners" subtitle="A CSV or Excel list with the columns Business role, Accountable and Responsible." onClose={onClose} width={560} dismissOnBackdrop={false}>
       <div className="space-y-3 text-xs">
         <div className="flex flex-wrap items-center gap-3">
-          <input type="file" accept=".csv,.txt,.xlsx" aria-label="Owner list" onChange={choose} className="text-gray-700 dark:text-gray-300" />
-          <button type="button" onClick={downloadTemplate} className="text-blue-700 underline hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-200">Download template</button>
+          <input type="file" accept=".csv,.txt,.xlsx" aria-label="Owner list" onChange={choose} className="text-text" />
+          <Button variant="link" size="sm" onClick={downloadTemplate}>Download template</Button>
         </div>
-        <p className="text-gray-600 dark:text-gray-400">Name people by e-mail, employee id or display name. Separate several with ; or |.</p>
+        <p className="text-text-muted">Name people by e-mail, employee id or display name. Separate several with ; or |.</p>
         {plan && !result && <Preview plan={plan} />}
         {result && (
-          <p role="status" className="text-gray-800 dark:text-gray-200">
+          <p role="status" className="text-text">
             {result.written} owners written{result.kept ? `, ${result.kept} kept` : ''}.
           </p>
         )}
         <ErrorBox message={error} />
         <div className="flex justify-end gap-2 pt-1">
-          <SecondaryButton onClick={onClose} disabled={busy}>{result ? 'Close' : 'Cancel'}</SecondaryButton>
-          {!result && !plan && <PrimaryButton onClick={() => run('preview', setPlan)} disabled={!file || busy}>Preview</PrimaryButton>}
-          {!result && plan && <PrimaryButton onClick={() => run('apply', setResult)} disabled={busy || plan.summary.toWrite === 0}>Apply</PrimaryButton>}
+          <Button variant="secondary" onClick={onClose} disabled={busy}>{result ? 'Close' : 'Cancel'}</Button>
+          {!result && !plan && <Button onClick={() => run('preview', setPlan)} disabled={!file || busy}>Preview</Button>}
+          {!result && plan && <Button onClick={() => run('apply', setResult)} disabled={busy || plan.summary.toWrite === 0}>Apply</Button>}
         </div>
       </div>
     </Modal>

@@ -61,16 +61,16 @@ export default function DangerZoneSection({ onRefresh, version }) {
   };
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg border border-red-200 dark:border-red-800 overflow-hidden">
-      <div className="px-5 py-4 border-b border-red-100 dark:border-red-800 bg-red-50 dark:bg-red-900/20">
+    <div className="bg-surface rounded-lg border border-danger/30 overflow-hidden">
+      <div className="px-5 py-4 border-b border-danger/30 bg-danger/10">
         <div className="flex items-center gap-3">
-          <WarningIcon className="w-5 h-5 text-red-600 dark:text-red-400" />
-          <span className="font-medium text-red-900 dark:text-red-300">Danger Zone</span>
+          <WarningIcon className="w-5 h-5 text-danger" />
+          <span className="font-medium text-danger">Danger Zone</span>
         </div>
       </div>
       <div className="p-5">
-        <h4 className="font-semibold text-gray-900 dark:text-white mb-1">Clean Database</h4>
-        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+        <h4 className="font-semibold text-text mb-1">Clean Database</h4>
+        <p className="text-sm text-text-muted mb-4">
           Removes everything a crawler or plugin can recreate — systems, accounts, resources, access,
           synced and generated contexts, computed results and their history — and keeps what people made:
           settings, manual contexts and tags, uploaded lists, saved views and reports, and your decisions on
@@ -81,9 +81,9 @@ export default function DangerZoneSection({ onRefresh, version }) {
         {result && <CleanDatabaseResult result={result} onDismiss={() => setResult(null)} />}
 
         {error && (
-          <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded">
-            <div className="text-sm text-red-700 dark:text-red-300">{error}</div>
-            <button onClick={() => setError(null)} className="mt-1 text-xs text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-200">Dismiss</button>
+          <div className="mb-4 p-3 bg-danger/10 border border-danger/30 rounded">
+            <div className="text-sm text-danger">{error}</div>
+            <button onClick={() => setError(null)} className="mt-1 text-xs text-danger hover:text-danger">Dismiss</button>
           </div>
         )}
 
@@ -97,16 +97,16 @@ export default function DangerZoneSection({ onRefresh, version }) {
         )}
 
         {confirmStep === 1 && (
-          <div className="p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-300 dark:border-yellow-700 rounded">
-            <p className="text-sm text-yellow-900 dark:text-yellow-200 font-medium mb-2">Are you sure?</p>
+          <div className="p-4 bg-warning/10 border border-warning/30 rounded">
+            <p className="text-sm text-warning font-medium mb-2">Are you sure?</p>
             {plan && <CleanDatabasePlan plan={plan} backupUrl={docsUrl(version, BACKUP_DOCS_PATH)} />}
-            {!plan && !planError && <p className="text-xs text-yellow-800 dark:text-yellow-300 mb-3">Loading what a clean removes…</p>}
+            {!plan && !planError && <p className="text-xs text-warning mb-3">Loading what a clean removes…</p>}
             {planError && (
-              <p className="text-xs text-red-700 dark:text-red-300 mb-3">
+              <p className="text-xs text-danger mb-3">
                 Could not load what a clean removes ({planError}), so it cannot be confirmed.
               </p>
             )}
-            <p className="text-xs text-yellow-800 dark:text-yellow-300 mb-3">
+            <p className="text-xs text-warning mb-3">
               You&apos;ll need to re-run your crawlers to populate the data again.
             </p>
             <div className="flex gap-2">
@@ -119,7 +119,7 @@ export default function DangerZoneSection({ onRefresh, version }) {
               </button>
               <button
                 onClick={() => setConfirmStep(0)}
-                className="px-3 py-1.5 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded text-sm hover:bg-gray-300 dark:hover:bg-gray-600"
+                className="px-3 py-1.5 bg-border text-text rounded text-sm hover:bg-border"
               >
                 Cancel
               </button>
@@ -128,17 +128,17 @@ export default function DangerZoneSection({ onRefresh, version }) {
         )}
 
         {confirmStep === 2 && (
-          <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-300 dark:border-red-700 rounded">
-            <p className="text-sm text-red-900 dark:text-red-200 font-medium mb-2">Final confirmation</p>
-            <p className="text-xs text-red-800 dark:text-red-300 mb-3">
-              Type <code className="px-1 bg-red-100 dark:bg-red-900/40 rounded">DELETE ALL DATA</code> to confirm:
+          <div className="p-4 bg-danger/10 border border-danger/30 rounded">
+            <p className="text-sm text-danger font-medium mb-2">Final confirmation</p>
+            <p className="text-xs text-danger mb-3">
+              Type <code className="px-1 bg-danger/10 rounded">DELETE ALL DATA</code> to confirm:
             </p>
             <input
               type="text"
               value={typedConfirm}
               onChange={e => setTypedConfirm(e.target.value)}
               placeholder={CLEAN_DATABASE_CONFIRMATION}
-              className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded mb-3 text-sm font-mono dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500"
+              className="w-full p-2 border border-border rounded mb-3 text-sm font-mono"
             />
             <div className="flex gap-2">
               <button
@@ -150,7 +150,7 @@ export default function DangerZoneSection({ onRefresh, version }) {
               </button>
               <button
                 onClick={() => { setConfirmStep(0); setTypedConfirm(''); }}
-                className="px-3 py-1.5 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded text-sm hover:bg-gray-300 dark:hover:bg-gray-600"
+                className="px-3 py-1.5 bg-border text-text rounded text-sm hover:bg-border"
               >
                 Cancel
               </button>

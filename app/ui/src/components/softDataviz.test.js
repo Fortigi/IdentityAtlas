@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { TIER_BAR_COLORS, TIER_STYLES, tierBarColor } from '@ui/utils/tierStyles';
 
 // Solid data-viz fills (bars, graph nodes) should use the app's soft pastel
 // tiers, not the hard 500/600 saturation that reads as "bright". Thin marks
@@ -31,19 +32,28 @@ describe('data-viz fills use soft tiers', () => {
   it('GovernancePage compliance bar uses pastel fills', () => {
     const src = read('GovernancePage.jsx');
     expect(src).not.toContain('bg-green-500');
-    expect(src).toContain('bg-green-300');
+    // The buckets are tinted status tokens now: a soft block of the bucket's
+    // own colour, which resolves per theme instead of a frozen pastel.
+    expect(src).toContain('bg-success/40');
   });
 
-  it('RiskScoringPage score bar softened to -400', () => {
-    const src = read('RiskScoringPage.jsx');
-    expect(src).not.toContain('bg-red-500');
-    expect(src).toContain('bg-red-400');
+  it('every risk-tier bar fill is a soft tier, not the saturated dot colour', () => {
+    // The hard 500-tier hexes the bar fills must never fall back to. TIER_STYLES
+    // keeps those for thin marks (`dot`, `avatar`); a bar reads from
+    // TIER_BAR_COLORS, which is one step softer for the same hue.
+    const SATURATED = ['#ef4444', '#f97316', '#eab308', '#3b82f6'];
+    for (const [tier, fill] of Object.entries(TIER_BAR_COLORS)) {
+      expect(SATURATED, `${tier} bar fill`).not.toContain(fill);
+    }
+    expect(TIER_BAR_COLORS.Critical).toBe('#f87171'); // red-400, not red-500
+    // Every tier TIER_STYLES knows has a bar fill, so no bar silently greys out.
+    expect(Object.keys(TIER_BAR_COLORS).sort()).toEqual(Object.keys(TIER_STYLES).sort());
   });
 
-  it('DepartmentDetailPage tier bars softened (no -500 hex)', () => {
-    // The tier fill palette lives in the extracted departmentTiers.js module.
-    const src = read('departmentTiers.js');
-    expect(src).not.toContain('#ef4444'); // red-500
-    expect(src).toContain('#f87171'); // red-400
+  it('an unknown or unscored tier falls back to the None fill', () => {
+    expect(tierBarColor('None')).toBe(TIER_BAR_COLORS.None);
+    expect(tierBarColor(undefined)).toBe(TIER_BAR_COLORS.None);
+    expect(tierBarColor('Nonsense')).toBe(TIER_BAR_COLORS.None);
+    expect(tierBarColor('Critical')).toBe(TIER_BAR_COLORS.Critical);
   });
 });

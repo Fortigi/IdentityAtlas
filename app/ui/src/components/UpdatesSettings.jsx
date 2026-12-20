@@ -15,20 +15,20 @@ import { useDialog } from '@ui/components/dialogContext';
 import { formatDate, formatRelativeTime } from '@ui/utils/formatters';
 
 const STATUS_STYLES = {
-  available:    'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300',
-  'up-to-date': 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-300',
-  installed:    'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300',
-  failed:       'bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-300',
-  applying:     'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300',
-  checked:      'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300',
+  available:    'bg-warning/10 text-warning',
+  'up-to-date': 'bg-success/10 text-success',
+  installed:    'bg-info/10 text-info',
+  failed:       'bg-danger/10 text-danger',
+  applying:     'bg-info/10 text-info',
+  checked:      'bg-surface-raised text-text',
 };
 
-const PILL = 'inline-block px-2 py-0.5 rounded text-[11px] font-semibold';
-const AMBER_PILL = `${PILL} bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300`;
-const GREEN_PILL = `${PILL} bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-300`;
-const ROW_LABEL = 'inline-block w-14 text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400';
-const CARD = 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4';
-const AMBER_BANNER = 'text-sm text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded p-3';
+const PILL = 'inline-block px-2 py-0.5 rounded text-2xs font-semibold';
+const AMBER_PILL = `${PILL} bg-warning/10 text-warning`;
+const GREEN_PILL = `${PILL} bg-success/10 text-success`;
+const ROW_LABEL = 'inline-block w-14 text-2xs uppercase tracking-wide text-text-muted';
+const CARD = 'bg-surface border border-border rounded-lg p-4';
+const AMBER_BANNER = 'text-sm text-warning bg-warning/10 border border-warning/30 rounded p-3';
 
 function StatusBadge({ status }) {
   const cls = STATUS_STYLES[status] || STATUS_STYLES.checked;
@@ -47,7 +47,7 @@ function AmberBanner({ children }) {
 
 function LastSeen({ at, stale }) {
   return (
-    <span className={`text-[11px] ${stale ? 'text-amber-700 dark:text-amber-300' : 'text-gray-600 dark:text-gray-400'}`}>
+    <span className={`text-2xs ${stale ? 'text-warning' : 'text-text-muted'}`}>
       · last seen {formatRelativeTime(at)}{stale ? ' (stale)' : ''}
     </span>
   );
@@ -59,8 +59,8 @@ function VersionRow({ label, version, placeholder, showBadge, mismatch, extra })
     <div className="flex flex-wrap items-center gap-2">
       <span className={ROW_LABEL}>{label}</span>
       {version
-        ? <span className="text-sm font-mono text-gray-900 dark:text-white">{version}</span>
-        : <span className="text-xs italic text-gray-500 dark:text-gray-400">{placeholder}</span>}
+        ? <span className="text-sm font-mono text-text">{version}</span>
+        : <span className="text-xs italic text-text-muted">{placeholder}</span>}
       {showBadge && <MatchBadge mismatch={mismatch} />}
       {extra}
     </div>
@@ -69,19 +69,19 @@ function VersionRow({ label, version, placeholder, showBadge, mismatch, extra })
 
 function AvailabilityBadge({ pinned, updateAvailable, latest }) {
   if (pinned) {
-    return <span className="inline-block px-2.5 py-1 rounded text-xs font-semibold bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300">Pinned — auto-update not applicable</span>;
+    return <span className="inline-block px-2.5 py-1 rounded text-xs font-semibold bg-surface-raised text-text">Pinned — auto-update not applicable</span>;
   }
   if (updateAvailable) {
-    return <span className="inline-block px-2.5 py-1 rounded text-xs font-semibold bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300">Update available: <span className="font-mono">{latest}</span></span>;
+    return <span className="inline-block px-2.5 py-1 rounded text-xs font-semibold bg-warning/10 text-warning">Update available: <span className="font-mono">{latest}</span></span>;
   }
-  return <span className="inline-block px-2.5 py-1 rounded text-xs font-semibold bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-300">Up to date</span>;
+  return <span className="inline-block px-2.5 py-1 rounded text-xs font-semibold bg-success/10 text-success">Up to date</span>;
 }
 
 function IntroCard({ channel }) {
   return (
-    <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg p-4">
-      <div className="text-sm font-medium text-blue-900 dark:text-blue-200">Updates</div>
-      <div className="text-xs text-blue-700 dark:text-blue-300 mt-0.5">
+    <div className="bg-info/10 border border-info/30 rounded-lg p-4">
+      <div className="text-sm font-medium text-info">Updates</div>
+      <div className="text-xs text-info mt-0.5">
         Identity Atlas checks once a day for a newer version on its release channel
         (<span className="font-mono">{channel}</span>) and reports it here — but it never installs updates
         itself. Installing is done by a separate update agent running on your deployment; the switch below
@@ -174,13 +174,13 @@ function VersionCard({ status, checking, onCheck }) {
     <div className={CARD}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200">Version</h3>
+          <h3 className="text-sm font-semibold text-text">Version</h3>
           <div className="mt-1 space-y-1">
             <VersionRow label="Web" version={s.currentVersion || 'unknown'} />
             <WorkerRow worker={components.worker || null} mismatch={mismatch} />
             <DatabaseRow database={components.database || null} />
           </div>
-          <p className="text-[11px] text-gray-600 dark:text-gray-400 mt-2">
+          <p className="text-2xs text-text-muted mt-2">
             Channel <span className="font-mono">{channel}</span>
             {last && last.createdAt && <> · last checked {formatRelativeTime(last.createdAt)}</>}
           </p>
@@ -190,7 +190,7 @@ function VersionCard({ status, checking, onCheck }) {
           <button
             onClick={onCheck}
             disabled={checking}
-            className="px-3 py-1.5 text-sm rounded border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50"
+            className="px-3 py-1.5 text-sm rounded border border-border text-text hover:bg-surface-raised disabled:opacity-50"
           >
             {checking ? 'Checking…' : 'Check now'}
           </button>
@@ -205,21 +205,21 @@ function AutoUpdateToggle({ enabled, pinned, saving, onToggle }) {
     <div className={CARD}>
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200">Auto-detect updates</h3>
-          <p className="text-[11px] text-gray-600 dark:text-gray-400 mt-1">
+          <h3 className="text-sm font-semibold text-text">Auto-detect updates</h3>
+          <p className="text-2xs text-text-muted mt-1">
             Identity Atlas checks its release channel daily and reports any newer version here — it never
             installs updates itself. When on, a separate update agent on your deployment may install a
             detected update automatically; when off, new versions are only reported.
           </p>
         </div>
-        <label className="inline-flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300 cursor-pointer">
+        <label className="inline-flex items-center gap-2 text-xs text-text cursor-pointer">
           <input
             type="checkbox"
             role="switch"
             checked={enabled}
             disabled={saving || pinned}
             onChange={e => onToggle(e.target.checked)}
-            className="h-4 w-4 accent-blue-600"
+            className="h-4 w-4 accent-primary"
           />
           {enabled ? 'Enabled' : 'Disabled'}
         </label>
@@ -233,12 +233,12 @@ function HistoryRow({ row }) {
     ? `${row.currentVersion} → ${row.latestVersion}`
     : row.latestVersion || row.currentVersion || '—';
   return (
-    <tr className="text-gray-700 dark:text-gray-300">
+    <tr className="text-text">
       <td className="py-1.5 pr-4 whitespace-nowrap" title={formatDate(row.createdAt)}>{formatRelativeTime(row.createdAt)}</td>
       <td className="py-1.5 pr-4"><StatusBadge status={row.status} /></td>
       <td className="py-1.5 pr-4 font-mono">{row.channel}</td>
       <td className="py-1.5 pr-4 font-mono">{version}</td>
-      <td className="py-1.5 pr-4 text-gray-600 dark:text-gray-400">{row.source || '—'}</td>
+      <td className="py-1.5 pr-4 text-text-muted">{row.source || '—'}</td>
     </tr>
   );
 }
@@ -246,14 +246,14 @@ function HistoryRow({ row }) {
 function UpdateHistory({ log }) {
   return (
     <div className={CARD}>
-      <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">Update history</h3>
+      <h3 className="text-sm font-semibold text-text mb-2">Update history</h3>
       {log.length === 0 ? (
-        <p className="text-xs text-gray-600 dark:text-gray-400">No update checks recorded yet.</p>
+        <p className="text-xs text-text-muted">No update checks recorded yet.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="min-w-full text-xs">
             <thead>
-              <tr className="text-left text-gray-500 dark:text-gray-400 uppercase tracking-wide border-b border-gray-200 dark:border-gray-700">
+              <tr className="text-left text-text-muted uppercase tracking-wide border-b border-border">
                 <th className="py-1.5 pr-4 font-semibold">When</th>
                 <th className="py-1.5 pr-4 font-semibold">Status</th>
                 <th className="py-1.5 pr-4 font-semibold">Channel</th>
@@ -261,7 +261,7 @@ function UpdateHistory({ log }) {
                 <th className="py-1.5 pr-4 font-semibold">Source</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-700/60">
+            <tbody className="divide-y divide-border">
               {log.map(row => <HistoryRow key={row.id} row={row} />)}
             </tbody>
           </table>
@@ -328,7 +328,7 @@ export default function UpdatesSettings() {
     }
   };
 
-  if (loading) return <p className="mt-4 text-sm text-gray-600 dark:text-gray-400">Loading…</p>;
+  if (loading) return <p className="mt-4 text-sm text-text-muted">Loading…</p>;
 
   const channel = (status && status.channel) || 'unknown';
   const enabled = !!(status && status.autoUpdateEnabled);
@@ -339,7 +339,7 @@ export default function UpdatesSettings() {
       <IntroCard channel={channel} />
 
       {error && (
-        <div className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded p-3">{error}</div>
+        <div className="text-sm text-danger bg-danger/10 border border-danger/30 rounded p-3">{error}</div>
       )}
 
       <UpdateBanners status={status} />

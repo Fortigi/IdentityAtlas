@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import WizardShell from '@ui/components/WizardShell';
+import Button from '@ui/components/ui/Button';
 
 // The demo job runs with an inline config, so the body is the whole contract.
 // Extracted from the component so the "off means no key at all" rule — which
@@ -38,14 +39,14 @@ export default function DemoConfigWizard({ onComplete, onCancel, authFetch }) {
 
   return (
     <WizardShell title="Load Demo Data" onCancel={onCancel} cancelDisabled={loading} error={error}>
-      <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
+      <p className="text-sm text-text-muted mb-4">
         Loads a synthetic dataset so you can explore the platform without connecting a live system.
         The import takes approximately 30 seconds.
       </p>
 
-      <div className="mb-5 p-4 bg-gray-50 border border-gray-200 rounded-lg dark:bg-gray-700/50 dark:border-gray-600">
-        <p className="text-xs font-medium text-gray-700 dark:text-gray-200 mb-2 uppercase tracking-wide">What gets imported</p>
-        <ul className="text-sm text-gray-600 dark:text-gray-300 space-y-1 list-disc pl-4">
+      <div className="mb-5 p-4 bg-surface-raised border border-border rounded-lg">
+        <p className="text-xs font-medium text-text mb-2 uppercase tracking-wide">What gets imported</p>
+        <ul className="text-sm text-text-muted space-y-1 list-disc pl-4">
           <li>Sample users, identities, and org-unit hierarchy</li>
           <li>Entra ID groups and access packages with role assignments</li>
           <li>Application roles and delegated permissions</li>
@@ -54,7 +55,7 @@ export default function DemoConfigWizard({ onComplete, onCancel, authFetch }) {
       </div>
 
       <div className="mb-5">
-        <label htmlFor="demo-include-volume" className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-200">
+        <label htmlFor="demo-include-volume" className="flex items-start gap-2 text-sm text-text">
           <input
             id="demo-include-volume"
             type="checkbox"
@@ -65,7 +66,7 @@ export default function DemoConfigWizard({ onComplete, onCancel, authFetch }) {
           />
           <span>
             Also load high-cardinality test data
-            <span className="block text-xs text-gray-600 dark:text-gray-400">
+            <span className="block text-xs text-text-muted">
               Adds ~520 extra groups, each with its own description, so filter and attribute
               dropdowns hold more values than they can list at once. For testing that behaviour —
               leave off for a normal demo.
@@ -75,20 +76,12 @@ export default function DemoConfigWizard({ onComplete, onCancel, authFetch }) {
       </div>
 
       <div className="flex gap-3">
-        <button
-          onClick={handleLoad}
-          disabled={loading}
-          className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50"
-        >
+        <Button size="lg" onClick={handleLoad} disabled={loading}>
           {loading ? 'Starting…' : 'Load Demo Data'}
-        </button>
-        <button
-          onClick={onCancel}
-          disabled={loading}
-          className="px-4 py-2 bg-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
-        >
+        </Button>
+        <Button variant="subtle" size="lg" onClick={onCancel} disabled={loading}>
           Cancel
-        </button>
+        </Button>
       </div>
     </WizardShell>
   );

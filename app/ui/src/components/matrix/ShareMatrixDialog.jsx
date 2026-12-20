@@ -8,7 +8,7 @@
 // mid-way through naming recipients on a slow tenant watched it vanish. This is
 // the shallowest level that survives all of it.
 
-import { Modal } from '@ui/components/contexts/ModalPrimitives';
+import Modal from '@ui/components/ui/Modal';
 import SharePanel from './SharePanel';
 
 export default function ShareMatrixDialog({ filter, managed, savedFilterId = null, savedName = null, onClose }) {

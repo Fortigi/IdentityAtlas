@@ -134,13 +134,13 @@ export default function LLMSettingsSection() {
     setModelsError(null);
   }
 
-  if (loading) return <div className="text-sm text-gray-500 dark:text-gray-400 p-6">Loading…</div>;
+  if (loading) return <div className="text-sm text-text-muted p-6">Loading…</div>;
 
   return (
     <div className="space-y-4">
-      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5">
-        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1">LLM Provider</h3>
-        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+      <div className="bg-surface rounded-lg border border-border p-5">
+        <h3 className="text-base font-semibold text-text mb-1">LLM Provider</h3>
+        <p className="text-sm text-text-muted mb-4">
           Used by risk profiling, classifier generation and conversational refinement.
           The API key is encrypted at rest with envelope encryption — only the masked status is visible after saving.
         </p>

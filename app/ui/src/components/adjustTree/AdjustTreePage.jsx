@@ -60,13 +60,13 @@ export default function AdjustTreePage({ treeKey, onClose, onCacheData, embedded
     if (!embedded && treeName) onCacheData?.(treeKey, 'adjust-tree', { displayName: `Adjust: ${treeName}` });
   }, [embedded, treeName, treeKey, onCacheData]);
 
-  if (data.loading && !data.tree) return <p className="p-8 text-sm text-gray-600 dark:text-gray-400">Loading the tree…</p>;
+  if (data.loading && !data.tree) return <p className="p-8 text-sm text-text-muted">Loading the tree…</p>;
   if (!data.tree) {
     return (
-      <div role="alert" className="mx-auto mt-12 max-w-md rounded-lg border border-red-200 bg-red-50 p-6 dark:border-red-700 dark:bg-red-900/30">
-        <h2 className="text-lg font-semibold text-red-800 dark:text-red-300">Could not load the tree</h2>
-        <p className="mt-2 text-sm text-red-700 dark:text-red-300">{data.error}</p>
-        <button type="button" onClick={data.reload} className="mt-3 text-sm text-blue-700 underline dark:text-blue-300">Try again</button>
+      <div role="alert" className="mx-auto mt-12 max-w-md rounded-lg border border-danger/30 bg-danger/10 p-6">
+        <h2 className="text-lg font-semibold text-danger">Could not load the tree</h2>
+        <p className="mt-2 text-sm text-danger">{data.error}</p>
+        <button type="button" onClick={data.reload} className="mt-3 text-sm text-info underline">Try again</button>
       </div>
     );
   }
@@ -83,7 +83,7 @@ export default function AdjustTreePage({ treeKey, onClose, onCacheData, embedded
         <NewContextWizard open editTreeKey={treeKey} onClose={() => setSettingsOpen(false)} onRunStarted={sync.watchRun} />
       )}
       {(data.error || sync.editError) && (
-        <p role="alert" className="rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-700 dark:bg-red-900/30 dark:text-red-300">
+        <p role="alert" className="rounded border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
           {sync.editError || data.error}
         </p>
       )}

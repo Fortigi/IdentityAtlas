@@ -1,4 +1,5 @@
 import { usePopover } from '@ui/components/matrix/usePopover';
+import { buttonClass } from '@ui/components/ui/buttonStyles';
 import { useDialog } from '@ui/components/dialogContext';
 import { AdjustTreeMenuItem } from '@ui/components/adjustTree/AdjustTreeAction';
 
@@ -21,7 +22,12 @@ function firstItem(canRefresh, onReimport, onAdjust) {
   return onAdjust ? 'adjust' : 'delete';
 }
 
-const ITEM_CLASS = 'block w-full px-3 py-1.5 text-left text-xs hover:bg-gray-100 focus:bg-gray-100 focus:outline-none dark:hover:bg-gray-700 dark:focus:bg-gray-700 disabled:opacity-50';
+// A menu row: the shared `ghost` button (no box until the pointer is on it),
+// laid out as a full-width row. `focus:bg-surface-raised` is the keyboard
+// counterpart of its hover, so arrowing through the menu marks the same row.
+const ITEM = 'block w-full text-left focus:bg-surface-raised focus:outline-none';
+const ITEM_CLASS = buttonClass('ghost', 'toolbar', ITEM);
+const DANGER_ITEM_CLASS = buttonClass('ghostDanger', 'toolbar', ITEM);
 
 // `label` names the tree in the menu's accessible name when its display name
 // alone is ambiguous ("Tags · People" beside "Tags · Accounts").
@@ -54,19 +60,19 @@ export default function TreeRootMenu({ root, label, onRefresh, refreshing, onDel
         aria-expanded={open}
         aria-label={`Actions for ${name}`}
         title="Actions for this tree"
-        className="w-6 h-6 flex items-center justify-center rounded text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-400"
+        className="w-6 h-6 flex items-center justify-center rounded text-text-muted hover:bg-surface-raised focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         <span aria-hidden="true">⋯</span>
       </button>
       {open && (
         <div ref={panelRef} role="menu" aria-label={`Actions for ${name}`}
-          className="absolute right-0 top-full z-50 mt-1 min-w-[11rem] rounded border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-600 dark:bg-gray-800">
+          className="absolute right-0 top-full z-50 mt-1 min-w-[11rem] rounded border border-border bg-surface py-1 shadow-lg">
           {canRefresh && (
             <button
               type="button" role="menuitem" data-autofocus={first === 'refresh' || undefined} disabled={refreshing}
               onClick={() => { close(); onRefresh(root.id); }}
               title="Run the rule again to update the tree — renames, moves and members added by hand are kept"
-              className={`${ITEM_CLASS} text-gray-800 dark:text-gray-200`}
+              className={ITEM_CLASS}
             >{refreshing ? 'Refreshing…' : 'Refresh'}</button>
           )}
           {onReimport && (
@@ -74,7 +80,7 @@ export default function TreeRootMenu({ root, label, onRefresh, refreshing, onDel
               type="button" role="menuitem" data-autofocus={first === 'reimport' || undefined}
               onClick={() => { close(); onReimport(root); }}
               title="Upload a new version of this list: its units are updated in place"
-              className={`${ITEM_CLASS} text-gray-800 dark:text-gray-200`}
+              className={ITEM_CLASS}
             >Re-import…</button>
           )}
           {onAdjust && (
@@ -85,14 +91,14 @@ export default function TreeRootMenu({ root, label, onRefresh, refreshing, onDel
               type="button" role="menuitem"
               onClick={() => { close(); onDeleteList(root); }}
               title="Delete the whole uploaded list: every tree it made"
-              className={`${ITEM_CLASS} text-red-700 dark:text-red-400`}
+              className={DANGER_ITEM_CLASS}
             >Delete this list…</button>
           )}
           {onDelete && (
             <button
               type="button" role="menuitem" data-autofocus={first === 'delete' || undefined}
               onClick={confirmDelete}
-              className={`${ITEM_CLASS} text-red-700 dark:text-red-400`}
+              className={DANGER_ITEM_CLASS}
             >Delete this tree…</button>
           )}
         </div>
@@ -108,10 +114,10 @@ export function TreeStatus({ syncing, syncMsg, errors }) {
   if (!syncing && !syncMsg && shown.length === 0) return null;
   return (
     <div className="mx-3 mt-2 space-y-1 text-xs" role="status">
-      {syncing && <div className="text-gray-600 dark:text-gray-400">Refreshing the tree…</div>}
-      {syncMsg && <div className="text-green-700 dark:text-green-400">{syncMsg === 'Synced' ? 'Refreshed' : syncMsg}</div>}
+      {syncing && <div className="text-text-muted">Refreshing the tree…</div>}
+      {syncMsg && <div className="text-success">{syncMsg === 'Synced' ? 'Refreshed' : syncMsg}</div>}
       {shown.map(e => (
-        <div key={e} className="text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 rounded px-2 py-1">{e}</div>
+        <div key={e} className="text-danger bg-danger/10 border border-danger/30 rounded px-2 py-1">{e}</div>
       ))}
     </div>
   );

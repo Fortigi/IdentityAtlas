@@ -1,5 +1,6 @@
 import { useCanExportUi } from '@ui/auth/usePermissions';
 import { useIsSharedView } from '@ui/contexts/SharedViewContext';
+import { buttonClass } from '@ui/components/ui/buttonStyles';
 import { usePopover } from './usePopover';
 
 // The toolbar row above the matrix grid ("a matrix is a document", #1202).
@@ -16,26 +17,29 @@ function ExportMenu({ onExportExcel }) {
   const { open, toggle, close, triggerRef, panelRef } = usePopover();
   return (
     <div className="relative">
+      {/* buttonClass, not <Button>: the popover anchors to this trigger's ref
+          and it carries the aria-haspopup / aria-expanded of a menu button,
+          neither of which <Button> takes. */}
       <button
         ref={triggerRef}
         type="button"
         onClick={toggle}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="rounded border border-gray-300 bg-white px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 dark:focus-visible:ring-blue-400"
+        className={buttonClass('secondary', 'md')}
       >
         Export <span aria-hidden="true">▾</span>
       </button>
       {open && (
         <div ref={panelRef} role="menu" aria-label="Export"
-          className="absolute right-0 top-full z-50 mt-1 min-w-[10rem] rounded border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-600 dark:bg-gray-800">
+          className="absolute right-0 top-full z-50 mt-1 min-w-[10rem] rounded border border-border bg-surface py-1 shadow-lg">
           <button
             type="button"
             role="menuitem"
             data-autofocus
             onClick={() => { close(); onExportExcel(); }}
             title="Export matrix to Excel (.xlsx)"
-            className="block w-full px-3 py-1.5 text-left text-xs text-gray-800 hover:bg-gray-100 focus:bg-gray-100 focus:outline-none dark:text-gray-200 dark:hover:bg-gray-700 dark:focus:bg-gray-700"
+            className="block w-full px-3 py-1.5 text-left text-xs text-text hover:bg-surface-raised focus:bg-surface-raised focus:outline-none"
           >
             Export Excel
           </button>
@@ -56,8 +60,11 @@ export default function MatrixToolbar({ managedFilter, setManagedFilter, onExpor
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-      {/* The lens: All / Governed / Non-governed / Gaps */}
-      <div className="inline-flex rounded border border-gray-300 dark:border-gray-600 overflow-hidden">
+      {/* The lens: All / Governed / Non-governed / Gaps. A joined segmented
+          control, so the segments carry no corner of their own — the wrapper
+          rounds and clips them. The chosen segment is the primary fill; the
+          rest are the page surface with muted text. */}
+      <div className="inline-flex rounded border border-border overflow-hidden">
         {[
           { key: 'all',       label: 'All' },
           { key: 'managed',   label: 'Governed' },
@@ -67,10 +74,11 @@ export default function MatrixToolbar({ managedFilter, setManagedFilter, onExpor
           <button
             key={opt.key}
             onClick={() => setManagedFilter(opt.key)}
+            aria-pressed={managedFilter === opt.key}
             className={`px-2 py-1 text-xs font-medium transition-colors ${
               managedFilter === opt.key
-                ? 'bg-blue-600 text-white'
-                : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700'
+                ? 'bg-primary text-white'
+                : 'bg-surface text-text-muted hover:bg-surface-raised'
             }`}
           >
             {opt.label}
@@ -78,12 +86,12 @@ export default function MatrixToolbar({ managedFilter, setManagedFilter, onExpor
         ))}
       </div>
 
+      {/* The proposals are hypotheses, so the ON state wears the `warning`
+          token rather than the primary one: it must not read as a saved lens. */}
       {showProposed && (
         <button type="button" onClick={() => onToggleProposed?.(!proposedOn)} aria-pressed={proposedOn}
           title="Add the proposed roles saved in workbench investigations on top of this view — nothing here changes access"
-          className={`mr-auto rounded border px-2 py-1 text-xs font-medium ${proposedOn
-            ? 'border-amber-500 bg-amber-100 text-amber-900 dark:border-amber-500 dark:bg-amber-900/40 dark:text-amber-100'
-            : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'}`}>
+          className={buttonClass(proposedOn ? 'warning' : 'secondary', 'md', 'mr-auto')}>
           + Proposed roles
         </button>
       )}
