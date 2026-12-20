@@ -85,22 +85,27 @@ def flatten(doc, path=()):
     compared largest first, so a unit added to a file is a new entry; a list of
     strings is a set of members, each present with the value 1.
     """
-    out = {}
     if isinstance(doc, dict):
-        for key, value in doc.items():
-            if not str(key).startswith("_"):
-                out.update(flatten(value, path + (str(key),)))
-    elif isinstance(doc, list):
-        numbers = sorted((v for v in doc if _is_number(v)), reverse=True)
-        for i, value in enumerate(numbers):
-            out[path + (f"#{i + 1}",)] = value
-        for value in doc:
-            if isinstance(value, str):
-                out[path + (value,)] = 1
-            elif isinstance(value, (dict, list)):
-                raise ValueError(f"{'/'.join(path)}: nested containers in a list are not comparable")
-    elif _is_number(doc):
-        out[path] = doc
+        return _flatten_dict(doc, path)
+    if isinstance(doc, list):
+        return _flatten_list(doc, path)
+    return {path: doc} if _is_number(doc) else {}
+
+
+def _flatten_dict(doc, path):
+    out = {}
+    for key, value in doc.items():
+        if not str(key).startswith("_"):
+            out.update(flatten(value, path + (str(key),)))
+    return out
+
+
+def _flatten_list(doc, path):
+    if any(isinstance(v, (dict, list)) for v in doc):
+        raise ValueError(f"{'/'.join(path)}: nested containers in a list are not comparable")
+    numbers = sorted((v for v in doc if _is_number(v)), reverse=True)
+    out = {path + (f"#{i + 1}",): value for i, value in enumerate(numbers)}
+    out.update({path + (value,): 1 for value in doc if isinstance(value, str)})
     return out
 
 
@@ -112,6 +117,23 @@ def _fmt(value):
     return str(value)
 
 
+def _raised_ceilings(before, after):
+    """Entries whose number rose, or that are new with a number above zero."""
+    return [(key, before.get(key, 0), new) for key, new in after.items()
+            if new > before.get(key, 0)]
+
+
+def _lowered_floors(before, after, still_exists):
+    """Entries whose number fell, or that vanished while their file is still there."""
+    found = []
+    for key, old in before.items():
+        new = after.get(key)
+        dropped = new is None and still_exists(key[-1])
+        if dropped or (new is not None and new < old):
+            found.append((key, old, new))
+    return found
+
+
 def loosenings(base, head, direction, still_exists=lambda name: True):
     """[(path tuple, old, new)] for every entry that got looser, in path order.
 
@@ -120,17 +142,10 @@ def loosenings(base, head, direction, still_exists=lambda name: True):
     floor that disappears with its file is not a loosening.
     """
     before, after = flatten(base), flatten(head)
-    found = []
     if direction == CEILING:
-        for key, new in after.items():
-            old = before.get(key)
-            if (old is None and new > 0) or (old is not None and new > old):
-                found.append((key, old if old is not None else 0, new))
+        found = _raised_ceilings(before, after)
     elif direction == FLOOR:
-        for key, old in before.items():
-            new = after.get(key)
-            if (new is None and still_exists(key[-1])) or (new is not None and new < old):
-                found.append((key, old, new))
+        found = _lowered_floors(before, after, still_exists)
     else:
         raise ValueError(f"unknown direction {direction!r}")
     return sorted(found, key=lambda f: f[0])
