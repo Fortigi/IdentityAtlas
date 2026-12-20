@@ -1,5 +1,9 @@
 ## Changes in this PR
 
+- Status and badge colours now come from the design tokens: risk tiers, the context variant / target / template / member-kind badges, assignment-policy and review-compliance badges and the in-tab toggle pills are painted from one named palette in the stylesheet, so a colour is changed in a single place instead of in each badge map.
+
+## Changes in this PR
+
 - The remaining screens (sync logs, the access graph, the job and crawler panels, auth and the smaller pages the earlier slices left) now take their colours from the shared design tokens, so they read consistently in both the light and the dark theme.
 - New design tokens for white text on a filled accent (`on-accent`) and for console panes that stay dark in both themes (`terminal`), documented in the style guide.
 

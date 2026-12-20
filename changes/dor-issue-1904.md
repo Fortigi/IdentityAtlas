@@ -1,1 +1,0 @@
-- Status and badge colours now come from the design tokens: risk tiers, the context variant / target / template / member-kind badges, assignment-policy and review-compliance badges and the in-tab toggle pills are painted from one named palette in the stylesheet, so a colour is changed in a single place instead of in each badge map.
