@@ -31,6 +31,11 @@ function getCrawlerSummary(crawlerType) {
   return _summaryModules[`../../../../tools/crawlers/${crawlerType}/Summary.jsx`]?.default || null;
 }
 
+// Width of the popup that holds the type picker and the crawler wizards: room
+// for the two-column type grid and the wizards' tables; narrower screens get
+// the full width (Modal caps it).
+const CRAWLER_POPUP_WIDTH = 920;
+
 // ─── Configured Crawler Card (display-only — Configure opens wizard in edit mode) ──
 function CrawlerConfigCard({ config, onRunNow, onEdit, onRemove, onExport, onForceStop, runningJob, authFetch }) {
   const cfg = config.config || {};
@@ -603,32 +608,31 @@ export default function CrawlersPage({ onNavigate, features }) {
 
   if (loading) return <div className="p-6 text-text-muted">Loading...</div>;
 
-  const showGettingStarted = status && !status.hasData && configs.length === 0 && !wizardStep;
+  const showGettingStarted = status && !status.hasData && configs.length === 0;
+  const closeWizard = () => { setWizardStep(null); setEditingConfig(null); };
 
   return (
     <div className="p-6">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-text">Crawlers</h1>
-        {!wizardStep && (
-          <div className="flex gap-2">
-            <input
-              ref={importFileRef}
-              type="file"
-              accept="application/json,.json"
-              style={{ display: 'none' }}
-              onChange={handleImportFile}
-            />
-            <Button
-              variant="secondary"
-              size="lg"
-              onClick={() => importFileRef.current?.click()}
-              title="Import a crawler configuration from a previously exported JSON file"
-            >
-              Import
-            </Button>
-            <Button size="lg" onClick={() => setWizardStep('select')}>Add Crawler</Button>
-          </div>
-        )}
+        <div className="flex gap-2">
+          <input
+            ref={importFileRef}
+            type="file"
+            accept="application/json,.json"
+            style={{ display: 'none' }}
+            onChange={handleImportFile}
+          />
+          <Button
+            variant="secondary"
+            size="lg"
+            onClick={() => importFileRef.current?.click()}
+            title="Import a crawler configuration from a previously exported JSON file"
+          >
+            Import
+          </Button>
+          <Button size="lg" onClick={() => setWizardStep('select')}>Add Crawler</Button>
+        </div>
       </div>
 
       {error && (
@@ -660,22 +664,36 @@ export default function CrawlersPage({ onNavigate, features }) {
         );
       })}
 
-      {/* Wizard steps */}
+      {/* Wizard steps — in a popup in the middle of the screen, so the page
+          behind stays where it was. The type picker and each wizard are cards
+          with their own heading and Cancel, hence the bare Modal. Keyed per
+          step so focus moves into the new step when the picker hands over. */}
       {wizardStep === 'select' && (
-        <SelectType onSelect={handleSelectType} onCancel={() => setWizardStep(null)} experimentalEnabled={!!experimentalCrawlers} />
+        <Modal key="select" bare title="Add crawler" width={CRAWLER_POPUP_WIDTH} onClose={closeWizard} dismissOnBackdrop={false}>
+          <SelectType onSelect={handleSelectType} onCancel={closeWizard} experimentalEnabled={!!experimentalCrawlers} />
+        </Modal>
       )}
       {wizardStep === 'crawler-wizard' && (() => {
         const CrawlerWizard = getCrawlerWizard(wizardCrawlerType);
         return CrawlerWizard ? (
-          <Suspense fallback={<div className="p-4 text-sm text-text-muted">Loading…</div>}>
-            <CrawlerWizard
-              onComplete={() => { setWizardStep(null); setEditingConfig(null); fetchConfigs(); fetchJobs(); }}
-              onCancel={() => { setWizardStep(null); setEditingConfig(null); }}
-              initialConfig={editingConfig}
-              isEdit={!!editingConfig?.id}
-              authFetch={authFetch}
-            />
-          </Suspense>
+          <Modal
+            key="crawler-wizard"
+            bare
+            title={editingConfig?.id ? `Configure ${editingConfig.displayName || 'crawler'}` : 'Add crawler'}
+            width={CRAWLER_POPUP_WIDTH}
+            onClose={closeWizard}
+            dismissOnBackdrop={false}
+          >
+            <Suspense fallback={<div className="p-5 text-sm text-text-muted bg-surface border border-border rounded-lg">Loadingâ€¦</div>}>
+              <CrawlerWizard
+                onComplete={() => { closeWizard(); fetchConfigs(); fetchJobs(); }}
+                onCancel={closeWizard}
+                initialConfig={editingConfig}
+                isEdit={!!editingConfig?.id}
+                authFetch={authFetch}
+              />
+            </Suspense>
+          </Modal>
         ) : null;
       })()}
 
@@ -683,7 +701,7 @@ export default function CrawlersPage({ onNavigate, features }) {
       {configs.length > 0 && (
         <div className="mb-6">
           <h3 className="text-lg font-semibold mb-3 text-text">Configured Crawlers</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {configs.map(c => (
               <CrawlerConfigCard
                 key={c.id}

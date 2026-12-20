@@ -314,6 +314,10 @@ export const ROUTE_PERMISSIONS = Object.freeze({
   'GET /admin/context-owner-access': ['admin.auth'],
   'PUT /admin/context-owner-access': ['admin.auth'],
   'GET /admin/mcp': ['admin.feature-flags'],
+  'GET /admin/audit-log': ['admin.audit-log'],
+  'GET /admin/audit-log/users': ['admin.audit-log'],
+  'GET /admin/audit-log/settings': ['admin.audit-log'],
+  'PUT /admin/audit-log/settings': ['admin.audit-log'],
   'GET /admin/risk-profile': ['admin.crawlers', 'admin.llm'],
   'GET /admin/classifiers': ['admin.crawlers', 'admin.llm'],
   // Reads only the dialog text (what a clean removes and keeps); same gate as the clean.

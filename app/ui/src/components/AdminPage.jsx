@@ -15,6 +15,7 @@ const AboutPage = lazy(() => import('./AboutPage'));
 const AccountLinkingSettings = lazy(() => import('./AccountLinkingSettings'));
 const UpdatesSettings = lazy(() => import('./UpdatesSettings'));
 const SharedMatricesPage = lazy(() => import('./SharedMatricesPage'));
+const AuditLogPage = lazy(() => import('./admin/AuditLogPage'));
 // Lazy because it pulls the crawler-metadata glob that no other admin tab needs.
 const ExperimentalFeaturesSection = lazy(() => import('./admin/ExperimentalFeaturesSection'));
 
@@ -27,13 +28,18 @@ import RiskScoringSection from './admin/RiskScoringSection';
 
 function AdminSubTabs({ activeTab, onTabChange, tabs }) {
   return (
-    <div className="border-b border-border mb-4">
-      <nav className="flex gap-1 -mb-px" data-testid="admin-subtabs">
+    // One row that scrolls sideways when the tabs outgrow the page (15 of them
+    // do at 1280px), rather than squeezing labels onto two or three lines. A
+    // scroll container clips anything outside it, so the active underline is
+    // drawn inside each button against the strip's own bottom border instead
+    // of overlapping the border below it (-mb-px).
+    <div className="mb-4">
+      <nav className="flex gap-1 overflow-x-auto border-b border-border" data-testid="admin-subtabs">
         {tabs.map(tab => (
           <button
             key={tab.key}
             onClick={() => onTabChange(tab.key)}
-            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
               activeTab === tab.key
                 ? 'border-primary text-info'
                 : 'border-transparent text-text-muted hover:text-text hover:border-border'
@@ -130,6 +136,7 @@ export default function AdminPage({ onNavigate, onRefresh, onRiskScoresRefresh, 
     roles: RolesPermissionsTab,
     updates: UpdatesSettings,
     shares: SharedMatricesPage,
+    'audit-log': AuditLogPage,
     experimental: ExperimentalFeaturesSection,
     about: AboutPage,
   };

@@ -1,5 +1,15 @@
 ## Changes in this PR
 
+- Admin → Crawlers: configuring a crawler now opens in a pop-up in the middle of the screen, instead of a form at the top of the page. Adding a crawler (choosing the type and filling in the wizard) and importing a configuration open the same way. The page behind keeps its place, and Escape or Cancel closes the pop-up.
+- Admin → Crawlers shows the configured crawlers in up to three columns on a wide screen, the same way Systems does.
+- Added Admin → Audit Log: a timeline of who signed in and what they did in Identity Atlas, with the parameters, filters and search terms each request carried
+- Added a Users view to the audit log: everyone who used Identity Atlas in the last 7, 30, 90 or 365 days, most active first, with their sign-ins, changes and views; click a name to see that person's timeline
+- Admins choose what is recorded (nothing, sign-ins and changes, or also everything people view) and how long it is kept (default: sign-ins and changes, 180 days)
+- Passwords, secrets, tokens and keys in a request are never written to the audit log
+- Added the "Audit log" permission; roles mapped to all permissions (the Admin role) have it
+
+## Changes in this PR
+
 - Status and badge colours now come from the design tokens: risk tiers, the context variant / target / template / member-kind badges, assignment-policy and review-compliance badges and the in-tab toggle pills are painted from one named palette in the stylesheet, so a colour is changed in a single place instead of in each badge map.
 
 ## Changes in this PR
