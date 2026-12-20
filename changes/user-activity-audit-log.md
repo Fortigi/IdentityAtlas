@@ -1,5 +1,0 @@
-- Added Admin → Audit Log: a timeline of who signed in and what they did in Identity Atlas, with the parameters, filters and search terms each request carried
-- Added a Users view to the audit log: everyone who used Identity Atlas in the last 7, 30, 90 or 365 days, most active first, with their sign-ins, changes and views; click a name to see that person's timeline
-- Admins choose what is recorded (nothing, sign-ins and changes, or also everything people view) and how long it is kept (default: sign-ins and changes, 180 days)
-- Passwords, secrets, tokens and keys in a request are never written to the audit log
-- Added the "Audit log" permission; roles mapped to all permissions (the Admin role) have it

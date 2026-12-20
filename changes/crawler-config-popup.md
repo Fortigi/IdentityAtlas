@@ -1,1 +1,0 @@
-- Admin → Crawlers: configuring a crawler now opens in a pop-up in the middle of the screen, instead of a form at the top of the page. Adding a crawler (choosing the type and filling in the wizard) and importing a configuration open the same way. The page behind keeps its place, and Escape or Cancel closes the pop-up.
