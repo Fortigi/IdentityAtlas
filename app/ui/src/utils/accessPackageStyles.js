@@ -2,10 +2,10 @@
 // the `policy-*` entries of the categorical palette in `src/index.css` (#1904)
 // — recolour a badge THERE, not here.
 export const ASSIGNMENT_TYPE_STYLES = {
-  'Auto-assigned':                    'bg-policy-auto-soft dark:bg-policy-auto-soft-dark/30 text-policy-auto-ink dark:text-policy-auto-ink-dark border-policy-auto-edge dark:border-policy-auto-edge-dark',
-  'Request-based':                    'bg-policy-request-soft dark:bg-policy-request-soft-dark/30 text-policy-request-ink dark:text-policy-request-ink-dark border-policy-request-edge dark:border-policy-request-edge-dark',
-  'Request-based with auto-removal':  'bg-policy-request-removal-soft dark:bg-policy-request-removal-soft-dark/30 text-policy-request-removal-ink dark:text-policy-request-removal-ink-dark border-policy-request-removal-edge dark:border-policy-request-removal-edge-dark',
-  'Both':                             'bg-policy-both-soft dark:bg-policy-both-soft-dark/30 text-policy-both-ink dark:text-policy-both-ink-dark border-policy-both-edge dark:border-policy-both-edge-dark',
+  'Auto-assigned':                    'bg-policy-auto-soft text-policy-auto-ink border-policy-auto-edge',
+  'Request-based':                    'bg-policy-request-soft text-policy-request-ink border-policy-request-edge',
+  'Request-based with auto-removal':  'bg-policy-request-removal-soft text-policy-request-removal-ink border-policy-request-removal-edge',
+  'Both':                             'bg-policy-both-soft text-policy-both-ink border-policy-both-edge',
 };
 
 // Access-package resource-role → matrix badge. Group ownership is its own
@@ -26,8 +26,8 @@ export function getApRoleBadge(roleName) {
 // detail page's Overview so the badge/colour is identical in both. The `review-*`
 // entries of the categorical palette in `src/index.css` (#1904) carry the colours.
 export const COMPLIANCE_STYLES = {
-  'Compliant':     'bg-review-compliant-soft text-review-compliant-ink border-review-compliant-edge dark:bg-review-compliant-soft-dark/30 dark:text-review-compliant-ink-dark dark:border-review-compliant-edge-dark',
-  'In Progress':   'bg-review-in-progress-soft text-review-in-progress-ink border-review-in-progress-edge dark:bg-review-in-progress-soft-dark/30 dark:text-review-in-progress-ink-dark dark:border-review-in-progress-edge-dark',
-  'Missed':        'bg-review-missed-soft text-review-missed-ink border-review-missed-edge dark:bg-review-missed-soft-dark/30 dark:text-review-missed-ink-dark dark:border-review-missed-edge-dark',
-  'Reviewed Late': 'bg-review-late-soft text-review-late-ink border-review-late-edge dark:bg-review-late-soft-dark/30 dark:text-review-late-ink-dark dark:border-review-late-edge-dark',
+  'Compliant':     'bg-review-compliant-soft text-review-compliant-ink border-review-compliant-edge',
+  'In Progress':   'bg-review-in-progress-soft text-review-in-progress-ink border-review-in-progress-edge',
+  'Missed':        'bg-review-missed-soft text-review-missed-ink border-review-missed-edge',
+  'Reviewed Late': 'bg-review-late-soft text-review-late-ink border-review-late-edge',
 };

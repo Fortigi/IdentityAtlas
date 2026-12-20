@@ -33,29 +33,36 @@ const BASE = process.env.E2E_BASE_URL || 'http://localhost:3001';
 const PROPERTY = { bg: 'background-color', text: 'color', border: 'border-top-color' };
 
 /**
- * The categorical-palette colours one class string names, per theme half:
- * `bg-target-system-soft dark:bg-target-system-soft-dark/30` →
- * `{ light: [{ property, token, alpha }], dark: [...] }`. The palette families
- * are the ones index.css declares; anything else in the string (layout, a theme
- * token like `text-on-accent`) is not this spec's subject.
+ * The categorical-palette colours one class string names:
+ * `bg-target-system-soft text-target-system-ink` →
+ * `[{ property, name, alpha }, …]`. The palette tokens are theme-aware (one
+ * class covers both themes), so there is no light/dark split; the palette
+ * families are the ones index.css declares, and anything else in the string
+ * (layout, a theme token like `text-on-accent`) is not this spec's subject.
  */
 export function paletteColoursOf(className) {
   const families = /^(tier|variant|target|category|kind|edited|policy|review|pill)-/;
-  const out = { light: [], dark: [] };
+  const out = [];
   for (const cls of String(className).split(/\s+/).filter(Boolean)) {
-    const m = /^(dark:)?(bg|text|border)-([a-z0-9-]+?)(?:\/(\d{1,3}))?$/.exec(cls);
-    if (!m || !families.test(m[3])) continue;
-    out[m[1] ? 'dark' : 'light'].push({
-      property: PROPERTY[m[2]],
-      token: `--color-${m[3]}`,
-      alpha: m[4] ? Number(m[4]) : null,
-    });
+    const m = /^(bg|text|border)-([a-z0-9-]+?)(?:\/(\d{1,3}))?$/.exec(cls);
+    if (!m || !families.test(m[2])) continue;
+    out.push({ property: PROPERTY[m[1]], name: m[2], alpha: m[3] ? Number(m[3]) : null });
   }
   return out;
 }
 
+/**
+ * The CSS variable a palette class actually reads in the live document: a
+ * theme-aware entry is `--cat-<name>` (re-pointed under .dark, and inlined by
+ * `@theme inline`), a constant mark is Tailwind's `--color-<name>`.
+ */
+const tokenVar = (page, name) => page.evaluate((name) => (
+  getComputedStyle(document.documentElement).getPropertyValue(`--cat-${name}`).trim()
+    ? `--cat-${name}` : `--color-${name}`
+), name);
+
 /** What `var(--token)` (optionally at `alpha`%) resolves to in the live document. */
-const resolveToken = (page, token, alpha) => page.evaluate(({ token, alpha }) => {
+const resolveToken = (page, name, alpha) => tokenVar(page, name).then(token => page.evaluate(({ token, alpha }) => {
   const probe = document.createElement('span');
   // The exact expression Tailwind compiles an opacity modifier to.
   probe.style.color = alpha == null
@@ -65,7 +72,7 @@ const resolveToken = (page, token, alpha) => page.evaluate(({ token, alpha }) =>
   const value = getComputedStyle(probe).color;
   probe.remove();
   return value;
-}, { token, alpha });
+}, { token, alpha }));
 
 const cssValue = (locator, property) =>
   locator.evaluate((el, prop) => getComputedStyle(el).getPropertyValue(prop), property);
@@ -104,7 +111,8 @@ const isOpaqueFill = (c) => c.property === 'background-color' && c.alpha == null
 /**
  * The first visible element on the page the browser is already on that is
  * painted by `selector` out of the categorical palette, with the colours its
- * class string names for `theme` — or null when the page has none.
+ * class string names — or null when the page has none. (`theme` only labels
+ * the search: the same classes paint both themes.)
  *
  * `needsFill` restricts the search to a badge carrying an opaque `bg-` of its
  * own: a `text-`-only mark, or a fill behind an opacity modifier, proves
@@ -117,7 +125,7 @@ async function badgeOnThisPage(page, selector, theme, { needsFill = false } = {}
 
   for (const candidate of await page.locator(selector).all()) {
     if (!(await candidate.isVisible().catch(() => false))) continue;
-    const colours = paletteColoursOf(await candidate.getAttribute('class'))[theme];
+    const colours = paletteColoursOf(await candidate.getAttribute('class'));
     if (!colours.length) continue;
     if (needsFill && !colours.some(isOpaqueFill)) continue;
     return { badge: candidate, colours };
@@ -148,9 +156,9 @@ test.describe('Badge colours come from the categorical palette (#1904)', () => {
     test(`a categorical badge is painted by its palette tokens in the ${theme} theme`, async ({ page }) => {
       const { badge, colours } = await firstBadge(page, theme);
 
-      for (const { property, token, alpha } of colours) {
-        expect(await cssValue(badge, property), `${theme} ${property} from ${token}`)
-          .toBe(await resolveToken(page, token, alpha));
+      for (const { property, name, alpha } of colours) {
+        expect(await cssValue(badge, property), `${theme} ${property} from ${name}`)
+          .toBe(await resolveToken(page, name, alpha));
       }
     });
   }
@@ -161,9 +169,10 @@ test.describe('Badge colours come from the categorical palette (#1904)', () => {
     expect(fill, 'the badge must paint a fill from the palette').toBeTruthy();
 
     const before = await cssValue(badge, 'background-color');
+    const token = await tokenVar(page, fill.name);
     await page.evaluate(
       ({ token }) => document.documentElement.style.setProperty(token, 'rgb(1, 2, 3)'),
-      { token: fill.token },
+      { token },
     );
     // One token moved, the badge moved with it — nothing in the component had
     // to be touched, which is what "change badge colours through tokens" means.
@@ -180,9 +189,9 @@ test.describe('Badge colours come from the categorical palette (#1904)', () => {
     // src/utils/tierStyles.test.js.
     if (!found) test.skip(true, 'this deployment has no risk scores, so no tier badge is rendered');
 
-    for (const { property, token, alpha } of found.colours) {
-      expect(await cssValue(found.badge, property), `${property} from ${token}`)
-        .toBe(await resolveToken(page, token, alpha));
+    for (const { property, name, alpha } of found.colours) {
+      expect(await cssValue(found.badge, property), `${property} from ${name}`)
+        .toBe(await resolveToken(page, name, alpha));
     }
   });
 

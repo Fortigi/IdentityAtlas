@@ -1,76 +1,59 @@
 // The risk-tier presentation map (#1904). It has no JSX and ~30 importers read
-// its members straight into a className, so the two things that can break it
-// are a changed shape (a consumer reads `undefined` and the badge loses a
-// colour) and a light class without its dark companion (the badge disappears
-// into the dark surface). Both are asserted here, plus the fallbacks every
-// caller relies on for an unscored or unknown tier.
+// its members straight into a className, so the things that can break it are a
+// changed shape (a consumer reads `undefined` and the badge loses a colour) and
+// a class that does not follow the theme. The tier tokens are theme-aware —
+// index.css declares each one in :root and .dark as --cat-* — so a member is
+// one class with no dark: companion; that both themes really have a value is
+// asserted once, for every map, in __tests__/badgePalette.guard.test.js.
 
 import { describe, it, expect } from 'vitest';
-import { TIER_STYLES, TIER_BAR_COLORS, tierBarColor, tierBoxStyle, tierClass } from './tierStyles';
+import { TIER_STYLES, TIER_BAR_COLORS, tierBarColor, tierClass } from './tierStyles';
+import { catTokens } from '../../e2e/designTokens.js';
 
 /** The severity ramp, in order. A tier added or dropped must be a deliberate edit. */
 const TIERS = ['Critical', 'High', 'Medium', 'Low', 'Minimal', 'None'];
 
-const MEMBERS = [
-  'bg', 'text', 'border', 'dot', 'avatar', 'box', 'boxBorder',
-  'darkBg', 'darkText', 'darkBorder', 'darkBox', 'darkBoxBorder',
-];
-
-/** The light class and the `dark:` class that must cover the same property. */
-const PAIRS = [['bg', 'darkBg', 'bg'], ['text', 'darkText', 'text'], ['border', 'darkBorder', 'border']];
+const MEMBERS = ['bg', 'text', 'border', 'dot', 'avatar'];
 
 describe('TIER_STYLES — shape', () => {
   it('names the six tiers of the severity ramp, in order', () => {
     expect(Object.keys(TIER_STYLES)).toEqual(TIERS);
   });
 
-  it('gives every tier the same twelve members', () => {
+  it('gives every tier the same five members', () => {
     for (const tier of TIERS) {
       expect(Object.keys(TIER_STYLES[tier]).sort(), tier).toEqual([...MEMBERS].sort());
     }
   });
 
-  it('keeps the inline-hex members hex (they move onto tokens in #1905)', () => {
+  it('paints the avatar from the tier\'s mark token, not a copied hex', () => {
     for (const tier of TIERS) {
-      for (const member of ['avatar', 'box', 'boxBorder', 'darkBox', 'darkBoxBorder']) {
-        expect(TIER_STYLES[tier][member], `${tier}.${member}`).toMatch(/^#[0-9a-f]{6}$/i);
-      }
+      expect(TIER_STYLES[tier].avatar, tier).toBe(`var(--color-tier-${tier.toLowerCase()}-mark)`);
     }
   });
 });
 
 describe('TIER_STYLES — both themes', () => {
-  it('pairs every light class with a dark: class on the same property and the same tier', () => {
+  it('paints every class from the tier\'s own token, with no dark: companion', () => {
     for (const tier of TIERS) {
-      const s = TIER_STYLES[tier];
-      for (const [light, dark, prefix] of PAIRS) {
-        // e.g. bg: 'bg-tier-low-soft' / darkBg: 'dark:bg-tier-low-soft-dark/40'
-        const entry = s[light].replace(new RegExp(`^${prefix}-`), '');
-        expect(s[dark], `${tier}.${dark}`).toMatch(new RegExp(`^dark:${prefix}-${entry}-dark(?:/\\d+)?$`));
-      }
-    }
-  });
-
-  it('paints every class from a tier token, never a palette tier', () => {
-    for (const tier of TIERS) {
-      for (const member of ['bg', 'text', 'border', 'dot', 'darkBg', 'darkText', 'darkBorder']) {
-        expect(TIER_STYLES[tier][member], `${tier}.${member}`).toMatch(/^(?:dark:)?(?:bg|text|border)-tier-[a-z]+-/);
-      }
+      const t = tier.toLowerCase();
+      expect(TIER_STYLES[tier].bg, `${tier}.bg`).toBe(`bg-tier-${t}-soft`);
+      expect(TIER_STYLES[tier].text, `${tier}.text`).toBe(`text-tier-${t}-ink`);
+      expect(TIER_STYLES[tier].border, `${tier}.border`).toBe(`border-tier-${t}-edge`);
     }
   });
 
   it('leaves the thin mark one colour in both themes (the saturation rule)', () => {
     // `dot` is a 8px swatch / 2px rule: saturated enough to read on either
-    // surface, so unlike bg/text/border it deliberately has no dark companion.
+    // surface, so unlike bg/text/border it is a constant, not a theme token.
     for (const tier of TIERS) expect(TIER_STYLES[tier].dot).toBe(`bg-tier-${tier.toLowerCase()}-mark`);
+    expect(Object.keys(catTokens('light')).filter(n => /^tier-.*-mark$/.test(n))).toEqual([]);
   });
 });
 
 describe('tierClass', () => {
-  it('combines the fill and the label for both themes', () => {
-    expect(tierClass('Critical')).toBe(
-      'bg-tier-critical-soft text-tier-critical-ink dark:bg-tier-critical-soft-dark/40 dark:text-tier-critical-ink-dark',
-    );
+  it('combines the fill and the label', () => {
+    expect(tierClass('Critical')).toBe('bg-tier-critical-soft text-tier-critical-ink');
   });
 
   it('gives an unknown or missing tier no classes at all', () => {
@@ -82,27 +65,16 @@ describe('tierClass', () => {
   });
 });
 
-describe('tierBoxStyle', () => {
-  it('returns the light box colours by default and the dark ones when asked', () => {
-    expect(tierBoxStyle('Low', false)).toEqual({ backgroundColor: '#eff6ff', borderColor: '#93c5fd' });
-    expect(tierBoxStyle('Low', true)).toEqual({ backgroundColor: '#0c1a2e', borderColor: '#1e3a5f' });
-  });
-
-  it('falls back to the None entry for an unknown tier, in both themes', () => {
-    expect(tierBoxStyle('NoSuchTier', false)).toEqual(tierBoxStyle('None', false));
-    expect(tierBoxStyle(undefined, true)).toEqual(tierBoxStyle('None', true));
-    // and that fallback is the grey box, not the critical one
-    expect(tierBoxStyle('NoSuchTier', false).backgroundColor).toBe('#f3f4f6');
-  });
-});
-
 describe('tierBarColor', () => {
-  it('gives each tier its soft bar fill', () => {
-    expect(TIERS.map(tierBarColor)).toEqual(['#f87171', '#fb923c', '#facc15', '#60a5fa', '#9ca3af', '#e5e7eb']);
+  it('gives each tier its soft bar fill, from the --cat-tier-*-bar tokens', () => {
+    expect(TIERS.map(tierBarColor)).toEqual(TIERS.map(t => `var(--cat-tier-${t.toLowerCase()}-bar)`));
+    // and those are the soft -400 fills, the same in both themes
+    expect(TIERS.map(t => catTokens('light')[`tier-${t.toLowerCase()}-bar`]))
+      .toEqual(['#f87171', '#fb923c', '#facc15', '#60a5fa', '#9ca3af', '#e5e7eb']);
   });
 
   it('falls back to the None grey for an unscored or unknown tier', () => {
     expect(tierBarColor(undefined)).toBe(TIER_BAR_COLORS.None);
-    expect(tierBarColor('NoSuchTier')).toBe('#e5e7eb');
+    expect(tierBarColor('NoSuchTier')).toBe('var(--cat-tier-none-bar)');
   });
 });

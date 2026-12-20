@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { ASSIGNMENT_TYPE_STYLES, COMPLIANCE_STYLES } from '@ui/utils/accessPackageStyles';
+import { unthemedColours } from '../../e2e/designTokens.js';
 
 // The compliance + account-type badge maps are applied raw (no per-call dark:
 // override), so each colour entry must carry a dark: variant or the badge is
@@ -23,9 +24,11 @@ describe('status/account badge dark-mode coverage', () => {
     expect(Object.keys(map).length).toBeGreaterThan(0);
     for (const [key, classes] of Object.entries(map)) {
       for (const prefix of ['bg', 'text', 'border']) {
-        expect(classes, `${key} light ${prefix}`).toMatch(new RegExp(`(^|\\s)${prefix}-[a-z]`));
-        expect(classes, `${key} dark ${prefix}`).toMatch(new RegExp(`(^|\\s)dark:${prefix}-[a-z]`));
+        expect(classes, `${key} ${prefix}`).toMatch(new RegExp(`(^|\\s)${prefix}-[a-z]`));
       }
+      // Each is a theme-aware token (index.css re-points it under .dark), so
+      // one class covers both themes and none may be a dark: twin.
+      expect(unthemedColours(classes), `${key}`).toEqual([]);
     }
   });
 

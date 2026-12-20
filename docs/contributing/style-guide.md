@@ -50,7 +50,7 @@ A second family in the same file (`@theme`, below the two theme blocks) holds th
 | | |
 |---|---|
 | Naming | `<family>-<entry>-<role>`, where role is `soft` (the tinted fill), `ink` (the label), `edge` (the outline) or `mark` (a dot / 2px rule) — the Style Guide's saturation roles |
-| Both themes | each entry also declares the step drawn on a dark surface, as `-dark`. It is a **palette, not a theme**: the maps apply their class strings raw, so a string names both steps (`bg-tier-low-soft dark:bg-tier-low-soft-dark/40`) the way `AP_COLORS` / `AP_COLORS_DARK` carry a palette's two halves |
+| Both themes | each entry is **one name that follows the theme**, like the status tokens: its light step is declared in `:root` and its dark step in `.dark` (as `--cat-<name>`), so a map names `bg-tier-low-soft` once with no `dark:` twin. A tint drawn at an opacity in dark mode carries that opacity in its dark value. Only the thin `mark` colours, the same in both themes, are constants |
 | Who applies it | only the four maps in `app/ui/src/utils/` listed under *Domain palettes* below. A feature file uses the map, never a palette token directly |
 
 Guarded by `app/ui/src/__tests__/badgePalette.guard.test.js`: a class naming a token `index.css` does not declare (which Tailwind compiles to **no colour at all** — an unpainted badge and a green unit test), a declared entry nothing uses, and any raw palette tier coming back into the four maps. The browser half — that Tailwind really generated those utilities, and that moving a token repaints the badge — is `app/ui/e2e/badge-palette.spec.js`.
@@ -101,7 +101,7 @@ The same hue therefore often needs *two* tokens — don't reuse a chart-line col
 **Every component ships dark mode from the start** — no cleanup pass later.
 
 - Every colour utility needs a `dark:` counterpart: `bg-white dark:bg-gray-800`, `text-gray-900 dark:text-white`, `border-gray-200 dark:border-gray-700`.
-- Style **maps/constants** (badge colour objects) must include `dark:` on every entry — they're applied raw, so a missing one breaks the whole surface. Guard them with a small test (see `contextStyles.test.js`).
+- Style **maps/constants** (badge colour objects) paint from theme-aware tokens, so an entry is one class per property and never needs a `dark:` twin. A new badge colour is a `--cat-*` pair in `index.css` (`:root` and `.dark`); `unthemedColours()` in `e2e/designTokens.js` is the check the map tests use (see `contextStyles.test.js`).
 - **Inline hex** (`style={{ color: '#…' }}`) is not theme-aware — avoid it for text; if unavoidable, switch on `useIsDark()`.
 
 ## 3. Accessibility (WCAG 2.1 AA)

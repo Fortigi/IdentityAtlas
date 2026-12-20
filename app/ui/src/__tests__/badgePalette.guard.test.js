@@ -23,7 +23,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { paletteTokens, tokenNames } from '../../e2e/designTokens.js';
+import { catTokens, paletteTokens, themeBlock, tokenNames } from '../../e2e/designTokens.js';
 import { COLOUR_PREFIXES, findViolations, baseUtility } from '../../eslint-rules/no-raw-palette.js';
 import * as tierStyles from '@ui/utils/tierStyles';
 import * as contextStyles from '@ui/utils/contextStyles';
@@ -86,12 +86,13 @@ function referencedTokens() {
 const SHAPE = {
   'utils/tierStyles.js': {
     module: tierStyles,
-    exports: ['TIER_BAR_COLORS', 'TIER_STYLES', 'tierBarColor', 'tierBoxStyle', 'tierClass'],
+    // The dark* members and the unused tierBoxStyle went when the tier tokens
+    // became theme-aware: one class per member now covers both themes.
+    exports: ['TIER_BAR_COLORS', 'TIER_STYLES', 'tierBarColor', 'tierClass'],
     maps: {
       TIER_STYLES: {
         keys: ['Critical', 'High', 'Medium', 'Low', 'Minimal', 'None'],
-        members: ['bg', 'text', 'border', 'dot', 'avatar', 'box', 'boxBorder',
-          'darkBg', 'darkText', 'darkBorder', 'darkBox', 'darkBoxBorder'],
+        members: ['bg', 'text', 'border', 'dot', 'avatar'],
       },
       TIER_BAR_COLORS: { keys: ['Critical', 'High', 'Medium', 'Low', 'Minimal', 'None'] },
     },
@@ -207,6 +208,29 @@ describe('the badge maps paint from the categorical palette', () => {
       offenders,
       'these four left .ci/ui-palette-baseline.json in #1904. local/no-raw-palette allowlists them '
       + '(their job is to hold colour), so this assertion is what keeps a palette tier from coming back.',
+    ).toEqual([]);
+  });
+});
+
+describe('the categorical palette follows the theme', () => {
+  it('declares every theme-aware entry in both themes', () => {
+    const light = catTokens('light');
+    const dark = catTokens('dark');
+    const exposed = Object.values(themeBlock())
+      .map(v => /^var\(\s*--cat-([\w-]+)\s*\)$/.exec(v)?.[1]).filter(Boolean);
+    expect(exposed.length).toBeGreaterThan(50);
+    expect(exposed.filter(n => !(n in light)), 'missing a light step in :root').toEqual([]);
+    expect(exposed.filter(n => !(n in dark)), 'missing a dark step in .dark').toEqual([]);
+  });
+
+  it('leaves the maps without a dark: variant', () => {
+    const offenders = MAPS.flatMap(file => (
+      [...stripComments(source(file)).matchAll(/\bdark:[\w:/-]+/g)].map(m => `${file}: ${m[0]}`)
+    ));
+    expect(
+      offenders,
+      'a badge token re-points itself under .dark (index.css), so a dark: twin in a map is '
+      + 'either redundant or a colour that bypasses the palette.',
     ).toEqual([]);
   });
 });

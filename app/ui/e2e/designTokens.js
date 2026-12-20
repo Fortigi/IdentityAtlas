@@ -108,18 +108,42 @@ export const themeBlock = () => declarations(ruleBody(readFileSync(INDEX_CSS, 'u
 
 /**
  * The categorical palette (#1904), keyed by token name with `--color-` stripped
- * — the badge hues the `utils/` style maps paint from. It is a palette, not a
- * theme, so it lives in its own plain `@theme` block: both steps of an entry
- * exist in both themes and the `dark:` variant picks one. `ruleBody` matches a
- * selector exactly, so `@theme` reaches that block and `@theme inline` the
- * theme tokens above it.
+ * — the badge hues the `utils/` style maps paint from. A theme-aware entry is a
+ * `--cat-<name>` pair in `:root` / `.dark`, exposed through `@theme inline` as
+ * `--color-<name>: var(--cat-<name>)`; a constant one (a thin mark, the same in
+ * both themes) sits in the plain `@theme` block. `ruleBody` matches a selector
+ * exactly, so `@theme` reaches that block and `@theme inline` the other.
+ *
+ * Values are the light step; `catTokens('dark')` has the dark one.
  *
  * @returns {Record<string, string>}
  */
 export function paletteTokens() {
+  const css = readFileSync(INDEX_CSS, 'utf8');
   const out = /** @type {Record<string, string>} */ ({});
-  for (const [name, value] of Object.entries(declarations(ruleBody(readFileSync(INDEX_CSS, 'utf8'), '@theme')))) {
+  for (const [name, value] of Object.entries(declarations(ruleBody(css, '@theme')))) {
     if (name.startsWith('--color-')) out[name.slice('--color-'.length)] = value;
+  }
+  const light = catTokens('light');
+  for (const [name, value] of Object.entries(declarations(ruleBody(css, '@theme inline')))) {
+    const m = /^var\(\s*--cat-([\w-]+)\s*\)$/.exec(value);
+    if (name.startsWith('--color-') && m) out[name.slice('--color-'.length)] = light[m[1]];
+  }
+  return out;
+}
+
+/**
+ * The `--cat-*` declarations of one theme, keyed by name with the prefix
+ * stripped — the theme-aware half of the categorical palette.
+ *
+ * @param {'light' | 'dark'} theme
+ * @returns {Record<string, string>}
+ */
+export function catTokens(theme) {
+  const css = readFileSync(INDEX_CSS, 'utf8');
+  const out = /** @type {Record<string, string>} */ ({});
+  for (const [name, value] of Object.entries(declarations(ruleBody(css, theme === 'dark' ? '.dark' : ':root')))) {
+    if (name.startsWith('--cat-')) out[name.slice('--cat-'.length)] = value;
   }
   return out;
 }
@@ -192,4 +216,27 @@ export function hexToRgb(hex) {
   const full = m[1].length === 3 ? m[1].replace(/./g, c => c + c) : m[1];
   const n = parseInt(full, 16);
   return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+}
+
+/**
+ * The classes in a style-map string that would NOT follow the theme: any
+ * `dark:` class (the maps paint from theme-aware tokens, so one is a leftover
+ * of the two-step palette), and any colour class naming neither a theme token
+ * (`--ia-*`), a theme-aware categorical token (`--cat-*` in both themes) nor a
+ * declared constant mark. Layout utilities (`px-2`, `text-xs`, `ring-1`) are
+ * skipped. An empty result is the "covers both themes" property the maps'
+ * dark-mode tests used to assert as "has a dark: twin".
+ *
+ * @param {string} classString
+ * @returns {string[]}
+ */
+export function unthemedColours(classString) {
+  const ok = new Set([...Object.keys(darkTokens()), ...Object.keys(catTokens('dark')), ...Object.keys(paletteTokens())]);
+  const NOT_COLOUR = /^(?:\d|xs$|sm$|base$|lg$|xl$|\dxl$|2xs$|3xs$|left$|right$|center$|transparent$|current$|inherit$|white$)/;
+  return classString.split(/\s+/).filter(Boolean).filter((cls) => {
+    if (cls.startsWith('dark:')) return true;
+    const m = /^(?:hover:|group-hover:|focus:|focus-visible:)?(?:bg|text|border|ring|outline|divide|fill|stroke)-(?:[lrtbxy]-)?([\w-]+?)(?:\/\d+)?$/.exec(cls);
+    if (!m || NOT_COLOUR.test(m[1])) return false;
+    return !ok.has(m[1]);
+  });
 }

@@ -9,7 +9,7 @@
 export function pillClass(active) {
   return `px-2 py-0.5 rounded text-xs font-medium transition-colors ${
     active
-      ? 'bg-pill-on text-on-accent dark:bg-pill-on-dark'
-      : 'bg-pill-off text-pill-off-ink hover:bg-pill-off-hover dark:bg-pill-off-dark dark:text-pill-off-ink-dark dark:hover:bg-pill-off-hover-dark'
+      ? 'bg-pill-on text-on-accent'
+      : 'bg-pill-off text-pill-off-ink hover:bg-pill-off-hover'
   }`;
 }

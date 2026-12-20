@@ -6,7 +6,7 @@ export function TierBadge({ tier, showAll }) {
   if (!showAll && (!tier || tier === 'None' || tier === 'Minimal')) return null;
   const s = TIER_STYLES[tier] || TIER_STYLES.None;
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-medium ${s.bg} ${s.text} ${s.border} border ${s.darkBg} ${s.darkText} ${s.darkBorder} whitespace-nowrap`}>
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-medium ${s.bg} ${s.text} ${s.border} border whitespace-nowrap`}>
       <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
       {tier}
     </span>
