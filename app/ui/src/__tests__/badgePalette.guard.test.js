@@ -135,7 +135,7 @@ const SHAPE = {
         members: ['label', 'borderClass', 'dotClass', 'textClass'],
       },
       TARGET_TYPE_META: {
-        keys: ['Identity', 'Resource', 'Principal', 'System'],
+        keys: ['Identity', 'Resource', 'Principal'],
         members: ['label', 'badgeClass'],
       },
       CATEGORY_META: {
