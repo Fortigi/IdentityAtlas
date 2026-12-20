@@ -4,6 +4,7 @@ import { TIER_ORDER } from './departmentTiers';
 import DepartmentHeader from './DepartmentHeader';
 import RiskSummary from './RiskSummary';
 import MembersSection from './MembersSection';
+import Button from './ui/Button';
 
 function computeRisk(members) {
   const tierCounts = {};
@@ -187,17 +188,17 @@ export default function DepartmentDetailPage({ departmentName, cachedData, onCac
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-gray-500 dark:text-gray-400">Loading department details...</div>
+        <div className="text-text-muted">Loading department details...</div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 rounded-lg p-6 max-w-md mx-auto mt-12">
-        <h2 className="text-red-800 dark:text-red-300 font-semibold text-lg">Failed to load department</h2>
-        <p className="text-red-600 dark:text-red-400 mt-2 text-sm">{error}</p>
-        <button onClick={onClose} className="mt-3 text-sm text-red-700 dark:text-red-400 underline hover:text-red-900 dark:hover:text-red-300">Close</button>
+      <div className="bg-danger/10 border border-danger/30 rounded-lg p-6 max-w-md mx-auto mt-12">
+        <h2 className="text-danger font-semibold text-lg">Failed to load department</h2>
+        <p className="text-danger mt-2 text-sm">{error}</p>
+        <Button variant="ghostDanger" size="action" className="mt-3 underline" onClick={onClose}>Close</Button>
       </div>
     );
   }

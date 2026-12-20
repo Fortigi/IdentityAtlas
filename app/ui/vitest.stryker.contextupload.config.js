@@ -30,10 +30,12 @@ export default defineConfig({
       'src/components/ContextsPage.mount.test.jsx',
       'src/components/matrix/contextRolePicker.helpers.test.js',
       'src/components/matrix/ContextRolePicker.mount.test.jsx',
-      'src/components/contexts/ModalPrimitives.mount.test.jsx',
+      'src/components/ui/Modal.focus.mount.test.jsx',
       'src/components/contextOwner/projectAccess.helpers.test.js',
       'src/components/contextOwner/ProjectAccess.mount.test.jsx',
     ],
     exclude: ['**/node_modules/**'],
+    // As in vite.config.js: utils/themeTokens.js reads `index.css?raw`.
+    css: { include: [/\.css\?raw$/] },
   },
 });

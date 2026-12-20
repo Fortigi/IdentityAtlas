@@ -126,14 +126,14 @@ describe('TeamOverview', () => {
     expect(within(payments).getByText(/Missed/)).toHaveTextContent('Missed (12d ago)');
   });
 
-  it('marks a holder with a blue tick, the same for everyone who holds the role', () => {
+  it('marks a holder with an info-tinted tick, the same for everyone who holds the role', () => {
     renderWithProviders(<TeamOverview overview={OVERVIEW} onOpenDetail={vi.fn()} />);
     const ticks = [
       screen.getByRole('img', { name: 'Ann Vos holds Payments Approver (Request & Approval)' }),
       screen.getByRole('img', { name: 'Bob Kok holds Payments Approver' }),
     ];
     for (const tick of ticks) {
-      expect(tick).toHaveClass('bg-blue-100');
+      expect(tick).toHaveClass('bg-info/20');
       expect(tick.textContent).toBe('');
     }
     expect(screen.queryByRole('list', { name: 'How a role is assigned' })).toBeNull();

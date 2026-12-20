@@ -108,13 +108,11 @@ router.get('/governance/summary', async (req, res) => {
 // ────────────────────────────────────────────────────────────────
 // GET /api/governance/review-compliance — Per-AP last review status
 // ?filter=compliant|overdue|reviewed-late|in-progress (optional)
-// ?category=categoryId (optional)
 // ────────────────────────────────────────────────────────────────
 router.get('/governance/review-compliance', async (req, res) => {
   if (!useSql) return res.json([]);
   try {
     const filter = req.query.filter;
-    const categoryId = req.query.category;
 
     let filterClause = '';
     if (filter === 'overdue') {
@@ -127,16 +125,6 @@ router.get('/governance/review-compliance', async (req, res) => {
       filterClause = `AND lr."complianceStatus" = 'In Progress'`;
     }
 
-    let categoryClause = '';
-    const params = [];
-    if (categoryId) {
-      if (categoryId === 'uncategorized') {
-        categoryClause = `AND ca."categoryId" IS NULL`;
-      } else {
-        params.push(parseInt(categoryId, 10));
-        categoryClause = `AND ca."categoryId" = $${params.length}`;
-      }
-    }
 
     const result = await db.query(
       `${LAST_REVIEW_CTE}
@@ -144,8 +132,6 @@ router.get('/governance/review-compliance', async (req, res) => {
         ap.id AS "resourceId",
         ap."displayName"   AS "accessPackageName",
         c."displayName"    AS "catalogName",
-        cat.name           AS "categoryName",
-        cat.color          AS "categoryColor",
         lr."complianceStatus",
         lr.deadline,
         lr."daysOverdue",
@@ -159,9 +145,7 @@ router.get('/governance/review-compliance', async (req, res) => {
       FROM "LastReviewPerAP" lr
         INNER JOIN "Resources" ap ON lr."resourceId" = ap.id AND ap."resourceType" = 'BusinessRole'
         ${catalogJoinSql('ap.id')}
-        LEFT JOIN "GovernanceCategoryAssignments" ca ON LOWER(ap.id::text) = LOWER(ca."resourceId")
-        LEFT JOIN "GovernanceCategories" cat ON ca."categoryId" = cat.id
-      WHERE 1=1 ${filterClause} ${categoryClause}
+      WHERE 1=1 ${filterClause}
       ORDER BY
         CASE lr."complianceStatus"
           WHEN 'Missed'        THEN 1
@@ -170,25 +154,10 @@ router.get('/governance/review-compliance', async (req, res) => {
           WHEN 'Compliant'     THEN 4
           ELSE 5
         END,
-        lr."daysOverdue" DESC`, params);
+        lr."daysOverdue" DESC`);
     res.json(result.rows);
   } catch (err) {
     console.error('review-compliance failed:', err.message);
-    res.json([]);
-  }
-});
-
-// ────────────────────────────────────────────────────────────────
-// GET /api/governance/categories — Available categories for filtering
-// ────────────────────────────────────────────────────────────────
-router.get('/governance/categories', async (req, res) => {
-  if (!useSql) return res.json([]);
-  try {
-    const pool = await db.getPool();
-    const rows = await safeQuery(pool, 'gov-categories', res,
-      `SELECT id, name, color FROM "GovernanceCategories" ORDER BY name`);
-    res.json(rows);
-  } catch {
     res.json([]);
   }
 });

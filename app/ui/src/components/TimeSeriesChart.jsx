@@ -8,11 +8,12 @@
 //   - 0 points → renders an empty-state message
 //   - 1 point  → renders a single dot at the right edge
 //
-// Dark mode: uses CSS variables resolved at render time via the existing
-// `useIsDark` hook so colors track the theme without re-rendering.
+// Dark mode: the grid, the axis and the dot's ring are design tokens resolved
+// at render time (useThemeTokens, #1905), so they track the theme; the series
+// colour is the caller's, and defaults to the chart-line token.
 
 import { useMemo } from 'react';
-import { useIsDark } from '@ui/contexts/ThemeContext';
+import { useThemeTokens } from '@ui/contexts/ThemeContext';
 
 const PADDING = { top: 16, right: 16, bottom: 28, left: 44 };
 
@@ -49,8 +50,8 @@ function ChartHeader({ title, subtitle }) {
   if (!title && !subtitle) return null;
   return (
     <div className="mb-1 px-1">
-      {title    && <div className="text-sm font-medium text-gray-800 dark:text-gray-200">{title}</div>}
-      {subtitle && <div className="text-xs text-gray-500 dark:text-gray-400">{subtitle}</div>}
+      {title    && <div className="text-sm font-medium text-text">{title}</div>}
+      {subtitle && <div className="text-xs text-text-muted">{subtitle}</div>}
     </div>
   );
 }
@@ -72,7 +73,7 @@ function ChartEmptyState({ empty, width, height, axisColor }) {
 }
 
 // The filled area, the line, and the last-point dot.
-function ChartSeries({ empty, points, fillD, pathD, lineColor, fillColor, isDark }) {
+function ChartSeries({ empty, points, fillD, pathD, lineColor, fillColor, dotRingColor }) {
   if (empty) return null;
   return (
     <>
@@ -96,7 +97,7 @@ function ChartSeries({ empty, points, fillD, pathD, lineColor, fillColor, isDark
           cy={points[points.length - 1].y}
           r={3.5}
           fill={lineColor}
-          stroke={isDark ? '#0f172a' : '#fff'}
+          stroke={dotRingColor}
           strokeWidth={2}
         />
       )}
@@ -133,7 +134,7 @@ export default function TimeSeriesChart({
   data = [],
   height = 220,
   width = 560,
-  color = '#3b82f6',
+  color = null,
   yFormat = formatTick,
   yMin = null,         // pin floor (e.g. 0 for counts, 0 for percentages)
   yMax = null,         // pin ceiling (e.g. 100 for percentages)
@@ -141,12 +142,13 @@ export default function TimeSeriesChart({
   title = '',
   subtitle = '',
 }) {
-  const isDark = useIsDark();
+  const tokens = useThemeTokens();
 
-  const gridColor = isDark ? '#374151' : '#e5e7eb';
-  const axisColor = isDark ? '#9ca3af' : '#4b5563';
-  const lineColor = color;
-  const fillColor = color + '20';  // 12% opacity tint
+  const gridColor = tokens['--viz-chart-grid'];
+  const axisColor = tokens['--viz-chart-axis'];
+  const dotRingColor = tokens['--viz-chart-dot-ring'];
+  const lineColor = color || tokens['--viz-chart-line'];
+  const fillColor = lineColor + '20';  // 12% opacity tint
 
   const { points, ticks, dateTicks } = useMemo(() => {
     const w = width  - PADDING.left - PADDING.right;
@@ -276,7 +278,7 @@ export default function TimeSeriesChart({
             pathD={pathD}
             lineColor={lineColor}
             fillColor={fillColor}
-            isDark={isDark}
+            dotRingColor={dotRingColor}
           />
 
           <ChartHoverLayer

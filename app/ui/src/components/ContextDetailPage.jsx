@@ -103,6 +103,8 @@ export default function ContextDetailPage({ contextId, onCacheData, onClose, onO
     includeDescendants: m.includeDescendants, onIncludeDescendantsChange: m.setIncludeDescendants,
     memberSearch: m.memberSearch, onMemberSearchChange: m.setMemberSearch, members: m.members, memberTotal: m.memberTotal,
     membersLoading: m.membersLoading, membersError: m.membersError, memberPage: m.memberPage, onMemberPageChange: m.setMemberPage,
+    extraColumns: m.extraColumns, onExtraColumnsChange: m.setExtraColumns,
+    memberSort: m.memberSort, onMemberSortChange: m.toggleMemberSort,
   };
 
   return (
@@ -183,7 +185,7 @@ function GenericBody({ attrs, analyst, subContexts, members, openContext }) {
   return (
     <>
       {attrs.description && (
-        <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-6 py-3 text-sm text-gray-700 dark:text-gray-300">{attrs.description}</div>
+        <div className="bg-surface border border-border rounded-lg px-6 py-3 text-sm text-text">{attrs.description}</div>
       )}
       <ContextDetails key={attrs.id} attrs={attrs} framed analyst={analyst} />
       <ContextRelationshipsTab subContexts={subContexts} openContext={openContext} {...members} />
@@ -267,26 +269,26 @@ function DetailStatus({ loading, error, onRetry, onClose }) {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-gray-500 dark:text-gray-400">Loading context details...</div>
+        <div className="text-text-muted">Loading context details...</div>
       </div>
     );
   }
   if (error) {
     return (
-      <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 rounded-lg p-6 max-w-md mx-auto mt-12">
-        <h2 className="text-red-800 dark:text-red-300 font-semibold text-lg">Failed to load context</h2>
-        <p className="text-red-600 dark:text-red-400 mt-2 text-sm">{error}</p>
+      <div className="bg-danger/10 border border-danger/30 rounded-lg p-6 max-w-md mx-auto mt-12">
+        <h2 className="text-danger font-semibold text-lg">Failed to load context</h2>
+        <p className="text-danger mt-2 text-sm">{error}</p>
         <div className="flex gap-3 mt-3">
-          <button onClick={onRetry} className="text-sm text-red-700 dark:text-red-400 underline hover:text-red-900">Retry</button>
-          {onClose && <button onClick={onClose} className="text-sm text-gray-500 dark:text-gray-400 underline hover:text-gray-700 dark:hover:text-gray-300">Close</button>}
+          <button onClick={onRetry} className="text-sm text-danger underline hover:text-danger">Retry</button>
+          {onClose && <button onClick={onClose} className="text-sm text-text-muted underline hover:text-text">Close</button>}
         </div>
       </div>
     );
   }
   return (
-    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-8 text-center text-gray-600 dark:text-gray-500 text-sm">
+    <div className="bg-surface border border-border rounded-lg p-8 text-center text-text-muted text-sm">
       Context not found.
-      {onClose && <button onClick={onClose} className="ml-2 text-blue-500 dark:text-blue-400 underline hover:text-blue-700 dark:hover:text-blue-300">Close</button>}
+      {onClose && <button onClick={onClose} className="ml-2 text-info underline hover:text-info">Close</button>}
     </div>
   );
 }

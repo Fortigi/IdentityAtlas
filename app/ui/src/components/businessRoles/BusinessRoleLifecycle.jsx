@@ -13,12 +13,12 @@ import {
 // what keeps it in check while you hold it, and how do you lose it. The policy
 // by policy detail stays folded away underneath.
 
-const MUTED = 'text-xs text-gray-600 dark:text-gray-400';
+const MUTED = 'text-xs text-text-muted';
 
 function Stage({ title, children }) {
   return (
-    <section className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
-      <h3 className="mb-3 text-sm font-semibold text-gray-900 dark:text-gray-100">{title}</h3>
+    <section className="rounded-lg border border-border bg-surface p-4">
+      <h3 className="mb-3 text-sm font-semibold text-text">{title}</h3>
       <div className="space-y-3">{children}</div>
     </section>
   );
@@ -27,7 +27,7 @@ function Stage({ title, children }) {
 function Fact({ label, children }) {
   return (
     <div>
-      <div className="mb-1 text-xs font-medium text-gray-600 dark:text-gray-400">{label}</div>
+      <div className="mb-1 text-xs font-medium text-text-muted">{label}</div>
       {children}
     </div>
   );
@@ -38,7 +38,7 @@ function Rules({ label, rules }) {
   return (
     <Fact label={label}>
       {rules.map(rule => (
-        <pre key={rule} className="overflow-x-auto whitespace-pre-wrap break-all rounded bg-gray-50 px-2 py-1 font-mono text-xs text-gray-800 dark:bg-gray-900/50 dark:text-gray-200">{rule}</pre>
+        <pre key={rule} className="overflow-x-auto whitespace-pre-wrap break-all rounded bg-surface-raised px-2 py-1 font-mono text-xs text-text">{rule}</pre>
       ))}
     </Fact>
   );
@@ -46,7 +46,7 @@ function Rules({ label, rules }) {
 
 function Lines({ items }) {
   if (items.length === 0) return null;
-  return <ul className="space-y-0.5 text-sm text-gray-800 dark:text-gray-200">{items.map(t => <li key={t}>{t}</li>)}</ul>;
+  return <ul className="space-y-0.5 text-sm text-text">{items.map(t => <li key={t}>{t}</li>)}</ul>;
 }
 
 function People({ label, people, onOpenDetail }) {
@@ -58,7 +58,7 @@ function ReviewStatus({ data }) {
   if (!data.complianceStatus && !data.lastReviewDate) return null;
   return (
     <Fact label="Last review">
-      <p className="flex flex-wrap items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+      <p className="flex flex-wrap items-center gap-2 text-sm text-text">
         {data.complianceStatus && (
           <span className={`inline-block rounded-full border px-2 py-0.5 text-xs font-medium ${COMPLIANCE_STYLES[data.complianceStatus] || ''}`}>
             {data.complianceStatus}{data.daysOverdue ? ` (${data.daysOverdue}d ago)` : ''}
@@ -85,7 +85,7 @@ function PolicyRow({ policy }) {
   return (
     <li className="py-3 first:pt-0 last:pb-0" data-testid="role-policy">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-medium text-gray-900 dark:text-gray-100">{policy.displayName || 'Policy'}</span>
+        <span className="text-sm font-medium text-text">{policy.displayName || 'Policy'}</span>
         <span className={MUTED}>{policy.holderCount ?? 0} {policy.holderCount === 1 ? 'person' : 'people'}</span>
       </div>
       <div className={`mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 ${MUTED}`}>
@@ -93,7 +93,7 @@ function PolicyRow({ policy }) {
         {waysOut.length > 0 && <span className="inline-flex items-center gap-1">Lost by <WayChips ways={waysOut} direction="out" /></span>}
       </div>
       {policy.targetRule && <div className="mt-2"><Rules label={ruleLabel(policy)} rules={[policy.targetRule]} /></div>}
-      {facts.length > 0 && <ul className="mt-1.5 space-y-0.5 text-xs text-gray-700 dark:text-gray-300">{facts.map(f => <li key={f}>{f}</li>)}</ul>}
+      {facts.length > 0 && <ul className="mt-1.5 space-y-0.5 text-xs text-text">{facts.map(f => <li key={f}>{f}</li>)}</ul>}
     </li>
   );
 }
@@ -103,9 +103,9 @@ function Policies({ policies }) {
     return <p className={MUTED}>The source delivers no assignment policies for this role.</p>;
   }
   return (
-    <details className="rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
-      <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-gray-900 dark:text-gray-100">Policies ({policies.length})</summary>
-      <ul className="divide-y divide-gray-100 border-t border-gray-100 px-4 py-3 dark:divide-gray-700/50 dark:border-gray-700">
+    <details className="rounded-lg border border-border bg-surface">
+      <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-text">Policies ({policies.length})</summary>
+      <ul className="divide-y divide-border border-t border-border px-4 py-3">
         {policies.map(p => <PolicyRow key={p.id} policy={p} />)}
       </ul>
     </details>
@@ -119,8 +119,8 @@ export default function BusinessRoleLifecycle({ roleId, data, onOpenDetail }) {
   const peopleFetch = useFetch(`${base}/participants`, { authFetch, initialData: [] });
   const model = data.accessModel;
 
-  if (policyFetch.loading || peopleFetch.loading) return <p className="py-6 text-center text-sm text-gray-600 dark:text-gray-400">Loading lifecycle…</p>;
-  if (policyFetch.error || peopleFetch.error) return <p role="alert" className="py-6 text-center text-sm text-red-700 dark:text-red-400">Could not load the lifecycle of this role.</p>;
+  if (policyFetch.loading || peopleFetch.loading) return <p className="py-6 text-center text-sm text-text-muted">Loading lifecycle…</p>;
+  if (policyFetch.error || peopleFetch.error) return <p role="alert" className="py-6 text-center text-sm text-danger">Could not load the lifecycle of this role.</p>;
 
   const policies = Array.isArray(policyFetch.data) ? policyFetch.data : [];
   const people = groupParticipants(Array.isArray(peopleFetch.data) ? peopleFetch.data : []);
@@ -129,9 +129,9 @@ export default function BusinessRoleLifecycle({ roleId, data, onOpenDetail }) {
   return (
     <div className="space-y-4">
       <div data-testid="role-control">
-        <p className="text-sm text-gray-800 dark:text-gray-200">{controlSummary(model, data.assignmentCount, data.automaticHolderCount)}</p>
+        <p className="text-sm text-text">{controlSummary(model, data.assignmentCount, data.automaticHolderCount)}</p>
         {model?.reviewGap && (
-          <p role="status" className="mt-2 rounded border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300">
+          <p role="status" className="mt-2 rounded border border-warning/30 bg-warning/10 px-2 py-1 text-xs text-warning">
             No access review is set up for this role.
           </p>
         )}

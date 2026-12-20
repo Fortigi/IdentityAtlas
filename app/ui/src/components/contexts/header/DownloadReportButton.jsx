@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
+import Button from '@ui/components/ui/Button';
 import { downloadReport } from '@ui/components/reports/reportExport';
 import ReportError from '@ui/components/reports/ReportError';
 
@@ -28,10 +29,9 @@ export default function DownloadReportButton({ attrs, report, title }) {
 
   return (
     <span className="inline-flex flex-col items-end">
-      <button type="button" onClick={download} disabled={busy} title={title} data-testid="download-report"
-        className="whitespace-nowrap rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 dark:bg-blue-700 dark:hover:bg-blue-600">
+      <Button size="toolbar" className="whitespace-nowrap" onClick={download} disabled={busy} title={title}>
         {busy ? 'Preparing…' : 'Download report'}
-      </button>
+      </Button>
       {error && <div className="mt-2 max-w-xs"><ReportError title="Download failed" message={error} /></div>}
     </span>
   );

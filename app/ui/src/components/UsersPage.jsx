@@ -3,6 +3,7 @@ import EntityListPage from './EntityListPage';
 import DeletedBadge from './DeletedBadge';
 import { formatDateOnly } from '@ui/utils/formatters';
 import { MAX_COMPARE, compareRouteId } from './compare/entityCompare.helpers';
+import Button from './ui/Button';
 
 const FIELD_LABELS = {
   department: 'Department',
@@ -26,18 +27,18 @@ const FIELD_LABELS = {
 const TABLE_COLUMNS = [
   { key: 'displayName',       label: 'Display Name' },
   { key: 'userPrincipalName', label: 'UPN', filterKey: 'email',
-    renderCell: (u) => <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs">{u.userPrincipalName}</td> },
+    renderCell: (u) => <td className="px-3 py-2 text-text-muted text-xs">{u.userPrincipalName}</td> },
   { key: 'department',        label: 'Department',
-    renderCell: (u) => <td className="px-3 py-2 text-gray-600 dark:text-gray-400">{u.department || ''}</td> },
+    renderCell: (u) => <td className="px-3 py-2 text-text-muted">{u.department || ''}</td> },
   { key: 'jobTitle',          label: 'Job Title',
-    renderCell: (u) => <td className="px-3 py-2 text-gray-600 dark:text-gray-400">{u.jobTitle || ''}</td> },
+    renderCell: (u) => <td className="px-3 py-2 text-text-muted">{u.jobTitle || ''}</td> },
   // Never signed in is an em-dash, not a blank cell: "no value" and "we did
   // not load one" must not look the same. The measurement moment sits in the
   // title, because a sign-in date without it can be read as weeks staler than
   // it is.
   { key: 'lastSignIn',        label: 'Last Sign-in', filterKey: '__lastSignIn',
     renderCell: (u) => (
-      <td className="px-3 py-2 text-gray-600 dark:text-gray-400 whitespace-nowrap"
+      <td className="px-3 py-2 text-text-muted whitespace-nowrap"
         title={u.lastSignInMeasuredAt ? `Measured on ${formatDateOnly(u.lastSignInMeasuredAt)}` : undefined}>
         {u.lastSignIn ? formatDateOnly(u.lastSignIn) : '—'}
       </td>
@@ -81,12 +82,11 @@ function writeTypeToHash(tab) {
 export function CompareSelectedButton({ ids, onOpenDetail }) {
   const ok = ids.length >= 2 && ids.length <= MAX_COMPARE;
   return (
-    <button type="button" disabled={!ok}
+    <Button size="action" disabled={!ok}
       onClick={() => onOpenDetail?.('compare', compareRouteId(ids))}
-      title={ok ? 'Show the selected users side by side' : `Select 2 or ${MAX_COMPARE} to compare`}
-      className="px-3 py-1 rounded text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50">
+      title={ok ? 'Show the selected users side by side' : `Select 2 or ${MAX_COMPARE} to compare`}>
       Compare
-    </button>
+    </Button>
   );
 }
 
@@ -111,7 +111,7 @@ export default function UsersPage({ onOpenDetail }) {
   );
 
   const subTabBar = (
-    <div className="border-b border-gray-200 dark:border-gray-700 mb-4">
+    <div className="border-b border-border mb-4">
       <nav className="flex gap-1 -mb-px">
         {PRINCIPAL_TYPE_TABS.map(tab => (
           <button
@@ -119,8 +119,8 @@ export default function UsersPage({ onOpenDetail }) {
             onClick={() => setActiveTypeTab(tab.key)}
             className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
               activeTypeTab === tab.key
-                ? 'border-indigo-600 text-indigo-700'
-                : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-text-muted hover:text-text hover:border-border'
             }`}
           >
             {tab.label}
@@ -140,7 +140,7 @@ export default function UsersPage({ onOpenDetail }) {
       tableColumns={TABLE_COLUMNS}
       fieldLabels={FIELD_LABELS}
       renderEntityCell={(u, openDetail) => (
-        <td className="px-3 py-2 font-medium text-blue-600 hover:text-blue-800 cursor-pointer"
+        <td className="px-3 py-2 font-medium text-primary hover:text-primary-hover cursor-pointer"
           onClick={() => openDetail?.('user', u.id, u.displayName)}>
           {u.displayName}{u.deletedAt && <> <DeletedBadge at={u.deletedAt} /></>}
         </td>

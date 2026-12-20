@@ -26,5 +26,7 @@ export default defineConfig({
       'src/components/NameOnlyMatchesCard.mount.test.jsx',
     ],
     exclude: ['**/node_modules/**'],
+    // As in vite.config.js: utils/themeTokens.js reads `index.css?raw`.
+    css: { include: [/\.css\?raw$/] },
   },
 });

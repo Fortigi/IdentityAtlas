@@ -3,6 +3,7 @@ import { PublicClientApplication } from '@azure/msal-browser';
 import { AuthContext } from './AuthGate';
 import { buildAuthHeaders } from './authFetchHeaders';
 import { degradedPermState, permStateFromAuthMe } from './authMeState';
+import Button from '@ui/components/ui/Button';
 
 export default function AuthGate({ children }) {
   const [state, setState] = useState({ phase: 'loading', error: null });
@@ -156,18 +157,18 @@ export default function AuthGate({ children }) {
 
   if (state.phase === 'loading') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-gray-500">Initializing...</div>
+      <div className="min-h-screen flex items-center justify-center bg-canvas">
+        <div className="text-text-muted">Initializing...</div>
       </div>
     );
   }
 
   if (state.phase === 'error') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="bg-red-50 border border-red-200 rounded-lg p-6 max-w-md">
-          <h2 className="text-red-800 font-semibold text-lg">Authentication Error</h2>
-          <p className="text-red-700 mt-2 text-sm">{state.error}</p>
+      <div className="min-h-screen flex items-center justify-center bg-canvas">
+        <div className="bg-danger/10 border border-danger/30 rounded-lg p-6 max-w-md">
+          <h2 className="text-danger font-semibold text-lg">Authentication Error</h2>
+          <p className="text-danger mt-2 text-sm">{state.error}</p>
         </div>
       </div>
     );
@@ -196,9 +197,9 @@ export default function AuthGate({ children }) {
           INCLUDES the banner. Previously the banner sat above the app's own
           min-h-screen, making every page banner-height taller than the
           viewport — a persistent second (page) scrollbar. */}
-      <div className="flex flex-col min-h-screen">
+      <div className="flex flex-col min-h-screen bg-canvas">
         {!authEnabled && (
-          <div className="bg-amber-400 text-amber-900 text-sm font-medium px-4 py-2 flex items-center gap-2 flex-none z-50">
+          <div className="bg-warning/20 text-warning text-sm font-medium px-4 py-2 flex items-center gap-2 flex-none z-50">
             <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
               <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
             </svg>
@@ -220,15 +221,15 @@ function AuthSetupRequired({ platform }) {
   const isAzure = platform === 'azure-app-service';
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-10 px-4">
-      <div className="max-w-3xl mx-auto bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm">
-        <div className="border-b border-gray-200 dark:border-gray-700 px-6 py-4 flex items-start gap-3">
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor">
+    <div className="min-h-screen bg-canvas py-10 px-4">
+      <div className="max-w-3xl mx-auto bg-surface border border-border rounded-lg shadow-sm">
+        <div className="border-b border-border px-6 py-4 flex items-start gap-3">
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-warning shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor">
             <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
           </svg>
           <div>
-            <h1 className="text-lg font-semibold text-gray-900 dark:text-white">Entra ID setup required</h1>
-            <p className="text-sm text-gray-700 dark:text-gray-300 mt-1">
+            <h1 className="text-lg font-semibold text-text">Entra ID setup required</h1>
+            <p className="text-sm text-text mt-1">
               This Identity Atlas deployment is configured to require Entra ID sign-in but the App Registration hasn't been linked yet.
               Complete the steps below to enable sign-in.
             </p>
@@ -237,21 +238,21 @@ function AuthSetupRequired({ platform }) {
 
         <div className="px-6 py-5 space-y-6 text-sm">
           <section>
-            <h2 className="font-semibold text-gray-900 dark:text-white mb-2">Step 1 — Register an App in Entra ID</h2>
-            <ol className="space-y-2 text-gray-700 dark:text-gray-300 list-decimal list-inside">
+            <h2 className="font-semibold text-text mb-2">Step 1 — Register an App in Entra ID</h2>
+            <ol className="space-y-2 text-text list-decimal list-inside">
               <li>Open the Azure portal → search <strong>Entra ID</strong> → <strong>App registrations</strong> → <strong>+ New registration</strong>.</li>
               <li>
-                Name it <code className="bg-gray-100 dark:bg-gray-700 dark:text-gray-200 px-1 rounded">Identity Atlas</code>,
+                Name it <code className="bg-surface-raised text-text px-1 rounded">Identity Atlas</code>,
                 pick <strong>Accounts in this organizational directory only (Single tenant)</strong>.
               </li>
               <li>
                 Under <strong>Redirect URI</strong>, pick <strong>Single-page application (SPA)</strong> and paste:
                 <div className="mt-1 flex items-center gap-2">
-                  <code className="px-2 py-1 bg-gray-100 dark:bg-gray-700 dark:text-gray-200 rounded text-xs font-mono break-all">{origin}</code>
+                  <code className="px-2 py-1 bg-surface-raised text-text rounded text-xs font-mono break-all">{origin}</code>
                   <button
                     type="button"
                     onClick={() => navigator.clipboard.writeText(origin)}
-                    className="text-xs text-indigo-700 dark:text-indigo-400 hover:underline shrink-0"
+                    className="text-xs text-info hover:underline shrink-0"
                   >
                     Copy
                   </button>
@@ -262,15 +263,15 @@ function AuthSetupRequired({ platform }) {
           </section>
 
           <section>
-            <h2 className="font-semibold text-gray-900 dark:text-white mb-2">Step 2 — Expose the API scope</h2>
-            <ol className="space-y-2 text-gray-700 dark:text-gray-300 list-decimal list-inside">
-              <li>On the new app, click <strong>Expose an API</strong> → next to <strong>Application ID URI</strong>, click <strong>Add</strong> → accept the default <code className="bg-gray-100 dark:bg-gray-700 dark:text-gray-200 px-1 rounded text-xs">api://&lt;client-id&gt;</code> → <strong>Save</strong>.</li>
+            <h2 className="font-semibold text-text mb-2">Step 2 — Expose the API scope</h2>
+            <ol className="space-y-2 text-text list-decimal list-inside">
+              <li>On the new app, click <strong>Expose an API</strong> → next to <strong>Application ID URI</strong>, click <strong>Add</strong> → accept the default <code className="bg-surface-raised text-text px-1 rounded text-xs">api://&lt;client-id&gt;</code> → <strong>Save</strong>.</li>
               <li>
                 Click <strong>+ Add a scope</strong> with these values:
                 <ul className="ml-5 mt-1 list-disc list-inside text-xs">
-                  <li>Scope name: <code className="bg-gray-100 dark:bg-gray-700 dark:text-gray-200 px-1 rounded">access</code></li>
+                  <li>Scope name: <code className="bg-surface-raised text-text px-1 rounded">access</code></li>
                   <li>Who can consent: <strong>Admins and users</strong></li>
-                  <li>Admin/User consent display name: <code className="bg-gray-100 dark:bg-gray-700 dark:text-gray-200 px-1 rounded">Access Identity Atlas</code></li>
+                  <li>Admin/User consent display name: <code className="bg-surface-raised text-text px-1 rounded">Access Identity Atlas</code></li>
                   <li>State: <strong>Enabled</strong></li>
                 </ul>
               </li>
@@ -278,51 +279,45 @@ function AuthSetupRequired({ platform }) {
           </section>
 
           <section>
-            <h2 className="font-semibold text-gray-900 dark:text-white mb-2">Step 3 — Copy the IDs</h2>
-            <p className="text-gray-700 dark:text-gray-300">
+            <h2 className="font-semibold text-text mb-2">Step 3 — Copy the IDs</h2>
+            <p className="text-text">
               Go to the app's <strong>Overview</strong> page and copy both:
             </p>
-            <ul className="ml-5 mt-1 list-disc list-inside text-gray-700 dark:text-gray-300">
+            <ul className="ml-5 mt-1 list-disc list-inside text-text">
               <li><strong>Directory (tenant) ID</strong></li>
               <li><strong>Application (client) ID</strong></li>
             </ul>
           </section>
 
           <section>
-            <h2 className="font-semibold text-gray-900 dark:text-white mb-2">
+            <h2 className="font-semibold text-text mb-2">
               Step 4 — {isAzure ? 'Add the IDs to this Web App' : 'Add the IDs to your environment'}
             </h2>
             {isAzure ? (
-              <ol className="space-y-2 text-gray-700 dark:text-gray-300 list-decimal list-inside">
+              <ol className="space-y-2 text-text list-decimal list-inside">
                 <li>Open the Azure portal → this Web App's <strong>Environment variables</strong> page (under <strong>Settings</strong>).</li>
                 <li>
                   Set the existing variables (don't create new ones — they're already there, just empty):
                   <ul className="ml-5 mt-1 list-disc list-inside text-xs">
-                    <li><code className="bg-gray-100 dark:bg-gray-700 dark:text-gray-200 px-1 rounded">AUTH_TENANT_ID</code> = your tenant ID</li>
-                    <li><code className="bg-gray-100 dark:bg-gray-700 dark:text-gray-200 px-1 rounded">AUTH_CLIENT_ID</code> = your client ID</li>
+                    <li><code className="bg-surface-raised text-text px-1 rounded">AUTH_TENANT_ID</code> = your tenant ID</li>
+                    <li><code className="bg-surface-raised text-text px-1 rounded">AUTH_CLIENT_ID</code> = your client ID</li>
                   </ul>
                 </li>
                 <li>Click <strong>Apply</strong>. The Web App restarts automatically (~30 seconds).</li>
                 <li>Once restarted, click <strong>Reload</strong> below — you'll be redirected to Entra to sign in.</li>
               </ol>
             ) : (
-              <ol className="space-y-2 text-gray-700 dark:text-gray-300 list-decimal list-inside">
+              <ol className="space-y-2 text-text list-decimal list-inside">
                 <li>
-                  In your environment (Docker compose <code className="bg-gray-100 dark:bg-gray-700 dark:text-gray-200 px-1 rounded">.env</code> file
-                  or the host's process env), set <code className="bg-gray-100 dark:bg-gray-700 dark:text-gray-200 px-1 rounded">AUTH_TENANT_ID</code> and{' '}
-                  <code className="bg-gray-100 dark:bg-gray-700 dark:text-gray-200 px-1 rounded">AUTH_CLIENT_ID</code>.
+                  In your environment (Docker compose <code className="bg-surface-raised text-text px-1 rounded">.env</code> file
+                  or the host's process env), set <code className="bg-surface-raised text-text px-1 rounded">AUTH_TENANT_ID</code> and{' '}
+                  <code className="bg-surface-raised text-text px-1 rounded">AUTH_CLIENT_ID</code>.
                 </li>
                 <li>Restart the web container so it picks up the new values.</li>
                 <li>Once restarted, click <strong>Reload</strong> below.</li>
               </ol>
             )}
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="mt-4 inline-flex items-center px-4 py-2 text-sm font-medium rounded bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600"
-            >
-              Reload
-            </button>
+            <Button size="lg" onClick={() => window.location.reload()} className="mt-4">Reload</Button>
           </section>
         </div>
       </div>

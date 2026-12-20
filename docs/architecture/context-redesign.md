@@ -51,7 +51,7 @@ Every context targets **exactly one** of these member types:
 | `Resource` | "All groups belonging to the Procurement app", a SharePoint site cluster, a business-role grouping |
 | `Principal` | A subset of accounts within one system (e.g. all service principals owned by one team) |
 
-A grouping of source systems was a fourth kind, `System`, until migration 138 removed it:
+A grouping of source systems was a fourth kind, `System`, until migration 139 removed it:
 `ContextMembers.memberId` is a uuid and a system's id an integer, so a system could never be a member.
 
 This constraint keeps queries and UI simple: a context-filter on the matrix knows whether to filter rows (Identity/Principal) or columns (Resource), without runtime type inspection.

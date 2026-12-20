@@ -26,30 +26,30 @@ export default function RecentChangesSection({
   const hasData = total > 0;
 
   return (
-    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
+    <div className="bg-surface border border-border rounded-lg overflow-hidden">
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between px-4 py-2.5 bg-gray-50 dark:bg-gray-900/40 border-b border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700/50"
+        className="w-full flex items-center justify-between px-4 py-2.5 bg-canvas border-b border-border hover:bg-surface-raised"
       >
         <div className="flex items-center gap-2">
-          <span className="text-gray-600 dark:text-gray-500 text-xs">{open ? '▼' : '▶'}</span>
-          <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200">Recent Changes</h3>
-          {sinceDays && <span className="text-xs text-gray-600 dark:text-gray-500">last {sinceDays} days</span>}
+          <span className="text-text-muted text-xs">{open ? '▼' : '▶'}</span>
+          <h3 className="text-sm font-semibold text-text">Recent Changes</h3>
+          {sinceDays && <span className="text-xs text-text-muted">last {sinceDays} days</span>}
         </div>
         <div className="flex items-center gap-2 text-xs">
           {addedCount > 0 && (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full font-medium bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700">
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full font-medium bg-warning/10 text-warning border border-warning/30">
               +{addedCount}
             </span>
           )}
           {removedCount > 0 && (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full font-medium bg-rose-50 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-700">
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full font-medium bg-danger/10 text-danger border border-danger/30">
               −{removedCount}
             </span>
           )}
           {!hasData && !loading && (
-            <span className="text-gray-600 dark:text-gray-500">No changes</span>
+            <span className="text-text-muted">No changes</span>
           )}
         </div>
       </button>
@@ -57,9 +57,9 @@ export default function RecentChangesSection({
       {open && (
         <div className="max-h-[360px] overflow-y-auto">
           {loading ? (
-            <div className="p-4 text-center text-sm text-gray-500 dark:text-gray-400">Loading…</div>
+            <div className="p-4 text-center text-sm text-text-muted">Loading…</div>
           ) : !hasData ? (
-            <p className="p-4 text-sm text-gray-600 dark:text-gray-500 italic">
+            <p className="p-4 text-sm text-text-muted italic">
               No relationship changes recorded in the last {sinceDays || 30} days.
             </p>
           ) : (
@@ -70,8 +70,8 @@ export default function RecentChangesSection({
                   const style = OP_STYLES[ev.operation] || OP_STYLES.changed;
                   const target = KIND_TO_TAB[ev.counterpartyKind];
                   return (
-                    <tr key={i} className="border-b border-gray-50 dark:border-gray-700/50 last:border-b-0">
-                      <td className="px-4 py-2 align-top whitespace-nowrap text-xs text-gray-500 dark:text-gray-400 w-44">
+                    <tr key={i} className="border-b border-border last:border-b-0">
+                      <td className="px-4 py-2 align-top whitespace-nowrap text-xs text-text-muted w-44">
                         {formatDate(ev.at)}
                       </td>
                       <td className="px-2 py-2 align-top whitespace-nowrap">
@@ -79,7 +79,7 @@ export default function RecentChangesSection({
                           {style.label}
                         </span>
                       </td>
-                      <td className="px-4 py-2 align-top text-gray-900 dark:text-gray-100">
+                      <td className="px-4 py-2 align-top text-text">
                         {ev.counterpartyLabel && target && ev.counterpartyId ? (
                           <>
                             {renderSummaryWithLink(ev, target, onOpenDetail)}

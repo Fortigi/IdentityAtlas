@@ -20,13 +20,15 @@ export const STATUS_LABELS = {
   left: 'Left',
 };
 
-// Status colours: green in it, teal back, grey dashed unknown, amber decided against the list, grey gone. Never blue (interactive only).
+// Status colours, from the status tokens: success in it, info back again, a
+// dashed outline for unknown, warning decided against the list, neutral gone.
+// Only the shared status tints — a status never gets a hue of its own.
 export const STATUS_CHIP = {
-  current: 'bg-green-50 text-green-800 dark:bg-green-900/20 dark:text-green-300',
-  cameBack: 'bg-teal-50 text-teal-800 dark:bg-teal-900/30 dark:text-teal-200',
-  notConfirmed: 'border border-dashed border-gray-400 text-gray-700 dark:border-gray-500 dark:text-gray-300',
-  leftDecided: 'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200',
-  left: 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200',
+  current: 'bg-success/10 text-success',
+  cameBack: 'bg-info/10 text-info',
+  notConfirmed: 'border border-dashed border-border text-text',
+  leftDecided: 'bg-warning/10 text-warning',
+  left: 'bg-surface-raised text-text',
 };
 
 const NOT_CONFIRMED_HINT = 'A source says they are in it, but the member list does not list them';

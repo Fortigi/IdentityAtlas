@@ -1,10 +1,11 @@
+import { inputClass } from '@ui/components/ui/inputStyles';
 import JsonSchemaForm from './NewContextSchemaForm';
 import { AttributeField } from './NewContextSchemaFields';
 import { peoplePreset, presetFilters, incompletePeopleRule, pickSchema, orgMoreOptionsSchema } from './NewContextWizard.helpers';
 
 // The guided steps of an organisation tree built from the manager chain:
 // who is in it, where a manager sits, and what a team is called.
-const INPUT = 'w-full border rounded px-2 py-1 text-sm bg-white dark:bg-gray-800 dark:text-gray-200 dark:border-gray-600';
+const INPUT = inputClass('md', 'w-full');
 
 const CONDITIONS = [
   ['isNotNull', 'has a value'],
@@ -22,11 +23,11 @@ export default function OrgSetupStep({ orgStep, ...props }) {
 
 function Choice({ name, checked, onSelect, title, help }) {
   return (
-    <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
+    <label className="flex items-start gap-2 text-sm text-text cursor-pointer">
       <input type="radio" name={name} checked={checked} onChange={onSelect} className="mt-0.5" />
       <span>
         {title}
-        <span className="block text-[11px] text-gray-500 dark:text-gray-400">{help}</span>
+        <span className="block text-2xs text-text-muted">{help}</span>
       </span>
     </label>
   );
@@ -34,7 +35,7 @@ function Choice({ name, checked, onSelect, title, help }) {
 
 function RuleField({ label, children }) {
   return (
-    <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
+    <label className="block text-xs font-medium text-text">
       {label}
       {children}
     </label>
@@ -43,11 +44,11 @@ function RuleField({ label, children }) {
 
 function Check({ checked, onChange, title, help }) {
   return (
-    <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
+    <label className="flex items-start gap-2 text-sm text-text cursor-pointer">
       <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} className="mt-0.5" />
       <span>
         {title}
-        <span className="block text-[11px] text-gray-500 dark:text-gray-400">{help}</span>
+        <span className="block text-2xs text-text-muted">{help}</span>
       </span>
     </label>
   );
@@ -62,7 +63,7 @@ function PeopleStep({ selected, params, setParams, systems, principalAttrs, dryR
       <JsonSchemaForm schema={pickSchema(selected?.parametersSchema, ['scopeSystemId'])} values={params} onChange={setParams} systems={systems} principalAttrs={principalAttrs} />
 
       <fieldset className="space-y-2">
-        <legend className="mb-1 text-xs font-semibold text-gray-700 dark:text-gray-300">Who belongs in this organisation?</legend>
+        <legend className="mb-1 text-xs font-semibold text-text">Who belongs in this organisation?</legend>
         <Choice name="org-people" checked={preset === 'hr'} onSelect={() => set({ peopleFilters: presetFilters('hr') })}
           title="People managed by HR" help="Accounts with an employee ID. Leaves out most admin, service and shared accounts." />
         <Choice name="org-people" checked={preset === 'custom'} onSelect={() => set({ peopleFilters: presetFilters('custom') })}
@@ -113,13 +114,13 @@ function RuleEditor({ rule, attrs, onChange }) {
 
 function PeopleCount({ canCount, dryRunning, stats, onCount }) {
   return (
-    <div className="flex items-center justify-between gap-2 rounded border border-gray-200 bg-gray-50 p-2 text-xs text-gray-700 dark:border-gray-700 dark:bg-gray-700/50 dark:text-gray-300">
+    <div className="flex items-center justify-between gap-2 rounded border border-border bg-surface-raised p-2 text-xs text-text">
       <span role="status">
         {stats
           ? `${stats.peopleIncluded} of ${stats.accountsTotal} accounts are in. Left out: ${stats.filteredOut} by the rule, ${stats.secondAccounts} second accounts.`
           : 'Check how many accounts this keeps.'}
       </span>
-      <button type="button" onClick={onCount} disabled={!canCount || dryRunning} className="shrink-0 text-blue-600 hover:underline disabled:opacity-50 dark:text-blue-400">
+      <button type="button" onClick={onCount} disabled={!canCount || dryRunning} className="shrink-0 text-info hover:underline disabled:opacity-50">
         {dryRunning ? 'Counting…' : 'Count people'}
       </button>
     </div>
@@ -131,7 +132,7 @@ function ManagersStep({ params, setParams }) {
   const set = (managerPlacement) => setParams({ ...params, managerPlacement });
   return (
     <fieldset className="space-y-3">
-      <legend className="mb-1 text-xs font-semibold text-gray-700 dark:text-gray-300">Is a manager part of the team they manage?</legend>
+      <legend className="mb-1 text-xs font-semibold text-text">Is a manager part of the team they manage?</legend>
       <Choice name="org-manager" checked={placement === 'ownTeam'} onSelect={() => set('ownTeam')}
         title="Yes, in the team they manage" help="The Finance manager is a member of Finance." />
       <Choice name="org-manager" checked={placement === 'reportsUp'} onSelect={() => set('reportsUp')}
@@ -146,7 +147,7 @@ function NamesStep({ selected, params, setParams, systems, principalAttrs }) {
   return (
     <div className="space-y-4">
       <fieldset className="space-y-2">
-        <legend className="mb-1 text-xs font-semibold text-gray-700 dark:text-gray-300">What is a team called?</legend>
+        <legend className="mb-1 text-xs font-semibold text-text">What is a team called?</legend>
         <Choice name="org-name" checked={nameFrom === 'manager'} onSelect={() => setParams({ ...params, nameFrom: 'manager' })}
           title="After the manager's attribute" help="Uses the manager's own department." />
         <Choice name="org-name" checked={nameFrom === 'members'} onSelect={() => setParams({ ...params, nameFrom: 'members' })}
@@ -154,7 +155,7 @@ function NamesStep({ selected, params, setParams, systems, principalAttrs }) {
       </fieldset>
       <JsonSchemaForm schema={pickSchema(schema, ['nameFields', 'includeManagerName'])} values={params} onChange={setParams} systems={systems} principalAttrs={principalAttrs} />
       <details>
-        <summary className="cursor-pointer text-xs font-semibold text-gray-700 dark:text-gray-300">More options</summary>
+        <summary className="cursor-pointer text-xs font-semibold text-text">More options</summary>
         <div className="mt-2 space-y-3">
           <JsonSchemaForm schema={orgMoreOptionsSchema(schema)} values={params} onChange={setParams} systems={systems} principalAttrs={principalAttrs} />
         </div>

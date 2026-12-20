@@ -20,8 +20,8 @@ function complianceTitle(ap) {
 // Secondary "Reviewer: …" line under a status badge.
 function ReviewerInfoLine({ info }) {
   return (
-    <div className="mt-0.5 text-gray-500 dark:text-gray-400 text-[11px] leading-tight" title={`Reviewer: ${info}`}>
-      <span className="text-gray-600 dark:text-gray-500">Reviewer: </span>{info}
+    <div className="mt-0.5 text-text-muted text-2xs leading-tight" title={`Reviewer: ${info}`}>
+      <span className="text-text-muted">Reviewer: </span>{info}
     </div>
   );
 }
@@ -32,7 +32,7 @@ function MissedReviewsLine({ count }) {
   const s = count !== 1 ? 's' : '';
   return (
     <div
-      className="mt-0.5 text-orange-600 text-[11px] leading-tight font-medium"
+      className="mt-0.5 text-warning text-2xs leading-tight font-medium"
       title={`${count} past review cycle${s} where no reviewer completed any decisions`}
     >
       {count} review{s} not done
@@ -48,7 +48,7 @@ export default function ComplianceStatusCell({ ap }) {
     return (
       <div>
         <span
-          className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium border ${COMPLIANCE_STYLES[ap.complianceStatus] || 'bg-gray-100 text-gray-600 border-gray-200'}`}
+          className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium border ${COMPLIANCE_STYLES[ap.complianceStatus] || 'bg-surface-raised text-text-muted border-border'}`}
           title={complianceTitle(ap)}
         >
           {ap.complianceStatus}
@@ -63,7 +63,7 @@ export default function ComplianceStatusCell({ ap }) {
   if (ap.totalAssignments === 0) {
     return (
       <span
-        className="text-gray-600 dark:text-gray-500 text-xs"
+        className="text-text-muted text-xs"
         title={ap.hasReviewConfigured
           ? 'Review is configured but there are no active assignments — nothing to review'
           : 'No active assignments'}
@@ -77,7 +77,7 @@ export default function ComplianceStatusCell({ ap }) {
     return (
       <div>
         <span
-          className="inline-block px-2 py-0.5 rounded-full text-xs font-medium border bg-yellow-50 text-yellow-700 border-yellow-300"
+          className="inline-block px-2 py-0.5 rounded-full text-xs font-medium border bg-warning/10 text-warning border-warning/30"
           title="Certification is configured on the assignment policy but no review instance has been created yet"
         >
           Pending first review
@@ -90,7 +90,7 @@ export default function ComplianceStatusCell({ ap }) {
 
   return (
     <span
-      className="text-gray-600 dark:text-gray-500 text-xs"
+      className="text-text-muted text-xs"
       title="No certification is configured on any assignment policy for this business role"
     >
       Not required

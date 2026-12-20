@@ -35,7 +35,6 @@ BeforeAll {
             Contexts = @{}
             Members  = @{}
             Crawlers = @{}
-            Category = [System.Collections.Generic.List[object]]::new()
             Linking  = [pscustomobject]@{ rules = [pscustomobject]@{ linkThreshold = 50; onlyLinkTypes = @('Admin') }; schedules = $null }
             Roles    = [pscustomobject]@{ Admin = @('*'); Servicedesk = @('data.read') }
             Features = [pscustomobject]@{ matrixSharing = $false; accountLinking = $true }
@@ -68,8 +67,6 @@ BeforeAll {
             '^Get /contexts/([^/?]+)$' { return [pscustomobject]@{ attributes = $s.Contexts[$Matches[1]]; members = @() } }
             '^Post /admin/crawler-configs$' { $c = ConvertTo-Stored $Body; $c | Add-Member id 7; $s.Crawlers['7'] = $c; return $c }
             '^Get /admin/crawler-configs/(\d+)$' { return $s.Crawlers[$Matches[1]] }
-            '^Post /categories$' { $c = ConvertTo-Stored $Body; $c | Add-Member id 3; $s.Category.Add($c); return $c }
-            '^Get /categories$' { return @($s.Category) }
             '^Get /account-linking/config$' { return ConvertTo-Stored $s.Linking }
             '^Put /account-linking/config$' { $s.Linking = ConvertTo-Stored $Body; return $s.Linking }
             '^Get /admin/roles$' { return [pscustomobject]@{ mapping = ConvertTo-Stored $s.Roles; isCustom = $false } }
@@ -194,9 +191,8 @@ Describe 'Get-CuratedSeed' {
         $script:Flags | Should -Match ("\n  $($script:Seed.Feature): \{")
         $script:Seed.Feature | Should -Not -BeIn @('customReports', 'riskScoring', 'mcpServer')
     }
-    It 'uses colours the tag and category routes accept' {
+    It 'uses a colour the tag route accepts' {
         $script:Seed.TagColor | Should -Match '^#[0-9a-fA-F]{6}$'
-        $script:Seed.CategoryColor | Should -Match '^#[0-9a-fA-F]{6}$'
     }
     It 'sets a link threshold the shipped rules do not have' {
         Get-Content (Join-Path $script:Root 'app/api/src/accountlinking/defaultRules.js') -Raw |
@@ -219,7 +215,7 @@ Describe 'Make, read back and compare' {
     }
     It 'expects one record of each kind' {
         @($script:Manifest.Expected.Keys) | Should -Be @(
-            'tag', 'tag members', 'manual context', 'manual context members', 'crawler configuration', 'category',
+            'tag', 'tag members', 'manual context', 'manual context members', 'crawler configuration',
             'account-linking threshold', 'role mapping', 'feature switch', 'saved matrix', 'read API key', 'identity link decision')
     }
     It 'switches the feature away from what it was' { $script:Manifest.Expected['feature switch'] | Should -Be 'feature=matrixSharing; enabled=True' }
@@ -241,7 +237,6 @@ Describe 'Make, read back and compare' {
         @{ Label = 'manual context'; Break = { ($s.Contexts.Values | Select-Object -First 1).description = $null } }
         @{ Label = 'manual context members'; Break = { $c = ($s.Contexts.Values | Select-Object -First 1).id; $s.Members[$c] = @($s.Members[$c]) + $s.Users[2] } }
         @{ Label = 'crawler configuration'; Break = { $s.Crawlers['7'].config.schedules[0].minute = 0 } }
-        @{ Label = 'category'; Break = { $s.Category.Clear() } }
         @{ Label = 'account-linking threshold'; Break = { $s.Linking.rules.linkThreshold = 50 } }
         @{ Label = 'role mapping'; Break = { $s.Roles = [pscustomobject]@{ Admin = @('*') } } }
         @{ Label = 'feature switch'; Break = { $s.Features.matrixSharing = $false } }
@@ -267,7 +262,7 @@ Describe 'Make and read back without a linked identity' {
         $m = New-CuratedData -BaseUrl 'http://fake/api' -WarningVariable warned -WarningAction SilentlyContinue
         "$warned" | Should -BeLike '*identity-link decision is not checked*'
         $m.Expected.Contains('identity link decision') | Should -BeFalse
-        $m.Expected.Count | Should -Be 11
+        $m.Expected.Count | Should -Be 10
         Compare-CuratedData -Expected $m.Expected -Actual (Read-CuratedData -BaseUrl 'http://fake/api' -Manifest $m) | Should -BeNullOrEmpty
         $script:Store.Tags[0].color = '#3b82f6'
         @(Compare-CuratedData -Expected $m.Expected -Actual (Read-CuratedData -BaseUrl 'http://fake/api' -Manifest $m)).Count | Should -Be 1

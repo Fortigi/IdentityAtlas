@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { createElement as h } from 'react';
 import RiskScoreSection from './RiskScoreSection';
+import { TIER_BAR_COLORS } from '@ui/utils/tierStyles';
 import { renderWithProviders, makeAuthFetch, jsonResponse, screen, fireEvent, userEvent } from '@ui/test-utils/renderWithProviders';
 
 const baseAttrs = {
@@ -39,16 +40,22 @@ describe('RiskScoreSection (mounted)', () => {
     expect(screen.getByText('82')).toBeInTheDocument(); // score readout
   });
 
-  it('colours the score bar from the backend tier (shared TIER_STYLES, not a client cutoff)', () => {
-    // The bar's fill colour must come from the tier via TIER_STYLES so it can't
-    // drift from the badge or the engine's tierFor thresholds.
+  it('colours the score bar from the backend tier (shared tier fills, not a client cutoff)', () => {
+    // The bar's fill colour must come from the tier via TIER_BAR_COLORS so it
+    // can't drift from the badge or the engine's tierFor thresholds — and it is
+    // the soft fill, not the saturated dot colour (Style Guide § saturation).
     const { container } = render({ ...baseAttrs, riskTier: 'High' });
     const bar = container.querySelector('.h-full.rounded-full');
     expect(bar).toBeTruthy();
-    expect(bar.className).toContain('bg-orange-500'); // TIER_STYLES.High.dot
+    expect(bar.style.backgroundColor).toBe(TIER_BAR_COLORS.High);
 
     const { container: crit } = render({ ...baseAttrs, riskTier: 'Critical' });
-    expect(crit.querySelector('.h-full.rounded-full').className).toContain('bg-red-500'); // TIER_STYLES.Critical.dot
+    expect(crit.querySelector('.h-full.rounded-full').style.backgroundColor).toBe(TIER_BAR_COLORS.Critical);
+  });
+
+  it('falls back to the None fill for an entity with no tier', () => {
+    const { container } = render({ ...baseAttrs, riskTier: null });
+    expect(container.querySelector('.h-full.rounded-full').style.backgroundColor).toBe(TIER_BAR_COLORS.None);
   });
 
   it('toggles the details panel showing classifier matches and explanation', async () => {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import MappingRows from '@ui/components/MappingRows';
 import WizardShell from '@ui/components/WizardShell';
+import Button from '@ui/components/ui/Button';
 import { canSubmitCredentials, buildCredentialFields } from '@ui/utils/crawlerCredentials';
 import CredentialFields from '@ui/components/crawler/CredentialFields';
 import useCredentialFields from '@ui/components/crawler/useCredentialFields';
@@ -38,7 +39,7 @@ const SYNC_OPTIONS = [
 ];
 
 const RESOURCE_TYPE_OPTIONS = ['BusinessRole', 'Resource', 'AppRole', 'DelegatedPermission'];
-const FIELD_CLS = 'w-full text-sm border border-gray-300 rounded px-2 py-1 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200';
+const FIELD_CLS = 'w-full text-sm border border-border rounded px-2 py-1';
 
 // Validates one contextObjectTypes row's entitySet/identityField against the
 // live $metadata lists fetched from the Omada server. Pure function (no
@@ -213,42 +214,42 @@ export default function OmadaConfigWizard({ onComplete, onCancel, initialConfig,
       {step === 1 && (
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Crawler Name</label>
+            <label className="block text-sm font-medium text-text mb-1">Crawler Name</label>
             <input value={displayName} onChange={e => setDisplayName(e.target.value)}
-              className="w-full border border-gray-200 rounded px-3 py-2 text-sm bg-white dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200"
+              className="w-full border border-border rounded px-3 py-2 text-sm bg-surface"
               placeholder="Omada IGA" />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Omada Base URL</label>
+            <label className="block text-sm font-medium text-text mb-1">Omada Base URL</label>
             <input value={baseUrl} onChange={e => setBaseUrl(e.target.value)}
-              className="w-full border border-gray-200 rounded px-3 py-2 text-sm font-mono bg-white dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200"
+              className="w-full border border-border rounded px-3 py-2 text-sm font-mono bg-surface"
               placeholder="https://omada.example.com" />
           </div>
           <NetworkAccessOptions value={network} onChange={setNetworkFlag} />
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Omada Version</label>
+            <label className="block text-sm font-medium text-text mb-2">Omada Version</label>
             <div className="flex gap-2">
               {VERSIONS.map(v => (
                 <button key={v.id} onClick={() => setApiVersion(v.id)}
                   className={`px-3 py-1.5 text-sm rounded border transition-colors ${
                     apiVersion === v.id
-                      ? 'border-blue-600 bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-900/30 dark:text-blue-300'
-                      : 'border-gray-200 text-gray-600 hover:border-gray-300 dark:border-gray-600 dark:text-gray-400'
+                      ? 'border-primary bg-info/10 text-info'
+                      : 'border-border text-text-muted'
                   }`}
                 >{v.label}</button>
               ))}
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Authentication Method</label>
+            <label className="block text-sm font-medium text-text mb-2">Authentication Method</label>
             <div className="space-y-2">
               {AUTH_METHODS.map(m => (
                 <label key={m.id} className="flex items-start gap-3 cursor-pointer">
                   <input type="radio" name="authMethod" value={m.id} checked={authMethod === m.id}
                     onChange={() => setAuthMethod(m.id)} className="mt-0.5" />
                   <div>
-                    <span className="text-sm font-medium text-gray-800 dark:text-gray-200">{m.label}</span>
-                    <span className="text-xs text-gray-500 dark:text-gray-400 ml-2">{m.description}</span>
+                    <span className="text-sm font-medium text-text">{m.label}</span>
+                    <span className="text-xs text-text-muted ml-2">{m.description}</span>
                   </div>
                 </label>
               ))}
@@ -261,8 +262,8 @@ export default function OmadaConfigWizard({ onComplete, onCancel, initialConfig,
       {/* Step 2 — Credentials */}
       {step === 2 && (
         <div className="space-y-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Auth method: <span className="font-medium text-gray-700 dark:text-gray-300">{authMethod}</span>
+          <p className="text-sm text-text-muted">
+            Auth method: <span className="font-medium text-text">{authMethod}</span>
             {isEdit && <span className="ml-2 text-xs">(leave secret fields blank to keep the stored value)</span>}
           </p>
 
@@ -272,24 +273,23 @@ export default function OmadaConfigWizard({ onComplete, onCancel, initialConfig,
                             cookieString: 'ASP.NET_SessionId=abc123; OmadaAuth=xyz456' }}
             extras={{ cookieString: (
               <>
-                <button onClick={() => setShowCookieHelp(h => !h)}
-                  className="mt-1 text-xs text-blue-700 dark:text-blue-400 hover:underline">
+                <Button variant="link" onClick={() => setShowCookieHelp(h => !h)} className="mt-1">
                   {showCookieHelp ? '▲ Hide' : '▶ How to get the cookie string'}
-                </button>
+                </Button>
                 {showCookieHelp && (
-                  <div className="mt-2 p-3 bg-gray-50 border border-gray-200 rounded text-xs space-y-2 dark:bg-gray-700/50 dark:border-gray-600 text-gray-700 dark:text-gray-300">
+                  <div className="mt-2 p-3 bg-surface-raised border border-border rounded text-xs space-y-2 text-text">
                     <p><strong>Omada Cloud (oisauthtoken):</strong> Log in to Omada Cloud → F12 DevTools → Application → Cookies → find <code>oisauthtoken</code> → copy its <em>Value</em> (a long JWT starting with <code>eyJ…</code>) → enter as <code>oisauthtoken=eyJ…</code></p>
-                    <p className="text-amber-600 dark:text-amber-400 font-medium">The value must start with <code>oisauthtoken=</code> followed by the full JWT (200+ characters). A short or missing value will cause 401 errors even though the format is correct.</p>
+                    <p className="text-warning font-medium">The value must start with <code>oisauthtoken=</code> followed by the full JWT (200+ characters). A short or missing value will cause 401 errors even though the format is correct.</p>
                     <p><strong>On-premise (multiple cookies):</strong> Log in → F12 → Application → Cookies → copy all Name=Value pairs → join with <code>; </code> (e.g. <code>ASP.NET_SessionId=abc; OmadaAuth=xyz</code>)</p>
                     <p><strong>PowerShell direct (on-prem):</strong></p>
-                    <pre className="bg-gray-100 dark:bg-gray-800 p-2 rounded overflow-x-auto">{`$s = [Microsoft.PowerShell.Commands.WebRequestSession]::new()
+                    <pre className="bg-surface-raised p-2 rounded overflow-x-auto">{`$s = [Microsoft.PowerShell.Commands.WebRequestSession]::new()
 Invoke-RestMethod -Uri "https://omada.example.com/api/authenticate" \\
   -Method Post -ContentType application/json \\
   -Body '{"Username":"svc","Password":"..."}' \\
   -SessionVariable s | Out-Null
 $s.Cookies.GetCookies([Uri]"https://omada.example.com") |
   ForEach-Object { "$($_.Name)=$($_.Value)" } | Join-String -Separator '; '`}</pre>
-                    <p className="text-gray-500 dark:text-gray-400">⚠️ Omada session cookies expire (typically 20–60 min). Use FormCookie or OAuth2 for unattended scheduled syncs.</p>
+                    <p className="text-text-muted">⚠️ Omada session cookies expire (typically 20–60 min). Use FormCookie or OAuth2 for unattended scheduled syncs.</p>
                   </div>
                 )}
 
@@ -306,7 +306,7 @@ $s.Cookies.GetCookies([Uri]"https://omada.example.com") |
         <div className="space-y-6">
           {/* Sync object toggles */}
           <div>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">Choose which Omada entity types to sync. All are enabled by default.</p>
+            <p className="text-sm text-text-muted mb-2">Choose which Omada entity types to sync. All are enabled by default.</p>
             <div className="space-y-2">
               {SYNC_OPTIONS.map(opt => (
                 <label key={opt.key} className="flex items-start gap-3 cursor-pointer">
@@ -314,8 +314,8 @@ $s.Cookies.GetCookies([Uri]"https://omada.example.com") |
                     onChange={e => setSelectedObjects(prev => ({ ...prev, [opt.key]: e.target.checked }))}
                     className="mt-0.5" />
                   <div>
-                    <span className="text-sm font-medium text-gray-800 dark:text-gray-200">{opt.label}</span>
-                    <span className="text-xs text-gray-500 dark:text-gray-400 ml-2">{opt.description}</span>
+                    <span className="text-sm font-medium text-text">{opt.label}</span>
+                    <span className="text-xs text-text-muted ml-2">{opt.description}</span>
                   </div>
                 </label>
               ))}
@@ -323,18 +323,18 @@ $s.Cookies.GetCookies([Uri]"https://omada.example.com") |
           </div>
 
           {/* Context object types */}
-          <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
-            <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Context Object Types</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
+          <div className="border-t border-border pt-4">
+            <p className="text-sm font-medium text-text mb-1">Context Object Types</p>
+            <p className="text-xs text-text-muted mb-3">
               Omada entity sets to sync as Identity Atlas Contexts. Each type has its own OData path.
-              <code className="ml-1 text-xs bg-gray-100 dark:bg-gray-700 px-1 rounded">identityField</code> links an identity's reference field to that context type for direct membership.
-              {' '}<span className="text-amber-600 dark:text-amber-400 font-medium">Names are case-sensitive</span> — use the exact casing from <code className="text-xs bg-gray-100 dark:bg-gray-700 px-1 rounded">$metadata</code> (e.g. <code className="text-xs bg-gray-100 dark:bg-gray-700 px-1 rounded">Job_titles</code>, not <code className="text-xs bg-gray-100 dark:bg-gray-700 px-1 rounded">job_titles</code>).
+              <code className="ml-1 text-xs bg-surface-raised px-1 rounded">identityField</code> links an identity's reference field to that context type for direct membership.
+              {' '}<span className="text-warning font-medium">Names are case-sensitive</span> — use the exact casing from <code className="text-xs bg-surface-raised px-1 rounded">$metadata</code> (e.g. <code className="text-xs bg-surface-raised px-1 rounded">Job_titles</code>, not <code className="text-xs bg-surface-raised px-1 rounded">job_titles</code>).
             </p>
             {metaLoading && (
-              <p className="text-xs text-gray-600 dark:text-gray-400 italic">Fetching $metadata for validation…</p>
+              <p className="text-xs text-text-muted italic">Fetching $metadata for validation…</p>
             )}
             {metaError && (
-              <p className="text-xs text-amber-600 dark:text-amber-400">{metaError}</p>
+              <p className="text-xs text-warning">{metaError}</p>
             )}
             <div className="space-y-2">
               {contextObjectTypes.map((cot, i) => {
@@ -347,42 +347,41 @@ $s.Cookies.GetCookies([Uri]"https://omada.example.com") |
                         value={cot.entitySet}
                         onChange={e => updateContextType(i, 'entitySet', e.target.value)}
                         placeholder="Entity set (e.g. Orgunit)"
-                        className={`flex-1 min-w-0 text-sm border rounded px-2 py-1 dark:bg-gray-700 dark:text-gray-200
-                          ${hasErr && errs.some(e => e.includes(cot.entitySet)) ? 'border-red-400 dark:border-red-500' : 'border-gray-300 dark:border-gray-600'}`}
+                        className={`flex-1 min-w-0 text-sm border rounded px-2 py-1 bg-surface text-text
+                          ${hasErr && errs.some(e => e.includes(cot.entitySet)) ? 'border-danger/30' : 'border-border'}`}
                       />
                       <input
                         value={cot.contextType}
                         onChange={e => updateContextType(i, 'contextType', e.target.value)}
                         placeholder="Context type (e.g. OrgUnit)"
-                        className="flex-1 min-w-0 text-sm border border-gray-300 rounded px-2 py-1 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200"
+                        className="flex-1 min-w-0 text-sm border border-border rounded px-2 py-1"
                       />
                       <input
                         value={cot.identityField}
                         onChange={e => updateContextType(i, 'identityField', e.target.value)}
                         placeholder="Identity field (e.g. OUREF)"
-                        className={`flex-1 min-w-0 text-sm border rounded px-2 py-1 dark:bg-gray-700 dark:text-gray-200
-                          ${hasErr && errs.some(e => e.includes(cot.identityField)) ? 'border-red-400 dark:border-red-500' : 'border-gray-300 dark:border-gray-600'}`}
+                        className={`flex-1 min-w-0 text-sm border rounded px-2 py-1 bg-surface text-text
+                          ${hasErr && errs.some(e => e.includes(cot.identityField)) ? 'border-danger/30' : 'border-border'}`}
                       />
                       <button
                         onClick={() => removeContextType(i)}
                         disabled={contextObjectTypes.length === 1}
-                        className="text-gray-600 dark:text-gray-400 hover:text-red-500 text-lg leading-none disabled:opacity-30"
-                        title="Remove">×</button>
+                        className="text-text-muted hover:text-danger text-lg leading-none disabled:opacity-30"
+                        aria-label="Remove context type" title="Remove">×</button>
                     </div>
                     {hasErr && errs.map((e, j) => (
-                      <p key={j} className="text-xs text-red-600 dark:text-red-400 ml-1">⚠ {e}</p>
+                      <p key={j} className="text-xs text-danger ml-1">⚠ {e}</p>
                     ))}
                   </div>
                 );
               })}
             </div>
             <div className="mt-2 flex items-center gap-3">
-              <button onClick={addContextType}
-                className="text-xs px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-300">
+              <Button variant="subtle" size="sm" onClick={addContextType}>
                 + Add context type
-              </button>
+              </Button>
               {metaEntitySets && (
-                <span className="text-xs text-gray-600 dark:text-gray-400">
+                <span className="text-xs text-text-muted">
                   Available: {metaEntitySets.filter(s => !['Identity','User','Resource','Resourceassignment','System','Usergroup','Orgunit','Country','Employment'].includes(s)
                     ? false : true).join(', ')}
                 </span>
@@ -391,10 +390,10 @@ $s.Cookies.GetCookies([Uri]"https://omada.example.com") |
           </div>
 
           {/* Resource category mapping */}
-          <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
-            <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Resource Category Mapping</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
-              Maps Omada <code className="text-xs bg-gray-100 dark:bg-gray-700 px-1 rounded">ROLECATEGORY</code> to an
+          <div className="border-t border-border pt-4">
+            <p className="text-sm font-medium text-text mb-1">Resource Category Mapping</p>
+            <p className="text-xs text-text-muted mb-3">
+              Maps Omada <code className="text-xs bg-surface-raised px-1 rounded">ROLECATEGORY</code> to an
               Identity Atlas resource type. Leave <em>ROLECATEGORY</em> blank for the default/catch-all row (must be last).
             </p>
             <MappingRows
@@ -412,7 +411,7 @@ $s.Cookies.GetCookies([Uri]"https://omada.example.com") |
                 )},
                 { key: 'resourceType', render: (v, onChange) => (
                   <select value={v} onChange={e => onChange(e.target.value)}
-                    className={FIELD_CLS + ' bg-white'}>
+                    className={FIELD_CLS + ' bg-surface'}>
                     {RESOURCE_TYPE_OPTIONS.map(opt => <option key={opt} value={opt}>{opt}</option>)}
                   </select>
                 )},
@@ -427,7 +426,7 @@ $s.Cookies.GetCookies([Uri]"https://omada.example.com") |
       {/* Step 4 — Schedule */}
       {step === 4 && (
         <div className="space-y-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-sm text-text-muted">
             Omada has no native delta API — each scheduled run performs a full sync.
           </p>
           <ScheduleList schedules={schedules} onChange={setSchedules} />

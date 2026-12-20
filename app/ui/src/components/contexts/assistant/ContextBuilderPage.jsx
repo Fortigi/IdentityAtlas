@@ -13,11 +13,12 @@ import { useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import { useFetch } from '@ui/hooks/useFetch';
 import { useCanBuildContexts } from '@ui/hooks/useCanBuildContexts';
+import Card from '@ui/components/ui/Card';
 import ReportError from '@ui/components/reports/ReportError';
 import DescribePanel from './DescribePanel';
 import TermsPanel from './TermsPanel';
 import MatchesPanel from './MatchesPanel';
-import { BuilderHeader, CARD, H3, SettingsPanel } from './ContextBuilderParts';
+import { BuilderHeader, SettingsPanel } from './ContextBuilderParts';
 import {
   addTerm, applyTemplateGuess, EMPTY_RECIPE, mergeTerms, templateFromBuilderId, removeTerm, saveBlocker, setObjectChoice, setTermMatch, toggleListValue, toggleTerm,
 } from './recipeDraft';
@@ -36,7 +37,7 @@ function blocker({ enabled, error, loading, onClose }) {
     );
   }
   if (error) return <ReportError title="Cannot open the context builder" message={error.message} onClose={onClose} />;
-  if (loading) return <div className="flex h-64 items-center justify-center text-gray-500 dark:text-gray-400">Loading…</div>;
+  if (loading) return <div className="flex h-64 items-center justify-center text-text-muted">Loading…</div>;
   return null;
 }
 
@@ -95,13 +96,11 @@ export default function ContextBuilderPage({ builderId, onClose, onOpenDetail, o
         onOpenContext={() => onOpenDetail?.('context', saving.contextId, recipe.name)}
       />
 
-      <div className={CARD}>
-        <h3 className={H3}>Describe it <span className="font-normal text-gray-600 dark:text-gray-400">— optional, the local model proposes search terms</span></h3>
+      <Card title={<>Describe it <span className="font-normal text-text-muted">— optional, the local model proposes search terms</span></>}>
         <DescribePanel conversation={conversation} hasTerms={recipe.terms.length > 0} />
-      </div>
+      </Card>
 
-      <div className={CARD}>
-        <h3 className={H3}>Search terms</h3>
+      <Card title="Search terms">
         <TermsPanel
           recipe={recipe} stats={evaluation?.terms} evaluation={evaluation} fieldLabels={fieldLabels} memberCount={memberCount}
           actions={{
@@ -109,7 +108,7 @@ export default function ContextBuilderPage({ builderId, onClose, onOpenDetail, o
             add: update(addTerm), addRelated: update((r, word) => addTerm(r, word, 'related')),
           }}
         />
-      </div>
+      </Card>
 
       <SettingsPanel
         recipe={recipe} options={options} fieldLabels={fieldLabels}
@@ -122,12 +121,11 @@ export default function ContextBuilderPage({ builderId, onClose, onOpenDetail, o
         onToggleField={update((r, v) => toggleListValue(r, 'fields', v))}
       />
 
-      <div className={CARD}>
-        <h3 className={H3}>What the terms find</h3>
-        {evaluateError && <p className="mb-2 text-sm text-red-700 dark:text-red-300" role="alert">{evaluateError}</p>}
+      <Card title="What the terms find">
+        {evaluateError && <p className="mb-2 text-sm text-danger" role="alert">{evaluateError}</p>}
         <MatchesPanel evaluation={evaluation} recipe={recipe} fieldLabels={fieldLabels}
           onChoose={update(setObjectChoice)} onOpenDetail={onOpenDetail} />
-      </div>
+      </Card>
     </section>
   );
 }

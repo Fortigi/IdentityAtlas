@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import { useFetch } from '@ui/hooks/useFetch';
 import { useDebouncedValue } from '@ui/hooks/useDebouncedValue';
-import { Modal, ErrorBox, PrimaryButton, SecondaryButton } from './ModalPrimitives';
+import Button from '@ui/components/ui/Button';
+import ErrorBox from '@ui/components/ui/ErrorBox';
+import Modal from '@ui/components/ui/Modal';
 
 // ─── Change who holds a role on a context ────────────────────────────────
 // Opened by the pencil beside the Accountable or the Responsible fact (and by
@@ -22,7 +24,7 @@ export default function ContextRoleModal({ role, label, helper, holders, onAdd, 
   const title = `${role === 'Accountable' ? 'Set' : 'Edit'} ${label}`;
   return (
     <Modal title={title} onClose={onClose} width={440}>
-      {helper && <p data-testid="role-helper" className="mb-3 text-sm text-gray-600 dark:text-gray-400">{label}: {helper.charAt(0).toLowerCase() + helper.slice(1)}.</p>}
+      {helper && <p data-testid="role-helper" className="mb-3 text-sm text-text-muted">{label}: {helper.charAt(0).toLowerCase() + helper.slice(1)}.</p>}
       {role === 'Accountable'
         ? <AccountableBody label={label} holder={holders[0] || null} onAdd={onAdd} onRemove={onRemove} onClose={onClose} />
         : <ResponsibleBody holders={holders} onAdd={onAdd} onRemove={onRemove} onClose={onClose} />}
@@ -46,22 +48,22 @@ function AccountableBody({ label, holder, onAdd, onRemove, onClose }) {
 
   return (
     <div className="space-y-3 text-xs">
-      <p className="text-gray-700 dark:text-gray-300">
-        Current: <span className="font-medium text-gray-900 dark:text-white">{holder ? holderName(holder) : 'not set'}</span>
+      <p className="text-text">
+        Current: <span className="font-medium text-text">{holder ? holderName(holder) : 'not set'}</span>
       </p>
       <PersonSearch inputId="role-accountable-search" onPick={setChosen} />
       {chosen && (
-        <p className="text-gray-700 dark:text-gray-300">
-          New {label}: <span className="font-medium text-gray-900 dark:text-white">{chosen.displayName}</span>
+        <p className="text-text">
+          New {label}: <span className="font-medium text-text">{chosen.displayName}</span>
         </p>
       )}
       <div className="flex items-center justify-between gap-2 pt-1">
         <div>
-          {holder && <SecondaryButton onClick={() => run(() => onRemove(holder.id))} disabled={busy}>Clear</SecondaryButton>}
+          {holder && <Button variant="secondary" onClick={() => run(() => onRemove(holder.id))} disabled={busy}>Clear</Button>}
         </div>
         <div className="flex gap-2">
-          <SecondaryButton onClick={onClose} disabled={busy}>Cancel</SecondaryButton>
-          <PrimaryButton onClick={() => run(() => onAdd({ principalId: chosen.id }))} disabled={!chosen || busy}>Save</PrimaryButton>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button onClick={() => run(() => onAdd({ principalId: chosen.id }))} disabled={!chosen || busy}>Save</Button>
         </div>
       </div>
     </div>
@@ -73,20 +75,20 @@ function ResponsibleBody({ holders, onAdd, onRemove, onClose }) {
   return (
     <div className="space-y-3 text-xs">
       {holders.length === 0
-        ? <p className="text-gray-600 dark:text-gray-400">Nobody is responsible yet.</p>
+        ? <p className="text-text-muted">Nobody is responsible yet.</p>
         : (
           <ul aria-label="Responsible" className="flex flex-wrap gap-1.5">
             {holders.map(r => (
-              <li key={r.id} title={`Added by ${r.addedBy}`} className="inline-flex items-center gap-1 rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-gray-800 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200">
+              <li key={r.id} title={`Added by ${r.addedBy}`} className="inline-flex items-center gap-1 rounded border border-border bg-surface-raised px-1.5 py-0.5 text-text">
                 <span>{holderName(r)}</span>
-                <button type="button" onClick={() => onRemove(r.id)} aria-label={`Remove ${holderName(r)} as Responsible`} className="leading-none text-gray-600 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400">✕</button>
+                <button type="button" onClick={() => onRemove(r.id)} aria-label={`Remove ${holderName(r)} as Responsible`} className="leading-none text-text-muted hover:text-danger">✕</button>
               </li>
             ))}
           </ul>
         )}
       <PersonSearch inputId="role-responsible-search" label="Add a person" onPick={p => (held.has(p.id) ? null : onAdd({ principalId: p.id }))} />
       <div className="flex justify-end pt-1">
-        <PrimaryButton onClick={onClose}>Done</PrimaryButton>
+        <Button onClick={onClose}>Done</Button>
       </div>
     </div>
   );
@@ -115,22 +117,22 @@ export function PersonSearch({ inputId, label = 'Find a person', onPick, autoFoc
 
   return (
     <div className="relative">
-      <label htmlFor={inputId} className="block font-medium text-gray-700 dark:text-gray-300">{label}</label>
+      <label htmlFor={inputId} className="block font-medium text-text">{label}</label>
       <input
         id={inputId}
         autoFocus={autoFocus}
         value={query}
         onChange={e => setQuery(e.target.value)}
         placeholder="Search by name or e-mail…"
-        className="mt-1 w-full rounded border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500"
+        className="mt-1 w-full rounded border border-border bg-surface px-2 py-1 text-sm text-text"
       />
       {results.length > 0 && (
-        <ul className="absolute left-0 right-0 z-20 mt-1 max-h-48 overflow-auto rounded border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800">
+        <ul className="absolute left-0 right-0 z-20 mt-1 max-h-48 overflow-auto rounded border border-border bg-surface shadow-lg">
           {results.map(p => (
             <li key={p.id}>
-              <button type="button" onClick={() => pick(p)} className="w-full px-2 py-1 text-left text-xs text-gray-800 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-700/50">
+              <button type="button" onClick={() => pick(p)} className="w-full px-2 py-1 text-left text-xs text-text hover:bg-surface-raised">
                 {p.displayName}
-                {p.userPrincipalName && <span className="ml-1 text-gray-600 dark:text-gray-400">{p.userPrincipalName}</span>}
+                {p.userPrincipalName && <span className="ml-1 text-text-muted">{p.userPrincipalName}</span>}
               </button>
             </li>
           ))}

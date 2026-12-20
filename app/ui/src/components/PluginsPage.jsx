@@ -5,10 +5,10 @@ import { formatRelativeTime as formatTimeAgo } from '@ui/utils/formatters';
 import SchemaConfigForm from '@ui/components/SchemaConfigForm';
 
 const statusColors = {
-  succeeded: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
-  failed: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300',
-  running: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
-  queued: 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300',
+  succeeded: 'bg-success/10 text-success',
+  failed: 'bg-danger/10 text-danger',
+  running: 'bg-info/10 text-info',
+  queued: 'bg-surface-raised text-text',
 };
 
 // Keys we manage outside the parameter form (they aren't plugin config).
@@ -23,12 +23,12 @@ function paramsSummary(params) {
     .join('  ·  ');
 }
 
-const th = 'text-left px-3 py-2 font-medium text-gray-700 dark:text-gray-300';
+const th = 'text-left px-3 py-2 font-medium text-text';
 
 // Coloured run-status pill, shared by the list row and the detail stats line.
 function StatusBadge({ status }) {
   return (
-    <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${statusColors[status] || 'bg-gray-100 dark:bg-gray-700'}`}>{status}</span>
+    <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${statusColors[status] || 'bg-surface-raised'}`}>{status}</span>
   );
 }
 
@@ -38,29 +38,29 @@ function DetailActions({ saving, removing, confirmRemove, setConfirmRemove, cont
   return (
     <div className="mt-4 flex flex-wrap items-center gap-2">
       <button onClick={onSaveRerun} disabled={saving || removing}
-        className="px-3 py-1.5 text-sm rounded text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50">
+        className="px-3 py-1.5 text-sm rounded text-on-accent bg-primary hover:bg-primary-hover disabled:opacity-50">
         {saving ? 'Saving…' : 'Save & re-run'}
       </button>
       <button onClick={onRunUnchanged} disabled={saving || removing}
-        className="px-3 py-1.5 text-sm rounded border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50">
+        className="px-3 py-1.5 text-sm rounded border border-border text-text hover:bg-surface-raised disabled:opacity-50">
         Run now (unchanged)
       </button>
       <div className="flex-1" />
       {confirmRemove ? (
         <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-600 dark:text-gray-400">Remove this tree and its {contextCount} contexts?</span>
+          <span className="text-sm text-text-muted">Remove this tree and its {contextCount} contexts?</span>
           <button onClick={onRemove} disabled={removing}
-            className="px-3 py-1.5 text-sm rounded text-white bg-red-600 hover:bg-red-700 disabled:opacity-50">
+            className="px-3 py-1.5 text-sm rounded text-on-accent bg-danger hover:bg-danger/80 disabled:opacity-50">
             {removing ? 'Removing…' : 'Confirm remove'}
           </button>
           <button onClick={() => setConfirmRemove(false)} disabled={removing}
-            className="px-3 py-1.5 text-sm rounded border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+            className="px-3 py-1.5 text-sm rounded border border-border text-text hover:bg-surface-raised">
             Cancel
           </button>
         </div>
       ) : (
         <button onClick={() => setConfirmRemove(true)} disabled={saving}
-          className="px-3 py-1.5 text-sm rounded border border-red-300 dark:border-red-700 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20">
+          className="px-3 py-1.5 text-sm rounded border border-danger/30 text-danger hover:bg-danger/10">
           Remove
         </button>
       )}
@@ -73,44 +73,44 @@ function DetailActions({ saving, removing, confirmRemove, setConfirmRemove, cont
 function PluginDetail({ selected, meta, draft, onDraftChange, saving, removing, confirmRemove, setConfirmRemove, notice, error, onClose, onRerun, onRemove }) {
   return (
     <div>
-      <button onClick={onClose} className="text-sm text-blue-600 dark:text-blue-400 hover:underline mb-3">← Back to plugins</button>
+      <button onClick={onClose} className="text-sm text-info hover:underline mb-3">← Back to plugins</button>
 
       <div className="flex items-start justify-between gap-4 mb-1">
         <div>
-          <h3 className="text-base font-semibold text-gray-900 dark:text-white">{selected.rootName}</h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400">{meta?.displayName || selected.algoDisplayName}</p>
+          <h3 className="text-base font-semibold text-text">{selected.rootName}</h3>
+          <p className="text-sm text-text-muted">{meta?.displayName || selected.algoDisplayName}</p>
         </div>
         {selected.targetType && (
-          <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 whitespace-nowrap">{selected.targetType}</span>
+          <span className="text-xs px-2 py-0.5 rounded-full bg-surface-raised text-text-muted whitespace-nowrap">{selected.targetType}</span>
         )}
       </div>
 
       {/* What it does */}
       {meta?.description && (
-        <div className="mt-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 p-4">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">What it does</h4>
-          <p className="text-sm text-gray-700 dark:text-gray-300">{meta.description}</p>
+        <div className="mt-3 rounded-lg border border-border bg-surface-raised p-4">
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-text-muted mb-1">What it does</h4>
+          <p className="text-sm text-text">{meta.description}</p>
         </div>
       )}
 
       {/* Stats */}
       <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-        <span className="text-gray-500 dark:text-gray-400">Contexts: <span className="text-gray-800 dark:text-gray-200 font-medium tabular-nums">{selected.contextCount}</span></span>
-        <span className="text-gray-500 dark:text-gray-400">Last run: {selected.lastStatus
+        <span className="text-text-muted">Contexts: <span className="text-text font-medium tabular-nums">{selected.contextCount}</span></span>
+        <span className="text-text-muted">Last run: {selected.lastStatus
           ? <StatusBadge status={selected.lastStatus} />
-          : '—'} {selected.lastRunAt && <span className="text-gray-500 dark:text-gray-400">{formatTimeAgo(selected.lastRunAt)}{selected.lastRunBy ? ` · ${selected.lastRunBy}` : ''}</span>}
+          : '—'} {selected.lastRunAt && <span className="text-text-muted">{formatTimeAgo(selected.lastRunAt)}{selected.lastRunBy ? ` · ${selected.lastRunBy}` : ''}</span>}
         </span>
       </div>
 
       {/* Configuration */}
-      <div className="mt-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4">
-        <h4 className="text-sm font-semibold text-gray-800 dark:text-gray-200 mb-3">Configuration</h4>
+      <div className="mt-4 rounded-lg border border-border bg-surface p-4">
+        <h4 className="text-sm font-semibold text-text mb-3">Configuration</h4>
         <SchemaConfigForm schema={meta?.parametersSchema} params={draft} onChange={onDraftChange}
           emptyHint="This plugin has no configurable parameters." idPrefix="plugin-param" />
       </div>
 
-      {notice && <div className="mt-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
-      {error && <div className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</div>}
+      {notice && <div className="mt-3 text-sm text-success">{notice}</div>}
+      {error && <div className="mt-3 text-sm text-danger">{error}</div>}
 
       <DetailActions
         saving={saving}
@@ -131,20 +131,20 @@ function PluginRow({ tree, isBusy, onOpen, onRun }) {
   const summary = paramsSummary(tree.params);
   return (
     <tr onClick={() => onOpen(tree)}
-        className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 align-top cursor-pointer">
-      <td className="px-3 py-2 font-medium text-gray-900 dark:text-white whitespace-nowrap">{tree.algoDisplayName}</td>
+        className="border-b border-border hover:bg-surface-raised align-top cursor-pointer">
+      <td className="px-3 py-2 font-medium text-text whitespace-nowrap">{tree.algoDisplayName}</td>
       <td className="px-3 py-2">
-        <span className="font-medium text-gray-800 dark:text-gray-200">{tree.rootName}</span>
+        <span className="font-medium text-text">{tree.rootName}</span>
         {summary && (
-          <span className="block text-xs text-gray-500 dark:text-gray-400">{summary}</span>
+          <span className="block text-xs text-text-muted">{summary}</span>
         )}
       </td>
-      <td className="px-3 py-2 text-right text-gray-700 dark:text-gray-300 tabular-nums">{tree.contextCount}</td>
+      <td className="px-3 py-2 text-right text-text tabular-nums">{tree.contextCount}</td>
       <td className="px-3 py-2 whitespace-nowrap">
         {tree.lastStatus
           ? <StatusBadge status={tree.lastStatus} />
-          : <span className="text-gray-500 dark:text-gray-400">—</span>}
-        <span className="block text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+          : <span className="text-text-muted">—</span>}
+        <span className="block text-xs text-text-muted mt-0.5">
           {tree.lastRunAt ? formatTimeAgo(tree.lastRunAt) : ''}{tree.lastRunBy ? ` · ${tree.lastRunBy}` : ''}
         </span>
       </td>
@@ -152,7 +152,7 @@ function PluginRow({ tree, isBusy, onOpen, onRun }) {
         <button
           onClick={(e) => { e.stopPropagation(); onRun(tree); }}
           disabled={isBusy}
-          className="text-xs px-2 py-1 rounded text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 whitespace-nowrap"
+          className="text-xs px-2 py-1 rounded text-on-accent bg-primary hover:bg-primary-hover disabled:opacity-50 whitespace-nowrap"
         >
           {isBusy ? 'Running…' : 'Run now'}
         </button>
@@ -167,28 +167,28 @@ function PluginList({ trees, loading, error, busyKey, keyOf, onRefresh, onOpenDe
     <div>
       <div className="flex items-start justify-between mb-4">
         <div>
-          <h3 className="text-base font-semibold text-gray-900 dark:text-white">Context plugins</h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5 max-w-2xl">
+          <h3 className="text-base font-semibold text-text">Context plugins</h3>
+          <p className="text-sm text-text-muted mt-0.5 max-w-2xl">
             Each generated context tree, its configuration, and its last run. Click a row to see what the plugin
             does and adjust or remove it. Trees refresh automatically after every crawl. Create new ones in Contexts → New.
           </p>
         </div>
-        <button onClick={onRefresh} className="text-xs px-2 py-1 rounded border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+        <button onClick={onRefresh} className="text-xs px-2 py-1 rounded border border-border text-text-muted hover:bg-surface-raised">
           Refresh
         </button>
       </div>
 
-      {loading && <div className="text-center text-gray-500 dark:text-gray-400 py-10">Loading…</div>}
-      {error && <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 rounded-lg p-4 text-red-700 dark:text-red-300 text-sm">{error.message}</div>}
+      {loading && <div className="text-center text-text-muted py-10">Loading…</div>}
+      {error && <div className="bg-danger/10 border border-danger/30 rounded-lg p-4 text-danger text-sm">{error.message}</div>}
       {!loading && !error && trees.length === 0 && (
-        <div className="text-sm text-gray-500 dark:text-gray-400 py-8">No context plugins configured yet. Create one in Contexts → New.</div>
+        <div className="text-sm text-text-muted py-8">No context plugins configured yet. Create one in Contexts → New.</div>
       )}
 
       {!loading && !error && trees.length > 0 && (
-        <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-auto">
+        <div className="border border-border rounded-lg overflow-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-700">
+              <tr className="bg-surface-raised border-b border-border">
                 <th className={th}>Plugin</th>
                 <th className={th}>Tree / configuration</th>
                 <th className={`${th} text-right`}>Contexts</th>

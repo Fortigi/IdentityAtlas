@@ -18,6 +18,7 @@ import { dirname, join } from 'path';
 import { readFileSync } from 'fs';
 import { authMiddleware } from './middleware/auth.js';
 import { noteContextUse } from './middleware/contextUse.js';
+import { auditLog, noteSignIn } from './middleware/auditLog.js';
 import { resolveMe, getPrincipalPhoto } from './auth/resolveMe.js';
 import * as dbConnection from './db/connection.js';
 
@@ -45,7 +46,7 @@ import permissionsRouter from './routes/permissions.js';
 import matrixRouter from './routes/matrix.js';
 import effectiveAccessRouter from './routes/effectiveAccess.js';
 import tagsRouter from './routes/tags.js';
-import categoriesRouter from './routes/categories.js';
+import businessRoleListRouter from './routes/businessRoleList.js';
 import detailsRouter from './routes/details.js';
 import recentChangesRouter from './routes/recentChanges.js';
 import governanceRouter from './routes/governance.js';
@@ -358,6 +359,8 @@ export function createApp() {
     if (!isAuthEnabled()) {
       return res.json({ enabled: false, hasWildcard: true, roles: [], permissions: [], me: null, contextOwner: null });
     }
+    // The app asks this when it opens: that is a sign-in, for the audit log.
+    noteSignIn(req);
     const perms = req.user?.permissions || new Set();
     const hasWildcard = perms.has('*');
     const owner = req.user?.contextOwner;
@@ -390,7 +393,8 @@ export function createApp() {
   // Performance metrics routes (auth-protected). This is the first
   // authenticated mount every remaining /api request passes through, so the
   // per-caller limiter runs here exactly once per request.
-  app.use('/api', authMiddleware, authedApiLimiter, perfRouter);
+  // The audit log rides on the same mount, for the same reason: once per request.
+  app.use('/api', authMiddleware, authedApiLimiter, auditLog, perfRouter);
 
   // Which tags and contexts a request filters on, for "last used" in the tag
   // overview. In front of the routers so no list route has to call it.
@@ -401,7 +405,7 @@ export function createApp() {
   app.use('/api', authMiddleware, matrixRouter);
   app.use('/api', authMiddleware, effectiveAccessRouter);
   app.use('/api', authMiddleware, tagsRouter);
-  app.use('/api', authMiddleware, categoriesRouter);
+  app.use('/api', authMiddleware, businessRoleListRouter);
   app.use('/api', authMiddleware, detailsRouter);
   app.use('/api', authMiddleware, recentChangesRouter);
   app.use('/api', authMiddleware, riskRouter);

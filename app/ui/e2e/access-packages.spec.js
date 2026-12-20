@@ -17,52 +17,22 @@ test.describe('Access Packages Page', () => {
   });
 
   test('search input is present', async ({ page }) => {
-    const searchInput = page.getByPlaceholder(/Search by name or catalog/i);
+    const searchInput = page.getByPlaceholder(/Search by name or role portfolio/i);
     await expect(searchInput).toBeVisible();
   });
 
-  test('category management UI is present', async ({ page }) => {
-    // Should have a way to create categories
-    const createCatButton = page.getByText(/Create Category/i)
-      .or(page.getByText(/New Category/i))
-      .or(page.getByText(/Manage Categories/i));
-
-    if (await createCatButton.count() > 0) {
-      await expect(createCatButton.first()).toBeVisible();
-    }
+  test('tag bar is present', async ({ page }) => {
+    // Business roles are tagged like resources: the same tag row as the other lists.
+    await expect(page.getByRole('button', { name: '+ New Tag' })).toBeVisible();
+    await expect(page.getByText(/Categor/i)).toHaveCount(0);
   });
 
-  test('create category flow works', async ({ page }) => {
-    // Look for category creation UI
-    const createButton = page.getByText(/Create Category/i)
-      .or(page.getByText(/New Category/i))
-      .or(page.getByText(/\+ New/i));
-
-    if (await createButton.count() > 0) {
-      await createButton.first().click();
-
-      const nameInput = page.getByPlaceholder(/category name/i)
-        .or(page.getByPlaceholder(/name/i));
-
-      if (await nameInput.count() > 0) {
-        await nameInput.first().fill('E2E-Test-Category');
-
-        // Click a color
-        const colorButtons = page.locator('button').filter({
-          has: page.locator('[style*="background"]')
-        });
-        if (await colorButtons.count() > 0) {
-          await colorButtons.first().click();
-        }
-
-        // Submit
-        const submitButton = page.getByRole('button', { name: /Create/i });
-        if (await submitButton.count() > 0) {
-          await submitButton.first().click();
-          await expect(page.getByText('E2E-Test-Category').first()).toBeVisible({ timeout: 3000 });
-        }
-      }
-    }
+  test('create tag flow works', async ({ page }) => {
+    const name = `E2E-BR-Tag-${Date.now()}`;
+    await page.getByRole('button', { name: '+ New Tag' }).click();
+    await page.getByPlaceholder('Tag name...').fill(name);
+    await page.getByRole('button', { name: 'Create', exact: true }).click();
+    await expect(page.getByText(name).first()).toBeVisible({ timeout: 3000 });
   });
 
   test('assignment type badges render', async ({ page }) => {

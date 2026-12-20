@@ -18,16 +18,16 @@ function Row({ row, color, onOpenRole }) {
   return (
     <li>
       <button type="button" onClick={() => onOpenRole(row.investigationId, row.id)}
-        className="flex w-full items-start gap-3 rounded px-2 py-1.5 text-left hover:bg-gray-50 dark:hover:bg-gray-700/50">
-        <span aria-hidden="true" className="mt-1 h-3 w-3 shrink-0 rounded-full border border-gray-300 dark:border-gray-600"
+        className="flex w-full items-start gap-3 rounded px-2 py-1.5 text-left hover:bg-surface-raised">
+        <span aria-hidden="true" className="mt-1 h-3 w-3 shrink-0 rounded-full border border-border"
           style={{ backgroundColor: row.colorIdx === null ? 'transparent' : color(row.colorIdx) }} />
         <span className="min-w-0 flex-1">
-          <span className="block text-sm text-gray-900 dark:text-gray-100">
+          <span className="block text-sm text-text">
             <span className="font-medium">{row.name}</span>
-            <span className="text-gray-600 dark:text-gray-400"> · {row.kind} · {countsLine(row)}</span>
+            <span className="text-text-muted"> · {row.kind} · {countsLine(row)}</span>
           </span>
-          <span className="block text-xs text-gray-700 dark:text-gray-300">{row.rule}</span>
-          <span className="block text-xs text-gray-600 dark:text-gray-400">In “{row.investigationName}” · saved by {row.updatedBy}{dayOf(row.updatedAt) ? `, ${dayOf(row.updatedAt)}` : ''}</span>
+          <span className="block text-xs text-text">{row.rule}</span>
+          <span className="block text-xs text-text-muted">In “{row.investigationName}” · saved by {row.updatedBy}{dayOf(row.updatedAt) ? `, ${dayOf(row.updatedAt)}` : ''}</span>
         </span>
       </button>
     </li>
@@ -42,9 +42,9 @@ export default function ProposedRolesSection({ id, contextId, list, onOpenRole }
   const color = (idx) => getAccessPackageColor(idx, isDark);
   return (
     <FoldSection id={id} title="Proposed roles" testId="proposed-roles" summary={proposalSummary(list)} open={open} onOpenChange={setOpen}>
-      <p className="text-xs text-gray-600 dark:text-gray-400">Saved in the Authorization workbench — hypotheses, nothing here changes access. Open one to continue it there.</p>
-      {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
-      {!rows && !error && <p className="text-sm text-gray-600 dark:text-gray-400">Loading…</p>}
+      <p className="text-xs text-text-muted">Saved in the Authorization workbench — hypotheses, nothing here changes access. Open one to continue it there.</p>
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      {!rows && !error && <p className="text-sm text-text-muted">Loading…</p>}
       {rows && <ul className="-mx-2">{rows.map(r => <Row key={r.id} row={r} color={color} onOpenRole={onOpenRole} />)}</ul>}
     </FoldSection>
   );

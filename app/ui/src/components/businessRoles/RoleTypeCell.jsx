@@ -8,7 +8,7 @@ export default function RoleTypeCell({ accessModel }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1" title={accessDetail(accessModel)} data-testid="role-type">
       <WayChips ways={[accessModel?.control ?? 'Unknown']} direction="control" />
-      {accessModel?.reviewGap && <span className="text-xs text-amber-700 dark:text-amber-300">no review set up</span>}
+      {accessModel?.reviewGap && <span className="text-xs text-warning">no review set up</span>}
     </span>
   );
 }

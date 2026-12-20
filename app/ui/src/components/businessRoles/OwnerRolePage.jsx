@@ -11,7 +11,7 @@ export default function OwnerRolePage({ roleId, onOpenDetail }) {
   const detailCacheRef = useRef({});
   const noop = useCallback(() => {}, []);
   return (
-    <Suspense fallback={<p className="py-10 text-center text-sm text-gray-600 dark:text-gray-400">Loading…</p>}>
+    <Suspense fallback={<p className="py-10 text-center text-sm text-text-muted">Loading…</p>}>
       <DetailRoute key={roleId} page={`access-package:${roleId}`} detailCacheRef={detailCacheRef} onCacheData={noop}
         openDetailTab={onOpenDetail} closeDetailTab={noop} />
     </Suspense>

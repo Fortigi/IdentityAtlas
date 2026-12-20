@@ -7,8 +7,13 @@ import { TYPE_COLORS } from '@ui/utils/colors';
 // these, so the signs can never drift apart.
 
 // The BR chip's look; a clickable chip (the matrix row's) adds its hover on top.
+// Painted from the `info` token, the same `bg-info/10 text-info` recipe `Badge`
+// gives a status pill — the chip is a label, not an action, so it must not reach
+// for a palette tier of its own. Exported because the workbench's candidate
+// panel renders the same chip (#1897 D2): it is retokenised here, and nothing
+// changes at the call sites.
 export const BUSINESS_ROLE_CHIP_CLASS =
-  'inline-flex px-1 items-center justify-center rounded bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-300 dark:border-indigo-700 font-medium shrink-0';
+  'inline-flex px-1 items-center justify-center rounded bg-info/10 text-info border border-info/30 font-medium shrink-0';
 
 /**
  * One membership-type swatch (D / I / E). `single`: the full 16px badge; else the
@@ -18,14 +23,18 @@ export const BUSINESS_ROLE_CHIP_CLASS =
  */
 export function MembershipBadge({ type, single = true, decorative = false, cellKey, onExplainInherited }) {
   const ind = TYPE_COLORS[type];
-  if (!ind) return <span className="text-[7px] font-bold text-green-800">?</span>;
+  if (!ind) return <span className="text-6xs font-bold text-success">?</span>;
 
   const clickable = type === 'Indirect' && !!onExplainInherited;
   // An Indirect badge names its cell so the matrix can explain it on hover
   // (components/matrix/useAccessRoutes.js); the hover card replaces a tooltip.
   const explainKey = type === 'Indirect' && cellKey ? cellKey : undefined;
-  const sizeClass = single ? 'w-4 h-4 text-[9px] leading-4' : 'w-[9px] h-[14px] text-[7px] leading-[14px]';
-  const clickClass = clickable ? 'cursor-pointer ring-1 ring-white/50 hover:ring-2 hover:ring-white' : '';
+  const sizeClass = single ? 'w-4 h-4 text-4xs leading-4' : 'w-[9px] h-[14px] text-6xs leading-[14px]';
+  // The halo that says "this badge answers a click". It is the `surface` token,
+  // not a colour of its own: the swatch underneath is a saturated TYPE_COLORS
+  // fill and the cell around it may be tinted by a business role, so the ring
+  // has to be the page's own surface to read as a gap around the swatch.
+  const clickClass = clickable ? 'cursor-pointer ring-1 ring-surface/50 hover:ring-2 hover:ring-surface' : '';
 
   return (
     <span
@@ -45,6 +54,6 @@ export function MembershipBadge({ type, single = true, decorative = false, cellK
 }
 
 /** The "BR" chip of a business role ("BR+2" for more than one). Decorative: its context says what it is. */
-export function BusinessRoleBadge({ label = 'BR', className = 'text-[9px]' }) {
+export function BusinessRoleBadge({ label = 'BR', className = 'text-4xs' }) {
   return <span className={`${BUSINESS_ROLE_CHIP_CLASS} ${className}`} aria-hidden="true">{label}</span>;
 }

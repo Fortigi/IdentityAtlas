@@ -37,7 +37,7 @@ const EXPERIMENTAL_DOCS_PATH = '/reference/experimental-features/';
 function CrawlerList({ types }) {
   if (!types.length) {
     return (
-      <p className="mt-3 text-sm text-gray-600 dark:text-gray-400 italic">
+      <p className="mt-3 text-sm text-text-muted italic">
         This build ships no experimental crawlers.
       </p>
     );
@@ -46,9 +46,9 @@ function CrawlerList({ types }) {
     <ul className="mt-3 space-y-2">
       {types.map(t => (
         <li key={t.id} className="text-sm">
-          <span className="font-medium text-gray-900 dark:text-white">{t.name}</span>
-          <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">{t.id}</span>
-          <p className="text-sm text-gray-600 dark:text-gray-400">{t.description}</p>
+          <span className="font-medium text-text">{t.name}</span>
+          <span className="ml-2 text-xs text-text-muted">{t.id}</span>
+          <p className="text-sm text-text-muted">{t.description}</p>
         </li>
       ))}
     </ul>
@@ -73,9 +73,9 @@ export function FlagCard({ features, name, title, what, children }) {
       onToggle={() => { if (features) toggle(!enabled); }}
       toggleTitle={`${enabled ? 'Disable' : 'Enable'} ${what}`}
     >
-      <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">{children}</div>
+      <div className="text-sm text-text-muted mt-1">{children}</div>
       {error && (
-        <div className="mt-3 p-2 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded text-sm text-red-700 dark:text-red-300">{error}</div>
+        <div className="mt-3 p-2 bg-danger/10 border border-danger/30 rounded text-sm text-danger">{error}</div>
       )}
     </FeatureToggleCard>
   );
@@ -197,7 +197,7 @@ function AccessGraphCard({ features }) {
 function SourceOwnerSettings({ features }) {
   return (
     <section className="space-y-4" aria-labelledby="context-sync-settings">
-      <h3 id="context-sync-settings" className="text-sm font-semibold text-gray-900 dark:text-white">
+      <h3 id="context-sync-settings" className="text-sm font-semibold text-text">
         Contexts — what a sync sets on its own
       </h3>
       <FlagCard features={features} name="sourceOwnerAccountables" title="Accountables from source owners" what="Accountables from source owners">
@@ -218,9 +218,9 @@ export default function ExperimentalFeaturesSection({ features, version }) {
   const types = experimentalCrawlerTypes();
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-amber-200 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-4">
-        <h3 className="text-sm font-semibold text-amber-900 dark:text-amber-200">What &quot;experimental&quot; means</h3>
-        <p className="mt-1 text-sm text-amber-900/90 dark:text-amber-200/90">
+      <div className="rounded-lg border border-warning/30 bg-warning/10 p-4">
+        <h3 className="text-sm font-semibold text-warning">What &quot;experimental&quot; means</h3>
+        <p className="mt-1 text-sm text-warning">
           An experimental feature is fully built and covered by automated tests, but it has had only
           limited opportunity to prove itself against real-world systems. It is off by default so a
           production install never picks one up by accident. Once it has run against enough real
@@ -231,7 +231,7 @@ export default function ExperimentalFeaturesSection({ features, version }) {
           href={docsUrl(version, EXPERIMENTAL_DOCS_PATH)}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-2 inline-block text-sm font-medium text-blue-700 dark:text-blue-300 hover:underline"
+          className="mt-2 inline-block text-sm font-medium text-info hover:underline"
         >
           Read more in the documentation →
         </a>

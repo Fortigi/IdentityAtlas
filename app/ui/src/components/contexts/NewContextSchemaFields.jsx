@@ -61,10 +61,10 @@ export function PrincipalListField({ inputId, value, onChange }) {
       {value.length > 0 && (
         <ul aria-label="Chosen people" className="flex flex-wrap gap-1.5">
           {value.map(id => (
-            <li key={id} className="inline-flex items-center gap-1 rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-xs text-gray-800 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200">
+            <li key={id} className="inline-flex items-center gap-1 rounded border border-border bg-surface-raised px-1.5 py-0.5 text-xs text-text">
               <span>{names[id] || id}</span>
               <button type="button" onClick={() => onChange(value.filter(v => v !== id))} aria-label={`Remove ${names[id] || id}`}
-                className="leading-none text-gray-600 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400">✕</button>
+                className="leading-none text-text-muted hover:text-danger">✕</button>
             </li>
           ))}
         </ul>

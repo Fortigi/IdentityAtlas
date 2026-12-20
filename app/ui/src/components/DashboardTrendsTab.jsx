@@ -7,7 +7,11 @@
 import { useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import { useFetch } from '@ui/hooks/useFetch';
+import { inputClass } from '@ui/components/ui/inputStyles';
+import Notice from '@ui/components/ui/Notice';
 import TimeSeriesChart from './TimeSeriesChart';
+import { useThemeTokens } from '@ui/contexts/ThemeContext';
+import { SERIES_TOKENS } from '@ui/utils/colors';
 
 const RANGE_OPTIONS = [
   { days: 30,  label: '30 days' },
@@ -18,6 +22,7 @@ const RANGE_OPTIONS = [
 
 export default function DashboardTrendsTab() {
   const { authFetch } = useAuth();
+  const tokens = useThemeTokens();
   const [days, setDays] = useState(90);
   const { data, loading, error } = useFetch(`/api/admin/dashboard-timeseries?days=${days}`, { authFetch });
 
@@ -46,18 +51,18 @@ export default function DashboardTrendsTab() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xs font-bold text-lime-700 uppercase tracking-widest">Trends</h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+          <h2 className="text-xs font-bold text-brand-text uppercase tracking-widest">Trends</h2>
+          <p className="text-sm text-text-muted mt-1">
             Daily snapshots. Charts start the day the feature shipped and grow as new days are captured.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <label htmlFor="trends-range" className="text-xs text-gray-500 dark:text-gray-400">Range</label>
+          <label htmlFor="trends-range" className="text-xs text-text-muted">Range</label>
           <select
             id="trends-range"
             value={days}
             onChange={e => setDays(parseInt(e.target.value, 10))}
-            className="text-sm rounded border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 dark:text-gray-200 px-2 py-1"
+            className={inputClass('md')}
           >
             {RANGE_OPTIONS.map(o => (
               <option key={o.days} value={o.days}>{o.label}</option>
@@ -67,86 +72,95 @@ export default function DashboardTrendsTab() {
       </div>
 
       {error && (
-        <div className="rounded-lg border border-rose-200 dark:border-rose-700 bg-rose-50 dark:bg-rose-900/20 p-3 text-sm text-rose-700 dark:text-rose-300">
-          Failed to load: {error.message}
-        </div>
+        <Notice variant="danger" size="md">Failed to load: {error.message}</Notice>
       )}
 
       {/* % Governed — headline chart */}
-      <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg ring-1 ring-gray-200 dark:ring-gray-700">
+      <ChartCard padding="p-6">
         <div className="flex items-start justify-between mb-2">
           <div>
-            <div className="text-sm font-medium text-gray-800 dark:text-gray-200">Governed assignments — % of total</div>
-            <div className="text-xs text-gray-500 dark:text-gray-400">How much of your access is granted through a Business Role.</div>
+            <div className="text-sm font-medium text-text">Governed assignments — % of total</div>
+            <div className="text-xs text-text-muted">How much of your access is granted through a Business Role.</div>
           </div>
           {latest && (
             <div className="text-right">
-              <div className="text-3xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+              <div className="text-3xl font-bold text-success tabular-nums">
                 {latestPct.toFixed(1)}<span className="text-base font-normal">%</span>
               </div>
-              <div className="text-xs text-gray-500 dark:text-gray-400">today</div>
+              <div className="text-xs text-text-muted">today</div>
             </div>
           )}
         </div>
         {loading ? (
-          <div className="text-sm text-gray-500 dark:text-gray-400 py-12 text-center">Loading…</div>
+          <div className="text-sm text-text-muted py-12 text-center">Loading…</div>
         ) : (
           <TimeSeriesChart
             data={pctGovernedSeries}
-            color="#10b981"
+            color={tokens[SERIES_TOKENS.governedShare]}
             yMin={0}
             yMax={100}
             yUnit="%"
             height={240}
           />
         )}
-      </div>
+      </ChartCard>
 
       {/* Counts — 3 small charts side by side */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-gray-800 rounded-2xl p-4 shadow-lg ring-1 ring-gray-200 dark:ring-gray-700">
+        <ChartCard>
           <TimeSeriesChart
             data={usersSeries}
-            color="#3b82f6"
+            color={tokens[SERIES_TOKENS.principals]}
             yMin={0}
             height={180}
             title="Users (principals)"
             subtitle={latest ? `${(Number(latest.principals) || 0).toLocaleString()} today` : ''}
           />
-        </div>
-        <div className="bg-white dark:bg-gray-800 rounded-2xl p-4 shadow-lg ring-1 ring-gray-200 dark:ring-gray-700">
+        </ChartCard>
+        <ChartCard>
           <TimeSeriesChart
             data={resourcesSeries}
-            color="#8b5cf6"
+            color={tokens[SERIES_TOKENS.resources]}
             yMin={0}
             height={180}
             title="Resources"
             subtitle={latest ? `${(Number(latest.resources) || 0).toLocaleString()} today` : ''}
           />
-        </div>
-        <div className="bg-white dark:bg-gray-800 rounded-2xl p-4 shadow-lg ring-1 ring-gray-200 dark:ring-gray-700">
+        </ChartCard>
+        <ChartCard>
           <TimeSeriesChart
             data={assignmentsSeries}
-            color="#f59e0b"
+            color={tokens[SERIES_TOKENS.assignments]}
             yMin={0}
             height={180}
             title="Assignments"
             subtitle={latest ? `${(Number(latest.assignments) || 0).toLocaleString()} today` : ''}
           />
-        </div>
+        </ChartCard>
       </div>
 
       {/* Governed (raw count) — secondary chart */}
-      <div className="bg-white dark:bg-gray-800 rounded-2xl p-4 shadow-lg ring-1 ring-gray-200 dark:ring-gray-700">
+      <ChartCard>
         <TimeSeriesChart
           data={governedSeries}
-          color="#059669"
+          color={tokens[SERIES_TOKENS.governedCount]}
           yMin={0}
           height={180}
           title="Governed assignments (raw count)"
           subtitle={latest ? `${(Number(latest.governedAssignments) || 0).toLocaleString()} today` : ''}
         />
-      </div>
+      </ChartCard>
+    </div>
+  );
+}
+
+// The panel one chart sits in. Not `Card`: these are the dashboard's wide,
+// lifted panels (the rounded-2xl + shadow-lg of the stats panel beside them),
+// not the rounded-lg cards of a detail page.
+function ChartCard({ padding = 'p-4', children }) {
+  return (
+    <div className={`bg-surface rounded-2xl ${padding} shadow-lg ring-1 ring-border`}>
+      {children}
     </div>
   );
 }

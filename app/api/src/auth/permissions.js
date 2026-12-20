@@ -24,13 +24,11 @@ export const PERMISSIONS = Object.freeze({
     description: 'Share a configured matrix with any signed-in colleague via a link, and manage/revoke existing shares.' },
 
   'data.write.tags':           { label: 'Manage tags',             group: 'Write',
-    description: 'Create, edit, delete tags and apply them to entities.' },
+    description: 'Create, edit, delete tags and apply them to users, resources and business roles.' },
   'data.write.reports':        { label: 'Build custom reports',    group: 'Write',
     description: 'Create, edit and delete custom reports and saved report views, and describe a report in plain language to the local model. Running and downloading an existing report only needs Read data.' },
   'data.write.contexts':       { label: 'Build contexts',          group: 'Write',
     description: 'Create manual contexts and edit their members, and build contexts with the context assistant. Viewing contexts only needs Read data; running any other context plugin needs Context plugins.' },
-  'data.write.categories':     { label: 'Manage categories',       group: 'Write',
-    description: 'Create, edit, delete categories and assign them to access packages.' },
   'data.write.risk':           { label: 'Risk score overrides',    group: 'Write',
     description: 'Override analyst-decidable risk scores on identities and resources.' },
   'data.write.identity':       { label: 'Identity link decisions',  group: 'Write',
@@ -55,6 +53,8 @@ export const PERMISSIONS = Object.freeze({
     description: 'List and revoke existing fgr_ read tokens that other people minted.' },
   'admin.feature-flags':       { label: 'Feature flags',           group: 'Admin',
     description: 'Toggle FEATURE_* flags (risk scoring, account correlation, etc.).' },
+  'admin.audit-log':           { label: 'Audit log',               group: 'Admin',
+    description: 'See what people did in Identity Atlas (who signed in, what they changed and, when reads are recorded, what they looked at), and choose how much is recorded and for how long.' },
   'admin.auth':                { label: 'Authentication & roles',  group: 'Admin',
     description: 'Edit role → permission mapping (this very page). Required to avoid locking yourself out.' },
 });

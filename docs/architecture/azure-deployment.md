@@ -186,6 +186,35 @@ With the version pinned:
   point (Flexible Server point-in-time restore) before an upgrade, and restore it
   if you need to go back across a migration.
 
+#### Upgrading from 6.1 or older: Key Vault permission model
+
+Up to 6.1 the template gave access to Key Vault through vault access policies.
+From 6.2 it uses Azure role-based access control (RBAC), because Microsoft is
+retiring access policies. The first redeploy with a 6.2 template switches the
+existing vault over in place. The stored secrets are kept.
+
+Azure only lets you make that switch when you may write role assignments
+**without restrictions**. The account or pipeline identity that runs the
+deployment needs one of these on the resource group or the subscription:
+
+- `Owner`
+- `User Access Administrator`
+- `Role Based Access Control Administrator` **without a condition**
+
+`Contributor` together with a `Role Based Access Control Administrator`
+assignment that has a condition (for example "may only assign these roles") is
+enough for a new 6.2 deployment and for every later redeploy, but **not** for
+this one upgrade. The deployment then fails within a minute on its `key-vault`
+step with:
+
+```text
+InsufficientPermissions: Caller is not allowed to change permission model.
+```
+
+Nothing has changed at that point: the vault still uses access policies and the
+running app keeps working. Give the deploying identity one of the roles above
+(you can take it away again afterwards) and redeploy.
+
 ### Pulling the images from your own registry
 
 To keep your own copy of the images, for example when the deployment may not

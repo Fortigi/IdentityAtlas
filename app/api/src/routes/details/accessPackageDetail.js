@@ -178,19 +178,18 @@ export function deriveAssignmentType({ policyCount, autoAddPolicyCount, autoRemo
   return 'Request-based';
 }
 
-// 6b. Category
-export async function fetchCategory(pool, res, apId) {
+// 6b. Tags — a business role is a resource, so it carries resource tags.
+export async function fetchApTags(pool, res, apId) {
   try {
-    const { ensureCategoryTables } = await import('../categories.js');
-    await ensureCategoryTables(pool);
-    const r = await timedQuery(pool, 'ap-category', res, `
-      SELECT cat.id, cat.name, cat.color
-      FROM "GovernanceCategoryAssignments" ca
-      INNER JOIN "GovernanceCategories" cat ON ca."categoryId" = cat.id
-      WHERE ca."resourceId" = LOWER($1)
+    const r = await timedQuery(pool, 'ap-tags', res, `
+      SELECT t.id, t."name", t."color"
+      FROM "GraphTagAssignments" ta
+      INNER JOIN "GraphTags" t ON ta."tagId" = t.id
+      WHERE ta."entityId" = UPPER($1)
+      ORDER BY t."name"
     `, [apId]);
-    return r.rows.length > 0 ? r.rows[0] : null;
-  } catch (e) { if (!isMissingSchema(e)) throw e; return null; /* category tables may not exist */ }
+    return r.rows;
+  } catch (e) { if (!isMissingSchema(e)) throw e; return []; /* tag views may not exist */ }
 }
 
 // 7. History count (v5: queries the _history audit table)

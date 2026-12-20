@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import { useFetch } from '@ui/hooks/useFetch';
 import EmptyState from './EmptyState';
+import Badge from './ui/Badge';
 
 function formatRelativeTime(dateStr) {
   if (!dateStr) return 'Never';
@@ -25,14 +26,10 @@ function parseJsonArray(val) {
 
 function SystemStatusBadge({ enabled }) {
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
-      enabled
-        ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300'
-        : 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300'
-    }`}>
-      <span className={`w-1.5 h-1.5 rounded-full ${enabled ? 'bg-green-500' : 'bg-red-500'}`} />
+    <Badge variant={enabled ? 'success' : 'danger'} className="gap-1 rounded-full px-2 text-xs">
+      <span className="w-1.5 h-1.5 rounded-full bg-current" />
       {enabled ? 'Enabled' : 'Disabled'}
-    </span>
+    </Badge>
   );
 }
 
@@ -41,29 +38,29 @@ function SystemCardHeader({ sys, enabled, resourceTypes, owners, onToggle }) {
     <div className="px-5 py-4 cursor-pointer" onClick={onToggle}>
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-sm font-bold flex-shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-info/10 text-info flex items-center justify-center text-sm font-bold flex-shrink-0">
             {(sys.systemType || 'S')[0].toUpperCase()}
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-white">{sys.displayName || sys.id}</h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400">Type: {sys.systemType || 'Unknown'}</p>
+            <h3 className="text-sm font-semibold text-text">{sys.displayName || sys.id}</h3>
+            <p className="text-xs text-text-muted">Type: {sys.systemType || 'Unknown'}</p>
           </div>
         </div>
         <SystemStatusBadge enabled={enabled} />
       </div>
 
       {/* Stats row */}
-      <div className="flex items-center gap-4 mt-3 text-xs text-gray-600 dark:text-gray-400">
+      <div className="flex items-center gap-4 mt-3 text-xs text-text-muted">
         <span>
-          <span className="font-medium text-gray-900 dark:text-white">{(sys.principalCount || 0).toLocaleString()}</span> Users
+          <span className="font-medium text-text">{(sys.principalCount || 0).toLocaleString()}</span> Users
         </span>
         <span>
-          <span className="font-medium text-gray-900 dark:text-white">{(sys.resourceCount || 0).toLocaleString()}</span> Resources
+          <span className="font-medium text-text">{(sys.resourceCount || 0).toLocaleString()}</span> Resources
         </span>
         <span>
-          <span className="font-medium text-gray-900 dark:text-white">{(sys.assignmentCount || 0).toLocaleString()}</span> Assignments
+          <span className="font-medium text-text">{(sys.assignmentCount || 0).toLocaleString()}</span> Assignments
         </span>
-        <span className="ml-auto text-gray-600 dark:text-gray-500">
+        <span className="ml-auto text-text-muted">
           Last sync: {formatRelativeTime(sys.lastSyncDateTime)}
         </span>
       </div>
@@ -72,16 +69,14 @@ function SystemCardHeader({ sys, enabled, resourceTypes, owners, onToggle }) {
       {resourceTypes.length > 0 && (
         <div className="flex flex-wrap gap-1 mt-2">
           {resourceTypes.map(rt => (
-            <span key={rt} className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600">
-              {rt}
-            </span>
+            <Badge key={rt} className="border border-border text-3xs">{rt}</Badge>
           ))}
         </div>
       )}
 
       {/* Owners */}
       {owners.length > 0 && (
-        <div className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+        <div className="text-xs text-text-muted mt-2">
           Owners: {owners.join(', ')}
         </div>
       )}
@@ -91,52 +86,50 @@ function SystemCardHeader({ sys, enabled, resourceTypes, owners, onToggle }) {
 
 function SystemCardDetail({ sys, assignmentTypes }) {
   return (
-    <div className="border-t border-gray-100 dark:border-gray-700 px-5 py-4 bg-gray-50/50 dark:bg-gray-700/50">
+    <div className="border-t border-border px-5 py-4 bg-surface-raised">
       {sys.description && (
         <div className="mb-3">
-          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">Description</p>
-          <p className="text-sm text-gray-700 dark:text-gray-300 mt-0.5">{sys.description}</p>
+          <p className="text-xs font-medium text-text-muted">Description</p>
+          <p className="text-sm text-text mt-0.5">{sys.description}</p>
         </div>
       )}
 
       <div className="grid grid-cols-2 gap-3 text-xs">
         <div>
-          <p className="font-medium text-gray-500 dark:text-gray-400">System ID</p>
-          <p className="text-gray-700 dark:text-gray-300 mt-0.5 font-mono text-[11px] break-all">{sys.id}</p>
+          <p className="font-medium text-text-muted">System ID</p>
+          <p className="text-text mt-0.5 font-mono text-2xs break-all">{sys.id}</p>
         </div>
         <div>
-          <p className="font-medium text-gray-500 dark:text-gray-400">System Type</p>
-          <p className="text-gray-700 dark:text-gray-300 mt-0.5">{sys.systemType || 'Unknown'}</p>
+          <p className="font-medium text-text-muted">System Type</p>
+          <p className="text-text mt-0.5">{sys.systemType || 'Unknown'}</p>
         </div>
         {sys.tenantId && (
           <div>
-            <p className="font-medium text-gray-500 dark:text-gray-400">Tenant ID</p>
-            <p className="text-gray-700 dark:text-gray-300 mt-0.5 font-mono text-[11px] break-all">{sys.tenantId}</p>
+            <p className="font-medium text-text-muted">Tenant ID</p>
+            <p className="text-text mt-0.5 font-mono text-2xs break-all">{sys.tenantId}</p>
           </div>
         )}
         {sys.connectionInfo && (
           <div>
-            <p className="font-medium text-gray-500 dark:text-gray-400">Connection Info</p>
-            <p className="text-gray-700 dark:text-gray-300 mt-0.5">{sys.connectionInfo}</p>
+            <p className="font-medium text-text-muted">Connection Info</p>
+            <p className="text-text mt-0.5">{sys.connectionInfo}</p>
           </div>
         )}
       </div>
 
       {assignmentTypes.length > 0 && (
         <div className="mt-3">
-          <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Assignment Types</p>
+          <p className="text-xs font-medium text-text-muted mb-1">Assignment Types</p>
           <div className="flex flex-wrap gap-1">
             {assignmentTypes.map(at => (
-              <span key={at} className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-700">
-                {at}
-              </span>
+              <Badge key={at} variant="info" className="border border-info/30 text-3xs">{at}</Badge>
             ))}
           </div>
         </div>
       )}
 
       {sys.createdAt && (
-        <div className="mt-3 text-xs text-gray-600 dark:text-gray-500">
+        <div className="mt-3 text-xs text-text-muted">
           Created: {new Date(sys.createdAt).toLocaleString()}
           {sys.updatedAt && ` | Updated: ${new Date(sys.updatedAt).toLocaleString()}`}
         </div>
@@ -153,8 +146,8 @@ function SystemCard({ sys, isExpanded, onToggle }) {
 
   return (
     <div
-      className={`bg-white dark:bg-gray-800 border rounded-lg shadow-sm transition-shadow hover:shadow-md ${
-        isExpanded ? 'border-blue-300 dark:border-blue-700 ring-1 ring-blue-200 dark:ring-blue-700' : 'border-gray-200 dark:border-gray-700'
+      className={`bg-surface border rounded-lg shadow-sm transition-shadow hover:shadow-md ${
+        isExpanded ? 'border-info/40 ring-1 ring-info/30' : 'border-border'
       }`}
     >
       <SystemCardHeader
@@ -181,15 +174,15 @@ export default function SystemsPage() {
   const [expandedId, setExpandedId] = useState(null);
 
   if (loading) {
-    return <div className="flex items-center justify-center h-64 text-gray-500 dark:text-gray-400">Loading systems...</div>;
+    return <div className="flex items-center justify-center h-64 text-text-muted">Loading systems...</div>;
   }
 
   if (error) {
     return (
       <div className="max-w-4xl mx-auto">
-        <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 rounded-lg p-6">
-          <h2 className="text-red-800 dark:text-red-300 font-semibold">Error loading systems</h2>
-          <p className="text-red-600 dark:text-red-400 mt-1 text-sm">{error.message}</p>
+        <div className="bg-danger/10 border border-danger/30 rounded-lg p-6">
+          <h2 className="text-danger font-semibold">Error loading systems</h2>
+          <p className="text-danger mt-1 text-sm">{error.message}</p>
         </div>
       </div>
     );
@@ -199,8 +192,8 @@ export default function SystemsPage() {
     // Full width: a wide screen shows more system cards side by side.
     <div>
       <div className="flex items-center gap-4 mb-6">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Systems</h2>
-        <span className="text-sm text-gray-500 dark:text-gray-400">{systems.length} connected</span>
+        <h2 className="text-lg font-semibold text-text">Systems</h2>
+        <span className="text-sm text-text-muted">{systems.length} connected</span>
       </div>
 
       {systems.length === 0 ? (

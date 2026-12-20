@@ -53,25 +53,26 @@ function RiskScoringCard({ stats, onNavigate }) {
 // ─── FeatureCard ──────────────────────────────────────────────────────
 function FeatureCard({ label, status, detail, ok, warn, onClick }) {
   const clickable = typeof onClick === 'function';
-  const color = ok ? 'text-lime-700'
-              : warn ? 'text-amber-700 dark:text-amber-400'
-              : 'text-gray-500 dark:text-gray-400';
-  const dot = ok ? 'bg-lime-500 shadow-[0_0_8px_rgba(132,204,22,0.6)]'
-            : warn ? 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]'
-            : 'bg-gray-300 dark:bg-gray-600';
+  const color = ok ? 'text-brand-text'
+              : warn ? 'text-warning'
+              : 'text-text-muted';
+  // The dot's halo takes its hue from the dot's own text colour (shadow-glow).
+  const dot = ok ? 'bg-brand text-brand shadow-glow'
+            : warn ? 'bg-warning text-warning shadow-glow'
+            : 'bg-border';
   return (
     <div
       onClick={clickable ? onClick : undefined}
-      className={`bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm ring-1 transition-all ${
-        ok ? 'ring-lime-200 dark:ring-lime-700/50' : 'ring-gray-200 dark:ring-gray-700'
-      } ${clickable ? 'cursor-pointer hover:ring-lime-400 hover:shadow-md hover:-translate-y-0.5' : ''}`}
+      className={`bg-surface rounded-2xl p-5 shadow-sm ring-1 transition-all ${
+        ok ? 'ring-brand/30' : 'ring-border'
+      } ${clickable ? 'cursor-pointer hover:ring-brand hover:shadow-md hover:-translate-y-0.5' : ''}`}
     >
       <div className="flex items-start gap-3">
         <span className={`inline-block w-2.5 h-2.5 rounded-full mt-1.5 ${dot}`} />
         <div className="flex-1 min-w-0">
-          <div className="text-xs uppercase tracking-widest text-gray-500 dark:text-gray-400 font-semibold">{label}</div>
+          <div className="text-xs uppercase tracking-widest text-text-muted font-semibold">{label}</div>
           <div className={`text-base font-bold mt-1 ${color}`}>{status}</div>
-          <div className="text-xs text-gray-500 dark:text-gray-400 mt-1.5 truncate">{detail}</div>
+          <div className="text-xs text-text-muted mt-1.5 truncate">{detail}</div>
         </div>
       </div>
     </div>

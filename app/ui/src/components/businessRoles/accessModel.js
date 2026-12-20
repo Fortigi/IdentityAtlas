@@ -2,32 +2,34 @@
 // The values come from the API (ontology: ia:AccessWayIn, ia:AccessWayOut); a
 // role can have several of each.
 
-const GREEN = 'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/30 dark:text-green-300 dark:border-green-700';
-const BLUE = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-700';
-const PURPLE = 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/30 dark:text-purple-300 dark:border-purple-700';
-const AMBER = 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-700';
-const TEAL = 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-900/30 dark:text-teal-300 dark:border-teal-700';
-const ORANGE = 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300 dark:border-orange-700';
-const GRAY = 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600';
+// A way's chip wears the status token that says what the way MEANS, not a hue
+// of its own (#1902): a rule that maintains the role by itself is a good state,
+// a way that needs a person to act is one to keep an eye on, and a way the
+// source does not describe is neutral. The label and the tooltip are what tell
+// two ways of the same kind apart, which is why they can share a colour.
+const AUTOMATIC = 'bg-success/10 text-success border-success/30';
+const REQUESTED = 'bg-info/10 text-info border-info/30';
+const NEEDS_A_PERSON = 'bg-warning/10 text-warning border-warning/30';
+const UNSTATED = 'bg-surface-raised text-text-muted border-border';
 
 export const WAYS = {
   control: {
-    Automatic: { label: 'Rule based', hint: 'A rule adds and removes people: no periodic review of who holds it, only of what it contains', style: GREEN },
-    Manual: { label: 'Manual', hint: 'Requested and approved, or assigned: needs a periodic review of who holds it', style: AMBER },
-    Unknown: { label: 'Unknown', hint: 'The data the source provides does not say how this role is assigned', style: GRAY },
+    Automatic: { label: 'Rule based', hint: 'A rule adds and removes people: no periodic review of who holds it, only of what it contains', style: AUTOMATIC },
+    Manual: { label: 'Manual', hint: 'Requested and approved, or assigned: needs a periodic review of who holds it', style: NEEDS_A_PERSON },
+    Unknown: { label: 'Unknown', hint: 'The data the source provides does not say how this role is assigned', style: UNSTATED },
   },
   in: {
-    Rule: { label: 'Rule', hint: 'A rule hands this role to everyone who matches it', style: GREEN },
-    Request: { label: 'Request', hint: 'People can request this role', style: BLUE },
-    Assigned: { label: 'Assigned', hint: 'An administrator assigns this role', style: PURPLE },
-    Unknown: { label: 'Unknown', hint: 'The source does not say how this role is gained', style: GRAY },
+    Rule: { label: 'Rule', hint: 'A rule hands this role to everyone who matches it', style: AUTOMATIC },
+    Request: { label: 'Request', hint: 'People can request this role', style: REQUESTED },
+    Assigned: { label: 'Assigned', hint: 'An administrator assigns this role', style: NEEDS_A_PERSON },
+    Unknown: { label: 'Unknown', hint: 'The source does not say how this role is gained', style: UNSTATED },
   },
   out: {
-    Rule: { label: 'Removal rule', hint: 'Removed when someone no longer matches the rule', style: AMBER },
-    Review: { label: 'Review', hint: 'An access review can remove this role', style: TEAL },
-    Expiry: { label: 'Expiry', hint: 'An assignment ends by itself', style: ORANGE },
-    Manual: { label: 'Removal request', hint: 'Someone can request its removal', style: GRAY },
-    Unknown: { label: 'Unknown', hint: 'The source does not say how this role is lost', style: GRAY },
+    Rule: { label: 'Removal rule', hint: 'Removed when someone no longer matches the rule', style: AUTOMATIC },
+    Review: { label: 'Review', hint: 'An access review can remove this role', style: REQUESTED },
+    Expiry: { label: 'Expiry', hint: 'An assignment ends by itself', style: AUTOMATIC },
+    Manual: { label: 'Removal request', hint: 'Someone can request its removal', style: NEEDS_A_PERSON },
+    Unknown: { label: 'Unknown', hint: 'The source does not say how this role is lost', style: UNSTATED },
   },
 };
 

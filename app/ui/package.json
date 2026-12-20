@@ -19,7 +19,7 @@
     "test:e2e:ui": "npx playwright test --ui",
     "test:screenshots": "bash scripts/screenshots.sh",
     "test:screenshots:update": "bash scripts/screenshots.sh --update",
-    "test:mutation": "npm run test:mutation:pilot && npm run test:mutation:hooks && npm run test:mutation:listhooks && npm run test:mutation:roles && npm run test:mutation:reports && npm run test:mutation:contextassistant && npm run test:mutation:contextupload && npm run test:mutation:contextinterviews && npm run test:mutation:accountlinking && npm run test:mutation:adjusttree && npm run test:mutation:businessroles && npm run test:mutation:accessgraph",
+    "test:mutation": "npm run test:mutation:pilot && npm run test:mutation:hooks && npm run test:mutation:listhooks && npm run test:mutation:roles && npm run test:mutation:reports && npm run test:mutation:contextassistant && npm run test:mutation:contextupload && npm run test:mutation:contextinterviews && npm run test:mutation:accountlinking && npm run test:mutation:adjusttree && npm run test:mutation:businessroles && npm run test:mutation:accessgraph && npm run test:mutation:auditlog",
     "test:mutation:pilot": "stryker run stryker.pilot.config.json",
     "test:mutation:hooks": "stryker run stryker.hooks.config.json",
     "test:mutation:listhooks": "stryker run stryker.listhooks.config.json",
@@ -31,7 +31,8 @@
     "test:mutation:contextinterviews": "stryker run stryker.contextinterviews.config.json",
     "test:mutation:accountlinking": "stryker run stryker.accountlinking.config.json",
     "test:mutation:adjusttree": "stryker run stryker.adjusttree.config.json",
-    "test:mutation:accessgraph": "stryker run stryker.accessgraph.config.json"
+    "test:mutation:accessgraph": "stryker run stryker.accessgraph.config.json",
+    "test:mutation:auditlog": "stryker run stryker.auditlog.config.json"
   },
   "dependencies": {
     "@azure/msal-browser": "^5.31.0",
@@ -56,7 +57,7 @@
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",

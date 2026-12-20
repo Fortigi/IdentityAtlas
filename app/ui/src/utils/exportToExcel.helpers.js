@@ -1,4 +1,4 @@
-import { TYPE_COLORS as TYPE_COLORS_SRC, AP_COLORS } from './colors';
+import { TYPE_COLORS as TYPE_COLORS_SRC, AP_COLORS, MANAGED_BG_FALLBACK } from './colors';
 import { hexToArgb, thinBorder, setHeaderCell, safeCell } from './excelHelpers';
 import { attributeLabel, friendlyLabel } from './formatters';
 import { contextNames } from './resourceContexts';
@@ -197,8 +197,9 @@ function applyManagedFill(excelCell, group, user, ctx) {
   if (!apIds || apIds.length === 0 || !ctx.apIdToIndex) return;
 
   const firstIdx = ctx.apIdToIndex.get(apIds[0]);
-  // Palette color when the AP has a column index, else a fallback blue.
-  const bgArgb = firstIdx != null ? hexToArgb(getApColorHex(firstIdx)) : 'FFDBEAFE';
+  // Palette color when the AP has a column index, else the same fallback the
+  // on-screen cell uses (utils/colors.js MANAGED_BG_FALLBACK).
+  const bgArgb = hexToArgb(firstIdx != null ? getApColorHex(firstIdx) : MANAGED_BG_FALLBACK);
   excelCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
 }
 

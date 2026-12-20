@@ -80,7 +80,7 @@ describe('buildContextFilterSql', () => {
     expect(out.resourceClauses[0]).toMatch(/^r\.id IN/);
   });
 
-  // Systems are not a kind of context member (migration 138): a filter on a
+  // Systems are not a kind of context member (migration 139): a filter on a
   // context that still says 'System' constrains neither side.
   it('constrains nothing for a System target, which is no kind of member', () => {
     const out = build([

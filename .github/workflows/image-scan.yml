@@ -7,7 +7,8 @@
 #   - every finding goes to the repository's Security tab (code scanning, SARIF),
 #     one category per image, so it is tracked and closes when fixed;
 #   - a CRITICAL with a fix available fails the run, the same rule as at publish
-#     time, with the same .grype.yaml for findings that do not apply.
+#     time, with the same OpenVEX assessments (security/vex/, read through
+#     .grype.yaml) for findings that do not apply.
 #
 # Not on pull_request: it scans published images, not the PR's code, so it can
 # neither gate nor be fixed by a PR (see test/ci-scripts/test-gate-wiring.sh).
@@ -64,7 +65,7 @@ jobs:
       # always(): the findings are most worth recording on the run that failed.
       - name: Upload findings to the Security tab
         if: always() && steps.scan.outputs.sarif != ''
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           sarif_file: ${{ steps.scan.outputs.sarif }}
           category: image-${{ matrix.image }}-${{ matrix.tag }}

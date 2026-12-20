@@ -1,6 +1,9 @@
 import { useState } from 'react';
-import { Modal, DangerButton } from '@ui/components/contexts/ModalPrimitives';
-import SortableHeader from '@ui/components/SortableHeader';
+import Badge from '@ui/components/ui/Badge';
+import Button from '@ui/components/ui/Button';
+import Modal from '@ui/components/ui/Modal';
+import TableHeader from '@ui/components/ui/TableHeader';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import { tagPillStyle } from '@ui/utils/colors';
 import { useIsDark } from '@ui/contexts/ThemeContext';
 import { formatDate, formatDateOnly, formatRelativeTime } from '@ui/utils/formatters';
@@ -16,11 +19,9 @@ const COLUMNS = [
   { key: 'usedIn', label: 'Used in' },
 ];
 
-const MUTED = 'text-gray-600 dark:text-gray-400';
-
 // "3d ago" with the exact moment and the person on hover.
 function When({ at, by, never = 'never' }) {
-  if (!at) return <span className={MUTED}>{never}</span>;
+  if (!at) return <span className="text-text-muted">{never}</span>;
   return <span title={`${formatDate(at)}${by ? ` by ${by}` : ''}`}>{formatRelativeTime(at)}</span>;
 }
 
@@ -28,14 +29,14 @@ function TagRow({ tag, onDelete, onConvert, busy }) {
   const isDark = useIsDark();
   const summary = usedInSummary(tag.usedIn);
   return (
-    <tr className="border-b border-gray-100 dark:border-gray-700">
+    <tr className="border-b border-border">
       <td className="px-3 py-2">
         <span className="inline-block px-2 py-0.5 rounded-full text-xs font-medium border" style={tagPillStyle(tag.color, isDark)}>{tag.name}</span>
       </td>
       <td className="px-3 py-2 tabular-nums">{tag.assignmentCount}</td>
       <td className="px-3 py-2">
-        {tag.createdBy || <span className={MUTED}>unknown</span>}
-        {tag.mine && <span className="ml-1 text-[10px] px-1 rounded bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300">you</span>}
+        {tag.createdBy || <span className="text-text-muted">unknown</span>}
+        {tag.mine && <Badge variant="info" className="ml-1 px-1 text-3xs">you</Badge>}
       </td>
       <td className="px-3 py-2">{formatDateOnly(tag.createdAt)}</td>
       <td className="px-3 py-2"><When at={tag.lastChangedAt} by={tag.lastChangedBy} never="—" /></td>
@@ -43,21 +44,23 @@ function TagRow({ tag, onDelete, onConvert, busy }) {
       <td className="px-3 py-2">
         {summary
           ? <span title={tag.usedIn.map(r => r.name).join('\n')}>{summary}</span>
-          : <span className={MUTED}>—</span>}
+          : <span className="text-text-muted">—</span>}
       </td>
       <td className="px-3 py-2 text-right whitespace-nowrap">
         {onConvert && (
-          <button
-            onClick={() => onConvert(tag)}
+          <Button
+            variant="info"
+            size="sm"
+            className="mr-1"
             disabled={busy}
-            aria-label={`Convert tag ${tag.name}`}
+            onClick={() => onConvert(tag)}
+            ariaLabel={`Convert tag ${tag.name}`}
             title="Turn this tag into an organisation unit or an application"
-            className="mr-1 px-2 py-0.5 rounded text-xs text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 disabled:opacity-50"
           >
             Convert
-          </button>
+          </Button>
         )}
-        <DangerButton onClick={() => onDelete(tag.id)} disabled={busy} ariaLabel={`Delete tag ${tag.name}`}>Delete</DangerButton>
+        <Button variant="danger" size="sm" onClick={() => onDelete(tag.id)} disabled={busy} ariaLabel={`Delete tag ${tag.name}`}>Delete</Button>
       </td>
     </tr>
   );
@@ -92,31 +95,30 @@ export default function TagManager({ tags, label, busy, onDelete, onConvert, onC
           onChange={e => setSearch(e.target.value)}
           aria-label="Search tags"
           placeholder="Search by name or creator..."
-          className="px-2 py-1 border border-gray-300 dark:border-gray-600 rounded w-64 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500"
+          className={inputClass('sm', 'w-64')}
         />
         {SHOW_OPTIONS.map(o => (
-          <button
+          <Button
             key={o.key}
+            variant={show === o.key ? 'primary' : 'secondary'}
+            size="filter"
+            ariaPressed={show === o.key}
             onClick={() => setShow(o.key)}
-            aria-pressed={show === o.key}
-            className={`px-2 py-1 rounded border ${show === o.key
-              ? 'bg-blue-600 text-white border-blue-600'
-              : 'text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50'}`}
           >
             {o.label} ({filterTags(tags, { show: o.key }).length})
-          </button>
+          </Button>
         ))}
       </div>
 
       {rows.length === 0 ? (
-        <p className={`text-sm py-6 text-center ${MUTED}`}>No tags match.</p>
+        <p className="text-sm py-6 text-center text-text-muted">No tags match.</p>
       ) : (
-        <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-x-auto">
-          <table className="w-full text-xs text-gray-900 dark:text-gray-200">
+        <div className="border border-border rounded-lg overflow-x-auto">
+          <table className="w-full text-xs text-text">
             <thead>
-              <tr className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700">
+              <tr className="bg-surface-raised border-b border-border">
                 {COLUMNS.map(c => (
-                  <SortableHeader key={c.key} label={c.label} active={sort.col === c.key} dir={sort.dir} onSort={() => toggleSort(c.key)} className="px-3 py-2 font-medium" />
+                  <TableHeader key={c.key} label={c.label} active={sort.col === c.key} dir={sort.dir} onSort={() => toggleSort(c.key)} className="px-3 py-2 font-medium" />
                 ))}
                 <th className="px-3 py-2"><span className="sr-only">Actions</span></th>
               </tr>

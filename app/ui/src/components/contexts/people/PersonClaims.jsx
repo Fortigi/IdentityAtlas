@@ -36,27 +36,27 @@ function UndoDecision({ claimId, undo }) {
   }
   return (
     <>
-      <button type="button" onClick={run} className="text-xs text-blue-700 underline hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-200">Undo decision</button>
-      {error && <p role="alert" className="text-xs text-red-700 dark:text-red-400">{error}</p>}
+      <button type="button" onClick={run} className="text-xs text-info underline hover:text-info">Undo decision</button>
+      {error && <p role="alert" className="text-xs text-danger">{error}</p>}
     </>
   );
 }
 
 function ClaimLines({ claims, ctx, decisionClaimId }) {
   return (
-    <ul className="space-y-2 divide-y divide-gray-100 dark:divide-gray-700">
+    <ul className="space-y-2 divide-y divide-border">
       {claims.map(c => {
         const period = periodLabel(c);
         return (
           <li key={c.id} className="space-y-1 pt-2 first:pt-0" data-testid="person-claim">
-            <p className="text-sm text-gray-900 dark:text-gray-100">{whatItSays(c)}{period && <span className="text-xs text-gray-600 dark:text-gray-400"> · {period}</span>}</p>
-            {c.quote && <blockquote className="border-l-2 border-gray-300 pl-2 text-xs italic text-gray-700 dark:border-gray-600 dark:text-gray-300">“{truncate(c.quote)}”</blockquote>}
-            <p className="text-xs text-gray-600 dark:text-gray-400">{sourceLabel(c)} · {STATUS_WORDS[c.status] || c.status}</p>
+            <p className="text-sm text-text">{whatItSays(c)}{period && <span className="text-xs text-text-muted"> · {period}</span>}</p>
+            {c.quote && <blockquote className="border-l-2 border-border pl-2 text-xs italic text-text">“{truncate(c.quote)}”</blockquote>}
+            <p className="text-xs text-text-muted">{sourceLabel(c)} · {STATUS_WORDS[c.status] || c.status}</p>
             {ctx?.canWrite && <ClaimDecision claim={c} decide={ctx.decide} label={whatItSays(c)} />}
             {ctx?.canWrite && c.id === decisionClaimId && <UndoDecision claimId={c.id} undo={ctx.undo} />}
             {ctx?.openTranscript && c.interviewId && (
               <button type="button" onClick={() => ctx.openTranscript(c.interviewId, c.id)}
-                className="text-xs text-blue-700 underline hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-200">Show in the source</button>
+                className="text-xs text-info underline hover:text-info">Show in the source</button>
             )}
           </li>
         );
@@ -68,10 +68,10 @@ function ClaimLines({ claims, ctx, decisionClaimId }) {
 function ContradictionBody({ con, ctx }) {
   return (
     <>
-      <p className="text-xs font-semibold text-amber-900 dark:text-amber-200">{RULE_TITLES[con.rule] || con.rule}</p>
+      <p className="text-xs font-semibold text-warning">{RULE_TITLES[con.rule] || con.rule}</p>
       <Side side={con.claim} label="claim" openTranscript={ctx.openTranscript} />
       <Side side={con.other} label="other" openTranscript={ctx.openTranscript} />
-      {ctx.canWrite ? <Choices con={con} decide={ctx.decide} /> : <p className="text-xs text-gray-600 dark:text-gray-400">An analyst decides which is right.</p>}
+      {ctx.canWrite ? <Choices con={con} decide={ctx.decide} /> : <p className="text-xs text-text-muted">An analyst decides which is right.</p>}
     </>
   );
 }
@@ -94,7 +94,7 @@ export default function PersonClaims({ person }) {
         <ClaimIcon key={icon.key} glyph={GLYPH[icon.key]} variant={icon.state} testId={`person-claim-${icon.key}`}
           label={`${icon.label} — ${icon.claims.length === 1 ? whatItSays(icon.claims[0]) : `${icon.claims.length} claims`} (${icon.state === 'proposed' ? 'to review' : 'confirmed'})`}
           onActivate={openSource(icon.claims[0])}>
-          <p className="text-xs font-semibold text-gray-700 dark:text-gray-300">{icon.label}</p>
+          <p className="text-xs font-semibold text-text">{icon.label}</p>
           <ClaimLines claims={icon.claims} ctx={ctx} decisionClaimId={person.decision?.claimId} />
         </ClaimIcon>
       ))}

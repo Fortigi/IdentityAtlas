@@ -3,7 +3,10 @@
 
 import { useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
-import { MUTED, SECONDARY } from '@ui/components/reports/ask/AskAssistant.styles';
+import Badge from '@ui/components/ui/Badge';
+import Button from '@ui/components/ui/Button';
+import { buttonClass } from '@ui/components/ui/buttonStyles';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import { rowAction } from './recipeDraft';
 
 const MAX_ROWS = 300;
@@ -14,17 +17,19 @@ const VIEWS = [
   { key: 'candidate', label: 'Found only by dropped terms', statuses: ['candidate'] },
 ];
 
+// A row's status as the shared status pill: added by hand is a note about the
+// row, excluded says it was taken out.
 const STATUS_BADGE = {
-  included: { text: 'added by hand', cls: 'bg-blue-50 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' },
-  excluded: { text: 'excluded', cls: 'bg-red-50 text-red-800 dark:bg-red-900/30 dark:text-red-300' },
+  included: { text: 'added by hand', variant: 'info' },
+  excluded: { text: 'excluded', variant: 'danger' },
 };
 
 function HitChips({ hits, fieldLabels }) {
   return hits.map(h => (
-    <span key={h.term} title={`in ${h.fields.map(f => fieldLabels[f] || f).join(', ')}`}
-      className={`mr-1 inline-block rounded px-1.5 py-0.5 text-[11px] ${h.accepted ? 'bg-sky-50 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300' : 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400'}`}>
+    <Badge key={h.term} variant={h.accepted ? 'info' : 'neutral'} className="mr-1"
+      title={`in ${h.fields.map(f => fieldLabels[f] || f).join(', ')}`}>
       {h.term}{h.fields.includes('displayName') ? '' : ` (${(fieldLabels[h.fields[0]] || h.fields[0]).toLowerCase()})`}
-    </span>
+    </Badge>
   ));
 }
 
@@ -34,14 +39,14 @@ function MatchRow({ m, fieldLabels, onChoose, onOpen }) {
   return (
     <tr className="align-top">
       <td className="px-3 py-1.5">
-        <button type="button" className="text-left text-sm font-medium text-blue-700 hover:underline dark:text-blue-300" onClick={() => onOpen(m)}>{m.displayName}</button>
-        {badge && <span className={`ml-2 rounded px-1.5 py-0.5 text-[11px] ${badge.cls}`}>{badge.text}</span>}
-        {m.description && <div className="max-w-xl truncate text-xs text-gray-500 dark:text-gray-400" title={m.description}>{m.description}</div>}
+        <Button variant="link" size="heading" className="text-left" onClick={() => onOpen(m)}>{m.displayName}</Button>
+        {badge && <Badge variant={badge.variant} className="ml-2">{badge.text}</Badge>}
+        {m.description && <div className="max-w-xl truncate text-xs text-text-muted" title={m.description}>{m.description}</div>}
       </td>
-      <td className="px-3 py-1.5 text-xs text-gray-600 dark:text-gray-400">{m.resourceType}{m.systemName ? ` · ${m.systemName}` : ''}</td>
+      <td className="px-3 py-1.5 text-xs text-text-muted">{m.resourceType}{m.systemName ? ` · ${m.systemName}` : ''}</td>
       <td className="px-3 py-1.5"><HitChips hits={m.hits} fieldLabels={fieldLabels} /></td>
       <td className="px-3 py-1.5 text-right">
-        <button type="button" className="text-xs font-medium text-gray-700 hover:text-blue-700 dark:text-gray-300" onClick={() => onChoose(m.id, action.choice)}>{action.label}</button>
+        <Button variant="ghost" size="md" onClick={() => onChoose(m.id, action.choice)}>{action.label}</Button>
       </td>
     </tr>
   );
@@ -65,16 +70,16 @@ function AddByName({ include, resourceTypes, onChoose }) {
       <form onSubmit={search} className="flex flex-wrap items-center gap-2">
         <label htmlFor="ctx-add-object" className="sr-only">Find an object to include by hand</label>
         <input id="ctx-add-object" value={text} onChange={e => setText(e.target.value)} placeholder="Include by name…"
-          className="rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100" />
-        <button type="submit" className={SECONDARY} disabled={text.trim().length < 2}>Find</button>
+          className={inputClass('md')} />
+        <Button type="submit" variant="secondary" size="toolbar" disabled={text.trim().length < 2}>Find</Button>
       </form>
-      {found && found.length === 0 && <p className={MUTED}>Nothing found.</p>}
+      {found && found.length === 0 && <p className="text-xs text-text-muted">Nothing found.</p>}
       {found?.map(f => (
-        <div key={f.id} className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
-          <span>{f.name}</span><span className={MUTED}>{f.type}</span>
+        <div key={f.id} className="flex items-center gap-2 text-sm text-text">
+          <span>{f.name}</span><span className="text-xs text-text-muted">{f.type}</span>
           {include.includes(f.id)
-            ? <span className={MUTED}>included</span>
-            : <button type="button" className="text-xs font-medium text-blue-700 dark:text-blue-300" onClick={() => onChoose(f.id, 'include')}>Include</button>}
+            ? <span className="text-xs text-text-muted">included</span>
+            : <Button variant="link" size="md" onClick={() => onChoose(f.id, 'include')}>Include</Button>}
         </div>
       ))}
     </div>
@@ -100,29 +105,29 @@ export default function MatchesPanel({ evaluation, recipe, fieldLabels, onChoose
       <div className="flex flex-wrap items-center gap-2" role="tablist">
         {VIEWS.map(v => (
           <button key={v.key} type="button" role="tab" aria-selected={view === v.key} onClick={() => setView(v.key)}
-            className={`rounded-full px-3 py-1 text-xs font-medium ${view === v.key ? 'bg-blue-600 text-white dark:bg-blue-700' : 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300'}`}>
+            className={buttonClass(view === v.key ? 'primary' : 'subtle', 'pill')}>
             {v.label} ({counts[v.key]})
           </button>
         ))}
-        {evaluation && <span className={MUTED}>of {evaluation.scopeTotal} {recipe.resourceTypes.join(' / ').toLowerCase()} objects in scope</span>}
+        {evaluation && <span className="text-xs text-text-muted">of {evaluation.scopeTotal} {recipe.resourceTypes.join(' / ').toLowerCase()} objects in scope</span>}
       </div>
-      {evaluation?.truncated && <p className="text-xs text-amber-700 dark:text-amber-300">More objects matched than can be shown; narrow the terms.</p>}
+      {evaluation?.truncated && <p className="text-xs text-warning">More objects matched than can be shown; narrow the terms.</p>}
       {shown.length === 0 ? (
-        <p className={MUTED}>Nothing here.</p>
+        <p className="text-xs text-text-muted">Nothing here.</p>
       ) : (
-        <div className="overflow-x-auto rounded border border-gray-200 dark:border-gray-700">
-          <table className="min-w-full divide-y divide-gray-100 text-sm dark:divide-gray-700">
-            <thead className="bg-gray-50 text-left text-xs text-gray-600 dark:bg-gray-800 dark:text-gray-400">
+        <div className="overflow-x-auto rounded border border-border">
+          <table className="min-w-full divide-y divide-border text-sm">
+            <thead className="bg-surface-raised text-left text-xs text-text-muted">
               <tr><th className="px-3 py-1.5">Name</th><th className="px-3 py-1.5">Type</th><th className="px-3 py-1.5">Found by</th><th className="px-3 py-1.5" /></tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+            <tbody className="divide-y divide-border">
               {shown.slice(0, MAX_ROWS).map(m => (
                 <MatchRow key={m.id} m={m} fieldLabels={fieldLabels} onChoose={onChoose}
                   onOpen={row => onOpenDetail?.('resource', row.id, row.displayName)} />
               ))}
             </tbody>
           </table>
-          {shown.length > MAX_ROWS && <p className={`px-3 py-2 ${MUTED}`}>Showing the first {MAX_ROWS} of {shown.length}.</p>}
+          {shown.length > MAX_ROWS && <p className="px-3 py-2 text-xs text-text-muted">Showing the first {MAX_ROWS} of {shown.length}.</p>}
         </div>
       )}
       <AddByName include={recipe.include} resourceTypes={recipe.resourceTypes} onChoose={onChoose} />

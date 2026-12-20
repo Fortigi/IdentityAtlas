@@ -263,7 +263,7 @@ function NodeBelow({ node, depth, expanded, shared }) {
   if (!expanded) return null;
   if (node.childrenPending) {
     return (
-      <div className="mt-1 text-[11px] text-gray-500 dark:text-gray-400" style={{ paddingLeft: `${(depth + 1) * INDENT_PX + 28}px` }}>
+      <div className="mt-1 text-2xs text-text-muted" style={{ paddingLeft: `${(depth + 1) * INDENT_PX + 28}px` }}>
         Loading…
       </div>
     );
@@ -351,7 +351,7 @@ function ExpandToggle({ hasChildren, expanded, onToggle, label }) {
       aria-expanded={expanded}
       aria-label={`${expanded ? 'Collapse' : 'Expand'} ${label}`}
       onClick={onToggle}
-      className="w-5 h-5 flex items-center justify-center text-gray-600 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded shrink-0"
+      className="w-5 h-5 flex items-center justify-center text-text-muted hover:text-text hover:bg-surface-raised rounded shrink-0"
       title={expanded ? 'Collapse' : 'Expand'}
     >
       {expanded ? '▾' : '▸'}
@@ -371,10 +371,10 @@ function MemberToggle({ canShow, dragging, show, node, onToggle }) {
       aria-expanded={show}
       aria-label={label}
       title={label}
-      className={`flex items-center gap-0.5 h-6 px-1.5 rounded-full border text-xs shrink-0 text-gray-600 dark:text-gray-400 ${
+      className={`flex items-center gap-0.5 h-6 px-1.5 rounded-full border text-xs shrink-0 text-text-muted ${
         show
-          ? 'border-slate-400 dark:border-gray-400 bg-slate-100 dark:bg-gray-700'
-          : 'border-slate-200 dark:border-gray-600 hover:border-slate-300 dark:hover:border-gray-500'
+          ? 'border-border bg-surface-raised'
+          : 'border-border hover:border-border'
       }`}
     >
       <span aria-hidden="true">{show ? '▾' : '▸'}</span>
@@ -391,7 +391,7 @@ function AddChildButton({ editable, renaming, dragging, onClick }) {
     <button
       onClick={onClick}
       aria-label="Add a sub-unit"
-      className="w-5 h-5 flex items-center justify-center text-gray-600 dark:text-gray-400 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded shrink-0"
+      className="w-5 h-5 flex items-center justify-center text-text-muted opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-info hover:bg-info/10 rounded shrink-0"
       title="Add a sub-unit"
     >
       +
@@ -404,13 +404,13 @@ function NodeMembersPanel({ members, memberTotal, depth, memberDraggable, nodeId
   const openMember = (m) => onOpenMember?.(m.id, m.displayName, memberKind);
   return (
     <div
-      className="mt-1 rounded-xl border border-slate-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-900/30 px-2 py-1.5"
+      className="mt-1 rounded-xl border border-border bg-canvas px-2 py-1.5"
       style={{ marginLeft: `${depth * INDENT_PX + 28}px` }}
     >
       {members === null ? (
-        <span className="text-xs text-gray-600 dark:text-gray-400">Loading {kindWord}…</span>
+        <span className="text-xs text-text-muted">Loading {kindWord}…</span>
       ) : members.length === 0 ? (
-        <span className="text-xs text-gray-600 dark:text-gray-400">No {kindWord} directly in this unit.</span>
+        <span className="text-xs text-text-muted">No {kindWord} directly in this unit.</span>
       ) : (
         <div className="flex flex-wrap gap-1">
           {members.map(m => (
@@ -419,7 +419,7 @@ function NodeMembersPanel({ members, memberTotal, depth, memberDraggable, nodeId
               : <MemberOval key={m.id} member={m} onOpen={() => openMember(m)} />
           ))}
           {memberTotal > members.length && (
-            <span className="self-center text-xs text-gray-600 dark:text-gray-400">
+            <span className="self-center text-xs text-text-muted">
               +{memberTotal - members.length} more — select the unit to see all
             </span>
           )}

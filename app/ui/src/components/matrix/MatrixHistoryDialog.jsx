@@ -11,7 +11,8 @@
 
 import { useAuth } from '@ui/auth/AuthGate';
 import { useFetch } from '@ui/hooks/useFetch';
-import { Modal, SecondaryButton } from '@ui/components/contexts/ModalPrimitives';
+import Button from '@ui/components/ui/Button';
+import Modal from '@ui/components/ui/Modal';
 import { formatDate, formatRelativeTime } from '@ui/utils/formatters';
 import { provenanceLine, eventSummary, changeLine } from './matrixHistoryText';
 
@@ -19,15 +20,15 @@ function HistoryEvent({ event }) {
   return (
     <li className="py-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="text-xs font-medium text-gray-900 dark:text-gray-100">{eventSummary(event)}</span>
-        <span className="text-[11px] text-gray-600 dark:text-gray-400" title={formatDate(event.at)}>
+        <span className="text-xs font-medium text-text">{eventSummary(event)}</span>
+        <span className="text-2xs text-text-muted" title={formatDate(event.at)}>
           {formatRelativeTime(event.at)}
         </span>
       </div>
       {event.changes?.length > 0 && (
         <ul className="mt-1 space-y-0.5">
           {event.changes.map(c => (
-            <li key={c.field} className="break-words text-[11px] text-gray-700 dark:text-gray-300">
+            <li key={c.field} className="break-words text-2xs text-text">
               {changeLine(c)}
             </li>
           ))}
@@ -38,18 +39,18 @@ function HistoryEvent({ event }) {
 }
 
 function HistoryBody({ data, loading }) {
-  if (loading && !data) return <p className="text-xs text-gray-600 dark:text-gray-400">Loading history…</p>;
+  if (loading && !data) return <p className="text-xs text-text-muted">Loading history…</p>;
   const events = data?.events || [];
   return (
     <div className="space-y-3">
-      <p className="text-xs text-gray-700 dark:text-gray-300">{provenanceLine(data || {})}</p>
+      <p className="text-xs text-text">{provenanceLine(data || {})}</p>
       {events.length === 0 ? (
-        <p className="text-xs text-gray-600 dark:text-gray-400">
+        <p className="text-xs text-text-muted">
           No changes recorded yet. Changes are only tracked from the moment this Identity Atlas was
           updated, so a matrix that has not been touched since shows nothing here.
         </p>
       ) : (
-        <ul aria-label="Matrix history" className="divide-y divide-gray-100 dark:divide-gray-700">
+        <ul aria-label="Matrix history" className="divide-y divide-border">
           {events.map((e, i) => <HistoryEvent key={`${e.at}-${i}`} event={e} />)}
         </ul>
       )}
@@ -66,7 +67,7 @@ export default function MatrixHistoryDialog({ savedFilterId, savedName, onClose 
       <div className="space-y-4">
         <HistoryBody data={data} loading={loading} />
         <div className="flex justify-end">
-          <SecondaryButton onClick={onClose}>Done</SecondaryButton>
+          <Button variant="secondary" onClick={onClose}>Done</Button>
         </div>
       </div>
     </Modal>

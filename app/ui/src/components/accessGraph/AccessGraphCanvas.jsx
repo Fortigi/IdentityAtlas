@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { NODE_W, NODE_H, edgeGeometry, pathBetween } from './accessGraphLayout';
 import { nodeLook, relStyle, edgeText, clusterLabel, sideCaptions, SYNC_ROLE_TEXT, holdsOf } from './accessGraphPresentation';
+import { useThemeTokens } from '@ui/contexts/ThemeContext';
 
 // The drawing: one SVG for the edges, a button per node on top. Hovering a node
 // lights up its route to the focus (and names each step), the rest fades.
-export default function AccessGraphCanvas({ graph, layout, selected, active, isDark, onSelect, onHover }) {
+export default function AccessGraphCanvas({ graph, layout, selected, active, onSelect, onHover }) {
+  const tokens = useThemeTokens();
   const lit = active ? pathBetween(layout, active) : null;
   const labels = lit ? layout.edges.filter(lit.has) : [];
   const captions = sideCaptions(graph.focus, layout.edges);
@@ -18,7 +20,7 @@ export default function AccessGraphCanvas({ graph, layout, selected, active, isD
   return (
     <div className="relative" style={{ width: layout.width, height: layout.height }}>
       {layout.captions.map(c => (
-        <div key={c.key} className="absolute text-[11px] font-bold tracking-wider text-gray-600 dark:text-gray-400" style={{ left: c.x, top: c.y }}>{captions[c.key]}</div>
+        <div key={c.key} className="absolute text-2xs font-bold tracking-wider text-text-muted" style={{ left: c.x, top: c.y }}>{captions[c.key]}</div>
       ))}
       <svg aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-visible" width={layout.width} height={layout.height}>
         {layout.edges.map(e => {
@@ -29,7 +31,7 @@ export default function AccessGraphCanvas({ graph, layout, selected, active, isD
           const on = lit?.has(e);
           return (
             <path key={`${e.from}>${e.to}>${e.rel}`} d={geometry(e).d} fill="none"
-              stroke={isDark ? s.dark : s.light} strokeDasharray={s.dash === 'none' ? undefined : s.dash}
+              stroke={tokens[s.color]} strokeDasharray={s.dash === 'none' ? undefined : s.dash}
               strokeWidth={on ? 2.75 : 1.5} strokeLinecap="round" strokeLinejoin="round"
               opacity={lit ? (on ? 1 : 0.15) : 0.85} />
           );
@@ -47,11 +49,11 @@ export default function AccessGraphCanvas({ graph, layout, selected, active, isD
       {labels.map(e => {
         const { mid } = geometry(e);
         const s = relStyle(e.rel);
-        const color = isDark ? s.dark : s.light;
+        const color = tokens[s.color];
         return (
           <div key={`l:${e.from}>${e.to}>${e.rel}`} className="absolute -translate-x-1/2 whitespace-nowrap pointer-events-none"
             style={{ left: Math.round(mid.x), top: Math.round(mid.y - 9) }}>
-            <span className="inline-block px-1.5 rounded-full bg-white dark:bg-gray-900 border text-[11px] leading-[14px] font-semibold"
+            <span className="inline-block px-1.5 rounded-full bg-surface border text-2xs leading-[14px] font-semibold"
               style={{ borderColor: color, color }}>{edgeText(e, byKey)}</span>
           </div>
         );
@@ -65,23 +67,26 @@ function GraphNode({ node, x, y, isFocus, syncRole, selected, dim, onSelect, onH
   const label = node.kind === 'cluster' ? clusterLabel(node) : node.label;
   const sub = node.kind === 'cluster' ? (node.opened ? 'Open the list for the rest' : 'Click to show a few') : look.type + (node.system ? ` · ${node.system}` : '');
   const badge = SYNC_ROLE_TEXT[syncRole];
+  // The focus card is the surface INVERTED — the text token as its fill and the
+  // surface token as its ink — which is the one place in the app a card is drawn
+  // the other way round, and why it reads as "you are here" in both themes.
   const base = isFocus
-    ? 'bg-gray-900 border-gray-900 text-white dark:bg-gray-100 dark:border-gray-100 dark:text-gray-900'
-    : 'bg-white border-gray-300 text-gray-900 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100';
-  const stack = node.kind === 'cluster' ? 'shadow-[3px_3px_0_-1px_#fff,3px_3px_0_0_#cbd5e1,6px_6px_0_-1px_#fff,6px_6px_0_0_#cbd5e1] dark:shadow-[3px_3px_0_-1px_#1f2937,3px_3px_0_0_#4b5563,6px_6px_0_-1px_#1f2937,6px_6px_0_0_#4b5563]' : 'shadow-sm';
+    ? 'bg-text border-text text-surface'
+    : 'bg-surface border-border text-text';
+  const stack = node.kind === 'cluster' ? 'shadow-stack' : 'shadow-sm';
   return (
     <button type="button" aria-label={`${label}, ${sub}${badge ? `, ${badge.toLowerCase()}` : ''}`} aria-pressed={selected} title={label}
       onClick={() => onSelect(node.key)} onMouseEnter={() => onHover(node.key)} onMouseLeave={() => onHover(null)}
       onFocus={() => onHover(node.key)} onBlur={() => onHover(null)}
-      className={`absolute flex items-center gap-2 px-2 rounded-lg border text-left transition-opacity hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 ${base} ${stack} ${selected ? 'ring-2 ring-blue-600 ring-offset-2 dark:ring-offset-gray-900' : ''}`}
+      className={`absolute flex items-center gap-2 px-2 rounded-lg border text-left transition-opacity hover:shadow-md ${base} ${stack} ${selected ? 'ring-2 ring-primary ring-offset-2 ring-offset-canvas' : ''}`}
       style={{ left: x, top: y, width: NODE_W, height: NODE_H, opacity: dim ? 0.3 : 1 }}>
       <NodeChip photo={node.photo} look={look} holds={holdsOf(node)} />
       {badge && (
-        <span className="absolute -top-2 right-2 px-1.5 rounded-full border text-[10px] leading-[14px] font-semibold bg-blue-50 text-blue-800 border-blue-300 dark:bg-blue-950 dark:text-blue-200 dark:border-blue-700">{badge}</span>
+        <span className="absolute -top-2 right-2 px-1.5 rounded-full border text-3xs leading-[14px] font-semibold bg-info/10 text-info border-info/40">{badge}</span>
       )}
       <span className="min-w-0 flex flex-col">
         <span className="text-xs leading-4 font-semibold truncate">{label}</span>
-        <span className={`text-[11px] leading-[14px] truncate ${isFocus ? 'text-gray-200 dark:text-gray-700' : 'text-gray-600 dark:text-gray-400'}`}>{sub}</span>
+        <span className={`text-2xs leading-[14px] truncate ${isFocus ? 'text-surface/70' : 'text-text-muted'}`}>{sub}</span>
       </span>
     </button>
   );
@@ -94,14 +99,14 @@ function GraphNode({ node, x, y, isFocus, syncRole, selected, dim, onSelect, onH
 function NodeChip({ photo, look, holds }) {
   const [failedSrc, setFailedSrc] = useState(null);
   if (photo && failedSrc !== photo) {
-    return <img src={photo} alt="" onError={() => setFailedSrc(photo)} className="flex-none w-7 h-7 rounded-full object-cover bg-gray-100 dark:bg-gray-700" />;
+    return <img src={photo} alt="" onError={() => setFailedSrc(photo)} className="flex-none w-7 h-7 rounded-full object-cover bg-surface-raised" />;
   }
   return (
     <span className={`relative flex-none w-7 h-7 rounded-md flex items-center justify-center ${look.chip}`}>
       <Icon path={look.icon} size={16} />
       {holds && (
         <span data-testid="holds-badge" data-holds={holds.word}
-          className={`absolute -bottom-1.5 -right-1.5 w-4 h-4 rounded-full ring-2 ring-white dark:ring-gray-800 flex items-center justify-center ${holds.look.chip}`}>
+          className={`absolute -bottom-1.5 -right-1.5 w-4 h-4 rounded-full ring-2 ring-surface flex items-center justify-center ${holds.look.chip}`}>
           <Icon path={holds.look.icon} size={10} />
         </span>
       )}

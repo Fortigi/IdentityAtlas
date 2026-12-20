@@ -15,27 +15,31 @@ import { useAuth } from '@ui/auth/AuthGate';
 import { useFetch } from '@ui/hooks/useFetch';
 import { useIsSharedView } from '@ui/contexts/SharedViewContext';
 import { useDialog } from '@ui/components/dialogContext';
-import { DangerButton } from '@ui/components/contexts/ModalPrimitives';
+import Button from '@ui/components/ui/Button';
+import Notice from '@ui/components/ui/Notice';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import SavedMatrixTable from './SavedMatrixTable';
 import { confirmDeleteSavedMatrix, savedMatrixLoadArgs } from './shareState';
 import { deleteSavedMatrices, sendJson } from './matrixRequests';
 import { checkSummary, tooLargeDefaultNote } from './matrixHealthText';
 import { DEFAULT_SORT, UNUSED_AFTER_DAYS, bulkDeleteMessage, nextSort, visibleMatrices } from './openMatrixListModel';
 
-const CARD = 'border border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-10 bg-white dark:bg-gray-800';
+// The page's one panel. Dashed, because "Open a matrix" is an invitation to
+// start something rather than a card of results.
+const CARD = 'border border-dashed border-border rounded-lg p-10 bg-surface';
 
 function NoData() {
   return (
     <div className={`${CARD} text-center`}>
-      <h2 className="text-base font-semibold text-gray-800 dark:text-gray-200 mb-1">No data available yet</h2>
-      <p className="text-sm text-gray-600 dark:text-gray-400 max-w-xl mx-auto">
+      <h2 className="text-base font-semibold text-text mb-1">No data available yet</h2>
+      <p className="text-sm text-text-muted max-w-xl mx-auto">
         Run a crawler first to import users and resources. Once data is loaded you can build a matrix here.
       </p>
     </div>
   );
 }
 
-const TOGGLE = 'inline-flex items-center gap-1.5 text-xs text-gray-700 dark:text-gray-300';
+const TOGGLE = 'inline-flex items-center gap-1.5 text-xs text-text';
 
 // Search, the narrowing toggles, "Check now" and the bulk delete, above the table.
 function ListControls({
@@ -50,7 +54,7 @@ function ListControls({
         onChange={e => onSearch(e.target.value)}
         aria-label="Search saved matrices"
         placeholder="Search by name or person"
-        className="w-64 rounded border border-gray-200 bg-white px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500"
+        className={inputClass('md', 'w-64')}
       />
       <label className={TOGGLE}>
         <input type="checkbox" checked={onlyMine} onChange={e => onOnlyMine(e.target.checked)} />
@@ -65,19 +69,18 @@ function ListControls({
         Only with problems
       </label>
       <div className="ml-auto flex items-center gap-2">
-        <button
-          type="button"
+        <Button
+          variant="secondary"
           onClick={onCheck}
           disabled={checking}
           title="Check now whether every saved matrix still works. This also happens after each crawl."
-          className="rounded border border-gray-200 px-3 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-60 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700/50"
         >
           {checking ? 'Checking…' : 'Check now'}
-        </button>
+        </Button>
         {selectedCount > 0 && (
-          <DangerButton size="md" onClick={onDeleteSelected}>
+          <Button variant="danger" onClick={onDeleteSelected}>
             Delete selected ({selectedCount})
-          </DangerButton>
+          </Button>
         )}
       </div>
     </div>
@@ -170,27 +173,17 @@ function OpenList({ onLoad, onNew }) {
     <section aria-labelledby="open-matrix-heading" className={CARD}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="open-matrix-heading" className="text-base font-semibold text-gray-800 dark:text-gray-200">Open a matrix</h2>
-          <p className="text-sm text-gray-600 dark:text-gray-400">Pick a saved matrix, or start a new one.</p>
+          <h2 id="open-matrix-heading" className="text-base font-semibold text-text">Open a matrix</h2>
+          <p className="text-sm text-text-muted">Pick a saved matrix, or start a new one.</p>
         </div>
-        <button
-          type="button"
-          onClick={() => onNew?.()}
-          className="px-4 py-2 rounded text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600"
-        >
-          New matrix
-        </button>
+        <Button size="lg" onClick={() => onNew?.()}>New matrix</Button>
       </div>
-      {tooLargeNote && (
-        <p role="status" className="mb-4 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
-          {tooLargeNote}
-        </p>
-      )}
+      <Notice variant="warning" size="md" role="status" className="mb-4">{tooLargeNote}</Notice>
       {loading && all.length === 0 && (
-        <p className="text-sm text-gray-600 dark:text-gray-400">Loading saved matrices…</p>
+        <p className="text-sm text-text-muted">Loading saved matrices…</p>
       )}
       {!loading && all.length === 0 && (
-        <p className="text-sm text-gray-600 dark:text-gray-400">
+        <p className="text-sm text-text-muted">
           Nobody has saved a matrix yet. A matrix compares a chosen set of users or identities with a
           chosen set of resources — start a new one, and give it a name at the end to keep it.
         </p>
@@ -212,7 +205,7 @@ function OpenList({ onLoad, onNew }) {
             onDeleteSelected={() => deleteMany(selectedRows)}
           />
           {rows.length === 0 ? (
-            <p className="text-sm text-gray-600 dark:text-gray-400">No saved matrix matches.</p>
+            <p className="text-sm text-text-muted">No saved matrix matches.</p>
           ) : (
             <SavedMatrixTable
               rows={rows}

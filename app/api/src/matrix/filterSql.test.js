@@ -198,7 +198,7 @@ describe('context filters across entity types', () => {
   // two conditions, and only a pairing that satisfies one of them proves the other
   // is load-bearing. Resource+Identity is here for exactly that reason — without
   // it, dropping the `entity` half of that guard changes nothing any test can see.
-  // A context that still says 'System' is no kind of member (migration 138) and is
+  // A context that still says 'System' is no kind of member (migration 139) and is
   // unusable on every side.
   it.each([
     ['Principal', 'Resource', CTX_RESOURCE],

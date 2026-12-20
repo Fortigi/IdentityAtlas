@@ -30,7 +30,7 @@ This document lists all major software components, dependencies, and infrastruct
 
 | Package | Version | Purpose | License |
 |---------|---------|---------|---------|
-| helmet | ^8.3.0 | Security headers middleware | MIT |
+| helmet | ^9.0.0 | Security headers middleware | MIT |
 | express-rate-limit | ^8.7.6 | Rate limiting protection | MIT |
 | cors | ^2.8.5 | Cross-Origin Resource Sharing | MIT |
 | jsonwebtoken | ^9.0.2 | JWT token validation | MIT |
@@ -113,7 +113,7 @@ This document lists all major software components, dependencies, and infrastruct
 | @playwright/test | ^1.65.2 | End-to-end testing framework | Apache 2.0 |
 | @axe-core/playwright | ^4.14.1 | Accessibility testing | MPL 2.0 |
 | @eslint/js | ^10.0.1 | ESLint JavaScript rules | MIT |
-| @types/react | ^19.3.3 | TypeScript type definitions for React | MIT |
+| @types/react | ^19.3.4 | TypeScript type definitions for React | MIT |
 | @types/react-dom | ^19.3.0 | TypeScript type definitions for React DOM | MIT |
 
 ---

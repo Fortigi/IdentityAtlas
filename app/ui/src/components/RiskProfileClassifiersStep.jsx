@@ -1,6 +1,9 @@
 // Step 4 of the Risk Profile wizard — generate regex classifiers from the saved
 // profile, review the JSON, name the set and (optionally) activate it. Can be
 // skipped entirely if the user only wanted to save the profile.
+import Button from '@ui/components/ui/Button';
+import Field from '@ui/components/ui/Field';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import JsonViewer from './JsonViewer';
 import RiskProfileProgressPanel from './RiskProfileProgressPanel';
 
@@ -12,17 +15,17 @@ export default function RiskProfileClassifiersStep({
 }) {
   return (
     <div className="space-y-4">
-      <h3 className="text-base font-semibold dark:text-white">Generate classifiers</h3>
-      <p className="text-sm text-gray-600 dark:text-gray-400">
+      <h3 className="text-base font-semibold text-text">Generate classifiers</h3>
+      <p className="text-sm text-text-muted">
         Classifiers are regex patterns that detect high-risk principals by name.
         They're generated from the profile you just saved and applied during scoring.
       </p>
       {!classifiers && (
         <div className="flex gap-2">
-          <button onClick={handleGenerateClassifiers} disabled={genClassifiers} className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:bg-gray-300 dark:disabled:bg-gray-600">
+          <Button size="lg" onClick={handleGenerateClassifiers} disabled={genClassifiers}>
             {genClassifiers ? `Generating… (${classifierElapsedSec}s)` : 'Generate classifiers'}
-          </button>
-          <button onClick={() => { onSaved?.(); onClose(); }} disabled={genClassifiers} className="px-4 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded dark:text-gray-300 dark:hover:bg-gray-700 disabled:opacity-50">Skip — done for now</button>
+          </Button>
+          <Button variant="secondary" size="lg" onClick={() => { onSaved?.(); onClose(); }} disabled={genClassifiers}>Skip — done for now</Button>
         </div>
       )}
       {genClassifiers && (
@@ -31,25 +34,26 @@ export default function RiskProfileClassifiersStep({
           <div className="opacity-70 mt-2">This typically takes 30–90 seconds with Opus — classifiers are larger than profiles. Switch to Sonnet or Haiku in Admin → Risk Scoring LLM for faster (but less nuanced) output.</div>
         </RiskProfileProgressPanel>
       )}
-      {classifierError && <div className="text-sm text-red-700 dark:text-red-400 mt-2">{classifierError}</div>}
+      {classifierError && <div className="text-sm text-danger mt-2">{classifierError}</div>}
       {classifiers && (
         <>
           <JsonViewer data={classifiers} />
           <div className="flex items-end gap-3">
             <div className="flex-1">
-              <label className="block text-xs font-medium mb-1 dark:text-gray-300">Classifier set name</label>
-              <input value={classifierName} onChange={e => setClassifierName(e.target.value)} className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-gray-200" />
+              <Field label="Classifier set name">
+                <input value={classifierName} onChange={e => setClassifierName(e.target.value)} className={inputClass('lg', 'w-full mt-1')} />
+              </Field>
             </div>
-            <label className="flex items-center gap-2 text-sm pb-1.5 dark:text-gray-300">
+            <label className="flex items-center gap-2 text-sm pb-1.5 text-text">
               <input type="checkbox" checked={activateClassifier} onChange={e => setActivateClassifier(e.target.checked)} />
               Activate
             </label>
           </div>
           <div className="flex justify-between pt-2">
-            <button onClick={handleGenerateClassifiers} disabled={genClassifiers} className="px-4 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded dark:text-gray-300 dark:hover:bg-gray-700">Regenerate</button>
-            <button onClick={handleSaveClassifiers} disabled={!classifierName || savingClassifiers} className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:bg-gray-300 dark:disabled:bg-gray-600">
+            <Button variant="secondary" size="lg" onClick={handleGenerateClassifiers} disabled={genClassifiers}>Regenerate</Button>
+            <Button size="lg" onClick={handleSaveClassifiers} disabled={!classifierName || savingClassifiers}>
               {savingClassifiers ? 'Saving…' : 'Save classifiers →'}
-            </button>
+            </Button>
           </div>
         </>
       )}

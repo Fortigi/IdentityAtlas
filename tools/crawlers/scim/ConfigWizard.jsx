@@ -3,6 +3,7 @@ import useNetworkAccess from '@ui/components/crawler/useNetworkAccess';
 import { CrawlerField, NetworkAccessOptions, OptionList, ScheduleList, WizardNav } from '@ui/components/crawler/wizardFields';
 import MappingRows from '@ui/components/MappingRows';
 import WizardShell from '@ui/components/WizardShell';
+import Button from '@ui/components/ui/Button';
 import Combobox from '@ui/components/inputs/Combobox';
 import Select from '@ui/components/inputs/Select';
 import { canSubmitCredentials, buildCredentialFields } from '@ui/utils/crawlerCredentials';
@@ -26,7 +27,7 @@ const SYNC_OPTIONS = [
 ];
 
 const PRINCIPAL_TYPE_OPTIONS = ['User', 'ServicePrincipal', 'ManagedIdentity', 'WorkloadIdentity', 'AIAgent', 'ExternalUser', 'SharedMailbox', 'MachineAccount'];
-const FIELD_CLS = 'text-sm border border-gray-300 rounded px-2 py-1 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200';
+const FIELD_CLS = 'text-sm border border-border rounded px-2 py-1';
 const CRAWLER_TYPE = 'scim';
 const EMPTY_DISCOVERY = { resourceTypes: [], userAttributes: [], groupAttributes: [] };
 
@@ -162,26 +163,25 @@ export default function ScimConfigWizard({ onComplete, onCancel, initialConfig, 
   const attributePicker = (label, available, selected, setSelected) => (
     <div>
       <div className="flex items-center justify-between mb-1">
-        <p className="text-sm font-medium text-gray-700 dark:text-gray-300">{label}</p>
-        <button type="button" onClick={() => setSelected(toggleAllAttributes(selected, available))}
-          disabled={!available.length}
-          className="text-xs text-blue-700 dark:text-blue-400 hover:underline disabled:opacity-40 disabled:no-underline">
+        <p className="text-sm font-medium text-text">{label}</p>
+        <Button variant="link" onClick={() => setSelected(toggleAllAttributes(selected, available))}
+          disabled={!available.length} ariaLabel={`Select all ${label}`}>
           Select all
-        </button>
+        </Button>
       </div>
       {available.length === 0
-        ? <p className="text-xs text-gray-500 dark:text-gray-400">No additional attributes discovered.</p>
+        ? <p className="text-xs text-text-muted">No additional attributes discovered.</p>
         : (
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-1 max-h-56 overflow-y-auto p-2 border border-gray-200 rounded dark:border-gray-600">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-1 max-h-56 overflow-y-auto p-2 border border-border rounded">
             {available.map(a => (
               <label key={a} className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" checked={selected.includes(a)} onChange={() => setSelected(toggleAttribute(selected, a))} />
-                <span className="text-xs font-mono text-gray-700 dark:text-gray-300">{a}</span>
+                <span className="text-xs font-mono text-text">{a}</span>
               </label>
             ))}
           </div>
         )}
-      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{selected.length} selected</p>
+      <p className="mt-1 text-xs text-text-muted">{selected.length} selected</p>
     </div>
   );
 
@@ -211,7 +211,7 @@ export default function ScimConfigWizard({ onComplete, onCancel, initialConfig, 
             hint="How this source is labelled in Identity Atlas. Leave blank to use the crawler name above."
           />
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Authentication Method</label>
+            <label className="block text-sm font-medium text-text mb-2">Authentication Method</label>
             <OptionList options={AUTH_METHODS} name="scimAuthMethod" selected={authMethod} onSelect={setAuthMethod} />
           </div>
           <WizardNav onNext={() => setStep(2)} nextDisabled={!canStep1} />
@@ -221,8 +221,8 @@ export default function ScimConfigWizard({ onComplete, onCancel, initialConfig, 
       {/* Step 2 — Credentials */}
       {step === 2 && (
         <div className="space-y-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Auth method: <span className="font-medium text-gray-700 dark:text-gray-300">{authMethod}</span>
+          <p className="text-sm text-text-muted">
+            Auth method: <span className="font-medium text-text">{authMethod}</span>
             {isEdit && <span className="ml-2 text-xs">(leave secret fields blank to keep the stored value)</span>}
           </p>
           <CredentialFields authMethod={authMethod} values={creds} onChange={setCred} isEdit={isEdit} />
@@ -237,38 +237,37 @@ export default function ScimConfigWizard({ onComplete, onCancel, initialConfig, 
       {step === 3 && (
         <div className="space-y-5">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-gray-500 dark:text-gray-400">Choose what to sync from this endpoint.</p>
-            <button type="button" onClick={() => fetchDiscovery({ force: true })} disabled={discoLoading}
-              className="text-xs text-blue-700 dark:text-blue-400 hover:underline disabled:opacity-40">
+            <p className="text-sm text-text-muted">Choose what to sync from this endpoint.</p>
+            <Button variant="link" onClick={() => fetchDiscovery({ force: true })} disabled={discoLoading}>
               {discoLoading ? 'Discovering…' : 'Re-run discovery'}
-            </button>
+            </Button>
           </div>
-          {discoError && <p className="text-xs text-amber-600 dark:text-amber-400">{discoError}</p>}
+          {discoError && <p className="text-xs text-warning">{discoError}</p>}
 
           <OptionList
             options={SYNC_OPTIONS} type="checkbox" grid selected={selectedObjects}
             onSelect={(key, checked) => setSelectedObjects(prev => ({ ...prev, [key]: checked }))}
           />
-          {!canStep3 && <p className="text-xs text-amber-600 dark:text-amber-400">Select at least Users or Groups.</p>}
+          {!canStep3 && <p className="text-xs text-warning">Select at least Users or Groups.</p>}
 
           {(disco?.resourceTypes || []).some(rt => !rt.syncable) && (
-            <div className="border-t border-gray-200 dark:border-gray-700 pt-3">
-              <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">
+            <div className="border-t border-border pt-3">
+              <p className="text-xs text-text-muted mb-1">
                 Also served by this endpoint, but not syncable yet:
               </p>
               <div className="flex flex-wrap gap-1">
                 {disco.resourceTypes.filter(rt => !rt.syncable).map(rt => (
-                  <span key={rt.id} className="px-1.5 py-0.5 text-xs rounded bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400">{rt.name}</span>
+                  <span key={rt.id} className="px-1.5 py-0.5 text-xs rounded bg-surface-raised text-text-muted">{rt.name}</span>
                 ))}
               </div>
             </div>
           )}
 
           <div className="flex items-center gap-2">
-            <label className="text-sm text-gray-700 dark:text-gray-300">Page size</label>
+            <label className="text-sm text-text">Page size</label>
             <input type="number" min="1" value={pageSize} onChange={e => setPageSize(e.target.value)}
-              className="w-24 border border-gray-200 rounded px-2 py-1 text-sm bg-white dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200" />
-            <span className="text-xs text-gray-500 dark:text-gray-400">the SCIM <code>count</code> parameter (default 100)</span>
+              className="w-24 border border-border rounded px-2 py-1 text-sm bg-surface" />
+            <span className="text-xs text-text-muted">the SCIM <code>count</code> parameter (default 100)</span>
           </div>
 
           <WizardNav onBack={() => setStep(2)} onNext={() => { setStep(4); fetchDiscovery(); }} nextDisabled={!canStep3} />
@@ -278,12 +277,12 @@ export default function ScimConfigWizard({ onComplete, onCancel, initialConfig, 
       {/* Step 4 — Attributes (opt-in) */}
       {step === 4 && (
         <div className="space-y-5">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-sm text-text-muted">
             The core mapping (user name, display name, active, e-mail, user type; group display name) is always synced.
             Pick any <strong>extra</strong> attributes to store — nothing extra is synced unless you select it here.
           </p>
-          {discoLoading && <p className="text-xs text-gray-600 dark:text-gray-400 italic">Discovering attributes from /Schemas…</p>}
-          {discoError && <p className="text-xs text-amber-600 dark:text-amber-400">{discoError}</p>}
+          {discoLoading && <p className="text-xs text-text-muted italic">Discovering attributes from /Schemas…</p>}
+          {discoError && <p className="text-xs text-warning">{discoError}</p>}
           {attributePicker('User attributes', disco?.userAttributes || [], userAttributes, setUserAttributes)}
           {attributePicker('Group attributes', disco?.groupAttributes || [], groupAttributes, setGroupAttributes)}
           <WizardNav onBack={() => setStep(3)} onNext={() => setStep(5)} />
@@ -293,8 +292,8 @@ export default function ScimConfigWizard({ onComplete, onCancel, initialConfig, 
       {/* Step 5 — userType → principalType mapping */}
       {step === 5 && (
         <div className="space-y-4">
-          <p className="text-sm font-medium text-gray-700 dark:text-gray-300">User type → principal type</p>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
+          <p className="text-sm font-medium text-text">User type → principal type</p>
+          <p className="text-xs text-text-muted">
             Map a SCIM <code>userType</code> to an Identity Atlas principal type. A row with a blank user type is the
             catch-all. Default: every account → User.
           </p>
@@ -314,7 +313,7 @@ export default function ScimConfigWizard({ onComplete, onCancel, initialConfig, 
                   className={FIELD_CLS} />
               )},
               { key: 'principalType', render: (v, onChange) => (
-                <Select value={v} onChange={e => onChange(e.target.value)} className={FIELD_CLS + ' bg-white'}>
+                <Select value={v} onChange={e => onChange(e.target.value)} className={FIELD_CLS + ' bg-surface'}>
                   {PRINCIPAL_TYPE_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
                 </Select>
               )},
@@ -327,13 +326,13 @@ export default function ScimConfigWizard({ onComplete, onCancel, initialConfig, 
       {/* Step 6 — Schedule & save */}
       {step === 6 && (
         <div className="space-y-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-sm text-text-muted">
             Schedule automatic syncs. SCIM has no standard change feed, so every run is a full sync.
           </p>
           <ScheduleList schedules={schedules} onChange={setSchedules} />
 
-          <div className="border-t border-gray-200 dark:border-gray-700 pt-3 text-xs text-gray-500 dark:text-gray-400 space-y-1">
-            <div>Endpoint: <span className="font-mono text-gray-700 dark:text-gray-300">{baseUrl || '—'}</span></div>
+          <div className="border-t border-border pt-3 text-xs text-text-muted space-y-1">
+            <div>Endpoint: <span className="font-mono text-text">{baseUrl || '—'}</span></div>
             <div>Objects: {SYNC_OPTIONS.filter(o => selectedObjects[o.key]).map(o => o.label).join(', ') || 'none'}</div>
             <div>Extra attributes: {userAttributes.length} user, {groupAttributes.length} group</div>
           </div>

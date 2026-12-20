@@ -14,8 +14,9 @@
 
 import { useAuth } from '@ui/auth/AuthGate';
 import { useFetch } from '@ui/hooks/useFetch';
+import Button from '@ui/components/ui/Button';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import Turn from './AskAssistant.Turn';
-import { MUTED, PRIMARY } from './AskAssistant.styles';
 import { questionPrompt, statusWaitText, unavailableReason, warmStatusText } from './AskAssistant.text';
 import { useAskConversation } from './useAskConversation';
 import { isWarmLoading, useElapsed, useModelWarmup } from './useAskWarmup';
@@ -28,7 +29,7 @@ const EXAMPLES = [
 
 function Unavailable({ status }) {
   return (
-    <p className="text-sm text-gray-600 dark:text-gray-400">
+    <p className="text-sm text-text-muted">
       The report generator is not available ({unavailableReason(status)}).
       You can still build the report with the definition editor below. An administrator can check the model under Admin → Experimental.
     </p>
@@ -37,10 +38,9 @@ function Unavailable({ status }) {
 
 function Examples({ busy, onAsk }) {
   return EXAMPLES.map(ex => (
-    <button key={ex} type="button" disabled={busy} onClick={() => onAsk(ex)}
-      className="rounded-full border border-gray-300 px-2.5 py-0.5 text-xs text-gray-700 hover:border-blue-400 dark:border-gray-600 dark:text-gray-300">
+    <Button key={ex} variant="secondary" size="pill" disabled={busy} onClick={() => onAsk(ex)}>
       {ex}
-    </button>
+    </Button>
   ));
 }
 
@@ -63,7 +63,7 @@ export default function AskAssistant({ currentSpec, onReport, conversation }) {
   const loading = isWarmLoading(warm);
   const elapsed = useElapsed(busy || loading || statusLoading);
 
-  if (statusLoading) return <p className={MUTED} aria-live="polite">{statusWaitText(elapsed)}</p>;
+  if (statusLoading) return <p className="text-xs text-text-muted" aria-live="polite">{statusWaitText(elapsed)}</p>;
   if (!status?.available) return <Unavailable status={status} />;
 
   const prompt = questionPrompt({ awaitingAnswer: convo.awaitingAnswer, currentSpec });
@@ -75,8 +75,8 @@ export default function AskAssistant({ currentSpec, onReport, conversation }) {
           {turns.map((t, i) => <Turn key={i} turn={t} busy={busy} isLast={i === turns.length - 1} onAnswer={ask} onConfirm={confirmChoice} />)}
         </div>
       )}
-      {busy && <p className={MUTED} aria-live="polite">Thinking… {elapsed}s{loading ? ' (the model is still loading)' : ''}</p>}
-      {error && <p className="text-sm text-red-700 dark:text-red-300" role="alert">{error}</p>}
+      {busy && <p className="text-xs text-text-muted" aria-live="polite">Thinking… {elapsed}s{loading ? ' (the model is still loading)' : ''}</p>}
+      {error && <p className="text-sm text-danger" role="alert">{error}</p>}
 
       <form className="space-y-2" onSubmit={e => { e.preventDefault(); ask(input); }}>
         <label htmlFor="nl-question" className="sr-only">{prompt.label}</label>
@@ -84,10 +84,10 @@ export default function AskAssistant({ currentSpec, onReport, conversation }) {
           onChange={e => setInput(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(input); } }}
           placeholder={prompt.placeholder}
-          className="w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 dark:placeholder-gray-500" />
+          className={inputClass('lg', 'w-full')} />
         <div className="flex flex-wrap items-center gap-2">
-          <button type="submit" className={PRIMARY} disabled={busy || !input.trim()}>{currentSpec ? 'Update' : 'Generate'}</button>
-          <span className={MUTED} aria-live="polite">{warmStatusText(warm, elapsed)}</span>
+          <Button type="submit" size="toolbar" disabled={busy || !input.trim()}>{currentSpec ? 'Update' : 'Generate'}</Button>
+          <span className="text-xs text-text-muted" aria-live="polite">{warmStatusText(warm, elapsed)}</span>
           {!currentSpec && turns.length === 0 && <Examples busy={busy} onAsk={ask} />}
         </div>
       </form>

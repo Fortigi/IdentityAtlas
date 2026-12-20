@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import { useCanBuildContexts } from '@ui/hooks/useCanBuildContexts';
-import { Modal, ErrorBox } from './ModalPrimitives';
+import ErrorBox from '@ui/components/ui/ErrorBox';
+import Modal from '@ui/components/ui/Modal';
 import Stepper from '@ui/components/Stepper';
 import WizardBody from './NewContextWizardBody';
 import WizardFooter from './NewContextWizardFooter';
@@ -211,7 +212,7 @@ export default function NewContextWizard({ open, onClose, onCreated, onRunStarte
     // On an existing tree, nothing to show until its settings are in.
     <SettingsGate pending={settingsPending(editTreeKey, selected)} loading={loading} loadError={loadError} onClose={onClose}>
     <Modal {...wizardTitles(editing, source, selected)} onClose={onClose} width={640} dismissOnBackdrop={false}>
-      <div className="mb-4 border-b border-gray-100 dark:border-gray-700 pb-3">
+      <div className="mb-4 border-b border-border pb-3">
         <Stepper steps={steps} current={step} onStepClick={(n) => n < step && n >= firstStep && setStep(n)} />
       </div>
 
@@ -266,7 +267,7 @@ function SettingsGate({ pending, loading, loadError, onClose, children }) {
   return (
     <Modal {...wizardTitles(true)} onClose={onClose} width={640} dismissOnBackdrop={false}>
       <ErrorBox message={loadError} />
-      {loading && <p className="text-xs text-gray-500 dark:text-gray-400">Loading the settings of this tree…</p>}
+      {loading && <p className="text-xs text-text-muted">Loading the settings of this tree…</p>}
     </Modal>
   );
 }

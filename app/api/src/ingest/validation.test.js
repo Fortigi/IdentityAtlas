@@ -715,7 +715,7 @@ describe('the identity-members schema', () => {
 });
 
 // ContextMembers.memberId is a uuid and Systems.id an integer, so a system can
-// never be a member; migration 138 took 'System' out of the CHECKs as well.
+// never be a member; migration 139 took 'System' out of the CHECKs as well.
 describe('validateRecords — the kind of a context and its members', () => {
   const CTX = '11111111-2222-3333-4444-555555555555';
   const member = (memberType) => ({ contextId: CTX, memberId: CTX, memberType });

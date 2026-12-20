@@ -34,15 +34,15 @@ function useMcpStatus(enabled) {
 function Field({ label, value }) {
   return (
     <div className="mt-2 text-sm">
-      <span className="text-gray-600 dark:text-gray-400">{label}: </span>
-      <code className="px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 break-all">{value}</code>
+      <span className="text-text-muted">{label}: </span>
+      <code className="px-1.5 py-0.5 rounded bg-surface-raised text-text break-all">{value}</code>
     </div>
   );
 }
 
 function NotConfigured() {
   return (
-    <div className="mt-3 p-2 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded text-sm text-amber-800 dark:text-amber-200">
+    <div className="mt-3 p-2 bg-warning/10 border border-warning/30 rounded text-sm text-warning">
       Not reachable yet: set <code>PUBLIC_BASE_URL</code> to the public address of this installation
       (for example <code>https://atlas.example.com</code>) and restart. Until then every assistant is refused.
     </div>
@@ -51,12 +51,12 @@ function NotConfigured() {
 
 function RecentCalls({ calls }) {
   if (!calls.length) {
-    return <p className="mt-3 text-sm text-gray-600 dark:text-gray-400 italic">No assistant has used it yet.</p>;
+    return <p className="mt-3 text-sm text-text-muted italic">No assistant has used it yet.</p>;
   }
   return (
     <table className="mt-3 w-full text-sm">
       <thead>
-        <tr className="text-left text-gray-600 dark:text-gray-400">
+        <tr className="text-left text-text-muted">
           <th className="py-1 pr-3 font-medium">When</th>
           <th className="py-1 pr-3 font-medium">Who</th>
           <th className="py-1 pr-3 font-medium">Tool</th>
@@ -66,7 +66,7 @@ function RecentCalls({ calls }) {
       </thead>
       <tbody>
         {calls.map(c => (
-          <tr key={c.id} className="border-t border-gray-200 dark:border-gray-700 text-gray-900 dark:text-gray-100">
+          <tr key={c.id} className="border-t border-border text-text">
             <td className="py-1 pr-3 whitespace-nowrap">{new Date(c.calledAt).toLocaleString()}</td>
             <td className="py-1 pr-3">{c.userName || '—'}</td>
             <td className="py-1 pr-3">{c.tool}</td>
@@ -92,7 +92,7 @@ export default function McpServerCard({ features }) {
       onToggle={() => { if (features) toggle(!enabled); }}
       toggleTitle={enabled ? 'Disable the MCP server' : 'Enable the MCP server'}
     >
-      <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+      <p className="text-sm text-text-muted mt-1">
         Lets people connect an AI assistant — Claude, ChatGPT or Copilot — to Identity Atlas and ask it questions.
         The assistant signs in as that person and can only read what their role allows; it also needs the
         <span className="font-medium"> Use the MCP server</span> permission under
@@ -107,15 +107,15 @@ export default function McpServerCard({ features }) {
               <Field label="Scope" value={status.scope} />
             </>
           )}
-          <h4 className="mt-4 text-sm font-semibold text-gray-900 dark:text-white">Recent activity</h4>
+          <h4 className="mt-4 text-sm font-semibold text-text">Recent activity</h4>
           <RecentCalls calls={status.calls || []} />
         </>
       )}
       {enabled && statusError && (
-        <p className="mt-3 text-sm text-red-700 dark:text-red-300">Could not load the activity log ({statusError}).</p>
+        <p className="mt-3 text-sm text-danger">Could not load the activity log ({statusError}).</p>
       )}
       {error && (
-        <div className="mt-3 p-2 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded text-sm text-red-700 dark:text-red-300">{error}</div>
+        <div className="mt-3 p-2 bg-danger/10 border border-danger/30 rounded text-sm text-danger">{error}</div>
       )}
     </FeatureToggleCard>
   );
