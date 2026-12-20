@@ -580,7 +580,7 @@
     "app/ui/src/components/DepartmentBadges.jsx": 99,
     "app/ui/src/components/DepartmentDetailPage.jsx": 99,
     "app/ui/src/components/DepartmentHeader.jsx": 99,
-    "app/ui/src/components/DetailSection.jsx": 49,
+    "app/ui/src/components/DetailSection.jsx": 99,
     "app/ui/src/components/DialogProvider.jsx": 94,
     "app/ui/src/components/EmptyState.jsx": 99,
     "app/ui/src/components/EntityDetailLayout.jsx": 74,
@@ -756,6 +756,7 @@
     "app/ui/src/components/businessRoles/RoleTypeCell.jsx": 99,
     "app/ui/src/components/businessRoles/WayChips.jsx": 99,
     "app/ui/src/components/businessRoles/accessModel.js": 99,
+    "app/ui/src/components/businessRoles/review/ChoiceCard.jsx": 99,
     "app/ui/src/components/businessRoles/review/HoldersPanel.jsx": 99,
     "app/ui/src/components/businessRoles/review/ImprovementsStep.jsx": 99,
     "app/ui/src/components/businessRoles/review/OwnershipStep.jsx": 99,
@@ -1153,6 +1154,6 @@
     "app/ui/src/utils/resourceContexts.js": 99,
     "app/ui/src/utils/schedules.js": 99,
     "app/ui/src/utils/tabBadge.js": 99,
-    "app/ui/src/utils/tierStyles.js": 15
+    "app/ui/src/utils/tierStyles.js": 36
   }
 }
