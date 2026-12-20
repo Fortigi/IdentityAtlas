@@ -8207,7 +8207,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>targetType</code></td>
 <td><code>ia:targetType</code></td>
 <td>text</td>
-<td><code>Identity</code>, <code>Resource</code>, <code>Principal</code>, <code>System</code></td>
+<td><code>Identity</code>, <code>Resource</code>, <code>Principal</code></td>
 <td>Which kind of node the context groups.</td>
 </tr>
 <tr>
@@ -9226,14 +9226,14 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>memberId</code></td>
 <td><code>ia:memberId</code></td>
 <td>uuid</td>
-<td>→ Identities / Resources / Principals / Systems</td>
+<td>→ Identities / Resources / Principals</td>
 <td>The member; memberType names its table. Ingest alias: <code>memberExternalId</code>.</td>
 </tr>
 <tr>
 <td><code>memberType</code></td>
 <td><code>ia:memberType</code></td>
 <td>text</td>
-<td><code>Identity</code>, <code>Resource</code>, <code>Principal</code>, <code>System</code></td>
+<td><code>Identity</code>, <code>Resource</code>, <code>Principal</code></td>
 <td>Which kind of node memberId is.</td>
 </tr>
 <tr>
@@ -10098,7 +10098,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>memberId</code></td>
 <td><code>ia:memberId</code></td>
 <td>uuid</td>
-<td>→ Identities / Resources / Principals / Systems</td>
+<td>→ Identities / Resources / Principals</td>
 <td>The member; memberType names its table. Ingest alias: <code>memberExternalId</code>.</td>
 </tr>
 <tr>
@@ -10510,7 +10510,7 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>memberId</code></td>
 <td><code>ia:memberId</code></td>
 <td>uuid</td>
-<td>→ Identities / Resources / Principals / Systems</td>
+<td>→ Identities / Resources / Principals</td>
 <td>The member; memberType names its table. Ingest alias: <code>memberExternalId</code>.</td>
 </tr>
 <tr>
@@ -11156,11 +11156,6 @@ in it: <a href="../../architecture/core-ontology/">Core Ontology</a>.</p>
 <td><code>Principal</code></td>
 <td><code>ia:EntityKind_Principal</code></td>
 <td>Members are principals.</td>
-</tr>
-<tr>
-<td><code>System</code></td>
-<td><code>ia:EntityKind_System</code></td>
-<td>Members are systems. Note: memberId is a uuid and Systems.id an integer, so a System member row cannot reference a system by id.</td>
 </tr>
 </tbody>
 </table>

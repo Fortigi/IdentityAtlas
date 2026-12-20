@@ -7186,7 +7186,7 @@ ontology on 2026-10-19: none draws the data model, and the few model terms they 
 <h2 id="contexts-and-the-manager-hierarchy-as-implemented">Contexts and the manager hierarchy, as implemented<a class="headerlink" href="#contexts-and-the-manager-hierarchy-as-implemented" title="Permanent link">&para;</a></h2>
 <p>Verified against the code and its tests, not against earlier design documents.</p>
 <ul>
-<li><strong>One kind of member per context.</strong> <code>targetType</code> (Identity, Resource, Principal, System) is set on the
+<li><strong>One kind of member per context.</strong> <code>targetType</code> (Identity, Resource, Principal) is set on the
   context; every <code>ContextMembers</code> row of it has that <code>memberType</code>. A plugin has one fixed <code>targetType</code>
   and the runner stamps it on everything it writes — which is why accounts-by-system and
   resources-by-system are two plugins. Each context type in the ontology lists the kinds it may group
@@ -7221,25 +7221,26 @@ ontology on 2026-10-19: none draws the data model, and the few model terms they 
   and the <code>runnerCycle</code> / <code>contextAcyclicTrigger</code> contract tests; described on <code>ia:ManagerHierarchyContext</code>.</p>
 <hr />
 <h2 id="inconsistencies-found">Inconsistencies found<a class="headerlink" href="#inconsistencies-found" title="Permanent link">&para;</a></h2>
-<p>Found while writing the ontology. None is fixed here — this feature describes, it does not change
-behaviour — except stale documentation. The implementation-side ones are recorded as known gaps in
-<code>ontology/validation.json</code>, so the check passes today and fails when one is fixed without removing
-its entry (the list only shrinks).</p>
+<p>Found while writing the ontology, which described them and did not change behaviour. The
+implementation-side ones were recorded as known gaps in <code>ontology/validation.json</code>, a list that
+fails the check when a gap is fixed without removing its entry. Items 1, 3, 4 and 5 have since been
+fixed and that list is empty; a new gap the check finds now fails it.</p>
 <ol>
-<li><strong><code>contextId</code> is still accepted by the ingest on principals, resources and identities</strong>, but the
-   columns were dropped by the v6 Contexts redesign (migration 018). The value ends up in
-   <code>extendedAttributes</code>.</li>
-<li><strong>Contexts have no manager columns.</strong> <code>validation.js</code>, <code>normalization.js</code> and the data-model page
-   say a context carries <code>managerId</code> / <code>managerIdentityId</code>; the table has neither, so
-   <code>managerExternalId</code> / <code>managerIdentityExternalId</code> on a context never resolve.
+<li><em>Fixed.</em> <strong><code>contextId</code> was still accepted by the ingest on principals, resources and identities</strong>,
+   but the columns were dropped by the v6 Contexts redesign (migration 018). The ingest no longer
+   offers the field.</li>
+<li><strong>Contexts have no manager columns.</strong> The ingest offered <code>managerExternalId</code> /
+   <code>managerIdentityExternalId</code> on a context, which never resolved; it no longer does.
    <code>routes/riskScores/list.js</code> (the <code>contexts</code> entity type) still selects <code>Contexts.managerId</code>,
    <code>department</code> and <code>memberCount</code>, none of which exist — that query fails at runtime.</li>
-<li><strong><code>ContextMembers.memberId</code> is a uuid, <code>Systems.id</code> an integer</strong>, yet <code>memberType</code> / <code>targetType</code>
-   admit <code>System</code>. A System member cannot reference its system; <code>routes/contexts/read.js</code> compares the
-   two as text, which never matches.</li>
-<li><strong><code>policyId</code></strong> is validated as free text by the ingest but is a <code>uuid</code> column, so a non-uuid
-   policy id passes validation and fails at insert.</li>
-<li><strong><code>IdentityMembers</code> has no <code>extendedAttributes</code> column</strong>, but the ingest accepts the field.</li>
+<li><em>Fixed.</em> <strong><code>ContextMembers.memberId</code> is a uuid, <code>Systems.id</code> an integer</strong>, yet <code>memberType</code> /
+   <code>targetType</code> admitted <code>System</code>, so a System member could never reference its system. Systems are
+   no longer a kind of context: migration 139 removed the kind from the CHECKs and the rows that
+   used it, and the ingest refuses it.</li>
+<li><em>Fixed.</em> <strong><code>policyId</code></strong> was validated as free text by the ingest but is a <code>uuid</code> column, so a
+   non-uuid policy id passed validation and failed at insert. The ingest now checks for a uuid.</li>
+<li><em>Fixed.</em> <strong><code>IdentityMembers</code> has no <code>extendedAttributes</code> column</strong>, but the ingest accepted the
+   field and dropped it. The ingest no longer offers it.</li>
 <li><strong><code>ResourceRelationships.relationshipType</code> has no CHECK constraint</strong> — only the ingest enforces
    the list — while <code>assignmentType</code>, <code>origin</code> and <code>PrincipalRelationships.relationshipType</code> are
    enforced by both. <code>principalType</code> likewise has no CHECK.</li>
@@ -7249,7 +7250,8 @@ its entry (the list only shrinks).</p>
 <li><strong>The same lists are kept by hand in crawler code</strong>: <code>tools/crawlers/mssql/wizardLogic.js</code>
    (<code>PRINCIPAL_TYPES</code>, <code>RELATIONSHIP_TYPES</code>, <code>CONTEXT_TARGET_TYPES</code>), <code>SqlCrawler.Functions.ps1</code>
    (<code>$SqlRelTypes</code>, <code>$SqlContextTargetTypes</code>) and the SQL crawler's <code>crawler.json</code> enum. They are
-   subsets today and nothing keeps them in step.</li>
+   subsets today. The two context-kind copies are now held to the shared vocabulary by a test
+   (<code>tools/crawlers/mssql/wizardLogic.test.js</code>); the others are not.</li>
 <li><strong>Stale documentation, fixed here:</strong> the data-model ERD showed <code>linkedAt</code> on IdentityMembers (it is
     on Identities only), typed <code>extendedAttributes</code> as TEXT and <code>riskScore</code> as decimal (they are jsonb
     and integer), and omitted PrincipalRelationships; the PrincipalActivity section named columns

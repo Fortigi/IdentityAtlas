@@ -7733,16 +7733,16 @@ covers all of them and the owned type rides on
 <tr>
 <td><code>principal</code></td>
 <td><code>Principal</code></td>
-<td><code>Resource</code>, <code>System</code></td>
+<td><code>Resource</code></td>
 </tr>
 <tr>
 <td><code>identity</code></td>
 <td><code>Identity</code></td>
-<td><code>Resource</code>, <code>System</code></td>
+<td><code>Resource</code></td>
 </tr>
 </tbody>
 </table>
-<p>(Resource/System contexts always apply to the resource axis; Identity and Principal contexts to the subject axis.)</p>
+<p>(Resource contexts always apply to the resource axis; Identity and Principal contexts to the subject axis.)</p>
 <h3 id="identity-extension-attribute-filtering">Identity extension-attribute filtering<a class="headerlink" href="#identity-extension-attribute-filtering" title="Permanent link">&para;</a></h3>
 <p>The subject-condition step also offers an "+ Attribute" filter. When <code>rowType=identity</code>, the column list comes from <code>GET /api/matrix/columns?entity=Identity</code> (loaded lazily the first time the analyst switches to identities), so identities can be narrowed by their own attributes (department, jobTitle, companyName, city, country, employeeId, …) and by identity tag. Switching row type clears the subject conditions, since the available columns differ between principals and identities.</p>
 <h3 id="which-fields-the-attribute-picker-offers">Which fields the "+ Attribute" picker offers<a class="headerlink" href="#which-fields-the-attribute-picker-offers" title="Permanent link">&para;</a></h3>

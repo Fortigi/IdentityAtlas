@@ -6938,7 +6938,7 @@ Business roles are not stored in a separate table. They are <code>Resources</cod
 </code></pre></div>
 <p><strong>Why Identity is the root:</strong> A real person (Identity) may have multiple accounts (Principals) across different source systems. Organizational context — department, team, cost center — belongs to the <em>person</em>, not to each individual account, so it is modelled as Contexts whose members are Identities.</p>
 <p><strong>Membership is many-to-many (since v6):</strong> Entities do <strong>not</strong> carry a <code>contextId</code> column. Membership lives in the explicit <code>ContextMembers</code> join table (<code>contextId</code> + <code>memberType</code> + <code>memberId</code>), so a single Identity, Principal, or Resource can belong to <em>many</em> contexts at once — an HR department <strong>and</strong> a location <strong>and</strong> a tag — without picking a "primary" one. (Before the v6 Contexts redesign in migration <code>018_context_redesign.sql</code>, each entity had a single <code>contextId</code> FK; those columns were dropped.)</p>
-<p><strong>Why each Context has a <code>targetType</code>:</strong> A context groups exactly one kind of entity — <code>Identity</code>, <code>Principal</code>, <code>Resource</code>, or <code>System</code>. An HR department tree targets Identities; an Active Directory OU tree targets Principals; a resource-classification tree targets Resources. They coexist in the same <code>Contexts</code> table, discriminated by <code>targetType</code> + <code>contextType</code>.</p>
+<p><strong>Why each Context has a <code>targetType</code>:</strong> A context groups exactly one kind of entity — <code>Identity</code>, <code>Principal</code> or <code>Resource</code>. An HR department tree targets Identities; an Active Directory OU tree targets Principals; a resource-classification tree targets Resources. They coexist in the same <code>Contexts</code> table, discriminated by <code>targetType</code> + <code>contextType</code>.</p>
 <p><strong>Three variants:</strong> Every context is <code>synced</code> (ingested from a source system), <code>generated</code> (emitted by a context-algorithm plugin — org-chart derivation, clustering, orphan detection), or <code>manual</code> (analyst-curated, including tags). See <a href="../../architecture/context-redesign/">context-redesign</a>.</p>
 <p><strong>Why Systems are the sync root:</strong> At ingestion time, every Principal, Resource, and synced Context must belong to a System. This enables multi-tenant and multi-system deployments without ambiguity.</p>
 <hr />
@@ -6998,7 +6998,7 @@ Business roles are not stored in a separate table. They are <code>Resources</cod
         string addedBy "sync, algorithm, analyst, sourceOwner"
         uuid contextId FK
         uuid memberId FK
-        string memberType "Identity, Resource, Principal, System"
+        string memberType "Identity, Resource, Principal"
     }
     ContextRelationships {
         uuid id PK
@@ -7023,7 +7023,7 @@ Business roles are not stored in a separate table. They are <code>Resources</cod
         string displayName
         uuid parentContextId FK
         int scopeSystemId FK
-        string targetType "Identity, Resource, Principal, System"
+        string targetType "Identity, Resource, Principal"
         string variant "synced, generated, manual"
     }
     Identities {
@@ -7107,7 +7107,6 @@ Business roles are not stored in a separate table. They are <code>Resources</cod
     Identities |o--o{ ChangeRequests : "memberId"
     Resources |o--o{ ChangeRequests : "memberId"
     Principals |o--o{ ChangeRequests : "memberId"
-    Systems |o--o{ ChangeRequests : "memberId"
     ContextMemberOverrides |o--o{ ChangeRequests : "overrideId"
     Systems |o--o{ ChangeRequests : "targetSystemId"
     Contexts |o--o{ ContextClaims : "contextId"
@@ -7123,12 +7122,10 @@ Business roles are not stored in a separate table. They are <code>Resources</cod
     Identities |o--o{ ContextMemberOverrides : "memberId"
     Resources |o--o{ ContextMemberOverrides : "memberId"
     Principals |o--o{ ContextMemberOverrides : "memberId"
-    Systems |o--o{ ContextMemberOverrides : "memberId"
     Contexts |o--o{ ContextMembers : "contextId"
     Identities |o--o{ ContextMembers : "memberId"
     Resources |o--o{ ContextMembers : "memberId"
     Principals |o--o{ ContextMembers : "memberId"
-    Systems |o--o{ ContextMembers : "memberId"
     Contexts |o--o{ ContextRelationships : "contextId"
     Contexts |o--o{ ContextRelationships : "relatedContextId"
     Contexts |o--o{ ContextRoles : "contextId"
@@ -7304,7 +7301,7 @@ Business roles are not stored in a separate table. They are <code>Resources</cod
 <li>A <strong>Resource</strong> can be in a classification context <em>and</em> a generated cluster.</li>
 </ul>
 <p><code>ContextMembers.addedBy</code> records provenance — <code>sync</code> (from a crawler), <code>algorithm</code> (a context plugin), or <code>analyst</code> (manual).</p>
-<p><strong>Three variants</strong> (the <code>variant</code> column): <code>synced</code> (ingested from a source system), <code>generated</code> (emitted by a context-algorithm plugin — org-chart derivation, resource clustering, orphan detection), or <code>manual</code> (analyst-curated, including tags). <strong><code>targetType</code></strong> (<code>Identity</code> / <code>Resource</code> / <code>Principal</code> / <code>System</code>) declares which kind of entity a context groups.</p>
+<p><strong>Three variants</strong> (the <code>variant</code> column): <code>synced</code> (ingested from a source system), <code>generated</code> (emitted by a context-algorithm plugin — org-chart derivation, resource clustering, orphan detection), or <code>manual</code> (analyst-curated, including tags). <strong><code>targetType</code></strong> (<code>Identity</code> / <code>Resource</code> / <code>Principal</code>) declares which kind of entity a context groups.</p>
 <p><strong>Context and policy-driven access:</strong> When an assignment is driven by an Identity's context (e.g., "all Finance employees get access to SharePoint Finance"), the governing rule is captured in <code>AssignmentPolicies.policyConditions</code> as a JSON condition referencing the context. The assignment row in <code>ResourceAssignments</code> records the <em>result</em>; the policy row records the <em>rule</em>. This keeps assignments clean while the "why" remains auditable through the policy chain.</p>
 <table>
 <thead>
