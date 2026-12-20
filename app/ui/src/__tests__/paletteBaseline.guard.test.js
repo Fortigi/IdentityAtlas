@@ -71,6 +71,11 @@ describe('the raw-palette baseline stays empty', () => {
     // section present and empty rather than simply missing.
     expect(doc).toHaveProperty('files');
     expect(doc.files).toEqual({});
+    // Slice 6 (#1905) has merged, so its hex-literal section must be there too:
+    // dropping it would make the ratchet read "nothing grandfathered" and keep
+    // passing, while this guard stopped watching it.
+    expect(doc).toHaveProperty('hexFiles');
+    expect(doc.hexFiles).toEqual({});
     expect(doc._comment).toContain('Raw-palette ratchet baseline');
   });
 
