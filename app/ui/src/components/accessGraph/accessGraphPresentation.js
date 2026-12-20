@@ -3,31 +3,37 @@
 // REL_STYLES' keys are the API's relation vocabulary (app/api/src/accessGraph/
 // edges.js REL). The UI cannot import the API, so
 // app/api/src/accessGraph/relStyles.guard.test.js fails when the two disagree.
+//
+// `color` is the name of the line's design token, not its value: a line is an
+// SVG `stroke=` attribute and an attribute does not resolve `var()`, so the
+// drawing resolves the name through `useThemeTokens()` (#1905). index.css
+// declares both steps of each, which is why no entry needs a light/dark pair
+// here any more.
 
 import { friendlyLabel } from '@ui/utils/formatters';
 import { CATEGORY_META } from '@ui/utils/contextStyles';
 
 export const REL_STYLES = {
-  direct:   { label: 'Direct',     light: '#475569', dark: '#94a3b8', dash: 'none' },
-  governed: { label: 'Governed',   light: '#1d4ed8', dark: '#60a5fa', dash: 'none' },
-  eligible: { label: 'Eligible',   light: '#b45309', dark: '#fbbf24', dash: '6 5' },
-  contains: { label: 'Contains',   light: '#7e22ce', dark: '#c084fc', dash: '1 5' },
-  partOf:   { label: 'Part of',    light: '#7e22ce', dark: '#c084fc', dash: '1 5' },
-  grants:   { label: 'Grants',     light: '#0369a1', dark: '#38bdf8', dash: '8 4' },
-  owner:    { label: 'Owner',      light: '#0f766e', dark: '#2dd4bf', dash: '10 4 2 4' },
-  account:  { label: 'Account of', light: '#64748b', dark: '#94a3b8', dash: 'none' },
+  direct:   { label: 'Direct',     color: '--viz-rel-direct',   dash: 'none' },
+  governed: { label: 'Governed',   color: '--viz-rel-governed',  dash: 'none' },
+  eligible: { label: 'Eligible',   color: '--viz-rel-eligible',  dash: '6 5' },
+  contains: { label: 'Contains',   color: '--viz-rel-contains',  dash: '1 5' },
+  partOf:   { label: 'Part of',    color: '--viz-rel-part-of',   dash: '1 5' },
+  grants:   { label: 'Grants',     color: '--viz-rel-grants',    dash: '8 4' },
+  owner:    { label: 'Owner',      color: '--viz-rel-owner',     dash: '10 4 2 4' },
+  account:  { label: 'Account of', color: '--viz-rel-account',   dash: 'none' },
   // Where the centre belongs rather than what it gets (drawn from the centre only).
-  inContext: { label: 'In context', light: '#4d7c0f', dark: '#a3e635', dash: '2 4', belongs: true },
-  manager:   { label: 'Reports to', light: '#be185d', dark: '#f472b6', dash: '6 3 1 3', belongs: true },
+  inContext: { label: 'In context', color: '--viz-rel-in-context', dash: '2 4', belongs: true },
+  manager:   { label: 'Reports to', color: '--viz-rel-manager',    dash: '6 3 1 3', belongs: true },
   // Who answers for a context (drawn into a context at the centre).
-  accountable: { label: 'Accountable', light: '#9a3412', dark: '#fdba74', dash: 'none' },
-  responsible: { label: 'Responsible', light: '#a16207', dark: '#fde047', dash: '4 3' },
+  accountable: { label: 'Accountable', color: '--viz-rel-accountable', dash: 'none' },
+  responsible: { label: 'Responsible', color: '--viz-rel-responsible', dash: '4 3' },
   // One account kept in two directories (AD and its Entra copy), or a group provisioned into another system.
-  synced: { label: 'Synced copy', light: '#2563eb', dark: '#93c5fd', dash: '3 3' },
+  synced: { label: 'Synced copy', color: '--viz-rel-synced', dash: '3 3' },
   // One unit held as two kinds of member (a project's people and its resources).
-  same: { label: 'Same unit', light: '#4d7c0f', dark: '#a3e635', dash: '3 3' },
+  same: { label: 'Same unit', color: '--viz-rel-same', dash: '3 3' },
 };
-const UNKNOWN_REL = { label: 'Related', light: '#64748b', dark: '#94a3b8', dash: 'none' };
+const UNKNOWN_REL = { label: 'Related', color: '--viz-rel-unknown', dash: 'none' };
 export const relStyle = (rel) => REL_STYLES[rel] || UNKNOWN_REL;
 
 // The words for one edge in a path: "Direct", "Contains", "Has account".

@@ -10,6 +10,8 @@ import { useFetch } from '@ui/hooks/useFetch';
 import { inputClass } from '@ui/components/ui/inputStyles';
 import Notice from '@ui/components/ui/Notice';
 import TimeSeriesChart from './TimeSeriesChart';
+import { useThemeTokens } from '@ui/contexts/ThemeContext';
+import { SERIES_TOKENS } from '@ui/utils/colors';
 
 const RANGE_OPTIONS = [
   { days: 30,  label: '30 days' },
@@ -20,6 +22,7 @@ const RANGE_OPTIONS = [
 
 export default function DashboardTrendsTab() {
   const { authFetch } = useAuth();
+  const tokens = useThemeTokens();
   const [days, setDays] = useState(90);
   const { data, loading, error } = useFetch(`/api/admin/dashboard-timeseries?days=${days}`, { authFetch });
 
@@ -93,7 +96,7 @@ export default function DashboardTrendsTab() {
         ) : (
           <TimeSeriesChart
             data={pctGovernedSeries}
-            color="#10b981"
+            color={tokens[SERIES_TOKENS.governedShare]}
             yMin={0}
             yMax={100}
             yUnit="%"
@@ -107,7 +110,7 @@ export default function DashboardTrendsTab() {
         <ChartCard>
           <TimeSeriesChart
             data={usersSeries}
-            color="#3b82f6"
+            color={tokens[SERIES_TOKENS.principals]}
             yMin={0}
             height={180}
             title="Users (principals)"
@@ -117,7 +120,7 @@ export default function DashboardTrendsTab() {
         <ChartCard>
           <TimeSeriesChart
             data={resourcesSeries}
-            color="#8b5cf6"
+            color={tokens[SERIES_TOKENS.resources]}
             yMin={0}
             height={180}
             title="Resources"
@@ -127,7 +130,7 @@ export default function DashboardTrendsTab() {
         <ChartCard>
           <TimeSeriesChart
             data={assignmentsSeries}
-            color="#f59e0b"
+            color={tokens[SERIES_TOKENS.assignments]}
             yMin={0}
             height={180}
             title="Assignments"
@@ -140,7 +143,7 @@ export default function DashboardTrendsTab() {
       <ChartCard>
         <TimeSeriesChart
           data={governedSeries}
-          color="#059669"
+          color={tokens[SERIES_TOKENS.governedCount]}
           yMin={0}
           height={180}
           title="Governed assignments (raw count)"

@@ -18,10 +18,13 @@ import { fileURLToPath } from 'url';
 const uiRoot = path.resolve(fileURLToPath(import.meta.url), '../..');   // app/ui/
 
 export const INDEX_CSS = path.join(uiRoot, 'src', 'index.css');
-export const COLORS_JS = path.join(uiRoot, 'src', 'utils', 'colors.js');
+export const THEME_TOKENS_JS = path.join(uiRoot, 'src', 'utils', 'themeTokens.js');
 
 /** Prefix of the raw, per-theme custom properties `@theme inline` maps from. */
 export const RAW_PREFIX = '--ia-';
+
+/** Prefix of the painted-in-code palette — the colours read back in JS (#1905). */
+export const VIZ_PREFIX = '--viz-';
 
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
@@ -164,17 +167,45 @@ export function fontSizeSteps() {
 export const focusVisibleRule = () => declarations(ruleBody(readFileSync(INDEX_CSS, 'utf8'), ':focus-visible'));
 
 /**
- * `_DARK_SURFACE` from `src/utils/colors.js` as a `#rrggbb` string. Parsed from
- * the source because the constant is module-private (and deliberately stays
- * so — the guard must not require a production change to be testable).
+ * The painted-in-code palette of one theme (#1905), exactly as the browser
+ * resolves it: every `--viz-*` declared in `:root`, with `.dark`'s overrides
+ * applied for the dark theme, plus the `surface` token a tag pill's tint is
+ * mixed against. This is the map `src/utils/themeTokens.js` commits for jsdom,
+ * so the guard can compare the two key for key.
  *
- * @returns {string}
+ * @param {'light' | 'dark'} theme
+ * @returns {Record<string, string>}
  */
-export function darkSurfaceFromColorsJs() {
-  const src = readFileSync(COLORS_JS, 'utf8');
-  const m = /_DARK_SURFACE\s*=\s*\{\s*r:\s*(\d+),\s*g:\s*(\d+),\s*b:\s*(\d+)\s*\}/.exec(src);
-  if (!m) throw new Error('utils/colors.js: could not find the _DARK_SURFACE literal');
-  return `#${[m[1], m[2], m[3]].map(n => Number(n).toString(16).padStart(2, '0')).join('')}`;
+export function paintedTokens(theme) {
+  const css = readFileSync(INDEX_CSS, 'utf8');
+  const of = (selector) => Object.fromEntries(
+    Object.entries(declarations(ruleBody(css, selector)))
+      .filter(([name]) => name.startsWith(VIZ_PREFIX)),
+  );
+  const viz = theme === 'dark' ? { ...of(':root'), ...of('.dark') } : of(':root');
+  return { ...viz, [`${RAW_PREFIX}surface`]: resolvedTokens(theme).surface };
+}
+
+/**
+ * The committed fallback map `src/utils/themeTokens.js` ships, read out of the
+ * source. Parsed rather than imported so the guard measures what is COMMITTED
+ * (the two object literals) and cannot be fooled by a getter, and so no part of
+ * the module has to be exported to be testable.
+ *
+ * @returns {{ light: Record<string, string>, dark: Record<string, string> }}
+ */
+export function committedThemeTokens() {
+  const src = readFileSync(THEME_TOKENS_JS, 'utf8');
+  const objectLiteral = (name) => {
+    const start = src.indexOf(`const ${name} = {`);
+    if (start === -1) throw new Error(`utils/themeTokens.js: no ${name} object`);
+    const body = src.slice(start, src.indexOf('\n};', start));
+    return Object.fromEntries(
+      [...body.matchAll(/'(--[\w-]+)':\s*'([^']*)'/g)].map(m => [m[1], m[2]]),
+    );
+  };
+  const light = objectLiteral('LIGHT');
+  return { light, dark: { ...light, ...objectLiteral('DARK_OVERRIDES') } };
 }
 
 /**

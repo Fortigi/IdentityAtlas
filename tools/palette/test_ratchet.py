@@ -227,6 +227,82 @@ def test_the_scan_actually_reaches_both_trees():
     assert sum(1 for p in paths if p.startswith("tools/crawlers/")) > 10
 
 
+# ── The hex-colour matcher (#1905) ───────────────────────────────────────────
+
+def test_a_hex_colour_literal_in_a_value_is_counted():
+    src = "const C = { color: '#fff', bg: '#65a30d' };\nexport const S = \"#1A2E05\";\n"
+    assert ratchet.scan_hex_source(src) == ["#fff", "#65a30d", "#1A2E05"]
+
+
+def test_all_four_hex_lengths_count_and_nothing_else_does():
+    assert ratchet.find_hex_colours("'#abc' '#abcd' '#aabbcc' '#aabbccdd'") == [
+        "#abc", "#abcd", "#aabbcc", "#aabbccdd"]
+    # Too short, too long, not hex at all, and an issue reference.
+    assert ratchet.find_hex_colours("#ab #aabbc #aabbccd #xyzxyz") == []
+
+
+def test_an_issue_reference_in_a_comment_is_not_a_colour():
+    # Both halves matter: a `#1905` would match `#rgba` if comments counted, and
+    # every migrated file now carries one.
+    src = "// Tokens live in index.css (#1905) — see #1893\nexport const A = 'bg-surface';\n"
+    assert ratchet.scan_hex_source(src) == []
+
+
+def test_an_issue_reference_inside_a_string_still_does_not_look_like_a_colour():
+    # `#1202` is four hex-ish digits, but the next character is a digit too, so
+    # the length guard rejects it; `#1202` alone would be a #rgba colour.
+    assert ratchet.find_hex_colours("'see #12021 for why'") == []
+    assert ratchet.find_hex_colours("'#1202'") == ["#1202"]
+
+
+def test_a_tokenised_component_scores_zero():
+    src = "stroke={tokens['--viz-brain-edge']} fill={tokens[C.nodeDim]}\n"
+    assert ratchet.scan_hex_source(src) == []
+
+
+def test_the_hex_scope_is_app_ui_src_minus_the_palette_reader():
+    assert ratchet.hex_in_scope("app/ui/src/components/EntityGraph.jsx")
+    # The committed fallback map's whole job is to hold index.css's values.
+    assert not ratchet.hex_in_scope("app/ui/src/utils/themeTokens.js")
+    # The crawler wizards are in the palette scan but hold no hex.
+    assert not ratchet.hex_in_scope("tools/crawlers/entra-id/ConfigWizard.jsx")
+    # Test fixtures pass hex as DATA (a tag colour fed to tagPillStyle).
+    assert not ratchet.hex_in_scope("app/ui/src/utils/colors.test.js")
+
+
+def test_the_hex_baseline_is_zero_so_any_literal_fails_naming_the_file():
+    fails = ratchet.evaluate({"app/ui/src/components/X.jsx": 1}, {},
+                             {"app/ui/src/components/X.jsx": ["#65a30d"]},
+                             ratchet.HEX_NOUN, ratchet.HEX_FIX)
+    assert len(fails) == 1
+    assert "app/ui/src/components/X.jsx" in fails[0]
+    assert "hex colour literal(s)" in fails[0]
+    assert "is not in the baseline" in fails[0]
+    assert "#65a30d" in fails[0]
+    assert "themeTokens.js" in fails[0]
+
+
+def test_the_two_measures_keep_separate_baseline_sections(tmp_path):
+    path = str(tmp_path / "baseline.json")
+    ratchet.write_baseline({"a.jsx": 2}, path, {"b.jsx": 1})
+    assert ratchet.load_baseline(path) == {"a.jsx": 2}
+    assert ratchet.load_hex_baseline(path) == {"b.jsx": 1}
+    # An older baseline with no hex section reads as "nothing grandfathered".
+    ratchet.write_baseline({"a.jsx": 2}, path)
+    assert ratchet.load_hex_baseline(path) == {}
+
+
+def test_the_committed_hex_baseline_is_empty():
+    """The acceptance criterion of #1905, asserted against the committed file."""
+    assert ratchet.load_hex_baseline() == {}
+
+
+def test_the_hex_scan_reaches_the_real_tree_and_finds_nothing():
+    found = ratchet.scan_hex()
+    assert sum(1 for p in ratchet.tracked_source() if ratchet.hex_in_scope(p)) > 100
+    assert found == {}, f"hex colour literals are back in: {sorted(found)}"
+
+
 # ── Cross-language matcher parity (P5) ───────────────────────────────────────
 
 def _fixture_cases():

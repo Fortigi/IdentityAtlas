@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { NODE_W, NODE_H, edgeGeometry, pathBetween } from './accessGraphLayout';
 import { nodeLook, relStyle, edgeText, clusterLabel, sideCaptions, SYNC_ROLE_TEXT, holdsOf } from './accessGraphPresentation';
+import { useThemeTokens } from '@ui/contexts/ThemeContext';
 
 // The drawing: one SVG for the edges, a button per node on top. Hovering a node
 // lights up its route to the focus (and names each step), the rest fades.
-export default function AccessGraphCanvas({ graph, layout, selected, active, isDark, onSelect, onHover }) {
+export default function AccessGraphCanvas({ graph, layout, selected, active, onSelect, onHover }) {
+  const tokens = useThemeTokens();
   const lit = active ? pathBetween(layout, active) : null;
   const labels = lit ? layout.edges.filter(lit.has) : [];
   const captions = sideCaptions(graph.focus, layout.edges);
@@ -29,7 +31,7 @@ export default function AccessGraphCanvas({ graph, layout, selected, active, isD
           const on = lit?.has(e);
           return (
             <path key={`${e.from}>${e.to}>${e.rel}`} d={geometry(e).d} fill="none"
-              stroke={isDark ? s.dark : s.light} strokeDasharray={s.dash === 'none' ? undefined : s.dash}
+              stroke={tokens[s.color]} strokeDasharray={s.dash === 'none' ? undefined : s.dash}
               strokeWidth={on ? 2.75 : 1.5} strokeLinecap="round" strokeLinejoin="round"
               opacity={lit ? (on ? 1 : 0.15) : 0.85} />
           );
@@ -47,7 +49,7 @@ export default function AccessGraphCanvas({ graph, layout, selected, active, isD
       {labels.map(e => {
         const { mid } = geometry(e);
         const s = relStyle(e.rel);
-        const color = isDark ? s.dark : s.light;
+        const color = tokens[s.color];
         return (
           <div key={`l:${e.from}>${e.to}>${e.rel}`} className="absolute -translate-x-1/2 whitespace-nowrap pointer-events-none"
             style={{ left: Math.round(mid.x), top: Math.round(mid.y - 9) }}>

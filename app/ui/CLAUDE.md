@@ -7,7 +7,7 @@ The UI supports a light/dark theme toggle via Tailwind v4's class-based dark mod
 **How it works:**
 - `index.css` declares `@custom-variant dark (&:is(.dark, .dark *))` — the `dark` class on `<html>` activates all `dark:` variants.
 - `src/hooks/useTheme.js` — three-state machine (`'light' | 'auto' | 'dark'`); `'auto'` follows the OS via `matchMedia('(prefers-color-scheme: dark)')`; persists to `localStorage.themeMode`.
-- `src/contexts/ThemeContext.jsx` — `ThemeContext` / `useIsDark()` / `useThemeMode()` hooks for components that need the theme value at runtime (e.g. for inline hex styles that can't be expressed as Tailwind classes).
+- `src/contexts/ThemeContext.jsx` — `ThemeContext` / `useIsDark()` / `useThemeMode()` / `useThemeTokens()` hooks for components that need the theme at runtime (a colour set as a value rather than a class).
 - The three-button segmented control (Light / Auto / Dark) lives in `App.jsx`'s top-right settings dropdown.
 
 **Rule: every new UI component must include dark mode from the start.** No cleanup pass — new code ships complete.
@@ -23,6 +23,8 @@ className="text-gray-400 dark:text-gray-500"
 className="text-gray-600 dark:text-gray-400"
 ``
 Exception: shades 100–200 are not flagged because they are routinely used as near-white text on dark/colored button backgrounds (`bg-gray-900 text-gray-100`). Use them only in that context.
+
+**Rule: a colour set in CODE names a token too — never a hex.** A chart line, a graph edge, a matrix swatch or an Excel fill is set as a *value*, so no class resolves it: an SVG `stroke=` / `fill=` / `stopColor=` is a presentation attribute and does not resolve `var()`, and an `.xlsx` has no CSS. Those colours are declared in `index.css` as `--viz-*` and read back through `src/utils/themeTokens.js` — `useThemeTokens()` in a component, `readThemeTokens(isDark)` / `themeToken(isDark, name)` outside one (the Excel export, `getAccessPackageColor`). An entry with a dark step declares it in `.dark`; one without is the same colour in both themes. The module also commits `index.css`'s values, because jsdom resolves no custom property — `src/__tests__/themeTokens.guard.test.js` fails when the two drift, per theme and per token. Where the colour genuinely lands in a CSS property (a risk bar's `backgroundColor`) a plain `var(--cat-tier-…-bar)` is still lighter; see `utils/tierStyles.js`. **Enforced:** the raw-palette ratchet counts hex colour literals under `app/ui/src/**` with a baseline of **zero**, so a new one fails CI naming the file (#1905).
 
 **Rule: new code paints from the design tokens, not from the palette.** The ESLint rule `local/no-raw-palette` (in `eslint-rules/no-raw-palette.js`) blocks any raw Tailwind palette class (`bg-blue-600`, `dark:text-gray-400`, and the literal `bg-white` / `text-black`) and any one-off arbitrary value for colour, font size or spacing (`bg-[#333]`, `text-[11px]`, `p-[3px]`) in a class string under `src/`. Use `bg-surface` / `bg-surface-raised` / `border-border` / `text-text` / `text-text-muted` / `bg-primary` / `text-danger` / `text-2xs` — the full list is in `src/index.css` — or build the screen from `components/ui/`. Layout brackets (`grid-cols-[auto_1fr]`, `w-[320px]`, `max-h-[40vh]`) are fine.
 
@@ -55,9 +57,10 @@ className="bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300"
 // Secondary buttons
 className="bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
 
-// Inline hex colors — use useIsDark() from ThemeContext
-const isDark = useIsDark();
-style={{ color: isDark ? AP_COLORS_DARK[i] : AP_COLORS[i] }}
+// A colour set as a VALUE (SVG stroke=/fill=, style={{…}}, a chart series) —
+// name a --viz-* token and read it through useThemeTokens(). Never a hex.
+const tokens = useThemeTokens();
+<path stroke={tokens['--viz-brain-edge']} />
 ``
 
 ## Icons
@@ -98,7 +101,8 @@ Before writing any utility function, helper, constant, or component — **search
 
 **Known shared utilities in `src/utils/` and `src/hooks/`:**
 - `utils/formatters.js` — `formatDate`, `formatDateOnly`, `formatDurationSeconds`, `formatDurationMs`, `formatRelativeTime`, `formatCompactNumber`, `formatBytes` (B…TB — the one byte-size formatter), `formatValue`, `computeHistoryDiffs`, `friendlyLabel`
-- `utils/colors.js` — `TAG_COLORS`, AP color palettes, `getAccessPackageColor`, `TYPE_COLORS`, `tagPillStyle(hex, isDark)` (contrast-safe inline styles for a tag pill built from arbitrary hex — use this instead of `color + '20'`), `contrastRatio(a, b)` (WCAG ratio between two `{r,g,b}` colors)
+- `utils/colors.js` — `TAG_COLORS`, `NEW_TAG_COLOR`, AP color palettes, `getAccessPackageColor`, `TYPE_COLORS`, `MANAGED_BG_FALLBACK`, `SERIES_TOKENS` (the trend-chart series palette the Dashboard and the matrix Scope panel share), `tagPillStyle(hex, isDark)` (contrast-safe inline styles for a tag pill built from arbitrary hex — use this instead of `color + '20'`), `contrastRatio(a, b)` (WCAG ratio between two `{r,g,b}` colors). Every value in it names a `--viz-*` token in `index.css`; nothing here is a hex
+- `utils/themeTokens.js` — the painted-in-code palette (#1905): `readThemeTokens(isDark)`, `themeToken(isDark, name)`, `refreshThemeTokens(isDark)` and the committed `THEME_TOKENS` fallback. The one place `index.css`'s `--viz-*` colours are read back as literals, for the places `var()` cannot reach. Components use `useThemeTokens()` from `contexts/ThemeContext.jsx` instead, which takes the already-resolved map off the context
 - `utils/accessPackageStyles.js` — `ASSIGNMENT_TYPE_STYLES` and `COMPLIANCE_STYLES` badge classes
 - `utils/attributeEntries.js` — `buildAttributeEntries` (merges core + extendedAttributes)
 - `utils/tierStyles.js` — `TIER_STYLES` (risk tier colors) and `tierClass(tier)` helper

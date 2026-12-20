@@ -14,7 +14,7 @@
 import { useState, useRef, useCallback, lazy, Suspense } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import { useFetch } from '@ui/hooks/useFetch';
-import { useIsDark } from '@ui/contexts/ThemeContext';
+import { useIsDark, useThemeTokens } from '@ui/contexts/ThemeContext';
 import { formatCompactNumber as formatNumber } from '@ui/utils/formatters';
 import { docsUrl } from '@ui/utils/docsUrl';
 import StatsPanel from './DashboardStatsPanel';
@@ -43,6 +43,7 @@ function changesUrl(v) {
 export default function DashboardPage({ onNavigate }) {
   const { authFetch } = useAuth();
   const isDark = useIsDark();
+  const tokens = useThemeTokens();
   const [tab, setTab] = useState('overview');  // 'overview' | 'trends'
 
   // Stats drives the page's loading/error state. A failed stats fetch leaves
@@ -119,11 +120,9 @@ export default function DashboardPage({ onNavigate }) {
         {/* Brain graph */}
         <div
           className="rounded-2xl p-6 flex items-center justify-center relative overflow-hidden shadow-lg ring-1 ring-brand/20"
-          style={{
-            background: isDark
-              ? '#1f2937'
-              : 'radial-gradient(ellipse at 30% 20%, #ffffff 0%, #f7fee7 50%, #ecfccb 100%)',
-          }}
+          /* One token holding a whole `background`: the lime gradient in light
+             mode, the flat dark panel in dark mode (index.css --viz-brain-backdrop). */
+          style={{ background: tokens['--viz-brain-backdrop'] }}
         >
           <BrainGraph stats={stats} loading={loading} isDark={isDark} />
         </div>
@@ -253,14 +252,18 @@ function ExternalLink({ href, className, children }) {
 // dozens), and active nodes glow + pulse while empty ones stay dim.
 function BrainGraph({ stats, loading, isDark }) {
   const svgRef = useRef(null);
+  const tokens = useThemeTokens();
   const width = 440;
   const height = 400;
 
-  // Palette switches between light and dark backgrounds.
-  const LIME = isDark ? '#84cc16' : '#65a30d';         // active edges
-  const EDGE_DIM = isDark ? '#1a4d10' : '#d9f99d';     // inactive edges
-  const LABEL_ACTIVE = isDark ? '#a3e635' : '#365314'; // node labels with data
-  const LABEL_DIM = isDark ? '#2d5a1a' : '#84cc16';   // node labels empty
+  // The palette is the `--viz-brain-*` block of index.css (#1905); each token
+  // carries its own dark step, so this reads one name per role. An SVG
+  // `stroke=` / `stopColor=` is an attribute and does not resolve `var()`,
+  // which is why the values are read back rather than referenced.
+  const LIME = tokens['--viz-brain-edge'];             // active edges
+  const EDGE_DIM = tokens['--viz-brain-edge-dim'];     // inactive edges
+  const LABEL_ACTIVE = tokens['--viz-brain-label'];    // node labels with data
+  const LABEL_DIM = tokens['--viz-brain-label-dim'];   // node labels empty
 
   // Hand-positioned to suggest the logo's brain outline — a top-heavy oval
   // with two lobes. Systems crowns the top, Assignments sits in the central
@@ -345,15 +348,15 @@ function BrainGraph({ stats, loading, isDark }) {
       <defs>
         {/* Active node gradient — bright lime highlight fading to mid-green */}
         <radialGradient id="node-gradient" cx="35%" cy="30%">
-          <stop offset="0%"  stopColor="#d9f99d" stopOpacity="1" />
-          <stop offset="40%" stopColor="#a3e635" stopOpacity="1" />
-          <stop offset="100%" stopColor="#65a30d" stopOpacity="1" />
+          <stop offset="0%"  stopColor={tokens['--viz-brain-node-from']} stopOpacity="1" />
+          <stop offset="40%" stopColor={tokens['--viz-brain-node-mid']} stopOpacity="1" />
+          <stop offset="100%" stopColor={tokens['--viz-brain-node-to']} stopOpacity="1" />
         </radialGradient>
 
         {/* Empty node — adapts to background */}
         <radialGradient id="node-gradient-dim" cx="35%" cy="30%">
-          <stop offset="0%"  stopColor={isDark ? '#1a3a10' : '#f7fee7'} stopOpacity="1" />
-          <stop offset="100%" stopColor={isDark ? '#0d2209' : '#ecfccb'} stopOpacity="1" />
+          <stop offset="0%"  stopColor={tokens['--viz-brain-node-dim-from']} stopOpacity="1" />
+          <stop offset="100%" stopColor={tokens['--viz-brain-node-dim-to']} stopOpacity="1" />
         </radialGradient>
 
         {/* Soft lime glow around active nodes (on light background) */}
@@ -386,7 +389,7 @@ function BrainGraph({ stats, loading, isDark }) {
               {active && (
                 <path
                   d={d}
-                  stroke="#a3e635"
+                  stroke={tokens['--viz-brain-halo']}
                   strokeWidth="4"
                   strokeLinecap="round"
                   fill="none"
@@ -433,7 +436,7 @@ function BrainGraph({ stats, loading, isDark }) {
                   cy={n.y}
                   r={r + 4}
                   fill="none"
-                  stroke="#a3e635"
+                  stroke={tokens['--viz-brain-halo']}
                   strokeWidth="1.2"
                   opacity="0.45"
                 >
@@ -457,7 +460,7 @@ function BrainGraph({ stats, loading, isDark }) {
                 cy={n.y}
                 r={r}
                 fill={active ? 'url(#node-gradient)' : 'url(#node-gradient-dim)'}
-                stroke={active ? '#4d7c0f' : '#bef264'}
+                stroke={tokens[active ? '--viz-brain-node-edge' : '--viz-brain-node-edge-dim']}
                 strokeWidth={active ? 1.75 : 1.25}
                 filter={active ? 'url(#green-glow)' : undefined}
               >
@@ -479,7 +482,7 @@ function BrainGraph({ stats, loading, isDark }) {
                   fontSize: '10px',
                   fontWeight: 800,
                   pointerEvents: 'none',
-                  fill: active ? '#1a2e05' : '#84cc16',
+                  fill: tokens[active ? '--viz-brain-count' : '--viz-brain-count-dim'],
                 }}
               >
                 {loading ? '' : formatNumber(count)}
