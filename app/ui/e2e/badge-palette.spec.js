@@ -78,26 +78,75 @@ async function open(page, hash, theme) {
   await expect(page.locator('html')).toHaveClass(htmlThemeClass(theme));
 }
 
+/** The palette families, and the utilities a badge map applies them with. */
+const FAMILIES = ['tier', 'variant', 'target', 'category', 'kind', 'edited', 'policy', 'review', 'pill'];
+const PALETTE_SELECTOR = FAMILIES
+  .flatMap(family => ['bg', 'text', 'border'].map(utility => `[class*="${utility}-${family}-"]`))
+  .join(', ');
+
 /**
- * The first element on the page painted by one of the given palette families,
- * with the colours its class string names for `theme`.
+ * The pages that paint a categorical badge, with what each one draws. Tried in
+ * order until one yields a badge, rather than asserting on a single page: which
+ * badges a deployment shows depends on its data (a tenant with no risk scores
+ * renders no tier badge at all), while "a badge somewhere takes its colour from
+ * the token" does not. Naming more than one page is what keeps the spec from
+ * being a data check dressed as a wiring check.
  */
-async function firstBadge(page, families, theme) {
-  const selector = families.map(f => `[class*="bg-${f}-"]`).join(', ');
-  const badge = page.locator(selector).first();
-  await expect(badge, `no ${families.join('/')} badge on this page`).toBeVisible({ timeout: 30000 });
-  const colours = paletteColoursOf(await badge.getAttribute('class'));
-  expect(colours[theme].length, `the badge names no ${theme} palette colour`).toBeGreaterThan(0);
-  return { badge, colours: colours[theme] };
+const BADGE_PAGES = [
+  { hash: '#matrix', what: 'the context chips on a resource row (`target-*`)' },
+  { hash: '#contexts', what: 'the member-kind marks in the tree (`kind-*`)' },
+  { hash: '#risk-scores', what: 'a risk-tier badge (`tier-*`)' },
+];
+
+/** A fill the recolouring test can set to a flat colour and read straight back. */
+const isOpaqueFill = (c) => c.property === 'background-color' && c.alpha == null;
+
+/**
+ * The first visible element on the page the browser is already on that is
+ * painted by `selector` out of the categorical palette, with the colours its
+ * class string names for `theme` — or null when the page has none.
+ *
+ * `needsFill` restricts the search to a badge carrying an opaque `bg-` of its
+ * own: a `text-`-only mark, or a fill behind an opacity modifier, proves
+ * nothing about setting a fill token to a flat colour.
+ */
+async function badgeOnThisPage(page, selector, theme, { needsFill = false } = {}) {
+  // The rows arrive after the page's fetches settle; wait for a first candidate
+  // rather than reading an empty list and declaring the page badge-less.
+  await page.locator(selector).first().waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+
+  for (const candidate of await page.locator(selector).all()) {
+    if (!(await candidate.isVisible().catch(() => false))) continue;
+    const colours = paletteColoursOf(await candidate.getAttribute('class'))[theme];
+    if (!colours.length) continue;
+    if (needsFill && !colours.some(isOpaqueFill)) continue;
+    return { badge: candidate, colours };
+  }
+  return null;
+}
+
+/**
+ * The first badge across `BADGE_PAGES`. Leaves the browser on whichever page it
+ * was found, so the caller can go on measuring and recolouring it.
+ */
+async function firstBadge(page, theme, options = {}) {
+  for (const { hash } of BADGE_PAGES) {
+    await open(page, hash, theme);
+    const found = await badgeOnThisPage(page, PALETTE_SELECTOR, theme, options);
+    if (found) return found;
+  }
+  throw new Error(
+    `no ${theme}-theme palette badge${options.needsFill ? ' with an opaque fill' : ''} on any of: `
+    + BADGE_PAGES.map(p => `${p.hash} — ${p.what}`).join('; '),
+  );
 }
 
 test.describe('Badge colours come from the categorical palette (#1904)', () => {
   test.setTimeout(120000);
 
   for (const theme of /** @type {const} */ (['light', 'dark'])) {
-    test(`a context badge is painted by its palette tokens in the ${theme} theme`, async ({ page }) => {
-      await open(page, '#contexts', theme);
-      const { badge, colours } = await firstBadge(page, ['target', 'category', 'variant', 'kind'], theme);
+    test(`a categorical badge is painted by its palette tokens in the ${theme} theme`, async ({ page }) => {
+      const { badge, colours } = await firstBadge(page, theme);
 
       for (const { property, token, alpha } of colours) {
         expect(await cssValue(badge, property), `${theme} ${property} from ${token}`)
@@ -107,9 +156,8 @@ test.describe('Badge colours come from the categorical palette (#1904)', () => {
   }
 
   test('recolouring a palette token repaints the badge that uses it', async ({ page }) => {
-    await open(page, '#contexts', 'light');
-    const { badge, colours } = await firstBadge(page, ['target', 'category', 'variant', 'kind'], 'light');
-    const fill = colours.find(c => c.property === 'background-color');
+    const { badge, colours } = await firstBadge(page, 'light', { needsFill: true });
+    const fill = colours.find(isOpaqueFill);
     expect(fill, 'the badge must paint a fill from the palette').toBeTruthy();
 
     const before = await cssValue(badge, 'background-color');
@@ -125,18 +173,15 @@ test.describe('Badge colours come from the categorical palette (#1904)', () => {
 
   test('a risk-tier badge is painted by its tier tokens', async ({ page }) => {
     await open(page, '#risk-scores', 'light');
+    const found = await badgeOnThisPage(page, '[class*="bg-tier-"], [class*="text-tier-"]', 'light');
 
     // A deployment without identity risk scores shows the empty state and no
-    // tier badge at all; the colours are then proven by the context badges
-    // above and by src/utils/tierStyles.test.js.
-    const anyTier = page.locator('[class*="bg-tier-"]').first();
-    if (!(await anyTier.isVisible().catch(() => false))) {
-      test.skip(true, 'this deployment has no risk scores, so no tier badge is rendered');
-    }
+    // tier badge at all; the colours are then proven by the badges above and by
+    // src/utils/tierStyles.test.js.
+    if (!found) test.skip(true, 'this deployment has no risk scores, so no tier badge is rendered');
 
-    const { badge, colours } = await firstBadge(page, ['tier'], 'light');
-    for (const { property, token, alpha } of colours) {
-      expect(await cssValue(badge, property), `${property} from ${token}`)
+    for (const { property, token, alpha } of found.colours) {
+      expect(await cssValue(found.badge, property), `${property} from ${token}`)
         .toBe(await resolveToken(page, token, alpha));
     }
   });
