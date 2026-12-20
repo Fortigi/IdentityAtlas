@@ -1,2 +1,0 @@
-- Chart, graph, tier and tag colours now follow the design tokens: changing a colour — or the dark surface — in one place reaches the dashboard's brain graph and trend charts, the matrix scope charts and legend, the access graph's relation lines, the entity relationship graph, the access-package column colours and the tag pills, instead of silently missing them.
-- Switching between Light, Auto and Dark no longer shows charts and graphs in the previous theme's colours for a moment.
