@@ -85,15 +85,20 @@ const FLIPS = {
 };
 
 /**
- * Re-point one source property before the app boots. An init script runs after
- * the document exists and before any app script, and an inline style on <html>
- * outranks both the `:root` and the `.dark` rule — so the override is in place
- * for the first paint and for whichever theme is pinned (D8). Pre-load timing
- * also matters for anything that reads the cascade once and caches it.
+ * Re-point one source property before the app boots (D8). An init script runs
+ * once the document exists but, in Chromium, before the parser has created
+ * <html> — `document.documentElement` is still null there, so an inline style
+ * cannot be set yet. An adopted stylesheet hangs off the document itself, and
+ * an `!important` declaration in it outranks both the `:root` and the `.dark`
+ * rule, so the override is in place for the first paint and for whichever theme
+ * is pinned. Pre-load timing also matters for anything that reads the cascade
+ * once and caches it (utils/themeTokens.js).
  */
 async function flipBeforeLoad(page, property, value) {
   await page.addInitScript(({ property, value }) => {
-    document.documentElement.style.setProperty(property, value);
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(`:root { ${property}: ${value} !important; }`);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   }, { property, value });
 }
 
@@ -103,6 +108,10 @@ async function openScreen(page, key, theme) {
   await pinTheme(page, theme);
   const entry = screen.openBy === 'firstRow' ? SCREENS[screen.from] : screen;
   await page.goto(`${BASE}/#${entry.hash}`);
+  // Moving between screens only changes the hash, which is a same-document
+  // navigation: no init script re-runs, so a newly pinned theme would never
+  // apply. A reload makes every screen a real load.
+  await page.reload();
   await page.waitForLoadState('networkidle');
   // Asserted, not assumed: a spec that silently measured the light theme while
   // claiming to test dark would pass every flip below for the wrong reason (D5).
@@ -118,6 +127,18 @@ async function openScreen(page, key, theme) {
     await expect(page.locator('#main-content')).toBeVisible();
   }
   return screen;
+}
+
+/**
+ * Make sure one column is sorted, so a header carries the active arrow. A list
+ * opens unsorted unless the user sorted it before (useEntityPage starts with no
+ * sort column), so press the first sortable header when none is active.
+ */
+async function sortOneColumn(page, selector) {
+  const sorted = page.locator(`${selector}[aria-sort="ascending"], ${selector}[aria-sort="descending"]`);
+  if (await sorted.count() > 0) return;
+  await page.locator(`${selector} button`).first().click();
+  await expect(sorted.first()).toBeVisible();
 }
 
 /** The computed value of one CSS property on the first match of `selector`. */
@@ -225,6 +246,7 @@ test.describe('a style change is one file (#1906)', () => {
 
         // And the look really comes from the component: its arrow is the one
         // element whose colour and size TableHeader itself sets.
+        await sortOneColumn(page, selector);
         const arrow = page.locator(`${selector}[aria-sort="ascending"], ${selector}[aria-sort="descending"]`)
           .first().locator('span[aria-hidden="true"]');
         await expect(arrow, `${screen.label} must mark its sorted column`).toBeVisible();
@@ -260,6 +282,7 @@ test.describe('a style change is one file (#1906)', () => {
       const selector = selectorFor(screen, 'table');
       if (selector === null) continue;
       await openScreen(page, key, 'light');
+      await sortOneColumn(page, selector);
       const arrows = page.locator(`${selector}[aria-sort="ascending"], ${selector}[aria-sort="descending"]`)
         .locator('span[aria-hidden="true"]');
       await expect(arrows.first()).toBeVisible();
