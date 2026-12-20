@@ -22,8 +22,8 @@ export default defineConfig({
   test: {
     // Also pick up tests co-located with crawler wizard plugins (outside src/,
     // tools/crawlers/<type>/*.test.{js,jsx}) and the custom ESLint rule tests
-    // (eslint-rules/*.test.js).
-    include: ['src/**/*.test.{js,jsx}', '../../tools/crawlers/**/*.test.{js,jsx}', 'eslint-rules/**/*.test.{js,jsx}'],
+    // (eslint-rules/*.test.js) and the CI helper scripts (scripts/*.test.js).
+    include: ['src/**/*.test.{js,jsx}', '../../tools/crawlers/**/*.test.{js,jsx}', 'eslint-rules/**/*.test.{js,jsx}', 'scripts/**/*.test.{js,jsx}'],
     // configValidation.test.js imports app/api/src/crawlerManifests.js, which
     // transitively requires the 'pg' package — only installed under
     // app/api/node_modules. Those tests run under app/api's vitest instead

@@ -163,4 +163,12 @@ export default [
       globals: { ...globals.node },
     },
   },
+  {
+    // CI helper scripts run in Node and hand functions to a Playwright page,
+    // so both sets of globals appear in them.
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      globals: { ...globals.node, ...globals.browser },
+    },
+  },
 ];

@@ -64,6 +64,7 @@ name: PR Checks
 # nobody produced is worse than a red one.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
     branches:
       - main
       - 'release/**'
@@ -107,6 +108,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+
+      - name: Check crawler documentation against manifests
+        run: node .github/scripts/crawler-docs.mjs
 
       - id: check
         run: |
@@ -1381,6 +1385,24 @@ jobs:
   # Never remove + add in the same step (creates a window where PRs can merge unprotected).
   #
   # Passing on a housekeeping push (all jobs skipped) is INTENTIONAL.
+  docs-impact:
+    name: Documentation impact
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check each affected area against the PR diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        shell: bash
+        run: |
+          git diff --no-renames --name-only -z "$BASE...$HEAD_SHA" | node .github/scripts/docs-impact.mjs
+
   ci-passed:
     name: 'CI Passed'
     needs:
@@ -1403,6 +1425,7 @@ jobs:
       - static-gates
       - ci-scripts
       - docs-build
+      - docs-impact
     if: always()
     runs-on: ubuntu-latest
     steps:
