@@ -160,7 +160,7 @@ export default function SyncLogPage({ navigate }) {
               ariaPressed={kind === c.key}
               onClick={() => setKind(c.key)}
             >
-              {c.label} <span className="opacity-90">{counts[c.key] ?? 0}</span>
+              {c.label} <span className="tabular-nums">{counts[c.key] ?? 0}</span>
             </Button>
           ))}
         </div>
