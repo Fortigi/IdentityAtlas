@@ -1,7 +1,7 @@
 {
   "_comment": "Written by app/ui/scripts/screenshots.sh --update. The build the baselines were captured from, and the image that rasterised them.",
-  "uiCommit": "649c529762cc9a3404cf1ddb6f83d5cd036aaf6e",
-  "uiCommitSubject": "fix: mutation scope and a test for ChoiceCard (#1902)",
+  "uiCommit": "d9acb37397d7d7126f26a2b023a4ba7b5f44a83e",
+  "uiCommitSubject": "fix: full-strength count on the active Logs filter chip (#1903)",
   "playwrightImage": "mcr.microsoft.com/playwright:v1.65.2-noble",
   "baselines": [
     "admin-crawlers-dark.png",
