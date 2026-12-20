@@ -142,3 +142,25 @@ export function extraColumnKeys(chosenKeys, tableColumns) {
 export function toggleColumnKey(chosenKeys, key) {
   return chosenKeys.includes(key) ? chosenKeys.filter(k => k !== key) : [...chosenKeys, key];
 }
+
+// The filter / column fields a columns endpoint offers, labelled: the API's own
+// label (a relation, which may carry its linked fields), the page's label for a
+// known column, else the column name made readable ("(ext)" for an
+// extendedAttributes key). A column with no values, or more than 500, is not a
+// field anyone filters on, so it is left out.
+export function filterFieldsFromColumns(availableColumns, fieldLabels = {}) {
+  return (availableColumns || [])
+    .filter(col => col.values && col.values.length >= 1 && col.values.length <= 500)
+    .map(col => {
+      if (col.label) {
+        return col.fields ? { key: col.column, label: col.label, fields: col.fields } : { key: col.column, label: col.label };
+      }
+      if (fieldLabels[col.column]) return { key: col.column, label: fieldLabels[col.column] };
+      if (col.column.startsWith('ext.')) return { key: col.column, label: `${humanize(col.column.slice(4))} (ext)` };
+      return { key: col.column, label: humanize(col.column) };
+    });
+}
+
+function humanize(s) {
+  return s.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase()).trim();
+}

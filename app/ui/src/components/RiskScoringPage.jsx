@@ -2,7 +2,13 @@
 import { useAuth } from '@ui/auth/AuthGate';
 import { useCanManageCrawlers } from '@ui/auth/usePermissions';
 import { useDialog } from '@ui/components/dialogContext';
-import { TIER_STYLES } from '@ui/utils/tierStyles';
+import { TIER_STYLES, tierBarColor } from '@ui/utils/tierStyles';
+import Badge from '@ui/components/ui/Badge';
+import Button from '@ui/components/ui/Button';
+import Card from '@ui/components/ui/Card';
+import { buttonClass } from '@ui/components/ui/buttonStyles';
+import { inputClass } from '@ui/components/ui/inputStyles';
+import { TH_CLS } from '@ui/components/ui/tableStyles';
 
 // Human-readable noun for the current risk-scoring view, used in the search
 // field's placeholder and its accessible label.
@@ -26,15 +32,20 @@ function TierBadge({ tier }) {
   );
 }
 
+// A score's tier, by the same cutoffs the scoring engine persists
+// (app/api/src/riskscoring/tiers.js). The bar is painted from that tier's own
+// fill, so a bar can never disagree with the badge beside it.
+const SCORE_TIERS = [[90, 'Critical'], [70, 'High'], [40, 'Medium'], [20, 'Low'], [1, 'Minimal']];
+const tierForScore = (score) => (SCORE_TIERS.find(([min]) => score >= min)?.[1]) || 'None';
+
 function ScoreBar({ score, maxScore = 100 }) {
   const pct = Math.min(100, Math.max(0, (score / maxScore) * 100));
-  const color = score >= 90 ? 'bg-red-400' : score >= 70 ? 'bg-orange-400' : score >= 40 ? 'bg-yellow-400' : score >= 20 ? 'bg-blue-400' : 'bg-gray-300';
   return (
     <div className="flex items-center gap-2">
-      <div className="w-24 h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
-        <div className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
+      <div className="w-24 h-2 bg-surface-raised rounded-full overflow-hidden">
+        <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: tierBarColor(tierForScore(score)) }} />
       </div>
-      <span className="text-xs font-mono text-gray-600 dark:text-gray-400 w-6 text-right">{score}</span>
+      <span className="text-xs font-mono text-text-muted w-6 text-right">{score}</span>
     </div>
   );
 }
@@ -44,9 +55,8 @@ function ScoreBar({ score, maxScore = 100 }) {
 function DistributionChart({ label, byTier, total }) {
   const tiers = ['Critical', 'High', 'Medium', 'Low', 'Minimal', 'None'];
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
-      <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">{label}</h3>
-      <p className="text-xs text-gray-600 dark:text-gray-500 mb-3">{total} scored</p>
+    <Card title={label}>
+      <p className="text-xs text-text-muted mb-3">{total} scored</p>
       <div className="space-y-2">
         {tiers.map(tier => {
           const count = byTier[tier] || 0;
@@ -56,15 +66,15 @@ function DistributionChart({ label, byTier, total }) {
           return (
             <div key={tier} className="flex items-center gap-2">
               <span className={`w-16 text-xs font-medium ${s.text}`}>{tier}</span>
-              <div className="flex-1 h-5 bg-gray-50 dark:bg-gray-700/50 rounded overflow-hidden">
-                <div className={`h-full ${s.dot} rounded`} style={{ width: `${pct}%` }} />
+              <div className="flex-1 h-5 bg-surface-raised rounded overflow-hidden">
+                <div className="h-full rounded" style={{ width: `${pct}%`, backgroundColor: tierBarColor(tier) }} />
               </div>
-              <span className="w-8 text-xs text-gray-500 dark:text-gray-400 text-right">{count}</span>
+              <span className="w-8 text-xs text-text-muted text-right">{count}</span>
             </div>
           );
         })}
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -78,7 +88,7 @@ function DistributionChart({ label, byTier, total }) {
 
 function EntityTable({ entities, entityType, onOpenDetail }) {
   if (!entities || entities.length === 0) {
-    return <div className="py-8 text-center text-gray-600 dark:text-gray-500">No entities match the current filters</div>;
+    return <div className="py-8 text-center text-text-muted">No entities match the current filters</div>;
   }
 
   // Define extra columns per entity type
@@ -117,15 +127,15 @@ function EntityTable({ entities, entityType, onOpenDetail }) {
     <div className="overflow-x-auto">
       <table className="min-w-full text-sm">
         <thead>
-          <tr className="border-b border-gray-200 dark:border-gray-700">
-            <th className="text-left py-2 px-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Name</th>
+          <tr className="border-b border-border">
+            <th scope="col" className={TH_CLS}>Name</th>
             {cols.map(c => (
-              <th key={c.key} className="text-left py-2 px-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">{c.label}</th>
+              <th scope="col" key={c.key} className={TH_CLS}>{c.label}</th>
             ))}
-            <th className="text-left py-2 px-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase w-20">Score</th>
-            <th className="text-left py-2 px-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase w-24">Tier</th>
-            <th className="text-left py-2 px-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Why</th>
-            <th className="text-left py-2 px-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase w-20">Override</th>
+            <th scope="col" className={`${TH_CLS} w-20`}>Score</th>
+            <th scope="col" className={`${TH_CLS} w-24`}>Tier</th>
+            <th scope="col" className={TH_CLS}>Why</th>
+            <th scope="col" className={`${TH_CLS} w-20`}>Override</th>
           </tr>
         </thead>
         <tbody>
@@ -138,18 +148,18 @@ function EntityTable({ entities, entityType, onOpenDetail }) {
             return (
               <tr
                 key={entity.id}
-                className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer"
+                className="border-b border-border hover:bg-surface-raised cursor-pointer"
                 onClick={() => openDetail(entity)}
                 title="Open detail page"
               >
                 <td className="py-2 px-3">
-                  <span className="text-blue-600 dark:text-blue-400 hover:underline font-medium">{entity.displayName}</span>
+                  <span className="text-info hover:underline font-medium">{entity.displayName}</span>
                   {(entityType === 'group' || entityType === 'business-role') && entity.description && (
-                    <p className="text-xs text-gray-600 dark:text-gray-500 truncate max-w-xs">{entity.description}</p>
+                    <p className="text-xs text-text-muted truncate max-w-xs">{entity.description}</p>
                   )}
                 </td>
                 {cols.map(c => (
-                  <td key={c.key} className="py-2 px-3 text-gray-600 dark:text-gray-400">{c.render(entity)}</td>
+                  <td key={c.key} className="py-2 px-3 text-text-muted">{c.render(entity)}</td>
                 ))}
                 <td className="py-2 px-3">
                   <ScoreBar score={entity.effectiveScore ?? entity.riskScore} />
@@ -159,33 +169,29 @@ function EntityTable({ entities, entityType, onOpenDetail }) {
                   {matches.length > 0 ? (
                     <div className="flex flex-wrap gap-1">
                       {matches.slice(0, 3).map((m, i) => (
-                        <span
-                          key={i}
-                          title={`${m.label || m.id} (${m.tier || '?'}) — score ${m.score ?? '?'}`}
-                          className="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 dark:text-blue-300 border border-blue-100"
-                        >
+                        <Badge key={i} variant="info" title={`${m.label || m.id} (${m.tier || '?'}) — score ${m.score ?? '?'}`}>
                           {m.label || m.id}
-                        </span>
+                        </Badge>
                       ))}
                       {matches.length > 3 && (
-                        <span className="text-[10px] text-gray-600 dark:text-gray-500">+{matches.length - 3}</span>
+                        <span className="text-3xs text-text-muted">+{matches.length - 3}</span>
                       )}
                     </div>
                   ) : entity.riskMembershipScore > 0 ? (
-                    <span className="text-[10px] text-gray-600 dark:text-gray-500">small-group bonus</span>
+                    <span className="text-3xs text-text-muted">small-group bonus</span>
                   ) : (
-                    <span className="text-[10px] text-gray-500">—</span>
+                    <span className="text-3xs text-text-muted">—</span>
                   )}
                 </td>
                 <td className="py-2 px-3">
                   {entity.riskOverride != null ? (
                     <span className={`text-xs font-mono px-1.5 py-0.5 rounded ${
-                      entity.riskOverride > 0 ? 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400' : 'bg-green-50 text-green-700'
+                      entity.riskOverride > 0 ? 'bg-danger/10 text-danger' : 'bg-success/10 text-success'
                     }`} title={entity.riskOverrideReason}>
                       {entity.riskOverride > 0 ? '+' : ''}{entity.riskOverride}
                     </span>
                   ) : (
-                    <span className="text-xs text-gray-500">&mdash;</span>
+                    <span className="text-xs text-text-muted">&mdash;</span>
                   )}
                 </td>
               </tr>
@@ -200,12 +206,12 @@ function EntityTable({ entities, entityType, onOpenDetail }) {
 // Kick-off button for a scoring run. Renders nothing without the admin.crawlers
 // permission — kept as its own component so the page body doesn't carry the
 // canRun/running conditionals inline (keeps its cognitive complexity in check).
-function RunScoringButton({ canRun, running, onRun, className }) {
+function RunScoringButton({ canRun, running, onRun, size = 'toolbar', className }) {
   if (!canRun) return null;
   return (
-    <button type="button" onClick={onRun} disabled={running} className={className}>
+    <Button size={size} onClick={onRun} disabled={running} className={className}>
       {running ? 'Starting…' : 'Run scoring now'}
-    </button>
+    </Button>
   );
 }
 
@@ -215,11 +221,11 @@ function RiskScoringHeader({ totalOverrides, scoredAt, canRun, running, onRun })
   return (
     <div className="flex items-center justify-between gap-4">
       <div>
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Identity Risk Scores</h2>
-        <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+        <h2 className="text-lg font-semibold text-text">Identity Risk Scores</h2>
+        <p className="text-sm text-text-muted mt-0.5">
           Persisted risk scores computed by the risk scoring engine
           {totalOverrides > 0 && (
-            <span className="ml-2 text-xs text-amber-600 dark:text-amber-400">
+            <span className="ml-2 text-xs text-warning">
               ({totalOverrides} analyst override{totalOverrides !== 1 ? 's' : ''})
             </span>
           )}
@@ -227,16 +233,11 @@ function RiskScoringHeader({ totalOverrides, scoredAt, canRun, running, onRun })
       </div>
       <div className="flex items-center gap-3 shrink-0">
         {scoredAt && (
-          <span className="text-xs text-gray-600 dark:text-gray-500">
+          <span className="text-xs text-text-muted">
             Last scored: {new Date(scoredAt).toLocaleString()}
           </span>
         )}
-        <RunScoringButton
-          canRun={canRun}
-          running={running}
-          onRun={onRun}
-          className="px-3 py-1.5 rounded text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50"
-        />
+        <RunScoringButton canRun={canRun} running={running} onRun={onRun} />
       </div>
     </div>
   );
@@ -245,18 +246,13 @@ function RiskScoringHeader({ totalOverrides, scoredAt, canRun, running, onRun })
 function RiskUnavailable({ canRun, running, onRun }) {
   return (
     <div className="max-w-4xl mx-auto">
-      <div className="bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700 rounded-lg p-6 text-center">
-        <h3 className="text-amber-800 dark:text-amber-300 font-semibold text-lg">Risk Scores Not Yet Computed</h3>
-        <p className="text-amber-700 dark:text-amber-400 text-sm mt-2">
+      <div className="bg-warning/10 border border-warning/30 rounded-lg p-6 text-center">
+        <h3 className="text-warning font-semibold text-lg">Risk Scores Not Yet Computed</h3>
+        <p className="text-warning text-sm mt-2">
           Run the risk scoring engine to compute a score for every identity and resource. It can also be configured and run from <span className="font-semibold">Admin&nbsp;→&nbsp;Risk&nbsp;Scoring</span>.
         </p>
-        <RunScoringButton
-          canRun={canRun}
-          running={running}
-          onRun={onRun}
-          className="mt-4 px-4 py-2 rounded text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50"
-        />
-        <p className="text-amber-600 dark:text-amber-400 text-xs mt-3">
+        <RunScoringButton canRun={canRun} running={running} onRun={onRun} size="lg" className="mt-4" />
+        <p className="text-warning text-xs mt-3">
           Scores are persisted as columns on Principals and Resources. The UI reads them directly.
         </p>
       </div>
@@ -285,17 +281,16 @@ function RiskDistributionRow({ s }) {
 // One "Top Risk …" column — both the resources and users panels share this shape.
 function TopRiskList({ title, entities }) {
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
-      <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">{title}</h3>
+    <Card title={title}>
       <div className="space-y-2">
         {(entities || []).slice(0, 5).map(e => (
           <div key={e.id} className="flex items-center justify-between">
-            <span className="text-sm text-gray-800 dark:text-gray-200 truncate max-w-[60%]">{e.displayName}</span>
+            <span className="text-sm text-text truncate max-w-[60%]">{e.displayName}</span>
             <div className="flex items-center gap-2">
               <ScoreBar score={e.effectiveScore ?? e.riskScore} />
               <TierBadge tier={e.riskTier} />
               {e.riskOverride != null && (
-                <span className={`text-[10px] font-mono ${e.riskOverride > 0 ? 'text-red-500' : 'text-green-500'}`}>
+                <span className={`text-3xs font-mono ${e.riskOverride > 0 ? 'text-danger' : 'text-success'}`}>
                   {e.riskOverride > 0 ? '+' : ''}{e.riskOverride}
                 </span>
               )}
@@ -303,7 +298,7 @@ function TopRiskList({ title, entities }) {
           </div>
         ))}
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -328,22 +323,22 @@ function RiskViewTabs({ view, setView, s }) {
     <div className="flex items-center gap-2 flex-wrap">
       <a
         href="#contexts"
-        className="px-3 py-1.5 text-sm font-medium rounded-lg text-blue-600 dark:text-blue-400 hover:bg-blue-50"
+        className={buttonClass('ghostInfo', 'toolbar')}
         title="Resource clusters are now a generated context tree — view them on the Contexts tab."
       >
         View clusters →
       </a>
-      <span className="w-px h-5 bg-gray-200" />
+      <span className="w-px h-5 bg-border" />
       {tabs.filter(t => t.show).map(t => (
-        <button
+        <Button
           key={t.view}
+          size="toolbar"
+          variant={view === t.view ? 'selected' : 'ghost'}
+          ariaPressed={view === t.view}
           onClick={() => setView(t.view)}
-          className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-colors ${
-            view === t.view ? 'bg-gray-900 text-white' : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
-          }`}
         >
           {t.label}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -352,12 +347,12 @@ function RiskViewTabs({ view, setView, s }) {
 function RiskFilters({ overridesOnly, setOverridesOnly, tierFilter, setTierFilter, tiers, search, setSearch, view }) {
   return (
     <div className="flex items-center gap-3">
-      <label className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 cursor-pointer">
+      <label className="flex items-center gap-1.5 text-xs text-text-muted cursor-pointer">
         <input
           type="checkbox"
           checked={overridesOnly}
           onChange={e => setOverridesOnly(e.target.checked)}
-          className="rounded border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white w-3.5 h-3.5"
+          className="rounded border-border text-text w-3.5 h-3.5"
         />
         Overrides only
       </label>
@@ -366,7 +361,7 @@ function RiskFilters({ overridesOnly, setOverridesOnly, tierFilter, setTierFilte
         aria-label="Filter by risk tier"
         value={tierFilter}
         onChange={e => setTierFilter(e.target.value)}
-        className="text-sm border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1.5 text-gray-700 dark:text-gray-300"
+        className={inputClass('md')}
       >
         <option value="">All tiers</option>
         {tiers.map(t => <option key={t} value={t}>{t}</option>)}
@@ -378,7 +373,7 @@ function RiskFilters({ overridesOnly, setOverridesOnly, tierFilter, setTierFilte
         placeholder={`Search ${viewSearchNoun(view)}...`}
         value={search}
         onChange={e => setSearch(e.target.value)}
-        className="text-sm border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-1.5 w-52 placeholder-gray-400"
+        className={inputClass('md', 'w-52')}
       />
     </div>
   );
@@ -387,15 +382,13 @@ function RiskFilters({ overridesOnly, setOverridesOnly, tierFilter, setTierFilte
 function RiskPagination({ page, setPage, totalPages, activeTotal, pageSize }) {
   if (totalPages <= 1) return null;
   return (
-    <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200 dark:border-gray-700">
-      <span className="text-xs text-gray-500 dark:text-gray-400">
+    <div className="flex items-center justify-between px-4 py-3 border-t border-border">
+      <span className="text-xs text-text-muted">
         {page * pageSize + 1}&ndash;{Math.min((page + 1) * pageSize, activeTotal)} of {activeTotal}
       </span>
       <div className="flex gap-1">
-        <button onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0}
-          className="px-2 py-1 text-xs rounded border border-gray-200 dark:border-gray-700 disabled:opacity-30 hover:bg-gray-50 dark:hover:bg-gray-700/50">Prev</button>
-        <button onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1}
-          className="px-2 py-1 text-xs rounded border border-gray-200 dark:border-gray-700 disabled:opacity-30 hover:bg-gray-50 dark:hover:bg-gray-700/50">Next</button>
+        <Button variant="secondary" size="filter" onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0}>Prev</Button>
+        <Button variant="secondary" size="filter" onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1}>Next</Button>
       </div>
     </div>
   );
@@ -492,7 +485,7 @@ export default function RiskScoringPage({ onOpenDetail }) {
   if (loading && !summary) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-gray-500 dark:text-gray-400">Loading risk scores...</div>
+        <div className="text-text-muted">Loading risk scores...</div>
       </div>
     );
   }
@@ -500,10 +493,10 @@ export default function RiskScoringPage({ onOpenDetail }) {
   if (error) {
     return (
       <div className="max-w-4xl mx-auto">
-        <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 rounded-lg p-4">
-          <h3 className="text-red-800 dark:text-red-300 font-semibold">Error</h3>
-          <p className="text-red-600 dark:text-red-400 text-sm mt-1">{error}</p>
-          <button onClick={fetchSummary} className="mt-3 text-sm text-red-700 dark:text-red-400 underline">Retry</button>
+        <div className="bg-danger/10 border border-danger/30 rounded-lg p-4">
+          <h3 className="text-danger font-semibold">Error</h3>
+          <p className="text-danger text-sm mt-1">{error}</p>
+          <Button variant="ghostDanger" size="action" className="mt-3" onClick={fetchSummary}>Retry</Button>
         </div>
       </div>
     );
@@ -536,8 +529,8 @@ export default function RiskScoringPage({ onOpenDetail }) {
 
       {s && <TopRisksPanel s={s} />}
 
-      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-        <div className="border-b border-gray-200 dark:border-gray-700 px-4 py-3 flex items-center justify-between gap-4">
+      <div className="bg-surface rounded-lg border border-border">
+        <div className="border-b border-border px-4 py-3 flex items-center justify-between gap-4">
           <RiskViewTabs view={view} setView={setView} s={s} />
           <RiskFilters
             overridesOnly={overridesOnly} setOverridesOnly={setOverridesOnly}
@@ -547,7 +540,7 @@ export default function RiskScoringPage({ onOpenDetail }) {
         </div>
 
         {entityLoading ? (
-          <div className="py-8 text-center text-gray-600 dark:text-gray-500">Loading...</div>
+          <div className="py-8 text-center text-text-muted">Loading...</div>
         ) : (
           <EntityTable
             entities={entityData.data}

@@ -1,4 +1,6 @@
 import { useMemo, useState, useRef, useEffect } from 'react';
+import Button from '@ui/components/ui/Button';
+import { useThemeTokens } from '@ui/contexts/ThemeContext';
 
 // The graph's pulsing rings/edges use SVG SMIL <animate>, which the global
 // prefers-reduced-motion CSS rule can't reach. Subscribe to the media query so
@@ -32,34 +34,55 @@ function usePrefersReducedMotion() {
 //   activeKey     — key of the currently selected leaf (optional)
 //   onNodeClick   — (nodePathOrNode) => void   caller decides click semantics
 
-const LIME          = '#65a30d';
-const GREEN_DARK    = '#365314';
-const GREEN_MID     = '#a3e635';
-const GREEN_LABEL   = '#4d7c0f';
-const GRAY_DIM      = '#d1d5db';
-const GRAY_DIM_TEXT = '#9ca3af';
+// The graph's colours live in `src/index.css` as the `--viz-radial-*` tokens
+// (#1905); these name them. An SVG `stroke=` / `fill=` / `stopColor=` is a
+// presentation attribute and does not resolve `var()`, so the render pass
+// resolves a name through `useThemeTokens()` into the literal colour.
+const C = {
+  edgeSelected:  '--viz-radial-edge-selected',
+  edgeActive:    '--viz-radial-edge-active',
+  edgeInactive:  '--viz-radial-edge-inactive',
+  nodeDim:       '--viz-radial-node-dim',
+  nodeDimText:   '--viz-radial-node-dim-text',
+  pulse:         '--viz-radial-pulse',
+  centreLabel:   '--viz-radial-centre-label',
+  centreSub:     '--viz-radial-centre-sub',
+  gradAccentFrom:  '--viz-radial-grad-accent-from',
+  gradAccentMid:   '--viz-radial-grad-accent-mid',
+  gradAccentTo:    '--viz-radial-grad-accent-to',
+  gradAddedFrom:   '--viz-radial-grad-added-from',
+  gradAddedMid:    '--viz-radial-grad-added-mid',
+  gradAddedTo:     '--viz-radial-grad-added-to',
+  gradRemovedFrom: '--viz-radial-grad-removed-from',
+  gradRemovedMid:  '--viz-radial-grad-removed-mid',
+  gradRemovedTo:   '--viz-radial-grad-removed-to',
+  gradDimFrom:     '--viz-radial-grad-dim-from',
+  gradDimTo:       '--viz-radial-grad-dim-to',
+  gradCentreFrom:  '--viz-radial-grad-centre-from',
+  gradCentreTo:    '--viz-radial-grad-centre-to',
+};
 
-const LIME_ACCENT     = { fill: 'url(#eg-grad-lime)',    stroke: '#4d7c0f', text: '#1a2e05', label: '#365314' };
+const LIME_ACCENT     = { fill: 'url(#eg-grad-lime)',    stroke: '--viz-radial-accent-stroke', text: '--viz-radial-accent-text', label: '--viz-radial-accent-label' };
 // Yellow-amber "fresh" tint for nodes that represent a relationship
 // added inside the recent-changes window. Reads clearly against the
 // green palette without screaming for attention.
-const ADDED_ACCENT    = { fill: 'url(#eg-grad-added)',   stroke: '#a16207', text: '#422006', label: '#854d0e' };
+const ADDED_ACCENT    = { fill: 'url(#eg-grad-added)',   stroke: '--viz-radial-added-stroke', text: '--viz-radial-added-text', label: '--viz-radial-added-label' };
 // Muted rose for removed relationships — still legible but clearly
 // different from any "healthy" node.
-const REMOVED_ACCENT  = { fill: 'url(#eg-grad-removed)', stroke: '#9f1239', text: '#4c0519', label: '#881337' };
+const REMOVED_ACCENT  = { fill: 'url(#eg-grad-removed)', stroke: '--viz-radial-removed-stroke', text: '--viz-radial-removed-text', label: '--viz-radial-removed-label' };
 
 // Recent-change → styling lookups. A discriminant lookup keeps the render
 // path flat instead of a ternary ladder over `recent`.
 const ACCENT_BY_RECENT = { added: ADDED_ACCENT, removed: REMOVED_ACCENT };
-const PULSE_STROKE_BY_RECENT = { added: '#fde047', removed: '#fb7185' };
+const PULSE_BY_RECENT = { added: '--viz-radial-added-pulse', removed: '--viz-radial-removed-pulse' };
 
 // Edge visual tiers, in priority order. `edgeTier` picks one and the render
 // pass reads its opacity/stroke/width straight from here.
 const EDGE_STYLE = {
-  selected: { opacity: 0.95, stroke: LIME,      strokeWidth: 2.5 },
-  onPath:   { opacity: 0.8,  stroke: LIME,      strokeWidth: 1.8 },
-  active:   { opacity: 0.65, stroke: '#a3e635', strokeWidth: 1.4 },
-  inactive: { opacity: 0.4,  stroke: '#e5e7eb', strokeWidth: 1 },
+  selected: { opacity: 0.95, stroke: C.edgeSelected, strokeWidth: 2.5 },
+  onPath:   { opacity: 0.8,  stroke: C.edgeSelected, strokeWidth: 1.8 },
+  active:   { opacity: 0.65, stroke: C.edgeActive,   strokeWidth: 1.4 },
+  inactive: { opacity: 0.4,  stroke: C.edgeInactive, strokeWidth: 1 },
 };
 
 // Layout tuning — tweaked to keep 3 expansion levels readable.
@@ -149,10 +172,10 @@ function edgeTier({ selected, isOnPath, active }) {
 
 // The main satellite circle's paint props. Green glow only suits the green
 // palette, so amber/rose recent nodes skip it to keep the colour clean.
-function nodeCircleProps(active, accent, recent) {
+function nodeCircleProps(active, accent, recent, tokens) {
   return {
     fill: active ? accent.fill : 'url(#eg-grad-dim)',
-    stroke: active ? accent.stroke : GRAY_DIM,
+    stroke: tokens[active ? accent.stroke : C.nodeDim],
     strokeWidth: active ? 1.75 : 1.25,
     filter: active && !recent ? 'url(#eg-glow)' : undefined,
   };
@@ -163,6 +186,7 @@ function nodeCircleProps(active, accent, recent) {
 // place them stay trivial.
 
 function GraphEdge({ edge: e, index, selected, isOnPath, reduceMotion }) {
+  const tokens = useThemeTokens();
   const active = (e.to.count || 0) > 0 || e.to.kind === 'item';
   const style = EDGE_STYLE[edgeTier({ selected, isOnPath, active })];
   const animate = active && !selected && !isOnPath && !reduceMotion;
@@ -172,7 +196,7 @@ function GraphEdge({ edge: e, index, selected, isOnPath, reduceMotion }) {
       y1={e.from.y}
       x2={e.to.x}
       y2={e.to.y}
-      stroke={style.stroke}
+      stroke={tokens[style.stroke]}
       strokeWidth={style.strokeWidth}
       strokeDasharray={active ? '' : '3,3'}
       opacity={style.opacity}
@@ -188,7 +212,8 @@ function GraphEdge({ edge: e, index, selected, isOnPath, reduceMotion }) {
 
 // Soft pulsing halo around an active, unselected node.
 function PulseRing({ n, r, index, onPath, reduceMotion }) {
-  const stroke = PULSE_STROKE_BY_RECENT[n.recent] || GREEN_MID;
+  const tokens = useThemeTokens();
+  const stroke = tokens[PULSE_BY_RECENT[n.recent] || C.pulse];
   return (
     <circle cx={n.x} cy={n.y} r={r + 4} fill="none"
       stroke={stroke} strokeWidth={1.1} opacity={onPath ? 0.6 : 0.35}>
@@ -205,15 +230,16 @@ function PulseRing({ n, r, index, onPath, reduceMotion }) {
 // The glyph inside a node: item nodes show an initial letter, category
 // nodes show their formatted count.
 function NodeGlyph({ n, isItem, accent, active }) {
+  const tokens = useThemeTokens();
   if (isItem) {
     return (
-      <text x={n.x} y={n.y + 4} textAnchor="middle" style={{ fontSize: '12px', fontWeight: 700, pointerEvents: 'none', fill: accent.text }}>
+      <text x={n.x} y={n.y + 4} textAnchor="middle" style={{ fontSize: '12px', fontWeight: 700, pointerEvents: 'none', fill: tokens[accent.text] }}>
         {(n.label || '?')[0]}
       </text>
     );
   }
   return (
-    <text x={n.x} y={n.y + 4} textAnchor="middle" style={{ fontSize: Math.max(10, 13 - n.depth) + 'px', fontWeight: 800, pointerEvents: 'none', fill: active ? accent.text : GRAY_DIM_TEXT }}>
+    <text x={n.x} y={n.y + 4} textAnchor="middle" style={{ fontSize: Math.max(10, 13 - n.depth) + 'px', fontWeight: 800, pointerEvents: 'none', fill: tokens[active ? accent.text : C.nodeDimText] }}>
       {formatCount(n.count)}
     </text>
   );
@@ -221,6 +247,7 @@ function NodeGlyph({ n, isItem, accent, active }) {
 
 // The caption drawn under a node circle.
 function NodeLabel({ n, r, accent, active }) {
+  const tokens = useThemeTokens();
   return (
     <text
       x={n.x}
@@ -229,7 +256,7 @@ function NodeLabel({ n, r, accent, active }) {
       style={{
         fontSize: (10 - Math.min(2, n.depth)) + 'px',
         fontWeight: 600,
-        fill: active ? accent.label : GRAY_DIM_TEXT,
+        fill: tokens[active ? accent.label : C.nodeDimText],
         letterSpacing: '0.02em',
         pointerEvents: 'none',
       }}
@@ -241,19 +268,20 @@ function NodeLabel({ n, r, accent, active }) {
 
 // A single satellite node: selection ring, pulse halo, circle, glyph, label.
 function GraphNode({ node: n, index, selected, onPath, reduceMotion, onNodeClick }) {
+  const tokens = useThemeTokens();
   const isItem = n.kind === 'item';
   const active = isItem || (n.count || 0) > 0;
   const accent = ACCENT_BY_RECENT[n.recent] || LIME_ACCENT;
   const r = radiusFor(isItem ? 1 : n.count, n.depth);
   const clickable = Boolean((active || isItem) && onNodeClick);
-  const circle = nodeCircleProps(active, accent, n.recent);
+  const circle = nodeCircleProps(active, accent, n.recent, tokens);
   return (
     <g
       style={{ cursor: clickable ? 'pointer' : 'default' }}
       onClick={() => clickable && onNodeClick(n)}
     >
       {selected && (
-        <circle cx={n.x} cy={n.y} r={r + 6} fill="none" stroke={accent.stroke} strokeWidth={2} opacity={0.7} />
+        <circle cx={n.x} cy={n.y} r={r + 6} fill="none" stroke={tokens[accent.stroke]} strokeWidth={2} opacity={0.7} />
       )}
       {active && !selected && (
         <PulseRing n={n} r={r} index={index} onPath={onPath} reduceMotion={reduceMotion} />
@@ -275,6 +303,7 @@ export default function EntityGraph({
   // differently from the dormant branches. Caller tracks this state.
   expandedPath = [],
 }) {
+  const tokens = useThemeTokens();
   const baseWidth  = 520;
   const baseHeight = 420;
   // Tree expansions can push children well past the viewbox — scale up the
@@ -376,13 +405,15 @@ export default function EntityGraph({
   return (
     <div className="relative">
       {isDirty && (
-        <button
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={resetView}
-          className="absolute top-2 right-2 z-10 px-2 py-0.5 text-[11px] rounded border border-gray-200 dark:border-gray-700 bg-white/90 dark:bg-gray-800/90 text-gray-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-800 backdrop-blur-sm shadow-sm"
+          className="absolute top-2 right-2 z-10 backdrop-blur-sm shadow-sm"
           title="Reset graph view to default position and zoom"
-        >Reset view</button>
+        >Reset view</Button>
       )}
-      <span className="absolute bottom-2 left-2 z-10 text-[10px] text-gray-600 dark:text-gray-500 select-none pointer-events-none">
+      <span className="absolute bottom-2 left-2 z-10 text-3xs text-text-muted select-none pointer-events-none">
         drag to pan · wheel to zoom{scale !== 1 ? ` · ${Math.round(scale * 100)}%` : ''}
       </span>
       <svg
@@ -400,31 +431,31 @@ export default function EntityGraph({
       >
       <defs>
         <radialGradient id="eg-grad-lime" cx="35%" cy="30%">
-          <stop offset="0%" stopColor="#f7fee7" />
-          <stop offset="45%" stopColor="#d9f99d" />
-          <stop offset="100%" stopColor="#a3e635" />
+          <stop offset="0%" stopColor={tokens[C.gradAccentFrom]} />
+          <stop offset="45%" stopColor={tokens[C.gradAccentMid]} />
+          <stop offset="100%" stopColor={tokens[C.gradAccentTo]} />
         </radialGradient>
         {/* Recent-added — pale yellow fading into amber. Light enough
             that it doesn't shout, distinct enough to pop against green. */}
         <radialGradient id="eg-grad-added" cx="35%" cy="30%">
-          <stop offset="0%"  stopColor="#fffbeb" />
-          <stop offset="45%" stopColor="#fde68a" />
-          <stop offset="100%" stopColor="#fcd34d" />
+          <stop offset="0%"  stopColor={tokens[C.gradAddedFrom]} />
+          <stop offset="45%" stopColor={tokens[C.gradAddedMid]} />
+          <stop offset="100%" stopColor={tokens[C.gradAddedTo]} />
         </radialGradient>
         {/* Recent-removed — rose-pink so strikethrough/gone reads
             instantly without any danger-red alarm. */}
         <radialGradient id="eg-grad-removed" cx="35%" cy="30%">
-          <stop offset="0%"  stopColor="#fff1f2" />
-          <stop offset="45%" stopColor="#fecdd3" />
-          <stop offset="100%" stopColor="#fda4af" />
+          <stop offset="0%"  stopColor={tokens[C.gradRemovedFrom]} />
+          <stop offset="45%" stopColor={tokens[C.gradRemovedMid]} />
+          <stop offset="100%" stopColor={tokens[C.gradRemovedTo]} />
         </radialGradient>
         <radialGradient id="eg-grad-dim" cx="35%" cy="30%">
-          <stop offset="0%" stopColor="#f7fee7" />
-          <stop offset="100%" stopColor="#ecfccb" />
+          <stop offset="0%" stopColor={tokens[C.gradDimFrom]} />
+          <stop offset="100%" stopColor={tokens[C.gradDimTo]} />
         </radialGradient>
         <radialGradient id="eg-grad-center" cx="30%" cy="30%">
-          <stop offset="0%" stopColor="#f0fdf4" />
-          <stop offset="100%" stopColor="#dcfce7" />
+          <stop offset="0%" stopColor={tokens[C.gradCentreFrom]} />
+          <stop offset="100%" stopColor={tokens[C.gradCentreTo]} />
         </radialGradient>
         <filter id="eg-glow" x="-80%" y="-80%" width="260%" height="260%">
           <feGaussianBlur stdDeviation="3.5" result="blur" />
@@ -470,13 +501,13 @@ export default function EntityGraph({
 
       {/* Center node — drawn on top so edges terminate inside it visually */}
       <g>
-        <circle cx={cx} cy={cy} r={centerR + 3} fill="none" stroke={LIME} strokeWidth={1.25} opacity={0.5} />
-        <circle cx={cx} cy={cy} r={centerR} fill="url(#eg-grad-center)" stroke={LIME} strokeWidth={1.75} />
-        <text x={cx} y={cy - 2} textAnchor="middle" style={{ fontSize: '11px', fontWeight: 700, fill: GREEN_LABEL, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+        <circle cx={cx} cy={cy} r={centerR + 3} fill="none" stroke={tokens[C.edgeSelected]} strokeWidth={1.25} opacity={0.5} />
+        <circle cx={cx} cy={cy} r={centerR} fill="url(#eg-grad-center)" stroke={tokens[C.edgeSelected]} strokeWidth={1.75} />
+        <text x={cx} y={cy - 2} textAnchor="middle" style={{ fontSize: '11px', fontWeight: 700, fill: tokens[C.centreLabel], letterSpacing: '0.04em', textTransform: 'uppercase' }}>
           {centerLabel}
         </text>
         {centerSubLabel && (
-          <text x={cx} y={cy + 14} textAnchor="middle" style={{ fontSize: '11px', fontWeight: 600, fill: GREEN_DARK }}>
+          <text x={cx} y={cy + 14} textAnchor="middle" style={{ fontSize: '11px', fontWeight: 600, fill: tokens[C.centreSub] }}>
             {truncate(centerSubLabel, 18)}
           </text>
         )}

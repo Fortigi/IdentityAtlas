@@ -18,9 +18,10 @@
 #                   core ontology check)
 #   5. unit-ui    — Vitest tests for the UI
 #   6. node-launcher-ui-build — crawler wizard bundle check
-#   7. static-gates — six small checks as steps of one job: file-length ratchet,
-#                   migration immutability, Node-version consistency, OpenAPI lint,
-#                   crawler-manifest completeness, compiled Azure templates
+#   7. static-gates — eight small checks as steps of one job: file-length ratchet,
+#                   raw-palette ratchet, baseline loosening (warn-only), migration immutability,
+#                   Node-version consistency, OpenAPI lint, crawler-manifest completeness,
+#                   compiled Azure templates
 #   8. audit      — npm audit on frontend and API packages
 #   9. hygiene    — tests + changelog fragment required for code changes
 #  10. duplication — jscpd clone detection; threshold in .jscpd.json
@@ -63,6 +64,7 @@ name: PR Checks
 # nobody produced is worse than a red one.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
     branches:
       - main
       - 'release/**'
@@ -106,6 +108,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+
+      - name: Check crawler documentation against manifests
+        run: node .github/scripts/crawler-docs.mjs
 
       - id: check
         run: |
@@ -1067,6 +1072,7 @@ jobs:
           bash test/ci-scripts/test-dor-push-lease.sh
           bash test/ci-scripts/test-dor-finalize-merged-pr.sh
           bash test/ci-scripts/test-dor-sidekick-claim.sh
+          bash test/ci-scripts/test-dor-approval-evidence.sh
           bash test/ci-scripts/test-dor-sparse-workspace.sh
           bash test/ci-scripts/test-dor-run-touched-tests.sh
           bash test/ci-scripts/test-dor-drop-workflow-labels.sh
@@ -1138,9 +1144,10 @@ jobs:
       - name: Build the site with warnings as errors
         run: mkdocs build --strict --site-dir /tmp/docs-site
 
-  # ── Static gates: six small checks in one job ───────────────────────────
-  # File-length ratchet, migration immutability, Node-version consistency, OpenAPI
-  # lint, crawler-manifest completeness and the compiled Azure templates. Each does
+  # ── Static gates: eight small checks in one job ─────────────────────────
+  # File-length ratchet, raw-palette ratchet, baseline loosening (warn-only),
+  # migration immutability, Node-version consistency, OpenAPI lint,
+  # crawler-manifest completeness and the compiled Azure templates. Each does
   # 5-20 s of work; as six separate jobs each also paid a 15-20 s runner start +
   # checkout and held its own runner slot — six slots per push for about a minute
   # of work, which is what queued every job for 14 minutes on a Dependabot burst.
@@ -1175,6 +1182,35 @@ jobs:
           # loads the model on demand and unloads it when idle. Standard library only.
           python3 -m pytest setup/docker/report-generator/test_supervisor.py -q
           python3 tools/filesize/ratchet.py
+
+      # ── Raw-palette ratchet (scope: code) ──────────────────────────────────
+      # Shrink-only baseline of raw Tailwind palette classes and arbitrary values
+      # (.ci/ui-palette-baseline.json). The only CI guard for the crawler wizards
+      # and for the app/ui files ESLint's local/no-raw-palette exempts as debt.
+      - name: 'Raw-palette ratchet'
+        id: palette
+        if: always() && (env.ALL == 'true' || needs.filter.outputs.code == 'true')
+        continue-on-error: true
+        run: |
+          python3 -m pytest tools/palette/test_ratchet.py -q
+          python3 tools/palette/ratchet.py
+
+      # ── Baseline loosening (scope: every PR) ───────────────────────────────
+      # Warn-only (#2017): names every shrink-only baseline entry under .ci/ that
+      # this PR loosens (a raised ceiling, a file added back, a lowered coverage
+      # floor), as an annotation and in the job summary, so a one-line bump in a
+      # large diff is visible without reading it. A loosening never fails the
+      # build; only the helper's own tests or a broken baseline file can.
+      - name: 'Baseline loosening check'
+        id: loosening
+        if: always()
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          python3 -m pytest tools/baselines/test_loosening.py -q
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          python3 tools/baselines/loosening.py --base "$BASE_SHA"
 
       # ── Migration immutability (scope: migrations) ─────────────────────────
       - name: 'Migration immutability gate'
@@ -1317,6 +1353,8 @@ jobs:
         env:
           OUTCOMES: >-
             File-length=${{ steps.filesize.outcome }}
+            Raw-palette=${{ steps.palette.outcome }}
+            Baseline-loosening=${{ steps.loosening.outcome }}
             Migration-immutability=${{ steps.migrations.outcome }}
             Node-version=${{ steps.node_version.outcome }}
             OpenAPI=${{ steps.openapi.outcome }}
@@ -1347,6 +1385,24 @@ jobs:
   # Never remove + add in the same step (creates a window where PRs can merge unprotected).
   #
   # Passing on a housekeeping push (all jobs skipped) is INTENTIONAL.
+  docs-impact:
+    name: Documentation impact
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check each affected area against the PR diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        shell: bash
+        run: |
+          git diff --no-renames --name-only -z "$BASE...$HEAD_SHA" | node .github/scripts/docs-impact.mjs
+
   ci-passed:
     name: 'CI Passed'
     needs:
@@ -1369,6 +1425,7 @@ jobs:
       - static-gates
       - ci-scripts
       - docs-build
+      - docs-impact
     if: always()
     runs-on: ubuntu-latest
     steps:

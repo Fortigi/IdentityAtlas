@@ -12,16 +12,16 @@ export default function MatrixGroupingCell({ span, col, rowIdx, onToggleCollapse
       colSpan={span.span}
       onClick={onClick}
       title={title}
-      className={`border-b border-r border-gray-300 dark:border-gray-600 px-0 py-0 text-center ${
-        highlight ? 'bg-indigo-50 dark:bg-indigo-900/20' : 'bg-gray-100 dark:bg-gray-800'
-      } ${onClick ? 'cursor-pointer hover:bg-blue-50 dark:hover:bg-blue-900/30' : ''}`}
+      className={`border-b border-r border-border px-0 py-0 text-center ${
+        highlight ? 'bg-info/10' : 'bg-surface-raised'
+      } ${onClick ? 'cursor-pointer hover:bg-info/20' : ''}`}
       style={{ height: `${GROUP_ROW_H}px`, minWidth: `${span.span * 24}px` }}
     >
       {showChildCount ? (
-        <span className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">{childCount}</span>
+        <span className="text-2xs font-semibold text-info">{childCount}</span>
       ) : (
         <div
-          className={`text-[10px] font-semibold ${highlight ? 'text-indigo-800 dark:text-indigo-200' : 'text-gray-700 dark:text-gray-300'}`}
+          className={`text-3xs font-semibold ${highlight ? 'text-info' : 'text-text'}`}
           style={{
             writingMode: 'vertical-lr', textOrientation: 'mixed', transform: 'rotate(180deg)',
             maxHeight: '110px', overflow: 'hidden', whiteSpace: 'nowrap', margin: '0 auto',

@@ -799,7 +799,7 @@ describe('normalizeRecords — access-review references', () => {
   });
 
   // requestStatus was AssignmentRequests' name for the source's own state word
-  // before migration 139 renamed it requestStateDetail. ChangeRequests keeps a
+  // before migration 140 renamed it requestStateDetail. ChangeRequests keeps a
   // requestStatus column of its own, with a different meaning.
   describe('the old name of a request\'s state detail', () => {
     const requestCols = ['id', 'systemId', 'resourceId', 'requestState', 'requestStateDetail', 'extendedAttributes'];

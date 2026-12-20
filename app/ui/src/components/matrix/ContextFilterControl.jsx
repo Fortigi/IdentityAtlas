@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import { variantMeta, targetTypeMeta } from '@ui/utils/contextStyles';
+import Button from '@ui/components/ui/Button';
+import Chip from '@ui/components/ui/Chip';
 import ContextPicker from '@ui/components/contexts/ContextPicker';
 
 // ─── Matrix context-filter chip widget ────────────────────────────────────────
@@ -59,16 +61,15 @@ export default function ContextFilterControl({ value = [], onChange }) {
 
   return (
     <div className="inline-flex items-center gap-1 flex-wrap">
-      <span className="text-xs text-gray-600 dark:text-gray-400 mr-1">Context:</span>
+      <span className="text-xs text-text-muted mr-1">Context:</span>
 
       {value.map(v => {
         const row = contextsById.get(v.id);
         const variant = row ? variantMeta(row.variant) : null;
         const target = row ? targetTypeMeta(row.targetType) : null;
         return (
-          <span
+          <Chip
             key={v.id}
-            className="inline-flex items-center gap-1 text-[11px] bg-slate-50 dark:bg-gray-700/50 border border-slate-200 dark:border-gray-600 rounded px-1.5 py-0.5"
             title={row ? `${row.contextType} · ${row.targetType}${row.scopeSystemName ? ' · ' + row.scopeSystemName : ''}` : v.id}
           >
             {variant && <span className={`w-1.5 h-1.5 rounded-full ${variant.dotClass}`} aria-hidden="true" />}
@@ -76,29 +77,28 @@ export default function ContextFilterControl({ value = [], onChange }) {
               className="max-w-[14rem] truncate"
               title={row ? row.displayName : v.id}
             >{row ? row.displayName : v.id.slice(0, 8)}</span>
-            {target && <span className={`text-[9px] px-1 rounded border ${target.badgeClass}`}>{target.label}</span>}
-            <label className="inline-flex items-center gap-0.5 text-slate-500 dark:text-gray-400 cursor-pointer" title="Include descendants">
+            {target && <span className={`text-4xs px-1 rounded border ${target.badgeClass}`}>{target.label}</span>}
+            <label className="inline-flex items-center gap-0.5 text-text-muted cursor-pointer" title="Include descendants">
               <input
                 type="checkbox"
                 checked={v.includeChildren}
                 onChange={() => toggleChildren(v.id)}
-                className="w-3 h-3"
+                className="w-3 h-3 accent-primary"
               />
               <span>+sub</span>
             </label>
-            <button
+            <Button
+              variant="quietDanger"
+              size="glyph"
               onClick={() => remove(v.id)}
-              className="text-slate-500 dark:text-gray-400 hover:text-slate-700 dark:hover:text-gray-300 ml-0.5"
-              aria-label="Remove context filter"
-            >×</button>
-          </span>
+              ariaLabel="Remove context filter"
+              className="ml-0.5"
+            >×</Button>
+          </Chip>
         );
       })}
 
-      <button
-        onClick={() => setPickerOpen(true)}
-        className="px-2 py-0.5 text-[11px] rounded border border-dashed border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:border-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
-      >+ context</button>
+      <Button variant="dashed" size="sm" onClick={() => setPickerOpen(true)}>+ context</Button>
 
       <ContextPicker
         open={pickerOpen}

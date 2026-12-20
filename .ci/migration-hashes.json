@@ -127,11 +127,13 @@
     "128_identities_manager_index.sql": "6786f2a12abb2a4c68a48a6d38369730a642a0232caef751e30b14518f3ee52c",
     "129_context_member_role_names.sql": "20abca005d560e54ca323c94d51d7ec04e766a74890183da96e18572a699670d",
     "130_orphaned_accounts_one_tree.sql": "5951f7b0680485471ca0b793ab0d5871e5896eff2a69f5b3dbbbed7793325b9e",
+    "132_business_role_categories_to_tags.sql": "ab13a13dd81144464108e5a440111efd68f0ca71c7698aa426ee268473f172b1",
     "134_certification_campaigns.sql": "3f73a7724f2bb758256c62d80bb2701d8f68a2d67f3b795ee27437b4d0f31f8e",
     "135_certification_campaigns_backfill.sql": "28c0a4c11665bd47bec0d91f8ae86c22710cc3691703d6cc80ecbe2f9ec49f21",
     "136_certification_decisions_round_columns.sql": "a46d1a6e195cda980a55050a1ede42ad3ad59a7a2a4925000a138a05b29e102c",
     "137_certification_decision_outcomes.sql": "57cc3c3c97de0e1c517e145020af35cb7c6b19f47894b43fcd1e21fb64456bcc",
-    "138_contexts_no_system_kind.sql": "5951b2dcd94c360ed8163285964b8600b6c27367a44b8104243b7070be2be6fd",
-    "139_governance_column_names.sql": "8232ff8d8167dc2fdc70c1e553ace14e54ac079daa9f6ca521295b4d794e595d"
+    "138_audit_log.sql": "e6680f69218bd239f9c768fd1bfd318a87cb4763a076993c5ccc53cf1afbfeb1",
+    "139_contexts_no_system_kind.sql": "5951b2dcd94c360ed8163285964b8600b6c27367a44b8104243b7070be2be6fd",
+    "140_governance_column_names.sql": "8232ff8d8167dc2fdc70c1e553ace14e54ac079daa9f6ca521295b4d794e595d"
   }
 }

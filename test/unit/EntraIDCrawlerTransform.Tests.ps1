@@ -1004,7 +1004,7 @@ Describe 'ConvertTo-EntraAssignmentRequestRecord' {
         $rec = ConvertTo-EntraAssignmentRequestRecord -Request $r
         $rec['resourceId']   | Should -Be 'ap1'
         $rec['requestState'] | Should -Be 'pendingApproval'
-        # Entra's finer status word goes to requestStateDetail (migration 139), not the old requestStatus.
+        # Entra's finer status word goes to requestStateDetail (migration 140), not the old requestStatus.
         $rec['requestStateDetail'] | Should -Be 'PendingApproval'
         $rec.ContainsKey('requestStatus') | Should -BeFalse
         $rec['requestorId']  | Should -Be 'u1'

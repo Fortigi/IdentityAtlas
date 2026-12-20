@@ -10,7 +10,7 @@ export default function UploadProvenance({ attrs }) {
   const text = provenanceText(attrs);
   if (!text) return null;
   return (
-    <p className="px-1 text-xs text-gray-600 dark:text-gray-400" data-testid="upload-provenance">
+    <p className="px-1 text-xs text-text-muted" data-testid="upload-provenance">
       {text}
     </p>
   );

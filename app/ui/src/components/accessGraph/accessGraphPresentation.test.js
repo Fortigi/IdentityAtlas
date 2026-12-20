@@ -6,14 +6,33 @@ import {
   clusterListUrl, clusterListTitle, clusterListItems, canCentre, sideCaptions,
 } from './accessGraphPresentation';
 import { contrastRatio } from '@ui/utils/colors';
+import { paintedTokens, resolvedTokens } from '../../../e2e/designTokens.js';
 
 const hex = (h) => ({ r: parseInt(h.slice(1, 3), 16), g: parseInt(h.slice(3, 5), 16), b: parseInt(h.slice(5, 7), 16) });
 
+// A relation's line colour in one theme. REL_STYLES names a `--viz-rel-*`
+// token (#1905) rather than carrying the hex, so the value comes from
+// index.css — which is also what makes a recolour there reach this test.
+const relColour = (rel, theme) => paintedTokens(theme)[relStyle(rel).color];
+
 describe('relation styles', () => {
+  it('names a token index.css declares for every relation, unknown included', () => {
+    // Without this the contrast check below would pass vacuously on undefined.
+    for (const rel of [...Object.keys(REL_STYLES), 'somethingNew']) {
+      for (const theme of ['light', 'dark']) {
+        expect(relColour(rel, theme), `${rel} ${theme}`).toMatch(/^#[0-9a-f]{6}$/i);
+      }
+    }
+  });
+
   it('every relation colour reads as a label on its background, light and dark (AA, 4.5:1)', () => {
-    for (const [rel, s] of Object.entries(REL_STYLES)) {
-      expect(contrastRatio(hex(s.light), hex('#ffffff')), `${rel} light`).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(hex(s.dark), hex('#111827')), `${rel} dark`).toBeGreaterThanOrEqual(4.5);
+    // A line is drawn on the page behind the cards, which is `surface` in light
+    // mode and the darker `canvas` in dark mode.
+    const onLight = hex(resolvedTokens('light').surface);
+    const onDark = hex(resolvedTokens('dark').canvas);
+    for (const rel of Object.keys(REL_STYLES)) {
+      expect(contrastRatio(hex(relColour(rel, 'light')), onLight), `${rel} light`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(hex(relColour(rel, 'dark')), onDark), `${rel} dark`).toBeGreaterThanOrEqual(4.5);
     }
   });
   it('an unknown relation still draws, as "Related"', () => {
@@ -206,7 +225,8 @@ describe('a context at the centre', () => {
   it('Accountable and Responsible are drawn apart from membership, and readable', () => {
     expect(relText('accountable')).toBe('Accountable');
     expect(relText('responsible')).toBe('Responsible');
-    expect(REL_STYLES.accountable.light).not.toBe(REL_STYLES.inContext.light);
+    expect(REL_STYLES.accountable.color).not.toBe(REL_STYLES.inContext.color);
+    expect(relColour('accountable', 'light')).not.toBe(relColour('inContext', 'light'));
     expect(REL_STYLES.responsible.dash).not.toBe(REL_STYLES.accountable.dash);
   });
   it('a stacked card names its kind: accounts, persons, contexts or resources', () => {
@@ -228,7 +248,8 @@ describe('a synced pair', () => {
     expect(relText('synced')).toBe('Synced copy');
     expect(howLine([[{ rel: 'synced' }]], 'down')).toBe('Synced copy — one step');
     expect(REL_STYLES.synced.belongs).toBeUndefined();
-    const others = Object.entries(REL_STYLES).filter(([k]) => k !== 'synced').map(([, s]) => `${s.light}|${s.dash}`);
-    expect(others).not.toContain(`${REL_STYLES.synced.light}|${REL_STYLES.synced.dash}`);
+    const look = (rel) => `${relColour(rel, 'light')}|${REL_STYLES[rel].dash}`;
+    const others = Object.keys(REL_STYLES).filter(k => k !== 'synced').map(look);
+    expect(others).not.toContain(look('synced'));
   });
 });

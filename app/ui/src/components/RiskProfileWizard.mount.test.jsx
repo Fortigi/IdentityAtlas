@@ -93,8 +93,10 @@ describe('RiskProfileWizard (mounted)', () => {
     fireEvent.change(screen.getByDisplayValue('no auth'), { target: { value: 'cred1' } });
     expect(await screen.findByText('Wiki creds')).toBeInTheDocument();
 
-    // Remove the row.
-    await user.click(screen.getByText('×', { selector: 'button.text-red-600' }));
+    // Remove the row. Named rather than found by its colour class: the remove
+    // control is a shared `Button variant="quietDanger"` since #1902, and its
+    // accessible name is what a user (or a screen reader) goes by.
+    await user.click(screen.getByRole('button', { name: 'Remove URL 1' }));
     expect(screen.queryByPlaceholderText('https://wiki.internal/about')).not.toBeInTheDocument();
   });
 

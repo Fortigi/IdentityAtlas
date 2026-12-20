@@ -3,9 +3,7 @@
 //
 // Extracted verbatim from routes/details.js (audit finding C1). Mounted by
 // routes/details.js via router.use(), so the public paths are unchanged.
-// No behaviour change — pure code move (the categories.js dynamic import path
-// shifts from './categories.js' to '../categories.js' now that this lives one
-// directory deeper).
+// No behaviour change — pure code move.
 
 import { Router } from 'express';
 import * as db from '../../db/connection.js';
@@ -14,7 +12,7 @@ import { useSql, UUID_RE, cleanRow, fetchHistory } from './shared.js';
 import {
   fetchApAttributes, fetchAssignmentCount, fetchGroupCount, fetchReviewCount,
   fetchPendingRequestCount, fetchLastReview, fetchComplianceStatus,
-  fetchPolicySummary, deriveAssignmentType, fetchAccessModel, fetchAutomaticHolderCount, fetchCategory, fetchHistoryCount,
+  fetchPolicySummary, deriveAssignmentType, fetchAccessModel, fetchAutomaticHolderCount, fetchApTags, fetchHistoryCount,
 } from './accessPackageDetail.js';
 import { deriveControl, deriveHowHeld, isAutomaticHolder } from '../../lib/businessRoleAccessModel.js';
 
@@ -49,10 +47,10 @@ router.get('/access-package/:id', async (req, res) => {
     const ways = await fetchAccessModel(pool, res, apId);
     const accessModel = { ...ways, ...deriveControl(ways) };
     const automaticHolderCount = await fetchAutomaticHolderCount(pool, res, apId);
-    const category = await fetchCategory(pool, res, apId);
+    const tags = await fetchApTags(pool, res, apId);
     const historyCount = await fetchHistoryCount(apId);
 
-    res.json({ attributes, assignmentCount, groupCount, reviewCount, pendingRequestCount, lastReviewDate, lastReviewedBy, complianceStatus, daysOverdue, historyCount, hasHistory: historyCount > 0, policyCount, autoAddPolicyCount, assignmentType, accessModel, automaticHolderCount, category });
+    res.json({ attributes, assignmentCount, groupCount, reviewCount, pendingRequestCount, lastReviewDate, lastReviewedBy, complianceStatus, daysOverdue, historyCount, hasHistory: historyCount > 0, policyCount, autoAddPolicyCount, assignmentType, accessModel, automaticHolderCount, tags });
   } catch (err) {
     console.error('Error fetching access package detail:', err.message);
     res.status(500).json({ error: 'Failed to fetch access package details' });

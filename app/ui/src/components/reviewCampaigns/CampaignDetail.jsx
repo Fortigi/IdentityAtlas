@@ -3,6 +3,8 @@ import { useAuth } from '@ui/auth/AuthGate';
 import { useFetch } from '@ui/hooks/useFetch';
 import { formatDate, formatDateOnly, formatUtcDay } from '@ui/utils/formatters';
 import { stepLabel } from '@ui/components/businessRoles/review/reviewSteps';
+import Button from '@ui/components/ui/Button';
+import { TH_CLS } from '@ui/components/ui/tableStyles';
 import { CAMPAIGN_STATUS, STATUS_INFO, progressText, repeatText, splitRequests } from './campaigns';
 
 // ─── One review campaign ─────────────────────────────────────────────────
@@ -10,13 +12,14 @@ import { CAMPAIGN_STATUS, STATUS_INFO, progressText, repeatText, splitRequests }
 // roles nobody is Accountable for are listed apart, first: they are in scope but
 // outside the campaign, because there is nobody to ask.
 
-const CARD = 'rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800';
-const MUTED = 'text-xs text-gray-600 dark:text-gray-400';
+const CARD = 'rounded-lg border border-border bg-surface p-4';
+const MUTED = 'text-xs text-text-muted';
+// campaigns.js names a request's tone; here is what each tone looks like.
 const TONE = {
-  green: 'border-green-200 bg-green-100 text-green-800 dark:border-green-700 dark:bg-green-900/30 dark:text-green-300',
-  amber: 'border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-200',
-  red: 'border-red-200 bg-red-100 text-red-800 dark:border-red-700 dark:bg-red-900/30 dark:text-red-300',
-  gray: 'border-gray-200 bg-gray-100 text-gray-800 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200',
+  green: 'border-success/30 bg-success/10 text-success',
+  amber: 'border-warning/30 bg-warning/10 text-warning',
+  red: 'border-danger/30 bg-danger/10 text-danger',
+  gray: 'border-border bg-surface-raised text-text-muted',
 };
 
 export function StatusBadge({ status }) {
@@ -28,7 +31,7 @@ function Fact({ label, children }) {
   return (
     <div>
       <dt className={MUTED}>{label}</dt>
-      <dd className="text-sm text-gray-900 dark:text-gray-100">{children}</dd>
+      <dd className="text-sm text-text">{children}</dd>
     </div>
   );
 }
@@ -55,14 +58,14 @@ function Facts({ campaign }) {
 function Outside({ requests }) {
   if (requests.length === 0) return null;
   return (
-    <section aria-label="Outside the campaign" className="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-700 dark:bg-red-900/20">
-      <h4 className="text-sm font-semibold text-red-900 dark:text-red-200">
+    <section aria-label="Outside the campaign" className="rounded-lg border border-danger/30 bg-danger/10 p-4">
+      <h4 className="text-sm font-semibold text-danger">
         Outside the campaign: {requests.length} {requests.length === 1 ? 'role has' : 'roles have'} nobody Accountable
       </h4>
-      <p className="mt-1 text-sm text-red-900 dark:text-red-200">
+      <p className="mt-1 text-sm text-danger">
         Nobody is asked to review {requests.length === 1 ? 'this role' : 'these roles'}. Set an Accountable on the role and the request goes to them.
       </p>
-      <ul className="mt-2 list-disc pl-5 text-sm text-red-950 dark:text-red-100">
+      <ul className="mt-2 list-disc pl-5 text-sm text-danger">
         {requests.map(r => <li key={r.id}>{r.roleName}{r.portfolioName ? <span className="text-xs"> · {r.portfolioName}</span> : null}</li>)}
       </ul>
     </section>
@@ -72,25 +75,25 @@ function Outside({ requests }) {
 function Requests({ requests }) {
   if (requests.length === 0) return null;
   return (
-    <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+    <div className="overflow-x-auto rounded-lg border border-border bg-surface">
       <table className="w-full text-sm" aria-label="Roles asked">
-        <thead className="bg-gray-50 text-left text-xs text-gray-700 dark:bg-gray-900/40 dark:text-gray-300">
+        <thead className="bg-surface-raised">
           <tr>
-            <th scope="col" className="px-4 py-2 font-medium">Business role</th>
-            <th scope="col" className="px-4 py-2 font-medium">Role portfolio</th>
-            <th scope="col" className="px-4 py-2 font-medium">Asked</th>
-            <th scope="col" className="px-4 py-2 font-medium">Status</th>
-            <th scope="col" className="px-4 py-2 font-medium">Reviewed</th>
+            <th scope="col" className={TH_CLS}>Business role</th>
+            <th scope="col" className={TH_CLS}>Role portfolio</th>
+            <th scope="col" className={TH_CLS}>Asked</th>
+            <th scope="col" className={TH_CLS}>Status</th>
+            <th scope="col" className={TH_CLS}>Reviewed</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-100 dark:divide-gray-700/50">
+        <tbody className="divide-y divide-border">
           {requests.map(r => (
             <tr key={r.id}>
-              <td className="px-4 py-2 text-gray-900 dark:text-gray-100">{r.roleName}{r.roleDeleted && <span className={`${MUTED} ml-1`}>(deleted in source)</span>}</td>
-              <td className="px-4 py-2 text-gray-700 dark:text-gray-300">{r.portfolioName || '—'}</td>
-              <td className="px-4 py-2 text-gray-700 dark:text-gray-300">{r.accountable || '—'}</td>
+              <td className="px-4 py-2 text-text">{r.roleName}{r.roleDeleted && <span className={`${MUTED} ml-1`}>(deleted in source)</span>}</td>
+              <td className="px-4 py-2 text-text">{r.portfolioName || '—'}</td>
+              <td className="px-4 py-2 text-text">{r.accountable || '—'}</td>
               <td className="px-4 py-2"><StatusBadge status={r.status} /></td>
-              <td className="px-4 py-2 text-xs text-gray-700 dark:text-gray-300">{r.reviewedAt ? `${r.reviewedByName || r.reviewedBy} · ${formatDate(r.reviewedAt)}` : '—'}</td>
+              <td className="px-4 py-2 text-xs text-text">{r.reviewedAt ? `${r.reviewedByName || r.reviewedBy} · ${formatDate(r.reviewedAt)}` : '—'}</td>
             </tr>
           ))}
         </tbody>
@@ -102,14 +105,12 @@ function Requests({ requests }) {
 // A button that asks once more before it acts.
 function ConfirmButton({ label, confirmLabel, onConfirm, busy, danger = false }) {
   const [asking, setAsking] = useState(false);
-  const tone = danger
-    ? 'border-red-300 text-red-800 hover:bg-red-50 dark:border-red-700 dark:text-red-300 dark:hover:bg-red-900/20'
-    : 'border-gray-300 text-gray-800 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700/50';
-  if (!asking) return <button type="button" onClick={() => setAsking(true)} disabled={busy} className={`rounded border px-3 py-1.5 text-sm ${tone}`}>{label}</button>;
+  const variant = danger ? 'danger' : 'secondary';
+  if (!asking) return <Button variant={variant} size="toolbar" onClick={() => setAsking(true)} disabled={busy}>{label}</Button>;
   return (
     <span className="inline-flex items-center gap-2">
-      <button type="button" onClick={() => { setAsking(false); onConfirm(); }} disabled={busy} className={`rounded border px-3 py-1.5 text-sm font-medium ${tone}`}>{confirmLabel}</button>
-      <button type="button" onClick={() => setAsking(false)} className="text-sm text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200">Keep it</button>
+      <Button variant={variant} size="toolbar" onClick={() => { setAsking(false); onConfirm(); }} disabled={busy}>{confirmLabel}</Button>
+      <Button variant="ghost" size="action" onClick={() => setAsking(false)}>Keep it</Button>
     </span>
   );
 }
@@ -135,16 +136,16 @@ export default function CampaignDetail({ campaignId, askedCanOpen, onBack, onCha
     }
   }
 
-  const back = <button type="button" onClick={onBack} className="text-sm text-blue-700 hover:underline dark:text-blue-300">← All campaigns</button>;
+  const back = <Button variant="link" size="action" onClick={onBack}>← All campaigns</Button>;
   if (loading && !campaign) return <div className="space-y-3">{back}<p className={MUTED}>Loading the campaign…</p></div>;
-  if (error || !campaign) return <div className="space-y-3">{back}<p role="alert" className="text-sm text-red-700 dark:text-red-400">The campaign could not be loaded.</p></div>;
+  if (error || !campaign) return <div className="space-y-3">{back}<p role="alert" className="text-sm text-danger">The campaign could not be loaded.</p></div>;
 
   const { asked, outside } = splitRequests(campaign.requests);
   return (
     <div className="space-y-4" data-testid="campaign-detail">
       {back}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{campaign.name}</h3>
+        <h3 className="text-lg font-semibold text-text">{campaign.name}</h3>
         <div className="flex items-center gap-2">
           {campaign.status !== 'ended' && (
             <ConfirmButton label="End the campaign" confirmLabel="Yes, stop asking" busy={busy} onConfirm={() => act('/end', 'POST', () => { reload(); onChanged(); })} />
@@ -152,9 +153,9 @@ export default function CampaignDetail({ campaignId, askedCanOpen, onBack, onCha
           <ConfirmButton label="Delete" confirmLabel="Yes, delete it" busy={busy} danger onConfirm={() => act('', 'DELETE', () => { onChanged(); onBack(); })} />
         </div>
       </div>
-      {actionError && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{actionError}</p>}
+      {actionError && <p role="alert" className="text-sm text-danger">{actionError}</p>}
       {!askedCanOpen && (
-        <p role="alert" className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-100">
+        <p role="alert" className="rounded border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
           An Accountable without an Identity Atlas role cannot open their business roles yet, so they cannot do the review.
           Tick View for Accountable on the Business roles row under Admin → Roles &amp; Permissions → Relative permissions.
         </p>

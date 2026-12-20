@@ -1,8 +1,13 @@
+import { TYPE_COLORS } from './colors';
+
+// How an assignment policy hands a business role out. The class strings name
+// the `policy-*` entries of the categorical palette in `src/index.css` (#1904)
+// — recolour a badge THERE, not here.
 export const ASSIGNMENT_TYPE_STYLES = {
-  'Auto-assigned':                    'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 border-green-200 dark:border-green-700',
-  'Request-based':                    'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-700',
-  'Request-based with auto-removal':  'bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-300 border-orange-200 dark:border-orange-700',
-  'Both':                             'bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300 border-purple-200 dark:border-purple-700',
+  'Auto-assigned':                    'bg-policy-auto-soft text-policy-auto-ink border-policy-auto-edge',
+  'Request-based':                    'bg-policy-request-soft text-policy-request-ink border-policy-request-edge',
+  'Request-based with auto-removal':  'bg-policy-request-removal-soft text-policy-request-removal-ink border-policy-request-removal-edge',
+  'Both':                             'bg-policy-both-soft text-policy-both-ink border-policy-both-edge',
 };
 
 // Access-package resource-role → matrix badge. Group ownership is its own
@@ -10,8 +15,12 @@ export const ASSIGNMENT_TYPE_STYLES = {
 // resolves to Member (rendered as Direct) or Eligible — the same mapping the
 // governed-intent view applies to `ResourceRelationships.roleName`. Shared by
 // the on-screen matrix and the Excel export so the two can't drift apart.
-export const AP_ROLE_BADGE_DIRECT   = { letter: 'D', bg: '#166534', text: '#fff' };
-export const AP_ROLE_BADGE_ELIGIBLE = { letter: 'E', bg: '#854d0e', text: '#fff' };
+//
+// They ARE the Direct / Eligible membership badges — same letter, same colour —
+// so they name those entries rather than restating them: a hand-kept second
+// copy of a colour is how the grid and the workbook drift (#1905).
+export const AP_ROLE_BADGE_DIRECT   = TYPE_COLORS.Direct;
+export const AP_ROLE_BADGE_ELIGIBLE = TYPE_COLORS.Eligible;
 
 export function getApRoleBadge(roleName) {
   return (roleName || '').toLowerCase().includes('eligible')
@@ -20,10 +29,11 @@ export function getApRoleBadge(roleName) {
 }
 
 // Review-compliance badge styles — shared by the Business Roles list and the
-// detail page's Overview so the badge/colour is identical in both.
+// detail page's Overview so the badge/colour is identical in both. The `review-*`
+// entries of the categorical palette in `src/index.css` (#1904) carry the colours.
 export const COMPLIANCE_STYLES = {
-  'Compliant':     'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/30 dark:text-green-300 dark:border-green-700',
-  'In Progress':   'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-700',
-  'Missed':        'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-700',
-  'Reviewed Late': 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-700',
+  'Compliant':     'bg-review-compliant-soft text-review-compliant-ink border-review-compliant-edge',
+  'In Progress':   'bg-review-in-progress-soft text-review-in-progress-ink border-review-in-progress-edge',
+  'Missed':        'bg-review-missed-soft text-review-missed-ink border-review-missed-edge',
+  'Reviewed Late': 'bg-review-late-soft text-review-late-ink border-review-late-edge',
 };

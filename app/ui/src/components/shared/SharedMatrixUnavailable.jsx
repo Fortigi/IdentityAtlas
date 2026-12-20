@@ -28,11 +28,11 @@ export default function SharedMatrixUnavailable({ status }) {
   const { title, hint } = MESSAGES[status] || MESSAGES.error;
   return (
     <main id="main-content" className="p-6">
-      <div className="mx-auto mt-10 max-w-lg rounded-lg border border-gray-200 bg-white p-10 text-center dark:border-gray-700 dark:bg-gray-800">
+      <div className="mx-auto mt-10 max-w-lg rounded-lg border border-border bg-surface p-10 text-center">
         <img src="/logo.png" alt="" aria-hidden="true" className="mx-auto mb-4 h-12 w-12 rounded-lg dark:hidden" />
         <img src="/logo-dark.png" alt="" aria-hidden="true" className="mx-auto mb-4 hidden h-12 w-12 rounded-lg dark:block" />
-        <h1 className="mb-2 text-lg font-semibold text-gray-900 dark:text-gray-100">{title}</h1>
-        <p className="text-sm text-gray-600 dark:text-gray-400">{hint}</p>
+        <h1 className="mb-2 text-lg font-semibold text-text">{title}</h1>
+        <p className="text-sm text-text-muted">{hint}</p>
       </div>
     </main>
   );

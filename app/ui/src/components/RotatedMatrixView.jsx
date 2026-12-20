@@ -91,15 +91,15 @@ export default function RotatedMatrixView({
       {!filterIsApplied ? (
         <OpenMatrixList hasData={hasData} onLoad={onLoadSaved} onNew={() => onAdjustFilter?.({ fresh: true })} />
       ) : users.length === 0 || resources.length === 0 ? (
-        <div className="text-center text-gray-500 dark:text-gray-400 py-12">
+        <div className="text-center text-text-muted py-12">
           No assignments match the current matrix. Adjust the subjects or resources to widen the view.
         </div>
       ) : (
         <>
-        <div ref={gridRef} className="relative border border-gray-200 dark:border-gray-700 rounded-lg overflow-auto" style={{ maxHeight: gridMaxH ? `${gridMaxH}px` : undefined }}>
+        <div ref={gridRef} className="relative border border-border rounded-lg overflow-auto" style={{ maxHeight: gridMaxH ? `${gridMaxH}px` : undefined }}>
           {refreshing && (
-            <div className="absolute inset-0 bg-white/60 dark:bg-gray-900/60 z-10 flex items-center justify-center">
-              <span className="text-xs text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded px-2 py-1 shadow-sm">Updating…</span>
+            <div className="absolute inset-0 bg-grid-veil z-10 flex items-center justify-center">
+              <span className="text-xs text-text-muted bg-surface border border-border rounded px-2 py-1 shadow-sm">Updating…</span>
             </div>
           )}
           <table className="border-collapse" style={{ tableLayout: 'fixed' }}>
@@ -108,7 +108,7 @@ export default function RotatedMatrixView({
                 {/* Sticky left headers — display name + dept + jobTitle */}
                 <th
                   colSpan={3}
-                  className="sticky left-0 z-30 bg-gray-100 dark:bg-gray-800 border-b border-r border-gray-300 dark:border-gray-600 px-2 py-1 text-xs text-gray-500 dark:text-gray-400 text-left font-medium"
+                  className="sticky left-0 z-30 bg-surface-raised border-b border-r border-border px-2 py-1 text-xs text-text-muted text-left font-medium"
                   style={{ minHeight: '120px' }}
                 >
                   Subjects
@@ -117,11 +117,11 @@ export default function RotatedMatrixView({
                   <th
                     key={idx}
                     colSpan={s.span}
-                    className="border-b border-r border-gray-300 dark:border-gray-600 px-0 py-0 text-center bg-gray-100 dark:bg-gray-800"
+                    className="border-b border-r border-border px-0 py-0 text-center bg-surface-raised"
                     style={{ height: '120px', minWidth: `${s.span * 24}px` }}
                   >
                     <div
-                      className="text-[10px] font-semibold text-gray-700 dark:text-gray-300"
+                      className="text-3xs font-semibold text-text"
                       style={{
                         writingMode: 'vertical-lr',
                         textOrientation: 'mixed',
@@ -139,19 +139,19 @@ export default function RotatedMatrixView({
               </tr>
               <tr>
                 <th
-                  className="sticky left-0 z-30 bg-gray-100 dark:bg-gray-800 border-b border-r border-gray-300 dark:border-gray-600 px-2 py-1 text-xs text-left font-medium text-gray-600 dark:text-gray-400"
+                  className="sticky left-0 z-30 bg-surface-raised border-b border-r border-border px-2 py-1 text-xs text-left font-medium text-text-muted"
                   style={{ minWidth: '220px' }}
                 >
                   Display Name
                 </th>
                 <th
-                  className="sticky z-30 bg-gray-100 dark:bg-gray-800 border-b border-r border-gray-300 dark:border-gray-600 px-2 py-1 text-xs text-left font-medium text-gray-600 dark:text-gray-400"
+                  className="sticky z-30 bg-surface-raised border-b border-r border-border px-2 py-1 text-xs text-left font-medium text-text-muted"
                   style={{ left: '220px', minWidth: '150px' }}
                 >
                   Department
                 </th>
                 <th
-                  className="sticky z-30 bg-gray-100 dark:bg-gray-800 border-b border-r border-gray-300 dark:border-gray-600 px-2 py-1 text-xs text-left font-medium text-gray-600 dark:text-gray-400"
+                  className="sticky z-30 bg-surface-raised border-b border-r border-border px-2 py-1 text-xs text-left font-medium text-text-muted"
                   style={{ left: '370px', minWidth: '150px' }}
                 >
                   Job Title
@@ -159,12 +159,12 @@ export default function RotatedMatrixView({
                 {resources.map(r => (
                   <th
                     key={r.id}
-                    className="border-b border-r border-gray-200 dark:border-gray-600 px-0 py-0 text-center bg-gray-100 dark:bg-gray-800"
+                    className="border-b border-r border-border px-0 py-0 text-center bg-surface-raised"
                     style={{ height: '100px', width: '24px', minWidth: '24px', verticalAlign: 'bottom' }}
                     title={`${r.displayName}\n${r.resourceType || ''}\n${r.systemName || ''}`}
                   >
                     <div
-                      className="text-[10px] text-gray-700 dark:text-gray-300 font-medium cursor-pointer hover:text-blue-600 dark:hover:text-blue-400"
+                      className="text-3xs text-text font-medium cursor-pointer hover:text-link-hover"
                       style={{
                         writingMode: 'vertical-lr',
                         textOrientation: 'mixed',
@@ -186,7 +186,7 @@ export default function RotatedMatrixView({
               {users.map(u => (
                 <tr key={u.id}>
                   <td
-                    className="sticky left-0 z-10 bg-white dark:bg-gray-900 border-b border-r border-gray-200 dark:border-gray-700 px-2 py-1 text-xs text-gray-800 dark:text-gray-200 truncate cursor-pointer hover:text-blue-600 dark:hover:text-blue-400"
+                    className="sticky left-0 z-10 bg-surface border-b border-r border-border px-2 py-1 text-xs text-text truncate cursor-pointer hover:text-link-hover"
                     style={{ minWidth: '220px', maxWidth: '220px' }}
                     title={u.displayName}
                     onClick={() => {
@@ -197,14 +197,14 @@ export default function RotatedMatrixView({
                     {u.displayName}
                   </td>
                   <td
-                    className="sticky z-10 bg-white dark:bg-gray-900 border-b border-r border-gray-200 dark:border-gray-700 px-2 py-1 text-xs text-gray-600 dark:text-gray-400 truncate"
+                    className="sticky z-10 bg-surface border-b border-r border-border px-2 py-1 text-xs text-text-muted truncate"
                     style={{ left: '220px', minWidth: '150px', maxWidth: '150px' }}
                     title={u.department}
                   >
                     {u.department}
                   </td>
                   <td
-                    className="sticky z-10 bg-white dark:bg-gray-900 border-b border-r border-gray-200 dark:border-gray-700 px-2 py-1 text-xs text-gray-600 dark:text-gray-400 truncate"
+                    className="sticky z-10 bg-surface border-b border-r border-border px-2 py-1 text-xs text-text-muted truncate"
                     style={{ left: '370px', minWidth: '150px', maxWidth: '150px' }}
                     title={u.jobTitle}
                   >

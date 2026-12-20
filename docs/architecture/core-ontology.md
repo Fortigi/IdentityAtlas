@@ -263,7 +263,7 @@ fixed and that list is empty; a new gap the check finds now fails it.
    `department` and `memberCount`, none of which exist — that query fails at runtime.
 3. *Fixed.* **`ContextMembers.memberId` is a uuid, `Systems.id` an integer**, yet `memberType` /
    `targetType` admitted `System`, so a System member could never reference its system. Systems are
-   no longer a kind of context: migration 138 removed the kind from the CHECKs and the rows that
+   no longer a kind of context: migration 139 removed the kind from the CHECKs and the rows that
    used it, and the ingest refuses it.
 4. *Fixed.* **`policyId`** was validated as free text by the ingest but is a `uuid` column, so a
    non-uuid policy id passed validation and failed at insert. The ingest now checks for a uuid.

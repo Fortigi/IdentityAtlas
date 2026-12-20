@@ -16,10 +16,10 @@ const MatrixView = lazy(() => import('@ui/components/MatrixView'));
 
 function Picker({ list, value, onChange }) {
   return (
-    <label className="flex flex-wrap items-center gap-2 text-xs text-gray-700 dark:text-gray-300">
+    <label className="flex flex-wrap items-center gap-2 text-xs text-text">
       From investigation
       <select value={value} onChange={e => onChange(e.target.value)} aria-label="From investigation"
-        className="rounded border border-gray-300 bg-white px-1 py-0.5 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+        className="rounded border border-border bg-surface text-text px-1 py-0.5">
         <option value="">All ({list.length})</option>
         {list.map(i => <option key={i.id} value={i.id}>{investigationLabel(i)}</option>)}
       </select>
@@ -37,12 +37,14 @@ export default function ProposedMatrix({ accessPackageGroups, ...props }) {
   }), [accessPackageGroups, proposals]);
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-3 rounded border border-amber-200 bg-amber-50 px-3 py-1.5 dark:border-amber-800 dark:bg-amber-900/20" role="region" aria-label="Proposed roles">
-        <span className="text-xs font-medium text-amber-900 dark:text-amber-100">Proposed roles from saved workbench investigations, on top of this view — hypotheses, nothing here changes access</span>
+      {/* The banner wears the `warning` token: these roles are hypotheses laid
+          over the real ones, and the strip has to say so at a glance. */}
+      <div className="flex flex-wrap items-center gap-3 rounded border border-warning/30 bg-warning/10 px-3 py-1.5" role="region" aria-label="Proposed roles">
+        <span className="text-xs font-medium text-warning">Proposed roles from saved workbench investigations, on top of this view — hypotheses, nothing here changes access</span>
         {list && list.length > 0 && <Picker list={list} value={investigationId} onChange={setInvestigationId} />}
-        {list && list.length === 0 && <span className="text-xs text-gray-700 dark:text-gray-300">No workbench investigation with a proposed role is saved yet.</span>}
-        {loading && <span className="text-xs text-gray-600 dark:text-gray-400">Loading…</span>}
-        {error && <span role="alert" className="text-xs text-red-700 dark:text-red-300">{error}</span>}
+        {list && list.length === 0 && <span className="text-xs text-text">No workbench investigation with a proposed role is saved yet.</span>}
+        {loading && <span className="text-xs text-text-muted">Loading…</span>}
+        {error && <span role="alert" className="text-xs text-danger">{error}</span>}
       </div>
       <MatrixView {...props} accessPackageGroups={overlay.accessPackageGroups} extraCoverage={overlay.extraCoverage} showProposed proposedOn />
     </div>

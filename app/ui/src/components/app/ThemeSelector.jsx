@@ -1,4 +1,12 @@
 // Light / Auto / Dark segmented control for the settings dropdown.
+//
+// One segment is a shared `<Button>` at the `segment` size — the step that
+// carries no corner of its own, because the wrapper rounds and clips the group
+// (#1903). The chosen segment is the primary fill and the rest are `ghost`, the
+// same pair every other segmented control in the app uses (wizardControls.jsx,
+// WorkbenchControls.jsx), so a pressed segment cannot drift between them.
+import Button from '@ui/components/ui/Button';
+
 const THEME_OPTIONS = [
   {
     value: 'light', label: 'Light',
@@ -27,23 +35,21 @@ const THEME_OPTIONS = [
 export default function ThemeSelector({ mode, setTheme }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className="text-sm text-gray-700 dark:text-gray-300 shrink-0">Theme</span>
-      <div className="flex items-center rounded-lg border border-gray-200 dark:border-gray-600 overflow-hidden text-xs">
+      <span className="text-sm text-text shrink-0">Theme</span>
+      <div className="flex items-center rounded-lg border border-border overflow-hidden text-xs">
         {THEME_OPTIONS.map(({ value, label, icon }) => (
-          <button
+          <Button
             key={value}
+            variant={mode === value ? 'primary' : 'ghost'}
+            size="segment"
             onClick={() => setTheme(value)}
-            aria-label={label}
-            aria-pressed={mode === value}
-            className={`flex items-center gap-1 px-2.5 py-1.5 transition-colors ${
-              mode === value
-                ? 'bg-blue-500 text-white'
-                : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
-            }`}
+            ariaLabel={label}
+            ariaPressed={mode === value}
+            className="flex items-center gap-1"
           >
             {icon}
             <span>{label}</span>
-          </button>
+          </Button>
         ))}
       </div>
     </div>

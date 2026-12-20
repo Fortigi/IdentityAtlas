@@ -10,9 +10,9 @@ const steps = [
 ];
 
 describe('Stepper', () => {
-  it('uses blue for the active step and ✓ + chevrons (no legacy indigo)', () => {
+  it('uses the primary token for the active step and ✓ + chevrons (no legacy indigo)', () => {
     const html = renderToStaticMarkup(h(Stepper, { steps, current: 2 }));
-    expect(html).toContain('bg-blue-600'); // active step — interactive role
+    expect(html).toContain('bg-primary'); // active step — interactive role
     expect(html).not.toContain('indigo'); // legacy colour removed
     expect(html).toContain('✓'); // step 1 is completed
     expect(html).toContain('›'); // chevron separators

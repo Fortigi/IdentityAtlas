@@ -6,9 +6,7 @@
 // No behaviour change — pure code move.
 
 import { Router } from 'express';
-import { ensureCategoryTables } from '../categories.js';
 import { timedQuery } from '../../perf/sqlTimer.js';
-import { isMissingSchema } from '../../db/schemaErrors.js';
 import { useSql, db } from './shared.js';
 import { catalogJoinSql } from '../../lib/businessRoleCatalog.js';
 
@@ -31,9 +29,6 @@ function flattenAccessPackageRows(rows) {
       systemId:          row.systemId,
       catalogName:       row.catalogName,
       totalAssignments:  row.totalAssignments,
-      categoryId:        row.categoryId,
-      categoryName:      row.categoryName,
-      categoryColor:     row.categoryColor,
     };
     const resources = Array.isArray(row.resources) ? row.resources : [];
     if (resources.length === 0) {
@@ -49,7 +44,6 @@ async function accessPackageResourcesHandler(req, res) {
   try {
     if (useSql) {
       const p = await db.getPool();
-      try { await ensureCategoryTables(p); } catch (e) { if (!isMissingSchema(e)) throw e; /* category tables optional */ }
       // Performance notes:
       //  - Previous version returned one row per (AP, resource) pair and
       //    let Node de-normalize it. On the load-test dataset that was
@@ -79,9 +73,6 @@ async function accessPackageResourcesHandler(req, res) {
           ap."systemId"                    AS "systemId",
           c."displayName"                  AS "catalogName",
           COALESCE(ac.cnt, 0)              AS "totalAssignments",
-          cat.id                           AS "categoryId",
-          cat."name"                       AS "categoryName",
-          cat."color"                      AS "categoryColor",
           COALESCE(
             json_agg(
               json_build_object(
@@ -107,12 +98,10 @@ async function accessPackageResourcesHandler(req, res) {
         LEFT JOIN "Resources" r ON rrs."childResourceId" = r.id
         ${catalogJoinSql('ap.id')}
         LEFT JOIN ac ON ac."resourceId" = ap.id
-        LEFT JOIN "GovernanceCategoryAssignments" ca ON ap.id::text = ca."resourceId"
-        LEFT JOIN "GovernanceCategories" cat ON ca."categoryId" = cat.id
         WHERE ap."resourceType" = 'BusinessRole'
           AND ap."deletedAt" IS NULL
         GROUP BY ap.id, ap."displayName", ap."systemId", c."displayName",
-                 ac.cnt, cat.id, cat."name", cat."color"
+                 ac.cnt
         ORDER BY ap."displayName"
       `, []);
 

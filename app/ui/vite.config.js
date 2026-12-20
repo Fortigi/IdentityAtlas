@@ -22,8 +22,8 @@ export default defineConfig({
   test: {
     // Also pick up tests co-located with crawler wizard plugins (outside src/,
     // tools/crawlers/<type>/*.test.{js,jsx}) and the custom ESLint rule tests
-    // (eslint-rules/*.test.js).
-    include: ['src/**/*.test.{js,jsx}', '../../tools/crawlers/**/*.test.{js,jsx}', 'eslint-rules/**/*.test.{js,jsx}'],
+    // (eslint-rules/*.test.js) and the CI helper scripts (scripts/*.test.js).
+    include: ['src/**/*.test.{js,jsx}', '../../tools/crawlers/**/*.test.{js,jsx}', 'eslint-rules/**/*.test.{js,jsx}', 'scripts/**/*.test.{js,jsx}'],
     // configValidation.test.js imports app/api/src/crawlerManifests.js, which
     // transitively requires the 'pg' package — only installed under
     // app/api/node_modules. Those tests run under app/api's vitest instead
@@ -38,6 +38,11 @@ export default defineConfig({
     // worker thread cannot do is process.chdir(); src/test-utils/threadsPool.guard.test.js
     // keeps that out of the suite.
     pool: 'threads',
+    // Vitest blanks every stylesheet import, `?raw` included. utils/themeTokens.js
+    // reads its painted-in-code palette from `index.css?raw` (there is no second
+    // copy of the colours to fall back on), so let exactly that form through;
+    // ordinary CSS imports stay blank.
+    css: { include: [/\.css\?raw$/] },
     coverage: {
       provider: 'v8',
       // json-summary feeds tools/coverage/aggregate_floors.py (coverage.yml).
@@ -53,10 +58,10 @@ export default defineConfig({
       // coverage.yml runs tools/coverage/aggregate_floors.py on main's numbers.
       // Measured Nov 2026: S89.7 B83.0 F88.3 L91.4.
       thresholds: {
-        statements: 90,
-        branches: 83,
+        statements: 91,
+        branches: 84,
         functions: 89,
-        lines: 91,
+        lines: 92,
       },
     },
   },

@@ -18,6 +18,7 @@ import { useInvestigation } from './useInvestigation';
 import { useOpenLinked } from './useOpenLinked';
 import { parseWorkbenchRouteId } from './workbench.link';
 import { Toolbar, SelectionBar, FilterStrip } from './WorkbenchControls';
+import Button from '@ui/components/ui/Button';
 import GridAndPanel from './GridAndPanel';
 import { PermissionStrip } from './PermissionFilters';
 import { contextIndex, visibleAccess, permissionFilterSummary, hasPermissionFilter } from './workbench.permissions';
@@ -48,7 +49,7 @@ const DEFAULT_VIEW = {
 export default function WorkbenchPage(props) {
   if (!useOrgKnowledge()) {
     return (
-      <div className="rounded-lg border border-gray-200 bg-white px-6 py-4 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
+      <div className="rounded-lg border border-border bg-surface px-6 py-4 text-sm text-text">
         The Authorization workbench is part of <strong>Organisation knowledge</strong>, which is off on this installation (Admin → Experimental).
       </div>
     );
@@ -110,7 +111,7 @@ function Workbench({ contextId: routeId, onCacheData, onClose }) {
       <Header data={data} gaps={derived.gaps} shownColumns={derived.columns.length} onClose={onClose} loading={loading} />
       <InvestigationBar inv={inv} />
       <Toolbar view={shownView} setView={setView} perms={perms} />
-      {actionError && <p role="alert" className="rounded border border-red-200 bg-red-50 px-3 py-1.5 text-sm text-red-700 dark:border-red-700 dark:bg-red-900/30 dark:text-red-300">{actionError}</p>}
+      {actionError && <p role="alert" className="rounded border border-danger/30 bg-danger/10 px-3 py-1.5 text-sm text-danger">{actionError}</p>}
       <FilterStrip shown={derived.shownPeople.length} total={data.people.length} summary={filterSummary(view.filters, data.people)}
         onClear={(key) => setFilter(key, null)} onClearAll={() => setView(v => ({ ...v, filters: {} }))}
         onSelectShown={() => dispatch({ type: 'select', keys: heldKeys(derived.shownPeople, derived), add: false })}
@@ -188,36 +189,36 @@ function Header({ data, gaps, shownColumns, onClose, loading }) {
   const { unit, scope, people, columns, truncatedColumns } = data;
   const accounts = people.reduce((n, p) => n + p.accounts.length, 0);
   return (
-    <div className="rounded-lg border border-gray-200 bg-white px-4 py-2 dark:border-gray-700 dark:bg-gray-800">
+    <div className="rounded-lg border border-border bg-surface px-4 py-2">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Authorization workbench</p>
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{unit.displayName}</h2>
-          <p className="text-xs text-gray-700 dark:text-gray-300">
+          <p className="text-xs font-semibold uppercase tracking-wide text-success">Authorization workbench</p>
+          <h2 className="text-lg font-semibold text-text">{unit.displayName}</h2>
+          <p className="text-xs text-text">
             {people.length} people ({accounts} accounts){scope.includeChildren && scope.units > 1 ? ` across ${scope.units} units` : ''} ·
             {' '}{shownColumns} of {columns.length + truncatedColumns} things they hold shown · access as read {new Date(data.generatedAt).toLocaleString()}
             {loading ? ' · refreshing…' : ''}
           </p>
-          <p className="text-xs text-gray-700 dark:text-gray-300">
+          <p className="text-xs text-text">
             {gaps.noActivity} {gaps.noActivity === 1 ? 'person has' : 'people have'} no known activity · {gaps.proposed} proposed {gaps.proposed === 1 ? 'link' : 'links'} to check · {gaps.disputed} disputed
           </p>
           {scope.unresolved > 0 && (
-            <p role="status" className="mt-0.5 text-xs text-amber-800 dark:text-amber-200">
+            <p role="status" className="mt-0.5 text-xs text-warning">
               {scope.unresolved} {scope.unresolved === 1 ? 'member is' : 'members are'} no longer in their source (a later sync removed them) and {scope.unresolved === 1 ? 'is' : 'are'} left out.
             </p>
           )}
           {(scope.truncatedPeople || truncatedColumns > 0) && (
-            <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-200">
+            <p className="mt-0.5 text-xs text-warning">
               {scope.truncatedPeople ? `Only the first ${scope.maxPeople} people are shown. ` : ''}
               {truncatedColumns > 0 ? `${truncatedColumns} rarely held columns are left out.` : ''}
             </p>
           )}
         </div>
         <div className="flex items-start gap-2">
-          <span className="rounded bg-amber-100 px-2 py-1 text-xs text-amber-900 dark:bg-amber-900/40 dark:text-amber-100" title="Proposed roles are hypotheses: saving keeps them for later, it never creates a role or grants access">
+          <span className="rounded bg-warning/10 px-2 py-1 text-xs text-warning" title="Proposed roles are hypotheses: saving keeps them for later, it never creates a role or grants access">
             Hypotheses only — nothing here changes access
           </span>
-          {onClose && <button type="button" onClick={onClose} className="rounded border border-gray-300 px-2 py-1 text-xs text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">Close</button>}
+          {onClose && <Button variant="secondary" size="filter" onClick={onClose}>Close</Button>}
         </div>
       </div>
     </div>
@@ -225,12 +226,12 @@ function Header({ data, gaps, shownColumns, onClose, loading }) {
 }
 
 function PageStatus({ loading, error, onRetry }) {
-  if (loading && !error) return <p className="p-8 text-sm text-gray-600 dark:text-gray-400">Loading the workbench…</p>;
+  if (loading && !error) return <p className="p-8 text-sm text-text-muted">Loading the workbench…</p>;
   return (
-    <div role="alert" className="mx-auto mt-12 max-w-md rounded-lg border border-red-200 bg-red-50 p-6 dark:border-red-700 dark:bg-red-900/30">
-      <h2 className="text-lg font-semibold text-red-800 dark:text-red-300">Could not load the workbench</h2>
-      <p className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p>
-      <button type="button" onClick={onRetry} className="mt-3 text-sm text-blue-700 underline dark:text-blue-300">Try again</button>
+    <div role="alert" className="mx-auto mt-12 max-w-md rounded-lg border border-danger/30 bg-danger/10 p-6">
+      <h2 className="text-lg font-semibold text-danger">Could not load the workbench</h2>
+      <p className="mt-2 text-sm text-danger">{error}</p>
+      <Button variant="link" size="action" className="mt-3" onClick={onRetry}>Try again</Button>
     </div>
   );
 }

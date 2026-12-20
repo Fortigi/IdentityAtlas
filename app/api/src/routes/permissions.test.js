@@ -20,7 +20,6 @@ vi.mock('../perf/sqlTimer.js', () => ({
 }));
 vi.mock('../db/connection.js', () => ({ getPool: async () => ({}), query: vi.fn() }));
 vi.mock('./tags.js', () => ({ ensureTagTables: async () => {}, buildFilterWhere: () => '' }));
-vi.mock('./categories.js', () => ({ ensureCategoryTables: async () => {} }));
 vi.mock('../mock/data.js', () => ({ permissionAssignments: [] }));
 vi.mock('../db/columnCache.js', () => ({
   getGroupColumns: vi.fn(async () => []), getResourceColumns: vi.fn(async () => []),
@@ -37,7 +36,7 @@ beforeEach(() => stageQuery.mockReset());
 const apRow = (over) => ({
   accessPackageId: 'ap1', businessRoleId: 'ap1', accessPackageName: 'AP One',
   systemId: 1, catalogName: 'Cat', totalAssignments: 0,
-  categoryId: null, categoryName: null, categoryColor: null, resources: [], ...over,
+  resources: [], ...over,
 });
 
 describe('GET /access-package-groups', () => {

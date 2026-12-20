@@ -13,8 +13,8 @@ import EntityLookup from '@ui/components/inputs/EntityLookup';
 import LookupColumnField from '@ui/components/inputs/LookupColumnField';
 import { lookupDependencies } from './SchemaConfigForm.helpers';
 
-const INPUT_CLASS = 'w-full text-sm px-2 py-1.5 rounded border border-gray-300 dark:border-gray-600 '
-  + 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100';
+const INPUT_CLASS = 'w-full text-sm px-2 py-1.5 rounded border border-border '
+  + 'bg-surface text-text';
 
 /** The input for a property that names a server-side lookup source (`x-lookup`). */
 function LookupInput({ prop, value, onChange, id, params }) {
@@ -67,7 +67,7 @@ export function FieldInput({ prop, value, onChange, id, params }) {
   }
   if (prop.type === 'boolean') {
     return (
-      <label className="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+      <label className="inline-flex items-center gap-2 text-sm text-text">
         <input id={id} type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} />
         {value ? 'On' : 'Off'}
       </label>
@@ -103,7 +103,7 @@ export default function SchemaConfigForm({ schema, params, onChange, emptyHint, 
   const keys = Object.keys(props);
   if (keys.length === 0) {
     return emptyHint
-      ? <p className="text-sm text-gray-500 dark:text-gray-400">{emptyHint}</p>
+      ? <p className="text-sm text-text-muted">{emptyHint}</p>
       : null;
   }
   return (
@@ -115,10 +115,10 @@ export default function SchemaConfigForm({ schema, params, onChange, emptyHint, 
           <div key={k}>
             {/* A real <label>, not a placeholder: the field has to be reachable
                 by name for a screen reader and for a test. */}
-            <label htmlFor={id} className="block text-xs font-medium text-gray-700 dark:text-gray-300">
+            <label htmlFor={id} className="block text-xs font-medium text-text">
               {p.title || k}
             </label>
-            {p.description && <p className="text-[11px] text-gray-500 dark:text-gray-400 mb-1">{p.description}</p>}
+            {p.description && <p className="text-2xs text-text-muted mb-1">{p.description}</p>}
             <FieldInput id={id} prop={p} value={params[k]} params={params}
               onChange={(nv) => onChange({ ...params, [k]: nv })} />
           </div>

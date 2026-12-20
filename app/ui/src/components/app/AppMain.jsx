@@ -8,7 +8,7 @@ const ShareMatrixDialog = lazy(() => import('@ui/components/matrix/ShareMatrixDi
 function LoadingPane({ label }) {
   return (
     <div className="flex items-center justify-center h-64">
-      <div className="text-gray-500 dark:text-gray-400">{label}</div>
+      <div className="text-text-muted">{label}</div>
     </div>
   );
 }

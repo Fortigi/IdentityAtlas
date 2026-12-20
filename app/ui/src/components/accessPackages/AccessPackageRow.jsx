@@ -1,17 +1,16 @@
-import ComplianceStatusCell from './ComplianceStatusCell';
-import RowCategorySelect from './RowCategorySelect';
 import DeletedBadge from '@ui/components/DeletedBadge';
-import RoleTypeCell from '@ui/components/businessRoles/RoleTypeCell';
+import { formatValue } from '@ui/utils/formatters';
+import { TagPills } from '@ui/components/tags/ListTagBar';
 
 // One business role row in the Business Roles table. Row click toggles the
-// checkbox; cells that carry their own controls stop propagation.
-export default function AccessPackageRow({
-  ap, selected, categories, busy, isDark, onToggleSelect, onOpenDetail, onAssignCategoryToOne,
-}) {
+// checkbox; cells that carry their own controls stop propagation. After the
+// name come the shown `columns`: the page's own render themselves, an added
+// one shows the value the API sent under ap.columns. The tags come last, always.
+export default function AccessPackageRow({ ap, columns, ctx, selected, onToggleSelect, onOpenDetail }) {
   return (
     <tr
-      className={`border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer ${
-        selected ? 'bg-blue-50 dark:bg-blue-900/30' : ''
+      className={`border-b border-border hover:bg-surface-raised cursor-pointer ${
+        selected ? 'bg-info/10' : ''
       }`}
       onClick={() => onToggleSelect(ap.id)}
     >
@@ -27,29 +26,17 @@ export default function AccessPackageRow({
       <td className="px-3 py-2 font-medium" onClick={e => e.stopPropagation()}>
         <button
           onClick={() => onOpenDetail?.('access-package', ap.id, ap.displayName)}
-          className="text-blue-600 hover:text-blue-800 hover:underline text-left"
+          className="text-primary hover:text-primary-hover hover:underline text-left"
         >
           {ap.displayName}
         </button>
         {ap.deletedAt && <DeletedBadge at={ap.deletedAt} label="Deleted in source" className="ml-2" />}
       </td>
-      <td className="px-3 py-2">
-        <RoleTypeCell accessModel={ap.accessModel} />
-      </td>
-      <td className="px-3 py-2 text-xs">
-        <ComplianceStatusCell ap={ap} />
-      </td>
-      <td className="px-3 py-2 text-right tabular-nums text-gray-700 dark:text-gray-300" data-testid="role-users">{ap.userCount ?? 0}</td>
-      <td className="px-3 py-2 text-right tabular-nums text-gray-700 dark:text-gray-300" data-testid="role-resources">{ap.resourceCount ?? 0}</td>
-      <td className="px-3 py-2" onClick={e => e.stopPropagation()}>
-        <RowCategorySelect
-          ap={ap}
-          categories={categories}
-          busy={busy}
-          isDark={isDark}
-          onAssignCategoryToOne={onAssignCategoryToOne}
-        />
-      </td>
+      {columns.map(col => (col.renderCell
+        ? col.renderCell(ap, ctx)
+        : <td key={col.key} className="px-3 py-2 text-xs text-text-muted">{formatValue(ap.columns?.[col.key])}</td>
+      ))}
+      <td className="px-3 py-2"><TagPills tags={ap.tags} isDark={ctx.isDark} /></td>
     </tr>
   );
 }

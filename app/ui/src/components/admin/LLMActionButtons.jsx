@@ -6,21 +6,21 @@ export default function LLMActionButtons({ saving, testing, apiKeySet, onSave, o
       <button
         onClick={onSave}
         disabled={saving}
-        className="px-4 py-1.5 text-sm font-medium rounded bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-300 dark:disabled:bg-gray-600 disabled:text-gray-500"
+        className="px-4 py-1.5 text-sm font-medium rounded bg-primary text-on-accent hover:bg-primary-hover disabled:bg-border disabled:text-text-muted"
       >
         {saving ? 'Saving…' : 'Save'}
       </button>
       <button
         onClick={onTest}
         disabled={testing}
-        className="px-4 py-1.5 text-sm font-medium rounded border border-gray-300 dark:border-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50"
+        className="px-4 py-1.5 text-sm font-medium rounded border border-border hover:bg-surface-raised disabled:opacity-50"
       >
         {testing ? 'Testing…' : 'Test connection'}
       </button>
       {apiKeySet && (
         <button
           onClick={onClear}
-          className="px-4 py-1.5 text-sm font-medium rounded border border-red-300 dark:border-red-700 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
+          className="px-4 py-1.5 text-sm font-medium rounded border border-danger/30 text-danger hover:bg-danger/10"
         >
           Clear
         </button>

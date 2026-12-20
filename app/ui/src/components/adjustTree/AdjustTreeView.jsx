@@ -72,21 +72,21 @@ export default function AdjustTreeView({ units, targetType, editable, selectedId
   const body = (
     <>
       {shownRoots.length === 0
-        ? <p className="px-3 py-2 text-sm text-gray-600 dark:text-gray-400">{query ? `Nothing matches "${query}".` : 'This tree has no units.'}</p>
+        ? <p className="px-3 py-2 text-sm text-text-muted">{query ? `Nothing matches "${query}".` : 'This tree has no units.'}</p>
         : <ul aria-label="Units">{shownRoots.map(r => <AdjustTreeRow key={r.id} unit={r} depth={0} view={view} />)}</ul>}
       {drag?.type === 'unit' && <TopLevelDropZone />}
     </>
   );
 
   return (
-    <section aria-label="Tree" className="min-w-0 rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-200 px-3 py-2 dark:border-gray-700">
+    <section aria-label="Tree" className="min-w-0 rounded-lg border border-border bg-surface">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-3 py-2">
         <input
           type="search" value={query} onChange={e => setQuery(e.target.value)}
           aria-label="Find a unit" placeholder="Find a unit"
-          className="min-w-[180px] flex-1 rounded border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500"
+          className="min-w-[180px] flex-1 rounded border border-border bg-surface px-2 py-1 text-sm text-text"
         />
-        <label className="flex items-center gap-1.5 text-sm text-gray-700 dark:text-gray-300">
+        <label className="flex items-center gap-1.5 text-sm text-text">
           <input type="checkbox" checked={showMembers} onChange={e => setShowMembers(e.target.checked)} />
           {showMembersLabel(targetType)}
         </label>
@@ -118,8 +118,8 @@ function TopLevelDropZone() {
   return (
     <div ref={setNodeRef}
       className={`mx-1 mb-2 rounded-md border border-dashed px-3 py-2 text-center text-xs ${isOver
-        ? 'border-blue-500 bg-blue-50 text-blue-800 dark:border-blue-400 dark:bg-blue-900/30 dark:text-blue-200'
-        : 'border-gray-300 text-gray-600 dark:border-gray-600 dark:text-gray-400'}`}>
+        ? 'border-info bg-info/10 text-info'
+        : 'border-border text-text-muted'}`}>
       Top level — drop here to move the unit to the top of the tree
     </div>
   );
@@ -127,7 +127,7 @@ function TopLevelDropZone() {
 
 function TreeLegend({ targetType, editable }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-gray-200 px-3 py-2 text-xs text-gray-600 dark:border-gray-700 dark:text-gray-400">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-3 py-2 text-xs text-text-muted">
       <span className="flex items-center gap-1"><Mark label="adjusted" tone="neutral" /> changed by hand</span>
       <span className="flex items-center gap-1"><Mark label="interim" tone="warn" /> temporary manager</span>
       <span>numbers = {memberWord(targetType)} in the unit / including sub-units</span>

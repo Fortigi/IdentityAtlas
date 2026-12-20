@@ -22,21 +22,21 @@ export default function Stepper({ steps, current, onStepClick, allowAll = false 
         const active = s.n === current;
         const done = s.n < current;
         const bubbleCls = active
-          ? 'bg-blue-600 text-white'
+          ? 'bg-primary text-on-accent'
           : done
-            ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
-            : 'bg-gray-200 text-gray-500 dark:bg-gray-700 dark:text-gray-400';
+            ? 'bg-info/20 text-info'
+            : 'bg-surface-raised text-text-muted';
         const labelCls = active
-          ? 'font-medium text-gray-900 dark:text-white'
+          ? 'font-medium text-text'
           : done
-            ? 'text-gray-700 dark:text-gray-300'
-            : 'text-gray-500 dark:text-gray-400';
+            ? 'text-text'
+            : 'text-text-muted';
         const content = (
           <>
-            <span className={`w-6 h-6 rounded-full flex items-center justify-center font-semibold ${bubbleCls} ${clickable ? 'group-hover:ring-2 group-hover:ring-blue-300 transition' : ''}`}>
+            <span className={`w-6 h-6 rounded-full flex items-center justify-center font-semibold ${bubbleCls} ${clickable ? 'group-hover:ring-2 group-hover:ring-info/40 transition' : ''}`}>
               {done ? '✓' : i + 1}
             </span>
-            <span className={`${labelCls} ${clickable ? 'group-hover:text-blue-700 dark:group-hover:text-blue-300 group-hover:underline' : ''}`}>{s.label}</span>
+            <span className={`${labelCls} ${clickable ? 'group-hover:text-info group-hover:underline' : ''}`}>{s.label}</span>
           </>
         );
         return (
@@ -51,7 +51,7 @@ export default function Stepper({ steps, current, onStepClick, allowAll = false 
             ) : (
               <div className="flex items-center gap-2">{content}</div>
             )}
-            {i < arr.length - 1 && <span className="text-gray-500 dark:text-gray-600" aria-hidden="true">›</span>}
+            {i < arr.length - 1 && <span className="text-text-muted" aria-hidden="true">›</span>}
           </div>
         );
       })}

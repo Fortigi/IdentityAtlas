@@ -31,23 +31,23 @@ export default function Summary({ cfg, config }) {
     <div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm mb-3">
         <div className="col-span-2">
-          <span className="text-gray-500 dark:text-gray-400">Server:</span>{' '}
-          <span className="font-mono text-xs dark:text-gray-300">{serverLabel(cfg)}</span>
+          <span className="text-text-muted">Server:</span>{' '}
+          <span className="font-mono text-xs">{serverLabel(cfg)}</span>
         </div>
-        <div><span className="text-gray-500 dark:text-gray-400">Database:</span> <span className="dark:text-gray-300">{cfg.database || '—'}</span></div>
-        <div><span className="text-gray-500 dark:text-gray-400">System:</span> <span className="dark:text-gray-300">{resolveSystemName(cfg, config)}</span></div>
-        <div><span className="text-gray-500 dark:text-gray-400">Username:</span> <span className="dark:text-gray-300">{cfg.username || '—'}</span></div>
-        <div><span className="text-gray-500 dark:text-gray-400">Password:</span> <span className="text-gray-600 dark:text-gray-500">{SECRET_MASK}</span></div>
+        <div><span className="text-text-muted">Database:</span> <span className="text-text">{cfg.database || '—'}</span></div>
+        <div><span className="text-text-muted">System:</span> <span className="text-text">{resolveSystemName(cfg, config)}</span></div>
+        <div><span className="text-text-muted">Username:</span> <span className="text-text">{cfg.username || '—'}</span></div>
+        <div><span className="text-text-muted">Password:</span> <span className="text-text-muted">{SECRET_MASK}</span></div>
         <div className="col-span-2">
-          <span className="text-gray-500 dark:text-gray-400">Queries:</span>{' '}
+          <span className="text-text-muted">Queries:</span>{' '}
           {queries.length > 0
             ? queries.map((q, i) => (
-              <span key={`${q.name}-${i}`} className="inline-block mr-1 mb-1 px-1.5 py-0.5 bg-blue-50 text-blue-700 text-xs rounded dark:bg-blue-900/30 dark:text-blue-300">
+              <span key={`${q.name}-${i}`} className="inline-block mr-1 mb-1 px-1.5 py-0.5 bg-info/10 text-info text-xs rounded">
                 {q.name} → {q.target}
                 {mappedCount(q) > 0 && <span className="ml-1 opacity-70">+{mappedCount(q)} mapped</span>}
               </span>
             ))
-            : <span className="text-gray-600 text-xs dark:text-gray-500">none enabled</span>}
+            : <span className="text-text-muted text-xs">none enabled</span>}
         </div>
       </div>
     </div>

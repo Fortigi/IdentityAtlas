@@ -27,6 +27,7 @@ import { migrateCrawlerSecretsToVault } from './secrets/migrateCrawlerSecrets.js
 import { purgeExpiredTombstones } from './ingest/tombstonePurge.js';
 import { revokeIdleTokens } from './auth/readTokens.js';
 import { capCrawlerAuditLog, resolveAuditLogCap } from './lib/crawlerAuditLogCap.js';
+import { pruneAuditLog } from './audit/prune.js';
 import { TAG_ROOT_MARKER, IS_TAG_ROOT_SQL, NOT_TAG_ROOT_SQL } from './lib/tagRoot.js';
 import { startUpdateCheckJob } from './updates/job.js';
 
@@ -186,6 +187,9 @@ function startHistoryPruneJob() {
     } catch (err) {
       console.error('Crawler audit log trim failed (will retry next interval):', err.message);
     }
+
+    // The audit log of what people did has its own retention (Admin → Audit log).
+    await pruneAuditLog();
 
     try {
       const r = await db.queryOne(

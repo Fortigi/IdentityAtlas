@@ -180,7 +180,7 @@ export default function ContextsPage({ onOpenDetail, onNavigate }) {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-180px)] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
+    <div className="flex flex-col h-[calc(100vh-180px)] bg-surface border border-border rounded-lg overflow-hidden">
       <TemplateTabs tabs={tabs} active={activeTab} onChange={setChosenTab} />
       <SplitPane
         pane={treePane}
@@ -198,15 +198,15 @@ export default function ContextsPage({ onOpenDetail, onNavigate }) {
           />
         )}
       >
-        <div className="flex-1 min-w-0 min-h-0 overflow-auto bg-gray-50 dark:bg-gray-900/40">
+        <div className="flex-1 min-w-0 min-h-0 overflow-auto bg-canvas">
           {rootsError && (
-            <div className="p-4 text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/30 border-b border-red-100 dark:border-red-800">
+            <div className="p-4 text-sm text-danger bg-danger/10 border-b border-danger/30">
               {rootsError}
             </div>
           )}
 
           {!selectedId && (
-            <div className="h-full flex items-center justify-center p-8 text-sm text-gray-600 dark:text-gray-400" data-testid="context-detail-empty">
+            <div className="h-full flex items-center justify-center p-8 text-sm text-text-muted" data-testid="context-detail-empty">
               {rootsLoading ? 'Loading…' : 'Pick a unit on the left.'}
             </div>
           )}

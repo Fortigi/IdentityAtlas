@@ -61,7 +61,7 @@ Main matrix data. Returns all permission assignments enriched with user attribut
 
 ### GET /api/access-package-groups
 
-Business role → resource mappings used to build the business-role columns in the Matrix. Returns a flat array with one row per (business role, contained resource) pair, together with catalog and category metadata. A business role that contains no resources gets one row with the resource fields `null`. Also served as `GET /api/access-package-resources`.
+Business role → resource mappings used to build the business-role columns in the Matrix. Returns a flat array with one row per (business role, contained resource) pair, together with its role portfolio (`catalogName`). A business role that contains no resources gets one row with the resource fields `null`. Also served as `GET /api/access-package-resources`.
 
 **Response**
 
@@ -74,9 +74,6 @@ Business role → resource mappings used to build the business-role columns in t
     "systemId": 1,
     "catalogName": "Corporate Catalog",
     "totalAssignments": 42,
-    "categoryId": null,
-    "categoryName": null,
-    "categoryColor": null,
     "resourceId": "uuid",
     "groupId": "uuid",
     "resourceName": "SG-Finance-Base",

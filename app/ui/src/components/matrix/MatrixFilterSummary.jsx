@@ -14,6 +14,7 @@
 // as a brand-new, empty matrix.
 
 import { useIsSharedView } from '@ui/contexts/SharedViewContext';
+import Button from '@ui/components/ui/Button';
 import MatrixNameBar from './MatrixNameBar';
 import { stripCountsLabel } from './MatrixFilterSummary.helpers';
 
@@ -30,19 +31,12 @@ function FilterSummary({ filter, preview, onAdjust, onLoadSaved, onShareView }) 
   const counts = stripCountsLabel(preview, filter.rowType);
 
   return (
-    <div className="bg-blue-50/30 dark:bg-blue-900/10 border border-blue-200 dark:border-blue-800 rounded-lg px-3 py-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+    <div className="bg-info/5 border border-info/30 rounded-lg px-3 py-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
       <MatrixNameBar filter={filter} onLoad={onLoadSaved} onAdjust={onAdjust} onShare={onShareView} />
 
-      <span className="ml-auto whitespace-nowrap tabular-nums text-gray-700 dark:text-gray-300">{counts}</span>
+      <span className="ml-auto whitespace-nowrap tabular-nums text-text">{counts}</span>
 
-      <button
-        type="button"
-        onClick={() => onAdjust?.()}
-        aria-label="Adjust matrix"
-        className="px-3 py-1 rounded text-xs font-medium bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600"
-      >
-        Adjust
-      </button>
+      <Button onClick={() => onAdjust?.()} ariaLabel="Adjust matrix">Adjust</Button>
     </div>
   );
 }

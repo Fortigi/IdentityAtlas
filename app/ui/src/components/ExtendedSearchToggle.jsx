@@ -7,7 +7,7 @@ import { MIN_EXTENDED_SEARCH_LENGTH } from '@ui/utils/matchedOn';
 export default function ExtendedSearchToggle({ checked, onChange, className = '', label = 'All attributes' }) {
   return (
     <label
-      className={`flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-400 cursor-pointer select-none ${className}`}
+      className={`flex items-center gap-1.5 text-xs text-text-muted cursor-pointer select-none ${className}`}
       title={`Also search every attribute — phone numbers, CMDB references, HR numbers and anything else a source sends. Needs at least ${MIN_EXTENDED_SEARCH_LENGTH} characters.`}
     >
       <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} />

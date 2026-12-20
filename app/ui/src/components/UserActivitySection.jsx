@@ -41,7 +41,7 @@ function renderExtendedValue(value) {
 function MeasuredOn({ at }) {
   if (!at) return null;
   return (
-    <span className="ml-2 text-xs text-gray-600 dark:text-gray-500">
+    <span className="ml-2 text-xs text-text-muted">
       measured on {formatDateOnly(at)}
     </span>
   );
@@ -50,8 +50,8 @@ function MeasuredOn({ at }) {
 function ActivityRow({ label, value, measuredAt }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-2 py-1.5">
-      <span className="text-sm text-gray-600 dark:text-gray-400">{label}</span>
-      <span className="text-sm text-gray-900 dark:text-gray-100">
+      <span className="text-sm text-text-muted">{label}</span>
+      <span className="text-sm text-text">
         {value}
         <MeasuredOn at={measuredAt} />
       </span>
@@ -66,7 +66,7 @@ function AggregateBlock({ row }) {
   const core = CORE_TIMESTAMPS.filter(([key]) => row[key]);
 
   return (
-    <div className="divide-y divide-gray-100 dark:divide-gray-700">
+    <div className="divide-y divide-border">
       {core.map(([key, label]) => (
         <ActivityRow key={key} label={label} value={formatDate(row[key])} measuredAt={row.measuredAt} />
       ))}
@@ -87,28 +87,28 @@ function AggregateBlock({ row }) {
 function PerAppTable({ rows, onOpenDetail }) {
   return (
     <div className="mt-4">
-      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400">
+      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
         Last used per application
       </h4>
       <table className="min-w-full text-sm">
         <thead>
-          <tr className="text-left text-xs text-gray-600 dark:text-gray-400">
+          <tr className="text-left text-xs text-text-muted">
             <th scope="col" className="py-1 pr-3 font-medium">Application</th>
             <th scope="col" className="py-1 pr-3 font-medium">Last sign-in</th>
             <th scope="col" className="py-1 font-medium">Measured on</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+        <tbody className="divide-y divide-border">
           {rows.map(row => (
             <tr key={row.resourceId}>
-              <td className="py-1.5 pr-3 text-gray-900 dark:text-gray-100">
+              <td className="py-1.5 pr-3 text-text">
                 <EntityLink kind="user" id={row.resourceId} label={row.appDisplayName || row.resourceId}
                   accessible={row.accessible} onOpenDetail={onOpenDetail} />
               </td>
-              <td className="py-1.5 pr-3 text-gray-700 dark:text-gray-300">
+              <td className="py-1.5 pr-3 text-text">
                 {formatDate(row.lastSignInDateTime || row.lastSuccessfulSignInDateTime) || '—'}
               </td>
-              <td className="py-1.5 text-gray-600 dark:text-gray-400">{formatDateOnly(row.measuredAt)}</td>
+              <td className="py-1.5 text-text-muted">{formatDateOnly(row.measuredAt)}</td>
             </tr>
           ))}
         </tbody>
@@ -139,7 +139,7 @@ export default function UserActivitySection({ userId, authFetch, onOpenDetail })
   if (aggregates.length === 0 && perApp.length === 0) {
     return (
       <Section title="Activity">
-        <p className="text-sm text-gray-600 dark:text-gray-400">No activity recorded.</p>
+        <p className="text-sm text-text-muted">No activity recorded.</p>
       </Section>
     );
   }

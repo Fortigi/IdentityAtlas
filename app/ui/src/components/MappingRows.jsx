@@ -10,6 +10,8 @@
 //   headers   — optional string[]   — column header labels
 //   addLabel  — string (default '+ Add row')
 //   minRows   — int (default 1)     — remove button disabled when rows.length ≤ minRows
+
+import Button from '@ui/components/ui/Button';
 export default function MappingRows({
   rows,
   onAdd,
@@ -23,7 +25,7 @@ export default function MappingRows({
   return (
     <div className="space-y-2">
       {headers && (
-        <div className="flex gap-2 text-xs font-medium text-gray-500 dark:text-gray-400 pr-6 mb-1">
+        <div className="flex gap-2 text-xs font-medium text-text-muted pr-6 mb-1">
           {headers.map((h, i) => <span key={i} className="flex-1 min-w-0">{h}</span>)}
         </div>
       )}
@@ -34,20 +36,18 @@ export default function MappingRows({
               {col.render(row[col.key], (val) => onUpdate(i, col.key, val))}
             </div>
           ))}
-          <button
+          <Button
+            variant="quietDanger"
+            size="icon"
             onClick={() => onRemove(i)}
             disabled={rows.length <= minRows}
-            className="text-gray-600 dark:text-gray-400 hover:text-red-500 text-lg leading-none disabled:opacity-30"
+            ariaLabel="Remove"
             title="Remove">
             ×
-          </button>
+          </Button>
         </div>
       ))}
-      <button
-        onClick={onAdd}
-        className="mt-2 text-xs px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-300">
-        {addLabel}
-      </button>
+      <Button variant="subtle" size="filter" onClick={onAdd} className="mt-2">{addLabel}</Button>
     </div>
   );
 }

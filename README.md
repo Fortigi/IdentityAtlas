@@ -140,7 +140,8 @@ For the full guide and architecture notes: [docs/architecture/desktop-portable.m
 
 ### Multi-System Governance
 - Native sync for Entra ID (users, groups, PIM, access packages, app roles, directory roles)
-- CSV-based import for any other system (Omada, SailPoint, SAP/Pathlock, SharePoint, Azure RBAC, DevOps)
+- [Built-in crawlers](docs/sync/overview.md) for directory, cloud, file, database and governance systems
+- CSV import for systems that can export files, including SailPoint, SAP/Pathlock and DevOps
 - Ingest API for building custom crawlers in any language
 
 ---
@@ -156,7 +157,11 @@ For the full guide and architecture notes: [docs/architecture/desktop-portable.m
 | SQL Server databases | Built-in crawler (your own `SELECT` statements) | Identities, accounts, entitlements, role memberships, role composition |
 | Any SCIM 2.0 endpoint | Built-in crawler | Accounts and group memberships |
 | SailPoint, SAP/Pathlock | CSV import | Business roles, role assignments, certifications, policies |
-| SharePoint, DevOps | CSV import | Resources, resource assignments, resource relationships |
+| [Active Directory](docs/sync/ldap.md) | Built-in crawler (LDAP) | Users, computers, managed service accounts, groups and nested memberships |
+| [SharePoint Online](docs/sync/sharepoint.md) | Built-in crawler | Sites, subsites, lists, libraries, groups and permissions |
+| [File Shares](docs/sync/fileshare.md) | Built-in crawler (SMB) | Shares, folders, share permissions and NTFS permissions |
+| [ServiceNow](docs/sync/servicenow.md) | Built-in crawler | Users, groups, roles and how users hold them |
+| DevOps | CSV import | Resources, resource assignments, resource relationships |
 | Any system | CSV import or Ingest API (Custom Connector) | Principals, resources, assignments — any authorization data |
 
 ---

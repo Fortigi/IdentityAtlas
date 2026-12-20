@@ -4,7 +4,7 @@ import { WAYS } from './accessModel';
 // `none` is what an empty list means: the policies state that nothing does it.
 export default function WayChips({ ways, direction, none = 'None' }) {
   const list = ways ?? ['Unknown'];
-  if (list.length === 0) return <span className="text-xs text-gray-600 dark:text-gray-400">{none}</span>;
+  if (list.length === 0) return <span className="text-xs text-text-muted">{none}</span>;
   return (
     <span className="inline-flex flex-wrap gap-1">
       {list.map((way) => {

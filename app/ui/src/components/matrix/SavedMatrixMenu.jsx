@@ -14,37 +14,36 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useDialog } from '@ui/components/dialogContext';
+import Button from '@ui/components/ui/Button';
+import { buttonClass } from '@ui/components/ui/buttonStyles';
 import { confirmDeleteSavedMatrix, sharedWithLabel } from './shareState';
 
-const ITEM = 'block w-full px-3 py-1.5 text-left text-xs hover:bg-gray-50 dark:hover:bg-gray-700/50';
+// A menu row: the shared ghost button, laid out as a full-width line rather
+// than as a control sitting in a toolbar.
+const ITEM = 'block w-full px-3 py-1.5 text-left';
 
 function SavedMatrixRow({ row, isCurrent, onPick, onDelete }) {
   return (
-    <li className="flex items-center justify-between gap-2 px-2 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-700/50">
+    <li className="flex items-center justify-between gap-2 px-2 py-1.5 hover:bg-surface-raised">
       <button
         type="button"
         onClick={() => onPick(row.id)}
         aria-current={isCurrent ? 'true' : undefined}
-        className="flex min-w-0 flex-1 items-start gap-1.5 text-left text-xs text-gray-800 dark:text-gray-200"
+        className={buttonClass('ghost', 'sm', 'flex min-w-0 flex-1 items-start gap-1.5 text-left')}
         title={row.description || row.name}
       >
-        <span aria-hidden="true" className="w-3 shrink-0 text-blue-700 dark:text-blue-300">{isCurrent ? '✓' : ''}</span>
+        <span aria-hidden="true" className="w-3 shrink-0 text-info">{isCurrent ? '✓' : ''}</span>
         <span className="min-w-0">
           <span className={`block truncate ${isCurrent ? 'font-semibold' : ''}`}>{row.name}</span>
           {row.shared && (
-            <span className="block text-[10px] text-blue-700 dark:text-blue-300">{sharedWithLabel(row.recipientCount)}</span>
+            <span className="block text-3xs text-info">{sharedWithLabel(row.recipientCount)}</span>
           )}
         </span>
       </button>
       {onDelete && (
-        <button
-          type="button"
-          onClick={() => onDelete(row)}
-          className="text-[10px] text-gray-600 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400"
-          title="Delete (org-wide)"
-        >
+        <Button variant="quietDanger" size="sm" onClick={() => onDelete(row)} title="Delete (org-wide)">
           Delete
-        </button>
+        </Button>
       )}
     </li>
   );
@@ -54,16 +53,16 @@ function SavedMatrixRow({ row, isCurrent, onPick, onDelete }) {
 // matrix, so they only appear when there is one.
 function DocumentActions({ current, onNew, onRename, onDuplicate, onDelete, onHistory, close }) {
   const act = (fn) => () => { close(); fn(); };
-  const plain = `${ITEM} text-gray-800 dark:text-gray-200`;
+  const plain = buttonClass('ghost', 'sm', ITEM);
   return (
-    <div className="border-t border-gray-200 py-1 dark:border-gray-700">
+    <div className="border-t border-border py-1">
       <button type="button" className={plain} onClick={act(onNew)}>New matrix…</button>
       {current && (
         <>
           <button type="button" className={plain} onClick={act(() => onRename(current))}>Rename…</button>
           <button type="button" className={plain} onClick={act(() => onDuplicate(current))}>Duplicate…</button>
           <button type="button" className={plain} onClick={act(() => onHistory(current))}>History…</button>
-          <button type="button" className={`${ITEM} text-red-700 dark:text-red-300`} onClick={act(() => onDelete(current))}>Delete…</button>
+          <button type="button" className={buttonClass('ghostDanger', 'sm', ITEM)} onClick={act(() => onDelete(current))}>Delete…</button>
         </>
       )}
     </div>
@@ -100,8 +99,8 @@ export default function SavedMatrixMenu({
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
         className={nameMenu
-          ? 'inline-flex max-w-[36ch] items-center gap-1 rounded px-1.5 py-1 text-sm font-semibold text-gray-900 hover:bg-blue-100/60 dark:text-gray-100 dark:hover:bg-blue-900/30'
-          : 'rounded border border-gray-200 px-2 py-1 text-xs text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700/50'}
+          ? buttonClass('ghost', 'heading', 'inline-flex max-w-[36ch] items-center gap-1 font-semibold')
+          : buttonClass('secondary', 'md')}
       >
         <span className="truncate">{nameMenu ? triggerLabel : `${label} (${savedFilters.length})`}</span>
         <span aria-hidden="true"> ▾</span>
@@ -109,9 +108,9 @@ export default function SavedMatrixMenu({
       {open && (
         // z-50: above the grid's sticky header cells (z-40), which otherwise
         // paint over the list — same layer as the Export menu and legend popover.
-        <div className="absolute left-0 top-full z-50 mt-1 w-80 rounded border border-gray-200 bg-white shadow-lg dark:border-gray-600 dark:bg-gray-800">
+        <div className="absolute left-0 top-full z-50 mt-1 w-80 rounded border border-border bg-surface shadow-lg">
           {savedFilters.length === 0 ? (
-            <div className="px-3 py-2 text-xs italic text-gray-600 dark:text-gray-400">No saved matrices yet</div>
+            <div className="px-3 py-2 text-xs italic text-text-muted">No saved matrices yet</div>
           ) : (
             <ul className="max-h-72 overflow-y-auto" aria-label="Saved matrices">
               {savedFilters.map(f => (

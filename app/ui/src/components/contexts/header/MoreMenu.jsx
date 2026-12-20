@@ -1,4 +1,5 @@
 import { usePopover } from '@ui/components/matrix/usePopover';
+import { buttonClass } from '@ui/components/ui/buttonStyles';
 import { useDialog } from '@ui/components/dialogContext';
 import { AdjustTreeMenuItem } from '@ui/components/adjustTree/AdjustTreeAction';
 import { matrixHrefForUnit } from '@ui/utils/matrixFilter';
@@ -16,7 +17,10 @@ import { matrixHrefForUnit } from '@ui/utils/matrixFilter';
 // The first item takes the focus when the menu opens; Escape closes it.
 // Nothing renders when there is nothing to offer.
 
-const ITEM = 'block w-full px-3 py-1.5 text-left text-sm text-gray-800 hover:bg-gray-100 focus:bg-gray-100 focus:outline-none dark:text-gray-200 dark:hover:bg-gray-700 dark:focus:bg-gray-700';
+// A menu row: the shared `ghost` button at the `toolbar` step, laid out as a
+// full-width row — the same recipe the matrix's name menu and the tree's ⋯ menu
+// draw their rows with.
+const ITEM = buttonClass('ghost', 'toolbar', 'block w-full text-left focus:bg-surface-raised focus:outline-none');
 
 function contextLink(id) {
   const { origin, pathname } = window.location;
@@ -56,12 +60,12 @@ export default function MoreMenu({ attrs, matrix, onAdjustTree, onEditRecipe, on
   return (
     <div className="relative">
       <button ref={triggerRef} type="button" onClick={toggle} aria-haspopup="menu" aria-expanded={open} aria-label="More actions" title="More actions"
-        className="flex h-8 w-9 items-center justify-center rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700/50 dark:focus-visible:ring-blue-400">
+        className="flex h-8 w-9 items-center justify-center rounded border border-border bg-surface text-text hover:bg-surface-raised focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
         <span aria-hidden="true">⋯</span>
       </button>
       {open && (
         <div ref={panelRef} role="menu" aria-label="More actions"
-          className="absolute right-0 top-full z-50 mt-1 min-w-[12rem] rounded border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-600 dark:bg-gray-800">
+          className="absolute right-0 top-full z-50 mt-1 min-w-[12rem] rounded border border-border bg-surface py-1 shadow-lg">
           {items.map((item, i) => item(i === 0))}
         </div>
       )}

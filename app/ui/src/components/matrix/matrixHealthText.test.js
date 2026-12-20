@@ -30,12 +30,13 @@ describe('healthLabel / healthRank / hasProblem', () => {
     }
   });
 
-  it('colours each status differently, in both themes', () => {
+  it('colours each status differently, from the theme-aware status tokens', () => {
     const classes = ['broken', 'empty', 'unchecked', 'ok'].map(s => healthBadgeClass(row(s)));
     expect(new Set(classes).size).toBe(4);
-    for (const c of classes) expect(c).toMatch(/dark:/);
-    expect(healthBadgeClass(row('broken'))).toContain('red');
-    expect(healthBadgeClass(row('ok'))).toContain('green');
+    for (const c of classes) expect(c).not.toMatch(/dark:|-\d{2,3}\b/);
+    expect(healthBadgeClass(row('broken'))).toContain('text-danger');
+    expect(healthBadgeClass(row('empty'))).toContain('text-warning');
+    expect(healthBadgeClass(row('ok'))).toContain('text-success');
   });
 });
 

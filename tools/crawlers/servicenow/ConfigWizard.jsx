@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import WizardShell from '@ui/components/WizardShell';
+import Button from '@ui/components/ui/Button';
 import CredentialFields from '@ui/components/crawler/CredentialFields';
 import useCredentialFields from '@ui/components/crawler/useCredentialFields';
 import useCrawlerSave from '@ui/components/crawler/useCrawlerSave';
@@ -20,7 +21,7 @@ const STEPS = [
   { n: 3, label: 'What to read' },
   { n: 4, label: 'Schedule' },
 ];
-const NOTICE_CLS = 'text-xs text-amber-600 dark:text-amber-400';
+const NOTICE_CLS = 'text-xs text-warning';
 
 // The OAuth application's fields. The shared CredentialFields' OAuth2CC set also
 // asks for a token endpoint, which ServiceNow fixes at <instance>/oauth_token.do.
@@ -51,10 +52,10 @@ export function ConnectionStep({ fields: f, creds, setCred, network, setNetworkF
       />
       <NetworkAccessOptions value={network} onChange={setNetworkFlag} />
       <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Authentication</label>
+        <label className="block text-sm font-medium text-text mb-2">Authentication</label>
         <OptionList options={AUTH_METHODS} name="authMethod" selected={f.authMethod} onSelect={key => f.setAuthMethod(key)} />
       </div>
-      <p className="text-sm text-gray-500 dark:text-gray-400">
+      <p className="text-sm text-text-muted">
         {f.authMethod === 'BasicAuth'
           ? <>Since the Brazil release ServiceNow only accepts basic auth for an account with the role{' '}
               <code>snc_basic_auth_api_access</code>, or a web-service-only account.</>
@@ -65,10 +66,10 @@ export function ConnectionStep({ fields: f, creds, setCred, network, setNetworkF
         ? <CredentialFields authMethod="BasicAuth" values={creds} onChange={setCred} isEdit={isEdit} placeholders={{ username: 'svc-identityatlas' }} />
         : <OAuthClientFields creds={creds} setCred={setCred} isEdit={isEdit} />}
 
-      <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
-        <button type="button" onClick={() => setShowAdvanced(a => !a)} className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline">
+      <div className="border-t border-border pt-4">
+        <Button variant="link" size="lg" onClick={() => setShowAdvanced(a => !a)}>
           {showAdvanced ? '▲ Hide' : '▶ Advanced (page size, system name)'}
-        </button>
+        </Button>
         {showAdvanced && (
           <div className="mt-3 space-y-4">
             <CrawlerField label="Page size" type="number" value={f.pageSize} onChange={f.setPageSize} hint="Records per Table API page (100–10000, default 1000)" />
@@ -89,7 +90,7 @@ export function ConnectionStep({ fields: f, creds, setCred, network, setNetworkF
 export function EntraLinkStep({ fields: f, notice, onBack, onNext, nextDisabled }) {
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gray-500 dark:text-gray-400">
+      <p className="text-sm text-text-muted">
         Accounts and groups that Entra ID provisioned into ServiceNow can be linked to their Entra account or group.
         For that, ServiceNow must store the Entra object id on the user and the group, for example by mapping{' '}
         <code>objectId</code> to <code>u_entra_object_id</code> in the Entra provisioning settings. Only Entra
@@ -167,7 +168,7 @@ export default function ServiceNowConfigWizard({ onComplete, onCancel, initialCo
       )}
       {step === 3 && (
         <div className="space-y-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-sm text-text-muted">
             What to read. Every run reads the selection in full and removes what the instance no longer has.
           </p>
           <OptionList

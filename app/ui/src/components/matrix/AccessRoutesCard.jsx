@@ -13,14 +13,14 @@ function RouteTags({ route }) {
   const tags = routeTags(route);
   if (tags.length === 0) return null;
   return (
-    <span className="ml-1 text-[10px] text-gray-500 dark:text-gray-400">({tags.join(', ')})</span>
+    <span className="ml-1 text-3xs text-text-muted">({tags.join(', ')})</span>
   );
 }
 
 function Route({ route, index, onOpenDetail }) {
   if (route.kind === 'direct') {
     return (
-      <li className="text-sm text-gray-800 dark:text-gray-200">
+      <li className="text-sm text-text">
         {index + 1}. Assigned to this person <RouteTags route={route} />
       </li>
     );
@@ -28,22 +28,22 @@ function Route({ route, index, onOpenDetail }) {
   const last = route.groups.length - 1;
   return (
     <li className="text-sm">
-      <div className="text-gray-500 dark:text-gray-400 text-[11px]">
+      <div className="text-text-muted text-2xs">
         {index + 1}. <RouteTags route={route} />
       </div>
       <ol className="mt-0.5 space-y-0.5">
         {route.groups.map((g, i) => (
           <li key={g.id} className="flex items-baseline gap-1" style={{ paddingLeft: `${i * 14}px` }}>
-            <span className="text-gray-600 dark:text-gray-400" aria-hidden="true">{i === 0 ? '•' : '└'}</span>
+            <span className="text-text-muted" aria-hidden="true">{i === 0 ? '•' : '└'}</span>
             <EntityLink
               kind="resource"
               id={g.id}
               label={g.displayName || g.id}
               accessible={g.accessible}
               onOpenDetail={onOpenDetail}
-              className="text-left text-sm font-medium text-blue-700 hover:underline dark:text-blue-300"
+              className="text-left text-sm font-medium text-info hover:underline"
             />
-            <span className="text-[10px] text-gray-500 dark:text-gray-400">
+            <span className="text-3xs text-text-muted">
               {i === 0 ? 'member' : 'nested'}
               {g.assignmentType === 'Eligible' ? ', eligible' : ''}
               {i === last ? ' · holds the access' : ''}
@@ -56,14 +56,14 @@ function Route({ route, index, onOpenDetail }) {
 }
 
 function CardBody({ card, onOpenDetail }) {
-  if (card.loading) return <p className="text-sm text-gray-500 dark:text-gray-400">Finding the routes…</p>;
-  if (card.error) return <p className="text-sm text-red-600 dark:text-red-400">{card.error}</p>;
+  if (card.loading) return <p className="text-sm text-text-muted">Finding the routes…</p>;
+  if (card.error) return <p className="text-sm text-danger">{card.error}</p>;
   const routes = card.data?.routes || [];
   return (
     <>
-      <p className="text-xs font-semibold text-gray-700 dark:text-gray-200 mb-1.5">{routesHeading(routes)}</p>
+      <p className="text-xs font-semibold text-text mb-1.5">{routesHeading(routes)}</p>
       {routes.length === 0 ? (
-        <p className="text-sm text-gray-500 dark:text-gray-400">
+        <p className="text-sm text-text-muted">
           No group or direct assignment explains this access. It may come from a scope higher up, or the source stored it without saying how.
         </p>
       ) : (
@@ -72,7 +72,7 @@ function CardBody({ card, onOpenDetail }) {
         </ol>
       )}
       {card.data?.truncated && (
-        <p className="mt-2 text-[11px] text-amber-700 dark:text-amber-400">This person is in very many groups; not every route may be listed.</p>
+        <p className="mt-2 text-2xs text-warning">This person is in very many groups; not every route may be listed.</p>
       )}
     </>
   );
@@ -96,7 +96,7 @@ export default function AccessRoutesCard({ card, onClose, onOpenDetail, onMouseE
       role="dialog"
       aria-label="How this person has this access"
       data-testid="access-routes-card"
-      className="fixed z-50 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg p-3"
+      className="fixed z-50 rounded-lg border border-border bg-surface shadow-lg p-3"
       style={style}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
@@ -107,7 +107,7 @@ export default function AccessRoutesCard({ card, onClose, onOpenDetail, onMouseE
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-2 top-1 text-lg leading-none text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+          className="absolute right-2 top-1 text-lg leading-none text-text-muted hover:text-text"
         >×</button>
       )}
       <CardBody card={card} onOpenDetail={onOpenDetail} />

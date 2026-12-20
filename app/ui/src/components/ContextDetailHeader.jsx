@@ -50,12 +50,12 @@ export default function ContextDetailHeader({ attrs, onClose, onOpenDetail, open
   const ownerMatrix = onOpenDetail ? ownerMatrixFor(attrs, { ownerScope }) : null;
 
   return (
-    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6">
+    <div className="bg-surface border border-border rounded-lg p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <Breadcrumb attrs={attrs} openContext={openContext || contextOpener({ onOpenDetail })} walk={!readOnly} />
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white break-words">{attrs.displayName || attrs.id}</h2>
-          {subtitle && <p data-testid="context-subtitle" className="text-sm text-gray-600 dark:text-gray-400 mt-1">{subtitle}</p>}
+          <h2 className="text-xl font-semibold text-text break-words">{attrs.displayName || attrs.id}</h2>
+          {subtitle && <p data-testid="context-subtitle" className="text-sm text-text-muted mt-1">{subtitle}</p>}
           <ContextAccessCounts attrs={attrs} />
           <HeaderVariants attrs={attrs} onOpenDetail={onOpenDetail} />
         </div>
@@ -64,17 +64,17 @@ export default function ContextDetailHeader({ attrs, onClose, onOpenDetail, open
           {ownerMatrix && (
             <button type="button" onClick={() => onOpenDetail('team-matrix', attrs.id, attrs.displayName)} data-testid="team-matrix"
               title={ownerMatrix.title}
-              className="whitespace-nowrap rounded border border-blue-300 bg-white px-3 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-50 dark:border-blue-700 dark:bg-gray-800 dark:text-blue-300 dark:hover:bg-blue-900/30">
+              className="whitespace-nowrap rounded border border-info/40 bg-surface px-3 py-1.5 text-sm font-medium text-info hover:bg-info/10">
               {ownerMatrix.label}
             </button>
           )}
           {onOpenWorkbench && (
             <button type="button" onClick={onOpenWorkbench} title="Group the people by what they do, see their access, and compose a candidate role"
-              className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-800 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200 dark:hover:bg-emerald-900/50">
+              className="rounded-md border border-success/30 bg-success/10 px-3 py-1.5 text-sm font-medium text-success hover:bg-success/10">
               Authorization workbench
               {proposedCount > 0 && ' '}
               {proposedCount > 0 && (
-                <span className="ml-1rounded-full bg-emerald-200 px-1.5 py-0.5 text-xs font-semibold text-emerald-900 dark:bg-emerald-800 dark:text-emerald-100">{proposedCount} proposed</span>
+                <span className="ml-1rounded-full bg-success/10 px-1.5 py-0.5 text-xs font-semibold text-success">{proposedCount} proposed</span>
               )}
             </button>
           )}
@@ -104,13 +104,13 @@ function Breadcrumb({ attrs, openContext, walk }) {
   if (ancestors.length === 0) return null;
   return (
     <nav aria-label="Breadcrumb" className="mb-1">
-      <ol className="flex flex-wrap items-center gap-1 text-sm text-gray-600 dark:text-gray-400">
+      <ol className="flex flex-wrap items-center gap-1 text-sm text-text-muted">
         {ancestors.map(a => {
           const open = openContext(a);
           return (
             <li key={a.id} className="flex items-center gap-1">
               {open
-                ? <button type="button" onClick={open} className="hover:underline hover:text-blue-700 dark:hover:text-blue-300">{a.displayName}</button>
+                ? <button type="button" onClick={open} className="hover:underline hover:text-info">{a.displayName}</button>
                 : <span>{a.displayName}</span>}
               <span aria-hidden="true">›</span>
             </li>

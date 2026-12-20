@@ -18,7 +18,11 @@
 
 import { useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
-import { Field, ErrorBox, PrimaryButton } from '@ui/components/contexts/ModalPrimitives';
+import Badge from '@ui/components/ui/Badge';
+import Button from '@ui/components/ui/Button';
+import ErrorBox from '@ui/components/ui/ErrorBox';
+import Field from '@ui/components/ui/Field';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import CopyButton from '@ui/components/CopyButton';
 import PeoplePicker from '@ui/components/inputs/PeoplePicker';
 import { shareRequestBody } from './shareState';
@@ -34,22 +38,18 @@ import { buildShareUrl } from '@ui/App.helpers';
 function CreatedShare({ url, recipients }) {
   return (
     <div>
-      <p className="text-xs text-gray-600 dark:text-gray-400">
+      <p className="text-xs text-text-muted">
         Send this link to {recipients.length === 1 ? 'them' : 'them all'}. Only the {recipients.length}{' '}
         {recipients.length === 1 ? 'person' : 'people'} you picked can open it — they sign in with their
         normal Microsoft account and see this matrix read-only. They need an Identity Atlas role, such as Servicedesk.
       </p>
-      <p className="mt-3 break-all rounded border border-gray-200 bg-gray-50 p-2 font-mono text-[11px] text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">
+      <p className="mt-3 break-all rounded border border-border bg-surface-raised p-2 font-mono text-2xs text-text">
         {url}
       </p>
       <ul aria-label="Shared with" className="mt-2 flex flex-wrap gap-1.5">
         {recipients.map(r => (
-          <li
-            key={r.userKey}
-            className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs text-blue-700 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-300"
-            title={r.userKey}
-          >
-            {r.displayName || r.userKey}
+          <li key={r.userKey}>
+            <Badge variant="info" title={r.userKey}>{r.displayName || r.userKey}</Badge>
           </li>
         ))}
       </ul>
@@ -107,7 +107,7 @@ export default function ShareMatrixForm({ filter, managed, savedFilterId = null,
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-gray-600 dark:text-gray-400">
+      <p className="text-xs text-text-muted">
         {alreadySaved
           ? `Shares the saved matrix “${savedName}” with the people you name below. They always see it as it stands — later changes to it reach them too.`
           : 'Saves this matrix under the name you give it and shares it with the people you name below. They always see it as it stands — later changes to it reach them too.'}
@@ -117,22 +117,22 @@ export default function ShareMatrixForm({ filter, managed, savedFilterId = null,
           <input
             id="share-matrix-name"
             type="text"
-            // ModalPrimitives' Field renders a bare <label>, so the accessible
-            // name has to come from the control itself.
+            // Field renders a bare <label>, so the accessible name has to come
+            // from the control itself.
             aria-label="Name this matrix"
             value={name}
             onChange={e => setName(e.target.value)}
             placeholder="e.g. Sales team access"
-            className="mt-1 w-full rounded border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500"
+            className={inputClass('md', 'mt-1 w-full')}
           />
         </Field>
       )}
       <SharePeopleField value={people} onChange={setPeople} />
       <ErrorBox message={error} />
       <div className="flex justify-end">
-        <PrimaryButton onClick={create} disabled={busy || (!alreadySaved && !name.trim()) || people.length === 0}>
+        <Button onClick={create} disabled={busy || (!alreadySaved && !name.trim()) || people.length === 0}>
           {busy ? 'Sharing…' : (alreadySaved ? 'Share matrix' : 'Save & share')}
-        </PrimaryButton>
+        </Button>
       </div>
     </div>
   );

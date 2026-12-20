@@ -8,8 +8,54 @@
 // look identical on screen and silently break every wizard's end-to-end coverage.
 import { describe, it, expect, vi } from 'vitest';
 import { createElement as h } from 'react';
-import { CrawlerField, OptionList, WizardNav, ScheduleList, NetworkAccessOptions } from './wizardFields';
+import {
+  CrawlerField, OptionList, WizardNav, ScheduleList, NetworkAccessOptions,
+  FIELD_LABEL_CLS,
+} from './wizardFields';
+import { buttonClass } from '@ui/components/ui/buttonStyles';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import { renderWithProviders, screen, userEvent } from '@ui/test-utils/renderWithProviders';
+
+// Style Guide § 1: blue is what you click; green is the brand and the "success"
+// status, never an action. This used to be held by the local/no-off-palette-action
+// lint rule, which #1895 retired in favour of local/no-raw-palette. Since #1896
+// the step buttons are the shared Button (`primary` is the blue token pair), so
+// what is asserted here is that WizardNav really renders that recipe — a wizard
+// that went back to hand-styling a <button> would drift from the component.
+describe('wizard action button palette', () => {
+  const OFF_PALETTE_ACTION_FILL = /\bbg-(?:green|emerald|teal|indigo|violet|purple|fuchsia|success|brand)\b/;
+
+  it('paints the one primary action blue, and nothing else', () => {
+    renderWithProviders(h(WizardNav, { onBack: vi.fn(), onNext: vi.fn() }));
+    const next = screen.getByRole('button', { name: 'Next →' }).className;
+    expect(next).toBe(buttonClass('primary', 'lg'));
+    expect(next).toMatch(/\bbg-primary\b/);
+    expect(next).toMatch(/\btext-on-accent\b/);
+    expect(next).not.toMatch(OFF_PALETTE_ACTION_FILL);
+  });
+
+  it('keeps Back a neutral secondary, not a second primary', () => {
+    renderWithProviders(h(WizardNav, { onBack: vi.fn(), onNext: vi.fn() }));
+    const back = screen.getByRole('button', { name: '← Back' }).className;
+    expect(back).toBe(buttonClass('subtle', 'lg'));
+    expect(back).not.toMatch(/\btext-on-accent\b/);
+    expect(back).not.toMatch(OFF_PALETTE_ACTION_FILL);
+    expect(back).not.toMatch(/\bbg-primary\b/);
+  });
+
+  // Every raw palette class in these files was replaced by a token in #1896;
+  // the ratchet enforces that from .ci/ui-palette-baseline.json, and this is
+  // the same rule where the strings are declared.
+  it('names no raw palette tier at all', () => {
+    const classes = [
+      buttonClass('primary', 'lg'), buttonClass('subtle', 'lg'),
+      FIELD_LABEL_CLS, inputClass('lg', 'w-full'),
+    ];
+    for (const cls of classes) {
+      expect(cls).not.toMatch(/\b(?:bg|text|border|hover:bg|hover:text|dark:[\w-]+)-(?:gray|blue|red|green|amber|slate)-\d{2,3}\b/);
+    }
+  });
+});
 
 describe('CrawlerField', () => {
   const render = (props) => renderWithProviders(h(CrawlerField, { value: '', onChange: vi.fn(), ...props }));

@@ -8,9 +8,9 @@ import MatrixApLabelCell from './MatrixApLabelCell';
 import { PROPOSED_GAP_CLASS } from './MatrixColumnHeaders.helpers';
 
 const APS = [
-  { id: 'br', displayName: 'Claims handler — Motor', categoryName: null },
-  { id: 'p1', displayName: 'Draft: Handler', categoryName: 'Proposed' },
-  { id: 'p2', displayName: 'Draft: Lead', categoryName: 'Proposed' },
+  { id: 'br', displayName: 'Claims handler — Motor', proposed: false },
+  { id: 'p1', displayName: 'Draft: Handler', proposed: true },
+  { id: 'p2', displayName: 'Draft: Lead', proposed: true },
 ];
 const cells = (C) => {
   renderWithProviders(<table><thead><tr>{APS.map((ap, idx) => <C key={ap.id} accessPackages={APS} idx={idx} isDark={false} />)}</tr></thead></table>);

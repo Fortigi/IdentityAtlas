@@ -76,6 +76,15 @@ router.get('/tags', async (req, res) => {
     await ensureTagTables(p);
     const { entityType } = req.query;
     const { params, bind } = createParams();
+    const where = [];
+    if (entityType) where.push(`t."entityType" = ${bind(entityType)}`);
+    // ?resourceType= — the tags of one kind of resource (the Business roles page
+    // asks for BusinessRole): a tag on at least one live resource of that kind,
+    // or a tag on nothing yet, so one just made shows; its count is of that kind.
+    const kindCount = tagKindCountSql(req.query.resourceType, bind);
+    if (kindCount) {
+      where.push(`(${kindCount} > 0 OR NOT EXISTS (SELECT 1 FROM "ContextMembers" cm0 WHERE cm0."contextId" = t.id))`);
+    }
     // lastChangedAt falls back to the context's own updatedAt for a tag nobody
     // touched since "ContextActivity" exists (migration 124).
     let sql = `
@@ -83,14 +92,12 @@ router.get('/tags', async (req, res) => {
              c."createdByUser" AS "createdBy",
              COALESCE(a."lastChangedAt", t."updatedAt") AS "lastChangedAt",
              a."lastChangedBy", a."lastUsedAt", a."lastUsedBy",
-             (SELECT COUNT(*) FROM "GraphTagAssignments" ta WHERE ta."tagId" = t.id)::int AS "assignmentCount"
+             ${kindCount || '(SELECT COUNT(*) FROM "GraphTagAssignments" ta WHERE ta."tagId" = t.id)::int'} AS "assignmentCount"
         FROM "GraphTags" t
         JOIN "Contexts" c ON c.id = t.id
         LEFT JOIN "ContextActivity" a ON a."contextId" = t.id
     `;
-    if (entityType) {
-      sql += ` WHERE t."entityType" = ${bind(entityType)}`;
-    }
+    if (where.length) sql += ` WHERE ${where.join(' AND ')}`;
     sql += ` ORDER BY t."name"`;
     const result = await db.query(sql, params);
     const references = await tagReferences(result.rows.map(r => r.id));
@@ -101,6 +108,14 @@ router.get('/tags', async (req, res) => {
     res.status(500).json({ error: 'Internal server error' });
   }
 });
+// How many live resources of `resourceType` carry the tag t, as SQL with the
+// kind bound as a parameter; null when no (usable) kind was asked.
+export function tagKindCountSql(resourceType, bind) {
+  if (typeof resourceType !== 'string' || !resourceType.trim() || resourceType.length > 100) return null;
+  return `(SELECT COUNT(*) FROM "ContextMembers" cmk JOIN "Resources" rk ON rk.id = cmk."memberId"
+            WHERE cmk."contextId" = t.id AND rk."resourceType" = ${bind(resourceType.trim())} AND rk."deletedAt" IS NULL)::int`;
+}
+
 // POST /api/tags
 router.post('/tags', writeTags, async (req, res) => {
   try {

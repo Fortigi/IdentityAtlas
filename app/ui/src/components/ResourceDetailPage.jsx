@@ -55,15 +55,15 @@ const OWNER_HINTS = {
 function ResourceOwners({ owners, onOpenDetail }) {
   if (!owners?.length) return null;
   return (
-    <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
-      <span className="font-medium text-gray-700 dark:text-gray-300">{owners.length > 1 ? 'Owners' : 'Owner'}:</span>{' '}
+    <p className="text-sm text-text-muted mt-2">
+      <span className="font-medium text-text">{owners.length > 1 ? 'Owners' : 'Owner'}:</span>{' '}
       {owners.map((owner, i) => (
         <span key={owner.principalId || `source:${owner.displayName}`}>
           {i > 0 && ', '}
           {owner.principalId ? (
             <button type="button" title={OWNER_HINTS[owner.via]}
               onClick={() => onOpenDetail?.('user', owner.principalId, owner.displayName)}
-              className="text-blue-600 dark:text-blue-400 hover:underline">
+              className="text-info hover:underline">
               {owner.displayName || owner.principalId}
             </button>
           ) : (
@@ -79,26 +79,26 @@ function ResourceHeader({ data, onOpenDetail }) {
   const isDark = useIsDark();
   const { attributes, tags } = data;
   const resourceType = attributes.resourceType || attributes.groupTypeCalculated || '';
-  const typeBadgeClass = RESOURCE_TYPE_COLORS[resourceType] || 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300';
+  const typeBadgeClass = RESOURCE_TYPE_COLORS[resourceType] || 'bg-surface-raised text-text';
   return (
     <>
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-full bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 flex items-center justify-center text-lg font-bold">R</div>
+        <div className="w-10 h-10 rounded-full bg-info/10 text-info flex items-center justify-center text-lg font-bold">R</div>
         <div>
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">{attributes.displayName}</h2>
+          <h2 className="text-xl font-semibold text-text">{attributes.displayName}</h2>
           <div className="flex items-center gap-2 mt-0.5">
             {resourceType && (
               <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${typeBadgeClass}`}>{resourceType}</span>
             )}
             {attributes.deletedAt && <DeletedBadge at={attributes.deletedAt} label="Deleted in source" />}
             {attributes.systemId && (
-              <span className="text-xs text-gray-600 dark:text-gray-500">System: {attributes.systemId}</span>
+              <span className="text-xs text-text-muted">System: {attributes.systemId}</span>
             )}
           </div>
         </div>
       </div>
       {attributes.description && (
-        <p className="text-sm text-gray-600 dark:text-gray-400 mt-2 max-w-2xl">{attributes.description}</p>
+        <p className="text-sm text-text-muted mt-2 max-w-2xl">{attributes.description}</p>
       )}
       <ResourceOwners owners={data.owners} onOpenDetail={onOpenDetail} />
       {tags?.length > 0 && (

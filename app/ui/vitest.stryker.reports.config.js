@@ -29,6 +29,7 @@ export default defineConfig({
       'src/components/reports/reportExport.test.js',
       'src/utils/download.test.js',
       'src/components/reports/ask/CompareCondition.test.js',
+      'src/components/reports/ask/CompareCondition.mount.test.jsx',
       'src/components/reports/ask/ConfirmChoices.mount.test.jsx',
       'src/components/reports/ask/SpecEditor.mount.test.jsx',
       'src/hooks/useCanBuildReports.test.js',
@@ -50,5 +51,7 @@ export default defineConfig({
       'src/components/inputs/LookupColumnField.mount.test.jsx',
     ],
     exclude: ['**/node_modules/**'],
+    // As in vite.config.js: utils/themeTokens.js reads `index.css?raw`.
+    css: { include: [/\.css\?raw$/] },
   },
 });

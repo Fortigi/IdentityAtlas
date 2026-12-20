@@ -30,10 +30,12 @@ export function signPrefix(n) {
 }
 
 // Badge classes for a classifier-match score chip (high / medium / low bands).
+// The three bands are the status tokens' danger / warning / neutral pills — the
+// same recipe `Badge` paints, so a chip here and a badge elsewhere agree.
 export function classifierScoreClass(score) {
-  if (score >= 70) return 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300';
-  if (score >= 40) return 'bg-yellow-100 dark:bg-yellow-900/40 text-yellow-700 dark:text-yellow-300';
-  return 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400';
+  if (score >= 70) return 'bg-danger/10 text-danger';
+  if (score >= 40) return 'bg-warning/10 text-warning';
+  return 'bg-surface-raised text-text-muted';
 }
 
 // Render a single explanation reason, which may be a string or a {reason} object.
@@ -49,12 +51,12 @@ export function humanizeLayerKey(key) {
 
 // Text colour for the live adjustment readout: red raises risk, green lowers it.
 export function adjustmentColorClass(adjustment) {
-  if (adjustment > 0) return 'text-red-600 dark:text-red-400';
-  if (adjustment < 0) return 'text-green-600 dark:text-green-400';
-  return 'text-gray-500 dark:text-gray-400';
+  if (adjustment > 0) return 'text-danger';
+  if (adjustment < 0) return 'text-success';
+  return 'text-text-muted';
 }
 
 // Tint for the summary override badge — red when it raises risk, green when it lowers it.
 export function overrideBadgeClass(override) {
-  return override > 0 ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700';
+  return override > 0 ? 'bg-danger/10 text-danger' : 'bg-success/10 text-success';
 }

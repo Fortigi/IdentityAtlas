@@ -238,7 +238,7 @@ describe('details — primary-query failure surfaces as the handler error respon
 
 describe('details — optional-schema sub-queries are swallowed and the detail still renders', () => {
   // The lightweight detail handlers wrap each optional side-query (tags, counts,
-  // history, category, …) so a missing table/column (42P01) degrades to a
+  // history, …) so a missing table/column (42P01) degrades to a
   // zero/empty field instead of failing the whole page. Stage the primary
   // attributes query as present, then make every follow-up query report a
   // missing relation — the handler must still 200.
@@ -256,7 +256,7 @@ describe('details — optional-schema sub-queries are swallowed and the detail s
     expect((await request(app).get(`/api/group/${VALID_ID}`)).status).toBe(200);
   });
 
-  it('GET /access-package/:id swallows missing tables (counts, policies, category, history)', async () => {
+  it('GET /access-package/:id swallows missing tables (counts, policies, tags, history)', async () => {
     stageQuery.mockResolvedValueOnce({ recordset: [GENERIC] }).mockRejectedValue(SCHEMA_ERR);
     dbQuery.mockRejectedValue(SCHEMA_ERR);
     expect((await request(app).get(`/api/access-package/${VALID_ID}`)).status).toBe(200);

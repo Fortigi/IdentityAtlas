@@ -27,11 +27,11 @@ describe('RoleTypeCell', () => {
 });
 
 describe('HeldTick', () => {
-  it('is a labelled blue tick with no text of its own', () => {
+  it('is a labelled info-tinted tick with no text of its own', () => {
     render(<HeldTick label="Ann holds Finance" />);
     const tick = screen.getByRole('img', { name: 'Ann holds Finance' });
     expect(tick).toHaveAttribute('title', 'Ann holds Finance');
-    expect(tick).toHaveClass('bg-blue-100', 'rounded-full');
+    expect(tick).toHaveClass('bg-info/20', 'text-info', 'rounded-full');
     expect(tick.textContent).toBe('');
     expect(tick.querySelector('svg path')).toHaveAttribute('d', 'M4 10.500l4 4 8-9');
   });

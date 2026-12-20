@@ -160,6 +160,18 @@ updates:
           - "@eslint/*"
           - "eslint-plugin-*"
           - "globals"
+      # Playwright gets its own PR, because it is the one update that cannot
+      # merge as Dependabot opens it. The visual baselines are rasterised in
+      # the Playwright image whose tag follows the locked `@playwright/test`
+      # (app/ui/scripts/screenshots.sh), so a bump renders with a newer browser
+      # and the baselines must be regenerated in the same PR
+      # (app/ui/e2e/screenshots/README.md). Inside the catch-all below it held
+      # the whole weekly UI group red (#1982: one pixel in `matrix-dark`).
+      # Must stay above the catch-all: a dependency lands in the FIRST group
+      # that matches.
+      playwright:
+        patterns:
+          - "@playwright/test"
       # Catch-all, last on purpose — same reasoning as `api-minor-patch` above.
       ui-minor-patch:
         patterns:

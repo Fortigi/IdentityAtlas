@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import Badge from '@ui/components/ui/Badge';
+import Button from '@ui/components/ui/Button';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import { defaultInvestigationName, roleIsSaved } from './workbench.save';
 
 // ─── Save the role ───────────────────────────────────────────────────────
@@ -26,20 +29,18 @@ export default function RoleSaveActions({ inv, candidate, problems, unitName, di
   return (
     <div className="space-y-2" aria-label="Save the role" role="group">
       {!inv.saved && (
-        <label className="block text-xs text-gray-700 dark:text-gray-300">
+        <label className="block text-xs text-text">
           Save the investigation as
           <input value={name} onChange={e => setName(e.target.value)} aria-label="Save the investigation as"
-            className="mt-0.5 w-full rounded border border-gray-300 bg-white px-2 py-1 text-xs text-gray-900 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100" />
+            className={inputClass('sm', 'mt-0.5 w-full')} />
         </label>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" disabled={blocked} onClick={() => save(false)}
-          className="rounded bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50 dark:bg-blue-500">Save role</button>
-        <button type="button" disabled={blocked} onClick={() => save(true)}
-          className="rounded border border-blue-600 px-3 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-400 dark:text-blue-300 dark:hover:bg-blue-900/30">Save and start the next role</button>
-        {saved && <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200">Saved</span>}
+        <Button size="md" disabled={blocked} onClick={() => save(false)}>Save role</Button>
+        <Button variant="info" size="md" disabled={blocked} onClick={() => save(true)}>Save and start the next role</Button>
+        {saved && <Badge variant="success">Saved</Badge>}
       </div>
-      {tried && inv.error && <p role="alert" className="text-xs text-red-700 dark:text-red-300">{inv.error}</p>}
+      {tried && inv.error && <p role="alert" className="text-xs text-danger">{inv.error}</p>}
     </div>
   );
 }

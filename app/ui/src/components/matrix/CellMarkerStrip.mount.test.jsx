@@ -112,10 +112,10 @@ describe('CellMarkerStrip', () => {
     const strip = renderMarkers({ missingAccessCount: 1, apCount: 4, extraAccessCount: 3 });
     const [fewer, count, more] = slots(strip);
     expect(fewer).toHaveTextContent('1');
-    expect(fewer.className).toContain('bg-amber-500');
+    expect(fewer.className).toContain('bg-warning');
     expect(count).toHaveTextContent('4');
     expect(more).toHaveTextContent('3');
-    expect(more.className).toContain('bg-rose-600');
+    expect(more.className).toContain('bg-danger');
   });
 
   it('shares the amber slot between the gap and the folded-role count', () => {
@@ -140,7 +140,7 @@ describe('CellMarkerStrip', () => {
     const [fewer, , more] = slots(strip);
     expect(fewer).toHaveTextContent('');
     expect(more).toHaveTextContent('1');
-    expect(more.className).toContain('bg-rose-600');
+    expect(more.className).toContain('bg-danger');
     expect(more.getAttribute('title')).toContain('Held outside business-role governance');
     expect(more.getAttribute('title')).toContain('BR-Engineering-Tools');
   });

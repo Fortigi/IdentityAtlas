@@ -1,5 +1,155 @@
 ## Changes in this PR
 
+- The ingest API no longer lists five fields it could not store: `contextId` on accounts, resources and persons (membership of a context is sent to `ingest/context-members`), and `managerExternalId` / `managerIdentityExternalId` on a context. No crawler sent them. A value sent under one of these names is kept as an ordinary attribute, as before.
+- Ingest: an assignment whose `policyId` is not a valid id is now refused with a message that names the record, instead of failing the whole upload with a database error.
+- Systems can no longer be chosen as the kind of a context. A context of systems could never hold a member (a system's id does not fit in a membership), so it was always empty; existing ones are removed on upgrade, and a unit that hung below one becomes a top-level unit.
+- The ingest API now refuses a context or context member of kind `System`, naming the record, instead of storing something that matched nothing.
+- The ingest API no longer offers `extendedAttributes` on identity members: the value was never stored.
+
+## Changes in this PR
+
+- Pull requests are now checked against the documentation: the crawler list and "experimental" warnings in the guides must match the crawlers that ship, and a change to a mapped product area needs a guide change or a stated reason.
+- A pull request that changes a page shown in the guides gets an advisory comparison of the affected documentation screenshots, and an advisory review of the change against the reader guides.
+- The nightly documentation review continues from the last commit it reviewed successfully, so a failed night no longer leaves changes unreviewed.
+
+## Changes in this PR
+
+- CI now flags a pull request that loosens a shrink-only baseline under `.ci/` (a raised ceiling, a file added back to a grandfather list, a lowered coverage floor): each entry is named with its old and new value in the job summary and as a warning on the PR, so a one-line bump in a large diff is not missed. Warn-only; ordinary cleanups produce nothing.
+
+## Changes in this PR
+
+- All remaining raw palette colours in the UI moved onto the design tokens — the style-debt baseline is now empty and CI keeps it that way. Recolouring a badge, a pill, a chip or the page dim is now one edit in one file, in both themes at once.
+- Added a standing CI proof that a style change — primary colour, dark surface, base font size, table header — applies across all main screens from a single file, in light and dark mode, and keeps applying as new screens are added.
+- The body-text size can now be changed from one declaration, like a colour; it was previously frozen into every compiled style.
+
+## Changes in this PR
+
+- Chart, graph, tier and tag colours now follow the design tokens: changing a colour — or the dark surface — in one place reaches the dashboard's brain graph and trend charts, the matrix scope charts and legend, the access graph's relation lines, the entity relationship graph, the access-package column colours and the tag pills, instead of silently missing them.
+- Switching between Light, Auto and Dark no longer shows charts and graphs in the previous theme's colours for a moment.
+
+## Changes in this PR
+
+- Admin → Crawlers: configuring a crawler now opens in a pop-up in the middle of the screen, instead of a form at the top of the page. Adding a crawler (choosing the type and filling in the wizard) and importing a configuration open the same way. The page behind keeps its place, and Escape or Cancel closes the pop-up.
+- Admin → Crawlers shows the configured crawlers in up to three columns on a wide screen, the same way Systems does.
+- Added Admin → Audit Log: a timeline of who signed in and what they did in Identity Atlas, with the parameters, filters and search terms each request carried
+- Added a Users view to the audit log: everyone who used Identity Atlas in the last 7, 30, 90 or 365 days, most active first, with their sign-ins, changes and views; click a name to see that person's timeline
+- Admins choose what is recorded (nothing, sign-ins and changes, or also everything people view) and how long it is kept (default: sign-ins and changes, 180 days)
+- Passwords, secrets, tokens and keys in a request are never written to the audit log
+- Added the "Audit log" permission; roles mapped to all permissions (the Admin role) have it
+
+## Changes in this PR
+
+- Status and badge colours now come from the design tokens: risk tiers, the context variant / target / template / member-kind badges, assignment-policy and review-compliance badges and the in-tab toggle pills are painted from one named palette in the stylesheet, so a colour is changed in a single place instead of in each badge map.
+
+## Changes in this PR
+
+- The remaining screens (sync logs, the access graph, the job and crawler panels, auth and the smaller pages the earlier slices left) now take their colours from the shared design tokens, so they read consistently in both the light and the dark theme.
+- New design tokens for white text on a filled accent (`on-accent`) and for console panes that stay dark in both themes (`terminal`), documented in the style guide.
+
+## Changes in this PR
+
+- The Business roles page has a Columns button, like the Users, Identities and Resources pages: hide the default columns, or add any field business roles carry (description, source system, extended attributes) and their relations (members, owners, role portfolios), including one step further, such as the Accountable of a role's portfolio
+- The Columns picker on the list pages and the Business roles search box say "role portfolio" instead of "catalog", like the rest of the app
+- Business roles: the Tags column is always shown, last, as on the Users, Resources and Identities lists; it is no longer offered in the Columns dialog.
+- Business roles: the tag bar and the tag picker show only tags used on business roles (and new tags not used anywhere yet), no longer every tag of groups, app roles and other resources; the count on a tag is the number of business roles carrying it.
+- Business roles are now tagged like users and resources: the Business roles page has the same tag bar (filter on a tag, create, manage and delete tags), a Tags column, and Assign Tag / Remove Tag for the selected roles. A business role's tags also show in its header and in the Excel export
+- Business-role categories are gone: on upgrade, every existing category becomes a resource tag with the same name, colour and business roles (an existing resource tag with the same name is reused), and roles that could manage categories can now manage tags
+- The Certification compliance page no longer has a category filter or column, and the Matrix orders business-role columns by assignment count instead of by category
+- Tag counts on tag chips are easier to read: they no longer fade into the chip colour.
+- The members list on a context page (organisation units, applications, role portfolios, tags) now has a Columns button, the same one the Users, Resources and Identities lists have: tick or untick the columns you want to see. Your choice is kept in your browser for every list of the same kind of members, and "Reset to default" brings the standard columns back.
+- A role portfolio's members can show the business role's Status (Active / Disabled) again as an optional column.
+- The Columns button on a context's members list now also offers the fields and linked items the Users, Resources and Identities lists offer for that kind of member — for example a resource's extended attributes or source system, or its owners' department — so you can add them as columns. Context owners keep the standard columns only.
+- The members table of a context now shows each member's tags (accounts, resources, persons), always as the last column, and can be sorted on them like the other lists: by tag names, untagged members at the end. Context owners do not see tags.
+- The members table's Columns dialog no longer offers the tag field as an extra column, since tags have their own column.
+- The Tags column can now be sorted on the Users, Resources, Identities and Business roles lists: rows are ordered by their tag names (A–Z, or Z–A on a second click) across the whole list, with untagged rows at the end.
+- Columns you add to the Users, Resources and Identities lists (fields, extended attributes, the system, linked items such as an owner's department) can now be sorted like the standard columns: click the header to sort the whole list, click again to reverse it.
+- The members table of a context can now be sorted: click a column header (name, e-mail, job title, type, status, description or any column you added) to sort all members, not just the page shown. Columns worked out per member (owner, user count, business roles) are not sortable.
+- With "Include sub-units" on, the members list is now in name order rather than in an arbitrary order.
+
+## Changes in this PR
+
+- Upgrade note (Azure): the first redeploy of a deployment made with 6.1 or older switches its Key Vault from access policies to Azure RBAC. Azure only allows that switch to an account that may write role assignments without restrictions: `Owner`, `User Access Administrator`, or `Role Based Access Control Administrator` without a condition. With `Contributor` plus a conditioned `Role Based Access Control Administrator` the upgrade stops with "Caller is not allowed to change permission model"; nothing is changed, and it works after you give the deploying account one of those roles. New 6.2 deployments are not affected.
+- Release notes now always open with a "Before you upgrade" section that holds every upgrade note and breaking change of the release.
+
+## Changes in this PR
+
+- Repainted the dashboards, risk scoring and risk-profile wizard, governance and access-package screens, the business-role pages and review wizard, the entity comparison view, the review campaigns and the role-mining workbench from the design tokens, so they follow the light/dark theme in step with the rest of the app instead of carrying their own colours.
+- Gave the risk-level and business-role access colours one definition each, so a risk band or an access route is the same colour everywhere it appears — in a badge, in a table cell and in a chart.
+- Made the choice cards in the business-role review wizard one shared control, so selecting an option looks and behaves the same in every step.
+
+## Changes in this PR
+
+- Repainted the contexts, context-owner, org-adjustment and admin screens from the design tokens, so they follow the light/dark theme in step with the rest of the app instead of carrying their own colours.
+- Unified the dim behind every panel that covers the page: a modal, the review drawer and the transcript panel now darken the page by the same amount.
+- Gave interview claim colours one definition, so a claim's kind is the same colour everywhere it appears — in the transcript, in the review list and in the legend.
+
+## Changes in this PR
+
+- Repainted the Reports page, the report tabs and the report builder (including the "describe it" assistant) from the shared design tokens and UI components, so they follow the light/dark theme from one place. No visual change was intended.
+- Report notices, truncated-report warnings and report errors now use the same status colours as the rest of the app, so a warning in a report reads like a warning anywhere else.
+- Every action on these screens — New report, Edit, Delete, Refresh, Download, Save, the wizard's Back/Next and the assistant's choices — is now the one shared button, so they share a size, a focus ring and a disabled state instead of each carrying its own.
+
+## Changes in this PR
+
+- Repainted the entity list pages (Users, Resources, Identities, Business Roles) and the entity detail pages from the shared design tokens, so they follow the light/dark theme from one place.
+- Every sortable column header on those lists is now a real button inside the header cell: the column can be sorted with the keyboard and announces its sort direction to screen readers.
+- Sorting, filtering or paging a list no longer blanks the table while the new page loads — the rows stay on screen and the focused column header keeps the focus, so a second keypress reverses the sort instead of being lost.
+
+## Changes in this PR
+
+- The matrix dialogs (filter wizard, save, share, history, inheritance path) and the saved and shared matrix pages now take their colours, buttons, inputs and notices from the shared design tokens and components, so they read consistently in both the light and the dark theme.
+- New shared `Chip` and `Notice` components replace the chip and inline-note styling those dialogs each kept privately.
+
+## Changes in this PR
+
+- The access matrix grid (cells, markers, legend, toolbar, row headers and the scope panel) now takes its colours and its small text sizes from the shared design tokens, so it reads consistently in both the light and the dark theme.
+- The matrix's corner controls, toggles and expand/collapse chevrons now use the shared button component, so a pressed toggle looks the same everywhere in the grid.
+
+## Changes in this PR
+
+- The crawler configuration wizards and the Crawlers page now draw every button from the shared button component, so the step buttons, the per-crawler actions and the forms look the same across all crawler types and read correctly in both the light and the dark theme.
+- Added quiet and "heavy action" button styles, so secondary actions (Back, Configure, Export, Details) recede next to the primary action and an action like Run Full stands out without being coloured as destructive.
+- Wizard buttons are no longer drawn with hand-written colours, which removes the remaining dark-mode contrast problems in the wizards — most visibly the amber Run Full button, which was unreadable in dark mode.
+
+## Changes in this PR
+
+- CI now blocks new raw palette classes and one-off sizes in the UI and the crawler wizards; existing styling debt is tracked per file by a shrink-only baseline that can only go down.
+- The retired off-palette action-button check is replaced by the broader design-token rule, which covers colours, font sizes and spacing rather than just action buttons.
+
+## Changes in this PR
+
+- Added a shared UI component set (buttons, sortable table headers, badges, cards, modals, form fields and error messages) so every screen draws the same control the same way, in both the light and the dark theme.
+- The shared components are built entirely on the design tokens, so a colour change now happens in one place instead of in every screen that drew that control.
+- Crawler configuration wizards can use the same components as the rest of the app.
+- Existing screens are unchanged: the previous component paths keep working, so nothing moved or looks different — with one exception, the muted sort arrow on an unsorted column is now one tier brighter in dark mode, where it sat below the contrast minimum.
+- Fixed the Azure part of the release test no longer moving to the next region when a region has no capacity for the PostgreSQL server (`SkuNotAvailable`): it failed the variant instead.
+- Fixed the Azure part of the release test still losing its Azure login after about 55 minutes: a renewed sign-in kept using the old token.
+
+## Changes in this PR
+
+- Assessments of known vulnerabilities in Identity Atlas and its dependencies are now recorded in a standard OpenVEX document (`security/vex/`), with the reason for every "not affected"; the image scans read the same record, so an unassessed finding still fails the build.
+
+## Changes in this PR
+
+- Fixed the Azure part of the release test failing after about 55 minutes with an expired Azure login (`AADSTS700024`), which also left its test resource groups behind: the test now renews its login during long deployments.
+
+## Changes in this PR
+
+- A build that had to wait for a free sidekick, or paused on a usage limit, no longer asks for approval again when it resumes, as long as the approved specification has not changed. A changed specification, an approval older than 30 days or an issue that is already built still needs a new approval.
+
+## Changes in this PR
+
+- Fixed: forcing a full sync for a crawler's next run now actually takes effect. A crawler whose schedules each name their own mode (Delta or Full) — which is every crawler set up through the wizard — kept running a delta on the next scheduled run, and the setting stayed on forever. The next scheduled run is now a full one, from whichever schedule fires first.
+- A forced full run stays pending until a full run succeeds, so one that fails is retried on the next occurrence instead of being lost. Asking for a delta is still the default and never downgrades a schedule set to Full.
+- Documented how to force one full run outside its scheduled slot in [Schedule and run crawlers](docs/sync/scheduling.md).
+
+## Changes in this PR
+
+- Fixed the build pipeline sending builds that were approved together to the same sidekick: each build now takes its own free box, the oldest issue first, and a build only waits when every box is in use.
+- A paused build that waits for a free sidekick is now picked up again only when one is free, instead of asking for approval again every six hours.
+
+## Changes in this PR
+
 - UI colours and the type scale are now driven by central design tokens: one place to change a colour or a font-size step, and it applies in both light and dark mode. Nothing looks different yet — this is the foundation the rest of the UI migrates onto.
 - Added a named 11px text step, so dense table and badge text no longer needs one-off pixel sizes.
 - The keyboard focus ring now follows the primary colour in light mode, and keeps its lighter, readable blue on dark backgrounds.

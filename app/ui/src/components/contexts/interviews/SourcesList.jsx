@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
+import Badge from '@ui/components/ui/Badge';
+import Button from '@ui/components/ui/Button';
 import { useDialog } from '@ui/components/dialogContext';
 import ManualClaimForm from './ManualClaimForm';
 import { extractionLabel, sourceLabel, SOURCE_KIND_LABELS } from './claims.helpers';
@@ -15,7 +17,6 @@ import { extractionLabel, sourceLabel, SOURCE_KIND_LABELS } from './claims.helpe
 // changed stays). A source added on another unit that makes claims about this
 // unit's people is listed too, "added on <that unit>", with View only.
 
-const BTN = 'rounded px-2 py-0.5 text-xs text-blue-700 underline hover:text-blue-800 disabled:opacity-50 dark:text-blue-300 dark:hover:text-blue-200';
 const CAN_RETRY = new Set(['done', 'failed', 'pending']);
 
 // The status line; while a run goes on it ticks, so a long one says how long.
@@ -27,7 +28,7 @@ function ExtractionStatus({ interview }) {
     const t = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(t);
   }, [running]);
-  return <span className="text-xs text-gray-700 dark:text-gray-300" data-testid="extraction-status">{extractionLabel(interview, now)}</span>;
+  return <span className="text-xs text-text" data-testid="extraction-status">{extractionLabel(interview, now)}</span>;
 }
 
 // "Ann Example · 2026-10-01 · talk.vtt" — who and when; the file when there is one.
@@ -41,9 +42,9 @@ function whoAndWhen(iv) {
 function OwnSourceActions({ iv, onRetry, onAdd, onRemove }) {
   return (
     <>
-      {CAN_RETRY.has(iv.extractionStatus) && <button type="button" className={BTN} onClick={() => onRetry(iv)}>Read again</button>}
-      <button type="button" className={BTN} onClick={() => onAdd(iv)}>Add claim</button>
-      <button type="button" className={BTN} onClick={() => onRemove(iv)}>Delete</button>
+      {CAN_RETRY.has(iv.extractionStatus) && <Button variant="link" size="sm" onClick={() => onRetry(iv)}>Read again</Button>}
+      <Button variant="link" size="sm" onClick={() => onAdd(iv)}>Add claim</Button>
+      <Button variant="link" size="sm" onClick={() => onRemove(iv)}>Delete</Button>
     </>
   );
 }
@@ -77,28 +78,28 @@ export default function SourcesList({ contextId, interviews, onChanged, onViewTr
     if (ok) await call(`/api/contexts/${contextId}/interviews/${iv.id}`, { method: 'DELETE' }, [204]);
   }
 
-  if (interviews.length === 0) return <p className="text-sm text-gray-600 dark:text-gray-400">Nothing added yet.</p>;
+  if (interviews.length === 0) return <p className="text-sm text-text-muted">Nothing added yet.</p>;
   return (
     <div>
-      <ul aria-label="Sources" className="divide-y divide-gray-100 dark:divide-gray-700">
+      <ul aria-label="Sources" className="divide-y divide-border">
         {interviews.map(iv => (
-          <li key={iv.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 py-1.5 text-sm text-gray-900 dark:text-gray-200" data-testid="source-row">
-            <span className="rounded bg-gray-100 px-1.5 text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-300">{SOURCE_KIND_LABELS[iv.sourceKind ?? 'interview']}</span>
+          <li key={iv.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 py-1.5 text-sm text-text" data-testid="source-row">
+            <Badge>{SOURCE_KIND_LABELS[iv.sourceKind ?? 'interview']}</Badge>
             <span className="text-sm">{whoAndWhen(iv)}</span>
-            {iv.filedUnderId && <span className="text-xs text-gray-600 dark:text-gray-400" data-testid="filed-under">added on {iv.filedUnderName}</span>}
+            {iv.filedUnderId && <span className="text-xs text-text-muted" data-testid="filed-under">added on {iv.filedUnderName}</span>}
             <ExtractionStatus interview={iv} />
-            <span className="text-xs text-gray-600 dark:text-gray-400">
+            <span className="text-xs text-text-muted">
               {iv.proposed ?? 0} to review · {iv.confirmed ?? 0} confirmed{iv.filedUnderId ? ' about this unit’s people' : ''}
             </span>
             {onViewTranscript && (
-              <button type="button" className={BTN} onClick={() => onViewTranscript(iv.id)} aria-label={`View the ${sourceLabel(iv)}`}>View</button>
+              <Button variant="link" size="sm" onClick={() => onViewTranscript(iv.id)} ariaLabel={`View the ${sourceLabel(iv)}`}>View</Button>
             )}
             {!iv.filedUnderId && <OwnSourceActions iv={iv} onRetry={retry} onAdd={setAdding} onRemove={remove} />}
-            {iv.extractionMessage && <p className="w-full text-xs text-gray-600 dark:text-gray-400">{iv.extractionMessage}</p>}
+            {iv.extractionMessage && <p className="w-full text-xs text-text-muted">{iv.extractionMessage}</p>}
           </li>
         ))}
       </ul>
-      {error && <p role="alert" className="text-xs text-red-700 dark:text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-xs text-danger">{error}</p>}
       {adding && <ManualClaimForm contextId={contextId} interview={adding} onAdded={onChanged} onClose={() => setAdding(null)} />}
     </div>
   );

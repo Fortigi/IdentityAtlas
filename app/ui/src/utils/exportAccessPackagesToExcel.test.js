@@ -67,14 +67,14 @@ function makeAuthFetch(packages, rolesById = {}) {
 }
 
 const HEADERS = [
-  'Name', 'Role portfolio', 'Category', 'Type', 'Assignments',
+  'Name', 'Role portfolio', 'Tags', 'Type', 'Assignments',
   'Review Status', 'Review Date', 'Reviewed By', 'Description', 'Group', 'Role',
 ];
 
 describe('exportAccessPackagesToExcel', () => {
   it('builds the workbook, writes headers and triggers a download (empty data)', async () => {
     const authFetch = makeAuthFetch([]);
-    await exportAccessPackagesToExcel({ authFetch, categoryFilter: null });
+    await exportAccessPackagesToExcel({ authFetch, tagFilter: null });
 
     expect(clickCount).toBe(1);
     expect(revokedUrl).toBe('blob:mock-url');
@@ -90,7 +90,7 @@ describe('exportAccessPackagesToExcel', () => {
 
   it('produces a real .xlsx (zip "PK" signature)', async () => {
     const authFetch = makeAuthFetch([]);
-    await exportAccessPackagesToExcel({ authFetch, categoryFilter: null });
+    await exportAccessPackagesToExcel({ authFetch, tagFilter: null });
     const buffer = capturedBuffer();
     expect(Buffer.from(buffer.slice(0, 2)).toString('latin1')).toBe('PK');
   });
@@ -99,13 +99,13 @@ describe('exportAccessPackagesToExcel', () => {
     const packages = [
       {
         id: 'ap1', displayName: 'Finance Access', catalogName: 'Cat A',
-        category: { name: 'Finance' }, assignmentType: 'Direct', totalAssignments: 7,
+        tags: [{ id: 't1', name: 'Finance' }], assignmentType: 'Direct', totalAssignments: 7,
         complianceStatus: 'Compliant', lastReviewDate: null, lastReviewedBy: 'Wim',
         description: 'Finance package',
       },
     ];
     const authFetch = makeAuthFetch(packages, { ap1: [] });
-    await exportAccessPackagesToExcel({ authFetch, categoryFilter: null });
+    await exportAccessPackagesToExcel({ authFetch, tagFilter: null });
 
     const wb = await loadCapturedWorkbook();
     const ws = wb.getWorksheet('Business Roles');
@@ -132,7 +132,7 @@ describe('exportAccessPackagesToExcel', () => {
       ],
     };
     const authFetch = makeAuthFetch(packages, rolesById);
-    await exportAccessPackagesToExcel({ authFetch, categoryFilter: null });
+    await exportAccessPackagesToExcel({ authFetch, tagFilter: null });
 
     const wb = await loadCapturedWorkbook();
     const ws = wb.getWorksheet('Business Roles');
@@ -158,7 +158,7 @@ describe('exportAccessPackagesToExcel', () => {
       { id: 'ap2', displayName: 'Drop', accessModel: { waysIn: ['Assigned'], waysOut: ['Rule'] } },
     ];
     const authFetch = makeAuthFetch(packages, { ap1: [], ap2: [] });
-    await exportAccessPackagesToExcel({ authFetch, categoryFilter: null, typeFilter: 'in:Rule' });
+    await exportAccessPackagesToExcel({ authFetch, tagFilter: null, typeFilter: 'in:Rule' });
 
     const wb = await loadCapturedWorkbook();
     const ws = wb.getWorksheet('Business Roles');
@@ -174,7 +174,7 @@ describe('exportAccessPackagesToExcel', () => {
     ];
     const authFetch = makeAuthFetch(packages, { ap1: [], ap2: [] });
     const onProgress = vi.fn();
-    await exportAccessPackagesToExcel({ authFetch, categoryFilter: null, onProgress });
+    await exportAccessPackagesToExcel({ authFetch, tagFilter: null, onProgress });
 
     const wb = await loadCapturedWorkbook();
     const ws = wb.getWorksheet('Business Roles');
@@ -187,7 +187,7 @@ describe('exportAccessPackagesToExcel', () => {
 
   it('has no Deleted At column and no includeDeleted param by default', async () => {
     const authFetch = makeAuthFetch([{ id: 'ap1', displayName: 'Live' }], { ap1: [] });
-    await exportAccessPackagesToExcel({ authFetch, categoryFilter: null });
+    await exportAccessPackagesToExcel({ authFetch, tagFilter: null });
 
     expect(authFetch.mock.calls[0][0]).not.toContain('includeDeleted');
     const ws = (await loadCapturedWorkbook()).getWorksheet('Business Roles');
@@ -201,7 +201,7 @@ describe('exportAccessPackagesToExcel', () => {
       { id: 'ap2', displayName: 'Gone', deletedAt: '2026-10-01T12:00:00Z' },
     ];
     const authFetch = makeAuthFetch(packages, { ap1: [], ap2: [{ groupDisplayName: 'Admins', roleDisplayName: 'Owner' }] });
-    await exportAccessPackagesToExcel({ authFetch, categoryFilter: null, includeDeleted: true });
+    await exportAccessPackagesToExcel({ authFetch, tagFilter: null, includeDeleted: true });
 
     expect(authFetch.mock.calls[0][0]).toContain('includeDeleted=true');
     const ws = (await loadCapturedWorkbook()).getWorksheet('Business Roles');
@@ -213,16 +213,16 @@ describe('exportAccessPackagesToExcel', () => {
     expect(ws.getRow(3).values[12]).toBe(new Date('2026-10-01T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }));
   });
 
-  it('passes search and category params to the packages endpoint', async () => {
+  it('passes search and tag params to the packages endpoint', async () => {
     const authFetch = makeAuthFetch([]);
     await exportAccessPackagesToExcel({
-      authFetch, search: 'foo', categoryFilter: 'uncategorized',
+      authFetch, search: 'foo', tagFilter: '0b6d5a4e-1f2a-4c3b-9d8e-7f6a5b4c3d2e',
       sortCol: 'name', sortDir: 'asc',
     });
 
     const url = authFetch.mock.calls[0][0];
     expect(url).toContain('search=foo');
-    expect(url).toContain('uncategorized=true');
+    expect(url).toContain('tagId=0b6d5a4e-1f2a-4c3b-9d8e-7f6a5b4c3d2e');
     expect(url).toContain('sortCol=name');
     expect(url).toContain('sortDir=asc');
   });
@@ -232,7 +232,7 @@ describe('exportAccessPackagesToExcel', () => {
       Promise.resolve({ ok: false, json: () => Promise.resolve(null) })
     );
     await expect(
-      exportAccessPackagesToExcel({ authFetch, categoryFilter: null })
+      exportAccessPackagesToExcel({ authFetch, tagFilter: null })
     ).rejects.toThrow('Failed to fetch business roles');
   });
 
@@ -245,7 +245,7 @@ describe('exportAccessPackagesToExcel', () => {
       // resource-roles endpoint rejects.
       return Promise.reject(new Error('boom'));
     });
-    await exportAccessPackagesToExcel({ authFetch, categoryFilter: null });
+    await exportAccessPackagesToExcel({ authFetch, tagFilter: null });
 
     const wb = await loadCapturedWorkbook();
     const ws = wb.getWorksheet('Business Roles');

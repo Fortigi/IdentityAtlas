@@ -6,8 +6,8 @@ import { accessDetail, participantLabel, participantNotes } from './accessModel'
 // type, who held and answered for it, who approved requests and reviewed the
 // holders, its policies with their rules, and the resources it contained. Read-only; it never changes after the review.
 
-const LABEL = 'text-xs font-medium uppercase tracking-wide text-gray-600 dark:text-gray-400';
-const TEXT = 'text-sm text-gray-800 dark:text-gray-200';
+const LABEL = 'text-xs font-medium uppercase tracking-wide text-text-muted';
+const TEXT = 'text-sm text-text';
 
 function Part({ label, children }) {
   return (
@@ -25,7 +25,7 @@ function Owners({ owners }) {
       {owners.map((o, i) => (
         <li key={`${o.role}-${o.displayName}-${i}`}>
           <span className="font-medium">{o.role}</span>: {o.displayName || 'unnamed'}
-          {o.derivedFrom?.length ? <span className="text-xs text-gray-600 dark:text-gray-400"> ({o.derivedFrom.join(' and ').toLowerCase()})</span> : null}
+          {o.derivedFrom?.length ? <span className="text-xs text-text-muted"> ({o.derivedFrom.join(' and ').toLowerCase()})</span> : null}
         </li>
       ))}
     </ul>
@@ -44,7 +44,7 @@ function Participants({ label, people }) {
           return (
             <li key={`${p.policyId}-${participantLabel(p)}-${i}`}>
               {participantLabel(p)}
-              {notes.length > 0 && <span className="text-xs text-gray-600 dark:text-gray-400"> ({notes.join(', ')})</span>}
+              {notes.length > 0 && <span className="text-xs text-text-muted"> ({notes.join(', ')})</span>}
             </li>
           );
         })}
@@ -60,8 +60,8 @@ function Policies({ policies }) {
       {policies.map(p => (
         <li key={p.id} className={TEXT}>
           <span className="font-medium">{p.displayName || p.id}</span>{' '}
-          <span className="text-xs text-gray-600 dark:text-gray-400">{accessDetail(p)}</span>
-          {p.targetRule && <code className="mt-0.5 block break-all rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-800 dark:bg-gray-900 dark:text-gray-200">{p.targetRule}</code>}
+          <span className="text-xs text-text-muted">{accessDetail(p)}</span>
+          {p.targetRule && <code className="mt-0.5 block break-all rounded bg-surface-raised px-1.5 py-0.5 text-xs text-text">{p.targetRule}</code>}
         </li>
       ))}
     </ul>
@@ -73,7 +73,7 @@ function Resources({ resources }) {
   return (
     <table className="w-full text-sm">
       <thead>
-        <tr className="text-left text-xs text-gray-600 dark:text-gray-400">
+        <tr className="text-left text-xs text-text-muted">
           <th scope="col" className="py-1 pr-3 font-medium">Name</th>
           <th scope="col" className="py-1 pr-3 font-medium">Type</th>
           <th scope="col" className="py-1 font-medium">System</th>
@@ -81,7 +81,7 @@ function Resources({ resources }) {
       </thead>
       <tbody>
         {resources.map(r => (
-          <tr key={r.id} className="border-t border-gray-100 text-gray-800 dark:border-gray-700 dark:text-gray-200">
+          <tr key={r.id} className="border-t border-border text-text">
             <td className="py-1 pr-3">{r.displayName}</td>
             <td className="py-1 pr-3">{r.resourceType || '—'}</td>
             <td className="py-1">{r.systemName || '—'}</td>
@@ -101,7 +101,7 @@ export default function RoleSnapshot({ snapshot }) {
       <Part label="Type">
         <p className={`${TEXT} flex flex-wrap items-center gap-2`}>
           <WayChips ways={[type.control]} direction="control" />
-          <span className="text-xs text-gray-600 dark:text-gray-400">{accessDetail(type)}</span>
+          <span className="text-xs text-text-muted">{accessDetail(type)}</span>
         </p>
       </Part>
       <Part label="Held by"><p className={TEXT}>{role.holderCount === 1 ? '1 person' : `${role.holderCount ?? 0} people`}</p></Part>

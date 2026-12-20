@@ -10,9 +10,11 @@
 // Not exhaustive by design: resourceType is an OPEN vocabulary (CSV /
 // custom-connector / OData / Omada / midPoint / Azure all supply their own
 // names), so an unknown type is legal and the caller's grey default is correct.
+// The classes name the `restype-*` entries of the categorical palette in
+// index.css (#1906) — one theme-aware token each, so no `dark:` twin.
 export const RESOURCE_TYPE_COLORS = {
-  Group:               'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300',
-  AppRole:             'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300',
-  EntraDirectoryRole:  'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300',
-  EntraAdminUnit:      'bg-teal-100 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300',
+  Group:               'bg-restype-group-soft text-restype-group-ink',
+  AppRole:             'bg-restype-approle-soft text-restype-approle-ink',
+  EntraDirectoryRole:  'bg-restype-directoryrole-soft text-restype-directoryrole-ink',
+  EntraAdminUnit:      'bg-restype-adminunit-soft text-restype-adminunit-ink',
 };

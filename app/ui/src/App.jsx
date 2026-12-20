@@ -99,7 +99,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsRef = useRef(null);
   const [riskScoresRefreshKey, setRiskScoresRefreshKey] = useState(0);
-  const { isDark, mode, setTheme } = useTheme();
+  const { isDark, mode, tokens: themeTokens, setTheme } = useTheme();
 
   // Warm the shared extendedAttributes display-name cache once for the whole app,
   // so every attribute name — detail tables, filter menus, matrix headers and
@@ -275,14 +275,14 @@ export default function App() {
   };
 
   return (
-    <ThemeContext.Provider value={{ isDark, mode }}>
+    <ThemeContext.Provider value={{ isDark, mode, tokens: themeTokens }}>
     <FeaturesContext.Provider value={features}>
     <ErrorBoundary>
-    <div className="flex-1 min-h-0 flex flex-col bg-gray-50 dark:bg-gray-900">
+    <div className="flex-1 min-h-0 flex flex-col bg-canvas">
       {/* Skip link — first focusable element, visible only when focused */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[100] focus:rounded focus:bg-blue-600 focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[100] focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-on-accent"
       >
         Skip to main content
       </a>

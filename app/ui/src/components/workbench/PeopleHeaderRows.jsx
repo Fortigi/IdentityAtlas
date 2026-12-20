@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Button from '@ui/components/ui/Button';
 import { HeaderControls, Chip, Evidence } from './PeopleCells';
 import { compactValue, headerRowHeight } from './workbench.transposed';
 
@@ -16,19 +17,19 @@ import { compactValue, headerRowHeight } from './workbench.transposed';
 const STATE_MARK = { confirmed: '✓', proposed: '?', disputed: '!' };
 const VERTICAL = { writingMode: 'vertical-rl', transform: 'rotate(180deg)' };
 // A label whose filter is open rises above the labels after it (they are sticky too).
-const LABEL = 'sticky left-0 border-b border-r border-gray-200 bg-gray-50 px-2 py-1 text-left align-bottom text-[11px] font-semibold text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200';
+const LABEL = 'sticky left-0 border-b border-r border-border bg-surface-raised px-2 py-1 text-left align-bottom text-2xs font-semibold text-text';
 // Each header row is as tall as its longest value needs, within limits (headerRowHeight);
 // a longer value is cut off with "…" and shown whole on hover.
 
 function memberBg(member) {
-  return member ? 'bg-emerald-50 dark:bg-emerald-950' : 'bg-gray-50 dark:bg-gray-900';
+  return member ? 'bg-success/10' : 'bg-surface-raised';
 }
 
 function NameCell({ person, member, onPerson, height }) {
   return (
     <button type="button" onClick={(e) => onPerson(person.key, e)} title={`${person.displayName}${member ? ' — member of the candidate' : ''}\nSelect what this person holds`}
-      className="flex w-full items-end justify-center pb-1 hover:bg-blue-50 dark:hover:bg-blue-900/30" style={{ height }}>
-      <span className="overflow-hidden text-ellipsis whitespace-nowrap font-medium text-gray-900 dark:text-gray-100" style={{ ...VERTICAL, maxHeight: height - 6 }}>{person.displayName}</span>
+      className="flex w-full items-end justify-center pb-1 hover:bg-info/10" style={{ height }}>
+      <span className="overflow-hidden text-ellipsis whitespace-nowrap font-medium text-text" style={{ ...VERTICAL, maxHeight: height - 6 }}>{person.displayName}</span>
     </button>
   );
 }
@@ -39,16 +40,16 @@ function ValueCell({ person, column, height, personProps, open, onOpenChange }) 
   const text = first ? `${knowledge ? `${STATE_MARK[first.state] ?? ''} ` : ''}${first.label}` : '';
   const body = (
     <span className="flex w-full flex-col items-center justify-end gap-0.5 pb-1" style={{ height }}>
-      <span className={`overflow-hidden text-ellipsis whitespace-nowrap text-[10px] ${first?.state && first.state !== 'confirmed' ? 'text-gray-500 dark:text-gray-400' : 'text-gray-800 dark:text-gray-200'}`}
+      <span className={`overflow-hidden text-ellipsis whitespace-nowrap text-3xs ${first?.state && first.state !== 'confirmed' ? 'text-text-muted' : 'text-text'}`}
         style={{ ...VERTICAL, maxHeight: Math.max(0, height - (more > 0 ? 20 : 6)) }}>{text}</span>
-      {more > 0 && <span className="rounded bg-gray-200 px-0.5 text-[9px] leading-3 text-gray-700 dark:bg-gray-700 dark:text-gray-200">+{more}</span>}
+      {more > 0 && <span className="rounded bg-surface-raised px-0.5 text-4xs leading-3 text-text">+{more}</span>}
     </span>
   );
   if (!knowledge || !first) return <div title={title || undefined}>{body}</div>;
   return (
     <div className="relative">
       <button type="button" onClick={() => onOpenChange(!open)} aria-expanded={open} title={title}
-        aria-label={`${column.label} of ${person.displayName}: ${title.replace(/\n/g, ', ')}`} className="w-full hover:bg-blue-50 dark:hover:bg-blue-900/30">{body}</button>
+        aria-label={`${column.label} of ${person.displayName}: ${title.replace(/\n/g, ', ')}`} className="w-full hover:bg-info/10">{body}</button>
       {open && <KnowledgePopover person={person} column={column} personProps={personProps} onClose={() => onOpenChange(false)} />}
     </div>
   );
@@ -60,10 +61,10 @@ function KnowledgePopover({ person, column, personProps, onClose }) {
   const { values } = compactValue(person, column);
   return (
     <div role="dialog" aria-label={`${column.label} of ${person.displayName}`}
-      className="absolute left-0 top-full z-50 mt-1 w-72 rounded border border-gray-200 bg-white p-2 text-left text-[11px] font-normal shadow-lg dark:border-gray-600 dark:bg-gray-900">
+      className="absolute left-0 top-full z-50 mt-1 w-72 rounded border border-border bg-surface p-2 text-left text-2xs font-normal shadow-lg">
       <div className="flex items-start justify-between gap-2">
-        <span className="font-semibold text-gray-900 dark:text-gray-100">{column.label} · {person.displayName}</span>
-        <button type="button" onClick={onClose} aria-label="Close" className="text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-100">✕</button>
+        <span className="font-semibold text-text">{column.label} · {person.displayName}</span>
+        <Button variant="quiet" size="glyph" onClick={onClose} ariaLabel="Close">✕</Button>
       </div>
       <div className="mt-1 flex flex-wrap gap-0.5">
         {values.map(v => <Chip key={v.value} link={v.link} open={link === v.link} onToggle={() => setLink(link === v.link ? null : v.link)} />)}
@@ -97,7 +98,7 @@ export default function PeopleHeaderRows({ columns, people, header, labelSpan, m
         {people.map(person => {
           const cellOpen = open === `${column.key}|${person.key}`;
           return (
-            <th key={person.key} scope="col" className={`relative w-6 min-w-[1.5rem] max-w-[1.5rem] border-b border-r border-gray-100 p-0 align-bottom font-normal dark:border-gray-700 ${memberBg(members.has(person.key))} ${cellOpen ? 'z-40' : ''}`}>
+            <th key={person.key} scope="col" className={`relative w-6 min-w-[1.5rem] max-w-[1.5rem] border-b border-r border-border p-0 align-bottom font-normal ${memberBg(members.has(person.key))} ${cellOpen ? 'z-40' : ''}`}>
               {column.type === 'name'
                 ? <NameCell person={person} member={members.has(person.key)} onPerson={onPerson} height={height} />
                 : <ValueCell person={person} column={column} height={height} personProps={personProps} open={cellOpen} onOpenChange={(v) => setOpen(v ? `${column.key}|${person.key}` : null)} />}

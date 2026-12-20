@@ -148,7 +148,7 @@ export function resolveExternalRefs(rec, normalized, coreSet, sysPrefix) {
 // crawler that still sends the old name does not silently lose the value to
 // extendedAttributes. Column-gated: only a table that has the new column takes
 // it. reviewedBy → reviewedByPrincipalId is CertificationDecisions (migration 137),
-// requestStatus → requestStateDetail is AssignmentRequests (migration 139).
+// requestStatus → requestStateDetail is AssignmentRequests (migration 140).
 const RENAMED_COLUMNS = [
   { field: 'reviewedBy', target: 'reviewedByPrincipalId' },
   { field: 'requestStatus', target: 'requestStateDetail' },

@@ -101,7 +101,7 @@ describe('EntityTimeline — a context\'s interviews', () => {
     expect(html).toContain('Interview with Anna Voorbeeld uploaded (gesprek.txt)');
     expect(html).toContain('Runs the quays.');
     const only = renderToStaticMarkup(h(EntityTimeline, { events: interviewEvents.slice(0, 1), loading: false, sinceDays: 90 }));
-    expect(only).toContain('border-violet-500');
+    expect(only).toContain('border-moment-interview-edge');
     expect(only).toContain('1 interview');
   });
 });

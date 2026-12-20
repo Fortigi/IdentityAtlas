@@ -1,3 +1,6 @@
+import { readFileSync } from 'fs';
+import { dirname, join } from 'path';
+import { fileURLToPath } from 'url';
 import js from '@eslint/js';
 import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
@@ -9,7 +12,39 @@ import noLegacyJargon from './eslint-rules/no-legacy-jargon.js';
 import noHardcodedCrawlerMeta from './eslint-rules/no-hardcoded-crawler-meta.js';
 import noRelativePackageImports from './eslint-rules/no-relative-package-imports.js';
 import noDuplicateDarkColor from './eslint-rules/no-duplicate-dark-color.js';
-import noOffPaletteAction from './eslint-rules/no-off-palette-action.js';
+import noRawPalette from './eslint-rules/no-raw-palette.js';
+
+// The files whose job IS to hold colour, so local/no-raw-palette does not apply
+// to them: the shared component set, the token declarations themselves, and the
+// style maps (`src/index.css` is listed for the record — ESLint lints no CSS).
+const PALETTE_ALLOWLIST = [
+  'src/components/ui/**',
+  'src/index.css',
+  'src/utils/colors.js',
+  'src/utils/tierStyles.js',
+  'src/utils/contextStyles.js',
+  'src/utils/accessPackageStyles.js',
+  'src/utils/pillStyles.js',
+  'src/**/*.styles.js',
+  'src/**/*Styles.js',
+];
+
+// Existing debt is exempted from local/no-raw-palette by DERIVATION from the
+// shrink-only ratchet's baseline — one source of truth for what is
+// grandfathered, instead of a second hand-kept list here. The ratchet
+// (tools/palette/ratchet.py) owns every file in it; when one shrinks to 0 it
+// leaves the baseline and this rule takes over automatically. New and
+// already-clean files are guarded from day one. Entries outside app/ui/ are the
+// crawler wizards, which ESLint does not reach at all.
+const UI_PREFIX = 'app/ui/';
+const paletteDebt = Object.keys(
+  JSON.parse(readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), '..', '..', '.ci', 'ui-palette-baseline.json'),
+    'utf8',
+  )).files ?? {},
+)
+  .filter(p => p.startsWith(UI_PREFIX))
+  .map(p => p.slice(UI_PREFIX.length));
 
 export default [
   { ignores: ['dist', 'playwright-report', 'test-results', 'coverage'] },
@@ -61,7 +96,7 @@ export default [
           'no-hardcoded-crawler-meta': noHardcodedCrawlerMeta,
           'no-relative-package-imports': noRelativePackageImports,
           'no-duplicate-dark-color': noDuplicateDarkColor,
-          'no-off-palette-action': noOffPaletteAction,
+          'no-raw-palette': noRawPalette,
         },
       },
     },
@@ -72,10 +107,6 @@ export default [
       // audit's C1/C2/M6 class — the later one silently wins). The missing-hover
       // backlog (`hover:text-X dark:text-Y`) is now cleaned up, so this is an error.
       'local/no-duplicate-dark-color': 'error',
-      // Action buttons are blue (Style Guide § 1): flags a solid indigo / green /
-      // emerald / … fill under white text. tools/crawlers is outside this base
-      // path, so a vitest guard runs the same check over the crawler wizards.
-      'local/no-off-palette-action': 'error',
       'local/no-native-dialogs': 'error',
       'local/no-legacy-jargon': 'error',
       'local/no-hardcoded-crawler-meta': 'error',
@@ -103,10 +134,26 @@ export default [
     rules: { 'local/no-relative-package-imports': 'error' },
   },
   {
+    // Colours and sizes come from the design tokens in src/index.css, not from a
+    // raw Tailwind palette tier or a one-off arbitrary value (#1895). Scoped to
+    // src/: the crawler wizards under tools/crawlers/ are outside this base path
+    // and are enforced by tools/palette/ratchet.py, which covers both trees.
+    // Tests and fixtures legitimately contain palette classes as assertions.
+    files: ['src/**/*.{js,jsx}'],
+    ignores: [
+      'src/**/*.test.{js,jsx}',
+      'src/__tests__/**',
+      'src/test-utils/**',
+      ...PALETTE_ALLOWLIST,
+      ...paletteDebt,
+    ],
+    rules: { 'local/no-raw-palette': 'error' },
+  },
+  {
     // The jargon rule definition, tests, and e2e specs legitimately contain the
     // banned terms (as patterns / assertions / test names) — don't flag them.
     files: ['eslint-rules/**', '**/*.test.{js,jsx}', 'e2e/**'],
-    rules: { 'local/no-legacy-jargon': 'off', 'local/no-off-palette-action': 'off' },
+    rules: { 'local/no-legacy-jargon': 'off' },
   },
   {
     // Playwright E2E tests, the unit tests (Vitest runs them in Node, jsdom or
@@ -114,6 +161,14 @@ export default [
     files: ['e2e/**/*.{js,ts}', '**/*.test.{js,jsx}', '*.config.js', 'vitest.stryker*.js'],
     languageOptions: {
       globals: { ...globals.node },
+    },
+  },
+  {
+    // CI helper scripts run in Node and hand functions to a Playwright page,
+    // so both sets of globals appear in them.
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      globals: { ...globals.node, ...globals.browser },
     },
   },
 ];

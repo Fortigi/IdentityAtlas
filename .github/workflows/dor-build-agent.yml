@@ -87,8 +87,12 @@ jobs:
     permissions:
       contents: read
       issues: write
+      actions: read        # the approval-evidence check reads an earlier run, its jobs and its approvals
     outputs:
       auto: ${{ steps.decide.outputs.auto }}
+      # What the value gate is asked to approve. It goes into the gate job's NAME, which is how a
+      # later retry proves this exact spec was approved (dor_approval_evidence.sh, #1995).
+      spec_digest: ${{ steps.evidence.outputs.digest }}
     steps:
       # The contract decides whether a human is needed at all, so it is read through the same trusted-
       # author filter as the build spec: a look-alike "Repro contract" from an outside account must not
@@ -96,7 +100,9 @@ jobs:
       - name: Checkout the trusted-spec filter
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: .github/scripts/dor_trusted_spec.sh
+          sparse-checkout: |
+            .github/scripts/dor_trusted_spec.sh
+            .github/scripts/dor_approval_evidence.sh
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Mint a Members:read token (who counts as a trusted commenter)
@@ -107,6 +113,45 @@ jobs:
           private-key: ${{ secrets.DOR_BOT_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           permission-members: read
+      # A build that parked (no free sidekick, usage limit) comes back here in a NEW run, and an
+      # Environment approval belongs to the run it was given in. So ask: did a human already pass the
+      # gate for exactly this spec? The proof is an earlier run's gate job, never a label or a comment,
+      # and every doubt answers "no" — the build then waits for a human as before (#1995).
+      # An issue that is already built does not qualify: a rebuild is a new decision.
+      - name: Spec identity — and has a human already approved exactly this spec?
+        id: evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          MEMBERS_TOKEN: ${{ steps.members.outputs.token }}
+          REQUESTOR: ${{ needs.authorize.outputs.requestor }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          DOR_APPROVAL_MAX_AGE_DAYS: ${{ vars.DOR_APPROVAL_MAX_AGE_DAYS || '30' }}
+        run: |
+          set -uo pipefail
+          digest=""; verdict="gate no spec digest could be computed"
+          if bash .github/scripts/dor_trusted_spec.sh "$ISSUE" > /tmp/spec.json 2>/dev/null; then
+            digest="$(bash .github/scripts/dor_approval_evidence.sh digest /tmp/spec.json || true)"
+          fi
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          labels="$(gh issue view "$ISSUE" --repo "$REPO" --json labels --jq '[.labels[].name]|join(" ")' 2>/dev/null || echo unreadable)"
+          case " $labels " in
+            *" unreadable "*)                     verdict="gate the issue's labels could not be read" ;;
+            *" build-done "*|*" awaiting-merge "*) verdict="gate this issue is already built — a rebuild is a new decision" ;;
+            *) verdict="$(bash .github/scripts/dor_approval_evidence.sh verify "$ISSUE" "$digest" || echo "gate the evidence check failed")" ;;
+          esac
+          if [ "${verdict%% *}" != reuse ]; then
+            echo "reuse=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::no earlier approval to carry over — ${verdict#gate }"
+            exit 0
+          fi
+          read -r _ who run <<< "$verdict"
+          echo "reuse=true" >> "$GITHUB_OUTPUT"
+          echo "::notice::approval carried over for #$ISSUE — @$who approved spec $digest in run $run"
+          gh issue comment "$ISSUE" --repo "$REPO" --body "$(printf \
+            '♻️ **Approval carried over** — @%s already passed the value gate for this exact spec ([run %s](%s/%s/actions/runs/%s), spec `%s`), and nothing in it has changed since. Building without asking again.' \
+            "$who" "$run" "$GITHUB_SERVER_URL" "$REPO" "$run" "$digest")" >/dev/null 2>&1 || true
       - name: Decide — autonomous, or hold for the value gate?
         id: decide
         env:
@@ -117,9 +162,15 @@ jobs:
           MAX_CONCURRENT: ${{ vars.DOR_MAX_CONCURRENT_BUILDS || '3' }}
           MEMBERS_TOKEN: ${{ steps.members.outputs.token }}
           REQUESTOR: ${{ needs.authorize.outputs.requestor }}
+          REUSE: ${{ steps.evidence.outputs.reuse }}
         run: |
           set -uo pipefail
           no() { { echo "auto=false"; } >> "$GITHUB_OUTPUT"; echo "::notice::value gate required — $1"; exit 0; }
+
+          # A human already passed the gate for this exact spec (the step above verified it). That is
+          # not the autonomous path — it is the same approval, still standing — so it does not depend
+          # on DOR_AUTOBUILD or on any of the bug rules below.
+          if [ "$REUSE" = "true" ]; then echo "auto=true" >> "$GITHUB_OUTPUT"; exit 0; fi
 
           [ "$AUTOBUILD" = "true" ] || no "DOR_AUTOBUILD is not enabled"
 
@@ -204,6 +255,11 @@ jobs:
   # Every step here runs POST-approval by construction — which is exactly why the record of who
   # approved belongs here, and the notice asking for approval does not.
   gate:
+    # The NAME is the approval record a later retry looks for: this issue, this spec, and — because
+    # the job only completes once the Environment is approved — a human's yes. Keep the shape in step
+    # with gate_name in dor_approval_evidence.sh (test-dor-approval-evidence.sh checks it).
+    # Quoted: an unquoted " #" would start a YAML comment and leave the job named just "gate".
+    name: "gate #${{ github.event.issue.number }} spec ${{ needs.policy.outputs.spec_digest || 'unknown' }}"
     needs: [authorize, policy]
     if: needs.authorize.outputs.is-member == 'true' && needs.policy.outputs.auto != 'true'
     runs-on: ubuntu-latest
@@ -218,6 +274,7 @@ jobs:
           REPO: ${{ github.repository }}
           REQUESTOR: ${{ needs.authorize.outputs.requestor }}
           RUN_ID: ${{ github.run_id }}
+          SPEC_DIGEST: ${{ needs.policy.outputs.spec_digest }}
         run: |
           set -uo pipefail
           # Who cleared the Environment gate. Best-effort: if the API is unavailable we still say so
@@ -231,13 +288,18 @@ jobs:
           else
             line="$(printf '✅ Value gate passed by @%s — **not the requestor** (@%s). This approves the spend, not the design: @%s has not confirmed the spec, so treat the resulting PR as unagreed until they accept it.' "$who" "$REQUESTOR" "$REQUESTOR")"
           fi
+          # Where a retry of this same spec can find this approval. A pointer only: the proof is this
+          # job in this run, read back through the Actions API (dor_approval_evidence.sh).
+          [ -z "$SPEC_DIGEST" ] || line="$(printf '%s\n\n<!-- dor-approval run=%s digest=%s -->' "$line" "$RUN_ID" "$SPEC_DIGEST")"
           gh issue comment "$ISSUE" --repo "$REPO" --body "$line" >/dev/null 2>&1 || true
 
   # Which sidekick? A box that is idle can still be parking another issue's functional-test env for
   # weeks, so scheduling on the `dor-build` pool label alone handed held boxes new builds (#1049's env
   # on sk5 was overwritten that way). Route to a box in DOR_POOL that no open issue claims, or back to
-  # the one this issue already holds. Never fails: an empty answer falls back to the pool, where the
-  # flow's require_free_sidekick is the backstop. See dor_sidekick_claim.sh.
+  # the one this issue already holds — and CLAIM it here (the `sk:` label), so builds dispatched
+  # together spread over the free boxes instead of all landing on the first one (#1997). Never fails:
+  # an empty answer falls back to the pool, where the flow's require_free_sidekick is the backstop.
+  # See dor_sidekick_claim.sh.
   pick:
     needs: [authorize, policy, gate]
     # `always()` is load-bearing: on the autonomous path `gate` is SKIPPED, and a skipped dependency
@@ -248,7 +310,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      issues: read
+      issues: write        # the pick claims its box by labelling the issue
     outputs:
       sk: ${{ steps.pick.outputs.sk }}
     steps:
@@ -268,7 +330,7 @@ jobs:
         run: |
           set -uo pipefail
           source .github/scripts/dor_sidekick_claim.sh
-          sk="$(pick_sidekick || true)"
+          sk="$(reserve_sidekick || true)"
           echo "sk=$sk" >> "$GITHUB_OUTPUT"
           if [ -n "$sk" ]; then echo "::notice::#$ISSUE builds on $sk"
           else echo "::warning::no free sidekick in DOR_POOL ('${DOR_POOL:-unset}') — scheduling on the whole pool"; fi
@@ -661,6 +723,23 @@ jobs:
           GH_TOKEN="$BOARD_TOKEN" bash .github/scripts/dor_set_status.sh "$ISSUE" exception 2>/dev/null || true
           gh issue comment "$ISSUE" --repo "$REPO" \
             --body "⚠️ @WimvandenHeijkant @TaekeK @robb536 — the automated build job for this feature ${what}, on ${HOST}. Moved to **Exceptions** — please check the workflow run." >/dev/null 2>&1 || true
+
+      # The pick job claimed this box (the `sk:` label) before anything was on it. If the build ended
+      # without an env here — failed, paused, cancelled, or parked because the box turned out to be
+      # held — give the box back, or it stays out of the pool for nobody (#1997). A build that did
+      # reserve the box (~/.dor-reservation names this issue) keeps its claim.
+      - name: Release the sidekick claim if the build left no env on this box
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          lib="$RUNNER_TEMP/dor-flow/dor_sidekick_claim.sh"
+          [ -f "$lib" ] || { echo "the flow scripts were never staged — nothing to release from here"; exit 0; }
+          source "$lib"
+          release_unreserved_claim || true
 
       # The BOARD_TOKEN minted above lives 1h; a build can run longer, so the flow's own terminal board
       # move can fail on an expired token. Mint a FRESH token here and set the board from the outcome the

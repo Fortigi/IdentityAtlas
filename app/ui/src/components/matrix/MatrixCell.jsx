@@ -26,7 +26,7 @@ function MatrixCell({
   return (
     <td
       {...selectable}
-      className={`text-center border-r border-b border-gray-100 dark:border-gray-700${selected ? ' outline outline-2 -outline-offset-2 outline-blue-600 dark:outline-blue-300' : ''}${onSelect ? ' cursor-pointer' : ''}`}
+      className={`text-center border-r border-b border-border${selected ? ' outline outline-2 -outline-offset-2 outline-info' : ''}${onSelect ? ' cursor-pointer' : ''}`}
       // The marker strip owns the top of every cell, so a marker is never
       // painted outside its own box and can never land on a neighbour's badge.
       style={{ ...CELL_BOX_STYLE, backgroundColor: bgColor }}

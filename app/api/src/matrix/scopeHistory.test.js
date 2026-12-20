@@ -205,7 +205,7 @@ describe('as-of scope conditions', () => {
       ['subject', 'System', CTX_SYSTEM],
       ['resource', 'Principal', CTX_PRINCIPAL],
       ['resource', 'Identity', CTX_IDENTITY],
-      // Systems are no kind of context member (migration 138).
+      // Systems are no kind of context member (migration 139).
       ['resource', 'System', CTX_SYSTEM],
     ])('drops a %s condition carrying an unusable %s context', (side, _kind, contextId) => {
       // Each unusable pairing, not a sample: both branches above are guarded by
