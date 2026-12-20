@@ -35,7 +35,10 @@ describe('renderVitestConfig', () => {
     expect(text).toContain('stryker.pilot.config.json');
     expect(text).toContain("import react from '@vitejs/plugin-react';");
     expect(text).toContain("    alias: { '@ui': path.resolve(import.meta.dirname, 'src') },");
-    expect(text).toContain("  test: {\n    include: [\n      'src/x.test.jsx',\n    ],\n    exclude: ['**/node_modules/**'],\n  },");
+    expect(text).toContain("  test: {\n    include: [\n      'src/x.test.jsx',\n    ],\n    exclude: ['**/node_modules/**'],\n");
+    // Vitest blanks every stylesheet import unless test.css includes it, and
+    // utils/themeTokens.js parses index.css?raw, so exactly that form gets through.
+    expect(text).toContain("    css: { include: [/\\.css\\?raw$/] },\n  },");
     expect(text).toContain('sandbox copy of\n// app/ui,');
     expect(text).not.toContain('vitest.config.js');
   });

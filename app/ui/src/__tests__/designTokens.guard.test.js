@@ -13,9 +13,6 @@
 //     instead of deriving from the primary token (#1893 approval condition);
 //   • a dark focus ring that fails the 3:1 WCAG non-text contrast minimum
 //     against the dark surface (the reason the dark ring does NOT derive);
-//   • `_DARK_SURFACE` in utils/colors.js drifting from the dark `surface`
-//     token (D7) — the pill tints are mixed against that constant, so a
-//     recoloured dark surface silently breaks every tag/category pill;
 //   • a status token whose text no longer clears 4.5:1 on its own 10% tint
 //     (`bg-success/10 text-success`, the Badge / status-pill recipe);
 //   • a dense grid step (3xs–6xs, #1897) that changed size or grew a
@@ -25,10 +22,8 @@
 import { describe, it, expect } from 'vitest';
 import { contrastRatio } from '@ui/utils/colors.js';
 import {
-  COLORS_JS,
   INDEX_CSS,
   RAW_PREFIX,
-  darkSurfaceFromColorsJs,
   focusVisibleRule,
   fontSizeSteps,
   lightTokens,
@@ -250,14 +245,8 @@ describe('design tokens — ink on filled blocks', () => {
   });
 });
 
-describe('dark surface guard (D7)', () => {
-  it('keeps _DARK_SURFACE in utils/colors.js in step with the dark surface token', () => {
-    const token = resolvedTokens('dark').surface.toLowerCase();
-    const constant = darkSurfaceFromColorsJs().toLowerCase();
-    expect(
-      constant,
-      `_DARK_SURFACE in ${COLORS_JS} is ${constant} but the dark "surface" token in ${INDEX_CSS} is ${token} — `
-      + 'the tag/category pill tints are mixed against that constant, so they must be the same colour',
-    ).toBe(token);
-  });
-});
+// The slice-1 `_DARK_SURFACE` guard (D7) lived here. It is retired: #1905
+// removed the hand-written copy of the dark surface from utils/colors.js —
+// `tagPillStyle` reads the `surface` token itself now — and
+// themeTokens.guard.test.js holds the whole painted-in-code palette, surface
+// included, against index.css.

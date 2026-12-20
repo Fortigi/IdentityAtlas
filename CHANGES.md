@@ -1,5 +1,10 @@
 ## Changes in this PR
 
+- Chart, graph, tier and tag colours now follow the design tokens: changing a colour — or the dark surface — in one place reaches the dashboard's brain graph and trend charts, the matrix scope charts and legend, the access graph's relation lines, the entity relationship graph, the access-package column colours and the tag pills, instead of silently missing them.
+- Switching between Light, Auto and Dark no longer shows charts and graphs in the previous theme's colours for a moment.
+
+## Changes in this PR
+
 - Admin → Crawlers: configuring a crawler now opens in a pop-up in the middle of the screen, instead of a form at the top of the page. Adding a crawler (choosing the type and filling in the wizard) and importing a configuration open the same way. The page behind keeps its place, and Escape or Cancel closes the pop-up.
 - Admin → Crawlers shows the configured crawlers in up to three columns on a wide screen, the same way Systems does.
 - Added Admin → Audit Log: a timeline of who signed in and what they did in Identity Atlas, with the parameters, filters and search terms each request carried

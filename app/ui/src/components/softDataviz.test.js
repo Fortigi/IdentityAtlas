@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { TIER_BAR_COLORS, TIER_STYLES, tierBarColor } from '@ui/utils/tierStyles';
-import { catTokens } from '../../e2e/designTokens.js';
+import { catTokens, paintedTokens } from '../../e2e/designTokens.js';
 
 // Solid data-viz fills (bars, graph nodes) should use the app's soft pastel
 // tiers, not the hard 500/600 saturation that reads as "bright". Thin marks
@@ -14,13 +14,20 @@ const read = (f) => readFileSync(join(here, f), 'utf8');
 
 describe('data-viz fills use soft tiers', () => {
   it('EntityGraph node gradients end soft, not at the saturated -600', () => {
+    // The gradients are --viz-radial-* tokens since #1905, so the values are
+    // read from index.css rather than from the component's source; the
+    // component is still read, so a renamed token fails here too.
     const src = read('EntityGraph.jsx');
-    // old saturated end-stops (only ever used in the node gradients)
-    expect(src).not.toContain('#ca8a04'); // amber-600 (added)
-    expect(src).not.toContain('#e11d48'); // rose-600 (removed)
-    // new soft end-stops
-    expect(src).toContain('#fcd34d'); // amber-300
-    expect(src).toContain('#fda4af'); // rose-300
+    const viz = paintedTokens('light');
+    const ends = {
+      '--viz-radial-grad-added-to': ['#fcd34d', '#ca8a04'],    // amber-300, not amber-600
+      '--viz-radial-grad-removed-to': ['#fda4af', '#e11d48'],  // rose-300, not rose-600
+    };
+    for (const [token, [soft, saturated]] of Object.entries(ends)) {
+      expect(src, `EntityGraph must still paint from ${token}`).toContain(token);
+      expect(viz[token], `${token} must stay at the soft step`).toBe(soft);
+      expect(viz[token]).not.toBe(saturated);
+    }
   });
 
   it('ConfidenceBar uses pastel fills', () => {

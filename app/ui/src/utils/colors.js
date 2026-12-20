@@ -1,26 +1,36 @@
-// WCAG 2.0 AA compliant (≥4.5:1 on white) — Tailwind 700–800 tier
-export const TAG_COLORS = [
-  '#1d4ed8', '#047857', '#92400e', '#b91c1c', '#6d28d9',
-  '#be185d', '#0f766e', '#9a3412', '#4338ca', '#3f6212',
-];
+// The colours below are declared in `src/index.css` (the `--viz-*` block) and
+// read back through utils/themeTokens.js — this file names the tokens and
+// holds the logic that applies them. Recolour a swatch THERE, not here.
+//
+// Two shapes, for one reason: a palette that is the same in both themes is an
+// exported array/object built from the committed values, because its consumers
+// read it at MODULE LOAD (the Excel export derives its ARGB fills from
+// TYPE_COLORS before anything renders) where no theme and no cascade exist
+// yet. A palette that switches per theme is resolved per call instead, so it
+// follows the live theme.
+import { THEME_TOKENS, readThemeTokens, themeToken } from './themeTokens';
 
-// Light-mode AP pastel palette (15 colors)
-export const AP_COLORS = [
-  '#fde68a', '#a7f3d0', '#bfdbfe', '#ddd6fe', '#fbcfe8',
-  '#fed7aa', '#99f6e4', '#c7d2fe', '#fecdd3', '#d9f99d',
-  '#fef08a', '#a5f3fc', '#c4b5fd', '#fda4af', '#bef264',
-];
+const COMMITTED = THEME_TOKENS.light;
+const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
 
-// Dark-mode AP palette — same hue order, saturated darks
-export const AP_COLORS_DARK = [
-  '#92400e', '#065f46', '#1e40af', '#4c1d95', '#9d174d',
-  '#9a3412', '#115e59', '#312e81', '#9f1239', '#3f6212',
-  '#78350f', '#0c4a6e', '#3b0764', '#881337', '#365314',
-];
+// The tag/category colour picker's swatches — WCAG 2.0 AA compliant
+// (≥4.5:1 on white), Tailwind 700–800 tier. The colour a tag then CARRIES is
+// data on its row, not one of these: `tagPillStyle` takes any hex.
+export const TAG_COLORS = range(10).map(i => COMMITTED[`--viz-tag-${i}`]);
+
+// The default colour a newly created tag starts on.
+export const NEW_TAG_COLOR = COMMITTED['--viz-tag-new'];
+
+// One colour per access-package / business-role column, in hue order: pastels
+// in light mode, saturated darks in dark mode. The token names are the source
+// of truth; the two arrays are the resolved steps, for the Excel export (which
+// is light-only, a workbook has no theme) and for tests.
+const AP_TOKENS = range(15).map(i => `--viz-ap-${i}`);
+export const AP_COLORS = AP_TOKENS.map(name => THEME_TOKENS.light[name]);
+export const AP_COLORS_DARK = AP_TOKENS.map(name => THEME_TOKENS.dark[name]);
 
 export function getAccessPackageColor(index, isDark) {
-  const palette = isDark ? AP_COLORS_DARK : AP_COLORS;
-  return palette[index % palette.length];
+  return themeToken(isDark, AP_TOKENS[index % AP_TOKENS.length]);
 }
 
 // ── Contrast-safe tag / category pill colours ───────────────────────────────
@@ -33,7 +43,12 @@ export function getAccessPackageColor(index, isDark) {
 // text toward black (light) / white (dark) until it clears AA (4.5:1) against
 // the tinted background, per the active theme.
 
-const _DARK_SURFACE = { r: 31, g: 41, b: 55 };  // gray-800 — the pill's dark-mode backdrop
+// Pure white and pure black: the ANCHORS the text is nudged toward until it
+// clears AA, and the anchor a dark border is lightened against. Mix maths, not
+// palette — the recipe reaches the limit of the channel, not a chosen colour —
+// so these stay constants. The backdrop the tint is mixed against is the
+// `surface` token itself, read per theme (it used to be a hand-kept
+// `_DARK_SURFACE` copy of the dark surface, which needed its own guard, D7).
 const _WHITE = { r: 255, g: 255, b: 255 };
 const _BLACK = { r: 0, g: 0, b: 0 };
 
@@ -69,11 +84,15 @@ export function contrastRatio(a, b) {
 // Returns inline styles for a tag/category pill whose text is nudged to clear
 // WCAG AA (4.5:1) against the tinted background for the active theme.
 export function tagPillStyle(hex, isDark = false) {
-  const base = _hexToRgb(hex) || (isDark ? { r: 156, g: 163, b: 175 } : { r: 75, g: 85, b: 99 }); // gray-400 / gray-600 fallback
+  const tokens = readThemeTokens(isDark);
+  const base = _hexToRgb(hex) || _hexToRgb(tokens['--viz-tag-fallback']);
+  // The card the pill sits on, so the tint is mixed against the real backdrop
+  // in either theme (white in light mode, the dark surface in dark mode).
+  const surface = _hexToRgb(tokens['--ia-surface']) || _WHITE;
   // Round the background once and measure against the *rounded* text, so the AA
   // check reflects the emitted #rrggbb values (rounding can shave ~0.01 off the
   // ratio and would otherwise let a 4.49 slip through).
-  const bgHex = _rgbToHex(isDark ? _mix(base, _DARK_SURFACE, 0.82) : _mix(base, _WHITE, 0.86));
+  const bgHex = _rgbToHex(_mix(base, surface, isDark ? 0.82 : 0.86));
   const bgRounded = _hexToRgb(bgHex);
   const toward = isDark ? _WHITE : _BLACK;
   let text = base;
@@ -94,7 +113,26 @@ export function tagPillStyle(hex, isDark = false) {
 // have swatches here (Owner/Governed/OAuth2Grant/AppRole/AppRoleViaGroup) can no
 // longer appear in the data; see app/api/src/ingest/assignmentTypes.guard.test.js.
 export const TYPE_COLORS = {
-  Direct:   { letter: 'D', bg: '#166534', text: '#fff' },
-  Indirect: { letter: 'I', bg: '#1e40af', text: '#fff' },
-  Eligible: { letter: 'E', bg: '#854d0e', text: '#fff' },
+  Direct:   { letter: 'D', bg: COMMITTED['--viz-membership-direct'],   text: COMMITTED['--viz-membership-ink'] },
+  Indirect: { letter: 'I', bg: COMMITTED['--viz-membership-indirect'], text: COMMITTED['--viz-membership-ink'] },
+  Eligible: { letter: 'E', bg: COMMITTED['--viz-membership-eligible'], text: COMMITTED['--viz-membership-ink'] },
+};
+
+// The fill of a cell a business role manages when its role has no column of
+// its own to take a colour from (matrix/MatrixCell.helpers.js, and the same
+// fallback in the Excel export).
+export const MANAGED_BG_FALLBACK = COMMITTED['--viz-managed-fallback'];
+
+// The trend-chart series palette: the token each metric's line or bar is drawn
+// from. One map, because the Dashboard's Trends tab and the matrix Scope panel
+// plot the same metrics — "% governed" must be the same green on both screens,
+// which two hand-kept lists of hexes could not promise. Resolve a name through
+// `useThemeTokens()` (or readThemeTokens) at render time.
+export const SERIES_TOKENS = {
+  governedShare: '--viz-series-governed-share',
+  governedCount: '--viz-series-governed-count',
+  ungoverned:    '--viz-series-ungoverned',
+  principals:    '--viz-series-principals',
+  resources:     '--viz-series-resources',
+  assignments:   '--viz-series-assignments',
 };

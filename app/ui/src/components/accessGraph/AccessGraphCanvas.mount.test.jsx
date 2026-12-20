@@ -22,7 +22,7 @@ const GRAPH = {
 
 function mount(graph = GRAPH) {
   const layout = layoutGraph(graph);
-  const view = renderWithProviders(h(AccessGraphCanvas, { graph, layout, selected: null, active: null, isDark: false, onSelect: vi.fn(), onHover: vi.fn() }));
+  const view = renderWithProviders(h(AccessGraphCanvas, { graph, layout, selected: null, active: null, onSelect: vi.fn(), onHover: vi.fn() }));
   return { layout, ...view };
 }
 
@@ -45,7 +45,7 @@ describe('AccessGraphCanvas — a synced pair', () => {
 
   it('names the line by where the account is synced from when it lights up', () => {
     const layout = layoutGraph(GRAPH);
-    renderWithProviders(h(AccessGraphCanvas, { graph: GRAPH, layout, selected: null, active: AD, isDark: true, onSelect: vi.fn(), onHover: vi.fn() }));
+    renderWithProviders(h(AccessGraphCanvas, { graph: GRAPH, layout, selected: null, active: AD, onSelect: vi.fn(), onHover: vi.fn() }));
     expect(screen.getByText('Synced from Active Directory')).toBeInTheDocument();
   });
 
@@ -53,7 +53,7 @@ describe('AccessGraphCanvas — a synced pair', () => {
     const onHover = vi.fn();
     const onSelect = vi.fn();
     const layout = layoutGraph(GRAPH);
-    renderWithProviders(h(AccessGraphCanvas, { graph: GRAPH, layout, selected: AD, active: null, isDark: false, onSelect, onHover }));
+    renderWithProviders(h(AccessGraphCanvas, { graph: GRAPH, layout, selected: AD, active: null, onSelect, onHover }));
     const card = screen.getByRole('button', { name: /^Carla Cash AD,/ });
     fireEvent.mouseEnter(card);
     fireEvent.click(card);

@@ -4,8 +4,7 @@
 import {
   extraAccessTitle, missingAccessTitle, overGrantTitle, heldOutsideTitle,
 } from './cellMarkers';
-
-const MANAGED_BG_FALLBACK = '#dbeafe';
+import { MANAGED_BG_FALLBACK } from '@ui/utils/colors';
 
 // Tooltip when the subject actually holds one or more membership types.
 function membershipTitle({ membershipTypes, managed, apNames, provisioningGap, gapExpected }) {

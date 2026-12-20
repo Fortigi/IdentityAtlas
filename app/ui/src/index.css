@@ -348,6 +348,159 @@
   --cat-moment-interview-edge:   oklch(60.6% 0.25 292.717);  /* violet-500 */
   /* The dim behind anything covering the page (components/ui/overlayStyles.js) */
   --cat-overlay-dim:             rgb(0 0 0 / 0.4);  /* black/40 */
+  /* ── Painted-in-code palette (#1905) ──────────────────────────────────
+     The colours a component sets as a VALUE rather than a class: an SVG
+     `stroke=` / `fill=` / `stopColor=` attribute, a `style={{…}}` colour, a
+     chart series handed to TimeSeriesChart, an Excel fill. A presentation
+     ATTRIBUTE does not resolve `var()`, so these are read back as literals
+     through `utils/themeTokens.js` (readThemeTokens / useThemeTokens) rather
+     than referenced — but they are declared HERE with everything else the UI
+     is painted from, so recolouring a chart, a graph or a tier is still one
+     edit in this file. `src/__tests__/themeTokens.guard.test.js` fails when
+     the committed fallback map that file ships drifts from this block.
+
+     Dark steps live in `.dark` below; an entry with no dark step is the same
+     colour in both themes (the brain graph's node body, the matrix badges).
+     As with the categorical palette, two entries may hold the same value today
+     and still be separate colours: the access graph's `contains` and `part-of`
+     lines, or `assignments` and `ungoverned`, must be recolourable apart. */
+
+  /* Matrix cell badges — how the access is HELD. The same three colours on
+     screen and in the Excel legend (utils/exportToExcel.helpers.js derives its
+     ARGB from them), so the grid and the workbook cannot drift. `ink` is the
+     short form on purpose: the export strips the `#` and an `FF` prefix, so
+     its length is part of the exported value. */
+  --viz-membership-direct:            #166534;
+  --viz-membership-indirect:          #1e40af;
+  --viz-membership-eligible:          #854d0e;
+  --viz-membership-ink:               #fff;
+  /* The fill of a cell a business role manages whose role has no column. */
+  --viz-managed-fallback:             #dbeafe;
+
+  /* Access-package band — one colour per business-role column, reused across
+     the grid, the workbench and the proposed-roles list (getAccessPackageColor).
+     Pastels in light mode, saturated darks in the same hue order in dark mode. */
+  --viz-ap-1:                         #fde68a;
+  --viz-ap-2:                         #a7f3d0;
+  --viz-ap-3:                         #bfdbfe;
+  --viz-ap-4:                         #ddd6fe;
+  --viz-ap-5:                         #fbcfe8;
+  --viz-ap-6:                         #fed7aa;
+  --viz-ap-7:                         #99f6e4;
+  --viz-ap-8:                         #c7d2fe;
+  --viz-ap-9:                         #fecdd3;
+  --viz-ap-10:                        #d9f99d;
+  --viz-ap-11:                        #fef08a;
+  --viz-ap-12:                        #a5f3fc;
+  --viz-ap-13:                        #c4b5fd;
+  --viz-ap-14:                        #fda4af;
+  --viz-ap-15:                        #bef264;
+
+  /* Tag / category swatches. The ten the colour picker offers (all ≥4.5:1 on
+     white), the one a new tag starts on, and the grey a pill falls back to when
+     its stored colour is missing or unreadable. The colour STORED per tag is
+     data and stays a literal hex on the row — only the palette is tokenised. */
+  --viz-tag-1:                        #1d4ed8;
+  --viz-tag-2:                        #047857;
+  --viz-tag-3:                        #92400e;
+  --viz-tag-4:                        #b91c1c;
+  --viz-tag-5:                        #6d28d9;
+  --viz-tag-6:                        #be185d;
+  --viz-tag-7:                        #0f766e;
+  --viz-tag-8:                        #9a3412;
+  --viz-tag-9:                        #4338ca;
+  --viz-tag-10:                       #3f6212;
+  --viz-tag-new:                      #3b82f6;
+  --viz-tag-fallback:                 #4b5563;  /* gray-600 */
+
+  /* Charts — the hand-rolled SVG line chart (TimeSeriesChart) and the series
+     the dashboard's Trends tab and the matrix Scope panel plot. One series
+     palette for both, so "% governed" is the same green on either screen. */
+  --viz-chart-line:                   #3b82f6;
+  --viz-chart-grid:                   #e5e7eb;  /* gray-200 */
+  --viz-chart-axis:                   #4b5563;  /* gray-600 */
+  --viz-chart-dot-ring:               #fff;
+  --viz-series-governed-share:        #10b981;  /* emerald-500 — % governed */
+  --viz-series-governed-count:        #059669;  /* emerald-600 — governed, raw */
+  --viz-series-ungoverned:            #f59e0b;  /* amber-500 */
+  --viz-series-principals:            #3b82f6;  /* blue-500 */
+  --viz-series-resources:             #8b5cf6;  /* violet-500 */
+  --viz-series-assignments:           #f59e0b;  /* amber-500 */
+
+  /* Access graph — one line colour per relation. The keys are the API's
+     relation vocabulary (accessGraphPresentation.js REL_STYLES). */
+  --viz-rel-direct:                   #475569;
+  --viz-rel-governed:                 #1d4ed8;
+  --viz-rel-eligible:                 #b45309;
+  --viz-rel-contains:                 #7e22ce;
+  --viz-rel-part-of:                  #7e22ce;
+  --viz-rel-grants:                   #0369a1;
+  --viz-rel-owner:                    #0f766e;
+  --viz-rel-account:                  #64748b;
+  --viz-rel-in-context:               #4d7c0f;
+  --viz-rel-manager:                  #be185d;
+  --viz-rel-accountable:              #9a3412;
+  --viz-rel-responsible:              #a16207;
+  --viz-rel-synced:                   #2563eb;
+  --viz-rel-same:                     #4d7c0f;
+  --viz-rel-unknown:                  #64748b;
+
+  /* Dashboard brain graph — the lime network echoing the logo. The backdrop is
+     a gradient in light mode and a flat panel in dark, so it is one token
+     holding a whole `background` value rather than a colour. */
+  --viz-brain-backdrop:               radial-gradient(ellipse at 30% 20%, #ffffff 0%, #f7fee7 50%, #ecfccb 100%);
+  --viz-brain-edge:                   #65a30d;
+  --viz-brain-edge-dim:               #d9f99d;
+  --viz-brain-label:                  #365314;
+  --viz-brain-label-dim:              #84cc16;
+  --viz-brain-node-from:              #d9f99d;
+  --viz-brain-node-mid:               #a3e635;
+  --viz-brain-node-to:                #65a30d;
+  --viz-brain-node-dim-from:          #f7fee7;
+  --viz-brain-node-dim-to:            #ecfccb;
+  --viz-brain-halo:                   #a3e635;
+  --viz-brain-node-edge:              #4d7c0f;
+  --viz-brain-node-edge-dim:          #bef264;
+  --viz-brain-count:                  #1a2e05;
+  --viz-brain-count-dim:              #84cc16;
+
+  /* Entity detail radial graph (EntityGraph) — the same green family, plus the
+     amber "added" and rose "removed" accents a relationship wears inside the
+     recent-changes window. Theme-independent today: it has no dark treatment
+     yet, so every entry below is declared once and `.dark` re-points none of
+     them. Giving it one is a recolour, which this slice deliberately is not. */
+  --viz-radial-edge-selected:         #65a30d;
+  --viz-radial-edge-active:           #a3e635;
+  --viz-radial-edge-inactive:         #e5e7eb;
+  --viz-radial-node-dim:              #d1d5db;
+  --viz-radial-node-dim-text:         #9ca3af;
+  --viz-radial-pulse:                 #a3e635;
+  --viz-radial-centre-label:          #4d7c0f;
+  --viz-radial-centre-sub:            #365314;
+  --viz-radial-accent-stroke:         #4d7c0f;
+  --viz-radial-accent-text:           #1a2e05;
+  --viz-radial-accent-label:          #365314;
+  --viz-radial-added-stroke:          #a16207;
+  --viz-radial-added-text:            #422006;
+  --viz-radial-added-label:           #854d0e;
+  --viz-radial-added-pulse:           #fde047;
+  --viz-radial-removed-stroke:        #9f1239;
+  --viz-radial-removed-text:          #4c0519;
+  --viz-radial-removed-label:         #881337;
+  --viz-radial-removed-pulse:         #fb7185;
+  --viz-radial-grad-accent-from:      #f7fee7;
+  --viz-radial-grad-accent-mid:       #d9f99d;
+  --viz-radial-grad-accent-to:        #a3e635;
+  --viz-radial-grad-added-from:       #fffbeb;
+  --viz-radial-grad-added-mid:        #fde68a;
+  --viz-radial-grad-added-to:         #fcd34d;
+  --viz-radial-grad-removed-from:     #fff1f2;
+  --viz-radial-grad-removed-mid:      #fecdd3;
+  --viz-radial-grad-removed-to:       #fda4af;
+  --viz-radial-grad-dim-from:         #f7fee7;
+  --viz-radial-grad-dim-to:           #ecfccb;
+  --viz-radial-grad-centre-from:      #f0fdf4;
+  --viz-radial-grad-centre-to:        #dcfce7;
 }
 
 .dark {
@@ -622,6 +775,55 @@
   --cat-moment-interview-edge:   oklch(70.2% 0.183 293.541);  /* violet-400 */
   /* The dim behind anything covering the page (components/ui/overlayStyles.js) */
   --cat-overlay-dim:             rgb(0 0 0 / 0.7);  /* black/70 */
+  /* Painted-in-code palette (#1905) — the dark step of every entry that has
+     one. An entry absent here is the same colour in both themes. */
+  --viz-ap-1:                         #92400e;
+  --viz-ap-2:                         #065f46;
+  --viz-ap-3:                         #1e40af;
+  --viz-ap-4:                         #4c1d95;
+  --viz-ap-5:                         #9d174d;
+  --viz-ap-6:                         #9a3412;
+  --viz-ap-7:                         #115e59;
+  --viz-ap-8:                         #312e81;
+  --viz-ap-9:                         #9f1239;
+  --viz-ap-10:                        #3f6212;
+  --viz-ap-11:                        #78350f;
+  --viz-ap-12:                        #0c4a6e;
+  --viz-ap-13:                        #3b0764;
+  --viz-ap-14:                        #881337;
+  --viz-ap-15:                        #365314;
+
+  --viz-tag-fallback:                 #9ca3af;  /* gray-400 */
+
+  --viz-chart-grid:                   #374151;  /* gray-700 */
+  --viz-chart-axis:                   #9ca3af;  /* gray-400 */
+  --viz-chart-dot-ring:               #0f172a;
+
+  --viz-rel-direct:                   #94a3b8;
+  --viz-rel-governed:                 #60a5fa;
+  --viz-rel-eligible:                 #fbbf24;
+  --viz-rel-contains:                 #c084fc;
+  --viz-rel-part-of:                  #c084fc;
+  --viz-rel-grants:                   #38bdf8;
+  --viz-rel-owner:                    #2dd4bf;
+  --viz-rel-account:                  #94a3b8;
+  --viz-rel-in-context:               #a3e635;
+  --viz-rel-manager:                  #f472b6;
+  --viz-rel-accountable:              #fdba74;
+  --viz-rel-responsible:              #fde047;
+  --viz-rel-synced:                   #93c5fd;
+  --viz-rel-same:                     #a3e635;
+  --viz-rel-unknown:                  #94a3b8;
+
+  /* The brain graph's backdrop is the dark surface itself — a flat panel,
+     where light mode has the lime gradient. */
+  --viz-brain-backdrop:               #1f2937;
+  --viz-brain-edge:                   #84cc16;
+  --viz-brain-edge-dim:               #1a4d10;
+  --viz-brain-label:                  #a3e635;
+  --viz-brain-label-dim:              #2d5a1a;
+  --viz-brain-node-dim-from:          #1a3a10;
+  --viz-brain-node-dim-to:            #0d2209;
 }
 
 @theme inline {

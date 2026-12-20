@@ -2,6 +2,7 @@ import { findPaths } from './accessGraphLayout';
 import { NO_ACCESS_HINT } from '@ui/components/entityLink.helpers';
 import Button from '@ui/components/ui/Button';
 import { nodeLook, relStyle, edgeText, clusterLabel, detailTarget, howLine, canCentre } from './accessGraphPresentation';
+import { useThemeTokens } from '@ui/contexts/ThemeContext';
 
 // The eyebrow above each block of the panel. Not a private style: it is the
 // type scale's 2xs step in the muted token, declared once for the four places
@@ -55,12 +56,13 @@ function Summary({ summary, holdings, findings, onPick, onPickHoldings }) {
   );
 }
 
-function PathCard({ path, byKey, isDark }) {
+function PathCard({ path, byKey }) {
+  const tokens = useThemeTokens();
   return (
     <div className="flex flex-col px-3 py-2 rounded border border-border">
       {path.map(e => {
         const s = relStyle(e.rel);
-        const color = isDark ? s.dark : s.light;
+        const color = tokens[s.color];
         return (
           <div key={`${e.from}>${e.to}>${e.rel}`} className="flex flex-col">
             <div className="text-sm text-text break-words">{byKey.get(e.from)?.label}</div>
@@ -73,7 +75,7 @@ function PathCard({ path, byKey, isDark }) {
   );
 }
 
-function Selected({ node, graph, layout, isDark, onFocus, onOpen, onToggleCluster, onClear }) {
+function Selected({ node, graph, layout, onFocus, onOpen, onToggleCluster, onClear }) {
   const byKey = new Map(graph.nodes.map(n => [n.key, n]));
   const side = layout.side.get(node.key);
   const paths = findPaths(layout, graph.focus, node.key);
@@ -99,7 +101,7 @@ function Selected({ node, graph, layout, isDark, onFocus, onOpen, onToggleCluste
       {paths.length > 0 && (
         <div className="flex flex-col gap-3">
           <div className={caption}>{side === 'up' ? `HOW IT REACHES ${focusName.toUpperCase()}` : `HOW ${focusName.toUpperCase()} REACHES IT`}</div>
-          {paths.map(p => <PathCard key={p.map(e => `${e.to}:${e.rel}`).join('>')} path={p} byKey={byKey} isDark={isDark} />)}
+          {paths.map(p => <PathCard key={p.map(e => `${e.to}:${e.rel}`).join('>')} path={p} byKey={byKey} />)}
         </div>
       )}
       {node.kind === 'cluster' && (

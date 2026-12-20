@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { useFetch } from '@ui/hooks/useFetch';
-import { useIsDark } from '@ui/contexts/ThemeContext';
 import { useContextOwnerScope } from '@ui/contexts/ContextOwnerScopeContext';
 import AccessGraphCanvas from './AccessGraphCanvas';
 import GraphZoomPane from './GraphZoomPane';
@@ -49,7 +48,6 @@ function ListsBelow({ holdings, listed, anchorLabel, hasClusters, name, authFetc
  * "Back to …" returns to the page's own entity.
  */
 export default function AccessGraphView({ entityKind, entityId, entityName, authFetch, onOpenDetail }) {
-  const isDark = useIsDark();
   const maxDepth = useContextOwnerScope() ? OWNER_MAX_DEPTH : undefined;
   const home = useMemo(() => ({ kind: API_KIND[entityKind], id: entityId, label: entityName }), [entityKind, entityId, entityName]);
   const [focus, setFocus] = useState(home);
@@ -75,7 +73,7 @@ export default function AccessGraphView({ entityKind, entityId, entityName, auth
 
   return (
     <div className="flex flex-col gap-4">
-      <AccessGraphToolbar {...opts} maxDepth={maxDepth} rels={view?.rels || []} hidden={hidden} isDark={isDark}
+      <AccessGraphToolbar {...opts} maxDepth={maxDepth} rels={view?.rels || []} hidden={hidden}
         onDepth={setOpt('depth')} onPersons={setOpt('persons')}
         onToggleRel={(rel) => setHidden(h => toggle(h, rel))} />
       <AccessGraphNotices focus={focus} home={home} atHome={atHome} owned={view?.owned}
@@ -85,12 +83,12 @@ export default function AccessGraphView({ entityKind, entityId, entityName, auth
           {view && (
             <GraphZoomPane width={view.layout.width} height={view.layout.height}>
               <AccessGraphCanvas graph={view.graph} layout={view.layout} selected={selected} active={hover || selected}
-                isDark={isDark} onSelect={(k) => setSelected(s => (s === k ? null : k))} onHover={setHover} />
+                onSelect={(k) => setSelected(s => (s === k ? null : k))} onHover={setHover} />
             </GraphZoomPane>
           )}
         </GraphBox>
         {view && (
-          <AccessGraphPanel graph={view.graph} layout={view.layout} selectedNode={selectedNode} isDark={isDark}
+          <AccessGraphPanel graph={view.graph} layout={view.layout} selectedNode={selectedNode}
             summary={atHome ? data.summary : null} holdings={holdings.summary} findings={view.findings} onPick={setSelected}
             onPickHoldings={(what) => { setSelected(null); holdings.pick(what); }}
             onClear={() => setSelected(null)}

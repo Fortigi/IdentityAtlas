@@ -17,19 +17,18 @@ import { useDebouncedValue } from '@ui/hooks/useDebouncedValue';
 import TimeSeriesChart from '@ui/components/TimeSeriesChart';
 import Button from '@ui/components/ui/Button';
 import { useIsSharedView } from '@ui/contexts/SharedViewContext';
+import { useThemeTokens } from '@ui/contexts/ThemeContext';
+import { SERIES_TOKENS } from '@ui/utils/colors';
 
-// Aligned with the Dashboard Trends palette (TimeSeriesChart colours):
-//   governed → emerald, principals → blue, resources → violet, assignments → amber.
-const GOV_FILL = '#10b981';    // emerald-500 — governed (matches "% Governed" trend)
-const UNGOV_FILL = '#f59e0b';  // amber-500 — not yet governed
-const PRINCIPALS_COLOR = '#3b82f6';  // blue-500
-const RESOURCES_COLOR = '#8b5cf6';   // violet-500
-const ASSIGNMENTS_COLOR = '#f59e0b'; // amber-500
-// The two figures beside the bar read off the status tokens — governed is the
-// `success` token, not-yet-governed the `warning` one — so the wording and the
-// colour say the same thing in both themes. The BAR itself is still drawn from
-// the hexes above: those are the Dashboard Trends series colours and belong to
-// the chart layer, not to the text.
+// The bars and the timeline charts are drawn from the shared trend-series
+// palette (utils/colors.js SERIES_TOKENS, declared in index.css): governed →
+// emerald, principals → blue, resources → violet, assignments → amber. The
+// same names the Dashboard's Trends tab plots, so "% governed" cannot be one
+// green here and another there (#1905).
+//
+// The two figures beside the bar read off the status tokens instead — governed
+// is the `success` token, not-yet-governed the `warning` one — so the wording
+// and the colour say the same thing in both themes.
 
 function pct(n) { return `${Math.round((n + Number.EPSILON) * 10) / 10}%`; }
 function num(n) { return (n ?? 0).toLocaleString(); }
@@ -48,6 +47,7 @@ function Stat({ label, value, sub }) {
 
 // Governed vs non-governed bar.
 function GovernedBar({ governed, ungoverned, governedPct }) {
+  const tokens = useThemeTokens();
   const total = governed + ungoverned;
   const gWidth = total > 0 ? (governed / total) * 100 : 0;
   return (
@@ -58,8 +58,8 @@ function GovernedBar({ governed, ungoverned, governedPct }) {
       </div>
       <div className="flex h-3 w-full overflow-hidden rounded-full bg-border" role="img"
            aria-label={`${pct(governedPct)} governed`}>
-        <div style={{ width: `${gWidth}%`, backgroundColor: GOV_FILL }} />
-        <div style={{ width: `${100 - gWidth}%`, backgroundColor: UNGOV_FILL }} />
+        <div style={{ width: `${gWidth}%`, backgroundColor: tokens[SERIES_TOKENS.governedShare] }} />
+        <div style={{ width: `${100 - gWidth}%`, backgroundColor: tokens[SERIES_TOKENS.ungoverned] }} />
       </div>
       <div className="flex justify-between text-xs">
         <span className="text-success">{num(governed)} governed</span>
@@ -249,6 +249,7 @@ function ScopeSummaryRow({ stats, statsLoading, hasStats, subjectLabel, expanded
 
 // Expanded panel: history caveats, timeline charts and the department breakdown.
 function ScopeExpandedPanel({ trendsLoading, series, subjectLabel, breakdown, drill, onDrill }) {
+  const tokens = useThemeTokens();
   return (
     <div className="border-t border-border p-4 flex flex-col gap-6">
       {trendsLoading && <div className="text-sm text-text-muted">Reconstructing history…</div>}
@@ -261,11 +262,11 @@ function ScopeExpandedPanel({ trendsLoading, series, subjectLabel, breakdown, dr
       {/* Timeline charts */}
       {series && series.points?.some(p => !p.beforeHistory) && (
         <div className="flex flex-col gap-4">
-          <MetricChart title="Governed % over time" points={series.points} metric="governedPct" color={GOV_FILL} isPct />
+          <MetricChart title="Governed % over time" points={series.points} metric="governedPct" color={tokens[SERIES_TOKENS.governedShare]} isPct />
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <MetricChart title={subjectLabel} points={series.points} metric="principals" color={PRINCIPALS_COLOR} />
-            <MetricChart title="Resources" points={series.points} metric="resources" color={RESOURCES_COLOR} />
-            <MetricChart title="Assignments" points={series.points} metric="assignments" color={ASSIGNMENTS_COLOR} />
+            <MetricChart title={subjectLabel} points={series.points} metric="principals" color={tokens[SERIES_TOKENS.principals]} />
+            <MetricChart title="Resources" points={series.points} metric="resources" color={tokens[SERIES_TOKENS.resources]} />
+            <MetricChart title="Assignments" points={series.points} metric="assignments" color={tokens[SERIES_TOKENS.assignments]} />
           </div>
         </div>
       )}
@@ -303,6 +304,7 @@ function HistoryNote({ series }) {
 }
 
 function DepartmentBreakdown({ breakdown, drill, onDrill }) {
+  const tokens = useThemeTokens();
   return (
     <div className="flex flex-col gap-2">
       <div className="text-sm font-medium text-text">
@@ -338,8 +340,8 @@ function DepartmentBreakdown({ breakdown, drill, onDrill }) {
                     <td className="py-2 pr-4 text-right tabular-nums text-text">{num(g.assignments)}</td>
                     <td className="py-2 pr-4">
                       <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-border">
-                        <div style={{ width: `${gWidth}%`, backgroundColor: GOV_FILL }} />
-                        <div style={{ width: `${100 - gWidth}%`, backgroundColor: UNGOV_FILL }} />
+                        <div style={{ width: `${gWidth}%`, backgroundColor: tokens[SERIES_TOKENS.governedShare] }} />
+                        <div style={{ width: `${100 - gWidth}%`, backgroundColor: tokens[SERIES_TOKENS.ungoverned] }} />
                       </div>
                     </td>
                     <td className="py-2 text-right tabular-nums font-medium text-success">{pct(g.governedPct)}</td>
@@ -354,7 +356,7 @@ function DepartmentBreakdown({ breakdown, drill, onDrill }) {
                             title={`${g.group} — governed % over time`}
                             points={drill.points}
                             metric="governedPct"
-                            color={GOV_FILL}
+                            color={tokens[SERIES_TOKENS.governedShare]}
                             isPct
                           />
                         ) : (

@@ -1,3 +1,5 @@
+import { TYPE_COLORS } from './colors';
+
 // How an assignment policy hands a business role out. The class strings name
 // the `policy-*` entries of the categorical palette in `src/index.css` (#1904)
 // — recolour a badge THERE, not here.
@@ -13,8 +15,12 @@ export const ASSIGNMENT_TYPE_STYLES = {
 // resolves to Member (rendered as Direct) or Eligible — the same mapping the
 // governed-intent view applies to `ResourceRelationships.roleName`. Shared by
 // the on-screen matrix and the Excel export so the two can't drift apart.
-export const AP_ROLE_BADGE_DIRECT   = { letter: 'D', bg: '#166534', text: '#fff' };
-export const AP_ROLE_BADGE_ELIGIBLE = { letter: 'E', bg: '#854d0e', text: '#fff' };
+//
+// They ARE the Direct / Eligible membership badges — same letter, same colour —
+// so they name those entries rather than restating them: a hand-kept second
+// copy of a colour is how the grid and the workbook drift (#1905).
+export const AP_ROLE_BADGE_DIRECT   = TYPE_COLORS.Direct;
+export const AP_ROLE_BADGE_ELIGIBLE = TYPE_COLORS.Eligible;
 
 export function getApRoleBadge(roleName) {
   return (roleName || '').toLowerCase().includes('eligible')

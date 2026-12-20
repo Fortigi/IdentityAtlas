@@ -55,7 +55,22 @@ A second family in the same file (`@theme`, below the two theme blocks) holds th
 
 Guarded by `app/ui/src/__tests__/badgePalette.guard.test.js`: a class naming a token `index.css` does not declare (which Tailwind compiles to **no colour at all** — an unpainted badge and a green unit test), a declared entry nothing uses, and any raw palette tier or `dark:` twin coming back into one of the files that paint from the palette. The browser half — that Tailwind really generated those utilities, and that moving a token repaints the badge — is `app/ui/e2e/badge-palette.spec.js`.
 
-**Guarded by `app/ui/src/__tests__/designTokens.guard.test.js`:** every token exists in both themes and resolves to a literal colour, every token is exposed through `@theme inline`, the light focus ring still *references* `primary` instead of repeating its hex, the dark focus ring still clears 3:1, and `_DARK_SURFACE` in `utils/colors.js` (the backdrop the tag/category pill tints are mixed against) still equals the dark `surface` token, and every status token clears 4.5:1 on its own 10% tint over `surface` and `surface-raised` in both themes — the `<Badge>` / status-pill recipe (`bg-success/10 text-success`). That last rule is why light `success` and `warning` are the 800 step: at 700 they measure 4.38:1 on the tint.
+**Guarded by `app/ui/src/__tests__/designTokens.guard.test.js`:** every token exists in both themes and resolves to a literal colour, every token is exposed through `@theme inline`, the light focus ring still *references* `primary` instead of repeating its hex, the dark focus ring still clears 3:1, and every status token clears 4.5:1 on its own 10% tint over `surface` and `surface-raised` in both themes — the `<Badge>` / status-pill recipe (`bg-success/10 text-success`). That last rule is why light `success` and `warning` are the 800 step: at 700 they measure 4.38:1 on the tint.
+
+### The painted-in-code palette — colours set as values
+
+A third family, `--viz-*`, in the same `:root` / `.dark` blocks. Most of the UI paints from a class, and a class resolves its token by itself. These places cannot: a chart line, a graph edge, a matrix swatch or an Excel fill is set as a **value** — an SVG `stroke=` / `fill=` / `stopColor=` presentation attribute, a `style={{ … }}` colour, a series handed to `TimeSeriesChart`. A presentation attribute does not resolve `var()` (that syntax is only valid in a CSS property value) and an `.xlsx` has no CSS at all, so those need the token's literal value.
+
+| | |
+|---|---|
+| What is in it | the matrix cell badges, the access-package column colours, the tag picker swatches, the chart grid / axis / series colours, the access graph's relation lines, the dashboard brain graph and the entity relationship graph |
+| Both themes | an entry with a dark step declares it in `.dark` like any other token; an entry absent from `.dark` is the same colour in both themes (the brain graph's node body, the matrix badges) |
+| How to read it | `useThemeTokens()` in a component, `readThemeTokens(isDark)` / `themeToken(isDark, name)` outside one (the Excel export, `getAccessPackageColor`) — both in `app/ui/src/utils/themeTokens.js`. Never write a hex |
+| Why a read and not a `var()` | see above. Where the colour genuinely goes into a CSS property (a risk bar's `backgroundColor`), referencing `var(--cat-tier-…-bar)` is still the lighter answer |
+
+That module needs `index.css`'s values even where the cascade cannot be read, because jsdom resolves no custom properties and every component test would otherwise paint `undefined`. It gets them by **parsing `index.css` itself** (`import … from '../index.css?raw'`, through `utils/cssTokens.js`, the same parser the guards use), so there is no second copy: changing a chart colour is one edit to `index.css`. The parsed map includes the `surface` token the tag-pill tints are mixed against — which is what retired the slice-1 `_DARK_SURFACE` guard: `utils/colors.js` no longer keeps a copy of the dark surface, it reads the token.
+
+A **hex colour literal** anywhere under `app/ui/src/**` (outside that module and the test tree) fails the raw-palette ratchet — its `hexFiles` baseline is empty. See § The raw-palette gate.
 
 ### The proof — a style change really is one file
 
@@ -205,9 +220,11 @@ CI runs these on every PR (the `Lint: ESLint` + `PR Hygiene` checks in [the PR p
 | `local/no-legacy-jargon` | error | "SOLL", "IST", "Org Unit", "Start-FGSync" in UI strings |
 | `local/no-raw-palette` | error | a raw Tailwind palette class (`bg-blue-600`, `dark:text-gray-400`, and the literal `bg-white` / `text-black`) or a one-off arbitrary value for colour, font size or spacing (`bg-[#333]`, `text-[11px]`, `p-[3px]`) in any class string under `app/ui/src/`. It replaced `local/no-off-palette-action`, which only caught off-palette action buttons |
 | **Raw-palette ratchet** | error | the same two things, counted per file across **both** `app/ui/src/**` and `tools/crawlers/**`, against the baseline in `.ci/ui-palette-baseline.json`, which is now **empty** — see below |
+| **Hex-literal check** | error | a hex colour written into a value (`stroke="#65a30d"`, `{ color: '#fff' }`) anywhere under `app/ui/src/**`. Part of the same ratchet, baseline **zero** — declare it in the `--viz-*` block and read it through `utils/themeTokens.js` |
 | `paletteBaseline.guard.test.js` | error | a file put back into `.ci/ui-palette-baseline.json`. The baseline is empty since #1906, and an entry would both re-open the debt and switch `local/no-raw-palette` off for that file |
 | `tokenProof.screens.guard.test.js` | error | a page added to `pageRegistry.jsx` that `e2e/tokenProof.screens.js` does not classify, or an exemption with no reason — what keeps the token proof below from going stale |
-| `designTokens.guard.test.js` | error | a design token missing from a theme, not exposed to Tailwind, a light focus ring that stopped deriving from `primary`, or `_DARK_SURFACE` drifting from the dark `surface` token |
+| `designTokens.guard.test.js` | error | a design token missing from a theme, not exposed to Tailwind, or a light focus ring that stopped deriving from `primary` |
+| `themeTokens.guard.test.js` | error | `utils/themeTokens.js` resolving a `--viz-*` token differently from `index.css` (per theme, per token), handing out a `var()` an SVG attribute cannot resolve, or reading the live cascade for the wrong theme mid-toggle |
 | `badgePalette.guard.test.js` | error | a file naming a categorical-palette token `index.css` does not declare, a declared entry nothing uses, or a raw palette tier / `dark:` twin back in one of the files that paint from the palette |
 | `uiComponentTokens.test.js` | error | a palette tier anywhere in `components/ui/` — one step stricter than the lint rule, which allowlists that folder |
 | **PR Hygiene** | error | a UI/source change with no test, or no `changes/` changelog fragment |
@@ -252,6 +269,8 @@ the baseline cannot go stale:
 | fewer | fail as stale — lower the baseline in the same PR |
 | equal | pass |
 | 0 | the file leaves the baseline; the lint rule takes over |
+
+It counts a **third** thing under the same rule: hex colour literals, in the `hexFiles` section of the same baseline, over `app/ui/src/**` only. That baseline is **empty** — #1905 moved every one of them into the `--viz-*` block — so any hex literal in a component fails, naming the file. It has no ESLint half on purpose: the lint rule is allowlisted in exactly the files that most need the check (holding colour is their job) and it lints the test tree, where a hex is legitimate fixture data. `app/ui/src/utils/themeTokens.js`, which commits `index.css`'s values for jsdom, is the one exemption.
 
 ```bash
 python3 tools/palette/ratchet.py            # check (what CI runs)
