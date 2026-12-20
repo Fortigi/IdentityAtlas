@@ -37,16 +37,17 @@ function summarize(moment) {
   return { attr, rel, interview, created };
 }
 
-// Dot border colour by kind: created = emerald (the start), relationship-
-// involving = amber (access changed — the notable ones), attribute-only = blue.
-// The dot itself is white with a dark number inside (the change count), so the
-// number stays WCAG-readable regardless of the kind colour.
+// Dot border colour by kind, from the tokens (#1903): created = success (the
+// start), relationship-involving = warning (access changed — the notable
+// ones), an interview = the brand accent, attribute-only = info. The dot
+// itself is the surface with the change count in the text token inside it, so
+// the number stays WCAG-readable regardless of the kind colour.
 function dotBorder(moment) {
   const { rel, interview, created } = summarize(moment);
-  if (created) return 'border-emerald-500 dark:border-emerald-400';
-  if (rel > 0) return 'border-amber-500 dark:border-amber-400';
-  if (interview > 0) return 'border-violet-500 dark:border-violet-400';
-  return 'border-blue-500 dark:border-blue-400';
+  if (created) return 'border-success';
+  if (rel > 0) return 'border-warning';
+  if (interview > 0) return 'border-brand';
+  return 'border-info';
 }
 
 function contextLabel(moment) {
@@ -74,11 +75,11 @@ function visibleEvents(events, hideFields) {
 function AttributeDiff({ attribute }) {
   return (
     <span className="text-xs">
-      <span className="font-medium text-gray-700 dark:text-gray-300">{friendlyLabel(attribute.field)}</span>
-      <span className="text-gray-600 dark:text-gray-500 mx-1">:</span>
-      <span className="text-red-600 dark:text-red-400 line-through mr-1">{readableValue(attribute.from)}</span>
-      <span className="text-gray-600 dark:text-gray-500 mr-1">&rarr;</span>
-      <span className="text-green-700 dark:text-green-400">{readableValue(attribute.to)}</span>
+      <span className="font-medium text-text">{friendlyLabel(attribute.field)}</span>
+      <span className="text-text-muted mx-1">:</span>
+      <span className="text-danger line-through mr-1">{readableValue(attribute.from)}</span>
+      <span className="text-text-muted mr-1">&rarr;</span>
+      <span className="text-success">{readableValue(attribute.to)}</span>
     </span>
   );
 }
@@ -93,15 +94,15 @@ function EventLine({ ev, onOpenDetail }) {
   else if (linkable) body = renderSummaryWithLink(ev, target, onOpenDetail);
   return (
     <li className="flex items-start gap-2">
-      <span className="mt-0.5 text-xs text-gray-500 dark:text-gray-400 tabular-nums shrink-0 w-12" title={formatDate(ev.at)}>
+      <span className="mt-0.5 text-xs text-text-muted tabular-nums shrink-0 w-12" title={formatDate(ev.at)}>
         {new Date(ev.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
       </span>
       <span className={`mt-0.5 inline-block px-2 py-0.5 rounded-full text-xs font-medium border shrink-0 ${style.badge}`}>
         {style.label}
       </span>
-      <div className="text-sm text-gray-900 dark:text-gray-100">
+      <div className="text-sm text-text">
         {body}
-        {ev.detail && <span className="block text-xs italic text-gray-600 dark:text-gray-400">{ev.detail}</span>}
+        {ev.detail && <span className="block text-xs italic text-text-muted">{ev.detail}</span>}
       </div>
     </li>
   );
@@ -112,7 +113,7 @@ function BurstLine({ line, onOpenDetail }) {
   return (
     <li data-testid="timeline-burst">
       <details>
-        <summary className="cursor-pointer text-sm text-gray-900 dark:text-gray-100">{line.label}</summary>
+        <summary className="cursor-pointer text-sm text-text">{line.label}</summary>
         <ul className="mt-1 space-y-1 pl-4">
           {line.events.map((ev, i) => <EventLine key={i} ev={ev} onOpenDetail={onOpenDetail} />)}
         </ul>
@@ -131,8 +132,8 @@ function CategoryFilter({ categories, hidden, onToggle }) {
         return (
           <button key={c} type="button" aria-pressed={on} onClick={() => onToggle(c)}
             className={`px-2 py-0.5 rounded-full text-xs border ${on
-              ? 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-900/30 dark:text-blue-200'
-              : 'border-gray-200 text-gray-500 dark:border-gray-700 dark:text-gray-400'}`}>
+              ? 'border-info/40 bg-info/10 text-info'
+              : 'border-border text-text-muted'}`}>
             {CATEGORY_LABELS[c]}
           </button>
         );
@@ -193,23 +194,23 @@ export default function EntityTimeline({ events, loading, sinceDays, onSinceDays
   );
 
   return (
-    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
-      <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-gray-200 dark:border-gray-700">
-        <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200">Timeline</h3>
+    <div className="bg-surface border border-border rounded-lg">
+      <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-border">
+        <h3 className="text-sm font-semibold text-text">Timeline</h3>
         {RangeSelector}
       </div>
       <CategoryFilter categories={categories} hidden={hidden} onToggle={toggleCategory} />
 
       {loading ? (
-        <div className="p-6 text-center text-sm text-gray-500 dark:text-gray-400">Loading timeline…</div>
+        <div className="p-6 text-center text-sm text-text-muted">Loading timeline…</div>
       ) : moments.length === 0 ? (
-        <p className="p-6 text-sm text-gray-600 dark:text-gray-500 italic">No changes recorded in this period.</p>
+        <p className="p-6 text-sm text-text-muted italic">No changes recorded in this period.</p>
       ) : (
         <>
           {/* Horizontal axis of dots */}
           <div className="overflow-x-auto pb-1">
             <div className="relative flex gap-8 px-6 pt-3 min-w-max">
-              <div className="absolute left-6 right-6 top-[24px] h-0.5 bg-gray-200 dark:bg-gray-700" aria-hidden="true" />
+              <div className="absolute left-6 right-6 top-[24px] h-0.5 bg-surface-raised" aria-hidden="true" />
               {moments.map((m, i) => {
                 const isSel = i === selIdx;
                 return (
@@ -222,13 +223,13 @@ export default function EntityTimeline({ events, loading, sinceDays, onSinceDays
                     className="group relative z-10 flex w-20 shrink-0 flex-col items-center focus:outline-none"
                   >
                     <span
-                      className={`flex items-center justify-center w-6 h-6 rounded-full bg-white dark:bg-gray-800 border-2 text-[10px] font-bold tabular-nums text-gray-800 dark:text-gray-100 transition-transform ${dotBorder(m)} ${isSel ? 'scale-110 ring-2 ring-blue-300 dark:ring-blue-700' : 'group-hover:scale-105'}`}
+                      className={`flex items-center justify-center w-6 h-6 rounded-full bg-surface border-2 text-3xs font-bold tabular-nums text-text transition-transform ${dotBorder(m)} ${isSel ? 'scale-110 ring-2 ring-info' : 'group-hover:scale-105'}`}
                       title={`${m.events.length} change${m.events.length === 1 ? '' : 's'}`}
                     >
                       {m.events.length}
                     </span>
-                    <span className="mt-2 text-[10px] leading-tight text-center text-gray-500 dark:text-gray-400">{formatDateOnly(m.at)}</span>
-                    <span className={`text-[10px] leading-tight text-center ${isSel ? 'text-gray-700 dark:text-gray-200 font-medium' : 'text-gray-500 dark:text-gray-500'}`}>
+                    <span className="mt-2 text-3xs leading-tight text-center text-text-muted">{formatDateOnly(m.at)}</span>
+                    <span className={`text-3xs leading-tight text-center ${isSel ? 'text-text font-medium' : 'text-text-muted'}`}>
                       {contextLabel(m)}
                     </span>
                   </button>
@@ -238,10 +239,10 @@ export default function EntityTimeline({ events, loading, sinceDays, onSinceDays
           </div>
 
           {/* Detail of the selected day */}
-          <div className="border-t border-gray-200 dark:border-gray-700 px-4 py-3">
-            <h4 className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">
+          <div className="border-t border-border px-4 py-3">
+            <h4 className="text-xs font-semibold text-text mb-2">
               {formatDateOnly(moments[selIdx].at)}
-              <span className="ml-2 font-normal text-gray-500 dark:text-gray-400">{contextLabel(moments[selIdx])}</span>
+              <span className="ml-2 font-normal text-text-muted">{contextLabel(moments[selIdx])}</span>
             </h4>
             <ul className="space-y-2">
               {foldBursts(moments[selIdx].events).map((line, i) => (line.kind === 'burst'

@@ -53,6 +53,14 @@
 //               questions. The only size with a full round, because that shape
 //               is what says "one of several things you could try" rather than
 //               "the action of this panel".
+//
+// The access graph (#1903) brought the last one:
+//   `control` — a control of a pane's own corner overlay: the graph's − / % / +
+//               / Fit cluster. A 32px-tall box that takes its width from its
+//               content (one 16px mark, or the zoom readout), and the only size
+//               besides `segment` with NO corner of its own — the overlay draws
+//               the rounded box and each end button rounds its own side, which
+//               a corner here would fight.
 export const BUTTON_SIZES = {
   glyph: 'inline-flex h-4 w-4 shrink-0 items-center justify-center text-3xs leading-none rounded',
   icon: 'inline-flex h-6 w-6 shrink-0 items-center justify-center text-xs rounded',
@@ -61,6 +69,7 @@ export const BUTTON_SIZES = {
   filter: 'px-2 py-1 text-xs rounded',
   md: 'px-3 py-1 text-xs rounded',
   segment: 'px-2.5 py-1 text-xs',
+  control: 'inline-flex h-8 shrink-0 items-center justify-center px-2 text-sm font-semibold',
   heading: 'px-1.5 py-1 text-sm rounded',
   action: 'px-3 py-1 text-sm rounded',
   toolbar: 'px-3 py-1.5 text-sm rounded',
@@ -124,8 +133,15 @@ export const isButtonSize = (size) => Object.hasOwn(BUTTON_SIZES, size);
 //     at rest. `info` is the same colour with an outline, which would draw a
 //     button into every row of a log; `link` underlines instead of tinting,
 //     which reads as navigation rather than as an action on this row.
+//
+// The remainder slice (#1903) closed the outlined-status set with the one step
+// it was missing:
+//   `success` — the AFFIRMING counterpart of `danger`: Confirm on a correlation
+//     the analyst accepts, which sits next to the Remove that rejects it. Both
+//     are an outline in their status token, so the pair reads as two answers to
+//     one question rather than as an action and a warning.
 export const BUTTON_VARIANTS = {
-  primary: 'bg-primary text-white hover:bg-primary-hover',
+  primary: 'bg-primary text-on-accent hover:bg-primary-hover',
   secondary: 'border border-border bg-surface text-text hover:bg-surface-raised',
   selected: 'border border-info/40 bg-info/10 text-info hover:bg-info/20',
   subtle: 'bg-surface-raised text-text hover:bg-border',
@@ -137,6 +153,7 @@ export const BUTTON_VARIANTS = {
   ghostDanger: 'text-danger hover:bg-surface-raised',
   quiet: 'text-text-muted hover:text-info',
   quietDanger: 'text-text-muted hover:text-danger',
+  success: 'border border-success/40 text-success hover:bg-success/10',
   warning: 'border border-warning/40 text-warning hover:bg-warning/10',
   danger: 'border border-danger/40 text-danger hover:bg-danger/10',
   link: 'text-info hover:underline',
@@ -151,9 +168,11 @@ const BASE = 'font-medium disabled:opacity-50 disabled:cursor-not-allowed';
  * @param {string} [variant] 'primary' | 'secondary' | 'selected' | 'subtle'
  *                           | 'dashed' | 'dashedInfo' | 'info' | 'ghost'
  *                           | 'ghostInfo' | 'ghostDanger' | 'quiet'
- *                           | 'quietDanger' | 'warning' | 'danger' | 'link'
+ *                           | 'quietDanger' | 'success' | 'warning' | 'danger'
+ *                           | 'link'
  * @param {string} [size]    'glyph' | 'icon' | 'pill' | 'sm' | 'filter' | 'md'
- *                           | 'segment' | 'heading' | 'action' | 'toolbar' | 'lg'
+ *                           | 'segment' | 'control' | 'heading' | 'action'
+ *                           | 'toolbar' | 'lg'
  * @param {string} [className] layout-only extras (margin, width, alignment)
  */
 export function buttonClass(variant = 'primary', size = 'md', className = '') {

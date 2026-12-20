@@ -37,7 +37,7 @@ const completedJob = {
 // heading and walk up to the element that carries the panel background class.
 function panelOf() {
   const heading = screen.getByText(/Job 42 — sample/).closest('div');
-  return heading.closest('.bg-white');
+  return heading.closest('.bg-surface');
 }
 
 describe('JobPhasesModal dark mode', () => {
@@ -49,24 +49,28 @@ describe('JobPhasesModal dark mode', () => {
     expect(screen.getByText('boom')).toBeInTheDocument();
   });
 
-  it('gives the modal panel a dark-mode background and border', () => {
+  it('paints the modal panel from the surface and text tokens', () => {
     renderWithProviders(<JobPhasesModal job={completedJob} onClose={() => {}} />);
     const panel = panelOf();
     expect(panel).toBeTruthy();
-    // The regression this guards: panel must carry the dark surface + base text.
-    expect(panel.className).toContain('dark:bg-gray-800');
-    expect(panel.className).toContain('dark:text-gray-100');
+    // The regression this guards: the panel takes its background and its base
+    // text from the tokens, so both themes follow index.css and no `dark:`
+    // counterpart is written here (#1903).
+    expect(panel.className).toContain('bg-surface');
+    expect(panel.className).toContain('text-text');
+    expect(panel.className).not.toMatch(/dark:/);
   });
 
-  it('dark-themes the phases table header and the failed row', () => {
+  it('paints the phases table header and the failed row from the tokens', () => {
     const { container } = renderWithProviders(
       <JobPhasesModal job={completedJob} onClose={() => {}} />,
     );
     const thead = container.querySelector('thead');
-    expect(thead.className).toContain('dark:bg-gray-700/50');
-    // The failed phase row is tinted; it must have a dark tint too.
+    expect(thead.className).toContain('bg-surface-raised');
+    // The failed phase row is tinted — the danger token at 10%, which is the
+    // same tint the status pills wear, in both themes.
     const failedRow = screen.getByText('SyncGroups').closest('tr');
-    expect(failedRow.className).toContain('dark:bg-red-900/20');
+    expect(failedRow.className).toContain('bg-danger/10');
   });
 
   it('dark-themes the fallback errorMessage when there are no phases', () => {
@@ -80,23 +84,28 @@ describe('JobPhasesModal dark mode', () => {
     };
     renderWithProviders(<JobPhasesModal job={legacyJob} onClose={() => {}} />);
     const pre = screen.getByText('legacy failure');
-    expect(pre.className).toContain('dark:bg-red-900/20');
-    expect(pre.className).toContain('dark:text-red-300');
+    expect(pre.className).toContain('bg-danger/10');
+    expect(pre.className).toContain('text-danger');
+    expect(pre.className).not.toMatch(/dark:/);
   });
 
-  it('dark-themes the full/delta sync-mode badges', () => {
+  it('draws the full/delta sync-mode badges as shared status pills', () => {
     const fullJob = { ...completedJob, config: { _syncMode: 'full' } };
     const { unmount } = renderWithProviders(<JobPhasesModal job={fullJob} onClose={() => {}} />);
     const full = screen.getByText('full');
-    expect(full.className).toContain('dark:bg-amber-900/30');
-    expect(full.className).toContain('dark:text-amber-300');
+    // A full sync re-fetches everything: the heavier of the two, so the
+    // warning tint. The pill is the shared Badge, so neither theme is spelled
+    // out here.
+    expect(full.className).toContain('bg-warning/10');
+    expect(full.className).toContain('text-warning');
+    expect(full.className).not.toMatch(/dark:/);
     unmount();
 
     const deltaJob = { ...completedJob, config: { _syncMode: 'delta' } };
     renderWithProviders(<JobPhasesModal job={deltaJob} onClose={() => {}} />);
     const delta = screen.getByText('delta');
-    expect(delta.className).toContain('dark:bg-slate-700');
-    expect(delta.className).toContain('dark:text-slate-300');
+    expect(delta.className).toContain('bg-surface-raised');
+    expect(delta.className).toContain('text-text-muted');
   });
 
   it('dark-themes the trace pane when the Trace tab is opened', async () => {
@@ -110,8 +119,12 @@ describe('JobPhasesModal dark mode', () => {
     });
     await userEvent.click(screen.getByRole('button', { name: 'Trace' }));
     const pre = await screen.findByText(/line one/);
-    // The trace pane keeps its terminal look but gains a dark-mode surface.
-    expect(pre.className).toContain('dark:bg-black');
+    // The trace pane is the one surface that is dark in BOTH themes — the
+    // terminal token, not `surface` inverted (which would turn it white in
+    // dark mode).
+    expect(pre.className).toContain('bg-terminal');
+    expect(pre.className).toContain('text-terminal-text');
+    expect(pre.className).not.toMatch(/dark:/);
     // The size readout formats the byte count (2048 → "2.0 KB").
     expect(await screen.findByText(/2\.0 KB/)).toBeInTheDocument();
     await waitFor(() => expect(authFetch).toHaveBeenCalled());

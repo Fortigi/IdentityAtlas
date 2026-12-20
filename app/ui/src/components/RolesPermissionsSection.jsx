@@ -21,6 +21,7 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import { useDialog } from '@ui/components/dialogContext';
 import { formatDate } from '@ui/utils/formatters';
+import Button from '@ui/components/ui/Button';
 
 export default function RolesPermissionsSection() {
   const { authFetch, refreshPermissions } = useAuth();
@@ -192,12 +193,12 @@ export default function RolesPermissionsSection() {
   };
 
   if (loading && !data) {
-    return <div className="text-sm text-gray-500 dark:text-gray-400 p-6">Loading roles & permissions…</div>;
+    return <div className="text-sm text-text-muted p-6">Loading roles & permissions…</div>;
   }
   if (error) {
     return (
-      <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-md p-4 my-4">
-        <p className="text-sm text-red-800 dark:text-red-300">{error}</p>
+      <div className="bg-danger/10 border border-danger/30 rounded-md p-4 my-4">
+        <p className="text-sm text-danger">{error}</p>
       </div>
     );
   }
@@ -208,39 +209,39 @@ export default function RolesPermissionsSection() {
   const myHasWildcard = data.currentUser?.hasWildcard;
 
   return (
-    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm p-6 my-6">
+    <div className="bg-surface border border-border rounded-lg shadow-sm p-6 my-6">
       <div className="flex items-start justify-between gap-4 mb-4">
         <div>
-          <h3 className="font-semibold text-gray-900 dark:text-white">Roles &amp; Permissions</h3>
-          <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
+          <h3 className="font-semibold text-text">Roles &amp; Permissions</h3>
+          <p className="text-sm text-text-muted mt-1">
             Decide which Entra app roles can do what inside Identity Atlas. Role names here must match the
-            <code className="bg-gray-100 dark:bg-gray-700 dark:text-gray-200 mx-1 px-1 rounded text-xs font-mono">roles</code>
+            <code className="bg-surface-raised text-text mx-1 px-1 rounded text-xs font-mono">roles</code>
             claim values returned in the user's sign-in token (configured under
             <strong> Entra ID &rarr; App registrations &rarr; App roles</strong>).
           </p>
         </div>
         <div className="shrink-0 text-xs">
           {data.isCustom ? (
-            <span className="px-2 py-1 rounded bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">Custom mapping</span>
+            <span className="px-2 py-1 rounded bg-info/10 text-info">Custom mapping</span>
           ) : (
-            <span className="px-2 py-1 rounded bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200">Default mapping</span>
+            <span className="px-2 py-1 rounded bg-surface-raised text-text">Default mapping</span>
           )}
         </div>
       </div>
 
-      <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-md p-3 mb-4 text-xs">
-        <p className="text-amber-900 dark:text-amber-200">
+      <div className="bg-warning/10 border border-warning/30 rounded-md p-3 mb-4 text-xs">
+        <p className="text-warning">
           <strong>Your sign-in includes:</strong>{' '}
           {myRoles.length === 0
             ? <em>no roles in your token</em>
             : myRoles.map((r, i) => (
                 <span key={r}>
-                  <code className="bg-amber-100 dark:bg-amber-900/40 px-1 rounded font-mono">{r}</code>
+                  <code className="bg-warning/20 px-1 rounded font-mono">{r}</code>
                   {i < myRoles.length - 1 ? ' ' : ''}
                 </span>
               ))}
           {myHasWildcard && (
-            <span className="ml-2 text-amber-800 dark:text-amber-300">
+            <span className="ml-2 text-warning">
               (you currently have full access via the backwards-compat fallback — saving any custom mapping starts enforcement for users whose roles are in the mapping)
             </span>
           )}
@@ -251,22 +252,23 @@ export default function RolesPermissionsSection() {
         <table className="min-w-full text-sm">
           <thead>
             <tr className="text-left">
-              <th className="font-medium text-gray-700 dark:text-gray-200 py-2 pr-4 w-1/3 sticky left-0 bg-white dark:bg-gray-800 z-10">Permission</th>
+              <th className="font-medium text-text py-2 pr-4 w-1/3 sticky left-0 bg-surface z-10">Permission</th>
               {roles.map(r => (
-                <th key={r} className="font-medium text-gray-700 dark:text-gray-200 py-2 px-3 text-center align-bottom">
+                <th key={r} className="font-medium text-text py-2 px-3 text-center align-bottom">
                   <div className="flex items-center justify-center gap-1">
                     <code className="font-mono text-xs">{r}</code>
-                    <button
-                      type="button"
+                    <Button
+                      variant="quietDanger"
+                      size="glyph"
                       onClick={() => handleRemoveRole(r)}
+                      ariaLabel={`Remove role "${r}"`}
                       title={`Remove role "${r}"`}
-                      className="text-gray-600 hover:text-red-600 dark:text-gray-500 dark:hover:text-red-400 text-xs leading-none"
                     >
                       ✕
-                    </button>
+                    </Button>
                   </div>
                   <div className="mt-1">
-                    <label className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                    <label className="inline-flex items-center gap-1 text-3xs uppercase tracking-wide text-text-muted">
                       <input
                         type="checkbox"
                         checked={(draft[r] || []).includes('*')}
@@ -282,7 +284,7 @@ export default function RolesPermissionsSection() {
                 <button
                   type="button"
                   onClick={handleAddRole}
-                  className="px-2 py-1 text-xs rounded border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700"
+                  className="px-2 py-1 text-xs rounded border border-border text-text hover:bg-surface-raised"
                 >
                   + Add role
                 </button>
@@ -308,8 +310,8 @@ export default function RolesPermissionsSection() {
         <div className={
           'mt-4 rounded-md p-3 text-sm ' +
           (saveMessage.ok
-            ? 'bg-green-50 text-green-800 border border-green-200 dark:bg-green-900/20 dark:text-green-300 dark:border-green-800'
-            : 'bg-red-50 text-red-800 border border-red-200 dark:bg-red-900/20 dark:text-red-300 dark:border-red-800')
+            ? 'bg-success/10 text-success border border-success/30'
+            : 'bg-danger/10 text-danger border border-danger/30')
         }>
           <p>{saveMessage.text}</p>
           {saveMessage.hint && <p className="mt-1 text-xs opacity-90">{saveMessage.hint}</p>}
@@ -317,19 +319,14 @@ export default function RolesPermissionsSection() {
       )}
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={!dirty || saving}
-          className="px-4 py-2 text-sm font-medium rounded bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
+        <Button size="lg" onClick={handleSave} disabled={!dirty || saving}>
           {saving ? 'Saving…' : 'Save changes'}
-        </button>
+        </Button>
         <button
           type="button"
           onClick={() => setDraft(cloneMapping(data.mapping))}
           disabled={!dirty || saving}
-          className="px-4 py-2 text-sm rounded border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-4 py-2 text-sm rounded border border-border text-text hover:bg-surface-raised disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Cancel
         </button>
@@ -338,7 +335,7 @@ export default function RolesPermissionsSection() {
           type="button"
           onClick={handleReset}
           disabled={saving}
-          className="px-3 py-1.5 text-xs rounded border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50"
+          className="px-3 py-1.5 text-xs rounded border border-border text-text-muted hover:bg-surface-raised disabled:opacity-50"
           title="Revert to the built-in Admin / RoleMiner / Servicedesk mapping"
         >
           Reset to defaults
@@ -368,22 +365,22 @@ function RoleChangeLog({ authFetch, reloadKey }) {
   if (!loaded) return null;
 
   return (
-    <div className="mt-6 border-t border-gray-200 dark:border-gray-700 pt-4">
-      <h4 className="text-sm font-semibold text-gray-800 dark:text-gray-200 mb-2">Recent changes</h4>
+    <div className="mt-6 border-t border-border pt-4">
+      <h4 className="text-sm font-semibold text-text mb-2">Recent changes</h4>
       {entries.length === 0 ? (
-        <p className="text-xs text-gray-500 dark:text-gray-400">No changes recorded yet.</p>
+        <p className="text-xs text-text-muted">No changes recorded yet.</p>
       ) : (
-        <ul className="divide-y divide-gray-100 dark:divide-gray-700 text-xs">
+        <ul className="divide-y divide-border text-xs">
           {entries.map(e => (
             <li key={e.id} className="py-1.5 flex items-center justify-between gap-3">
-              <span className="text-gray-700 dark:text-gray-300">
-                <span className={`font-medium ${e.action === 'reset' ? 'text-amber-700 dark:text-amber-400' : 'text-gray-900 dark:text-gray-100'}`}>
+              <span className="text-text">
+                <span className={`font-medium ${e.action === 'reset' ? 'text-warning' : 'text-text'}`}>
                   {e.action === 'reset' ? 'Reverted to defaults' : 'Saved mapping'}
                 </span>
                 {' by '}
                 <span className="font-mono">{e.changedBy || 'system (auth off)'}</span>
               </span>
-              <span className="shrink-0 text-gray-500 dark:text-gray-400">{formatDate(e.changedAt)}</span>
+              <span className="shrink-0 text-text-muted">{formatDate(e.changedAt)}</span>
             </li>
           ))}
         </ul>
@@ -397,15 +394,15 @@ function PermissionGroup({ group, items, roles, draft, togglePerm }) {
     <>
       <tr>
         <td colSpan={roles.length + 2} className="pt-4 pb-1">
-          <div className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400 font-semibold">{group}</div>
+          <div className="text-2xs uppercase tracking-wide text-text-muted font-semibold">{group}</div>
         </td>
       </tr>
       {items.map(item => (
-        <tr key={item.key} className="border-t border-gray-100 dark:border-gray-700">
-          <td className="py-2 pr-4 align-top sticky left-0 bg-white dark:bg-gray-800 z-10">
-            <div className="font-medium text-gray-800 dark:text-gray-100">{item.label}</div>
-            <div className="text-xs text-gray-500 dark:text-gray-400">{item.description}</div>
-            <code className="text-[10px] font-mono text-gray-600 dark:text-gray-500">{item.key}</code>
+        <tr key={item.key} className="border-t border-border">
+          <td className="py-2 pr-4 align-top sticky left-0 bg-surface z-10">
+            <div className="font-medium text-text">{item.label}</div>
+            <div className="text-xs text-text-muted">{item.description}</div>
+            <code className="text-3xs font-mono text-text-muted">{item.key}</code>
           </td>
           {roles.map(role => {
             const list = draft[role] || [];

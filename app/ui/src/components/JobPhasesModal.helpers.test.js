@@ -30,33 +30,37 @@ describe('fmtMs', () => {
 });
 
 describe('statusTextClass', () => {
-  it('gives failed a red tone', () => {
-    expect(statusTextClass('failed')).toContain('text-red-600');
-    expect(statusTextClass('failed')).toContain('dark:text-red-400');
+  // Each status is ONE token class: the token already carries both themes, so a
+  // `dark:` counterpart here would be the sprawl coming back (#1903).
+  it('gives failed the danger token', () => {
+    expect(statusTextClass('failed')).toBe('text-danger');
   });
-  it('gives completed a green tone', () => {
-    expect(statusTextClass('completed')).toContain('text-green-600');
-    expect(statusTextClass('completed')).toContain('dark:text-green-400');
+  it('gives completed the success token', () => {
+    expect(statusTextClass('completed')).toBe('text-success');
   });
-  it('falls back to a neutral tone for any other status', () => {
-    expect(statusTextClass('running')).toContain('text-gray-600');
-    expect(statusTextClass(undefined)).toContain('text-gray-600');
+  it('falls back to the muted token for any other status', () => {
+    expect(statusTextClass('running')).toBe('text-text-muted');
+    expect(statusTextClass(undefined)).toBe('text-text-muted');
   });
 });
 
 describe('display config tables', () => {
-  it('exposes full and delta sync-mode badges with dark-mode classes', () => {
+  it('names a Badge variant per sync mode rather than a class string', () => {
     expect(SYNC_MODE_BADGES.full.label).toBe('full');
-    expect(SYNC_MODE_BADGES.full.className).toContain('dark:bg-amber-900/30');
-    expect(SYNC_MODE_BADGES.delta.className).toContain('dark:bg-slate-700');
+    expect(SYNC_MODE_BADGES.full.variant).toBe('warning');
+    expect(SYNC_MODE_BADGES.delta.variant).toBe('neutral');
+    // No table entry carries a class string any more — the shared Badge owns
+    // the paint, so a mode cannot grow a private recipe.
+    expect(SYNC_MODE_BADGES.full.className).toBeUndefined();
+    expect(SYNC_MODE_BADGES.delta.className).toBeUndefined();
     expect(SYNC_MODE_BADGES.unknown).toBeUndefined();
   });
-  it('maps phase statuses to dot colours and falls back to a neutral dot', () => {
-    expect(PHASE_DOTS.ok.cls).toContain('bg-green-500');
-    expect(PHASE_DOTS.failed.cls).toContain('bg-red-500');
-    expect(PHASE_DOTS.skipped.cls).toContain('bg-gray-400');
+  it('maps phase statuses to token dot colours and falls back to a neutral dot', () => {
+    expect(PHASE_DOTS.ok.cls).toBe('bg-success');
+    expect(PHASE_DOTS.failed.cls).toBe('bg-danger');
+    expect(PHASE_DOTS.skipped.cls).toBe('bg-text-muted');
     expect(PHASE_DOTS.pending).toBeUndefined();
-    expect(DEFAULT_DOT.cls).toContain('bg-gray-300');
+    expect(DEFAULT_DOT.cls).toBe('bg-border');
     expect(DEFAULT_DOT.title).toBeUndefined();
   });
 });

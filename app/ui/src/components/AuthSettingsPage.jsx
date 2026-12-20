@@ -14,11 +14,11 @@ function CopyableCommand({ command }) {
   };
   return (
     <div className="relative my-2">
-      <pre className="px-3 py-2 pr-16 bg-gray-900 text-gray-100 rounded text-xs font-mono overflow-x-auto whitespace-pre">{command}</pre>
+      <pre className="px-3 py-2 pr-16 bg-terminal text-terminal-text rounded text-xs font-mono overflow-x-auto whitespace-pre">{command}</pre>
       <button
         onClick={handleCopy}
         aria-live="polite"
-        className="absolute top-1.5 right-1.5 px-2 py-0.5 text-xs bg-gray-700 text-gray-100 rounded hover:bg-gray-600"
+        className="absolute top-1.5 right-1.5 px-2 py-0.5 text-xs bg-terminal-text/20 text-terminal-text rounded hover:bg-terminal-text/30"
       >
         {state === 'ok' ? 'Copied' : state === 'fail' ? 'Failed' : 'Copy'}
       </button>

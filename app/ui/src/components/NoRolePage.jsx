@@ -6,6 +6,7 @@
 // user learns why, and what to ask for. AppRoot routes them here.
 
 import { useAuth } from '@ui/auth/AuthGate';
+import Button from '@ui/components/ui/Button';
 import { useTheme } from '@ui/hooks/useTheme';
 import Brand from './app/Brand';
 
@@ -16,28 +17,22 @@ export default function NoRolePage() {
 
   return (
     <div className={isDark ? 'dark' : ''}>
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center px-4">
-        <div className="max-w-lg w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-8 shadow-sm">
+      <div className="min-h-screen bg-canvas flex items-center justify-center px-4">
+        <div className="max-w-lg w-full bg-surface border border-border rounded-lg p-8 shadow-sm">
           <Brand isDark={isDark} />
-          <h2 className="mt-6 text-lg font-semibold text-gray-900 dark:text-white">
+          <h2 className="mt-6 text-lg font-semibold text-text">
             You don&apos;t have access to Identity Atlas yet
           </h2>
-          <p className="mt-3 text-sm text-gray-700 dark:text-gray-300">
+          <p className="mt-3 text-sm text-text">
             {who ? <>You&apos;re signed in as <strong>{who}</strong>, but</> : 'Your'}
             {who ? ' your' : ''} account has no role in Identity Atlas.
           </p>
-          <p className="mt-3 text-sm text-gray-700 dark:text-gray-300">
+          <p className="mt-3 text-sm text-text">
             Ask your Identity Atlas administrator to assign you a role, such as Admin, RoleMiner or
             Servicedesk, on the Identity Atlas application in Microsoft Entra ID. Sign out and in
             again once it is assigned.
           </p>
-          <button
-            type="button"
-            onClick={logout}
-            className="mt-6 px-4 py-2 text-sm font-medium rounded-md bg-blue-600 text-white hover:bg-blue-700"
-          >
-            Sign out
-          </button>
+          <Button size="lg" onClick={logout} className="mt-6">Sign out</Button>
         </div>
       </div>
     </div>

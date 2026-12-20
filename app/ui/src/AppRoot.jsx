@@ -34,7 +34,7 @@ const NoRolePage = lazy(() => import('./components/NoRolePage'));
 
 function Waiting({ label }) {
   return (
-    <div className="flex h-64 items-center justify-center text-gray-500 dark:text-gray-400">
+    <div className="flex h-64 items-center justify-center text-text-muted">
       {label}
     </div>
   );

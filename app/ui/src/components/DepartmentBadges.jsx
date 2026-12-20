@@ -6,7 +6,7 @@ export function TierBadge({ tier, showAll }) {
   if (!showAll && (!tier || tier === 'None' || tier === 'Minimal')) return null;
   const s = TIER_STYLES[tier] || TIER_STYLES.None;
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${s.bg} ${s.text} ${s.border} border ${s.darkBg} ${s.darkText} ${s.darkBorder} whitespace-nowrap`}>
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-medium ${s.bg} ${s.text} ${s.border} border ${s.darkBg} ${s.darkText} ${s.darkBorder} whitespace-nowrap`}>
       <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
       {tier}
     </span>
@@ -38,14 +38,14 @@ export function Avatar({ name, tier, photo, size = 'w-7 h-7' }) {
         src={photo}
         alt=""
         onError={() => setFailedSrc(photo)}
-        className={`${size} rounded-full object-cover shrink-0 bg-gray-100 dark:bg-gray-700`}
+        className={`${size} rounded-full object-cover shrink-0 bg-surface-raised`}
       />
     );
   }
 
   return (
     <div
-      className={`${size} rounded-full flex items-center justify-center text-white text-xs font-semibold shrink-0`}
+      className={`${size} rounded-full flex items-center justify-center text-on-accent text-xs font-semibold shrink-0`}
       style={{ backgroundColor: style.avatar }}
     >
       {(name || '?')[0].toUpperCase()}

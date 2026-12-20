@@ -1,4 +1,5 @@
 import { pillClass } from '@ui/utils/pillStyles';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import { useMemo, useState } from 'react';
 import { formatDate, formatDateOnly } from '@ui/utils/formatters';
 import useEntityDiff from '@ui/hooks/useEntityDiff';
@@ -26,11 +27,11 @@ function MomentPicker({ at, preset, onPreset, onDate }) {
           </button>
         ))}
       </div>
-      <label className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-400">
+      <label className="flex items-center gap-1 text-xs text-text-muted">
         or date
         <input type="date" value={isoToDateInput(at)} max={isoToDateInput(new Date().toISOString())}
           onChange={e => onDate(e.target.value)}
-          className="px-1.5 py-0.5 rounded border border-gray-200 bg-white text-xs text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200" />
+          className={inputClass('sm')} />
       </label>
     </div>
   );
@@ -42,10 +43,10 @@ function Summary({ counts }) {
   );
   return (
     <div className="flex flex-wrap gap-2" aria-label="Summary of differences">
-      {chip(counts.changed, 'changed', 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300')}
-      {chip(counts.added, 'added', 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-300')}
-      {chip(counts.removed, 'removed', 'bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-300')}
-      {chip(counts.unchanged, 'unchanged', 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300')}
+      {chip(counts.changed, 'changed', 'bg-warning/10 text-warning')}
+      {chip(counts.added, 'added', 'bg-success/10 text-success')}
+      {chip(counts.removed, 'removed', 'bg-danger/10 text-danger')}
+      {chip(counts.unchanged, 'unchanged', 'bg-surface-raised text-text-muted')}
     </div>
   );
 }
@@ -87,15 +88,15 @@ export default function EntityDiff({ entityKind, entityId, authFetch, onOpenDeta
 
   return (
     <div className="space-y-4">
-      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-3 space-y-3">
+      <div className="bg-surface border border-border rounded-lg px-4 py-3 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200">Compare with an earlier moment</h3>
+          <h3 className="text-sm font-semibold text-text">Compare with an earlier moment</h3>
           <MomentPicker at={at} preset={preset} onPreset={pickPreset} onDate={pickDate} />
         </div>
         {diff && (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Summary counts={diff.counts} />
-            <label className="flex items-center gap-1.5 text-xs text-gray-700 dark:text-gray-300">
+            <label className="flex items-center gap-1.5 text-xs text-text">
               <input type="checkbox" checked={changesOnly} onChange={e => setChangesOnly(e.target.checked)} />
               Only show differences
             </label>
@@ -104,10 +105,10 @@ export default function EntityDiff({ entityKind, entityId, authFetch, onOpenDeta
       </div>
 
       {loading && !diff && (
-        <div className="p-6 text-center text-sm text-gray-500 dark:text-gray-400">Loading comparison…</div>
+        <div className="p-6 text-center text-sm text-text-muted">Loading comparison…</div>
       )}
       {error && !loading && (
-        <div className="p-4 rounded-lg border border-red-200 bg-red-50 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
+        <div className="p-4 rounded-lg border border-danger/30 bg-danger/10 text-sm text-danger">
           Could not load the comparison ({error.message}).
         </div>
       )}

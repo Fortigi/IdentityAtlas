@@ -102,7 +102,7 @@ export default function PowerQueryExportSection() {
           <button
             onClick={downloadWorkbook}
             disabled={busy}
-            className="px-4 py-2 rounded text-sm font-medium text-white bg-primary hover:bg-primary-hover disabled:opacity-50"
+            className="px-4 py-2 rounded text-sm font-medium text-on-accent bg-primary hover:bg-primary-hover disabled:opacity-50"
           >
             {busy ? 'Generating…' : 'Generate token & download workbook'}
           </button>
@@ -129,7 +129,7 @@ export default function PowerQueryExportSection() {
             <button
               onClick={createTokenOnly}
               disabled={!name.trim() || busy}
-              className="px-3 py-1 rounded text-sm font-medium text-white bg-primary hover:bg-primary-hover disabled:opacity-50"
+              className="px-3 py-1 rounded text-sm font-medium text-on-accent bg-primary hover:bg-primary-hover disabled:opacity-50"
             >
               Create
             </button>

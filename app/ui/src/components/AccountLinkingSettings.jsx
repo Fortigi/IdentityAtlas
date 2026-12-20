@@ -137,7 +137,7 @@ export default function AccountLinkingSettings() {
       {/* Run controls */}
       <div className="flex flex-wrap items-center gap-3">
         <button onClick={runNow} disabled={running}
-          className="px-4 py-1.5 text-sm bg-primary text-white rounded hover:bg-primary-hover disabled:opacity-50">
+          className="px-4 py-1.5 text-sm bg-primary text-on-accent rounded hover:bg-primary-hover disabled:opacity-50">
           {running ? 'Running…' : 'Run now'}
         </button>
         <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded bg-surface-raised text-text">
@@ -230,7 +230,7 @@ export default function AccountLinkingSettings() {
         />
         <div className="flex items-center gap-2 mt-2">
           <button onClick={save} disabled={saving}
-            className="px-4 py-1.5 text-sm bg-primary text-white rounded hover:bg-primary-hover disabled:opacity-50">
+            className="px-4 py-1.5 text-sm bg-primary text-on-accent rounded hover:bg-primary-hover disabled:opacity-50">
             {saving ? 'Saving…' : 'Save'}
           </button>
           <button onClick={loadConfig} className="px-3 py-1.5 text-sm rounded border border-border text-text hover:bg-surface-raised">

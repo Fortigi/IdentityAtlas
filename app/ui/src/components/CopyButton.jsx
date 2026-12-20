@@ -25,7 +25,7 @@ export default function CopyButton({ text, label = 'Copy', copiedLabel = 'Copied
       onClick={onClick}
       title={title}
       aria-live="polite"
-      className={className || 'px-3 py-1 rounded text-xs font-medium border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700'}
+      className={className || 'px-3 py-1 rounded text-xs font-medium border border-border bg-surface text-text hover:bg-surface-raised'}
     >
       {display}
     </button>

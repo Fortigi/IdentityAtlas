@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import { formatBytes } from '@ui/utils/formatters';
+import Badge from '@ui/components/ui/Badge';
+import Button from '@ui/components/ui/Button';
+import { OVERLAY_CLS } from '@ui/components/ui/overlayStyles';
 import {
   fmtMs,
   statusTextClass,
@@ -26,7 +29,7 @@ import {
 function SyncModeBadge({ mode }) {
   const cfg = SYNC_MODE_BADGES[mode];
   if (!cfg) return null;
-  return <span className={cfg.className} title={cfg.title}>{cfg.label}</span>;
+  return <Badge variant={cfg.variant} title={cfg.title}>{cfg.label}</Badge>;
 }
 
 // Header row: title + sync-mode pill, timestamp/status line, close button.
@@ -34,23 +37,23 @@ function ModalHeader({ job, phases, onClose }) {
   const okCount = phases.filter(p => p.status === 'ok').length;
   const failedCount = phases.filter(p => p.status === 'failed').length;
   return (
-    <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 px-6 py-4">
+    <div className="flex items-center justify-between border-b border-border px-6 py-4">
       <div>
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+        <h2 className="text-lg font-semibold text-text flex items-center gap-2">
           <span>Job {job.id} — {job.jobType}</span>
           <SyncModeBadge mode={job.config?._syncMode} />
         </h2>
-        <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+        <div className="text-xs text-text-muted mt-0.5">
           {new Date(job.createdAt).toLocaleString()} ·
           {' '}<span className={statusTextClass(job.status)}>{job.status}</span>
           {phases.length > 0 && <> · {okCount} ok, {failedCount} failed</>}
         </div>
       </div>
-      <button onClick={onClose} className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
+      <Button variant="quiet" size="icon" onClick={onClose} ariaLabel="Close">
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
         </svg>
-      </button>
+      </Button>
     </div>
   );
 }
@@ -62,8 +65,8 @@ function TabButton({ id, label, activeTab, onSelect }) {
       onClick={() => onSelect(id)}
       className={`px-3 py-1.5 text-sm rounded-t border-b-2 -mb-px transition-colors ${
         activeTab === id
-          ? 'border-blue-600 dark:border-blue-500 text-blue-700 dark:text-blue-400 font-medium'
-          : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+          ? 'border-primary text-info font-medium'
+          : 'border-transparent text-text-muted hover:text-text'
       }`}
     >{label}</button>
   );
@@ -72,12 +75,12 @@ function TabButton({ id, label, activeTab, onSelect }) {
 // Tab bar: the two tabs plus, on the Trace tab, a size readout / live indicator.
 function ModalTabs({ activeTab, onSelect, trace, isRunning }) {
   return (
-    <div className="px-6 pt-3 border-b border-gray-200 dark:border-gray-700 flex items-center gap-1">
+    <div className="px-6 pt-3 border-b border-border flex items-center gap-1">
       <TabButton id="phases" label="Phases" activeTab={activeTab} onSelect={onSelect} />
       <TabButton id="trace" label="Trace" activeTab={activeTab} onSelect={onSelect} />
       {activeTab === 'trace' && trace.exists && (
-        <span className="ml-auto text-xs text-gray-500 dark:text-gray-400">
-          {formatBytes(trace.totalLength)}{isRunning && <span className="ml-2 text-blue-600 dark:text-blue-400">● live</span>}
+        <span className="ml-auto text-xs text-text-muted">
+          {formatBytes(trace.totalLength)}{isRunning && <span className="ml-2 text-info">● live</span>}
         </span>
       )}
     </div>
@@ -92,24 +95,24 @@ function PhaseDot({ status }) {
 
 // The Details cell for a phase: error text, record counts, or an em-dash.
 function PhaseDetails({ phase }) {
-  if (phase.error) return <span className="text-red-700 dark:text-red-400 text-xs break-words">{phase.error}</span>;
+  if (phase.error) return <span className="text-danger text-xs break-words">{phase.error}</span>;
   if (phase.records) {
     return (
-      <span className="text-gray-600 dark:text-gray-400 text-xs font-mono">
+      <span className="text-text-muted text-xs font-mono">
         {Object.entries(phase.records).map(([k, v]) => `${k}=${v}`).join(' · ')}
       </span>
     );
   }
-  return <span className="text-gray-500 dark:text-gray-400 text-xs">—</span>;
+  return <span className="text-text-muted text-xs">—</span>;
 }
 
 // One phase row.
 function PhaseRow({ phase }) {
   return (
-    <tr className={phase.status === 'failed' ? 'bg-red-50 dark:bg-red-900/20' : ''}>
+    <tr className={phase.status === 'failed' ? 'bg-danger/10' : ''}>
       <td className="p-2 align-top"><PhaseDot status={phase.status} /></td>
       <td className="p-2 font-mono text-xs align-top">{phase.name}</td>
-      <td className="p-2 text-right text-gray-600 dark:text-gray-400 align-top">{fmtMs(phase.durationMs)}</td>
+      <td className="p-2 text-right text-text-muted align-top">{fmtMs(phase.durationMs)}</td>
       <td className="p-2 align-top"><PhaseDetails phase={phase} /></td>
     </tr>
   );
@@ -120,16 +123,16 @@ function PhasesPanel({ phases, job }) {
   if (phases.length === 0) {
     return (
       <div>
-        <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">No per-phase breakdown available for this job.</p>
+        <p className="text-sm text-text-muted mb-2">No per-phase breakdown available for this job.</p>
         {job.errorMessage && (
-          <pre className="bg-red-50 border border-red-200 text-red-800 dark:bg-red-900/20 dark:border-red-800 dark:text-red-300 text-xs p-3 rounded whitespace-pre-wrap break-words">{job.errorMessage}</pre>
+          <pre className="bg-danger/10 border border-danger/30 text-danger text-xs p-3 rounded whitespace-pre-wrap break-words">{job.errorMessage}</pre>
         )}
       </div>
     );
   }
   return (
     <table className="w-full text-sm">
-      <thead className="bg-gray-50 dark:bg-gray-700/50">
+      <thead className="bg-surface-raised">
         <tr>
           <th className="text-left p-2 font-medium w-6"></th>
           <th className="text-left p-2 font-medium">Phase</th>
@@ -137,7 +140,7 @@ function PhasesPanel({ phases, job }) {
           <th className="text-left p-2 font-medium">Details</th>
         </tr>
       </thead>
-      <tbody className="divide-y dark:divide-gray-700">
+      <tbody className="divide-y divide-border">
         {phases.map((p, i) => <PhaseRow key={i} phase={p} />)}
       </tbody>
     </table>
@@ -149,7 +152,7 @@ function TracePanel({ trace, isRunning, traceError, traceRef }) {
   return (
     <>
       {!trace.exists ? (
-        <div className="text-sm text-gray-500 dark:text-gray-400">
+        <div className="text-sm text-text-muted">
           {isRunning
             ? 'Waiting for the worker to produce output…'
             : 'No trace captured for this job. Traces are written by runs after this feature shipped — older jobs have phases only.'}
@@ -157,11 +160,11 @@ function TracePanel({ trace, isRunning, traceError, traceRef }) {
       ) : (
         <pre
           ref={traceRef}
-          className="bg-gray-900 text-gray-100 dark:bg-black dark:border dark:border-gray-700 text-xs font-mono p-3 rounded overflow-auto whitespace-pre-wrap break-words max-h-[60vh]"
+          className="bg-terminal text-terminal-text text-xs font-mono p-3 rounded overflow-auto whitespace-pre-wrap break-words max-h-[60vh]"
         >{trace.text || '(empty)'}</pre>
       )}
       {traceError && (
-        <div className="mt-2 text-xs text-red-600 dark:text-red-400">Failed to refresh trace: {traceError}</div>
+        <div className="mt-2 text-xs text-danger">Failed to refresh trace: {traceError}</div>
       )}
     </>
   );
@@ -229,8 +232,8 @@ export function JobPhasesModal({ job, onClose }) {
   if (!job) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex items-center justify-center z-50" onClick={onClose}>
-      <div className="bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg shadow-xl w-full max-w-4xl max-h-[85vh] flex flex-col" onClick={e => e.stopPropagation()}>
+    <div className={`${OVERLAY_CLS} flex items-center justify-center z-50`} onClick={onClose}>
+      <div className="bg-surface text-text rounded-lg shadow-xl w-full max-w-4xl max-h-[85vh] flex flex-col" onClick={e => e.stopPropagation()}>
         <ModalHeader job={job} phases={phases} onClose={onClose} />
         <ModalTabs activeTab={activeTab} onSelect={setActiveTab} trace={trace} isRunning={isRunning} />
         <div className="overflow-auto p-6 flex-1">
