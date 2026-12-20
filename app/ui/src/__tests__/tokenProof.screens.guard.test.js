@@ -28,6 +28,23 @@ const CRITERION_KEYS = CRITERIA.map(c => c.key);
 /** The D9 screens the requestor pinned, by registry key. */
 const PINNED_D9 = ['dashboard', 'matrix', 'principals', 'user-detail', 'contexts', 'reports', 'crawlers'];
 
+/**
+ * What is wrong with one covered screen's entry for one criterion: [] when it
+ * is a non-empty selector or an exemption with a reason.
+ *
+ * @param {string} key
+ * @param {string} criterion
+ * @param {unknown} measured
+ * @returns {string[]}
+ */
+function criterionProblems(key, criterion, measured) {
+  if (measured === undefined) return [`${key}.${criterion}: not classified`];
+  if (isExempt(measured)) {
+    return String(measured.exempt).trim() ? [] : [`${key}.${criterion}: exempt with no reason`];
+  }
+  return String(measured).trim() ? [] : [`${key}.${criterion}: empty selector`];
+}
+
 describe('the token-proof screen registry classifies every page', () => {
   it('reads a non-empty route table and registry', () => {
     // Without this, every set comparison below could pass on two empty sets.
@@ -60,15 +77,7 @@ describe('the token-proof screen registry classifies every page', () => {
       if (screen.d9) {
         // A covered screen classifies all four criteria, each as a selector or
         // as its own reason.
-        for (const criterion of CRITERION_KEYS) {
-          const measured = screen[criterion];
-          if (measured === undefined) unclassified.push(`${key}.${criterion}: not classified`);
-          else if (isExempt(measured) && !String(measured.exempt).trim()) {
-            unclassified.push(`${key}.${criterion}: exempt with no reason`);
-          } else if (!isExempt(measured) && !String(measured).trim()) {
-            unclassified.push(`${key}.${criterion}: empty selector`);
-          }
-        }
+        unclassified.push(...CRITERION_KEYS.flatMap(c => criterionProblems(key, c, screen[c])));
         expect(screen.exempt, `${key} is in D9, so it is covered rather than exempt`).toBeUndefined();
       } else {
         if (!String(screen.exempt ?? '').trim()) unclassified.push(`${key}: exempt with no reason`);
@@ -82,6 +91,15 @@ describe('the token-proof screen registry classifies every page', () => {
       'every screen must name an element to measure or say why it has none — '
       + 'see e2e/tokenProof.screens.js',
     ).toEqual([]);
+  });
+
+  it('names each way a covered screen can leave a criterion unclassified', () => {
+    // The committed registry is complete, so these paths would otherwise go unexercised.
+    expect(criterionProblems('x', 'primary', undefined)).toEqual(['x.primary: not classified']);
+    expect(criterionProblems('x', 'primary', { exempt: '  ' })).toEqual(['x.primary: exempt with no reason']);
+    expect(criterionProblems('x', 'primary', ' ')).toEqual(['x.primary: empty selector']);
+    expect(criterionProblems('x', 'primary', { exempt: 'no button on this page' })).toEqual([]);
+    expect(criterionProblems('x', 'primary', 'button.bg-primary')).toEqual([]);
   });
 
   it('covers exactly the pinned D9 set', () => {
