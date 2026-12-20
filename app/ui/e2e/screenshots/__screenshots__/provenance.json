@@ -1,7 +1,7 @@
 {
   "_comment": "Written by app/ui/scripts/screenshots.sh --update. The build the baselines were captured from, and the image that rasterised them.",
-  "uiCommit": "d9acb37397d7d7126f26a2b023a4ba7b5f44a83e",
-  "uiCommitSubject": "fix: full-strength count on the active Logs filter chip (#1903)",
+  "uiCommit": "a946e563de198c3e9784e909b983a1f7ca532696",
+  "uiCommitSubject": "fix: admin sub-tabs scroll on one row instead of overflowing the page",
   "playwrightImage": "mcr.microsoft.com/playwright:v1.65.2-noble",
   "baselines": [
     "admin-crawlers-dark.png",

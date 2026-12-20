@@ -47,6 +47,7 @@ export const GATED_ENDPOINTS = {
   'data.write.review-campaigns': { method: 'GET', path: '/api/review-campaigns' },
   'admin.feature-flags':   { method: 'POST', path: '/api/admin/features/toggle', body: { key: 'RISK_SCORING', enabled: false } },
   'admin.auth':            { method: 'GET',  path: '/api/admin/roles' },
+  'admin.audit-log':       { method: 'GET',  path: '/api/admin/audit-log' },
   // The MCP endpoint lives outside /api and checks the token itself
   // (mcp/auth.js): it also needs the Mcp.Read scope and the mcpServer feature,
   // both of which permissionMatrix.test.js provides.

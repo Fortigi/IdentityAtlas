@@ -10,12 +10,20 @@
 // The panel is a real modal dialog for assistive tech (role="dialog",
 // aria-modal, named by the title): focus moves in on open, Tab stays inside,
 // Escape does what the ✕ does, and focus returns to the opener on close.
+//
+// bare — for content that already is a card with its own heading and Cancel
+// (a wizard): the same centred overlay, focus handling and Escape, but no panel
+// frame, title row or ✕. `title` then only names the dialog for assistive tech.
 
 import { useId, useRef } from 'react';
 import { useDialogFocus } from '@ui/hooks/useDialogFocus';
 import { OVERLAY_CLS } from './overlayStyles';
 
-export default function Modal({ title, subtitle, onClose, children, width = 480, dismissOnBackdrop = true }) {
+const PANEL_FRAME_CLS = 'bg-surface border border-border rounded-lg shadow-xl p-5';
+// The card inside brings its own page margin; in a centred popup it would sit off-centre.
+const PANEL_BARE_CLS = '*:mb-0';
+
+export default function Modal({ title, subtitle, onClose, children, width = 480, dismissOnBackdrop = true, bare = false }) {
   const titleId = useId();
   const subtitleId = useId();
   const panelRef = useRef(null);
@@ -31,21 +39,22 @@ export default function Modal({ title, subtitle, onClose, children, width = 480,
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={subtitle ? subtitleId : undefined}
+        aria-labelledby={bare ? undefined : titleId}
+        aria-label={bare ? title : undefined}
+        aria-describedby={subtitle && !bare ? subtitleId : undefined}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className="bg-surface border border-border rounded-lg shadow-xl p-5 max-w-full max-h-[90vh] overflow-auto outline-none"
+        className={`${bare ? PANEL_BARE_CLS : PANEL_FRAME_CLS} max-w-full max-h-[90vh] overflow-auto outline-none`}
         style={{ width }}
         onClick={e => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between mb-3">
+        {!bare && <div className="flex items-start justify-between mb-3">
           <div className="min-w-0">
             <h3 id={titleId} className="text-sm font-semibold text-text truncate">{title}</h3>
             {subtitle && <p id={subtitleId} className="text-xs text-text-muted mt-0.5">{subtitle}</p>}
           </div>
           <button type="button" data-dialog-close onClick={onClose} className="text-text-muted hover:text-text ml-4" aria-label="Close">✕</button>
-        </div>
+        </div>}
         {children}
       </div>
     </div>
