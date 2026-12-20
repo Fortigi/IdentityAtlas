@@ -18,9 +18,10 @@
 #                   core ontology check)
 #   5. unit-ui    — Vitest tests for the UI
 #   6. node-launcher-ui-build — crawler wizard bundle check
-#   7. static-gates — seven small checks as steps of one job: file-length ratchet,
-#                   raw-palette ratchet, migration immutability, Node-version consistency, OpenAPI lint,
-#                   crawler-manifest completeness, compiled Azure templates
+#   7. static-gates — eight small checks as steps of one job: file-length ratchet,
+#                   raw-palette ratchet, baseline loosening (warn-only), migration immutability,
+#                   Node-version consistency, OpenAPI lint, crawler-manifest completeness,
+#                   compiled Azure templates
 #   8. audit      — npm audit on frontend and API packages
 #   9. hygiene    — tests + changelog fragment required for code changes
 #  10. duplication — jscpd clone detection; threshold in .jscpd.json
@@ -1139,9 +1140,10 @@ jobs:
       - name: Build the site with warnings as errors
         run: mkdocs build --strict --site-dir /tmp/docs-site
 
-  # ── Static gates: seven small checks in one job ─────────────────────────
-  # File-length ratchet, raw-palette ratchet, migration immutability, Node-version consistency, OpenAPI
-  # lint, crawler-manifest completeness and the compiled Azure templates. Each does
+  # ── Static gates: eight small checks in one job ─────────────────────────
+  # File-length ratchet, raw-palette ratchet, baseline loosening (warn-only),
+  # migration immutability, Node-version consistency, OpenAPI lint,
+  # crawler-manifest completeness and the compiled Azure templates. Each does
   # 5-20 s of work; as six separate jobs each also paid a 15-20 s runner start +
   # checkout and held its own runner slot — six slots per push for about a minute
   # of work, which is what queued every job for 14 minutes on a Dependabot burst.
@@ -1188,6 +1190,23 @@ jobs:
         run: |
           python3 -m pytest tools/palette/test_ratchet.py -q
           python3 tools/palette/ratchet.py
+
+      # ── Baseline loosening (scope: every PR) ───────────────────────────────
+      # Warn-only (#2017): names every shrink-only baseline entry under .ci/ that
+      # this PR loosens (a raised ceiling, a file added back, a lowered coverage
+      # floor), as an annotation and in the job summary, so a one-line bump in a
+      # large diff is visible without reading it. A loosening never fails the
+      # build; only the helper's own tests or a broken baseline file can.
+      - name: 'Baseline loosening check'
+        id: loosening
+        if: always()
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          python3 -m pytest tools/baselines/test_loosening.py -q
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          python3 tools/baselines/loosening.py --base "$BASE_SHA"
 
       # ── Migration immutability (scope: migrations) ─────────────────────────
       - name: 'Migration immutability gate'
@@ -1331,6 +1350,7 @@ jobs:
           OUTCOMES: >-
             File-length=${{ steps.filesize.outcome }}
             Raw-palette=${{ steps.palette.outcome }}
+            Baseline-loosening=${{ steps.loosening.outcome }}
             Migration-immutability=${{ steps.migrations.outcome }}
             Node-version=${{ steps.node_version.outcome }}
             OpenAPI=${{ steps.openapi.outcome }}
