@@ -5073,6 +5073,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-proof-a-style-change-really-is-one-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The proof — a style change really is one file
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#visual-baselines" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6609,6 +6620,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-proof-a-style-change-really-is-one-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The proof — a style change really is one file
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#visual-baselines" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6984,7 +7006,7 @@
 </tbody>
 </table>
 <p><code>focus-ring</code> is the one derived token: in light mode it is <code>var(--ia-primary)</code>, so recolouring the primary moves the focus ring with it. Dark mode deliberately does <strong>not</strong> derive — the dark primary (blue-700) on the dark surface measures ~2.2:1, below the 3:1 WCAG non-text minimum, where blue-400 clears it at ~5.8:1.</p>
-<p><strong>Type scale.</strong> The same block declares the font-size steps, including a <code>text-2xs</code> (11px) step for dense table and badge text that used to reach for an arbitrary <code>text-[11px]</code>. Prefer a named step over <code>text-[Npx]</code>.</p>
+<p><strong>Type scale.</strong> The same block declares the font-size steps, including a <code>text-2xs</code> (11px) step for dense table and badge text that used to reach for an arbitrary <code>text-[11px]</code>. Prefer a named step over <code>text-[Npx]</code>. The <strong>base</strong> step is the one written as <code>--text-base: var(--type-base)</code>, with <code>--type-base</code> declared in <code>:root</code>: <code>@theme inline</code> substitutes a <em>value</em>, so a step written as a literal there compiles to a frozen number that nothing can re-point at runtime. Routing the base step through a source variable is what lets the standing proof below change the body-text size on a running app, the same way it changes a colour.</p>
 <h3 id="the-categorical-palette-badge-hues">The categorical palette — badge hues<a class="headerlink" href="#the-categorical-palette-badge-hues" title="Permanent link">&para;</a></h3>
 <p>A second family in the same file (<code>@theme</code>, below the two theme blocks) holds the hues that <strong>identify</strong> rather than state: risk tiers, context variant / target type / template, member kind, the analyst-curated marker, assignment-policy and review-compliance badges, the in-tab toggle pill. They cannot collapse onto <code>success</code> / <code>warning</code> / <code>danger</code> / <code>info</code> — six context templates all reading as "info" is exactly the distinction a badge hue exists to draw.</p>
 <table>
@@ -7005,11 +7027,11 @@
 </tr>
 <tr>
 <td>Who applies it</td>
-<td>only the four maps in <code>app/ui/src/utils/</code> listed under <em>Domain palettes</em> below. A feature file uses the map, never a palette token directly</td>
+<td>the four maps in <code>app/ui/src/utils/</code> listed under <em>Domain palettes</em> below, plus the ten files #1906 retokenized (the <code>tab-*</code>, <code>principal-*</code>, <code>claim-*</code>, <code>node-*</code>, <code>restype-*</code>, <code>synclog-*</code>, <code>op-*</code>, <code>diff-*</code>, <code>how-*</code>, <code>rollup-*</code>, <code>grid-*</code>, <code>overlay-*</code> families). A feature file uses one of those, never a palette token straight out of <code>index.css</code></td>
 </tr>
 </tbody>
 </table>
-<p>Guarded by <code>app/ui/src/__tests__/badgePalette.guard.test.js</code>: a class naming a token <code>index.css</code> does not declare (which Tailwind compiles to <strong>no colour at all</strong> — an unpainted badge and a green unit test), a declared entry nothing uses, and any raw palette tier coming back into the four maps. The browser half — that Tailwind really generated those utilities, and that moving a token repaints the badge — is <code>app/ui/e2e/badge-palette.spec.js</code>.</p>
+<p>Guarded by <code>app/ui/src/__tests__/badgePalette.guard.test.js</code>: a class naming a token <code>index.css</code> does not declare (which Tailwind compiles to <strong>no colour at all</strong> — an unpainted badge and a green unit test), a declared entry nothing uses, and any raw palette tier or <code>dark:</code> twin coming back into one of the files that paint from the palette. The browser half — that Tailwind really generated those utilities, and that moving a token repaints the badge — is <code>app/ui/e2e/badge-palette.spec.js</code>.</p>
 <p><strong>Guarded by <code>app/ui/src/__tests__/designTokens.guard.test.js</code>:</strong> every token exists in both themes and resolves to a literal colour, every token is exposed through <code>@theme inline</code>, the light focus ring still <em>references</em> <code>primary</code> instead of repeating its hex, the dark focus ring still clears 3:1, and every status token clears 4.5:1 on its own 10% tint over <code>surface</code> and <code>surface-raised</code> in both themes — the <code>&lt;Badge&gt;</code> / status-pill recipe (<code>bg-success/10 text-success</code>). That last rule is why light <code>success</code> and <code>warning</code> are the 800 step: at 700 they measure 4.38:1 on the tint.</p>
 <h3 id="the-painted-in-code-palette-colours-set-as-values">The painted-in-code palette — colours set as values<a class="headerlink" href="#the-painted-in-code-palette-colours-set-as-values" title="Permanent link">&para;</a></h3>
 <p>A third family, <code>--viz-*</code>, in the same <code>:root</code> / <code>.dark</code> blocks. Most of the UI paints from a class, and a class resolves its token by itself. These places cannot: a chart line, a graph edge, a matrix swatch or an Excel fill is set as a <strong>value</strong> — an SVG <code>stroke=</code> / <code>fill=</code> / <code>stopColor=</code> presentation attribute, a <code>style={{ … }}</code> colour, a series handed to <code>TimeSeriesChart</code>. A presentation attribute does not resolve <code>var()</code> (that syntax is only valid in a CSS property value) and an <code>.xlsx</code> has no CSS at all, so those need the token's literal value.</p>
@@ -7041,12 +7063,73 @@
 </table>
 <p>That module needs <code>index.css</code>'s values even where the cascade cannot be read, because jsdom resolves no custom properties and every component test would otherwise paint <code>undefined</code>. It gets them by <strong>parsing <code>index.css</code> itself</strong> (<code>import … from '../index.css?raw'</code>, through <code>utils/cssTokens.js</code>, the same parser the guards use), so there is no second copy: changing a chart colour is one edit to <code>index.css</code>. The parsed map includes the <code>surface</code> token the tag-pill tints are mixed against — which is what retired the slice-1 <code>_DARK_SURFACE</code> guard: <code>utils/colors.js</code> no longer keeps a copy of the dark surface, it reads the token.</p>
 <p>A <strong>hex colour literal</strong> anywhere under <code>app/ui/src/**</code> (outside that module and the test tree) fails the raw-palette ratchet — its <code>hexFiles</code> baseline is empty. See § The raw-palette gate.</p>
+<h3 id="the-proof-a-style-change-really-is-one-file">The proof — a style change really is one file<a class="headerlink" href="#the-proof-a-style-change-really-is-one-file" title="Permanent link">&para;</a></h3>
+<p>The tokens are only worth having if a change to one of them reaches the screen.
+<code>app/ui/e2e/design-token-proof.spec.js</code> (#1906, closing #1882) asserts that on
+the <strong>running app</strong>, on every PR that touches <code>app/ui/**</code>, and it is the
+standing answer to "is this still true?" rather than a one-off check.</p>
+<p>How it works. <code>@theme inline</code> substitutes a <em>value</em>, so <code>bg-primary</code> compiles to
+<code>background-color: var(--ia-primary)</code> — the per-theme source property <code>index.css</code>
+declares under <code>:root</code> / <code>.dark</code>. The proof re-points that source property as an
+inline style on <code>&lt;html&gt;</code>, which outranks both selectors, so one mechanism serves
+light and dark. It uses sentinel values no real step resolves to
+(<code>rgb(1, 2, 3)</code>, <code>17.5px</code>), so a pass cannot be a coincidence, and each flip runs
+in its own browser context, so no assertion can inherit a previous one.</p>
+<table>
+<thead>
+<tr>
+<th>What it flips</th>
+<th>What must follow</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--ia-primary</code></td>
+<td>the primary button on every covered screen, light and dark</td>
+</tr>
+<tr>
+<td><code>--ia-surface</code> (dark)</td>
+<td>the surface panel on every covered screen</td>
+</tr>
+<tr>
+<td><code>--type-base</code></td>
+<td>body text on every covered screen, light and dark</td>
+</tr>
+<tr>
+<td><code>--ia-info</code></td>
+<td>the sorted-column arrow of every sortable table header</td>
+</tr>
+</tbody>
+</table>
+<p>It also asserts the single-renderer property behind the table header: on a
+covered screen, <strong>every</strong> <code>&lt;th aria-sort&gt;</code> carries <code>data-ui="table-header"</code>, the
+marker <code>components/ui/TableHeader.jsx</code> emits. A page that drew its own sortable
+header shows up as the difference between those two counts — which is what makes
+"editing <code>TableHeader.jsx</code> changes every header" a measured claim.</p>
+<p><strong>Which screens, and how to add one.</strong> The covered set is pinned in
+<a href="https://github.com/Fortigi/IdentityAtlas/blob/main/app/ui/e2e/tokenProof.screens.js"><code>app/ui/e2e/tokenProof.screens.js</code></a>:
+one entry per page, each naming — per criterion — either the element to measure
+or <code>exempt: '&lt;reason&gt;'</code>. A screen that genuinely has no primary button (a
+populated dashboard does not) is listed with its reason and reported in the test
+output, rather than failing. <code>app/ui/src/__tests__/tokenProof.screens.guard.test.js</code>
+asserts the registry holds exactly the keys of <code>src/pageRegistry.jsx</code> plus the
+two screens <code>App.jsx</code> owns (<code>matrix</code>, <code>user-detail</code>), so <strong>adding a page fails CI
+until it is classified</strong>. Add the key, name its locators or say why it has none.</p>
+<p><strong>The one-time demonstration.</strong> Recolouring the primary — the change #1857 made
+to the crawler wizards — is one declaration in <code>index.css</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>- --ia-primary: #2563eb;          /* blue-600 */
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>+ --ia-primary: #7c3aed;          /* violet-600 */
+</code></pre></div>
+<p><code>git diff --stat</code> reports <code>app/ui/src/index.css | 1 file changed</code>, and the only
+line that moves in the built stylesheet is that declaration: every rule that
+paints a primary — the wizards' <code>buttonClass('primary', 'lg')</code> among them — reads
+<code>var(--ia-primary)</code> rather than a copy of the value.</p>
 <h3 id="visual-baselines">Visual baselines<a class="headerlink" href="#visual-baselines" title="Permanent link">&para;</a></h3>
 <p><code>app/ui/e2e/screenshots/</code> holds 14 <code>toHaveScreenshot</code> baselines — 7 pages × light/dark — that prove a refactor changed nothing visible. They are rendered in the official Playwright image, tagged after the lockfile's <code>@playwright/test</code> version, which is also the <strong>only</strong> place they may be regenerated:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">cd</span><span class="w"> </span>app/ui
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>npm<span class="w"> </span>run<span class="w"> </span>test:screenshots<span class="w">              </span><span class="c1"># compare</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>npm<span class="w"> </span>run<span class="w"> </span>test:screenshots<span class="w"> </span>--<span class="w"> </span>--runs<span class="w"> </span><span class="m">2</span><span class="w">  </span><span class="c1"># two consecutive runs: the stability proof</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>npm<span class="w"> </span>run<span class="w"> </span>test:screenshots:update<span class="w">       </span><span class="c1"># regenerate</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">cd</span><span class="w"> </span>app/ui
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>npm<span class="w"> </span>run<span class="w"> </span>test:screenshots<span class="w">              </span><span class="c1"># compare</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>npm<span class="w"> </span>run<span class="w"> </span>test:screenshots<span class="w"> </span>--<span class="w"> </span>--runs<span class="w"> </span><span class="m">2</span><span class="w">  </span><span class="c1"># two consecutive runs: the stability proof</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>npm<span class="w"> </span>run<span class="w"> </span>test:screenshots:update<span class="w">       </span><span class="c1"># regenerate</span>
 </code></pre></div>
 <p>Regenerate only when a change is <em>meant</em> to be visible, and review the PNG diff. A baseline is only evidence about a refactor if it predates it: <code>__screenshots__/provenance.json</code> records which build each set was captured from, and the design-token set was captured from <code>main</code> before the tokens landed. See <a href="https://github.com/Fortigi/IdentityAtlas/blob/main/app/ui/e2e/screenshots/README.md"><code>app/ui/e2e/screenshots/README.md</code></a> for what else is pinned and why, and <a href="../../ux/design-tokens-slice-1-acceptance/">Design Tokens Slice 1: Acceptance Evidence</a> for the measured result.</p>
 <h3 id="status-colours-semantic-keep-consistent">Status colours (semantic — keep consistent)<a class="headerlink" href="#status-colours-semantic-keep-consistent" title="Permanent link">&para;</a></h3>
@@ -7082,8 +7165,9 @@
 - <code>utils/accessPackageStyles.js</code> — assignment-policy and review-compliance badges.
 - <code>utils/contextStyles.js</code> — context variant / target / template / member-kind badges.
 - <code>utils/pillStyles.js</code> — the in-tab toggle pill.
-- <code>utils/colors.js</code> — the inline hexes: <code>TYPE_COLORS</code> (membership-type badges D/I/E), <code>AP_COLORS</code>/<code>AP_COLORS_DARK</code> + <code>getAccessPackageColor</code>, <code>TAG_COLORS</code>. Colours set in code rather than in a class string; they move onto tokens in #1905.
-- <code>utils/claimKindStyles.js</code>, <code>utils/principalTypeStyles.js</code> — two more categorical maps, still on raw palette tiers (<code>.ci/ui-palette-baseline.json</code>).</p>
+- <code>utils/colors.js</code> — the inline hexes: <code>TYPE_COLORS</code> (membership-type badges D/I/E), <code>AP_COLORS</code>/<code>AP_COLORS_DARK</code> + <code>getAccessPackageColor</code>, <code>TAG_COLORS</code>. Colours set in code rather than in a class string; they move onto tokens in #1905.</p>
+<p>Ten more files hold colour without being style maps — the detail-tab glyphs (<code>App.helpers.js</code>), the resource-type and sync-log pills, the timeline operation badges, the snapshot-diff tints, the access-graph node and holdings chips, the roll-up grid, the timeline moment dots and the page dim (<code>components/ui/overlayStyles.js</code>). #1906 moved all of them onto the <code>--cat-*</code> families too; <code>badgePalette.guard.test.js</code> holds every one of them to the same two rules as the four maps.
+- <code>utils/claimKindStyles.js</code> — the interview-claim marks; <code>utils/principalTypeStyles.js</code> — the principal-type pills. Both moved onto the categorical palette in #1906, so they carry no raw tier and no <code>dark:</code> twin either.</p>
 <h3 id="saturation-match-the-fill-to-the-shape">Saturation: match the fill to the shape<a class="headerlink" href="#saturation-match-the-fill-to-the-shape" title="Permanent link">&para;</a></h3>
 <p>The app reads as <em>soft</em> — badges are <code>bg-{color}-50/100</code>, the data-viz pastels in <code>AP_COLORS</code> sit around the 200 tier. Pick saturation by <strong>how much area the colour covers</strong>, not by hue:
 - <strong>Solid fills</strong> — progress/ratio bars, chips, swatches, graph nodes, large blocks → <strong>soft pastel tier (200–300)</strong>. A saturated 500/600-tier block reads as "hard" next to everything else.
@@ -7197,12 +7281,22 @@
 <tr>
 <td><strong>Raw-palette ratchet</strong></td>
 <td>error</td>
-<td>the same two things, counted per file across <strong>both</strong> <code>app/ui/src/**</code> and <code>tools/crawlers/**</code>, against the shrink-only baseline in <code>.ci/ui-palette-baseline.json</code> — see below</td>
+<td>the same two things, counted per file across <strong>both</strong> <code>app/ui/src/**</code> and <code>tools/crawlers/**</code>, against the baseline in <code>.ci/ui-palette-baseline.json</code>, which is now <strong>empty</strong> — see below</td>
 </tr>
 <tr>
 <td><strong>Hex-literal check</strong></td>
 <td>error</td>
 <td>a hex colour written into a value (<code>stroke="#65a30d"</code>, <code>{ color: '#fff' }</code>) anywhere under <code>app/ui/src/**</code>. Part of the same ratchet, baseline <strong>zero</strong> — declare it in the <code>--viz-*</code> block and read it through <code>utils/themeTokens.js</code></td>
+</tr>
+<tr>
+<td><code>paletteBaseline.guard.test.js</code></td>
+<td>error</td>
+<td>a file put back into <code>.ci/ui-palette-baseline.json</code>. The baseline is empty since #1906, and an entry would both re-open the debt and switch <code>local/no-raw-palette</code> off for that file</td>
+</tr>
+<tr>
+<td><code>tokenProof.screens.guard.test.js</code></td>
+<td>error</td>
+<td>a page added to <code>pageRegistry.jsx</code> that <code>e2e/tokenProof.screens.js</code> does not classify, or an exemption with no reason — what keeps the token proof below from going stale</td>
 </tr>
 <tr>
 <td><code>designTokens.guard.test.js</code></td>
@@ -7217,7 +7311,7 @@
 <tr>
 <td><code>badgePalette.guard.test.js</code></td>
 <td>error</td>
-<td>a badge map naming a categorical-palette token <code>index.css</code> does not declare, a declared entry nothing uses, or a raw palette tier back in one of the four maps</td>
+<td>a file naming a categorical-palette token <code>index.css</code> does not declare, a declared entry nothing uses, or a raw palette tier / <code>dark:</code> twin back in one of the files that paint from the palette</td>
 </tr>
 <tr>
 <td><code>uiComponentTokens.test.js</code></td>
@@ -7233,7 +7327,11 @@
 </table>
 <h3 id="the-raw-palette-gate-two-mechanisms-one-matcher">The raw-palette gate — two mechanisms, one matcher<a class="headerlink" href="#the-raw-palette-gate-two-mechanisms-one-matcher" title="Permanent link">&para;</a></h3>
 <p>New code must paint from the tokens. Existing debt (≈12k class occurrences across
-385 files when the gate landed) is tolerated per file and may only shrink.</p>
+385 files when the gate landed) was tolerated per file and could only shrink. It
+is <strong>gone</strong>: #1906 migrated the last 316 classes in 14 files, so
+<code>.ci/ui-palette-baseline.json</code> holds <code>"files": {}</code> and grandfathers nothing.
+<code>app/ui/src/__tests__/paletteBaseline.guard.test.js</code> fails CI if an entry comes
+back — the fix for a violation is the file, not the baseline.</p>
 <p><strong>The lint rule</strong> (<code>app/ui/eslint-rules/no-raw-palette.js</code>) checks every string
 literal and template part, not only <code>className</code> attributes — class strings are
 routinely held in a constant or a style map, and checking only the attribute
@@ -7246,10 +7344,11 @@ two sets of files:</p>
   The four badge maps left the baseline in #1904 and are token-only now, so what
   keeps a tier from coming back into them is <code>badgePalette.guard.test.js</code>, not
   this rule;</li>
-<li>every file listed in <strong><code>.ci/ui-palette-baseline.json</code></strong>. The exemption is
-  <em>derived</em> from that baseline in <code>eslint.config.js</code> rather than hand-kept, so
-  there is one list of grandfathered files. When a file reaches 0 it leaves the
-  baseline and the rule starts enforcing it automatically.</li>
+<li>every file listed in <strong><code>.ci/ui-palette-baseline.json</code></strong> — today, none. The
+  exemption is <em>derived</em> from that baseline in <code>eslint.config.js</code> rather than
+  hand-kept, so there is one list of grandfathered files, and when a file
+  reaches 0 it leaves the baseline and the rule starts enforcing it
+  automatically. That is how the 14 files #1906 migrated came under the rule.</li>
 </ul>
 <p><strong>The ratchet</strong> (<code>tools/palette/ratchet.py</code>) is the enforcement for
 <code>tools/crawlers/**</code>, which lies outside app/ui's ESLint base path, and for the
@@ -7284,8 +7383,8 @@ the baseline cannot go stale:</p>
 </tbody>
 </table>
 <p>It counts a <strong>third</strong> thing under the same rule: hex colour literals, in the <code>hexFiles</code> section of the same baseline, over <code>app/ui/src/**</code> only. That baseline is <strong>empty</strong> — #1905 moved every one of them into the <code>--viz-*</code> block — so any hex literal in a component fails, naming the file. It has no ESLint half on purpose: the lint rule is allowlisted in exactly the files that most need the check (holding colour is their job) and it lints the test tree, where a hex is legitimate fixture data. <code>app/ui/src/utils/themeTokens.js</code>, which commits <code>index.css</code>'s values for jsdom, is the one exemption.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python3<span class="w"> </span>tools/palette/ratchet.py<span class="w">            </span><span class="c1"># check (what CI runs)</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>python3<span class="w"> </span>tools/palette/ratchet.py<span class="w"> </span>--update<span class="w">   </span><span class="c1"># after a cleanup: lower / drop entries</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>python3<span class="w"> </span>tools/palette/ratchet.py<span class="w">            </span><span class="c1"># check (what CI runs)</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>python3<span class="w"> </span>tools/palette/ratchet.py<span class="w"> </span>--update<span class="w">   </span><span class="c1"># after a cleanup: lower / drop entries</span>
 </code></pre></div>
 <p><code>--update</code> only ever improves an entry. Raising one, or grandfathering a file
 that had none, needs <code>--update --allow-increase</code> and prints every file accepted.</p>
