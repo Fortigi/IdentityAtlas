@@ -20,6 +20,9 @@ function durationColor(ms) {
   return 'text-danger';
 }
 
+// Every data row carries one of these tints, so the row's secondary text is
+// `text-text`, not `text-text-muted`: muted ink only clears 4.5:1 on the plain
+// surfaces, and on a 10% status tint it drops to ~4:1.
 function durationBg(ms) {
   if (ms < 200) return 'bg-success/10';
   if (ms < 1000) return 'bg-warning/10';
@@ -229,19 +232,19 @@ function EndpointSummary({ endpoints }) {
                 className={`border-b border-border cursor-pointer hover:bg-surface-raised ${durationBg(ep.p95)}`}
                 onClick={() => hasSql && toggle(key)}
               >
-                <td className="px-3 py-2 w-6 text-text-muted text-xs">
+                <td className="px-3 py-2 w-6 text-text text-xs">
                   {hasSql ? (isOpen ? '▼' : '▶') : ''}
                 </td>
                 <td className="px-3 py-2 font-mono text-xs">
-                  <span className="text-text-muted mr-1">{ep.method}</span>
+                  <span className="text-text mr-1">{ep.method}</span>
                   <span className="text-text">{ep.route}</span>
                 </td>
-                <td className="px-3 py-2 text-right text-text-muted">{ep.count}</td>
+                <td className="px-3 py-2 text-right text-text">{ep.count}</td>
                 <td className={`px-3 py-2 text-right font-medium ${durationColor(ep.avg)}`}>{formatMs(ep.avg)}</td>
                 <td className={`px-3 py-2 text-right ${durationColor(ep.p50)}`}>{formatMs(ep.p50)}</td>
                 <td className={`px-3 py-2 text-right font-medium ${durationColor(ep.p95)}`}>{formatMs(ep.p95)}</td>
                 <td className={`px-3 py-2 text-right ${durationColor(ep.p99)}`}>{formatMs(ep.p99)}</td>
-                <td className="px-3 py-2 text-right text-text-muted">{formatMs(ep.min)}</td>
+                <td className="px-3 py-2 text-right text-text">{formatMs(ep.min)}</td>
                 <td className={`px-3 py-2 text-right ${durationColor(ep.max)}`}>{formatMs(ep.max)}</td>
               </tr>,
               isOpen && ep.sqlBreakdown?.map((sq) => (
@@ -250,7 +253,7 @@ function EndpointSummary({ endpoints }) {
                   <td className="px-3 py-1.5 font-mono text-xs text-info pl-8">
                     SQL: {sq.label}
                   </td>
-                  <td className="px-3 py-1.5 text-right text-text-muted text-xs">{sq.count}x</td>
+                  <td className="px-3 py-1.5 text-right text-text text-xs">{sq.count}x</td>
                   <td className={`px-3 py-1.5 text-right text-xs ${durationColor(sq.avg)}`}>{formatMs(sq.avg)}</td>
                   <td className={`px-3 py-1.5 text-right text-xs ${durationColor(sq.p50)}`}>{formatMs(sq.p50)}</td>
                   <td className={`px-3 py-1.5 text-right text-xs font-medium ${durationColor(sq.p95)}`}>{formatMs(sq.p95)}</td>
@@ -280,14 +283,14 @@ function RequestList({ entries }) {
   };
 
   if (!entries?.length) {
-    return <p className="text-sm text-text-muted italic">No requests recorded yet.</p>;
+    return <p className="text-sm text-text italic">No requests recorded yet.</p>;
   }
 
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-left text-text-muted bg-canvas border-b border-border">
+          <tr className="text-left text-text bg-canvas border-b border-border">
             <th className="px-3 py-2 font-medium"></th>
             <th className="px-3 py-2 font-medium">Time</th>
             <th className="px-3 py-2 font-medium">Endpoint</th>
@@ -307,14 +310,14 @@ function RequestList({ entries }) {
                 className={`border-b border-border cursor-pointer hover:bg-surface-raised ${durationBg(entry.totalMs)}`}
                 onClick={() => hasSql && toggle(idx)}
               >
-                <td className="px-3 py-2 w-6 text-text-muted text-xs">
+                <td className="px-3 py-2 w-6 text-text text-xs">
                   {hasSql ? (isOpen ? '▼' : '▶') : ''}
                 </td>
-                <td className="px-3 py-2 text-xs text-text-muted whitespace-nowrap">
+                <td className="px-3 py-2 text-xs text-text whitespace-nowrap">
                   {new Date(entry.timestamp).toLocaleTimeString()}
                 </td>
                 <td className="px-3 py-2 font-mono text-xs">
-                  <span className="text-text-muted mr-1">{entry.method}</span>
+                  <span className="text-text mr-1">{entry.method}</span>
                   <span className="text-text break-all">{entry.url || entry.route}</span>
                 </td>
                 <td className="px-3 py-2 text-right">
@@ -328,7 +331,7 @@ function RequestList({ entries }) {
                 <td className={`px-3 py-2 text-right ${durationColor(entry.sqlTotalMs)}`}>
                   {entry.sqlTotalMs ? formatMs(entry.sqlTotalMs) : '—'}
                 </td>
-                <td className="px-3 py-2 text-right text-text-muted">
+                <td className="px-3 py-2 text-right text-text">
                   {entry.sqlQueryCount || 0}
                 </td>
               </tr>,
@@ -338,7 +341,7 @@ function RequestList({ entries }) {
                   <td className="px-3 py-1"></td>
                   <td className="px-3 py-1 font-mono text-xs text-info pl-8">
                     {sq.label}
-                    {sq.rows != null && <span className="text-text-muted ml-2">({sq.rows} rows)</span>}
+                    {sq.rows != null && <span className="text-text ml-2">({sq.rows} rows)</span>}
                     {sq.error && <span className="text-danger ml-2">{sq.error}</span>}
                   </td>
                   <td className="px-3 py-1"></td>

@@ -197,7 +197,7 @@ export default function AuthGate({ children }) {
           INCLUDES the banner. Previously the banner sat above the app's own
           min-h-screen, making every page banner-height taller than the
           viewport — a persistent second (page) scrollbar. */}
-      <div className="flex flex-col min-h-screen">
+      <div className="flex flex-col min-h-screen bg-canvas">
         {!authEnabled && (
           <div className="bg-warning/20 text-warning text-sm font-medium px-4 py-2 flex items-center gap-2 flex-none z-50">
             <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
