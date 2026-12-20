@@ -20,7 +20,6 @@ vi.mock('../perf/sqlTimer.js', () => ({
   getQueryTimings: () => [],
 }));
 vi.mock('./tags.js', () => ({ ensureTagTables: async () => {} }));
-vi.mock('./categories.js', () => ({ ensureCategoryTables: async () => {} }));
 vi.mock('../db/columnCache.js', () => ({
   getGroupColumns: async () => [], getResourceColumns: async () => [],
   getPrincipalOrUserColumns: async () => [], getPrincipalOrUserColumnValues: async () => ({}),

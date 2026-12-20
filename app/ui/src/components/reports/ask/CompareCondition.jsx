@@ -7,9 +7,8 @@
 import { useId } from 'react';
 import { useAuth } from '@ui/auth/AuthGate';
 import { useFetch } from '@ui/hooks/useFetch';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import { referenceEntities } from './CompareCondition.helpers';
-
-const INPUT = 'rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200';
 
 export default function CompareCondition({ entity, condition, catalog, onChange, onRemove, RemoveButton }) {
   const { authFetch } = useAuth();
@@ -47,28 +46,28 @@ export default function CompareCondition({ entity, condition, catalog, onChange,
   const relLabel = (name) => catalog.entities[entity].relations.find(r => r.name === name)?.label || name;
 
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+    <div className="flex flex-wrap items-center gap-2 text-sm text-text">
       <span>has</span>
-      <select aria-label="Comparison" className={INPUT} value={condition.measure} onChange={e => setMeasure(e.target.value)}>
+      <select aria-label="Comparison" className={inputClass('md')} value={condition.measure} onChange={e => setMeasure(e.target.value)}>
         {Object.entries(catalog.compareMeasures).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
       </select>
       {condition.measure === 'similar' && (
-        <input aria-label="Minimum similarity percentage" type="number" min="1" max="100" className={`${INPUT} w-20`}
+        <input aria-label="Minimum similarity percentage" type="number" min="1" max="100" className={inputClass('md', 'w-20')}
           value={condition.minSimilarity ?? 80} onChange={e => onChange({ ...condition, minSimilarity: Number(e.target.value) })} />
       )}
-      <select aria-label="Compared relation" className={INPUT} value={condition.relation} onChange={e => setRelation(e.target.value)}>
+      <select aria-label="Compared relation" className={inputClass('md')} value={condition.relation} onChange={e => setRelation(e.target.value)}>
         {relations.map(r => <option key={r} value={r}>{relLabel(r)}</option>)}
       </select>
       <span>as</span>
-      <select aria-label="Reference type" className={INPUT} value={reference.entity} onChange={e => setReference({ entity: e.target.value })}>
+      <select aria-label="Reference type" className={inputClass('md')} value={reference.entity} onChange={e => setReference({ entity: e.target.value })}>
         {refEntities.map(n => <option key={n} value={n}>{catalog.entities[n].label.toLowerCase()}</option>)}
       </select>
-      <input aria-label="Reference name" list={listId} className={`${INPUT} w-64`} value={reference.name}
+      <input aria-label="Reference name" list={listId} className={inputClass('md', 'w-64')} value={reference.name}
         placeholder="name, e.g. Fortigi - Algemeen - Maten" onChange={e => setReference({ name: e.target.value })} />
       <datalist id={listId}>
         {suggestions.map(s => <option key={s.id} value={s.name}>{s.type}</option>)}
       </datalist>
-      {reference.id && <span className="text-xs text-green-700 dark:text-green-300" title={reference.type}>✓ found</span>}
+      {reference.id && <span className="text-xs text-success" title={reference.type}>✓ found</span>}
       <RemoveButton onRemove={onRemove} />
     </div>
   );

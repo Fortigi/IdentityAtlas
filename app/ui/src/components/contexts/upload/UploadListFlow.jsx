@@ -1,5 +1,6 @@
 import { useAuth } from '@ui/auth/AuthGate';
-import { ErrorBox, PrimaryButton, SecondaryButton } from '@ui/components/contexts/ModalPrimitives';
+import Button from '@ui/components/ui/Button';
+import ErrorBox from '@ui/components/ui/ErrorBox';
 import { useContextUpload } from './useContextUpload';
 import { mappingProblems, stepFooter, UPLOAD_STEPS } from './uploadMapping.helpers';
 import UploadFileStep from './UploadFileStep';
@@ -48,10 +49,10 @@ export default function UploadListFlow({ step, onStep, onBackToSource, reimportL
       )}
       <ErrorBox message={u.error} />
       <div className="mt-5 flex items-center justify-between gap-2">
-        <div className="text-[11px] text-gray-600 dark:text-gray-400">{step === UPLOAD_STEPS.mapping && problems.join(' ')}</div>
+        <div className="text-2xs text-text-muted">{step === UPLOAD_STEPS.mapping && problems.join(' ')}</div>
         <div className="flex items-center gap-2">
-          {footer.showBack && <SecondaryButton onClick={back} disabled={u.busy}>Back</SecondaryButton>}
-          <PrimaryButton onClick={next} disabled={footer.blocked || u.busy}>{u.busy ? 'Working…' : footer.label}</PrimaryButton>
+          {footer.showBack && <Button variant="secondary" onClick={back} disabled={u.busy}>Back</Button>}
+          <Button onClick={next} disabled={footer.blocked || u.busy}>{u.busy ? 'Working…' : footer.label}</Button>
         </div>
       </div>
     </div>

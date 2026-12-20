@@ -1,7 +1,7 @@
 {
   "_comment": "Written by app/ui/scripts/screenshots.sh --update. The build the baselines were captured from, and the image that rasterised them.",
-  "uiCommit": "30e0af40aaa1b88bf35f67a55d6bb7f46ccc1f70",
-  "uiCommitSubject": "docs: update test coverage report; raise per-file coverage floors",
+  "uiCommit": "a946e563de198c3e9784e909b983a1f7ca532696",
+  "uiCommitSubject": "fix: admin sub-tabs scroll on one row instead of overflowing the page",
   "playwrightImage": "mcr.microsoft.com/playwright:v1.65.2-noble",
   "baselines": [
     "admin-crawlers-dark.png",

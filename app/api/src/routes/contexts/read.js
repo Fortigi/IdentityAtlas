@@ -14,6 +14,10 @@ import { useSql, UUID_RE, TARGET_TYPES } from './shared.js';
 import { loadContextRoles } from './roles.js';
 import { OWNER_PRINCIPAL_ORDER } from '../../ingest/contextOwners.js';
 import { withResourceMemberFacts } from '../../contexts/resourceMemberFacts.js';
+import { memberListColumns, memberOrderBy, memberTags } from '../../contexts/memberListColumns.js';
+import { tagStringSql, tagSortSelect, withoutTagSort } from '../../lib/tagSort.js';
+import { parseTags } from '../tags/shared.js';
+import { parseColumnsParam, attachListColumns } from '../../lib/listColumns.js';
 import { UPLOAD_SYSTEM_TYPE, uploadProvenance } from '../../contexts/upload/lists.js';
 import { withSameUnit } from '../../contexts/sameUnit.js';
 import { loadPeople, loadListedPeople } from '../../contexts/interviews/peopleLoad.js';
@@ -37,7 +41,6 @@ const MEMBER_TABLE = {
   Identity:  'Identities',
   Resource:  'Resources',
   Principal: 'Principals',
-  System:    'Systems',
 };
 
 // What a member row carries besides its name, per kind of member — the columns
@@ -50,21 +53,15 @@ export const MEMBER_COLUMNS = {
   Identity:  'm.email, m."jobTitle", m.department',
   Resource:  'm."resourceType", m.description, m.enabled, m."extendedAttributes"',
   Principal: 'm.email, m."jobTitle", m."principalType", m."accountEnabled"',
-  System:    'm.description',
 };
 
 // How a member row joins its entity. ContextMembers."memberId" is a uuid, and so
-// is the id of every member table except Systems (integer). Compare like with
-// like: casting both sides to text hides both indexes, and the planner then falls
-// back to a nested loop that checks every entity against every member — 4 minutes
-// for one page of a 106k-member context at 41M assignments, and a deep page that
-// never finished (docs/architecture/scale-rehearsal.md). Systems keep the text
-// comparison; the table is tiny and its ids cannot equal a uuid either way.
-export function memberJoinOn(targetType) {
-  return targetType === 'System'
-    ? 'm.id::text = cm."memberId"::text'
-    : 'm.id = cm."memberId"';
-}
+// is the id of every member table. Compare like with like: casting both sides to
+// text hides both indexes, and the planner then falls back to a nested loop that
+// checks every entity against every member — 4 minutes for one page of a
+// 106k-member context at 41M assignments, and a deep page that never finished
+// (docs/architecture/scale-rehearsal.md).
+export const MEMBER_JOIN_ON = 'm.id = cm."memberId"';
 
 // ─── Owner resolution ────────────────────────────────────────────────
 // "Contexts"."ownerUserId" is free text: whatever the source calls the owner of
@@ -310,8 +307,12 @@ router.get('/contexts/:id/members', async (req, res) => {
     const knowledge = await orgKnowledgeEnabled();
     const includeOverridden = req.query.includeOverridden === 'true' || !knowledge;
 
+    // ?columns= — extra fields and linked items, as on the entity lists (not for a
+    // context owner); ?sort=&dir= — any shown column, an added one too.
+    const columns = parseColumnsParam(req.query);
     const { rows, total, overriddenCount } = await loadMembers(req.params.id, ctx.targetType, {
       limit, offset, search, withTotal: true, includeDescendants, includeOverridden,
+      columns, contextOwner: !!req.user?.contextOwner, sort: req.query.sort, dir: req.query.dir,
     });
     if (!knowledge) return res.json({ data: plainMembers(rows), total, overriddenCount: 0 });
     res.json({ data: rows, total, overriddenCount });
@@ -365,9 +366,11 @@ router.get('/contexts/:id/people', async (req, res) => {
 // descendant" via a recursive CTE, and the member rows are de-duplicated on
 // memberId (a person could be a direct member of two sub-contexts; we want them
 // once) — the DISTINCT adds a small sort cost but keeps counts and paging right.
+// The page is sorted outside that de-duplication (loadMembers), so it can sort on
+// any column and not only on the id DISTINCT ON needs first.
 function memberScopeSql(includeDescendants) {
   if (!includeDescendants) {
-    return { contextFilter: `cm."contextId" = $1`, distinct: '', orderPrefix: '', countExpr: '*' };
+    return { contextFilter: `cm."contextId" = $1`, distinct: '', distinctOrder: '', countExpr: '*' };
   }
   return {
     contextFilter: `cm."contextId" IN (
@@ -381,7 +384,7 @@ function memberScopeSql(includeDescendants) {
         SELECT id FROM subtree
       )`,
     distinct: 'DISTINCT ON (m.id)',
-    orderPrefix: 'm.id, ',
+    distinctOrder: 'ORDER BY m.id',
     countExpr: 'DISTINCT m.id',
   };
 }
@@ -411,7 +414,23 @@ async function countMembers(from, countExpr, params, includeOverridden) {
   return { total: (counts?.current || 0) + (includeOverridden ? overriddenCount : 0), overriddenCount };
 }
 
-export async function loadMembers(contextId, targetType, { limit = 100, offset = 0, search = '', withTotal = false, includeDescendants = false, includeOverridden = false } = {}) {
+// A member's tags, as the list pages show them (lib/tagSort.js), when the page
+// shows tags: the tag string, and the tag names to sort on when sorted by tags.
+function memberTagSelect(tags, targetType, sort) {
+  if (!tags) return '';
+  return `, ${tagStringSql('m.id', targetType)} AS "tagString"${tagSortSelect(sort, 'm.id', targetType)}`;
+}
+
+// The row with its tags as pills (row.tags) instead of the string and sort column.
+function withTagPills(row) {
+  const { tagString, ...rest } = withoutTagSort(row);
+  return { ...rest, tags: parseTags(tagString) };
+}
+
+export async function loadMembers(contextId, targetType, {
+  limit = 100, offset = 0, search = '', withTotal = false, includeDescendants = false, includeOverridden = false,
+  columns = [], contextOwner = false, sort, dir,
+} = {}) {
   const table = MEMBER_TABLE[targetType];
   if (!table) return withTotal ? { rows: [], total: 0, overriddenCount: 0 } : [];
 
@@ -419,26 +438,34 @@ export async function loadMembers(contextId, targetType, { limit = 100, offset =
   // table shows for that kind of member (MEMBER_COLUMNS).
   const params = [contextId];
   const searchClause = searchFilter(search, params);
-  const { contextFilter, distinct, orderPrefix, countExpr } = memberScopeSql(includeDescendants);  // A context is a generated view of current state: a soft-deleted principal or
+  const { contextFilter, distinct, distinctOrder, countExpr } = memberScopeSql(includeDescendants);
+  // A context is a generated view of current state: a soft-deleted principal or
   // resource is no longer a member, in the list or in the total.
   const liveClause = SOFT_DELETE_TABLES.has(table) ? ' AND m."deletedAt" IS NULL' : '';
   const from = `
       FROM "ContextMembers" cm
-      JOIN "${table}" m ON ${memberJoinOn(targetType)}
+      JOIN "${table}" m ON ${MEMBER_JOIN_ON}
       ${OVERRIDE_JOIN}
      WHERE ${contextFilter}
        AND cm."memberType" = '${targetType}'${liveClause}
        ${searchClause}`;
 
-
+  // Extra columns the reader picked (row.columns[<key>]), as the entity lists show
+  // them; the sort is over the output names, so it is applied outside the read.
+  const listCols = await memberListColumns(targetType, columns, { contextOwner, sort });
+  const tags = memberTags(targetType, { contextOwner });
   const dataSql = `
-    SELECT ${distinct} m.id, m."displayName", ${MEMBER_COLUMNS[targetType]},
-           cm."addedBy", cm."addedAt", cm."roleNames", ${OVERRIDE_COLUMNS}
-      ${from} ${includeOverridden ? '' : 'AND o.id IS NULL'}
-     ORDER BY ${orderPrefix}m."displayName"
+    SELECT * FROM (
+      SELECT ${distinct} m.id, m."displayName", ${MEMBER_COLUMNS[targetType]},
+             cm."addedBy", cm."addedAt", cm."roleNames", ${OVERRIDE_COLUMNS}${listCols.selectSql}${memberTagSelect(tags, targetType, sort)}
+        ${from} ${includeOverridden ? '' : 'AND o.id IS NULL'}
+       ${distinctOrder}
+    ) page
+     ORDER BY ${memberOrderBy(targetType, sort, dir, listCols.keys, { tags })}
      LIMIT ${parseInt(limit, 10)} OFFSET ${parseInt(offset, 10)}
   `;
-  const page = (await db.query(dataSql, params)).rows.map(withOverride);
+  const page = (await db.query(dataSql, params)).rows
+    .map(r => attachListColumns(withOverride(tags ? withTagPills(r) : r), listCols.keys));
   const rows = targetType === 'Resource' ? await withResourceMemberFacts(page) : page;
   if (!withTotal) return rows;
   return { rows, ...(await countMembers(from, countExpr, params, includeOverridden)) };

@@ -390,7 +390,7 @@ describe('the members table (a context without a template)', () => {
   it('hides a column empty for every row on the page, and shows account types in words', async () => {
     const { authFetch } = mount({}, { ...READER, authFetch: generic(MEMBERS) });
     const row = (await screen.findByText('Alice Engineer')).closest('tr');
-    const headers = [...row.closest('table').querySelectorAll('th')].map(t => t.textContent);
+    const headers = [...row.closest('table').querySelectorAll('th')].map(t => t.textContent.replace(/[▲▼]/g, ''));
     expect(headers).toEqual(['Name', 'Job title', 'Type']);
     expect([...row.cells].map(c => c.textContent)).toEqual(['Alice Engineer', 'Staff Engineer', 'Member']);
     expect(screen.getByText('Bob Builder').closest('tr')).toHaveTextContent('Guest');
@@ -402,7 +402,7 @@ describe('the members table (a context without a template)', () => {
   it('keeps a column one row fills, leaving the other rows\' cells empty', async () => {
     mount({}, { ...READER, authFetch: generic({ total: 2, data: [{ id: 'a', displayName: 'A', email: 'a@x.com' }, { id: 'b', displayName: 'B' }] }) });
     const b = (await screen.findByText('B')).closest('tr');
-    expect([...b.closest('table').querySelectorAll('th')].map(t => t.textContent)).toEqual(['Name', 'Email']);
+    expect([...b.closest('table').querySelectorAll('th')].map(t => t.textContent.replace(/[▲▼]/g, ''))).toEqual(['Name', 'Email']);
     expect([...b.cells].map(c => c.textContent)).toEqual(['B', '']);
   });
 

@@ -8,15 +8,12 @@ import { memberKindNoun } from '@ui/utils/contextStyles';
 // "Remove" button per row live in the members table in ContextDetailPage —
 // this component is strictly the "add" side.
 //
-// Search endpoint is chosen per targetType. All three of identities /
-// resources / users already support ?search; systems don't, but the list is
-// short so we just fetch all and filter client-side.
+// Search endpoint is chosen per targetType; all three support ?search.
 
 const SEARCH_ENDPOINT = {
   Identity:  '/api/identities',
   Resource:  '/api/resources',
   Principal: '/api/users',
-  System:    '/api/systems',
 };
 
 export default function ContextMemberPicker({ contextId, targetType, onAdded, existingMemberIds }) {
@@ -42,18 +39,10 @@ export default function ContextMemberPicker({ contextId, targetType, onAdded, ex
     const handle = setTimeout(async () => {
       setLoading(true); setError(null);
       try {
-        const url = targetType === 'System'
-          ? endpoint
-          : `${endpoint}?search=${encodeURIComponent(query.trim())}&limit=10`;
-        const r = await authFetch(url);
+        const r = await authFetch(`${endpoint}?search=${encodeURIComponent(query.trim())}&limit=10`);
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         const body = await r.json();
-        let rows = body.data || body || [];
-        if (targetType === 'System' && query.trim()) {
-          const q = query.trim().toLowerCase();
-          rows = rows.filter(s => (s.displayName || '').toLowerCase().includes(q));
-        }
-        setResults(rows.slice(0, 10));
+        setResults((body.data || body || []).slice(0, 10));
       } catch (err) {
         setError(err.message || 'Search failed');
         setResults([]);
@@ -97,7 +86,7 @@ export default function ContextMemberPicker({ contextId, targetType, onAdded, ex
   }, [authFetch, contextId, onAdded]);
 
   if (!SEARCH_ENDPOINT[targetType]) {
-    return <p className="text-xs text-gray-600 dark:text-gray-400">Members of this kind cannot be added here.</p>;
+    return <p className="text-xs text-text-muted">Members of this kind cannot be added here.</p>;
   }
 
   return (
@@ -108,12 +97,12 @@ export default function ContextMemberPicker({ contextId, targetType, onAdded, ex
         onFocus={() => setOpen(true)}
         aria-label={`Search ${memberKindNoun(targetType)} to add`}
         placeholder={`Search ${memberKindNoun(targetType)} to add…`}
-        className="w-full border border-gray-200 dark:border-gray-700 rounded px-3 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400 dark:focus:ring-sky-500 focus:border-transparent"
+        className="w-full border border-border rounded px-3 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent"
       />
 
       {open && (results.length > 0 || loading) && (
-        <div className="absolute left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded shadow-lg z-20 max-h-64 overflow-auto">
-          {loading && <div className="px-3 py-2 text-xs text-gray-500 dark:text-gray-400">Searching…</div>}
+        <div className="absolute left-0 right-0 mt-1 bg-surface border border-border rounded shadow-lg z-20 max-h-64 overflow-auto">
+          {loading && <div className="px-3 py-2 text-xs text-text-muted">Searching…</div>}
           {!loading && results.map(r => {
             const alreadyIn = existing.has(r.id);
             return (
@@ -121,10 +110,10 @@ export default function ContextMemberPicker({ contextId, targetType, onAdded, ex
                 key={r.id}
                 disabled={alreadyIn || adding === r.id}
                 onClick={() => add(r)}
-                className={`w-full text-left px-3 py-1.5 text-sm flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700/50 ${alreadyIn ? 'opacity-50 cursor-not-allowed' : ''}`}
+                className={`w-full text-left px-3 py-1.5 text-sm flex items-center justify-between hover:bg-surface-raised ${alreadyIn ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
                 <span className="truncate">{r.displayName || r.id}</span>
-                <span className="text-[11px] text-gray-600 dark:text-gray-500 ml-2">
+                <span className="text-2xs text-text-muted ml-2">
                   {alreadyIn ? 'already a member' : adding === r.id ? 'adding…' : 'add'}
                 </span>
               </button>
@@ -133,7 +122,7 @@ export default function ContextMemberPicker({ contextId, targetType, onAdded, ex
         </div>
       )}
 
-      {error && <div className="mt-2 text-xs text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 rounded px-2 py-1">{error}</div>}
+      {error && <div className="mt-2 text-xs text-danger bg-danger/10 border border-danger/30 rounded px-2 py-1">{error}</div>}
     </div>
   );
 }

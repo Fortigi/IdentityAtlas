@@ -1,10 +1,11 @@
-import { Field } from '@ui/components/contexts/ModalPrimitives';
+import Field from '@ui/components/ui/Field';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import { formatDate } from '@ui/utils/formatters';
 
 // Step "File": the list to upload, and whether it updates a list uploaded before.
 // Re-importing the same list updates its units instead of making a new tree.
 
-const INPUT = 'w-full border rounded px-2 py-1 text-sm bg-white dark:bg-gray-800 dark:text-gray-200 dark:border-gray-600';
+const INPUT = inputClass('md', 'w-full');
 
 export default function UploadFileStep({ file, onFile, lists, listId, onChooseList, locked }) {
   return (
@@ -15,10 +16,10 @@ export default function UploadFileStep({ file, onFile, lists, listId, onChooseLi
           accept=".csv,.txt,.xlsx"
           aria-label="List file"
           onChange={e => onFile(e.target.files?.[0] || null)}
-          className="mt-1 block w-full text-sm text-gray-700 dark:text-gray-300"
+          className="mt-1 block w-full text-sm text-text"
         />
       </Field>
-      {file && <p className="text-xs text-gray-600 dark:text-gray-400">Chosen: <span className="font-medium text-gray-900 dark:text-gray-100">{file.name}</span></p>}
+      {file && <p className="text-xs text-text-muted">Chosen: <span className="font-medium text-text">{file.name}</span></p>}
       <Field label="Update an existing list" help="Pick a list you uploaded before to update its units instead of creating a new tree.">
         <select
           aria-label="Update an existing list"

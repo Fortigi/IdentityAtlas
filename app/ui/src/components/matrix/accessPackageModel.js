@@ -10,8 +10,7 @@ function makeApEntry(row) {
     displayName: row.accessPackageName,
     catalogName: row.catalogName,
     totalAssignments: row.totalAssignments || 0,
-    categoryName: row.categoryName || null,
-    categoryColor: row.categoryColor || null,
+    proposed: row.proposed === true,
   };
 }
 
@@ -59,17 +58,10 @@ function pruneUnassignedPackages(apMap, managedApMap, visibleGroupIds, visibleUs
   }
 }
 
-// AP order: by category name, then total assignments desc; uncategorized after
-// the categories; the proposed roles "+ Proposed roles" adds come last of all, after
-// every real business role.
+// AP order: total assignments desc, then name; the proposed roles "+ Proposed
+// roles" adds come last of all, after every real business role.
 function compareAccessPackages(a, b) {
-  const aProposed = a.categoryName === PROPOSED_CATEGORY;
-  if (aProposed !== (b.categoryName === PROPOSED_CATEGORY)) return aProposed ? 1 : -1;
-  const aCat = a.categoryName;
-  const bCat = b.categoryName;
-  if (aCat && !bCat) return -1;
-  if (!aCat && bCat) return 1;
-  if (aCat && bCat && aCat !== bCat) return aCat.localeCompare(bCat);
+  if (a.proposed !== b.proposed) return a.proposed ? 1 : -1;
   return b.totalAssignments - a.totalAssignments || a.displayName.localeCompare(b.displayName);
 }
 
@@ -139,10 +131,6 @@ export function buildApSortedGroups(groups, accessPackages, apGroupMap, managedF
   return [...groups].sort((a, b) => compareByBucket(a, b, groupApBucket, roleRowIds));
 }
 
-// The category the matrix's "+ Proposed roles" toggle puts the saved workbench
-// proposals under (matrix/proposedLens.js): drafts, not business roles.
-export const PROPOSED_CATEGORY = 'Proposed';
-
 /**
  * Cell key ("resource|member", lower case) → the roles covering it, lower case:
  * the server's business-role coverage, plus `extra` — the proposed roles' cells
@@ -162,5 +150,5 @@ export function buildManagedApMap(managedByPackages, extra = null) {
 
 /** The role bands a lens shows: none of the business roles in Non-governed, but the proposed ones in every lens. Pure. */
 export function bandsForLens(accessPackages, managedFilter) {
-  return managedFilter === 'unmanaged' ? accessPackages.filter(ap => ap.categoryName === PROPOSED_CATEGORY) : accessPackages;
+  return managedFilter === 'unmanaged' ? accessPackages.filter(ap => ap.proposed) : accessPackages;
 }

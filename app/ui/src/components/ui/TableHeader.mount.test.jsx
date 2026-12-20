@@ -34,8 +34,12 @@ describe('TableHeader', () => {
     const name = header('Name');
     expect(name).toHaveAttribute('scope', 'col');
     expect(name).toHaveClass('px-3', 'text-left');
+    // The marker e2e/design-token-proof.spec.js uses to tell a header this
+    // component rendered from one a page drew by hand (#1906).
+    expect(name).toHaveAttribute('data-ui', 'table-header');
     expect(within(name).getByRole('button', { name: 'Name' })).toHaveAttribute('type', 'button');
     expect(header('Count')).toHaveClass('text-right');
+    expect(header('Count')).toHaveAttribute('data-ui', 'table-header');
   });
 
   it('marks the sorted column, flips it on a second press, and moves to another column ascending', async () => {

@@ -9,16 +9,18 @@ import { NoAccessName } from './EntityLink';
 // right. Takes the output of diffSnapshots() (entityDiff.helpers.js); it does
 // not know where the snapshots came from, so it can also show a proposed state.
 
+// The two tints name the `diff-*` entries of the categorical palette in
+// index.css (#1906) — one theme-aware token each, so no `dark:` twin.
 const LEFT_TINT = {
-  removed: 'bg-red-50 text-red-800 dark:bg-red-900/25 dark:text-red-200',
-  changed: 'bg-red-50 text-red-800 dark:bg-red-900/25 dark:text-red-200',
+  removed: 'bg-diff-removed-soft text-diff-removed-ink',
+  changed: 'bg-diff-removed-soft text-diff-removed-ink',
 };
 const RIGHT_TINT = {
-  added: 'bg-green-50 text-green-800 dark:bg-green-900/25 dark:text-green-200',
-  changed: 'bg-green-50 text-green-800 dark:bg-green-900/25 dark:text-green-200',
+  added: 'bg-diff-added-soft text-diff-added-ink',
+  changed: 'bg-diff-added-soft text-diff-added-ink',
 };
-const EMPTY_SIDE = 'bg-gray-50 dark:bg-gray-900/40';
-const PLAIN = 'text-gray-900 dark:text-gray-100';
+const EMPTY_SIDE = 'bg-canvas';
+const PLAIN = 'text-text';
 
 const MARK = { removed: '−', added: '+', changed: '~' };
 
@@ -42,39 +44,39 @@ const STATUS_TEXT = { added: 'added', removed: 'removed', changed: 'changed', un
 
 function ColumnHeader({ beforeLabel, afterLabel, first = 'Attribute' }) {
   return (
-    <div className="grid grid-cols-[minmax(7rem,13rem)_1fr_1fr] text-xs font-semibold text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700">
+    <div className="grid grid-cols-[minmax(7rem,13rem)_1fr_1fr] text-xs font-semibold text-text-muted bg-surface-raised border-b border-border">
       <div className="px-3 py-2">{first}</div>
-      <div className="px-3 py-2 border-l border-gray-200 dark:border-gray-700">{beforeLabel}</div>
-      <div className="px-3 py-2 border-l border-gray-200 dark:border-gray-700">{afterLabel}</div>
+      <div className="px-3 py-2 border-l border-border">{beforeLabel}</div>
+      <div className="px-3 py-2 border-l border-border">{afterLabel}</div>
     </div>
   );
 }
 
 export function AttributeDiffTable({ rows, beforeLabel, afterLabel }) {
   return (
-    <section className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
-      <h4 className="px-3 py-2 text-sm font-semibold text-gray-700 dark:text-gray-200 border-b border-gray-200 dark:border-gray-700">Attributes</h4>
+    <section className="bg-surface border border-border rounded-lg overflow-hidden">
+      <h4 className="px-3 py-2 text-sm font-semibold text-text border-b border-border">Attributes</h4>
       {rows.length === 0 ? (
-        <p className="px-3 py-3 text-sm italic text-gray-600 dark:text-gray-400">No attribute changes.</p>
+        <p className="px-3 py-3 text-sm italic text-text-muted">No attribute changes.</p>
       ) : (
         <>
           <ColumnHeader beforeLabel={beforeLabel} afterLabel={afterLabel} />
-          <ul className="divide-y divide-gray-100 dark:divide-gray-700">
+          <ul className="divide-y divide-border">
             {rows.map(r => {
               const hasBefore = r.status !== 'added';
               const hasAfter = r.status !== 'removed';
               return (
                 <li key={r.key} className="grid grid-cols-[minmax(7rem,13rem)_1fr_1fr] text-sm" data-status={r.status}>
-                  <div className="px-3 py-1.5 text-gray-700 dark:text-gray-300 font-medium break-words" title={r.key}>
+                  <div className="px-3 py-1.5 text-text font-medium break-words" title={r.key}>
                     {r.label}
-                    {r.extended && <span className="ml-1 text-[10px] font-normal text-gray-600 dark:text-gray-400">(extended)</span>}
+                    {r.extended && <span className="ml-1 text-3xs font-normal text-text-muted">(extended)</span>}
                     <span className="sr-only"> — {STATUS_TEXT[r.status]}</span>
                   </div>
-                  <div className={`flex gap-1 px-2 py-1.5 border-l border-gray-100 dark:border-gray-700 ${cellClass(r.status, 'left', hasBefore)}`}>
+                  <div className={`flex gap-1 px-2 py-1.5 border-l border-border ${cellClass(r.status, 'left', hasBefore)}`}>
                     <Marker status={r.status} side="left" />
                     {hasBefore && <span className="whitespace-pre-wrap break-all">{formatValue(r.before)}</span>}
                   </div>
-                  <div className={`flex gap-1 px-2 py-1.5 border-l border-gray-100 dark:border-gray-700 ${cellClass(r.status, 'right', hasAfter)}`}>
+                  <div className={`flex gap-1 px-2 py-1.5 border-l border-border ${cellClass(r.status, 'right', hasAfter)}`}>
                     <Marker status={r.status} side="right" />
                     {hasAfter && <span className="whitespace-pre-wrap break-all">{formatValue(r.after)}</span>}
                   </div>
@@ -93,7 +95,7 @@ export function AttributeDiffTable({ rows, beforeLabel, afterLabel }) {
 export function NoteList({ notes }) {
   if (notes.length === 0) return null;
   return (
-    <ul className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+    <ul className="space-y-1 rounded-lg border border-diff-note-edge bg-diff-note-soft px-3 py-2 text-xs text-diff-note-ink">
       {notes.map(n => <li key={n}>{n}</li>)}
     </ul>
   );
@@ -126,9 +128,9 @@ function GroupCounts({ group }) {
   const removed = group.rows.filter(r => r.status === 'removed').length;
   return (
     <span className="flex items-center gap-2 text-xs font-normal">
-      <span className="text-gray-600 dark:text-gray-400 tabular-nums">{group.beforeCount} → {group.afterCount}</span>
-      {added > 0 && <span className="px-1.5 rounded bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-300">+{added}</span>}
-      {removed > 0 && <span className="px-1.5 rounded bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-300">−{removed}</span>}
+      <span className="text-text-muted tabular-nums">{group.beforeCount} → {group.afterCount}</span>
+      {added > 0 && <span className="px-1.5 rounded bg-success/10 text-success">+{added}</span>}
+      {removed > 0 && <span className="px-1.5 rounded bg-danger/10 text-danger">−{removed}</span>}
     </span>
   );
 }
@@ -136,30 +138,30 @@ function GroupCounts({ group }) {
 export function RelationshipDiffGroups({ groups, beforeLabel, afterLabel, onOpenDetail }) {
   if (groups.length === 0) {
     return (
-      <section className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
-        <h4 className="px-3 py-2 text-sm font-semibold text-gray-700 dark:text-gray-200 border-b border-gray-200 dark:border-gray-700">Relationships</h4>
-        <p className="px-3 py-3 text-sm italic text-gray-600 dark:text-gray-400">No relationship changes.</p>
+      <section className="bg-surface border border-border rounded-lg">
+        <h4 className="px-3 py-2 text-sm font-semibold text-text border-b border-border">Relationships</h4>
+        <p className="px-3 py-3 text-sm italic text-text-muted">No relationship changes.</p>
       </section>
     );
   }
   return groups.map(g => (
-    <section key={g.group} className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
-      <h4 className="flex items-center justify-between gap-2 px-3 py-2 text-sm font-semibold text-gray-700 dark:text-gray-200 border-b border-gray-200 dark:border-gray-700">
+    <section key={g.group} className="bg-surface border border-border rounded-lg overflow-hidden">
+      <h4 className="flex items-center justify-between gap-2 px-3 py-2 text-sm font-semibold text-text border-b border-border">
         <span>{g.group}</span>
         <GroupCounts group={g} />
       </h4>
-      <div className="grid grid-cols-2 text-xs font-semibold text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700">
+      <div className="grid grid-cols-2 text-xs font-semibold text-text-muted bg-surface-raised border-b border-border">
         <div className="px-3 py-1.5">{beforeLabel}</div>
-        <div className="px-3 py-1.5 border-l border-gray-200 dark:border-gray-700">{afterLabel}</div>
+        <div className="px-3 py-1.5 border-l border-border">{afterLabel}</div>
       </div>
-      <ul className="divide-y divide-gray-100 dark:divide-gray-700">
+      <ul className="divide-y divide-border">
         {g.rows.map(r => (
           <li key={r.key} className="grid grid-cols-2 text-sm" data-status={r.status}>
             <div className={`flex gap-1 px-2 py-1.5 ${cellClass(r.status, 'left', !!r.before)}`}>
               <Marker status={r.status} side="left" />
               {r.before && <ItemCell item={r.before} onOpenDetail={onOpenDetail} />}
             </div>
-            <div className={`flex gap-1 px-2 py-1.5 border-l border-gray-100 dark:border-gray-700 ${cellClass(r.status, 'right', !!r.after)}`}>
+            <div className={`flex gap-1 px-2 py-1.5 border-l border-border ${cellClass(r.status, 'right', !!r.after)}`}>
               <Marker status={r.status} side="right" />
               {r.after && <ItemCell item={r.after} onOpenDetail={onOpenDetail} />}
               <span className="sr-only"> — {STATUS_TEXT[r.status]}</span>

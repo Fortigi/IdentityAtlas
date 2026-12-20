@@ -27,7 +27,14 @@ export default defineConfig({
       'src/components/listColumns.helpers.test.js',
       'src/components/ColumnPicker.mount.test.jsx',
       'src/components/ui/TableHeader.mount.test.jsx',
+      'src/components/AccessPackagesPage.mount.test.jsx',
+      'src/hooks/useListTags.test.jsx',
+      'src/components/ContextRelationshipsTab.columns.mount.test.jsx',
+      'src/components/ContextRelationshipsTab.extraColumns.mount.test.jsx',
+      'src/components/ContextRelationshipsTab.sort.mount.test.jsx',
     ],
     exclude: ['**/node_modules/**'],
+    // As in vite.config.js: utils/themeTokens.js reads `index.css?raw`.
+    css: { include: [/\.css\?raw$/] },
   },
 });

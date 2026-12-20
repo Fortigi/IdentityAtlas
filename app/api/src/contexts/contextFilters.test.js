@@ -46,13 +46,6 @@ describe('buildContextFilterSql', () => {
     expect(out.innerResourceClauses[0]).toMatch(/^"resourceId" IN/);
   });
 
-  it('does not emit an inner clause for System filters (view has no systemId)', () => {
-    const out = build([
-      { id: UUID_A, includeChildren: false, targetType: 'System' },
-    ]);
-    expect(out.resourceClauses).toHaveLength(1);
-    expect(out.innerResourceClauses).toHaveLength(0);
-  });
 
   it('generates a principal clause for Identity target', () => {
     const out = build([
@@ -87,12 +80,16 @@ describe('buildContextFilterSql', () => {
     expect(out.resourceClauses[0]).toMatch(/^r\.id IN/);
   });
 
-  it('routes System targets to r.systemId', () => {
+  // Systems are not a kind of context member (migration 139): a filter on a
+  // context that still says 'System' constrains neither side.
+  it('constrains nothing for a System target, which is no kind of member', () => {
     const out = build([
       { id: UUID_A, includeChildren: false, targetType: 'System' },
     ]);
-    expect(out.resourceClauses).toHaveLength(1);
-    expect(out.resourceClauses[0]).toMatch(/r\."systemId"::text IN/);
+    expect(out.principalClauses).toEqual([]);
+    expect(out.resourceClauses).toEqual([]);
+    expect(out.innerPrincipalClauses).toEqual([]);
+    expect(out.innerResourceClauses).toEqual([]);
   });
 
   it('issues unique placeholders per filter', () => {

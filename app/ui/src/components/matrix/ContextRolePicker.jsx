@@ -1,5 +1,6 @@
 import { useAuth } from '@ui/auth/AuthGate';
 import { useFetch } from '@ui/hooks/useFetch';
+import { inputClass } from '@ui/components/ui/inputStyles';
 import { rolePickerOptions } from './contextRolePicker.helpers';
 
 // "as Project manager": on a context condition of the matrix wizard, keep only
@@ -8,7 +9,7 @@ import { rolePickerOptions } from './contextRolePicker.helpers';
 // "incl. descendants" its whole subtree — holds, most used first. Not shown for
 // a context whose members have no role names.
 
-const SELECT = 'border rounded px-1 py-0 text-[10px] bg-white dark:bg-gray-800 dark:text-gray-200 dark:border-gray-600 max-w-[10rem]';
+const SELECT = inputClass('xs', 'max-w-[10rem]');
 
 export default function ContextRolePicker({ contextId, includeChildren, value, onChange }) {
   const { authFetch } = useAuth();
@@ -19,7 +20,7 @@ export default function ContextRolePicker({ contextId, includeChildren, value, o
   if (options.length === 0) return null;
   const chosen = Array.isArray(value) && value.length ? value[0] : '';
   return (
-    <label className="inline-flex items-center gap-1 text-slate-500 dark:text-gray-400 text-[10px]">
+    <label className="inline-flex items-center gap-1 text-text-muted text-3xs">
       <span>as</span>
       <select aria-label="As role" value={chosen} className={SELECT} onChange={e => onChange(e.target.value ? [e.target.value] : [])}>
         <option value="">any role</option>

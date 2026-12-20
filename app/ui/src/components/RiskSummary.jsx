@@ -1,5 +1,6 @@
 import { TierBadge } from './DepartmentBadges';
-import { TIER_ORDER, TIER_DISPLAY, TIER_BAR_COLORS } from './departmentTiers';
+import { tierBarColor } from '@ui/utils/tierStyles';
+import { TIER_ORDER, TIER_DISPLAY } from './departmentTiers';
 
 function buildSummaryText(directMembers, allMembers, directRisk, allRisk) {
   const parts = [];
@@ -58,24 +59,24 @@ export default function RiskSummary({ directMembers, allMembers, directRisk, all
   const summaryText = buildSummaryText(directMembers, allMembers, directRisk, allRisk);
 
   return (
-    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm overflow-hidden">
-      <div className="px-6 py-3 border-b border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50">
-        <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Risk Summary</h3>
+    <div className="bg-surface border border-border rounded-lg shadow-sm overflow-hidden">
+      <div className="px-6 py-3 border-b border-border bg-surface-raised">
+        <h3 className="text-sm font-semibold text-text">Risk Summary</h3>
       </div>
 
       <div className="px-6 py-4 space-y-4">
-        <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">{summaryText}</p>
+        <p className="text-sm text-text-muted leading-relaxed">{summaryText}</p>
 
         <div>
-          <div className="text-xs text-gray-500 dark:text-gray-400 mb-1.5">Risk distribution</div>
-          <div className="flex h-6 rounded-md overflow-hidden border border-gray-200 dark:border-gray-600">
+          <div className="text-xs text-text-muted mb-1.5">Risk distribution</div>
+          <div className="flex h-6 rounded-md overflow-hidden border border-border">
             {tierSegments.map(s => {
               const pct = (s.count / totalScored) * 100;
               return (
                 <div
                   key={s.tier}
-                  className="flex items-center justify-center text-[10px] font-medium text-white transition-all"
-                  style={{ width: `${pct}%`, backgroundColor: TIER_BAR_COLORS[s.tier], minWidth: pct > 0 ? '18px' : 0 }}
+                  className="flex items-center justify-center text-3xs font-medium text-text transition-all"
+                  style={{ width: `${pct}%`, backgroundColor: tierBarColor(s.tier), minWidth: pct > 0 ? '18px' : 0 }}
                   title={`${s.tier}: ${s.count} (${Math.round(pct)}%)`}
                 >
                   {pct >= 10 ? s.count : ''}
@@ -85,8 +86,8 @@ export default function RiskSummary({ directMembers, allMembers, directRisk, all
           </div>
           <div className="flex gap-3 mt-1.5">
             {tierSegments.map(s => (
-              <div key={s.tier} className="flex items-center gap-1 text-[10px] text-gray-500 dark:text-gray-400">
-                <span className="w-2 h-2 rounded-sm" style={{ backgroundColor: TIER_BAR_COLORS[s.tier] }} />
+              <div key={s.tier} className="flex items-center gap-1 text-3xs text-text-muted">
+                <span className="w-2 h-2 rounded-sm" style={{ backgroundColor: tierBarColor(s.tier) }} />
                 {s.tier} ({s.count})
               </div>
             ))}
@@ -95,7 +96,7 @@ export default function RiskSummary({ directMembers, allMembers, directRisk, all
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <div className="text-xs text-gray-500 dark:text-gray-400 mb-2">Score statistics</div>
+            <div className="text-xs text-text-muted mb-2">Score statistics</div>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1">
               {[
                 { label: 'Average', value: allRisk.avgScore },
@@ -105,26 +106,26 @@ export default function RiskSummary({ directMembers, allMembers, directRisk, all
                 { label: 'Scored', value: `${scored.length} / ${allMembers.length}` },
               ].map(s => (
                 <div key={s.label} className="flex justify-between text-xs py-0.5">
-                  <span className="text-gray-600 dark:text-gray-500">{s.label}</span>
-                  <span className="font-mono text-gray-700 dark:text-gray-300">{s.value}</span>
+                  <span className="text-text-muted">{s.label}</span>
+                  <span className="font-mono text-text">{s.value}</span>
                 </div>
               ))}
             </div>
           </div>
 
           <div>
-            <div className="text-xs text-gray-500 dark:text-gray-400 mb-2">Highest risk members</div>
+            <div className="text-xs text-text-muted mb-2">Highest risk members</div>
             <div className="space-y-1">
               {topRisk.map(user => (
                 <div key={user.id} className="flex items-center gap-2 text-xs">
-                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: TIER_BAR_COLORS[user.riskTier || 'None'] }} />
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: tierBarColor(user.riskTier) }} />
                   <button
                     onClick={() => onOpenDetail('user', user.id, user.displayName)}
-                    className="text-blue-700 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 hover:underline truncate"
+                    className="text-info hover:underline truncate"
                   >
                     {user.displayName}
                   </button>
-                  <span className="ml-auto font-mono text-gray-600 dark:text-gray-500 shrink-0">{user.riskScore}</span>
+                  <span className="ml-auto font-mono text-text-muted shrink-0">{user.riskScore}</span>
                   <TierBadge tier={user.riskTier} />
                 </div>
               ))}

@@ -1,8 +1,8 @@
 // Azure-OpenAI-only fields (endpoint / deployment / API version). Rendered as a
 // fragment of grid cells so it slots directly into the settings form grid.
 const FIELD_CLASS =
-  'w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded font-mono dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500';
-const LABEL_CLASS = 'block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1';
+  'w-full px-3 py-1.5 text-sm border border-border rounded font-mono';
+const LABEL_CLASS = 'block text-xs font-medium text-text mb-1';
 
 export default function LLMAzureFields({ endpoint, deployment, apiVersion, onField }) {
   return (

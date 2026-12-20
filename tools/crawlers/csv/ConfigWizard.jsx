@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import WizardShell from '@ui/components/WizardShell';
+import Button from '@ui/components/ui/Button';
+import { buttonClass } from '@ui/components/ui/buttonStyles';
 import { useDialog } from '@ui/components/dialogContext';
 import { formatBytes } from '@ui/utils/formatters';
 import CSV_SLOTS from './csv-slots.json';
@@ -372,53 +374,53 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
       {step === 1 && (
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-200">Display name</label>
+            <label className="block text-sm font-medium text-text mb-1">Display name</label>
             <input type="text" value={displayName} onChange={e => setDisplayName(e.target.value)}
               placeholder="e.g. Omada Production"
-              className="w-full px-3 py-2 border border-gray-200 rounded text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500" />
-            <p className="text-xs text-gray-500 mt-1 dark:text-gray-400">Shown on the configured crawlers card.</p>
+              className="w-full px-3 py-2 border border-border rounded text-sm" />
+            <p className="text-xs text-text-muted mt-1">Shown on the configured crawlers card.</p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-200">System name</label>
+              <label className="block text-sm font-medium text-text mb-1">System name</label>
               <input type="text" value={systemName} onChange={e => setSystemName(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-200 rounded text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200" />
-              <p className="text-xs text-gray-500 mt-1 dark:text-gray-400">Recorded in <code className="dark:text-gray-300">Systems.displayName</code>.</p>
+                className="w-full px-3 py-2 border border-border rounded text-sm" />
+              <p className="text-xs text-text-muted mt-1">Recorded in <code className="text-text">Systems.displayName</code>.</p>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-200">System type</label>
+              <label className="block text-sm font-medium text-text mb-1">System type</label>
               <input type="text" value={systemType} onChange={e => setSystemType(e.target.value)}
                 placeholder="Omada / SailPoint / Custom"
-                className="w-full px-3 py-2 border border-gray-200 rounded text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500" />
-              <p className="text-xs text-gray-500 mt-1 dark:text-gray-400">Used for grouping in the UI.</p>
+                className="w-full px-3 py-2 border border-border rounded text-sm" />
+              <p className="text-xs text-text-muted mt-1">Used for grouping in the UI.</p>
             </div>
           </div>
           <fieldset>
-            <legend className="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-200">Source format</legend>
+            <legend className="block text-sm font-medium text-text mb-1">Source format</legend>
             <div className="space-y-1">
-              <label className="flex items-start gap-2 text-sm dark:text-gray-200">
+              <label className="flex items-start gap-2 text-sm">
                 <input type="radio" name="csv-source-format" value="identityatlas" className="mt-1"
                   checked={sourceFormat === 'identityatlas'} onChange={() => setSourceFormat('identityatlas')} />
                 <span>
                   Identity Atlas schema
-                  <span className="block text-xs text-gray-500 dark:text-gray-400">Files already use the canonical column names. Loaded as they are.</span>
+                  <span className="block text-xs text-text-muted">Files already use the canonical column names. Loaded as they are.</span>
                 </span>
               </label>
-              <label className="flex items-start gap-2 text-sm dark:text-gray-200">
+              <label className="flex items-start gap-2 text-sm">
                 <input type="radio" name="csv-source-format" value="custom" className="mt-1"
                   checked={sourceFormat === 'custom'} onChange={() => setSourceFormat('custom')} />
                 <span>
                   Custom mapping
-                  <span className="block text-xs text-gray-500 dark:text-gray-400">Upload the export as it is and map its columns onto the schema in the next step. The mapping is stored in the config and applied on every run.</span>
+                  <span className="block text-xs text-text-muted">Upload the export as it is and map its columns onto the schema in the next step. The mapping is stored in the config and applied on every run.</span>
                 </span>
               </label>
             </div>
           </fieldset>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-200">CSV delimiter</label>
+            <label className="block text-sm font-medium text-text mb-1">CSV delimiter</label>
             <select value={delimiter} onChange={e => setDelimiter(e.target.value)}
               aria-label="CSV delimiter"
-              className="px-3 py-2 border border-gray-200 rounded text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200">
+              className="px-3 py-2 border border-border rounded text-sm">
               <option value=";">Semicolon (;)</option>
               <option value=",">Comma (,)</option>
               {/* A literal tab, not the string "\t": a JSX attribute does not
@@ -427,15 +429,14 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
               <option value={'\t'}>Tab</option>
               <option value="|">Pipe (|)</option>
             </select>
-            <p className="text-xs text-gray-500 mt-1 dark:text-gray-400">
+            <p className="text-xs text-text-muted mt-1">
               The default. Each file&apos;s own delimiter is detected after upload and can be overridden per file.
             </p>
           </div>
           <div className="flex justify-end gap-2">
-            <button onClick={() => setStep(2)} disabled={!canProceedFromInfo}
-              className="px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 disabled:opacity-50">
+            <Button size="lg" onClick={() => setStep(2)} disabled={!canProceedFromInfo}>
               Next: Upload files
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -443,7 +444,7 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
       {/* ── Step 2: File upload ──────────────────────────────────────────── */}
       {step === 2 && (
         <div className="space-y-4">
-          <div className="bg-blue-50 border border-blue-200 rounded p-3 text-sm text-blue-800 dark:bg-blue-900/20 dark:border-blue-700 dark:text-blue-300">
+          <div className="bg-info/10 border border-info/30 rounded p-3 text-sm text-info">
             <div>
               {sourceFormat === 'custom'
                 ? <>Upload the export <strong>as it is</strong>. Pick each file&apos;s object type, then map its columns onto the schema.</>
@@ -451,15 +452,15 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
               {maxFileBytes != null && <> Maximum <strong>{formatBytes(maxFileBytes)}</strong> per file.</>}
             </div>
             <div className="mt-1">
-              <a href="/api/admin/crawlers/csv/upload-schema" download className="text-blue-700 underline hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-200">
+              <a href="/api/admin/crawlers/csv/upload-schema" download className="text-info underline hover:text-info">
                 Download schema templates
               </a>
-              <span className="text-blue-600 ml-2 dark:text-blue-400">— empty CSVs with the expected column headers.</span>
+              <span className="text-info ml-2">— empty CSVs with the expected column headers.</span>
             </div>
           </div>
 
           {oversizedFiles.length > 0 && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded text-sm text-red-700 dark:bg-red-900/20 dark:border-red-700 dark:text-red-300">
+            <div className="p-3 bg-danger/10 border border-danger/30 rounded text-sm text-danger">
               The following {oversizedFiles.length === 1 ? 'file exceeds' : 'files exceed'} the server&apos;s {formatBytes(maxFileBytes)} per-file upload limit and cannot be uploaded. Remove {oversizedFiles.length === 1 ? 'it' : 'them'} to continue. An administrator can raise the limit with <code>UPLOAD_MAX_FILE_BYTES</code>, or — once the crawler exists — copy the file straight into its folder on the server.
               <ul className="mt-1 list-disc list-inside">
                 {oversizedFiles.map(s => (
@@ -470,18 +471,18 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
           )}
 
           {serverFolder && (
-            <div className="text-xs text-gray-600 dark:text-gray-400">
+            <div className="text-xs text-text-muted">
               Large files can also be copied straight into this crawler&apos;s folder on the server, and are read exactly like uploaded ones:{' '}
-              <code className="font-mono break-all text-gray-800 dark:text-gray-200">{serverFolder}</code>
+              <code className="font-mono break-all text-text">{serverFolder}</code>
             </div>
           )}
 
           <div className="flex flex-wrap gap-2">
-            <label className="px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 cursor-pointer">
+            <label className={buttonClass('primary', 'lg', 'cursor-pointer')}>
               Select folder
               <input type="file" multiple webkitdirectory="" directory="" onChange={handleFileSelect} className="hidden" />
             </label>
-            <label className="px-4 py-2 bg-gray-100 text-gray-700 rounded text-sm hover:bg-gray-200 cursor-pointer dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">
+            <label className={buttonClass('subtle', 'lg', 'cursor-pointer')}>
               Select files
               <input type="file" multiple accept=".csv" onChange={handleFileSelect} className="hidden" />
             </label>
@@ -490,18 +491,18 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
           {/* Staged files (not yet uploaded) */}
           {stagedFiles.length > 0 && (
             <div>
-              <h4 className="text-sm font-semibold text-gray-700 mb-2 dark:text-gray-200">Staged files ({stagedFiles.length})</h4>
-              <div className="border border-gray-200 rounded divide-y dark:border-gray-600 dark:divide-gray-700">
+              <h4 className="text-sm font-semibold text-text mb-2">Staged files ({stagedFiles.length})</h4>
+              <div className="border border-border rounded divide-y">
                 {stagedFiles.map(s => (
-                  <div key={s.file.name} className="p-2 text-sm dark:bg-gray-800">
+                  <div key={s.file.name} className="p-2 text-sm">
                     <div className="flex items-center justify-between">
                       <div className="flex-1 min-w-0">
-                        <div className="font-mono truncate dark:text-gray-200">{s.file.name}</div>
-                        <div className="text-xs text-gray-500 dark:text-gray-400">{formatBytes(s.file.size)}</div>
+                        <div className="font-mono truncate">{s.file.name}</div>
+                        <div className="text-xs text-text-muted">{formatBytes(s.file.size)}</div>
                       </div>
                       {slotSelect(s.file.name)}
-                      <button onClick={() => removeStaged(s.file.name)}
-                        className="ml-2 text-red-500 hover:text-red-700 text-xs dark:text-red-400 dark:hover:text-red-300">Remove</button>
+                      <Button variant="danger" size="sm" onClick={() => removeStaged(s.file.name)}
+                        ariaLabel={`Remove ${s.file.name}`} className="ml-2">Remove</Button>
                     </div>
                     {renderFileSettings(s.file.name)}
                   </div>
@@ -513,18 +514,18 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
           {/* Files already on the server (edit mode) */}
           {serverFiles.length > 0 && (
             <div>
-              <h4 className="text-sm font-semibold text-gray-700 mb-2 dark:text-gray-200">Already uploaded ({serverFiles.length})</h4>
-              <div className="border border-gray-200 rounded divide-y dark:border-gray-600 dark:divide-gray-700">
+              <h4 className="text-sm font-semibold text-text mb-2">Already uploaded ({serverFiles.length})</h4>
+              <div className="border border-border rounded divide-y">
                 {serverFiles.map(f => (
-                  <div key={f.name} className="p-2 text-sm dark:bg-gray-800">
+                  <div key={f.name} className="p-2 text-sm">
                     <div className="flex items-center justify-between">
                       <div className="flex-1 min-w-0">
-                        <div className="font-mono truncate dark:text-gray-200">{f.name}</div>
-                        <div className="text-xs text-gray-500 dark:text-gray-400">{formatBytes(f.sizeBytes)} · {new Date(f.modifiedAt).toLocaleString()}</div>
+                        <div className="font-mono truncate">{f.name}</div>
+                        <div className="text-xs text-text-muted">{formatBytes(f.sizeBytes)} · {new Date(f.modifiedAt).toLocaleString()}</div>
                       </div>
                       {slotSelect(f.name)}
-                      <button onClick={() => removeServerFile(f.name)}
-                        className="ml-2 text-red-500 hover:text-red-700 text-xs dark:text-red-400 dark:hover:text-red-300">Delete</button>
+                      <Button variant="danger" size="sm" onClick={() => removeServerFile(f.name)}
+                        ariaLabel={`Delete ${f.name}`} className="ml-2">Delete</Button>
                     </div>
                     {renderFileSettings(f.name)}
                   </div>
@@ -534,14 +535,14 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
           )}
 
           {/* Required-slot coverage */}
-          <div className="bg-gray-50 border border-gray-200 rounded p-3 dark:bg-gray-700/50 dark:border-gray-600">
-            <div className="text-xs font-semibold text-gray-700 mb-2 dark:text-gray-300">Required object types</div>
+          <div className="bg-surface-raised border border-border rounded p-3">
+            <div className="text-xs font-semibold text-text mb-2">Required object types</div>
             <div className="flex flex-wrap gap-2">
               {CSV_SLOTS.map(slot => {
                 const filled = filledSlots.has(slot.key);
                 return (
                   <span key={slot.key} className={`px-2 py-1 rounded text-xs ${
-                    filled ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : (slot.required ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300' : 'bg-gray-200 text-gray-600 dark:bg-gray-600 dark:text-gray-300')
+                    filled ? 'bg-success/10 text-success' : (slot.required ? 'bg-danger/10 text-danger' : 'bg-surface-raised text-text-muted')
                   }`} title={slot.hint || ''}>
                     {filled ? '✓ ' : (slot.required ? '✗ ' : '○ ')}{slot.label}{slot.required ? ' *' : ''}
                   </span>
@@ -549,22 +550,21 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
               })}
             </div>
             {missingRequired.length > 0 && (
-              <div className="text-xs text-red-600 mt-2 dark:text-red-400">
+              <div className="text-xs text-danger mt-2">
                 Missing required: {missingRequired.map(s => s.file).join(', ')}
               </div>
             )}
           </div>
 
           <div className="flex justify-between">
-            <button onClick={() => setStep(1)} className="px-4 py-2 bg-gray-100 rounded text-sm dark:bg-gray-700 dark:text-gray-300">Back</button>
+            <Button variant="subtle" size="lg" onClick={() => setStep(1)}>Back</Button>
             {/* Header/mapping errors gate this too, not just Save: a file that
                 cannot load is worth fixing here, next to its own dropdowns,
                 rather than at the end of the review step. */}
-            <button onClick={() => setStep(3)}
-              disabled={missingRequired.length > 0 || allFiles.length === 0 || filesWithHeaderErrors.length > 0}
-              className="px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 disabled:opacity-50">
+            <Button size="lg" onClick={() => setStep(3)}
+              disabled={missingRequired.length > 0 || allFiles.length === 0 || filesWithHeaderErrors.length > 0}>
               Next: Review
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -572,20 +572,19 @@ export default function ConfigWizard({ onComplete, onCancel, initialConfig, isEd
       {/* ── Step 3: Review ──────────────────────────────────────────────── */}
       {step === 3 && (
         <div className="space-y-4">
-          <div className="bg-gray-50 border border-gray-200 rounded p-4 space-y-2 text-sm dark:bg-gray-700/50 dark:border-gray-600">
-            <div><span className="text-gray-500 dark:text-gray-400">Display name:</span> <span className="font-medium dark:text-gray-200">{displayName}</span></div>
-            <div className="dark:text-gray-300"><span className="text-gray-500 dark:text-gray-400">System:</span> {systemName} ({systemType})</div>
-            <div className="dark:text-gray-300"><span className="text-gray-500 dark:text-gray-400">Source format:</span> {sourceFormat === 'custom' ? 'Custom mapping' : 'Identity Atlas schema'}</div>
-            <div className="dark:text-gray-300"><span className="text-gray-500 dark:text-gray-400">Default delimiter:</span> <code className="dark:text-gray-200">{delimiterLabel(delimiter)}</code></div>
-            <div className="dark:text-gray-300"><span className="text-gray-500 dark:text-gray-400">Files:</span> {allFiles.length} total ({stagedFiles.length} new, {serverFiles.length} existing)</div>
+          <div className="bg-surface-raised border border-border rounded p-4 space-y-2 text-sm">
+            <div><span className="text-text-muted">Display name:</span> <span className="font-medium">{displayName}</span></div>
+            <div className="text-text"><span className="text-text-muted">System:</span> {systemName} ({systemType})</div>
+            <div className="text-text"><span className="text-text-muted">Source format:</span> {sourceFormat === 'custom' ? 'Custom mapping' : 'Identity Atlas schema'}</div>
+            <div className="text-text"><span className="text-text-muted">Default delimiter:</span> <code className="text-text">{delimiterLabel(delimiter)}</code></div>
+            <div className="text-text"><span className="text-text-muted">Files:</span> {allFiles.length} total ({stagedFiles.length} new, {serverFiles.length} existing)</div>
           </div>
           <FileReviewList files={allFiles} settingsFor={settingsFor} mappingEnabled={sourceFormat === 'custom'} />
           <div className="flex justify-between">
-            <button onClick={() => setStep(2)} className="px-4 py-2 bg-gray-100 rounded text-sm dark:bg-gray-700 dark:text-gray-300">Back</button>
-            <button onClick={handleSave} disabled={!canSave}
-              className="px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 disabled:opacity-50">
+            <Button variant="subtle" size="lg" onClick={() => setStep(2)}>Back</Button>
+            <Button size="lg" onClick={handleSave} disabled={!canSave}>
               {uploading ? 'Uploading...' : saving ? 'Saving...' : (isEdit ? 'Save changes' : 'Create crawler')}
-            </button>
+            </Button>
           </div>
         </div>
       )}

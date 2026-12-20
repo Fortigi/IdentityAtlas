@@ -259,16 +259,14 @@ export async function seedEverything(q) {
   exp('SavedReports', 'id = $1', [X.SR], 'kept');
   await q(`INSERT INTO "ReportViews" (id,"reportName",name) VALUES ($1,'ledger',$2)`, [X.RV, MARK]);
   exp('ReportViews', 'id = $1', [X.RV], 'kept');
-  const cat = await one(`INSERT INTO "GovernanceCategories" (name,color) VALUES ($1,'#fff') RETURNING id`, [MARK]);
-  await q(`INSERT INTO "GovernanceCategoryAssignments" ("categoryId","resourceId") VALUES ($1,$2)`, [cat.id, X.R1]);
-  exp('GovernanceCategories', 'id = $1', [cat.id], 'kept');
-  exp('GovernanceCategoryAssignments', '"categoryId" = $1', [cat.id], 'kept');
 
   // ── Audit ───────────────────────────────────────────────────────────────────
   await q(`INSERT INTO "AuthRoleChangeLog" (action) VALUES ($1)`, [MARK]);
   exp('AuthRoleChangeLog', 'action = $1', [MARK], 'kept');
   await q(`INSERT INTO "McpToolCalls" (tool,outcome) VALUES ($1,'ok')`, [MARK]);
   exp('McpToolCalls', 'tool = $1', [MARK], 'kept');
+  await q(`INSERT INTO "AuditLog" ("userName","actorType",kind,method,path) VALUES ($1,'user','write','POST','/api/tags')`, [MARK]);
+  exp('AuditLog', '"userName" = $1', [MARK], 'kept');
   await q(`INSERT INTO "UpdateLog" (channel,status) VALUES ($1,'checked')`, [MARK]);
   exp('UpdateLog', 'channel = $1', [MARK], 'kept');
   await q(`INSERT INTO "ComponentVersions" (component) VALUES ($1) ON CONFLICT DO NOTHING`, [MARK]);

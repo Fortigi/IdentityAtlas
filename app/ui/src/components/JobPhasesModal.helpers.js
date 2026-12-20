@@ -16,36 +16,37 @@ export function fmtMs(ms) {
 }
 
 // Text colour for the job status line — failed/completed get a semantic colour,
-// everything else stays neutral.
+// everything else stays neutral. The status tokens carry their own contrast
+// guarantee in both themes, so no `dark:` counterpart is written here (#1903).
 const STATUS_TEXT_CLASS = {
-  failed: 'text-red-600 dark:text-red-400',
-  completed: 'text-green-600 dark:text-green-400',
+  failed: 'text-danger',
+  completed: 'text-success',
 };
 export function statusTextClass(status) {
-  return STATUS_TEXT_CLASS[status] || 'text-gray-600 dark:text-gray-400';
+  return STATUS_TEXT_CLASS[status] || 'text-text-muted';
 }
 
-// Sync-mode pill shown next to the job title. Absent/unknown mode renders no pill.
+// Sync-mode pill shown next to the job title, as a shared Badge variant: a full
+// sync re-fetches everything and is the heavier of the two, so it wears the
+// warning tint. Absent/unknown mode renders no pill.
 export const SYNC_MODE_BADGES = {
   full: {
     label: 'full',
     title: 'Full sync: re-fetches everything.',
-    className:
-      'px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
+    variant: 'warning',
   },
   delta: {
     label: 'delta',
     title: 'Delta sync: fetches only what changed.',
-    className:
-      'px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300',
+    variant: 'neutral',
   },
 };
 
 // Status dot colour + tooltip per phase status; unknown status falls back to a
 // neutral, untitled dot.
 export const PHASE_DOTS = {
-  ok: { cls: 'bg-green-500', title: 'Succeeded' },
-  failed: { cls: 'bg-red-500', title: 'Failed' },
-  skipped: { cls: 'bg-gray-400', title: 'Skipped' },
+  ok: { cls: 'bg-success', title: 'Succeeded' },
+  failed: { cls: 'bg-danger', title: 'Failed' },
+  skipped: { cls: 'bg-text-muted', title: 'Skipped' },
 };
-export const DEFAULT_DOT = { cls: 'bg-gray-300 dark:bg-gray-600', title: undefined };
+export const DEFAULT_DOT = { cls: 'bg-border', title: undefined };

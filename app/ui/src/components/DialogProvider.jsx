@@ -14,14 +14,20 @@
 // notices surface as auto-dismissing toasts top-right. One provider near the app
 // root keeps a single source of truth so the pattern doesn't re-spread.
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Modal, PrimaryButton, SecondaryButton } from './contexts/ModalPrimitives';
 import { DialogContext } from './dialogContext';
+import Button from '@ui/components/ui/Button';
+import Modal from '@ui/components/ui/Modal';
+import { inputClass } from '@ui/components/ui/inputStyles';
 
+// A toast wears its status token on a soft tint of it — the same recipe the
+// shared Notice and Badge paint, so a toast and an inline note about the same
+// thing cannot drift apart (#1903). `error` is the caller-facing name for the
+// danger token, kept because `dialog.alert()` has always spoken of errors.
 const TOAST_VARIANTS = {
-  info:    'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-200 dark:border-blue-700',
-  success: 'bg-green-50 text-green-800 border-green-200 dark:bg-green-900/30 dark:text-green-200 dark:border-green-700',
-  error:   'bg-red-50 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-200 dark:border-red-700',
-  warning: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-200 dark:border-amber-700',
+  info:    'bg-info/10 text-info border-info/30',
+  success: 'bg-success/10 text-success border-success/30',
+  error:   'bg-danger/10 text-danger border-danger/30',
+  warning: 'bg-warning/10 text-warning border-warning/30',
 };
 
 export function DialogProvider({ children }) {
@@ -87,20 +93,13 @@ export function DialogProvider({ children }) {
           dismissOnBackdrop={false}
         >
           {dialog.message && (
-            <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line">{dialog.message}</p>
+            <p className="text-sm text-text whitespace-pre-line">{dialog.message}</p>
           )}
           <div className="flex justify-end gap-2 mt-4">
-            <SecondaryButton onClick={() => settle(false)}>{dialog.cancelLabel || 'Cancel'}</SecondaryButton>
-            {dialog.danger ? (
-              <button
-                onClick={() => settle(true)}
-                className="px-3 py-1 text-xs rounded bg-red-600 dark:bg-red-700 text-white hover:bg-red-700 dark:hover:bg-red-600"
-              >
-                {dialog.confirmLabel || 'Confirm'}
-              </button>
-            ) : (
-              <PrimaryButton onClick={() => settle(true)}>{dialog.confirmLabel || 'Confirm'}</PrimaryButton>
-            )}
+            <Button variant="secondary" onClick={() => settle(false)}>{dialog.cancelLabel || 'Cancel'}</Button>
+            <Button variant={dialog.danger ? 'danger' : 'primary'} onClick={() => settle(true)}>
+              {dialog.confirmLabel || 'Confirm'}
+            </Button>
           </div>
         </Modal>
       )}
@@ -114,22 +113,22 @@ export function DialogProvider({ children }) {
         >
           <form onSubmit={(e) => { e.preventDefault(); settle(promptValue); }}>
             {dialog.message && (
-              <p className="text-sm text-gray-700 dark:text-gray-300 mb-2 whitespace-pre-line">{dialog.message}</p>
+              <p className="text-sm text-text mb-2 whitespace-pre-line">{dialog.message}</p>
             )}
             <input
               autoFocus
               value={promptValue}
               onChange={(e) => setPromptValue(e.target.value)}
               placeholder={dialog.placeholder}
-              className="w-full px-2 py-1 border border-gray-200 dark:border-gray-700 rounded text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:focus:ring-sky-500"
+              className={inputClass('md', 'w-full')}
             />
             <div className="flex justify-end gap-2 mt-4">
-              <SecondaryButton onClick={() => settle(null)}>{dialog.cancelLabel || 'Cancel'}</SecondaryButton>
+              <Button variant="secondary" onClick={() => settle(null)}>{dialog.cancelLabel || 'Cancel'}</Button>
               {/* Submits the form, so clicking it and pressing Enter in the
                   field take the same path. The shared Button is type="button"
                   unless asked (#1894) — before it moved there, this one
                   submitted only because a <button> with no type does. */}
-              <PrimaryButton type="submit">{dialog.confirmLabel || 'OK'}</PrimaryButton>
+              <Button variant="primary" type="submit">{dialog.confirmLabel || 'OK'}</Button>
             </div>
           </form>
         </Modal>

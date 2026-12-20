@@ -50,7 +50,9 @@ Every context targets **exactly one** of these member types:
 | `Identity` | An org unit, a project team, a sub-team an analyst added below HR data |
 | `Resource` | "All groups belonging to the Procurement app", a SharePoint site cluster, a business-role grouping |
 | `Principal` | A subset of accounts within one system (e.g. all service principals owned by one team) |
-| `System` | A grouping of source systems (e.g. "all SAP-adjacent systems") |
+
+A grouping of source systems was a fourth kind, `System`, until migration 139 removed it:
+`ContextMembers.memberId` is a uuid and a system's id an integer, so a system could never be a member.
 
 This constraint keeps queries and UI simple: a context-filter on the matrix knows whether to filter rows (Identity/Principal) or columns (Resource), without runtime type inspection.
 
@@ -75,7 +77,7 @@ The v6 migrations create these tables. (The analyst-curation columns and side ta
 CREATE TABLE Contexts (
     id                  UUID PRIMARY KEY,
     variant             TEXT NOT NULL CHECK (variant IN ('synced','generated','manual')),
-    targetType          TEXT NOT NULL CHECK (targetType IN ('Identity','Resource','Principal','System')),
+    targetType          TEXT NOT NULL CHECK (targetType IN ('Identity','Resource','Principal')),
     contextType         TEXT NOT NULL,           -- free-form sub-classification, e.g. 'OrgUnit', 'AppGrouping', 'BusinessProcess'
     displayName         TEXT NOT NULL,
     description         TEXT,
@@ -116,7 +118,7 @@ CREATE INDEX ix_Contexts_scopeSystem ON Contexts(scopeSystemId);
 CREATE TABLE ContextMembers (
     contextId           UUID NOT NULL REFERENCES Contexts(id) ON DELETE CASCADE,
     memberType          TEXT NOT NULL,           -- must match parent context's targetType
-    memberId            UUID NOT NULL,           -- FK to Identities/Resources/Principals/Systems by memberType
+    memberId            UUID NOT NULL,           -- FK to Identities/Resources/Principals by memberType
     addedBy             TEXT NOT NULL CHECK (addedBy IN ('sync','algorithm','analyst')),
     addedAt             TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (contextId, memberId)
@@ -181,7 +183,7 @@ A plugin is a registered algorithm that takes parameters, reads from the databas
 // app/api/src/contexts/plugins/types.js
 export interface ContextPlugin {
   name: string;                    // matches ContextAlgorithms.name
-  targetType: 'Identity'|'Resource'|'Principal'|'System';
+  targetType: 'Identity'|'Resource'|'Principal';
   contextTypes: string[];          // every contextType the plugin can emit
   contextCategory: string;         // the template: OrganizationalUnit | LogicalApplication | Tag | Segment
   parametersSchema: object;        // JSON Schema
@@ -268,7 +270,6 @@ Behavior depends on the context's `targetType`:
 | `Identity` | Filters **rows** to identities that are members (or descendants if include-children is on). |
 | `Principal` | Filters **rows** to principals in the membership set. |
 | `Resource` | Filters **columns** to resources in the membership set. Useful for the AP / business-role columns too. |
-| `System` | Filters **columns** to resources whose `systemId` is in the membership set. |
 
 Multiple context filters AND together. Within one filter, include-children expands the membership set via a recursive CTE on `parentContextId`.
 

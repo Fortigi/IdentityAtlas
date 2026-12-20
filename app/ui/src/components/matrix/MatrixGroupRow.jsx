@@ -8,9 +8,10 @@ import {
   cellDeviation, heldOutsideRole, holdsBusinessRole, NO_DEVIATION, NO_HELD_OUTSIDE,
 } from './coverageDeviation';
 import { getAccessPackageColor } from '@ui/utils/colors';
-import { isApCategoryBoundary, apLeftBorderClass, isProposedStart, PROPOSED_GAP_STYLE } from './MatrixColumnHeaders.helpers';
+import { apLeftBorderClass, isProposedStart, PROPOSED_GAP_STYLE } from './MatrixColumnHeaders.helpers';
 import { getApRoleBadge } from '@ui/utils/accessPackageStyles';
 import RowParentLabel from './RowParentLabel';
+import Button from '@ui/components/ui/Button';
 import { useIsDark } from '@ui/contexts/ThemeContext';
 
 // What the row's expand chevron says. An application grants nothing itself and
@@ -41,10 +42,11 @@ function roleFoldState({ group, foldableRoles, foldedRoles, roleFoldInfo }) {
 // looks and behaves the same wherever those sub-rows come from.
 function RowExpandToggle({ expanded, loading, onClick, label }) {
   return (
-    <button
+    <Button
+      variant="quiet"
+      size="glyph"
       onClick={(e) => { e.stopPropagation(); onClick(); }}
-      className="flex-shrink-0 w-4 h-4 flex items-center justify-center text-gray-600 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 rounded hover:bg-gray-200 dark:hover:bg-gray-600"
-      aria-label={label}
+      ariaLabel={label}
       title={label}
     >
       {loading ? (
@@ -53,9 +55,9 @@ function RowExpandToggle({ expanded, loading, onClick, label }) {
           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
         </svg>
       ) : (
-        <span className="text-[10px] leading-none">{expanded ? '▼' : '▶'}</span>
+        <span>{expanded ? '▼' : '▶'}</span>
       )}
-    </button>
+    </Button>
   );
 }
 
@@ -93,7 +95,7 @@ function RoleOwnerChip({ owners, onOpenDetail }) {
       onClick={(e) => { e.stopPropagation(); onOpenDetail?.('resource', first.id, first.name); }}
       title={title}
       aria-label={title}
-      className={`${BUSINESS_ROLE_CHIP_CLASS} ml-1 text-[10px] hover:bg-indigo-100 dark:hover:bg-indigo-900/50`}
+      className={`${BUSINESS_ROLE_CHIP_CLASS} ml-1 text-3xs hover:bg-info/20`}
     >
       {label}
     </button>
@@ -108,7 +110,7 @@ function RoleFoldChip({ fold }) {
   if (!fold?.folded || fold.total === 0) return null;
   const { total } = fold;
   return (
-    <span className="flex-shrink-0 ml-1 px-1 rounded text-[10px] font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300">
+    <span className="flex-shrink-0 ml-1 px-1 rounded text-3xs font-medium bg-info/10 text-info">
       {`${total} resource${total === 1 ? '' : 's'} folded`}
     </span>
   );
@@ -136,13 +138,13 @@ function DragHandleCell({ group, nestedBg, sortableAttributes, sortableListeners
   const draggable = isDraggableRow(group);
   return (
     <td
-      className={`sticky left-0 z-10 ${nestedBg} border-r border-b border-gray-200 dark:border-gray-700 px-1 py-0 text-center ${draggable ? 'cursor-grab active:cursor-grabbing' : ''}`}
+      className={`sticky left-0 z-10 ${nestedBg} border-r border-b border-border px-1 py-0 text-center ${draggable ? 'cursor-grab active:cursor-grabbing' : ''}`}
       style={{ minWidth: '24px' }}
       {...(draggable ? (sortableAttributes || {}) : {})}
       {...(draggable ? (sortableListeners || {}) : {})}
     >
       {draggable && (
-        <span className="text-gray-500 dark:text-gray-600 text-xs select-none">&#x2630;</span>
+        <span className="text-text-muted text-xs select-none">&#x2630;</span>
       )}
     </td>
   );
@@ -175,7 +177,7 @@ function ResourceNameCell({
 
   return (
     <td
-      className={`sticky ${nestedBg} border-r border-b border-gray-200 dark:border-gray-700 px-2 py-0.5 text-xs text-gray-900 dark:text-gray-100 font-medium`}
+      className={`sticky ${nestedBg} border-r border-b border-border px-2 py-0.5 text-xs text-text font-medium`}
       style={{ left: '24px', minWidth: '275px', maxWidth: '275px', zIndex: 10 }}
       title={rowTitle(group)}
     >
@@ -190,13 +192,13 @@ function ResourceNameCell({
           />
         )}
         {(group.isNestedRow || isRoleChild) && (
-          <span className="text-gray-500 dark:text-gray-600 text-[10px] mr-0.5 flex-shrink-0">{'└'}</span>
+          <span className="text-text-muted text-3xs mr-0.5 flex-shrink-0">{'└'}</span>
         )}
         {/* The bare display name, on an element of its own: the name cell also
             carries fold/expand toggles, the nesting elbow and the BR chips, so
             scraping the cell's text no longer yields the name. */}
         <div className="min-w-0">
-          <div data-row-name className="truncate cursor-pointer hover:text-blue-600 dark:hover:text-blue-400"
+          <div data-row-name className="truncate cursor-pointer hover:text-info"
             onClick={() => onOpenDetail?.('resource', group.realGroupId || group.id, group.displayName)}>
             {group.displayName}
           </div>
@@ -258,10 +260,12 @@ export default function MatrixGroupRow({
   const missingAccessFor = (userId) =>
     (roleFold?.folded && roleMissingCounts?.get(`${roleFold.roleKey}|${userId}`)) || 0;
 
-  const nestedBg = group.isNestedRow ? 'bg-gray-50/60 dark:bg-gray-700/40' : 'bg-white dark:bg-gray-800';
+  // A nested sub-row sits on the raised surface at low opacity, so it reads as
+  // belonging to the row above it without becoming a band of its own.
+  const nestedBg = group.isNestedRow ? 'bg-surface-raised/60' : 'bg-surface';
 
   return (
-    <tr ref={sortableRef} style={sortableStyle || {}} className={`hover:bg-gray-50/30 dark:hover:bg-gray-700/30 ${group.isNestedRow ? 'bg-gray-50/40 dark:bg-gray-700/30' : ''}`}>
+    <tr ref={sortableRef} style={sortableStyle || {}} className={`hover:bg-surface-raised/30 ${group.isNestedRow ? 'bg-surface-raised/40' : ''}`}>
       <DragHandleCell
         group={group}
         nestedBg={nestedBg}
@@ -296,11 +300,11 @@ export default function MatrixGroupRow({
           const n = aggDirectCounts?.get(`${group.id} ${user.id}`) || 0;
           return (
             <td key={user.id}
-              className="border-r border-b border-gray-200 dark:border-gray-700 text-center bg-indigo-50/40 dark:bg-indigo-900/10"
+              className="border-r border-b border-border text-center bg-info/5"
               style={CELL_BOX_STYLE}>
               {n > 0
-                ? <span className="text-[10px] font-semibold text-gray-800 dark:text-gray-200">{n}</span>
-                : <span className="text-gray-500 dark:text-gray-700">·</span>}
+                ? <span className="text-3xs font-semibold text-text">{n}</span>
+                : <span className="text-text-muted">·</span>}
               <CellMarkerStrip
                 extraAccessCount={extraAccessFor(user.id)}
                 missingAccessCount={missingAccessFor(user.id)}
@@ -391,7 +395,7 @@ export default function MatrixGroupRow({
         return (
           <td
             key={ap.id}
-            className={`px-0 py-0 text-center border-r border-b border-gray-100 dark:border-gray-700 ${apLeftBorderClass(idx, isApCategoryBoundary(accessPackages, idx), proposedStart)}`}
+            className={`px-0 py-0 text-center border-r border-b border-border ${apLeftBorderClass(idx, proposedStart)}`}
             style={{
               ...(proposedStart ? PROPOSED_GAP_STYLE : {}),
               backgroundColor: hasMapping ? getAccessPackageColor(idx, isDark) : undefined,
@@ -399,13 +403,13 @@ export default function MatrixGroupRow({
               width: '24px',
               height: '24px',
             }}
-            title={hasMapping ? `${ap.displayName} (${roleName})${ap.categoryName ? ' — Category: ' + ap.categoryName : ''}` : undefined}
+            title={hasMapping ? `${ap.displayName} (${roleName})` : undefined}
           >
             {hasMapping && (() => {
               const badge = getApRoleBadge(roleName);
               return (
                 <span
-                  className="inline-block w-4 h-4 rounded-sm text-center font-bold leading-4 text-[9px]"
+                  className="inline-block w-4 h-4 rounded-sm text-center font-bold leading-4 text-4xs"
                   style={{ backgroundColor: badge.bg, color: badge.text }}
                 >
                   {badge.letter}
@@ -417,16 +421,16 @@ export default function MatrixGroupRow({
       })}
 
       {/* Right-side metadata: # | Type | Description */}
-      <td className="border-l-2 border-b border-gray-200 dark:border-gray-700 px-2 py-0.5 text-xs text-gray-600 dark:text-gray-400 text-center"
+      <td className="border-l-2 border-b border-border px-2 py-0.5 text-xs text-text-muted text-center"
           style={{ minWidth: '40px' }}>
         {memberCount}
       </td>
-      <td className="border-b border-gray-200 dark:border-gray-700 px-2 py-0.5 text-xs text-gray-600 dark:text-gray-400 truncate"
+      <td className="border-b border-border px-2 py-0.5 text-xs text-text-muted truncate"
           style={{ minWidth: '180px', maxWidth: '180px' }}
           title={group.groupType}>
         {group.groupType}
       </td>
-      <td className="border-b border-gray-200 dark:border-gray-700 px-2 py-0.5 text-xs text-gray-600 dark:text-gray-500 max-w-[500px]"
+      <td className="border-b border-border px-2 py-0.5 text-xs text-text-muted max-w-[500px]"
           title={group.description}>
         <div className="truncate">{group.description}</div>
       </td>

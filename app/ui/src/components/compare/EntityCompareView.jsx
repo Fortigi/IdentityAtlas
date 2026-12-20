@@ -9,11 +9,11 @@ import { isEmpty } from '@ui/components/entityDiff.helpers';
 // greyed with a dash. Takes the output of compareSnapshots()
 // (entityCompare.helpers.js) after visibleComparison().
 
-const DIFFERS = 'bg-amber-50 text-amber-900 dark:bg-amber-900/25 dark:text-amber-100';
-const MISSING = 'bg-gray-50 text-gray-600 dark:bg-gray-900/40 dark:text-gray-400';
-const PLAIN = 'text-gray-900 dark:text-gray-100';
-const CARD = 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden';
-const HEADING = 'px-3 py-2 text-sm font-semibold text-gray-700 dark:text-gray-200 border-b border-gray-200 dark:border-gray-700';
+const DIFFERS = 'bg-warning/10 text-warning';
+const MISSING = 'bg-surface-raised text-text-muted';
+const PLAIN = 'text-text';
+const CARD = 'bg-surface border border-border rounded-lg overflow-hidden';
+const HEADING = 'px-3 py-2 text-sm font-semibold text-text border-b border-border';
 
 // Grid template: a label column (attributes only) plus one column per entity.
 function gridStyle(columns, withLabel) {
@@ -32,11 +32,11 @@ function StatusText({ status }) {
 
 function ColumnHeader({ names, first }) {
   return (
-    <div className="grid text-xs font-semibold text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700"
+    <div className="grid text-xs font-semibold text-text-muted bg-surface-raised border-b border-border"
       style={gridStyle(names.length, first !== undefined)}>
       {first !== undefined && <div className="px-3 py-2">{first}</div>}
       {names.map((n, i) => (
-        <div key={i} className={`px-3 py-2 truncate ${i > 0 || first !== undefined ? 'border-l border-gray-200 dark:border-gray-700' : ''}`}>{n}</div>
+        <div key={i} className={`px-3 py-2 truncate ${i > 0 || first !== undefined ? 'border-l border-border' : ''}`}>{n}</div>
       ))}
     </div>
   );
@@ -45,15 +45,15 @@ function ColumnHeader({ names, first }) {
 function AttributeRow({ row }) {
   return (
     <li className="grid text-sm" style={gridStyle(row.values.length, true)} data-status={row.status}>
-      <div className="px-3 py-1.5 text-gray-700 dark:text-gray-300 font-medium break-words" title={row.key}>
+      <div className="px-3 py-1.5 text-text font-medium break-words" title={row.key}>
         {row.label}
-        {row.extended && <span className="ml-1 text-[10px] font-normal text-gray-600 dark:text-gray-400">(extended)</span>}
+        {row.extended && <span className="ml-1 text-3xs font-normal text-text-muted">(extended)</span>}
         <StatusText status={row.status} />
       </div>
       {row.values.map((v, i) => {
         const present = !isEmpty(v);
         return (
-          <div key={i} className={`px-3 py-1.5 border-l border-gray-100 dark:border-gray-700 ${cellClass(row.status, present)}`}>
+          <div key={i} className={`px-3 py-1.5 border-l border-border ${cellClass(row.status, present)}`}>
             <span className="whitespace-pre-wrap break-all">{present ? formatValue(v) : '—'}</span>
           </div>
         );
@@ -67,11 +67,11 @@ export function AttributeCompareTable({ rows, names }) {
     <section className={CARD}>
       <h4 className={HEADING}>Attributes</h4>
       {rows.length === 0 ? (
-        <p className="px-3 py-3 text-sm italic text-gray-600 dark:text-gray-400">No attribute differences.</p>
+        <p className="px-3 py-3 text-sm italic text-text-muted">No attribute differences.</p>
       ) : (
         <>
           <ColumnHeader names={names} first="Attribute" />
-          <ul className="divide-y divide-gray-100 dark:divide-gray-700">
+          <ul className="divide-y divide-border">
             {rows.map(r => <AttributeRow key={r.key} row={r} />)}
           </ul>
         </>
@@ -82,7 +82,7 @@ export function AttributeCompareTable({ rows, names }) {
 
 function GroupCounts({ counts }) {
   return (
-    <span className="text-xs font-normal text-gray-600 dark:text-gray-400 tabular-nums" aria-label="Count per column">
+    <span className="text-xs font-normal text-text-muted tabular-nums" aria-label="Count per column">
       {counts.join(' · ')}
     </span>
   );
@@ -93,7 +93,7 @@ export function RelationshipCompareGroups({ groups, names, onOpenDetail }) {
     return (
       <section className={CARD}>
         <h4 className={HEADING}>Access and relationships</h4>
-        <p className="px-3 py-3 text-sm italic text-gray-600 dark:text-gray-400">No differences in access or relationships.</p>
+        <p className="px-3 py-3 text-sm italic text-text-muted">No differences in access or relationships.</p>
       </section>
     );
   }
@@ -104,11 +104,11 @@ export function RelationshipCompareGroups({ groups, names, onOpenDetail }) {
         <GroupCounts counts={g.counts} />
       </h4>
       <ColumnHeader names={names} />
-      <ul className="divide-y divide-gray-100 dark:divide-gray-700">
+      <ul className="divide-y divide-border">
         {g.rows.map(r => (
           <li key={r.key} className="grid text-sm" style={gridStyle(r.items.length, false)} data-status={r.status}>
             {r.items.map((item, i) => (
-              <div key={i} className={`px-3 py-1.5 ${i > 0 ? 'border-l border-gray-100 dark:border-gray-700' : ''} ${cellClass(r.status, !!item)}`}>
+              <div key={i} className={`px-3 py-1.5 ${i > 0 ? 'border-l border-border' : ''} ${cellClass(r.status, !!item)}`}>
                 {item ? <ItemCell item={item} onOpenDetail={onOpenDetail} /> : <span aria-label="not held">—</span>}
                 {i === 0 && <StatusText status={r.status} />}
               </div>

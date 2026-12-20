@@ -17,7 +17,8 @@ import { useFetch } from '@ui/hooks/useFetch';
 import { useDialog } from '@ui/components/dialogContext';
 import CopyButton from '@ui/components/CopyButton';
 import PeoplePicker from '@ui/components/inputs/PeoplePicker';
-import { ErrorBox, PrimaryButton, SecondaryButton } from '@ui/components/contexts/ModalPrimitives';
+import Button from '@ui/components/ui/Button';
+import ErrorBox from '@ui/components/ui/ErrorBox';
 import { buildShareUrl } from '@ui/App.helpers';
 import ShareMatrixForm from './ShareMatrixForm';
 import { activeShareOf, sharedWithLabel } from './shareState';
@@ -78,7 +79,7 @@ export function ShareRecipientEditor({ share, onChanged }) {
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-gray-600 dark:text-gray-400">
+      <p className="text-xs text-text-muted">
         {sharedWithLabel(share.recipients?.length || 0)}. They see this matrix as it stands — saving a
         change to it changes what they see.
       </p>
@@ -89,24 +90,19 @@ export function ShareRecipientEditor({ share, onChanged }) {
         label="Shared with"
         help="Removing somebody takes their access away immediately. The link itself stays the same."
       />
-      <p className="break-all rounded border border-gray-200 bg-gray-50 p-2 font-mono text-[11px] text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">
+      <p className="break-all rounded border border-border bg-surface-raised p-2 font-mono text-2xs text-text">
         {url}
       </p>
       <ErrorBox message={error} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={stopSharing}
-          disabled={busy}
-          className="rounded border border-red-200 px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-700 dark:text-red-300 dark:hover:bg-red-900/30"
-        >
+        <Button variant="danger" onClick={stopSharing} disabled={busy}>
           Stop sharing
-        </button>
+        </Button>
         <div className="flex items-center gap-2">
           <CopyButton text={url} label="Copy share link" copiedLabel="Share link copied" />
-          <PrimaryButton onClick={save} disabled={busy || people.length === 0}>
+          <Button onClick={save} disabled={busy || people.length === 0}>
             {busy ? 'Saving…' : 'Save recipients'}
-          </PrimaryButton>
+          </Button>
         </div>
       </div>
     </div>
@@ -129,7 +125,7 @@ export default function SharePanel({ savedFilterId, savedName, filter, managed, 
   const share = given || activeShareOf(shares, savedFilterId);
 
   if (!given && loading) {
-    return <p className="text-xs text-gray-600 dark:text-gray-400">Loading sharing…</p>;
+    return <p className="text-xs text-text-muted">Loading sharing…</p>;
   }
 
   return (
@@ -147,7 +143,7 @@ export default function SharePanel({ savedFilterId, savedName, filter, managed, 
         )}
       {onClose && (
         <div className="flex justify-end">
-          <SecondaryButton onClick={onClose}>Done</SecondaryButton>
+          <Button variant="secondary" onClick={onClose}>Done</Button>
         </div>
       )}
     </div>

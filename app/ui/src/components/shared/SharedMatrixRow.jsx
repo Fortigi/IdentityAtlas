@@ -11,18 +11,20 @@
 // third window onto one share, never a second mechanism.
 
 import { formatDate, formatRelativeTime } from '@ui/utils/formatters';
+import Badge from '@ui/components/ui/Badge';
+import Button from '@ui/components/ui/Button';
 import SharePanel from '@ui/components/matrix/SharePanel';
 
 function RecipientsCell({ recipients }) {
   if (!recipients || recipients.length === 0) {
     // Pre-#1166 shares predate named recipients; say so rather than showing a
     // blank cell that reads like "shared with nobody".
-    return <span className="text-gray-600 dark:text-gray-400">Anyone with the link</span>;
+    return <span className="text-text-muted">Anyone with the link</span>;
   }
   return (
     <div className="space-y-0.5">
       {recipients.map(r => (
-        <div key={r.userKey} className="whitespace-nowrap text-gray-700 dark:text-gray-300" title={r.userKey}>
+        <div key={r.userKey} className="whitespace-nowrap text-text" title={r.userKey}>
           {r.displayName || r.userKey}
         </div>
       ))}
@@ -32,19 +34,19 @@ function RecipientsCell({ recipients }) {
 
 function UsageCell({ usage, accessCount }) {
   if (!usage || usage.length === 0) {
-    return <span className="text-amber-700 dark:text-amber-300">Never opened</span>;
+    return <span className="text-warning">Never opened</span>;
   }
   return (
     <div className="space-y-0.5">
       {usage.map(u => (
-        <div key={u.userKey} className="whitespace-nowrap text-gray-700 dark:text-gray-300">
+        <div key={u.userKey} className="whitespace-nowrap text-text">
           <span className="font-medium">{u.userKey}</span>
-          <span className="text-gray-600 dark:text-gray-400">
+          <span className="text-text-muted">
             {' — '}{u.accessCount}×, last {formatRelativeTime(u.lastAccessAt)}
           </span>
         </div>
       ))}
-      <div className="text-xs text-gray-600 dark:text-gray-400">
+      <div className="text-xs text-text-muted">
         {accessCount} view{accessCount === 1 ? '' : 's'} in total
       </div>
     </div>
@@ -54,19 +56,12 @@ function UsageCell({ usage, accessCount }) {
 function StatusCell({ share }) {
   if (share.revokedAt) {
     return (
-      <span
-        className="inline-block rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-300"
-        title={`Revoked by ${share.revokedBy || 'unknown'} on ${formatDate(share.revokedAt)}`}
-      >
+      <Badge title={`Revoked by ${share.revokedBy || 'unknown'} on ${formatDate(share.revokedAt)}`}>
         Revoked
-      </span>
+      </Badge>
     );
   }
-  return (
-    <span className="inline-block rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-900/20 dark:text-green-300">
-      Active
-    </span>
-  );
+  return <Badge variant="success">Active</Badge>;
 }
 
 export default function SharedMatrixRow({ share, busy, expanded, onToggle, onRevoke, onChanged }) {
@@ -74,11 +69,11 @@ export default function SharedMatrixRow({ share, busy, expanded, onToggle, onRev
     <>
     <tr className="align-top">
       <td className="px-4 py-3">
-        <span className="font-medium text-gray-900 dark:text-gray-100">{share.name}</span>
+        <span className="font-medium text-text">{share.name}</span>
       </td>
-      <td className="whitespace-nowrap px-4 py-3 text-gray-700 dark:text-gray-300">
+      <td className="whitespace-nowrap px-4 py-3 text-text">
         {share.createdBy || 'unknown'}
-        <div className="text-xs text-gray-600 dark:text-gray-400">{formatDate(share.createdAt)}</div>
+        <div className="text-xs text-text-muted">{formatDate(share.createdAt)}</div>
       </td>
       <td className="px-4 py-3 text-xs">
         <RecipientsCell recipients={share.recipients} />
@@ -90,29 +85,19 @@ export default function SharedMatrixRow({ share, busy, expanded, onToggle, onRev
       <td className="whitespace-nowrap px-4 py-3 text-right">
         {!share.revokedAt && (
           <>
-            <button
-              type="button"
-              onClick={() => onToggle(share.id)}
-              aria-expanded={!!expanded}
-              className="mr-2 rounded border border-gray-200 px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700/50"
-            >
+            <Button variant="secondary" onClick={() => onToggle(share.id)} ariaExpanded={!!expanded} className="mr-2">
               {expanded ? 'Close' : 'Manage'}
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => onRevoke(share)}
-              className="rounded border border-red-200 px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-700 dark:text-red-300 dark:hover:bg-red-900/30"
-            >
+            </Button>
+            <Button variant="danger" disabled={busy} onClick={() => onRevoke(share)}>
               {busy ? 'Revoking…' : 'Revoke'}
-            </button>
+            </Button>
           </>
         )}
       </td>
     </tr>
     {expanded && !share.revokedAt && (
       <tr>
-        <td colSpan={6} className="bg-gray-50 px-4 py-3 dark:bg-gray-900/40">
+        <td colSpan={6} className="bg-surface-raised px-4 py-3">
           <SharePanel share={share} onChanged={onChanged} />
         </td>
       </tr>

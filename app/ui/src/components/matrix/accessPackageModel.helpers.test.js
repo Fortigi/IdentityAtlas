@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildAccessPackages, buildApSortedGroups, buildManagedApMap, bandsForLens, PROPOSED_CATEGORY } from './accessPackageModel.js';
+import { buildAccessPackages, buildApSortedGroups, buildManagedApMap, bandsForLens } from './accessPackageModel.js';
 
 const groups = [{ id: 'r1', directCount: 1, memberCount: 1 }, { id: 'r2', directCount: 0, memberCount: 1 }];
 const users = [{ id: 'u1' }];
@@ -23,14 +23,16 @@ describe('buildAccessPackages', () => {
     expect(accessPackages).toEqual([]);
   });
 
-  it('sorts categorized APs before uncategorized ones', () => {
+  it('sorts the most-assigned role first, then by name', () => {
     const apGroups = [
-      { resourceId: 'r1', accessPackageId: 'AP1', accessPackageName: 'Uncat', totalAssignments: 9 },
-      { resourceId: 'r2', accessPackageId: 'AP2', accessPackageName: 'Cat', categoryName: 'Zeta', totalAssignments: 1 },
+      { resourceId: 'r1', accessPackageId: 'AP1', accessPackageName: 'Few', totalAssignments: 1 },
+      { resourceId: 'r2', accessPackageId: 'AP2', accessPackageName: 'Many', totalAssignments: 9 },
+      { resourceId: 'r2', accessPackageId: 'AP3', accessPackageName: 'Alpha', totalAssignments: 1 },
     ];
-    const managedApMap = new Map([['r1|u1', ['ap1']], ['r2|u1', ['ap2']]]);
+    const managedApMap = new Map([['r1|u1', ['ap1']], ['r2|u1', ['ap2', 'ap3']]]);
     const { accessPackages } = buildAccessPackages(apGroups, groups, users, managedApMap);
-    expect(accessPackages.map(a => a.id)).toEqual(['AP2', 'AP1']); // categorized first
+    expect(accessPackages.map(a => a.id)).toEqual(['AP2', 'AP3', 'AP1']);
+    expect(accessPackages.every(a => a.proposed === false)).toBe(true);
   });
 });
 
@@ -76,7 +78,7 @@ describe('buildManagedApMap', () => {
 });
 
 describe('bandsForLens', () => {
-  const aps = [{ id: 'br', categoryName: 'Business' }, { id: 'p1', categoryName: PROPOSED_CATEGORY }, { id: 'x', categoryName: null }];
+  const aps = [{ id: 'br', proposed: false }, { id: 'p1', proposed: true }, { id: 'x' }];
   it('shows every band in All, Governed and Gaps', () => {
     for (const lens of ['all', 'managed', 'gaps']) expect(bandsForLens(aps, lens)).toBe(aps);
   });
@@ -90,12 +92,12 @@ describe('the order of the role columns with proposed roles added', () => {
   const ap = (id, extra) => ({ resourceId: 'r1', accessPackageId: id, accessPackageName: id, roleName: 'Member', ...extra });
   const held = (ids) => new Map([['r1|u1', ids.map(i => i.toLowerCase())]]);
 
-  it('puts every proposed role after every real one — categorised or not — keeping the real ones\' own order', () => {
-    const real = [ap('Zeta', { categoryName: 'Zeta', totalAssignments: 1 }), ap('Uncat', { totalAssignments: 9 }), ap('Alpha', { categoryName: 'Alpha', totalAssignments: 3 })];
-    const drafts = [ap('p2', { categoryName: PROPOSED_CATEGORY, totalAssignments: 1 }), ap('p1', { categoryName: PROPOSED_CATEGORY, totalAssignments: 4 })];
+  it('puts every proposed role after every real one, keeping the real ones\' own order', () => {
+    const real = [ap('Zeta', { totalAssignments: 1 }), ap('Uncat', { totalAssignments: 9 }), ap('Alpha', { totalAssignments: 3 })];
+    const drafts = [ap('p2', { proposed: true, totalAssignments: 99 }), ap('p1', { proposed: true, totalAssignments: 100 })];
     const alone = buildAccessPackages(real, groups, users, held(['Zeta', 'Uncat', 'Alpha'])).accessPackages.map(a => a.id);
     const added = buildAccessPackages([...drafts, ...real], groups, users, held(['Zeta', 'Uncat', 'Alpha', 'p1', 'p2'])).accessPackages.map(a => a.id);
-    expect(alone).toEqual(['Alpha', 'Zeta', 'Uncat']);
+    expect(alone).toEqual(['Uncat', 'Alpha', 'Zeta']);
     expect(added).toEqual([...alone, 'p1', 'p2']);
   });
 });

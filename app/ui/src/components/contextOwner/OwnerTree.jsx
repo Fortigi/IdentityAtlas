@@ -23,7 +23,7 @@ function AncestorTrail({ names }) {
     <ol aria-label="Part of" className="mb-1 space-y-0.5">
       {names.map((name, i) => (
         <li key={`${i}-${name}`} style={{ marginLeft: indent(i) }}
-          className="truncate border-l border-dashed border-gray-300 py-0.5 pl-2 text-xs text-gray-500 dark:border-gray-600 dark:text-gray-400">
+          className="truncate border-l border-dashed border-border py-0.5 pl-2 text-xs text-text-muted">
           {name}
         </li>
       ))}
@@ -58,12 +58,12 @@ function PortfolioRoles({ group, selectedRoleId, onSelectRole }) {
           <li key={r.id}>
             <button type="button" onClick={() => onSelectRole(r)} aria-current={r.id === selectedRoleId ? 'true' : undefined}
               className={`w-full text-left flex items-center justify-between gap-2 rounded px-2 py-1 text-sm ${r.id === selectedRoleId
-                ? 'bg-blue-50 text-blue-900 dark:bg-blue-900/30 dark:text-blue-100'
-                : 'text-gray-800 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-700'}`}>
+                ? 'bg-info/10 text-info'
+                : 'text-text hover:bg-surface-raised'}`}>
               <span className="flex min-w-0 items-center gap-1.5">
                 <span className="truncate">{r.displayName || r.id}</span>
                 {waiting.has(String(r.id).toLowerCase()) && (
-                  <span data-testid="review-waiting" title="A review is waiting for you" className="shrink-0 rounded-full border border-amber-400 bg-amber-100 px-1.5 text-[11px] font-medium text-amber-900 dark:border-amber-600 dark:bg-amber-900/40 dark:text-amber-100">Review</span>
+                  <span data-testid="review-waiting" title="A review is waiting for you" className="shrink-0 rounded-full border border-warning/30 bg-warning/10 px-1.5 text-2xs font-medium text-warning">Review</span>
                 )}
               </span>
               <RoleBadge role={r.role} />
@@ -77,7 +77,7 @@ function PortfolioRoles({ group, selectedRoleId, onSelectRole }) {
 
 export default function OwnerTreePane({ nodes, selectedId, onSelect, roleGroups = [], selectedRoleId = null, onSelectRole }) {
   return (
-    <nav aria-label="What you answer for" className="h-full overflow-y-auto border-r border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
+    <nav aria-label="What you answer for" className="h-full overflow-y-auto border-r border-border bg-surface p-3">
       {nodes.map(root => <OwnerRootTree key={root.id} root={root} selectedId={selectedId} onSelect={onSelect} />)}
       {roleGroups.map(g => <PortfolioRoles key={g.key} group={g} selectedRoleId={selectedRoleId} onSelectRole={onSelectRole} />)}
     </nav>

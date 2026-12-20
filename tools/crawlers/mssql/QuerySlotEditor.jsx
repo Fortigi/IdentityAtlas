@@ -10,9 +10,9 @@ import {
   contractColumnOptions, contractColumnsFor, newColumnMapRow, slotFieldsFor,
 } from './wizardLogic.js';
 
-const SMALL_CLS = 'text-sm border border-gray-300 rounded px-2 py-1 bg-white dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200';
-const LABEL_CLS = 'block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1';
-const CHECK_CLS = 'flex items-center gap-2 cursor-pointer text-sm text-gray-700 dark:text-gray-300';
+const SMALL_CLS = 'text-sm border border-border rounded px-2 py-1 bg-surface';
+const LABEL_CLS = 'block text-xs font-medium text-text-muted mb-1';
+const CHECK_CLS = 'flex items-center gap-2 cursor-pointer text-sm text-text';
 
 function EnumSelect({ label, value, options, onChange }) {
   return (
@@ -111,7 +111,7 @@ function SlotFields({ slot, update }) {
 // ─── Column mapping ──────────────────────────────────────────────────────────
 
 const MAP_FIELD_CLS = 'w-full ' + SMALL_CLS;
-const BADGE_CLS = 'ml-1.5 px-1.5 py-0.5 bg-blue-50 text-blue-700 text-[10px] rounded dark:bg-blue-900/30 dark:text-blue-300';
+const BADGE_CLS = 'ml-1.5 px-1.5 py-0.5 bg-info/10 text-info text-2xs rounded';
 
 // "id and displayName", "parentId and childId" — the required columns read as a
 // sentence fragment.
@@ -147,12 +147,12 @@ function ColumnMapSection({ slot, update }) {
   const setRows = next => update('columnMap', next);
   return (
     <details open={rows.length > 0}>
-      <summary className="text-xs text-gray-600 dark:text-gray-400 cursor-pointer">
+      <summary className="text-xs text-text-muted cursor-pointer">
         Column mapping
         {rows.length > 0 && <span className={BADGE_CLS}>{rows.length}</span>}
       </summary>
       <div className="mt-2 space-y-2">
-        <p className="text-xs text-gray-500 dark:text-gray-400">
+        <p className="text-xs text-text-muted">
           <code>{slot.target}</code> needs {andList(required)} — map your columns to them if your SELECT does not already use those names.
         </p>
         <MappingRows
@@ -183,7 +183,7 @@ export default function QuerySlotEditor({ slot, index, onUpdate, onRemove }) {
   const update = (field, value) => onUpdate(index, field, value);
   const target = TARGETS.find(t => t.id === slot.target);
   return (
-    <div className="p-3 border border-gray-200 rounded dark:border-gray-700 space-y-3">
+    <div className="p-3 border border-border rounded space-y-3">
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex-1 min-w-0">
           <label className={LABEL_CLS}>Name</label>
@@ -201,7 +201,7 @@ export default function QuerySlotEditor({ slot, index, onUpdate, onRemove }) {
           Enabled
         </label>
         <button type="button" onClick={() => onRemove(index)} title="Remove query"
-          className="pb-1 text-gray-600 dark:text-gray-400 hover:text-red-500 text-lg leading-none">
+          className="pb-1 text-text-muted hover:text-danger text-lg leading-none">
           ×
         </button>
       </div>

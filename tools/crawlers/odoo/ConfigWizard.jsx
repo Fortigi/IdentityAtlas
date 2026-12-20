@@ -125,7 +125,7 @@ export default function OdooConfigWizard({ onComplete, onCancel, initialConfig, 
       {/* Step 2 — API key */}
       {step === 2 && (
         <div className="space-y-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-sm text-text-muted">
             Create an API key in Odoo under <em>Preferences → Account Security → New API Key</em>, for a user that can read
             Employees and Departments.
             {isEdit && <span className="ml-2 text-xs">(leave the key blank to keep the stored value)</span>}
@@ -138,7 +138,7 @@ export default function OdooConfigWizard({ onComplete, onCancel, initialConfig, 
       {/* Step 3 — Objects */}
       {step === 3 && (
         <div className="space-y-5">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-sm text-text-muted">
             Choose what to sync. Persons from Odoo become the people in Identity Atlas; accounts in Entra ID, Active
             Directory and other systems are attached to them by Account Linking, on the employee number.
           </p>
@@ -146,16 +146,16 @@ export default function OdooConfigWizard({ onComplete, onCancel, initialConfig, 
             options={SYNC_OPTIONS} type="checkbox" grid selected={selectedObjects}
             onSelect={(key, checked) => setSelectedObjects(prev => ({ ...prev, [key]: checked }))}
           />
-          {!canStep3 && <p className="text-xs text-amber-600 dark:text-amber-400">Select at least Employees or Departments.</p>}
+          {!canStep3 && <p className="text-xs text-warning">Select at least Employees or Departments.</p>}
           <CrawlerField
             label="Employee number field" mono value={employeeIdField} onChange={setEmployeeIdField} placeholder="barcode"
             hint="The Odoo employee field that holds the employee number your other systems store as employeeId. Badge ID (barcode) by default."
           />
           <div className="flex items-center gap-2">
-            <label className="text-sm text-gray-700 dark:text-gray-300">Page size</label>
+            <label className="text-sm text-text">Page size</label>
             <input type="number" min="1" value={pageSize} onChange={e => setPageSize(e.target.value)}
-              className="w-24 border border-gray-200 rounded px-2 py-1 text-sm bg-white dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200" />
-            <span className="text-xs text-gray-500 dark:text-gray-400">records per request (default 500)</span>
+              className="w-24 border border-border rounded px-2 py-1 text-sm bg-surface" />
+            <span className="text-xs text-text-muted">records per request (default 500)</span>
           </div>
           <WizardNav onBack={() => setStep(2)} onNext={() => setStep(4)} nextDisabled={!canStep3} />
         </div>
@@ -164,12 +164,12 @@ export default function OdooConfigWizard({ onComplete, onCancel, initialConfig, 
       {/* Step 4 — Schedule & save */}
       {step === 4 && (
         <div className="space-y-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-sm text-text-muted">
             Schedule automatic syncs. Every run is a full sync.
           </p>
           <ScheduleList schedules={schedules} onChange={setSchedules} />
-          <div className="border-t border-gray-200 dark:border-gray-700 pt-3 text-xs text-gray-500 dark:text-gray-400 space-y-1">
-            <div>Odoo: <span className="font-mono text-gray-700 dark:text-gray-300">{baseUrl || '—'}</span></div>
+          <div className="border-t border-border pt-3 text-xs text-text-muted space-y-1">
+            <div>Odoo: <span className="font-mono text-text">{baseUrl || '—'}</span></div>
             <div>Objects: {SYNC_OPTIONS.filter(o => selectedObjects[o.key]).map(o => o.label).join(', ') || 'none'}</div>
           </div>
           <WizardNav

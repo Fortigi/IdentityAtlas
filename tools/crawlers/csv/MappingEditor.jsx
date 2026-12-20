@@ -30,7 +30,7 @@ import {
 // inside one free-text column would outvote the real delimiter far too easily).
 const SELECTABLE_DELIMITERS = [...DELIMITER_CANDIDATES, '|'];
 
-const SELECT_CLASS = 'text-xs border border-gray-200 rounded px-1 py-0.5 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600';
+const SELECT_CLASS = 'text-xs border border-border rounded px-1 py-0.5';
 
 // One file's delimiter. Pre-set to what detection found and labelled as
 // detected, so the wizard shows what it chose rather than applying it silently
@@ -63,20 +63,20 @@ function FieldRow({ fileName, slotKey, field, required, headerCols, mapping, spl
   const splitBlocked = !!splitOwner && splitOwner !== field;
   return (
     <div className="flex items-center gap-2 py-0.5">
-      <span className={`w-48 shrink-0 text-xs ${required ? 'font-semibold' : ''} ${selected ? 'text-gray-700 dark:text-gray-200' : 'text-gray-500 dark:text-gray-400'}`}>
+      <span className={`w-48 shrink-0 text-xs ${required ? 'font-semibold' : ''} ${selected ? 'text-text' : 'text-text-muted'}`}>
         {field}{required ? ' *' : ''}
       </span>
       <select
         value={selected}
         onChange={e => onChange({ mapping: { ...(mapping || {}), [field]: e.target.value } })}
         aria-label={`Source column for ${field} in ${fileName}`}
-        className={`${SELECT_CLASS} ${required && !selected ? 'border-red-400 dark:border-red-500' : ''}`}
+        className={`${SELECT_CLASS} ${required && !selected ? 'border-danger/30' : ''}`}
       >
         <option value="">— unmapped —</option>
         {headerCols.map(c => <option key={c} value={c}>{c}</option>)}
       </select>
       {canSplitField(slotKey, field) && (
-        <label className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+        <label className="flex items-center gap-1 text-xs text-text-muted">
           Split values on
           <input
             type="text"
@@ -86,7 +86,7 @@ function FieldRow({ fileName, slotKey, field, required, headerCols, mapping, spl
             onChange={e => onChange({ splitDelimiters: { [field]: e.target.value } })}
             aria-label={`Multi-value split delimiter for ${field} in ${fileName}`}
             placeholder="none"
-            className="w-14 px-1 py-0.5 border border-gray-200 rounded font-mono dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500 disabled:opacity-40"
+            className="w-14 px-1 py-0.5 border border-border rounded font-mono disabled:opacity-40"
           />
         </label>
       )}
@@ -112,17 +112,17 @@ export default function MappingEditor({ fileName, slotKey, headerCols, mapping, 
 
   return (
     <details open={open} onToggle={e => setOpen(e.currentTarget.open)}
-      className="mt-1 border border-gray-200 rounded dark:border-gray-600">
-      <summary className="px-2 py-1 text-xs cursor-pointer text-gray-700 dark:text-gray-300">
+      className="mt-1 border border-border rounded">
+      <summary className="px-2 py-1 text-xs cursor-pointer text-text">
         Map columns — {mappedCount} of {fields.length} {def.label} field{fields.length === 1 ? '' : 's'} mapped
-        {errors.length > 0 && <span className="ml-2 text-red-600 dark:text-red-400">· needs attention</span>}
+        {errors.length > 0 && <span className="ml-2 text-danger">· needs attention</span>}
       </summary>
       <div className="px-2 pb-2">
         {headerCols.length === 0 ? (
-          <p className="text-xs text-gray-500 dark:text-gray-400">Reading this file&apos;s columns…</p>
+          <p className="text-xs text-text-muted">Reading this file&apos;s columns…</p>
         ) : (
           <>
-            <div className="divide-y divide-gray-100 dark:divide-gray-700">
+            <div className="divide-y divide-border">
               {fields.map(field => (
                 <FieldRow
                   key={field}
@@ -138,7 +138,7 @@ export default function MappingEditor({ fileName, slotKey, headerCols, mapping, 
                 />
               ))}
             </div>
-            <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{extraColumnsNote(slotKey)}</p>
+            <p className="mt-2 text-xs text-text-muted">{extraColumnsNote(slotKey)}</p>
           </>
         )}
       </div>
@@ -152,7 +152,7 @@ export function SlotSelect({ fileName, slot, invalid, onChange }) {
   return (
     <select value={slot || ''} onChange={e => onChange(e.target.value || null)}
       aria-label={`Object type for ${fileName}`}
-      className={`ml-2 text-xs border rounded px-1 py-0.5 dark:bg-gray-700 dark:text-gray-200 ${invalid ? 'border-red-400 dark:border-red-500' : 'border-gray-200 dark:border-gray-600'}`}>
+      className={`ml-2 text-xs border rounded px-1 py-0.5 ${invalid ? 'border-danger/30' : 'border-border'}`}>
       <option value="">— Ignore —</option>
       {CSV_SLOTS.map(s => (
         <option key={s.key} value={s.key}>{s.label}{s.required ? ' *' : ''}</option>
@@ -168,7 +168,7 @@ export function SlotSelect({ fileName, slot, invalid, onChange }) {
 export function FileSettings({ fileName, settings, headerCols, errors, mappingEnabled, onDelimiterChange, onPatch }) {
   return (
     <>
-      <div className="mt-1 flex items-center text-xs text-gray-500 dark:text-gray-400">
+      <div className="mt-1 flex items-center text-xs text-text-muted">
         <span>Delimiter{settings.detected ? ` (${delimiterLabel(settings.detected)} detected)` : ''}:</span>
         <DelimiterSelect fileName={fileName} value={settings.delimiter} detected={settings.detected}
           onChange={onDelimiterChange} />
@@ -185,7 +185,7 @@ export function FileSettings({ fileName, settings, headerCols, errors, mappingEn
         />
       )}
       {errors.map(msg => (
-        <div key={msg} className="mt-1 text-xs text-red-700 dark:text-red-300" role="alert">{msg}</div>
+        <div key={msg} className="mt-1 text-xs text-danger" role="alert">{msg}</div>
       ))}
     </>
   );
@@ -196,15 +196,15 @@ export function FileSettings({ fileName, settings, headerCols, errors, mappingEn
 export function FileReviewList({ files, settingsFor, mappingEnabled }) {
   if (files.length === 0) return null;
   return (
-    <ul className="border border-gray-200 rounded divide-y text-xs dark:border-gray-600 dark:divide-gray-700">
+    <ul className="border border-border rounded divide-y text-xs">
       {files.map(f => {
         const s = settingsFor(f.name);
         const mapped = mappedPairs(s.mapping).length;
         const split = Object.entries(s.splitDelimiters || {}).find(([, d]) => d);
         return (
-          <li key={`${f.source}-${f.name}`} className="p-2 dark:bg-gray-800 dark:text-gray-300">
+          <li key={`${f.source}-${f.name}`} className="p-2">
             <span className="font-mono">{f.name}</span>
-            <span className="text-gray-500 dark:text-gray-400">
+            <span className="text-text-muted">
               {' · '}{slotDef(f.slot)?.label || 'Ignored'}
               {' · '}{delimiterLabel(s.delimiter)}
               {mappingEnabled && f.slot ? ` · ${mapped} mapped column${mapped === 1 ? '' : 's'}` : ''}

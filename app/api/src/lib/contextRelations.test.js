@@ -18,6 +18,14 @@ describe('CONTEXT_RELATIONS guard', () => {
     }
   });
 
+  it('labels each relation with the name the app uses for the template (a catalog is a role portfolio)', () => {
+    expect(Object.fromEntries(Object.entries(CONTEXT_RELATIONS).map(([c, r]) => [c, r.label]))).toEqual({
+      OrganizationalUnit: 'Organisation units',
+      LogicalApplication: 'Applications',
+      Catalog: 'Role portfolios',
+    });
+  });
+
   it('gives each template its own key', () => {
     const keys = Object.values(CONTEXT_RELATIONS).map(r => r.key);
     expect(new Set(keys).size).toBe(keys.length);

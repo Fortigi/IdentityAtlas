@@ -244,7 +244,7 @@ describe('GET /contexts/:id', () => {
     const res = await request(app).get(`/api/contexts/${ID}`);
     expect(res.status).toBe(200);
     expect(res.body.attributes).toMatchObject({ id: ID, contextCategory: 'OrganizationalUnit' });
-    expect(res.body.members).toEqual([{ id: 'm1', displayName: 'Member', overridden: null }]);
+    expect(res.body.members).toEqual([{ id: 'm1', displayName: 'Member', overridden: null, tags: [] }]);
     expect(res.body.attributes.overriddenMemberCount).toBe(0);
     // An organizational unit without a work type is formal structure (contexts/unitKinds.js).
     expect(res.body.attributes.unitFamily).toBe('formal');
@@ -322,7 +322,7 @@ describe('GET /contexts/:id/members', () => {
     queryOne.mockResolvedValueOnce({ current: 1, overridden: 0 }); // count
     const res = await request(app).get(`/api/contexts/${ID}/members?limit=10&offset=0`);
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ data: [{ id: 'm1', displayName: 'P', overridden: null }], total: 1, overriddenCount: 0 });
+    expect(res.body).toEqual({ data: [{ id: 'm1', displayName: 'P', overridden: null, tags: [] }], total: 1, overriddenCount: 0 });
   });
 
   it('while organisation knowledge is off: plain membership — every member, none marked former, no claim facts', async () => {
@@ -336,7 +336,7 @@ describe('GET /contexts/:id/members', () => {
     const res = await request(app).get(`/api/contexts/${ID}/members`);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
-      data: [{ id: 'm1', displayName: 'Stays', overridden: null }, { id: 'm2', displayName: 'Marked former', overridden: null }],
+      data: [{ id: 'm1', displayName: 'Stays', overridden: null, tags: [] }, { id: 'm2', displayName: 'Marked former', overridden: null, tags: [] }],
       total: 2, overriddenCount: 0,
     });
     // The page is read WITHOUT the "not marked former" filter, and no claim facts are read.
@@ -389,7 +389,8 @@ describe('GET /contexts/:id/members', () => {
     const countSql = queryOne.mock.calls[1][0];
     for (const sql of [dataSql, countSql]) {
       expect(sql).toContain(`JOIN "${table}" m ON m.id = cm."memberId"`);
-      expect(sql).not.toMatch(/::text/);
+      // The join and filter stay on the typed id (an index); a cast in the select list is no join.
+      expect(sql).not.toMatch(/(m\.id|"memberId")::text/);
     }
     expect(dataSql).toContain('LIMIT 50 OFFSET 50000');
   });
@@ -400,7 +401,6 @@ describe('GET /contexts/:id/members', () => {
     ['Principal', 'm.email, m."jobTitle", m."principalType", m."accountEnabled"'],
     ['Identity', 'm.email, m."jobTitle", m.department'],
     ['Resource', 'm."resourceType", m.description, m.enabled'],
-    ['System', 'm.description'],
   ])('selects the shown columns for %s members', async (targetType, columns) => {
     queryOne.mockResolvedValueOnce({ targetType });
     query.mockResolvedValueOnce({ rows: [] });
@@ -424,7 +424,7 @@ describe('GET /contexts/:id/members', () => {
     expect(res.body.data).toEqual([{
       id: ID2, displayName: 'ENT_A', resourceType: 'Entitlement',
       holderCount: 7, businessRoles: [], ownerDisplayName: 'Gone Person', ownerEmployeeId: null, ownerEmail: null,
-      ownerPrincipalId: null, overridden: null,
+      ownerPrincipalId: null, overridden: null, tags: [],
     }]);
     // Page, holders, owner links, business roles — no read per row, and no reference read without an ownerId.
     expect(query).toHaveBeenCalledTimes(4);
@@ -435,7 +435,7 @@ describe('GET /contexts/:id/members', () => {
     query.mockResolvedValueOnce({ rows: [{ id: 'm1', displayName: 'P' }] });
     queryOne.mockResolvedValueOnce({ current: 1, overridden: 0 });
     const res = await request(app).get(`/api/contexts/${ID}/members`);
-    expect(res.body.data).toEqual([{ id: 'm1', displayName: 'P', overridden: null }]);
+    expect(res.body.data).toEqual([{ id: 'm1', displayName: 'P', overridden: null, tags: [] }]);
     expect(query).toHaveBeenCalledTimes(1);
   });
 
@@ -444,10 +444,10 @@ describe('GET /contexts/:id/members', () => {
     query.mockResolvedValueOnce({ rows: [{ id: 'm1', displayName: 'Bea Bakker', overrideClaimId: null }] });
     queryOne.mockResolvedValueOnce({ current: 11, overridden: 1 });
     const res = await request(app).get(`/api/contexts/${ID}/members`);
-    expect(res.body).toEqual({ data: [{ id: 'm1', displayName: 'Bea Bakker', overridden: null }], total: 11, overriddenCount: 1 });
+    expect(res.body).toEqual({ data: [{ id: 'm1', displayName: 'Bea Bakker', overridden: null, tags: [] }], total: 11, overriddenCount: 1 });
     const [sql] = query.mock.calls[0];
     expect(sql).toContain('LEFT JOIN "ContextMemberOverrides" o ON o."contextId" = cm."contextId" AND o."memberId" = cm."memberId"');
-    expect(sql).toMatch(/AND o\.id IS NULL\s+ORDER BY/);
+    expect(sql).toMatch(/AND o\.id IS NULL\s+\) page\s+ORDER BY "displayName" ASC, "id" ASC/);
     expect(queryOne.mock.calls[1][0]).toContain('COUNT(*) FILTER (WHERE o.id IS NOT NULL)::int AS overridden');
   });
 
@@ -462,7 +462,7 @@ describe('GET /contexts/:id/members', () => {
     expect(res.body.total).toBe(12);
     expect(res.body.overriddenCount).toBe(1);
     expect(res.body.data[1]).toEqual({ id: 'm2', displayName: 'Led Ledeboer',
-      overridden: { by: 'analyst@example.test', at: '2026-10-23T10:00:00.000Z', overrides: 'Klanten (upload)', claimId: 'cl-1' } });
+      overridden: { by: 'analyst@example.test', at: '2026-10-23T10:00:00.000Z', overrides: 'Klanten (upload)', claimId: 'cl-1' }, tags: [] });
     expect(query.mock.calls[0][0]).not.toContain('o.id IS NULL');
   });
 
@@ -475,22 +475,26 @@ describe('GET /contexts/:id/members', () => {
     expect(res.body.data.map(m => [m.displayName, m.interview])).toEqual([['Jan Smit', undefined], ['Piet de Vries', undefined]]);
   });
 
-  it('keeps the text comparison for System members (integer ids)', async () => {
-    queryOne.mockResolvedValueOnce({ targetType: 'System' });
+  // Every kind of member has a uuid id, so the join compares uuid with uuid and
+  // keeps both indexes usable; a text cast on either side hides them.
+  it.each([
+    ['Identity', 'Identities'], ['Resource', 'Resources'], ['Principal', 'Principals'],
+  ])('joins %s members on their uuid, without a text cast', async (targetType, table) => {
+    queryOne.mockResolvedValueOnce({ targetType });
     query.mockResolvedValueOnce({ rows: [] });
     queryOne.mockResolvedValueOnce({ current: 0, overridden: 0 });
     await request(app).get(`/api/contexts/${ID}/members`);
-    expect(query.mock.calls[0][0]).toContain('JOIN "Systems" m ON m.id::text = cm."memberId"::text');
+    expect(query.mock.calls[0][0]).toContain(`JOIN "${table}" m ON m.id = cm."memberId"`);
+    expect(query.mock.calls[0][0]).not.toContain('::text = cm.');
   });
 
   // Contexts are generated views of current state: a soft-deleted principal or
-  // resource drops out of the page AND the total. Identities and Systems have no
-  // tombstone column, so their queries must not reference one.
+  // resource drops out of the page AND the total. Identities have no tombstone
+  // column, so their queries must not reference one.
   it.each([
     ['Principal', true],
     ['Resource', true],
     ['Identity', false],
-    ['System', false],
   ])('filters soft-deleted %s members out of the page and the total: %s', async (targetType, live) => {
     queryOne.mockResolvedValueOnce({ targetType });
     query.mockResolvedValueOnce({ rows: [] });

@@ -16,6 +16,9 @@ import { useCanBuildReports } from '@ui/hooks/useCanBuildReports';
 import { formatDate } from '@ui/utils/formatters';
 import EmptyState from '@ui/components/EmptyState';
 import SchemaConfigForm from '@ui/components/SchemaConfigForm';
+import Button from '@ui/components/ui/Button';
+import Card from '@ui/components/ui/Card';
+import Notice from '@ui/components/ui/Notice';
 import ReportDownloads from './ReportDownloads';
 import ReportError from './ReportError';
 import ReportNotices from './ReportNotices';
@@ -88,7 +91,7 @@ export default function ReportViewPage({ reportName, onClose, onOpenDetail, onCa
     return <ReportError title="Error running report" message={error.message} onClose={onClose} />;
   }
   if (!report) {
-    return <div className="flex h-64 items-center justify-center text-gray-500 dark:text-gray-400">Running report…</div>;
+    return <div className="flex h-64 items-center justify-center text-text-muted">Running report…</div>;
   }
 
   // Resolved from the report's declared form, then built with createElement —
@@ -104,32 +107,20 @@ export default function ReportViewPage({ reportName, onClose, onOpenDetail, onCa
 
         <div className="flex flex-wrap items-center gap-2">
           {report.editable && canBuild && onOpenDetail && (
-            <button
-              type="button"
-              onClick={() => onOpenDetail('report-builder', report.editable.builderId, report.displayName)}
-              className="rounded bg-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
-            >
+            <Button variant="subtle" size="toolbar"
+              onClick={() => onOpenDetail('report-builder', report.editable.builderId, report.displayName)}>
               Edit
-            </button>
+            </Button>
           )}
           {hasParameters && canSaveViews && !wizardOpen && (
-            <button
-              type="button"
-              onClick={() => setWizardOpen(true)}
-              className="rounded bg-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
-            >
+            <Button variant="subtle" size="toolbar" onClick={() => setWizardOpen(true)}>
               {report.view ? 'Edit view' : 'Save as view'}
-            </button>
+            </Button>
           )}
           <ReportDownloads formats={report.exportFormats || []} downloading={downloading} onDownload={download} />
-          <button
-            type="button"
-            onClick={reload}
-            disabled={loading}
-            className="rounded bg-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-300 disabled:opacity-50 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
-          >
+          <Button variant="subtle" size="toolbar" onClick={reload} disabled={loading}>
             {loading ? 'Refreshing…' : 'Refresh'}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -165,14 +156,14 @@ export default function ReportViewPage({ reportName, onClose, onOpenDetail, onCa
 function ReportHeading({ report, loading, onLoadAll }) {
   return (
     <div>
-      <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{report.displayName}</h2>
+      <h2 className="text-lg font-semibold text-text">{report.displayName}</h2>
       {report.view && (
-        <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">A saved view of {report.view.reportDisplayName}</p>
+        <p className="mt-0.5 text-xs text-text-muted">A saved view of {report.view.reportDisplayName}</p>
       )}
       {report.description && (
-        <p className="mt-1 max-w-3xl text-sm text-gray-600 dark:text-gray-400">{report.description}</p>
+        <p className="mt-1 max-w-3xl text-sm text-text-muted">{report.description}</p>
       )}
-      <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+      <p className="mt-1 text-sm text-text-muted">
         {report.truncated ? 'First ' : ''}{report.total} {report.total === 1 ? 'row' : 'rows'}
         {report.generatedAt && <> · generated {formatDate(report.generatedAt)}</>}
       </p>
@@ -181,34 +172,31 @@ function ReportHeading({ report, loading, onLoadAll }) {
   );
 }
 
-const NOTICE_CLASS = 'mt-2 max-w-3xl rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200';
-
 // A capped run either can be run again without its cap — then the reader may
 // choose to wait for it — or it hit the ceiling, and only narrowing helps.
 function TruncatedNotice({ report, loading, onLoadAll }) {
   if (!report.canLoadAllRows) {
     return (
-      <p role="status" className={NOTICE_CLASS}>
+      <Notice variant="warning" size="md" role="status" className="mt-2 max-w-3xl">
         This report stopped at {report.total} rows, so there are more than shown here — and more than
         the download contains. Narrow it with another condition to see all of them.
-      </p>
+      </Notice>
     );
   }
   return (
-    <div role="status" className={`${NOTICE_CLASS} flex flex-wrap items-center gap-x-3 gap-y-2`}>
+    <Notice variant="warning" size="md" role="status"
+      className="mt-2 flex max-w-3xl flex-wrap items-center gap-x-3 gap-y-2">
       <span>
         Showing the first {report.total} rows — there are more. The download includes all of them.
         Loading every row here can take a minute on a large tenant.
       </span>
-      <button
-        type="button"
-        onClick={onLoadAll}
-        disabled={loading}
-        className="rounded bg-amber-700 px-3 py-1 text-sm font-medium text-white hover:bg-amber-800 disabled:opacity-60"
-      >
+      {/* Heavy rather than destructive: re-running without the cap can take a
+          minute on a large tenant. The outlined `warning` recipe, which is the
+          one amber button that also reads in dark mode. */}
+      <Button variant="warning" size="action" onClick={onLoadAll} disabled={loading}>
         {loading ? 'Loading all rows…' : 'Load all rows'}
-      </button>
-    </div>
+      </Button>
+    </Notice>
   );
 }
 
@@ -217,8 +205,8 @@ function TruncatedNotice({ report, loading, onLoadAll }) {
 function ReportParameters({ show, schema, values, onChange, idPrefix }) {
   if (!show) return null;
   return (
-    <div className="mb-3 rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
+    <Card className="mb-3">
       <SchemaConfigForm schema={schema} params={values} onChange={onChange} idPrefix={idPrefix} />
-    </div>
+    </Card>
   );
 }

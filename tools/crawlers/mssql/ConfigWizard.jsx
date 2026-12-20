@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Select from '@ui/components/inputs/Select';
+import Button from '@ui/components/ui/Button';
 import { canSubmitCredentials, buildCredentialFields } from '@ui/utils/crawlerCredentials';
 import useCredentialFields from '@ui/components/crawler/useCredentialFields';
 import useCrawlerSave from '@ui/components/crawler/useCrawlerSave';
@@ -35,8 +36,7 @@ const ADVANCED_FIELDS = [
   { key: 'pageSize',              label: 'Page size',                 hint: 'Bound to @PageSize for a query that pages with @Offset / @PageSize (default 10000)' },
 ];
 
-const SMALL_SELECT_CLS = 'text-sm border border-gray-300 rounded px-2 py-1 bg-white dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200';
-const SMALL_BTN_CLS = 'px-3 py-1.5 text-xs bg-gray-200 rounded hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600';
+const SMALL_SELECT_CLS = 'text-sm border border-border rounded px-2 py-1 bg-surface';
 
 // ─── Step 1 — Connection ──────────────────────────────────────────────────────
 
@@ -67,10 +67,10 @@ export function ConnectionStep({ fields: f, onNext, nextDisabled }) {
         onSelect={(key, checked) => f.setConnection(prev => ({ ...prev, [key]: checked }))}
       />
 
-      <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
-        <button type="button" onClick={() => setShowAdvanced(a => !a)} className="text-sm text-blue-700 dark:text-blue-400 hover:underline">
+      <div className="border-t border-border pt-4">
+        <Button variant="link" size="lg" onClick={() => setShowAdvanced(a => !a)}>
           {showAdvanced ? '▲ Hide' : '▶ Advanced (timeouts, batching, system name)'}
-        </button>
+        </Button>
         {showAdvanced && (
           <div className="mt-3 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -154,26 +154,26 @@ export default function SqlConfigWizard({ onComplete, onCancel, initialConfig, i
     >
       {/* Step 3 — Queries */}
       <div className="space-y-4">
-        <p className="text-sm text-gray-500 dark:text-gray-400">
+        <p className="text-sm text-text-muted">
           One SELECT statement per object type. Column names are matched case-insensitively with underscores ignored;
           every other column is kept in <code>extendedAttributes</code>. Reference <code>@Offset</code> and <code>@PageSize</code> to
           have the crawler page through a statement.
         </p>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={addQuery} className={SMALL_BTN_CLS}>+ Add query</button>
-          <span className="text-xs text-gray-500 dark:text-gray-400 ml-2">Load example:</span>
+          <Button variant="subtle" onClick={addQuery}>+ Add query</Button>
+          <span className="text-xs text-text-muted ml-2">Load example:</span>
           <Select value={presetId} onChange={e => setPresetId(e.target.value)} className={SMALL_SELECT_CLS} wrapperClassName="w-56">
             {PRESETS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
           </Select>
-          <button type="button" onClick={loadPreset} className={SMALL_BTN_CLS}>
+          <Button variant="subtle" onClick={loadPreset}>
             {queries.length ? 'Append example queries' : 'Load example queries'}
-          </button>
+          </Button>
         </div>
-        {preset && <p className="text-xs text-gray-500 dark:text-gray-400">{preset.description}. The SQL is a starting point — adjust it to your schema.</p>}
+        {preset && <p className="text-xs text-text-muted">{preset.description}. The SQL is a starting point — adjust it to your schema.</p>}
 
         {queries.length === 0 && (
-          <div className="p-4 bg-gray-50 border border-gray-200 rounded text-center text-sm text-gray-500 dark:bg-gray-700/50 dark:border-gray-600 dark:text-gray-400">
+          <div className="p-4 bg-surface-raised border border-border rounded text-center text-sm text-text-muted">
             No queries yet. Add a query or load an example set.
           </div>
         )}
@@ -182,7 +182,7 @@ export default function SqlConfigWizard({ onComplete, onCancel, initialConfig, i
         ))}
 
         {queries.length > 0 && queryErrors.length > 0 && (
-          <ul className="text-xs text-amber-600 dark:text-amber-400 list-disc pl-4 space-y-0.5">
+          <ul className="text-xs text-warning list-disc pl-4 space-y-0.5">
             {queryErrors.slice(0, 5).map(e => <li key={e}>{e}</li>)}
           </ul>
         )}

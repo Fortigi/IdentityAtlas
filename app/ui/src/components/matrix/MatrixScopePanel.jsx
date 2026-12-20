@@ -15,18 +15,20 @@ import { Fragment, useEffect, useMemo, useState, useReducer, useCallback } from 
 import { useAuth } from '@ui/auth/AuthGate';
 import { useDebouncedValue } from '@ui/hooks/useDebouncedValue';
 import TimeSeriesChart from '@ui/components/TimeSeriesChart';
+import Button from '@ui/components/ui/Button';
 import { useIsSharedView } from '@ui/contexts/SharedViewContext';
+import { useThemeTokens } from '@ui/contexts/ThemeContext';
+import { SERIES_TOKENS } from '@ui/utils/colors';
 
-// Aligned with the Dashboard Trends palette (TimeSeriesChart colours):
-//   governed → emerald, principals → blue, resources → violet, assignments → amber.
-const GOV_FILL = '#10b981';    // emerald-500 — governed (matches "% Governed" trend)
-const UNGOV_FILL = '#f59e0b';  // amber-500 — not yet governed
-const PRINCIPALS_COLOR = '#3b82f6';  // blue-500
-const RESOURCES_COLOR = '#8b5cf6';   // violet-500
-const ASSIGNMENTS_COLOR = '#f59e0b'; // amber-500
-// Text shades meet WCAG AA on white; dark-mode override for legibility.
-const GOV_TEXT = 'text-emerald-700 dark:text-emerald-400';
-const UNGOV_TEXT = 'text-amber-700 dark:text-amber-400';
+// The bars and the timeline charts are drawn from the shared trend-series
+// palette (utils/colors.js SERIES_TOKENS, declared in index.css): governed →
+// emerald, principals → blue, resources → violet, assignments → amber. The
+// same names the Dashboard's Trends tab plots, so "% governed" cannot be one
+// green here and another there (#1905).
+//
+// The two figures beside the bar read off the status tokens instead — governed
+// is the `success` token, not-yet-governed the `warning` one — so the wording
+// and the colour say the same thing in both themes.
 
 function pct(n) { return `${Math.round((n + Number.EPSILON) * 10) / 10}%`; }
 function num(n) { return (n ?? 0).toLocaleString(); }
@@ -36,31 +38,32 @@ function num(n) { return (n ?? 0).toLocaleString(); }
 function Stat({ label, value, sub }) {
   return (
     <div className="flex flex-col" role="group" aria-label={label}>
-      <span className="text-2xl font-semibold text-gray-900 dark:text-white tabular-nums">{value}</span>
-      <span className="text-xs text-gray-500 dark:text-gray-400">{label}</span>
-      {sub && <span className="text-xs text-gray-500 dark:text-gray-400">{sub}</span>}
+      <span className="text-2xl font-semibold text-text tabular-nums">{value}</span>
+      <span className="text-xs text-text-muted">{label}</span>
+      {sub && <span className="text-xs text-text-muted">{sub}</span>}
     </div>
   );
 }
 
 // Governed vs non-governed bar.
 function GovernedBar({ governed, ungoverned, governedPct }) {
+  const tokens = useThemeTokens();
   const total = governed + ungoverned;
   const gWidth = total > 0 ? (governed / total) * 100 : 0;
   return (
     <div className="flex flex-col gap-1 min-w-[220px]">
       <div className="flex items-baseline justify-between">
-        <span className="text-xs text-gray-500 dark:text-gray-400">Governed vs non-governed</span>
-        <span className={`text-sm font-semibold tabular-nums ${GOV_TEXT}`}>{pct(governedPct)}</span>
+        <span className="text-xs text-text-muted">Governed vs non-governed</span>
+        <span className="text-sm font-semibold tabular-nums text-success">{pct(governedPct)}</span>
       </div>
-      <div className="flex h-3 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700" role="img"
+      <div className="flex h-3 w-full overflow-hidden rounded-full bg-border" role="img"
            aria-label={`${pct(governedPct)} governed`}>
-        <div style={{ width: `${gWidth}%`, backgroundColor: GOV_FILL }} />
-        <div style={{ width: `${100 - gWidth}%`, backgroundColor: UNGOV_FILL }} />
+        <div style={{ width: `${gWidth}%`, backgroundColor: tokens[SERIES_TOKENS.governedShare] }} />
+        <div style={{ width: `${100 - gWidth}%`, backgroundColor: tokens[SERIES_TOKENS.ungoverned] }} />
       </div>
       <div className="flex justify-between text-xs">
-        <span className={GOV_TEXT}>{num(governed)} governed</span>
-        <span className={UNGOV_TEXT}>{num(ungoverned)} non-governed</span>
+        <span className="text-success">{num(governed)} governed</span>
+        <span className="text-warning">{num(ungoverned)} non-governed</span>
       </div>
     </div>
   );
@@ -198,7 +201,7 @@ function ScopePanel({ filter }) {
   const subjectLabel = (s.rowType === 'identity') ? 'Identities' : 'Principals';
 
   return (
-    <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+    <div className="rounded-lg border border-border bg-surface">
       <ScopeSummaryRow
         stats={s}
         statsLoading={statsLoading}
@@ -237,21 +240,19 @@ function ScopeSummaryRow({ stats, statsLoading, hasStats, subjectLabel, expanded
           governedPct={stats.governedPct || 0}
         />
       </div>
-      <button
-        onClick={onToggle}
-        className="ml-auto px-3 py-1.5 rounded text-sm font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600"
-      >
+      <Button variant="subtle" size="lg" onClick={onToggle} className="ml-auto">
         {expanded ? 'Hide trends & breakdown' : 'Trends & breakdown'}
-      </button>
+      </Button>
     </div>
   );
 }
 
 // Expanded panel: history caveats, timeline charts and the department breakdown.
 function ScopeExpandedPanel({ trendsLoading, series, subjectLabel, breakdown, drill, onDrill }) {
+  const tokens = useThemeTokens();
   return (
-    <div className="border-t border-gray-200 dark:border-gray-700 p-4 flex flex-col gap-6">
-      {trendsLoading && <div className="text-sm text-gray-500 dark:text-gray-400">Reconstructing history…</div>}
+    <div className="border-t border-border p-4 flex flex-col gap-6">
+      {trendsLoading && <div className="text-sm text-text-muted">Reconstructing history…</div>}
 
       {/* History boundary / scope-mode caveats */}
       {series && (
@@ -261,11 +262,11 @@ function ScopeExpandedPanel({ trendsLoading, series, subjectLabel, breakdown, dr
       {/* Timeline charts */}
       {series && series.points?.some(p => !p.beforeHistory) && (
         <div className="flex flex-col gap-4">
-          <MetricChart title="Governed % over time" points={series.points} metric="governedPct" color={GOV_FILL} isPct />
+          <MetricChart title="Governed % over time" points={series.points} metric="governedPct" color={tokens[SERIES_TOKENS.governedShare]} isPct />
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <MetricChart title={subjectLabel} points={series.points} metric="principals" color={PRINCIPALS_COLOR} />
-            <MetricChart title="Resources" points={series.points} metric="resources" color={RESOURCES_COLOR} />
-            <MetricChart title="Assignments" points={series.points} metric="assignments" color={ASSIGNMENTS_COLOR} />
+            <MetricChart title={subjectLabel} points={series.points} metric="principals" color={tokens[SERIES_TOKENS.principals]} />
+            <MetricChart title="Resources" points={series.points} metric="resources" color={tokens[SERIES_TOKENS.resources]} />
+            <MetricChart title="Assignments" points={series.points} metric="assignments" color={tokens[SERIES_TOKENS.assignments]} />
           </div>
         </div>
       )}
@@ -285,16 +286,16 @@ function ScopeExpandedPanel({ trendsLoading, series, subjectLabel, breakdown, dr
 function HistoryNote({ series }) {
   const start = series.historyStart ? new Date(series.historyStart) : null;
   return (
-    <div className="text-xs text-gray-500 dark:text-gray-400 flex flex-col gap-1">
+    <div className="text-xs text-text-muted flex flex-col gap-1">
       {start && (
         <span>
           History reconstructed from the change-audit log
           {series.retentionDays > 0 && <> (retained {series.retentionDays} days)</>}.
-          Data available from <span className="font-medium text-gray-700 dark:text-gray-300">{start.toLocaleDateString()}</span>.
+          Data available from <span className="font-medium text-text">{start.toLocaleDateString()}</span>.
         </span>
       )}
       {series.scopeMode === 'context-current' && (
-        <span className="text-amber-700 dark:text-amber-400">
+        <span className="text-warning">
           This selection scopes by context membership, which isn't audited — historic membership is approximated using today's members.
         </span>
       )}
@@ -303,15 +304,16 @@ function HistoryNote({ series }) {
 }
 
 function DepartmentBreakdown({ breakdown, drill, onDrill }) {
+  const tokens = useThemeTokens();
   return (
     <div className="flex flex-col gap-2">
-      <div className="text-sm font-medium text-gray-800 dark:text-gray-200">
+      <div className="text-sm font-medium text-text">
         By {breakdown.attribute} — governed vs non-governed
       </div>
       <div className="overflow-x-auto">
         <table className="min-w-full text-sm">
           <thead>
-            <tr className="text-left text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
+            <tr className="text-left text-xs text-text-muted border-b border-border">
               <th className="py-2 pr-4 font-medium">{breakdown.attribute}</th>
               <th className="py-2 pr-4 font-medium text-right">Principals</th>
               <th className="py-2 pr-4 font-medium text-right">Assignments</th>
@@ -319,7 +321,7 @@ function DepartmentBreakdown({ breakdown, drill, onDrill }) {
               <th className="py-2 font-medium text-right">%</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100 dark:divide-gray-700/60">
+          <tbody className="divide-y divide-border">
             {breakdown.groups.map((g) => {
               const drillable = g.group !== '(none)' && g.assignments > 0;
               const isOpen = drill?.key === g.group;
@@ -327,38 +329,38 @@ function DepartmentBreakdown({ breakdown, drill, onDrill }) {
               return (
                 <Fragment key={g.group}>
                   <tr
-                    className={`${drillable ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40' : ''}`}
+                    className={`${drillable ? 'cursor-pointer hover:bg-surface-raised/40' : ''}`}
                     onClick={() => drillable && onDrill(g.group)}
                   >
-                    <td className="py-2 pr-4 text-gray-900 dark:text-gray-100">
-                      {drillable && <span className="inline-block w-3 text-gray-500 dark:text-gray-400">{isOpen ? '▾' : '▸'}</span>}
+                    <td className="py-2 pr-4 text-text">
+                      {drillable && <span className="inline-block w-3 text-text-muted">{isOpen ? '▾' : '▸'}</span>}
                       {g.group}
                     </td>
-                    <td className="py-2 pr-4 text-right tabular-nums text-gray-700 dark:text-gray-300">{num(g.principals)}</td>
-                    <td className="py-2 pr-4 text-right tabular-nums text-gray-700 dark:text-gray-300">{num(g.assignments)}</td>
+                    <td className="py-2 pr-4 text-right tabular-nums text-text">{num(g.principals)}</td>
+                    <td className="py-2 pr-4 text-right tabular-nums text-text">{num(g.assignments)}</td>
                     <td className="py-2 pr-4">
-                      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
-                        <div style={{ width: `${gWidth}%`, backgroundColor: GOV_FILL }} />
-                        <div style={{ width: `${100 - gWidth}%`, backgroundColor: UNGOV_FILL }} />
+                      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-border">
+                        <div style={{ width: `${gWidth}%`, backgroundColor: tokens[SERIES_TOKENS.governedShare] }} />
+                        <div style={{ width: `${100 - gWidth}%`, backgroundColor: tokens[SERIES_TOKENS.ungoverned] }} />
                       </div>
                     </td>
-                    <td className={`py-2 text-right tabular-nums font-medium ${GOV_TEXT}`}>{pct(g.governedPct)}</td>
+                    <td className="py-2 text-right tabular-nums font-medium text-success">{pct(g.governedPct)}</td>
                   </tr>
                   {isOpen && (
                     <tr>
-                      <td colSpan={5} className="bg-gray-50 dark:bg-gray-900/30 px-4 py-3">
+                      <td colSpan={5} className="bg-canvas/30 px-4 py-3">
                         {drill.points == null ? (
-                          <div className="text-xs text-gray-500 dark:text-gray-400">Loading {g.group} trend…</div>
+                          <div className="text-xs text-text-muted">Loading {g.group} trend…</div>
                         ) : drill.points.some(p => !p.beforeHistory) ? (
                           <MetricChart
                             title={`${g.group} — governed % over time`}
                             points={drill.points}
                             metric="governedPct"
-                            color={GOV_FILL}
+                            color={tokens[SERIES_TOKENS.governedShare]}
                             isPct
                           />
                         ) : (
-                          <div className="text-xs text-gray-500 dark:text-gray-400">No history available for {g.group}.</div>
+                          <div className="text-xs text-text-muted">No history available for {g.group}.</div>
                         )}
                       </td>
                     </tr>

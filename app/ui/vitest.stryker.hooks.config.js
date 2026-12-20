@@ -32,5 +32,7 @@ export default defineConfig({
       'src/components/matrix/accessRoutes.helpers.test.js',
     ],
     exclude: ['**/node_modules/**'],
+    // As in vite.config.js: utils/themeTokens.js reads `index.css?raw`.
+    css: { include: [/\.css\?raw$/] },
   },
 });

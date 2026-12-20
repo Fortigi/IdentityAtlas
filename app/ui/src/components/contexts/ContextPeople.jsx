@@ -127,8 +127,8 @@ function PeopleBlocks({ contextId, sourceName, unmatchedOwner, onOpenDetail, hea
   const showGuess = accountable.length === 0 && suggest && !readOnly && !loading && !error;
 
   return (
-    <div className="mt-3 space-y-1.5 border-t border-gray-100 pt-3 dark:border-gray-700" data-testid="context-people">
-      {heading && <div className="text-xs font-semibold text-gray-700 dark:text-gray-300">{heading}</div>}
+    <div className="mt-3 space-y-1.5 border-t border-border pt-3" data-testid="context-people">
+      {heading && <div className="text-xs font-semibold text-text">{heading}</div>}
       <UnmatchedOwner value={unmatchedOwner} shown={accountable.length === 0} />
       <RoleBlock label={accountableLabel} helper={ROLE_HELPERS.Accountable(noun)} holders={accountable} loading={loading}
         sourceName={sourceName} canWrite={canWrite} onSet={() => open('Accountable')} onOpenDetail={openPerson}>
@@ -143,7 +143,7 @@ function PeopleBlocks({ contextId, sourceName, unmatchedOwner, onOpenDetail, hea
         <InterviewSuggestions role="Responsible" holders={responsible} />
       </RoleBlock>
       {message && !editing && (
-        <div role="alert" className="text-xs text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 rounded px-2 py-1">{message}</div>
+        <div role="alert" className="text-xs text-danger bg-danger/10 border border-danger/30 rounded px-2 py-1">{message}</div>
       )}
       {editing && (
         <RoleEditor role={editing} accountableLabel={accountableLabel} noun={noun}
@@ -160,7 +160,7 @@ function PeopleBlocks({ contextId, sourceName, unmatchedOwner, onOpenDetail, hea
 function UnmatchedOwner({ value, shown }) {
   if (!value || !shown) return null;
   return (
-    <p className="text-xs text-gray-600 dark:text-gray-400" data-testid="unmatched-owner">
+    <p className="text-xs text-text-muted" data-testid="unmatched-owner">
       The source names “{value}” as the owner; no account found.
     </p>
   );
@@ -185,7 +185,7 @@ export function RoleBlock({ label, helper, holders, loading, sourceName, canWrit
   const empty = holders.length === 0;
   return (
     <div role="group" aria-label={label} className="flex flex-wrap items-start gap-x-3 gap-y-1">
-      <div className="w-full sm:w-28 shrink-0 pt-1 text-sm font-medium text-gray-900 dark:text-white" title={helper}>
+      <div className="w-full sm:w-28 shrink-0 pt-1 text-sm font-medium text-text" title={helper}>
         {label}<span className="sr-only"> — {helper}</span>
       </div>
       <div className="min-w-0 flex-1 space-y-1.5">
@@ -197,10 +197,10 @@ export function RoleBlock({ label, helper, holders, loading, sourceName, canWrit
         )}
         {empty && !loading && (
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-gray-600 dark:text-gray-400">{emptyRoleText(label)}</span>
+            <span className="text-text-muted">{emptyRoleText(label)}</span>
             {canWrite && (
               <button type="button" onClick={onSet}
-                className="rounded border border-gray-300 px-2 py-0.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700/50">
+                className="rounded border border-border px-2 py-0.5 text-xs font-medium text-text hover:bg-surface-raised">
                 Set {label.toLowerCase()}
               </button>
             )}
@@ -229,18 +229,18 @@ function Holder({ role, sourceName, onOpenDetail }) {
   const kind = role.principalId ? 'user' : 'identity';
   const linkable = !!onOpenDetail && !!(role.principalId || role.identityId);
   return (
-    <span className="inline-flex items-center gap-2 text-sm text-gray-900 dark:text-gray-200" title={role.email || undefined}>
-      <span aria-hidden="true" className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-gray-200 text-xs font-semibold text-gray-700 dark:bg-gray-700 dark:text-gray-200">
+    <span className="inline-flex items-center gap-2 text-sm text-text" title={role.email || undefined}>
+      <span aria-hidden="true" className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-border text-xs font-semibold text-text">
         {initials(name)}
       </span>
       <EntityLink kind={kind} id={role.principalId || role.identityId} label={name} accessible={role.accessible}
-        onOpenDetail={linkable ? onOpenDetail : undefined} className="font-medium hover:underline hover:text-blue-700 dark:hover:text-blue-300" plainClassName="font-medium" />
-      {FROM_SOURCE.has(role.addedBy) && sourceName && <span className="text-xs text-gray-600 dark:text-gray-400">from {sourceName}</span>}
+        onOpenDetail={linkable ? onOpenDetail : undefined} className="font-medium hover:underline hover:text-info" plainClassName="font-medium" />
+      {FROM_SOURCE.has(role.addedBy) && sourceName && <span className="text-xs text-text-muted">from {sourceName}</span>}
       {role.derivedFrom?.length > 0 && (
-        <span className="text-xs text-gray-600 dark:text-gray-400">{role.derivedFrom.join(' and ').toLowerCase()}</span>
+        <span className="text-xs text-text-muted">{role.derivedFrom.join(' and ').toLowerCase()}</span>
       )}
       {role.sourceClaimId && (
-        <span className="text-xs text-gray-600 dark:text-gray-400" title={role.sourceQuote || undefined}>
+        <span className="text-xs text-text-muted" title={role.sourceQuote || undefined}>
           from the interview with {role.sourceIntervieweeName}, {role.sourceInterviewedAt}
         </span>
       )}
@@ -251,7 +251,7 @@ function Holder({ role, sourceName, onOpenDetail }) {
 function EditButton({ label, onClick }) {
   return (
     <button type="button" onClick={onClick} aria-label={`Edit ${label}`} title={`Edit ${label}`}
-      className="rounded p-1 text-gray-600 hover:bg-gray-100 hover:text-blue-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-blue-300">
+      className="rounded p-1 text-text-muted hover:bg-surface-raised hover:text-info">
       <PencilIcon className="w-4 h-4" />
     </button>
   );

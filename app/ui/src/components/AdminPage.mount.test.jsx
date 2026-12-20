@@ -9,6 +9,7 @@ import {
   screen,
   userEvent,
   waitFor,
+  within,
 } from '@ui/test-utils/renderWithProviders';
 
 // AdminPage hits a broad set of endpoints across its inline sub-tabs (Data,
@@ -149,6 +150,17 @@ describe('AdminPage (mounted)', () => {
     expect(await screen.findByRole('heading', { name: 'Admin' })).toBeInTheDocument();
     for (const label of ['Crawlers', 'Plugins', 'Account Linking', 'Risk Scoring', 'Risk Scoring LLM', 'Performance', 'Authentication', 'Data', 'Updates', 'Shared Matrices', 'About']) {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
+    }
+  });
+
+  it('keeps the sub-tabs on one row that scrolls sideways instead of wrapping labels', async () => {
+    renderAdmin();
+    await screen.findByRole('heading', { name: 'Admin' });
+    // With 15 tabs the strip outgrows a 1280px page; it must scroll, not clip
+    // the last tab off-screen or break "Risk Scoring LLM" over three lines.
+    expect(screen.getByTestId('admin-subtabs')).toHaveClass('overflow-x-auto');
+    for (const tab of within(screen.getByTestId('admin-subtabs')).getAllByRole('button')) {
+      expect(tab, tab.textContent).toHaveClass('whitespace-nowrap', 'shrink-0');
     }
   });
 

@@ -1,13 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import {
   VARIANT_META, TARGET_TYPE_META, CATEGORY_META, CATEGORY_ORDER,
-  variantMeta, targetTypeMeta, categoryMeta, editedMeta, memberKindLabel, MEMBER_KINDS,
+  variantMeta, targetTypeMeta, categoryMeta, editedMeta, memberKindLabel, MEMBER_KINDS, MEMBER_KIND_LOOK,
 } from './contextStyles';
+import { unthemedColours } from '../../e2e/designTokens.js';
 
 describe('memberKindLabel', () => {
   it('names each kind of member in the template screens\' words', () => {
     expect(MEMBER_KINDS.map(memberKindLabel)).toEqual(['People', 'Accounts', 'Resources']);
-    expect(memberKindLabel('System')).toBe('Systems');
+    // 'System' stopped being a kind of member (migration 139): the generic word.
+    expect(memberKindLabel('System')).toBe('Members');
   });
 
   it('falls back to "Members" for an unknown or missing kind', () => {
@@ -21,34 +23,48 @@ describe('memberKindLabel', () => {
 // dark mode. Guard against that regressing.
 
 describe('contextStyles dark-mode coverage', () => {
-  it('every variant textClass has a dark: variant', () => {
+  // The badge tokens are theme-aware (index.css re-points each --cat-* under
+  // .dark), so "covers both themes" now means: every colour class names such a
+  // token, and none is a dark: twin. unthemedColours lists the offenders.
+  it('every variant textClass follows the theme', () => {
     for (const [key, meta] of Object.entries(VARIANT_META)) {
-      expect(meta.textClass, `VARIANT_META.${key}.textClass`).toMatch(/dark:/);
+      expect(unthemedColours(meta.textClass), `VARIANT_META.${key}.textClass`).toEqual([]);
     }
   });
 
-  it('every target-type badgeClass has a dark: variant', () => {
+  it('every target-type badgeClass follows the theme', () => {
     for (const [key, meta] of Object.entries(TARGET_TYPE_META)) {
-      expect(meta.badgeClass, `TARGET_TYPE_META.${key}.badgeClass`).toMatch(/dark:/);
+      expect(unthemedColours(meta.badgeClass), `TARGET_TYPE_META.${key}.badgeClass`).toEqual([]);
     }
   });
 
-  it('the unknown/fallback metas also carry dark: variants', () => {
-    expect(variantMeta('nope').textClass).toMatch(/dark:/);
-    expect(targetTypeMeta('nope').badgeClass).toMatch(/dark:/);
+  it('the unknown/fallback metas follow the theme too', () => {
+    expect(unthemedColours(variantMeta('nope').textClass)).toEqual([]);
+    expect(unthemedColours(targetTypeMeta('nope').badgeClass)).toEqual([]);
   });
 
   it('Principal is visually distinct from the Unknown fallback', () => {
     expect(TARGET_TYPE_META.Principal.badgeClass).not.toEqual(targetTypeMeta('nope').badgeClass);
   });
 
-  it('every template badgeClass has a dark: variant, and so does Other', () => {
+  it('every template badgeClass follows the theme, and so does Other', () => {
     for (const [key, meta] of Object.entries(CATEGORY_META)) {
-      expect(meta.badgeClass, `CATEGORY_META.${key}.badgeClass`).toMatch(/dark:/);
+      expect(unthemedColours(meta.badgeClass), `CATEGORY_META.${key}.badgeClass`).toEqual([]);
     }
-    expect(categoryMeta(null).badgeClass).toMatch(/dark:/);
+    expect(unthemedColours(categoryMeta(null).badgeClass)).toEqual([]);
+  });
+
+  it('every member-kind chip and text follows the theme', () => {
+    for (const [key, look] of Object.entries(MEMBER_KIND_LOOK)) {
+      for (const [member, cls] of Object.entries(look)) {
+        if (typeof cls === 'string' && /(?:^|\s)(?:bg|text|border)-/.test(cls)) {
+          expect(unthemedColours(cls), `MEMBER_KIND_LOOK.${key}.${member}`).toEqual([]);
+        }
+      }
+    }
   });
 });
+
 
 describe('categoryMeta — the four templates plus Other', () => {
   it('labels the four templates and describes each one', () => {
@@ -90,8 +106,8 @@ describe('editedMeta — analyst-curation marker', () => {
     expect(m).not.toBeNull();
     expect(m.label).toBe('Edited');
     expect(m.title).toMatch(/renamed/);
-    expect(m.ringClass).toMatch(/dark:/);
-    expect(m.badgeClass).toMatch(/dark:/);
+    expect(unthemedColours(m.ringClass)).toEqual([]);
+    expect(unthemedColours(m.badgeClass)).toEqual([]);
   });
 
   it('marks a re-parented generated node and names the change "moved"', () => {

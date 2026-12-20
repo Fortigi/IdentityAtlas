@@ -7,8 +7,8 @@
 .DESCRIPTION
     Row counts prove the synced data survived. They say nothing about what
     people made in the app, which no crawler can bring back: a tag and who is
-    in it, a manual context, a crawler configuration and its schedule, a
-    category, the account-linking threshold, a role -> permission mapping, a
+    in it, a manual context, a crawler configuration and its schedule, the
+    account-linking threshold, a role -> permission mapping, a
     feature switch, a saved matrix, a read API key and an analyst's decision on
     an identity link. Backup and restore (docs/admin/backup-restore-upgrade.md)
     is the way to move an instance, so it has to keep all of them, exactly.
@@ -51,8 +51,6 @@ function Get-CuratedSeed {
         CrawlerFolder   = '/data/uploads/release-test-kept'
         # Switched off, so it never fires during the test; weekly so every field is set.
         CrawlerSchedule = [ordered]@{ enabled = $false; frequency = 'weekly'; day = 3; hour = 4; minute = 37; syncMode = 'full' }
-        CategoryName    = 'Release test: kept category'
-        CategoryColor   = '#2e8b57'
         LinkThreshold   = 73
         RoleName        = 'ReleaseTest.KeptRole'
         RolePermissions = @('data.read', 'data.write.tags')
@@ -205,18 +203,15 @@ function New-CuratedGrouping {
 }
 
 function New-CuratedConfig {
-    <# A CSV crawler configuration with a schedule, and a governance category. #>
+    <# A CSV crawler configuration with a schedule. #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][string] $BaseUrl, [string] $Token, [Parameter(Mandatory)] $Seed, [Parameter(Mandatory)] $Manifest)
     $config = [ordered]@{ csvFolder = $Seed.CrawlerFolder; schedules = @($Seed.CrawlerSchedule) }
     $crawler = Invoke-Api -BaseUrl $BaseUrl -Token $Token -Path '/admin/crawler-configs' -Method Post -Body @{ crawlerType = 'csv'; displayName = $Seed.CrawlerName; config = $config }
     $Manifest.Ids.Crawler = Get-Prop $crawler 'id'
-    $category = Invoke-Api -BaseUrl $BaseUrl -Token $Token -Path '/categories' -Method Post -Body @{ name = $Seed.CategoryName; color = $Seed.CategoryColor }
-    $Manifest.Ids.Category = Get-Prop $category 'id'
     $Manifest.Expected['crawler configuration'] = Format-CuratedRecord ([ordered]@{
             type = 'csv'; name = $Seed.CrawlerName; folder = $Seed.CrawlerFolder; schedules = ConvertTo-CanonicalJson @($Seed.CrawlerSchedule)
         })
-    $Manifest.Expected['category'] = Format-CuratedRecord ([ordered]@{ name = $Seed.CategoryName; color = $Seed.CategoryColor })
 }
 
 function Set-CuratedSetting {
@@ -323,8 +318,6 @@ function Read-CuratedConfig {
             type = Get-Prop $crawler 'crawlerType'; name = Get-Prop $crawler 'displayName'; folder = Get-Prop $config 'csvFolder'
             schedules = ConvertTo-CanonicalJson @(Get-Prop $config 'schedules')
         })
-    $category = Find-ById (Invoke-Api -BaseUrl $BaseUrl -Token $Token -Path '/categories') $Manifest.Ids.Category
-    if ($category) { $Actual['category'] = Format-CuratedRecord ([ordered]@{ name = Get-Prop $category 'name'; color = Get-Prop $category 'color' }) }
 }
 
 function Read-CuratedSetting {

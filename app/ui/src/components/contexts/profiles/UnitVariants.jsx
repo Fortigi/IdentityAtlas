@@ -21,7 +21,7 @@ export default function UnitVariants({ variants, onOpenDetail, label = 'This uni
 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs" data-testid="unit-variants">
-      <span className="font-semibold text-gray-700 dark:text-gray-300">{label}</span>
+      <span className="font-semibold text-text">{label}</span>
       <SegmentedControl
         label={label}
         options={variants.map(v => ({ key: v.id, label: <span className="inline-flex items-center gap-1"><MemberKindIcon kind={v.targetType} />{variantLabel(v)}</span> }))}

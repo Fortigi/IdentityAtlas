@@ -58,12 +58,3 @@ describe('GET /governance/review-compliance', () => {
     expect(query.mock.calls[0][0]).toMatch(/dr\.id = cd\."resourceId" AND dr\."deletedAt" IS NOT NULL/);
   });
 });
-
-describe('GET /governance/categories', () => {
-  it('returns the category rows', async () => {
-    stageQuery.mockResolvedValueOnce({ recordset: [{ id: 1, name: 'Finance' }] });
-    const res = await request(app).get('/api/governance/categories');
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual([{ id: 1, name: 'Finance' }]);
-  });
-});

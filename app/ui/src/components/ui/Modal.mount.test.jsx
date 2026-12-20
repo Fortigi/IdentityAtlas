@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 // The modal panel itself: what it looks like and what closes it. Its dialog
-// semantics, focus trap and Escape handling are driven through the old import
-// path by components/contexts/ModalPrimitives.mount.test.jsx — the compatibility
-// proof for the shim — so they are not repeated here.
+// semantics, focus trap and Escape handling are driven by Modal.focus.mount.test.jsx
+// beside it, so they are not repeated here.
 import { describe, it, expect, vi } from 'vitest';
 import { renderWithProviders, screen, userEvent } from '@ui/test-utils/renderWithProviders';
 import Modal from '@ui/components/ui/Modal';

@@ -57,7 +57,7 @@ const SAFE_ALIAS_RE = /^[a-z][a-z0-9]*$/;
 export const CONTEXT_RELATIONS = {
   OrganizationalUnit: { key: 'orgUnits', label: 'Organisation units' },
   LogicalApplication: { key: 'applications', label: 'Applications' },
-  Catalog: { key: 'catalogs', label: 'Catalogs' },
+  Catalog: { key: 'catalogs', label: 'Role portfolios' },
 };
 // A member id is unique only per member type, so the type is part of the join.
 const CONTEXT_MEMBER_TYPE = { principals: 'Principal', resources: 'Resource', identities: 'Identity' };

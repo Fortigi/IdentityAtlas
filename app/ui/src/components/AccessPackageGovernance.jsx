@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { formatDate, formatDateOnly } from '@ui/utils/formatters';
+import Badge from './ui/Badge';
 import { describeCadence } from './businessRoles/accessModel';
 
 // ─── AccessPackageGovernance ──────────────────────────────────────────
@@ -20,10 +21,10 @@ import { describeCadence } from './businessRoles/accessModel';
 
 function Section({ title, count, children }) {
   return (
-    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
-      <div className="flex items-center gap-2 px-4 py-2.5 bg-gray-50 dark:bg-gray-900/40 border-b border-gray-200 dark:border-gray-700">
-        <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200">{title}</h3>
-        {count != null && <span className="text-xs text-gray-500 dark:text-gray-400">{count}</span>}
+    <div className="bg-surface border border-border rounded-lg overflow-hidden">
+      <div className="flex items-center gap-2 px-4 py-2.5 bg-surface-raised border-b border-border">
+        <h3 className="text-sm font-semibold text-text">{title}</h3>
+        {count != null && <span className="text-xs text-text-muted">{count}</span>}
       </div>
       {children}
     </div>
@@ -31,7 +32,7 @@ function Section({ title, count, children }) {
 }
 
 function Empty({ text }) {
-  return <p className="px-4 py-3 text-sm text-gray-600 dark:text-gray-500 italic">{text}</p>;
+  return <p className="px-4 py-3 text-sm text-text-muted italic">{text}</p>;
 }
 
 function policyType(p) {
@@ -41,11 +42,12 @@ function policyType(p) {
   return 'Request-based';
 }
 
-const DECISION_STYLE = {
-  Approve: 'bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300',
-  Deny: 'bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300',
-  DontKnow: 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
-  NotReviewed: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300',
+// One Badge variant per review decision — the pill the reviewer's verdict wears.
+const DECISION_VARIANT = {
+  Approve: 'success',
+  Deny: 'danger',
+  DontKnow: 'warning',
+  NotReviewed: 'neutral',
 };
 
 function ReviewInstance({ instance }) {
@@ -53,27 +55,27 @@ function ReviewInstance({ instance }) {
   const reviewed = instance.decisions.filter(d => d.decision && d.decision !== 'NotReviewed').length;
   const range = [instance.start && formatDateOnly(instance.start), instance.end && formatDateOnly(instance.end)].filter(Boolean).join(' – ');
   return (
-    <div className="border-b border-gray-100 dark:border-gray-700/50 last:border-b-0">
-      <button type="button" onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between gap-2 px-4 py-2 text-left hover:bg-gray-50 dark:hover:bg-gray-700/40">
+    <div className="border-b border-border last:border-b-0">
+      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
+        className="w-full flex items-center justify-between gap-2 px-4 py-2 text-left hover:bg-surface-raised">
         <span className="flex items-center gap-2 min-w-0">
-          <span className="text-gray-500 dark:text-gray-400 text-xs">{open ? '▼' : '▶'}</span>
-          <span className="text-sm text-gray-900 dark:text-gray-100">{range || 'Review instance'}</span>
-          {instance.status && <span className="text-xs text-gray-500 dark:text-gray-400">{instance.status}</span>}
+          <span className="text-text-muted text-xs">{open ? '▼' : '▶'}</span>
+          <span className="text-sm text-text">{range || 'Review instance'}</span>
+          {instance.status && <span className="text-xs text-text-muted">{instance.status}</span>}
         </span>
-        <span className="text-xs text-gray-500 dark:text-gray-400 shrink-0">{reviewed}/{instance.decisions.length} decided</span>
+        <span className="text-xs text-text-muted shrink-0">{reviewed}/{instance.decisions.length} decided</span>
       </button>
       {open && (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <tbody>
               {instance.decisions.map(d => (
-                <tr key={d.id} className="border-t border-gray-50 dark:border-gray-700/50">
-                  <td className="px-4 py-1.5 align-top text-gray-900 dark:text-gray-100">{d.principalDisplayName || '—'}</td>
+                <tr key={d.id} className="border-t border-border">
+                  <td className="px-4 py-1.5 align-top text-text">{d.principalDisplayName || '—'}</td>
                   <td className="px-2 py-1.5 align-top whitespace-nowrap">
-                    {d.decision && <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${DECISION_STYLE[d.decision] || DECISION_STYLE.NotReviewed}`}>{d.decision}</span>}
+                    <Badge variant={DECISION_VARIANT[d.decision] || DECISION_VARIANT.NotReviewed}>{d.decision}</Badge>
                   </td>
-                  <td className="px-4 py-1.5 align-top text-xs text-gray-500 dark:text-gray-400">
+                  <td className="px-4 py-1.5 align-top text-xs text-text-muted">
                     {d.reviewedByDisplayName ? `by ${d.reviewedByDisplayName}` : ''}{d.reviewedDateTime ? ` · ${formatDateOnly(d.reviewedDateTime)}` : ''}
                   </td>
                 </tr>
@@ -122,19 +124,19 @@ export default function AccessPackageGovernance({ accessPackageId, authFetch, sh
         {!policies ? <Empty text="Loading…" />
           : policies.length === 0 ? <Empty text="No assignment policies." />
           : (
-            <ul className="divide-y divide-gray-100 dark:divide-gray-700/50">
+            <ul className="divide-y divide-border">
               {policies.map(p => (
                 <li key={p.id} className="px-4 py-2">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-medium text-gray-900 dark:text-gray-100">{p.displayName || 'Policy'}</span>
-                    <span className="inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-700">{policyType(p)}</span>
-                    {p.allowedTargetScope && <span className="text-xs text-gray-500 dark:text-gray-400">scope: {p.allowedTargetScope}</span>}
+                    <span className="text-sm font-medium text-text">{p.displayName || 'Policy'}</span>
+                    <Badge variant="info">{policyType(p)}</Badge>
+                    {p.allowedTargetScope && <span className="text-xs text-text-muted">scope: {p.allowedTargetScope}</span>}
                   </div>
                   {p.hasAccessReview && describeCadence(p.reviewSettings) && (
-                    <p className="text-xs text-gray-700 dark:text-gray-300 mt-0.5">{describeCadence(p.reviewSettings)}</p>
+                    <p className="text-xs text-text mt-0.5">{describeCadence(p.reviewSettings)}</p>
                   )}
-                  {p.description && <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">{p.description}</p>}
-                  {p.targetRule && <p className="text-xs text-gray-500 dark:text-gray-500 mt-0.5 font-mono break-all">rule: {p.targetRule}</p>}
+                  {p.description && <p className="text-xs text-text-muted mt-0.5">{p.description}</p>}
+                  {p.targetRule && <p className="text-xs text-text-muted mt-0.5 font-mono break-all">rule: {p.targetRule}</p>}
                 </li>
               ))}
             </ul>
@@ -153,16 +155,16 @@ export default function AccessPackageGovernance({ accessPackageId, authFetch, sh
         {!requests ? <Empty text="Loading…" />
           : requests.length === 0 ? <Empty text="No pending requests." />
           : (
-            <ul className="divide-y divide-gray-100 dark:divide-gray-700/50">
+            <ul className="divide-y divide-border">
               {requests.map(req => (
                 <li key={req.id} className="px-4 py-2">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-medium text-gray-900 dark:text-gray-100">{req.requestorDisplayName || 'Requestor'}</span>
-                    {req.requestType && <span className="text-xs text-gray-500 dark:text-gray-400">{req.requestType}</span>}
-                    {req.requestState && <span className="inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-700">{req.requestState}</span>}
-                    <span className="text-xs text-gray-500 dark:text-gray-400">{formatDate(req.createdDateTime)}</span>
+                    <span className="text-sm font-medium text-text">{req.requestorDisplayName || 'Requestor'}</span>
+                    {req.requestType && <span className="text-xs text-text-muted">{req.requestType}</span>}
+                    <Badge variant="warning">{req.requestState}</Badge>
+                    <span className="text-xs text-text-muted">{formatDate(req.createdDateTime)}</span>
                   </div>
-                  {req.justification && <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">{req.justification}</p>}
+                  {req.justification && <p className="text-xs text-text-muted mt-0.5">{req.justification}</p>}
                 </li>
               ))}
             </ul>

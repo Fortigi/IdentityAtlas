@@ -31,6 +31,9 @@ describe('ReportNotices', () => {
     ]);
   });
 
+  // Since #1900 the severity picks a `components/ui/Notice` variant, so the
+  // colours are the warning / info status tokens rather than palette classes.
+  // The discrimination is what matters: a warning must not read as a note.
   it('styles a warning amber and an info notice blue', () => {
     renderWithProviders(<ReportNotices notices={[
       { severity: 'warning', text: 'Stale data' },
@@ -38,10 +41,10 @@ describe('ReportNotices', () => {
     ]} />);
     const warning = screen.getByText('Stale data');
     const info = screen.getByText('Just so you know');
-    expect(warning).toHaveClass('bg-amber-50', 'text-amber-800');
-    expect(warning).not.toHaveClass('bg-blue-50');
-    expect(info).toHaveClass('bg-blue-50', 'text-blue-800');
-    expect(info).not.toHaveClass('bg-amber-50');
+    expect(warning).toHaveClass('bg-warning/10', 'text-warning', 'border-warning/30');
+    expect(warning).not.toHaveClass('bg-info/10');
+    expect(info).toHaveClass('bg-info/10', 'text-info', 'border-info/30');
+    expect(info).not.toHaveClass('bg-warning/10');
   });
 
   it('falls back to the info style for an unknown or missing severity', () => {
@@ -51,8 +54,18 @@ describe('ReportNotices', () => {
     ]} />);
     for (const text of ['Unknown severity', 'No severity']) {
       const el = screen.getByText(text);
-      expect(el).toHaveClass('bg-blue-50', 'text-blue-800');
+      expect(el).toHaveClass('bg-info/10', 'text-info');
+      expect(el).not.toHaveClass('bg-warning/10');
       expect(el.className).not.toContain('undefined');
     }
+  });
+
+  // A severity the API has never agreed to send must not pick up a colour just
+  // because the name happens to match one of Notice's own variants.
+  it('does not paint an unagreed severity from its name', () => {
+    renderWithProviders(<ReportNotices notices={[{ severity: 'danger', text: 'Not a severity we send' }]} />);
+    const el = screen.getByText('Not a severity we send');
+    expect(el).toHaveClass('bg-info/10', 'text-info');
+    expect(el).not.toHaveClass('bg-danger/10');
   });
 });

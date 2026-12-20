@@ -34,7 +34,7 @@ describe('double-scrollbar regression guard', () => {
     it('uses flex-1 min-h-0 (defers to parent height) instead of a second min-h-screen', () => {
       // The App root must be a flex child, not an independent viewport-height anchor.
       // A bare "min-h-screen" on this div re-introduces the double-scroll bug.
-      expect(appSrc).toContain('flex-1 min-h-0 flex flex-col bg-gray-50');
+      expect(appSrc).toContain('flex-1 min-h-0 flex flex-col bg-canvas');
     });
   });
 });

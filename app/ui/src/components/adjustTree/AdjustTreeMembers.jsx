@@ -9,7 +9,6 @@ import { memberDetail, memberWord } from './adjustTree.helpers';
 // onto another unit; the drop is handled by the tree's one DndContext.
 
 const MEMBER_LIMIT = 200;
-const ROW_CLASS = 'flex items-center gap-2 rounded px-2 py-0.5 text-xs text-gray-700 dark:text-gray-300 whitespace-nowrap';
 
 export default function AdjustTreeMembers({ unitId, targetType, indent, editable }) {
   const { authFetch } = useAuth();
@@ -19,10 +18,10 @@ export default function AdjustTreeMembers({ unitId, targetType, indent, editable
   );
   const word = memberWord(targetType);
   const style = { paddingLeft: `${indent}px` };
-  if (loading) return <div style={style} className="py-0.5 text-xs text-gray-600 dark:text-gray-400">Loading {word}…</div>;
-  if (error) return <div style={style} className="py-0.5 text-xs text-red-700 dark:text-red-400">Could not load the {word}: {error.message}</div>;
+  if (loading) return <div style={style} className="py-0.5 text-xs text-text-muted">Loading {word}…</div>;
+  if (error) return <div style={style} className="py-0.5 text-xs text-danger">Could not load the {word}: {error.message}</div>;
   const rows = data?.data || [];
-  if (rows.length === 0) return <div style={style} className="py-0.5 text-xs text-gray-600 dark:text-gray-400">No {word} directly in this unit.</div>;
+  if (rows.length === 0) return <div style={style} className="py-0.5 text-xs text-text-muted">No {word} directly in this unit.</div>;
   const more = (data.total || 0) - rows.length;
   return (
     <ul style={style} aria-label={`${word} in this unit`}>
@@ -31,16 +30,26 @@ export default function AdjustTreeMembers({ unitId, targetType, indent, editable
           {editable ? <DraggableMember member={m} unitId={unitId} /> : <MemberLine member={m} />}
         </li>
       ))}
-      {more > 0 && <li className="px-2 py-0.5 text-xs text-gray-600 dark:text-gray-400">+{more} more — select the unit to see all</li>}
+      {more > 0 && <li className="px-2 py-0.5 text-xs text-text-muted">+{more} more — select the unit to see all</li>}
     </ul>
   );
 }
 
-function MemberLine({ member }) {
+// One member's row. `drag` is the dnd-kit binding of an editable tree; without
+// it the row is a plain line, which is why both shapes are one component and
+// the row's classes are written once.
+function MemberLine({ member, drag }) {
   return (
-    <div className={ROW_CLASS}>
-      <span className="text-gray-900 dark:text-gray-100">{member.displayName}</span>
-      <span className="text-gray-600 dark:text-gray-400">{memberDetail(member)}</span>
+    <div
+      ref={drag?.setNodeRef}
+      {...(drag?.listeners || {})}
+      title={drag ? `${member.displayName} — drag onto another unit to move` : undefined}
+      style={drag ? { opacity: drag.isDragging ? 0.4 : 1 } : undefined}
+      className={`flex items-center gap-2 rounded px-2 py-0.5 text-xs text-text whitespace-nowrap${
+        drag ? ' cursor-grab active:cursor-grabbing hover:bg-surface-raised' : ''}`}
+    >
+      <span className="text-text">{member.displayName}</span>
+      <span className="text-text-muted">{memberDetail(member)}</span>
     </div>
   );
 }
@@ -48,20 +57,9 @@ function MemberLine({ member }) {
 // Pointer drag only (no keyboard sensor), so the drag's ARIA attributes are not
 // spread — the panel's "Move under…" is the keyboard way to move a unit.
 function DraggableMember({ member, unitId }) {
-  const { setNodeRef, listeners, isDragging } = useDraggable({
+  const drag = useDraggable({
     id: `m:${unitId}:${member.id}`,
     data: { type: 'member', memberId: member.id, fromUnitId: unitId, name: member.displayName },
   });
-  return (
-    <div
-      ref={setNodeRef}
-      {...listeners}
-      title={`${member.displayName} — drag onto another unit to move`}
-      style={{ opacity: isDragging ? 0.4 : 1 }}
-      className={`${ROW_CLASS} cursor-grab active:cursor-grabbing hover:bg-gray-100 dark:hover:bg-gray-700/50`}
-    >
-      <span className="text-gray-900 dark:text-gray-100">{member.displayName}</span>
-      <span className="text-gray-600 dark:text-gray-400">{memberDetail(member)}</span>
-    </div>
-  );
+  return <MemberLine member={member} drag={drag} />;
 }

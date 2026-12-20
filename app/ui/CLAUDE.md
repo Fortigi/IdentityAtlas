@@ -7,7 +7,7 @@ The UI supports a light/dark theme toggle via Tailwind v4's class-based dark mod
 **How it works:**
 - `index.css` declares `@custom-variant dark (&:is(.dark, .dark *))` — the `dark` class on `<html>` activates all `dark:` variants.
 - `src/hooks/useTheme.js` — three-state machine (`'light' | 'auto' | 'dark'`); `'auto'` follows the OS via `matchMedia('(prefers-color-scheme: dark)')`; persists to `localStorage.themeMode`.
-- `src/contexts/ThemeContext.jsx` — `ThemeContext` / `useIsDark()` / `useThemeMode()` hooks for components that need the theme value at runtime (e.g. for inline hex styles that can't be expressed as Tailwind classes).
+- `src/contexts/ThemeContext.jsx` — `ThemeContext` / `useIsDark()` / `useThemeMode()` / `useThemeTokens()` hooks for components that need the theme at runtime (a colour set as a value rather than a class).
 - The three-button segmented control (Light / Auto / Dark) lives in `App.jsx`'s top-right settings dropdown.
 
 **Rule: every new UI component must include dark mode from the start.** No cleanup pass — new code ships complete.
@@ -23,6 +23,12 @@ className="text-gray-400 dark:text-gray-500"
 className="text-gray-600 dark:text-gray-400"
 ``
 Exception: shades 100–200 are not flagged because they are routinely used as near-white text on dark/colored button backgrounds (`bg-gray-900 text-gray-100`). Use them only in that context.
+
+**Rule: a colour set in CODE names a token too — never a hex.** A chart line, a graph edge, a matrix swatch or an Excel fill is set as a *value*, so no class resolves it: an SVG `stroke=` / `fill=` / `stopColor=` is a presentation attribute and does not resolve `var()`, and an `.xlsx` has no CSS. Those colours are declared in `index.css` as `--viz-*` and read back through `src/utils/themeTokens.js` — `useThemeTokens()` in a component, `readThemeTokens(isDark)` / `themeToken(isDark, name)` outside one (the Excel export, `getAccessPackageColor`). An entry with a dark step declares it in `.dark`; one without is the same colour in both themes. The module also commits `index.css`'s values, because jsdom resolves no custom property — `src/__tests__/themeTokens.guard.test.js` fails when the two drift, per theme and per token. Where the colour genuinely lands in a CSS property (a risk bar's `backgroundColor`) a plain `var(--cat-tier-…-bar)` is still lighter; see `utils/tierStyles.js`. **Enforced:** the raw-palette ratchet counts hex colour literals under `app/ui/src/**` with a baseline of **zero**, so a new one fails CI naming the file (#1905).
+
+**Rule: new code paints from the design tokens, not from the palette.** The ESLint rule `local/no-raw-palette` (in `eslint-rules/no-raw-palette.js`) blocks any raw Tailwind palette class (`bg-blue-600`, `dark:text-gray-400`, and the literal `bg-white` / `text-black`) and any one-off arbitrary value for colour, font size or spacing (`bg-[#333]`, `text-[11px]`, `p-[3px]`) in a class string under `src/`. Use `bg-surface` / `bg-surface-raised` / `border-border` / `text-text` / `text-text-muted` / `bg-primary` / `text-danger` / `text-2xs` — the full list is in `src/index.css` — or build the screen from `components/ui/`. Layout brackets (`grid-cols-[auto_1fr]`, `w-[320px]`, `max-h-[40vh]`) are fine.
+
+The rule is **off** for the files whose job is to hold colour (`components/ui/**`, `index.css`, `utils/colors.js`, the `*Styles.js` / `*.styles.js` style maps) and for every file listed in `.ci/ui-palette-baseline.json` — **which is now empty.** #1906 migrated the last 316 raw classes (14 files) onto the design tokens, so nothing is grandfathered and `src/__tests__/paletteBaseline.guard.test.js` fails CI if an entry comes back: fix the file, don't re-add it to the baseline. `tools/palette/ratchet.py` still gates `app/ui/src/**` **and** `tools/crawlers/**` (the wizards are outside this package's ESLint base path, so the ratchet is their only gate) and matches exactly, so a stale baseline fails too (`python3 tools/palette/ratchet.py --update` after a cleanup). See [`docs/contributing/style-guide.md`](../../docs/contributing/style-guide.md) § Enforcement. The "Common patterns" below are the pre-token recipes those tokens replace; prefer the token.
 
 **Rule: every interactive control needs an accessible name — a placeholder is not a label.** Search/filter boxes and other inputs must carry a real `<label>` (associated via `htmlFor`/`id`) or an `aria-label`; `placeholder=` alone leaves the field unlabelled for screen readers (and disappears once the user types). Test by querying the field by role + name — `getByRole('textbox', { name: /…/ })` — not by placeholder, so a dropped label fails the test.
 
@@ -51,9 +57,10 @@ className="bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300"
 // Secondary buttons
 className="bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
 
-// Inline hex colors — use useIsDark() from ThemeContext
-const isDark = useIsDark();
-style={{ color: isDark ? AP_COLORS_DARK[i] : AP_COLORS[i] }}
+// A colour set as a VALUE (SVG stroke=/fill=, style={{…}}, a chart series) —
+// name a --viz-* token and read it through useThemeTokens(). Never a hex.
+const tokens = useThemeTokens();
+<path stroke={tokens['--viz-brain-edge']} />
 ``
 
 ## Icons
@@ -94,10 +101,12 @@ Before writing any utility function, helper, constant, or component — **search
 
 **Known shared utilities in `src/utils/` and `src/hooks/`:**
 - `utils/formatters.js` — `formatDate`, `formatDateOnly`, `formatDurationSeconds`, `formatDurationMs`, `formatRelativeTime`, `formatCompactNumber`, `formatBytes` (B…TB — the one byte-size formatter), `formatValue`, `computeHistoryDiffs`, `friendlyLabel`
-- `utils/colors.js` — `TAG_COLORS`, AP color palettes, `getAccessPackageColor`, `TYPE_COLORS`, `tagPillStyle(hex, isDark)` (contrast-safe inline styles for a tag/category pill built from arbitrary hex — use this instead of `color + '20'`), `contrastRatio(a, b)` (WCAG ratio between two `{r,g,b}` colors)
-- `utils/accessPackageStyles.js` — `ASSIGNMENT_TYPE_STYLES` badge classes
+- `utils/colors.js` — `TAG_COLORS`, `NEW_TAG_COLOR`, AP color palettes, `getAccessPackageColor`, `TYPE_COLORS`, `MANAGED_BG_FALLBACK`, `SERIES_TOKENS` (the trend-chart series palette the Dashboard and the matrix Scope panel share), `tagPillStyle(hex, isDark)` (contrast-safe inline styles for a tag pill built from arbitrary hex — use this instead of `color + '20'`), `contrastRatio(a, b)` (WCAG ratio between two `{r,g,b}` colors). Every value in it names a `--viz-*` token in `index.css`; nothing here is a hex
+- `utils/themeTokens.js` — the painted-in-code palette (#1905): `readThemeTokens(isDark)`, `themeToken(isDark, name)`, `refreshThemeTokens(isDark)` and the `THEME_TOKENS` fallback, parsed from `index.css` itself (`?raw`, via `utils/cssTokens.js`) so the colours are written once. The one place `index.css`'s `--viz-*` colours are read back as literals, for the places `var()` cannot reach. Components use `useThemeTokens()` from `contexts/ThemeContext.jsx` instead, which takes the already-resolved map off the context
+- `utils/accessPackageStyles.js` — `ASSIGNMENT_TYPE_STYLES` and `COMPLIANCE_STYLES` badge classes
 - `utils/attributeEntries.js` — `buildAttributeEntries` (merges core + extendedAttributes)
 - `utils/tierStyles.js` — `TIER_STYLES` (risk tier colors) and `tierClass(tier)` helper
+- **The badge maps hold class strings, not colours.** `tierStyles.js`, `contextStyles.js`, `accessPackageStyles.js` and `pillStyles.js` name entries of the **categorical palette** declared in `src/index.css` (#1904) — the badge hues that identify rather than state (risk tiers, context variant/target/template, member kind, assignment policy, review compliance, the toggle pill). Recolour a badge THERE. Each entry is one theme-aware name: `index.css` declares its light step in `:root` and its dark step in `.dark` as `--cat-<name>`, so a map writes `bg-tier-low-soft` once and never a `dark:` twin. `src/__tests__/badgePalette.guard.test.js` fails when a class names a token `index.css` does not declare (which compiles to no colour at all), when a declared entry is used by nothing, or when a raw palette tier comes back
 - `utils/exportToExcel.js` / `utils/exportAccessPackagesToExcel.js` — Excel export logic
 - `auth/AuthGate.js` — `useAuth()` hook and `AuthContext` (component provider is `auth/AuthGateProvider.jsx`)
 - `hooks/useEntityPage.js` — search, filter, tags, and pagination for list pages
@@ -113,8 +122,7 @@ Before writing any utility function, helper, constant, or component — **search
   - `Modal.jsx` — the modal dialog (`title`, `subtitle?`, `onClose`, `width?`, `dismissOnBackdrop?`); real dialog semantics via `useDialogFocus`
   - `Field.jsx` — one labelled form row (`label`, `help?`)
   - `ErrorBox.jsx` — the inline failure message (`message`); no message renders nothing
-  - **Rule: `className` on these is for LAYOUT ONLY** (margin, width, alignment — and `TableHeader`'s `<th>` classes). Colours come from the tokens in `index.css`, never from a class passed in; `src/__tests__/uiComponentShims.test.jsx` fails on a raw Tailwind palette class anywhere in `components/ui/`
-- `components/SortableHeader.jsx` and `components/contexts/ModalPrimitives.jsx` — **re-export shims only** (#1894). The implementations moved to `components/ui/`; `ModalPrimitives`' `PrimaryButton` / `SecondaryButton` / `DangerButton` are zero-styling adapters onto `<Button variant=…>`. Import from `components/ui/` in new code — both shims go away in #1904
+  - **Rule: `className` on these is for LAYOUT ONLY** (margin, width, alignment — and `TableHeader`'s `<th>` classes). Colours come from the tokens in `index.css`, never from a class passed in; `src/__tests__/uiComponentTokens.test.js` fails on a raw Tailwind palette class anywhere in `components/ui/`
 - `components/ConfidenceBar.jsx` — correlation confidence bar
 - `components/DetailSection.jsx` — `Section` and `CollapsibleSection` for detail pages
 - `components/ScheduleEditor.jsx` — one schedule-entry editor (frequency/intervalMinutes/hour/minute/day/syncMode), used by every crawler wizard's Schedule step; props: `schedule: {frequency, intervalMinutes?, hour?, minute?, day?, syncMode}`, `onChange(updated)`, `onRemove()` — the component is uncontrolled-by-index, so the caller owns the schedules array and supplies one `schedule`/`onChange`/`onRemove` per entry (see `tools/crawlers/omada/ConfigWizard.jsx`'s Schedule step for the list-of-entries pattern)
@@ -132,7 +140,8 @@ Before writing any utility function, helper, constant, or component — **search
 
 **Shared e2e helpers in `e2e/`** — a module here is a plain `.js` (never `*.spec.js`, so Playwright's `testMatch` doesn't collect it as an empty suite):
 - `e2e/matrixWizard.js` — `BASE` / `API` (the `E2E_BASE_URL` base URLs), `resourceValue(column, dir)` (one stored resource value, read from the deployment so a spec stays dataset-independent), `matrixColumn(column, entity?)` (an entry of `GET /api/matrix/columns`), and `openAttributePicker(page, 'subjects' | 'resources')` — drives Matrix → Adjust matrix → Next… → "+ Attribute" and returns the picker's Field dropdown. Any spec that reaches the attribute picker uses this rather than re-inlining the click path.
-- `e2e/designTokens.js` — the design tokens read out of `src/index.css` (`tokenNames()`, `lightTokens()`/`darkTokens()`, `resolvedTokens(theme)` with `var()` references followed, `fontSizeSteps()`, `focusVisibleRule()`, `darkSurfaceFromColorsJs()`, `hexToRgb()`). `index.css` is the single declaration of the token set, so both `e2e/design-tokens.spec.js` and the Vitest guard `src/__tests__/designTokens.guard.test.js` derive names and values from here instead of keeping a second copy — adding a token automatically brings it under both.
+- `e2e/designTokens.js` — the design tokens read out of `src/index.css` (`tokenNames()`, `lightTokens()`/`darkTokens()`, `resolvedTokens(theme)` with `var()` references followed, `fontSizeSteps()`, `typeTokens()` for the `--type-*` scale sources, `focusVisibleRule()`, `darkSurfaceFromColorsJs()`, `hexToRgb()`, `pinTheme()`/`htmlThemeClass()`, and `paletteTokens()`/`catTokens()` for the categorical badge palette, plus `colourTokenOf()` / `themedColours()` / `unthemedColours()`, the one parse of "which token does this class name"). `index.css` is the single declaration of the token set, so `e2e/design-tokens.spec.js`, `e2e/badge-palette.spec.js` and the Vitest guards `src/__tests__/designTokens.guard.test.js` / `badgePalette.guard.test.js` derive names and values from here instead of keeping a second copy — adding a token automatically brings it under them.
+- `e2e/tokenProof.screens.js` — the screens `e2e/design-token-proof.spec.js` measures and, per criterion (primary button / page surface / body text / sortable table header), either the element to measure or `exempt: '<reason>'`. The covered set is the pinned D9 one (Dashboard, Matrix, Users list, one detail page, Contexts, Reports, Admin → Crawlers), each in light and dark. `src/__tests__/tokenProof.screens.guard.test.js` asserts it classifies every `pageRegistry.jsx` key plus the two screens `App.jsx` owns (`matrix`, `user-detail`), so **a new page fails CI until it is covered or exempted with a reason**. Add the key here, don't widen the spec.
 - `e2e/screenshots/pageShots.js` — the visual-baseline setup: `PAGES` (the 7 screenshotted pages), `THEMES`, `openForScreenshot(page, pageDef, theme)` (fixed clock, theme pinned via `localStorage.themeMode`, ready-wait, SMIL frozen) and `volatileMasks(page)`. Run only by `playwright.screenshots.config.js` inside the pinned Playwright image; the other two configs `testIgnore` the folder. Never invoke that config by hand — `npm run test:screenshots` (compare), `-- --runs 2` (the stability proof) and `npm run test:screenshots:update` (regenerate + record provenance) go through `scripts/screenshots.sh`, which is what pins the image tag to the lockfile and keeps a laptop run and a CI run identical. `PAGES`/`THEMES` are also what `src/__tests__/screenshotBaselines.guard.test.js` derives the expected baseline set from, so adding a page there brings it under the guard. See `e2e/screenshots/README.md`.
 
 If the same logic already exists in one file and you're about to write it in a second, stop and extract it instead. Three or more files with the same code is a mandatory extraction — don't leave it for later.
@@ -176,7 +185,7 @@ function MyThing() {
 **Matrix view:**
 - Staircase sort: rows grouped by leftmost AP bucket; unmanaged groups at bottom. Custom drag order persists via versioned localStorage. Bump `ROW_ORDER_VERSION` in `useMatrixRowOrder.js` when changing default sort logic.
 - Owner rows: `(Owner)` rows are separate from D/I/E rows. Synthetic rows use `id: groupId__owner` with `realGroupId` pointing to the original group.
-- AP column order: sorted by category name, then by assignment count within category; uncategorized APs at the end.
+- AP column order: by assignment count (most first), then name; the proposed roles added by "+ Proposed roles" come after every real one.
 
 **Entity detail pages:**
 - Three-region layout: Attributes table (left) + radial relationship graph (right).

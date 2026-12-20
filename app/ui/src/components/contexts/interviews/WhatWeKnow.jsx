@@ -22,9 +22,9 @@ import PeopleKnowledge from './PeopleKnowledge';
 
 function Quote({ claim }) {
   return (
-    <details className="text-xs text-gray-600 dark:text-gray-400">
+    <details className="text-xs text-text-muted">
       <summary className="cursor-pointer">{sourceLabel(claim)}</summary>
-      {claim.quote && <blockquote className="mt-1 border-l-2 border-gray-300 pl-2 italic text-gray-700 dark:border-gray-600 dark:text-gray-300">{claim.quote}</blockquote>}
+      {claim.quote && <blockquote className="mt-1 border-l-2 border-border pl-2 italic text-text">{claim.quote}</blockquote>}
     </details>
   );
 }
@@ -32,7 +32,7 @@ function Quote({ claim }) {
 function Group({ title, children }) {
   return (
     <div>
-      <h4 className="text-xs font-semibold text-gray-700 dark:text-gray-300">{title}</h4>
+      <h4 className="text-xs font-semibold text-text">{title}</h4>
       {children}
     </div>
   );
@@ -51,7 +51,7 @@ export default function WhatWeKnow({ id, title = 'What we know', attrs, analyst 
       summary={whatWeKnowSummary({ description: attrs.description, claims, aliases, canWrite })}>
       {attrs.description && (
         <Group title="Description">
-          <p className="whitespace-pre-wrap text-sm text-gray-900 dark:text-gray-200">{attrs.description}</p>
+          <p className="whitespace-pre-wrap text-sm text-text">{attrs.description}</p>
         </Group>
       )}
       {properties.length > 0 && (
@@ -59,8 +59,8 @@ export default function WhatWeKnow({ id, title = 'What we know', attrs, analyst 
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
             {properties.map(c => (
               <div key={c.id} className="contents">
-                <dt className="text-gray-600 dark:text-gray-400">{c.attribute}</dt>
-                <dd className="text-gray-900 dark:text-gray-200">{c.value}<Quote claim={c} /></dd>
+                <dt className="text-text-muted">{c.attribute}</dt>
+                <dd className="text-text">{c.value}<Quote claim={c} /></dd>
               </div>
             ))}
           </dl>

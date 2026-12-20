@@ -110,7 +110,7 @@ describe('MatrixCell', () => {
 
     it('renders no marker when there is nothing extra', () => {
       const td = renderCell({ membershipTypes: types('Direct') });
-      expect(td.querySelector('.bg-rose-600')).toBeNull();
+      expect(td.querySelector('.bg-danger')).toBeNull();
     });
   });
 
@@ -127,8 +127,8 @@ describe('MatrixCell', () => {
 
     it('shows the fewer and the more count side by side on one cell', () => {
       const td = renderCell({ missingAccessCount: 1, extraAccessCount: 3 });
-      expect(td.querySelector('.bg-amber-500')).toHaveTextContent('1');
-      expect(td.querySelector('.bg-rose-600')).toHaveTextContent('3');
+      expect(td.querySelector('.bg-warning')).toHaveTextContent('1');
+      expect(td.querySelector('.bg-danger')).toHaveTextContent('3');
       expect(td.getAttribute('title')).toContain('does not account for');
       expect(td.getAttribute('title')).toContain('but this subject does not have');
     });
@@ -144,7 +144,7 @@ describe('MatrixCell', () => {
         heldOutsideNames: 'BR-Engineering-Tools',
       });
       expect(screen.getByText('D')).toBeInTheDocument();
-      expect(td.querySelector('.bg-rose-600')).toHaveTextContent('1');
+      expect(td.querySelector('.bg-danger')).toHaveTextContent('1');
       expect(td.getAttribute('title')).toContain('Direct');
       expect(td.getAttribute('title')).toContain('no business role assigns this resource to this subject');
       expect(td.getAttribute('title')).toContain('carries no assignment of it for this subject');
@@ -168,7 +168,7 @@ describe('MatrixCell', () => {
       const td = renderCell({
         membershipTypes: types('Direct'), heldOutsideCount: 2, heldOutsideNames: 'BR-A, BR-B',
       });
-      expect(td.querySelector('.bg-rose-600')).toHaveTextContent('2');
+      expect(td.querySelector('.bg-danger')).toHaveTextContent('2');
       expect(td.getAttribute('title')).toContain('granted by 2 business roles (BR-A, BR-B)');
       expect(td.getAttribute('title'))
         .toContain('none of which carries an assignment of it for this subject');
@@ -176,7 +176,7 @@ describe('MatrixCell', () => {
 
     it('renders no marker on a cell whose access the role does account for', () => {
       const td = renderCell({ membershipTypes: types('Indirect'), managed: true, heldOutsideCount: 0 });
-      expect(td.querySelector('.bg-rose-600')).toBeNull();
+      expect(td.querySelector('.bg-danger')).toBeNull();
     });
   });
 
@@ -191,7 +191,7 @@ describe('MatrixCell', () => {
     it('yields the corner to the folded-role count so the two never overlap', () => {
       const td = renderCell({ membershipTypes: types('Direct'), overGrant: 'Eligible', extraAccessCount: 2 });
       expect(screen.queryByText('+')).toBeNull();
-      expect(td.querySelector('.bg-rose-600')).toHaveTextContent('2');
+      expect(td.querySelector('.bg-danger')).toHaveTextContent('2');
     });
   });
 });
@@ -211,7 +211,7 @@ describe('MatrixCell — selectable (the workbench), and the matrix’s own cell
     expect(td).toHaveAttribute('role', 'button');
     expect(td).toHaveAttribute('aria-pressed', 'true');
     expect(td).toHaveAttribute('aria-label', 'Other context — Direct');
-    expect(td.className).toMatch(/outline-blue-600/);
+    expect(td.className).toMatch(/outline-info/);
     expect(td).toHaveTextContent('DO');
     const user = userEvent.setup();
     await user.click(td);

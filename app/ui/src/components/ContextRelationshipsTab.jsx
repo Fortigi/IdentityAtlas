@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import ContextMemberPicker from './contexts/ContextMemberPicker';
 import MemberReferences from './contexts/MemberReferences';
 import { NoAccessName, OpenDetailsButton } from './EntityLink';
@@ -8,6 +8,9 @@ import ContextTemplateIcon from './contexts/ContextTemplateIcon';
 import { memberKindNoun } from '@ui/utils/contextStyles';
 import { visibleMemberColumns, memberRowAction } from './ContextRelationshipsTab.helpers';
 import { removeContextMember } from './contexts/memberEdits';
+import ColumnPicker from './ColumnPicker';
+import TableHeader from './ui/TableHeader';
+import useMemberColumns from '@ui/hooks/useMemberColumns';
 
 // ─── Sub-units and members ─────────────────────────────────────────────────
 // Two plain sections: the sub-units (each opening its own page) and the
@@ -37,24 +40,24 @@ export default function ContextRelationshipsTab({ subContexts, sectionIds = {}, 
   );
 }
 
-const CARD = 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 scroll-mt-4';
-const STICKY_NAME = 'sm:sticky sm:left-0 sm:z-10 sm:bg-white dark:sm:bg-gray-800';
+const CARD = 'bg-surface border border-border rounded-lg p-6 scroll-mt-4';
+const STICKY_NAME = 'sm:sticky sm:left-0 sm:z-10 sm:bg-surface';
 
 // ─── Sub-units ─────────────────────────────────────────────────────────────
 export function SubUnitsList({ id, subContexts, attrs, openContext = () => undefined }) {
   return (
     <section id={id} aria-label="Sub-units" className={CARD}>
-      <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Sub-units ({subContexts.length})</h3>
+      <h3 className="text-sm font-semibold text-text mb-3">Sub-units ({subContexts.length})</h3>
       <div className="space-y-1">
         {subContexts.map(sc => {
           const body = (
             <>
               <span className="flex items-center gap-2 min-w-0">
-                <span className="text-gray-500 dark:text-gray-400"><ContextTemplateIcon category={sc.contextCategory || attrs.contextCategory} /></span>
-                <span className="text-sm text-gray-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-blue-300 truncate">{sc.displayName}</span>
+                <span className="text-text-muted"><ContextTemplateIcon category={sc.contextCategory || attrs.contextCategory} /></span>
+                <span className="text-sm text-text group-hover:text-info truncate">{sc.displayName}</span>
               </span>
               {sc.memberCount != null && (
-                <span className="text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap">{sc.memberCount} {memberKindNoun(attrs.targetType, sc.memberCount)}</span>
+                <span className="text-xs text-text-muted whitespace-nowrap">{sc.memberCount} {memberKindNoun(attrs.targetType, sc.memberCount)}</span>
               )}
             </>
           );
@@ -69,7 +72,7 @@ export function SubUnitsList({ id, subContexts, attrs, openContext = () => undef
               key={sc.id}
               type="button"
               onClick={open}
-              className="w-full text-left flex items-center justify-between gap-3 px-3 py-2 rounded hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors group"
+              className="w-full text-left flex items-center justify-between gap-3 px-3 py-2 rounded hover:bg-surface-raised transition-colors group"
             >
               {body}
             </button>
@@ -88,11 +91,23 @@ export function MembersPanel({
   members, memberTotal, membersLoading, membersError,
   memberPage, onMemberPageChange, pageSize,
   authFetch, onMembersChanged, onOpenDetail,
+  extraColumns = [], onExtraColumnsChange, memberSort = null, onMemberSortChange,
 }) {
   const [editing, setEditing] = useState(false);
   const totalPages = Math.ceil(memberTotal / pageSize);
   const editMode = canEditMembers && editing;
   const hasSubUnitMembers = attrs.totalMemberCount > (attrs.directMemberCount || 0);
+  const columnChoice = useMemberColumns(attrs.targetType, members, authFetch);
+  // The picked fields and linked items travel with the members request (?columns=):
+  // tell the page's reader when they differ from what it last asked for. Only
+  // once members are here — before that the column set is not known yet.
+  const wantedExtras = columnChoice.extraKeys.join('\n');
+  const askedExtras = extraColumns.join('\n');
+  useEffect(() => {
+    if (onExtraColumnsChange && members.length > 0 && wantedExtras !== askedExtras) {
+      onExtraColumnsChange(wantedExtras ? wantedExtras.split('\n') : []);
+    }
+  }, [onExtraColumnsChange, members.length, wantedExtras, askedExtras]);
 
   async function removeMember(memberId) {
     if (await removeContextMember(authFetch, contextId, memberId)) onMembersChanged();
@@ -101,14 +116,14 @@ export function MembersPanel({
   return (
     <section id={id} aria-label={title} className={CARD}>
       <div className="flex items-center justify-between mb-3 gap-4 flex-wrap">
-        <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+        <h3 className="text-sm font-semibold text-text">
           {title} ({memberTotal})
           {hasSubUnitMembers && !includeDescendants && (
-            <span className="ml-2 text-xs font-normal text-gray-600 dark:text-gray-400">in this unit only</span>
+            <span className="ml-2 text-xs font-normal text-text-muted">in this unit only</span>
           )}
         </h3>
         <div className="flex items-center gap-3 flex-wrap">
-          <label className="flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-400 cursor-pointer">
+          <label className="flex items-center gap-1.5 text-xs text-text-muted cursor-pointer">
             <input type="checkbox" checked={includeDescendants} onChange={e => onIncludeDescendantsChange(e.target.checked)} className="w-3.5 h-3.5" />
             Include sub-units
           </label>
@@ -117,12 +132,19 @@ export function MembersPanel({
             value={memberSearch}
             onChange={e => onMemberSearchChange(e.target.value)}
             placeholder="Search members…"
-            className="text-sm border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-1 w-full sm:w-64 bg-white dark:bg-gray-700 dark:text-gray-200 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-400 dark:focus:ring-blue-500 focus:border-transparent"
+            className="text-sm border border-border rounded-lg px-3 py-1 w-full sm:w-64 bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent"
             aria-label="Search members"
           />
+          {members.length > 0 && columnChoice.catalog.length > 0 && (
+            <ColumnPicker
+              catalog={columnChoice.catalog} chosenKeys={columnChoice.chosenKeys}
+              onToggle={columnChoice.onToggle} onReset={columnChoice.onReset}
+              subtitle="Pick the columns to show for these members, also fields of linked items (owners, manager). Your choice is kept for every list like this one."
+            />
+          )}
           {canEditMembers && (
             <button type="button" onClick={() => setEditing(e => !e)} aria-pressed={editMode}
-              className="rounded bg-gray-200 px-3 py-1 text-sm font-medium text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">
+              className="rounded bg-border px-3 py-1 text-sm font-medium text-text hover:bg-border">
               {editMode ? 'Done' : 'Edit members'}
             </button>
           )}
@@ -137,6 +159,8 @@ export function MembersPanel({
 
       <MembersBody
         loading={membersLoading} error={membersError} members={members} attrs={attrs} editMode={editMode} contextId={contextId}
+        chosenColumnKeys={columnChoice.chosenKeys} columnCatalog={columnChoice.catalog}
+        sort={memberSort} onSort={onMemberSortChange}
         includeDescendants={includeDescendants} onOpenDetail={onOpenDetail} onRemove={removeMember}
       />
       {!membersLoading && members.length > 0 && totalPages > 1 && (
@@ -147,16 +171,28 @@ export function MembersPanel({
 }
 
 function MembersBody({ loading, error, members, ...tableProps }) {
-  if (loading) return <div className="text-center text-gray-600 dark:text-gray-400 py-8 text-sm">Loading members…</div>;
-  if (error) return <div role="alert" className="text-center text-red-700 dark:text-red-400 py-8 text-sm">Members could not be loaded ({error}).</div>;
-  if (members.length === 0) return <div className="text-center text-gray-600 dark:text-gray-400 py-8 text-sm">No members found.</div>;
+  if (loading) return <div className="text-center text-text-muted py-8 text-sm">Loading members…</div>;
+  if (error) return <div role="alert" className="text-center text-danger py-8 text-sm">Members could not be loaded ({error}).</div>;
+  if (members.length === 0) return <div className="text-center text-text-muted py-8 text-sm">No members found.</div>;
   return <MembersTable members={members} {...tableProps} />;
+}
+
+// A member table header: a column the API can sort on (`sortKey`) sorts the
+// whole list when pressed, when the page passes `onSort`; any other is its label.
+function MemberHeader({ col, className, sort, onSort, onOpenDetail }) {
+  if (col.sortKey && onSort) {
+    return (
+      <TableHeader label={col.label} active={sort?.key === col.sortKey} dir={sort?.dir}
+        onSort={() => onSort(col.sortKey)} align={col.align} className={className} />
+    );
+  }
+  return <th className={className}>{col.header ? col.header({ onOpenDetail }) : col.label}</th>;
 }
 
 // The table reads as a two-line card per member on a narrow screen: the name
 // on the first line, the other columns wrapping under it.
-function MembersTable({ members, attrs, editMode, includeDescendants, onOpenDetail, onRemove, contextId }) {
-  const columns = visibleMemberColumns(attrs.targetType, members);
+function MembersTable({ members, attrs, editMode, includeDescendants, onOpenDetail, onRemove, contextId, chosenColumnKeys, columnCatalog, sort, onSort }) {
+  const columns = visibleMemberColumns(attrs.targetType, members, chosenColumnKeys, columnCatalog);
   // A context owner can open a member's references — of this unit's own
   // members, so not while sub-units are included (the API checks membership).
   const withReferences = !!useContextOwnerScope() && !includeDescendants && !editMode;
@@ -173,12 +209,11 @@ function MembersTable({ members, attrs, editMode, includeDescendants, onOpenDeta
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="hidden sm:table-header-group">
-          <tr className="text-left text-xs text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-gray-700">
-            <th className={`pb-2 pr-3 align-bottom font-medium ${stickyName}`}>Name</th>
+          <tr className="text-left text-xs text-text-muted border-b border-border">
+            <MemberHeader col={{ label: 'Name', sortKey: 'displayName' }} className={`pb-2 pr-3 align-bottom font-medium ${stickyName}`} sort={sort} onSort={onSort} />
             {columns.map(c => (
-              <th key={c.key || c.label} className={`pb-2 pr-3 align-bottom font-medium${c.align === 'right' ? ' text-right' : ''}${c.matrix ? ' px-1 text-center' : ''}`}>
-                {c.header ? c.header({ onOpenDetail }) : c.label}
-              </th>
+              <MemberHeader key={c.key || c.label} col={c} sort={sort} onSort={onSort} onOpenDetail={onOpenDetail}
+                className={`pb-2 pr-3 align-bottom font-medium${c.align === 'right' ? ' text-right' : ''}${c.matrix ? ' px-1 text-center' : ''}`} />
             ))}
             {editMode && <th className="pb-2 font-medium"><span className="sr-only">Actions</span></th>}
           </tr>
@@ -205,12 +240,12 @@ function MemberRow({ member: m, columns, span, contextId, attrs, stickyName, edi
   // references (a context owner's page: an "Open" button beside it instead), or
   // where the API marked the member as not openable for this reader.
   const rowOpens = !!onOpenDetail && !references && m.accessible !== false;
-  const rowLink = rowOpens ? ' hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer' : '';
-  const nameClass = rowOpens ? 'text-blue-700 dark:text-blue-300 hover:underline' : 'text-gray-900 dark:text-gray-100';
+  const rowLink = rowOpens ? ' hover:bg-surface-raised cursor-pointer' : '';
+  const nameClass = rowOpens ? 'text-info hover:underline' : 'text-text';
   return (
     <Fragment>
       <tr
-        className={`flex flex-wrap items-baseline gap-x-3 py-1.5 sm:table-row sm:py-0 border-b border-gray-100 dark:border-gray-700${rowLink}`}
+        className={`flex flex-wrap items-baseline gap-x-3 py-1.5 sm:table-row sm:py-0 border-b border-border${rowLink}`}
         onClick={rowOpens ? () => onOpenDetail(kind, m.id, m.displayName) : undefined}
       >
         <td className={`w-full sm:w-auto sm:py-1.5 sm:pr-3 ${nameClass} ${stickyName}`}>
@@ -228,7 +263,7 @@ function MemberRow({ member: m, columns, span, contextId, attrs, stickyName, edi
         )}
       </tr>
       {references?.open && (
-        <tr className="block sm:table-row border-b border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40">
+        <tr className="block sm:table-row border-b border-border bg-canvas">
           <td colSpan={span} className="block sm:table-cell px-3 py-3">
             <MemberReferences contextId={contextId} memberId={m.id} />
           </td>
@@ -261,7 +296,7 @@ export function ReferencesToggle({ name, open, onToggle }) {
   return (
     <button type="button" onClick={onToggle} aria-expanded={open} title={open ? 'Hide references' : 'Show references'}
       className="inline-flex items-center gap-1.5 text-left hover:underline">
-      <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" className={`h-3.5 w-3.5 shrink-0 text-gray-600 dark:text-gray-400 transition-transform${open ? ' rotate-90' : ''}`}>
+      <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" className={`h-3.5 w-3.5 shrink-0 text-text-muted transition-transform${open ? ' rotate-90' : ''}`}>
         <path fillRule="evenodd" d="M7.21 14.77a.75.75 0 0 1 .02-1.06L11.17 10 7.23 6.29a.75.75 0 1 1 1.04-1.08l4.5 4.25a.75.75 0 0 1 0 1.08l-4.5 4.25a.75.75 0 0 1-1.06-.02Z" clipRule="evenodd" />
       </svg>
       {name}
@@ -273,10 +308,10 @@ function RowAction({ action, onRemove }) {
   if (action.kind === 'remove') {
     return (
       <button type="button" onClick={e => { e.stopPropagation(); onRemove(); }}
-        className="text-xs text-red-700 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300">Remove</button>
+        className="text-xs text-danger hover:text-danger">Remove</button>
     );
   }
-  return <span className="text-xs text-gray-600 dark:text-gray-400" title={action.title}>{action.text}</span>;
+  return <span className="text-xs text-text-muted" title={action.title}>{action.text}</span>;
 }
 
 // Resolve the detail-page kind to open for a member of a context targeting
@@ -285,18 +320,17 @@ function RowAction({ action, onRemove }) {
 function memberDetailKind(targetType, member) {
   if (targetType === 'Identity') return 'identity';
   if (targetType === 'Resource') return member?.resourceType === 'BusinessRole' ? 'access-package' : 'group';
-  if (targetType === 'System') return 'system';
   return 'user';
 }
 
 // ─── Pagination ────────────────────────────────────────────────────────────
 // `onMemberPageChange` takes an updater (a state setter). Shared with the People overview.
 export function MembersPagination({ memberPage, totalPages, onMemberPageChange }) {
-  const btn = 'text-xs text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed border border-gray-200 dark:border-gray-700 rounded px-2 py-1';
+  const btn = 'text-xs text-text-muted hover:text-text disabled:opacity-40 disabled:cursor-not-allowed border border-border rounded px-2 py-1';
   return (
-    <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100 dark:border-gray-700">
+    <div className="flex items-center justify-between mt-3 pt-3 border-t border-border">
       <button type="button" onClick={() => onMemberPageChange(p => Math.max(0, p - 1))} disabled={memberPage === 0} className={btn}>Previous</button>
-      <span className="text-xs text-gray-600 dark:text-gray-400">Page {memberPage + 1} of {totalPages}</span>
+      <span className="text-xs text-text-muted">Page {memberPage + 1} of {totalPages}</span>
       <button type="button" onClick={() => onMemberPageChange(p => Math.min(totalPages - 1, p + 1))} disabled={memberPage >= totalPages - 1} className={btn}>Next</button>
     </div>
   );
