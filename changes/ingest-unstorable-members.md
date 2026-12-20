@@ -1,3 +1,0 @@
-- Systems can no longer be chosen as the kind of a context. A context of systems could never hold a member (a system's id does not fit in a membership), so it was always empty; existing ones are removed on upgrade, and a unit that hung below one becomes a top-level unit.
-- The ingest API now refuses a context or context member of kind `System`, naming the record, instead of storing something that matched nothing.
-- The ingest API no longer offers `extendedAttributes` on identity members: the value was never stored.

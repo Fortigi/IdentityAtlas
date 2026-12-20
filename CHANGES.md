@@ -1,5 +1,13 @@
 ## Changes in this PR
 
+- The ingest API no longer lists five fields it could not store: `contextId` on accounts, resources and persons (membership of a context is sent to `ingest/context-members`), and `managerExternalId` / `managerIdentityExternalId` on a context. No crawler sent them. A value sent under one of these names is kept as an ordinary attribute, as before.
+- Ingest: an assignment whose `policyId` is not a valid id is now refused with a message that names the record, instead of failing the whole upload with a database error.
+- Systems can no longer be chosen as the kind of a context. A context of systems could never hold a member (a system's id does not fit in a membership), so it was always empty; existing ones are removed on upgrade, and a unit that hung below one becomes a top-level unit.
+- The ingest API now refuses a context or context member of kind `System`, naming the record, instead of storing something that matched nothing.
+- The ingest API no longer offers `extendedAttributes` on identity members: the value was never stored.
+
+## Changes in this PR
+
 - Pull requests are now checked against the documentation: the crawler list and "experimental" warnings in the guides must match the crawlers that ship, and a change to a mapped product area needs a guide change or a stated reason.
 - A pull request that changes a page shown in the guides gets an advisory comparison of the affected documentation screenshots, and an advisory review of the change against the reader guides.
 - The nightly documentation review continues from the last commit it reviewed successfully, so a failed night no longer leaves changes unreviewed.
