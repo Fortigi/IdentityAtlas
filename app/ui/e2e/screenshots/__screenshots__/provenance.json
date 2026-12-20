@@ -1,7 +1,7 @@
 {
   "_comment": "Written by app/ui/scripts/screenshots.sh --update. The build the baselines were captured from, and the image that rasterised them.",
-  "uiCommit": "649c529762cc9a3404cf1ddb6f83d5cd036aaf6e",
-  "uiCommitSubject": "fix: mutation scope and a test for ChoiceCard (#1902)",
+  "uiCommit": "60a8f36288c93e09d55f47bde8d02248f502b335",
+  "uiCommitSubject": "test: the bare/framed Modal check follows the surface token",
   "playwrightImage": "mcr.microsoft.com/playwright:v1.65.2-noble",
   "baselines": [
     "admin-crawlers-dark.png",
