@@ -5062,6 +5062,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-painted-in-code-palette-colours-set-as-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The painted-in-code palette — colours set as values
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#visual-baselines" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6587,6 +6598,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-painted-in-code-palette-colours-set-as-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The painted-in-code palette — colours set as values
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#visual-baselines" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6988,7 +7010,37 @@
 </tbody>
 </table>
 <p>Guarded by <code>app/ui/src/__tests__/badgePalette.guard.test.js</code>: a class naming a token <code>index.css</code> does not declare (which Tailwind compiles to <strong>no colour at all</strong> — an unpainted badge and a green unit test), a declared entry nothing uses, and any raw palette tier coming back into the four maps. The browser half — that Tailwind really generated those utilities, and that moving a token repaints the badge — is <code>app/ui/e2e/badge-palette.spec.js</code>.</p>
-<p><strong>Guarded by <code>app/ui/src/__tests__/designTokens.guard.test.js</code>:</strong> every token exists in both themes and resolves to a literal colour, every token is exposed through <code>@theme inline</code>, the light focus ring still <em>references</em> <code>primary</code> instead of repeating its hex, the dark focus ring still clears 3:1, and <code>_DARK_SURFACE</code> in <code>utils/colors.js</code> (the backdrop the tag/category pill tints are mixed against) still equals the dark <code>surface</code> token, and every status token clears 4.5:1 on its own 10% tint over <code>surface</code> and <code>surface-raised</code> in both themes — the <code>&lt;Badge&gt;</code> / status-pill recipe (<code>bg-success/10 text-success</code>). That last rule is why light <code>success</code> and <code>warning</code> are the 800 step: at 700 they measure 4.38:1 on the tint.</p>
+<p><strong>Guarded by <code>app/ui/src/__tests__/designTokens.guard.test.js</code>:</strong> every token exists in both themes and resolves to a literal colour, every token is exposed through <code>@theme inline</code>, the light focus ring still <em>references</em> <code>primary</code> instead of repeating its hex, the dark focus ring still clears 3:1, and every status token clears 4.5:1 on its own 10% tint over <code>surface</code> and <code>surface-raised</code> in both themes — the <code>&lt;Badge&gt;</code> / status-pill recipe (<code>bg-success/10 text-success</code>). That last rule is why light <code>success</code> and <code>warning</code> are the 800 step: at 700 they measure 4.38:1 on the tint.</p>
+<h3 id="the-painted-in-code-palette-colours-set-as-values">The painted-in-code palette — colours set as values<a class="headerlink" href="#the-painted-in-code-palette-colours-set-as-values" title="Permanent link">&para;</a></h3>
+<p>A third family, <code>--viz-*</code>, in the same <code>:root</code> / <code>.dark</code> blocks. Most of the UI paints from a class, and a class resolves its token by itself. These places cannot: a chart line, a graph edge, a matrix swatch or an Excel fill is set as a <strong>value</strong> — an SVG <code>stroke=</code> / <code>fill=</code> / <code>stopColor=</code> presentation attribute, a <code>style={{ … }}</code> colour, a series handed to <code>TimeSeriesChart</code>. A presentation attribute does not resolve <code>var()</code> (that syntax is only valid in a CSS property value) and an <code>.xlsx</code> has no CSS at all, so those need the token's literal value.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What is in it</td>
+<td>the matrix cell badges, the access-package column colours, the tag picker swatches, the chart grid / axis / series colours, the access graph's relation lines, the dashboard brain graph and the entity relationship graph</td>
+</tr>
+<tr>
+<td>Both themes</td>
+<td>an entry with a dark step declares it in <code>.dark</code> like any other token; an entry absent from <code>.dark</code> is the same colour in both themes (the brain graph's node body, the matrix badges)</td>
+</tr>
+<tr>
+<td>How to read it</td>
+<td><code>useThemeTokens()</code> in a component, <code>readThemeTokens(isDark)</code> / <code>themeToken(isDark, name)</code> outside one (the Excel export, <code>getAccessPackageColor</code>) — both in <code>app/ui/src/utils/themeTokens.js</code>. Never write a hex</td>
+</tr>
+<tr>
+<td>Why a read and not a <code>var()</code></td>
+<td>see above. Where the colour genuinely goes into a CSS property (a risk bar's <code>backgroundColor</code>), referencing <code>var(--cat-tier-…-bar)</code> is still the lighter answer</td>
+</tr>
+</tbody>
+</table>
+<p>That module needs <code>index.css</code>'s values even where the cascade cannot be read, because jsdom resolves no custom properties and every component test would otherwise paint <code>undefined</code>. It gets them by <strong>parsing <code>index.css</code> itself</strong> (<code>import … from '../index.css?raw'</code>, through <code>utils/cssTokens.js</code>, the same parser the guards use), so there is no second copy: changing a chart colour is one edit to <code>index.css</code>. The parsed map includes the <code>surface</code> token the tag-pill tints are mixed against — which is what retired the slice-1 <code>_DARK_SURFACE</code> guard: <code>utils/colors.js</code> no longer keeps a copy of the dark surface, it reads the token.</p>
+<p>A <strong>hex colour literal</strong> anywhere under <code>app/ui/src/**</code> (outside that module and the test tree) fails the raw-palette ratchet — its <code>hexFiles</code> baseline is empty. See § The raw-palette gate.</p>
 <h3 id="visual-baselines">Visual baselines<a class="headerlink" href="#visual-baselines" title="Permanent link">&para;</a></h3>
 <p><code>app/ui/e2e/screenshots/</code> holds 14 <code>toHaveScreenshot</code> baselines — 7 pages × light/dark — that prove a refactor changed nothing visible. They are rendered in the official Playwright image, tagged after the lockfile's <code>@playwright/test</code> version, which is also the <strong>only</strong> place they may be regenerated:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">cd</span><span class="w"> </span>app/ui
@@ -7148,9 +7200,19 @@
 <td>the same two things, counted per file across <strong>both</strong> <code>app/ui/src/**</code> and <code>tools/crawlers/**</code>, against the shrink-only baseline in <code>.ci/ui-palette-baseline.json</code> — see below</td>
 </tr>
 <tr>
+<td><strong>Hex-literal check</strong></td>
+<td>error</td>
+<td>a hex colour written into a value (<code>stroke="#65a30d"</code>, <code>{ color: '#fff' }</code>) anywhere under <code>app/ui/src/**</code>. Part of the same ratchet, baseline <strong>zero</strong> — declare it in the <code>--viz-*</code> block and read it through <code>utils/themeTokens.js</code></td>
+</tr>
+<tr>
 <td><code>designTokens.guard.test.js</code></td>
 <td>error</td>
-<td>a design token missing from a theme, not exposed to Tailwind, a light focus ring that stopped deriving from <code>primary</code>, or <code>_DARK_SURFACE</code> drifting from the dark <code>surface</code> token</td>
+<td>a design token missing from a theme, not exposed to Tailwind, or a light focus ring that stopped deriving from <code>primary</code></td>
+</tr>
+<tr>
+<td><code>themeTokens.guard.test.js</code></td>
+<td>error</td>
+<td><code>utils/themeTokens.js</code> resolving a <code>--viz-*</code> token differently from <code>index.css</code> (per theme, per token), handing out a <code>var()</code> an SVG attribute cannot resolve, or reading the live cascade for the wrong theme mid-toggle</td>
 </tr>
 <tr>
 <td><code>badgePalette.guard.test.js</code></td>
@@ -7221,6 +7283,7 @@ the baseline cannot go stale:</p>
 </tr>
 </tbody>
 </table>
+<p>It counts a <strong>third</strong> thing under the same rule: hex colour literals, in the <code>hexFiles</code> section of the same baseline, over <code>app/ui/src/**</code> only. That baseline is <strong>empty</strong> — #1905 moved every one of them into the <code>--viz-*</code> block — so any hex literal in a component fails, naming the file. It has no ESLint half on purpose: the lint rule is allowlisted in exactly the files that most need the check (holding colour is their job) and it lints the test tree, where a hex is legitimate fixture data. <code>app/ui/src/utils/themeTokens.js</code>, which commits <code>index.css</code>'s values for jsdom, is the one exemption.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python3<span class="w"> </span>tools/palette/ratchet.py<span class="w">            </span><span class="c1"># check (what CI runs)</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>python3<span class="w"> </span>tools/palette/ratchet.py<span class="w"> </span>--update<span class="w">   </span><span class="c1"># after a cleanup: lower / drop entries</span>
 </code></pre></div>
