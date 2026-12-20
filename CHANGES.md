@@ -1,5 +1,10 @@
 ## Changes in this PR
 
+- The remaining screens (sync logs, the access graph, the job and crawler panels, auth and the smaller pages the earlier slices left) now take their colours from the shared design tokens, so they read consistently in both the light and the dark theme.
+- New design tokens for white text on a filled accent (`on-accent`) and for console panes that stay dark in both themes (`terminal`), documented in the style guide.
+
+## Changes in this PR
+
 - The Business roles page has a Columns button, like the Users, Identities and Resources pages: hide the default columns, or add any field business roles carry (description, source system, extended attributes) and their relations (members, owners, role portfolios), including one step further, such as the Accountable of a role's portfolio
 - The Columns picker on the list pages and the Business roles search box say "role portfolio" instead of "catalog", like the rest of the app
 - Business roles: the Tags column is always shown, last, as on the Users, Resources and Identities lists; it is no longer offered in the Columns dialog.
