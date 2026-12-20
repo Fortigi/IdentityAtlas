@@ -207,10 +207,10 @@ describe('Modal — bare', () => {
   it('draws no panel frame of its own, where the framed dialog does', () => {
     render(<BareHarness />);
     const bare = screen.getByRole('dialog', { name: 'Configure Entra' });
-    expect(bare.className).not.toMatch(/bg-white|border|shadow|p-5/);
+    expect(bare.className).not.toMatch(/bg-surface|border|shadow|p-5/);
     cleanup();
     render(<Modal title="Framed" onClose={() => {}}>text</Modal>);
-    expect(screen.getByRole('dialog', { name: 'Framed' }).className).toMatch(/bg-white.*border.*shadow-xl.*p-5/);
+    expect(screen.getByRole('dialog', { name: 'Framed' }).className).toMatch(/bg-surface.*border.*shadow-xl.*p-5/);
   });
 
   it('sits centred on the overlay and focuses the first control of the content', () => {
