@@ -184,12 +184,12 @@ def _read_head(path):
 
 
 def _read_base(path, base):
-    """The baseline as committed at `base`; {} when it did not exist yet."""
+    """The baseline as committed at `base`; None when it did not exist yet."""
     out = subprocess.run(["git", "show", f"{base}:{path}"], cwd=REPO,
                          capture_output=True, text=True, encoding="utf-8")
     if out.returncode != 0:
         if "exists on disk, but not in" in out.stderr or "does not exist in" in out.stderr:
-            return {}
+            return None
         raise RuntimeError(f"git show {base}:{path} failed: {out.stderr.strip()}")
     return json.loads(out.stdout)
 
@@ -201,6 +201,21 @@ def unclassified(repo=REPO):
     return [n for n in names if n not in BASELINES and n not in NOT_BASELINES]
 
 
+def _check(path, label, direction, base):
+    """Annotations and summary lines for one baseline. A baseline the base
+    commit does not have yet is new: its entries are where the ratchet starts,
+    not a relaxation, so it gets one notice rather than a warning per entry."""
+    before, after = _read_base(path, base), _read_head(path)
+    if before is None:
+        if not after:
+            return [], []
+        return [f"::notice file={path},title={_escape(label)} added"
+                f"::{_escape(path)} is a new baseline; its entries are the starting point"], []
+    found = loosenings(before, after, direction,
+                       still_exists=lambda name: os.path.exists(os.path.join(REPO, name)))
+    return report_lines(path, label, found)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base", required=True, help="the PR's base commit")
@@ -208,9 +223,7 @@ def main(argv=None):
 
     all_annotations, all_summary = [], []
     for path, (label, direction) in BASELINES.items():
-        found = loosenings(_read_base(path, args.base), _read_head(path), direction,
-                           still_exists=lambda name: os.path.exists(os.path.join(REPO, name)))
-        annotations, summary = report_lines(path, label, found)
+        annotations, summary = _check(path, label, direction, args.base)
         all_annotations += annotations
         all_summary += summary
 
