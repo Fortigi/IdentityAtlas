@@ -5210,6 +5210,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#the-controls-gate-two-mechanisms-one-matcher" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The controls gate — two mechanisms, one matcher
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -6757,6 +6768,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#the-controls-gate-two-mechanisms-one-matcher" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The controls gate — two mechanisms, one matcher
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7190,13 +7212,15 @@ paints a primary — the wizards' <code>buttonClass('primary', 'lg')</code> amon
 </ul>
 <h2 id="4-components-interaction-patterns">4. Components &amp; interaction patterns<a class="headerlink" href="#4-components-interaction-patterns" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Reuse before creating</strong> (repo rule): search for an existing component/util first; 3+ copies of the same markup is a mandatory extraction. The shared set lives in <strong><code>app/ui/src/components/ui/</code></strong> — <code>Button</code>, <code>TableHeader</code>, <code>Badge</code>, <code>Card</code>, <code>Modal</code>, <code>Field</code>, <code>ErrorBox</code>, all built on the tokens above. <code>DetailSection.jsx</code> and <code>EmptyState.jsx</code> still live beside their features.</li>
+<li><strong>Reuse before creating</strong> (repo rule): search for an existing component/util first; 3+ copies of the same markup is a mandatory extraction. The shared set lives in <strong><code>app/ui/src/components/ui/</code></strong> — <code>Button</code>, <code>TableHeader</code>, <code>Badge</code>, <code>Card</code>, <code>Chip</code>, <code>Notice</code>, <code>Modal</code>, <code>Field</code>, <code>Checkbox</code>, <code>Radio</code>, <code>ErrorBox</code>, all built on the tokens above. <code>DetailSection.jsx</code> and <code>EmptyState.jsx</code> still live beside their features.</li>
 <li><strong><code>className</code> on a shared component is layout only</strong> — margin, width, alignment. A colour passed in reopens the sprawl <code>components/ui/</code> closes; <code>src/__tests__/uiComponentTokens.test.js</code> fails on a raw palette class in that folder, and the ESLint rule follows in #1895.</li>
 <li><strong>No native dialogs.</strong> Never use <code>window.confirm</code> / <code>alert</code> / <code>prompt</code> — they're unstyled, not dark-mode aware, and untestable. Use an in-app confirm/toast. Enforced by <code>local/no-native-dialogs</code>.</li>
 <li><strong>Feedback:</strong> prefer inline messages / a toast over blocking dialogs. Loading/empty/error states should be explicit and, for empty states, offer a next step (<code>EmptyState</code> with a CTA).</li>
 <li><strong>Buttons:</strong> <code>components/ui/Button.jsx</code>, with the recipe in <code>components/ui/buttonStyles.js</code> — <strong>that file is the list of variants and sizes</strong>, each with a comment saying which role it is for; read it rather than reproducing the set here. One primary style (blue); don't hand-roll new colour/size combos. A role the scale genuinely does not cover is a new entry there, documented, never a class string in a feature file.</li>
 <li><strong>Delete buttons:</strong> <code>&lt;Button variant="danger"&gt;</code> from <code>components/ui/Button.jsx</code> — the word "Delete" (not an icon) in red on a red outline, <code>ariaLabel</code> naming what it deletes; <code>size="md"</code> beside toolbar buttons. It always opens the in-app <code>dialog.confirm({ danger: true })</code> before anything is deleted. (A tag pill's × and a red item in a ⋯ menu are the two established exceptions.)</li>
 <li><strong>Sortable table headers:</strong> <code>components/ui/TableHeader.jsx</code> — a <code>&lt;button&gt;</code> inside the <code>&lt;th&gt;</code> (Tab + Enter/Space), <code>aria-sort</code> on the <code>&lt;th&gt;</code>, an <code>info</code>-token ▲/▼ on the sorted column and a muted ▲ on the others. Never put <code>onClick</code> on the <code>&lt;th&gt;</code> itself.</li>
+<li><strong>Checkboxes and radios:</strong> <code>components/ui/Checkbox.jsx</code> and <code>Radio.jsx</code> — a <code>&lt;label&gt;</code> wrapping the <strong>native</strong> input, so the control keeps its semantics and keyboard behaviour and always has an accessible name. The glyph is themed with <code>accent-primary</code> (<code>accent-color</code> paints the native tick in both themes from the one token), so there is no custom-drawn SVG control. Both are thin wrappers over <code>components/ui/ToggleControl.jsx</code>, which holds that markup and the size steps once; call the two by name, not it.</li>
+<li><strong>Don't hand-roll a control.</strong> A native <code>&lt;button&gt;</code> / <code>&lt;input&gt;</code> / <code>&lt;select&gt;</code> / <code>&lt;textarea&gt;</code> that carries its own skin in <code>className</code> is a fork of the recipe, and <code>local/no-handrolled-controls</code> fails it — see § The controls gate. When a control genuinely needs a <code>ref</code> or ARIA props the component does not take, keep the native element and apply <code>buttonClass()</code> / <code>inputClass()</code> to it.</li>
 </ul>
 <h2 id="5-terminology-glossary">5. Terminology (glossary)<a class="headerlink" href="#5-terminology-glossary" title="Permanent link">&para;</a></h2>
 <p>Use the left column in all user-facing text. Banned terms are enforced by <code>local/no-legacy-jargon</code>.</p>
@@ -7314,6 +7338,16 @@ paints a primary — the wizards' <code>buttonClass('primary', 'lg')</code> amon
 <td>a file naming a categorical-palette token <code>index.css</code> does not declare, a declared entry nothing uses, or a raw palette tier / <code>dark:</code> twin back in one of the files that paint from the palette</td>
 </tr>
 <tr>
+<td><code>local/no-handrolled-controls</code></td>
+<td>error</td>
+<td>a native <code>&lt;button&gt;</code> / <code>&lt;input&gt;</code> / <code>&lt;select&gt;</code> / <code>&lt;textarea&gt;</code> under <code>app/ui/src/</code> carrying its own <strong>skin</strong> in <code>className</code> — a token paint, a font-size step, padding, a corner, a shadow, a <code>font-*</code> weight or a bare border/ring width. Points at <code>&lt;Button&gt;</code> / <code>&lt;Checkbox&gt;</code> / <code>&lt;Radio&gt;</code> / <code>&lt;Select&gt;</code> / <code>&lt;Field&gt;</code>, or at <code>buttonClass()</code> / <code>inputClass()</code> on the native element — see below</td>
+</tr>
+<tr>
+<td><strong>Controls ratchet</strong></td>
+<td>error</td>
+<td>the same thing, counted per file across <strong>both</strong> <code>app/ui/src/**</code> and <code>tools/crawlers/**</code>, against <code>.ci/ui-controls-baseline.json</code> — the existing controls, recorded rather than migrated</td>
+</tr>
+<tr>
 <td><code>uiComponentTokens.test.js</code></td>
 <td>error</td>
 <td>a palette tier anywhere in <code>components/ui/</code> — one step stricter than the lint rule, which allowlists that folder</td>
@@ -7396,6 +7430,87 @@ fixture. Change what counts there first, then make both sides agree.</p>
 <p>Layout brackets — <code>grid-cols-[auto_1fr]</code>, <code>w-[320px]</code>, <code>max-h-[40vh]</code>,
 <code>inset-[2px]</code>, <code>z-[60]</code>, <code>calc(…)</code> — deliberately do <strong>not</strong> count: they mostly
 have no token equivalent.</p>
+<h3 id="the-controls-gate-two-mechanisms-one-matcher">The controls gate — two mechanisms, one matcher<a class="headerlink" href="#the-controls-gate-two-mechanisms-one-matcher" title="Permanent link">&para;</a></h3>
+<p>The palette gate stops a raw tier coming back; it does not stop a control
+rebuilt <em>from the tokens</em>. <code>&lt;button className="bg-primary text-on-accent px-3
+py-1 rounded"&gt;</code> passes every colour check and still forks the button recipe, so
+the next design change has to find every copy. #2016 closes that, in the same
+shape as the palette gate.</p>
+<p><strong>What counts as a skin.</strong> A <code>className</code> is a skin as soon as one class paints
+or sizes the control itself: a <strong>design-token paint</strong> (<code>bg-primary</code>,
+<code>text-text-muted</code>, <code>border-border</code>, <code>accent-primary</code>), a <strong>font-size step</strong>
+(<code>text-sm</code>, <code>text-2xs</code>), <strong>padding</strong>, a <strong>corner</strong>, a <strong>shadow</strong>, a <code>font-*</code>
+weight or family, a bare <strong>border / ring width</strong> — plus everything
+<code>local/no-raw-palette</code> counts (a raw tier is a skin too). The token names and
+size steps are <em>derived</em> from <code>index.css</code> through <code>utils/cssTokens.js</code>, so
+adding a token never needs a rule edit.</p>
+<p><strong>What deliberately does not.</strong> Margin, width/height, flex/grid/position,
+<code>gap-*</code>, text alignment, <code>truncate</code>, <code>outline-none</code>, <code>sr-only</code> and the layout
+brackets. A menu row (<code>&lt;button className="flex w-full items-center gap-2"&gt;</code>), a
+<code>&lt;input className="w-full" /&gt;</code> and a bare <code>&lt;input type="checkbox" /&gt;</code> are forks
+of nothing, and a rule that flagged them would only teach people to silence it.</p>
+<p><strong>The sanctioned route passes by construction.</strong> Only the <em>static</em> parts of
+<code>className</code> are read, so <code>className={buttonClass('secondary', 'sm')}</code> — a call
+— contributes nothing and the element is clean. That is how a control that needs
+a <code>ref</code> or ARIA props <code>&lt;Button&gt;</code> does not take stays legal. The accepted blind
+spot is the mirror image: a token-built class string held in a constant
+(<code>&lt;button className={CLS}&gt;</code>) is invisible to the rule, and reviewer judgement
+covers it.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The rule</td>
+<td><code>app/ui/eslint-rules/no-handrolled-controls.js</code>, on for <code>src/**</code>. <strong>Off</strong> for <code>components/ui/**</code> and <code>components/inputs/**</code> (<code>Select</code> / <code>Combobox</code> <em>are</em> the shared recipe for a native select / input) and for every file in the baseline, derived the same way the palette debt is</td>
+</tr>
+<tr>
+<td>The ratchet</td>
+<td><code>tools/palette/controls_ratchet.py</code>, the only gate for <code>tools/crawlers/**</code> and the gate for the grandfathered files. It skips the same two recipe folders (its own test is the guard that the two lists stay in step). Same exact-match table as the palette ratchet above: more fails, fewer fails as stale, 0 leaves the baseline</td>
+</tr>
+<tr>
+<td>Checkbox and radio</td>
+<td>in scope, and pointed at the shared <code>&lt;Checkbox&gt;</code> / <code>&lt;Radio&gt;</code> — a <code>&lt;label&gt;</code> wrapping the native input, themed with <code>accent-primary</code>. <code>range</code>, <code>file</code> and <code>color</code> inputs are exempt in v1: no shared component covers them yet</td>
+</tr>
+<tr>
+<td>Both sides</td>
+<td>the rule reads the JSX AST, the ratchet walks the source text (regex alone cannot find the end of a tag — <code>onClick={() =&gt; a &gt; b}</code> contains the <code>&gt;</code>). <strong><code>tools/palette/control-cases.json</code></strong> is the shared fixture both are tested against, so a divergence fails CI naming it</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>python3<span class="w"> </span>tools/palette/controls_ratchet.py<span class="w">            </span><span class="c1"># check (what CI runs)</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>python3<span class="w"> </span>tools/palette/controls_ratchet.py<span class="w"> </span>--update<span class="w">   </span><span class="c1"># after a cleanup: lower / drop entries</span>
+</code></pre></div>
+<p>Raising an entry needs <code>--update --allow-increase</code>, and #2017's baseline-loosening
+check reports it on the PR (<code>.ci/ui-controls-baseline.json</code> is registered there as
+a ceiling).</p>
+<p><strong>CI wiring — one step, added by a maintainer.</strong> The ESLint half needs no
+workflow change (the <code>lint-js</code> job already runs <code>npm run lint</code> for <code>app/ui</code>, and
+the path filter already watches <code>app/ui/eslint-rules/**</code>). The ratchet half is a
+step in the <code>static-gates</code> job of <code>.github/workflows/pr.yml</code>, after the
+<code>Raw-palette ratchet</code> step and shaped exactly like it — the build that added this
+gate had no <code>workflows</code> permission, so it ships everything else and a maintainer
+commits the step to the PR branch before merge:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="w">      </span><span class="c1"># ── Hand-rolled controls ratchet (scope: code) ─────────────────────────</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">      </span><span class="c1"># Shrink-only baseline of skin-classed native controls</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">      </span><span class="c1"># (.ci/ui-controls-baseline.json). The only CI guard for the crawler</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">      </span><span class="c1"># wizards and for the app/ui files ESLint's</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">      </span><span class="c1"># local/no-handrolled-controls exempts as debt.</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">'Controls</span><span class="nv"> </span><span class="s">ratchet'</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">        </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">controls</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">        </span><span class="nt">if</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">always() &amp;&amp; (env.ALL == 'true' || needs.filter.outputs.code == 'true')</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">        </span><span class="nt">continue-on-error</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">          </span><span class="no">python3 -m pytest tools/palette/test_controls_ratchet.py -q</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">          </span><span class="no">python3 tools/palette/controls_ratchet.py</span>
+</code></pre></div>
+<p>plus <code>Controls=${{ steps.controls.outcome }}</code> in the Verdict step's <code>OUTCOMES</code>
+block, after the Raw-palette line, and the header comment's step count bumped by
+one. Delete this note once the step is on <code>main</code>.</p>
 <p><strong>Warnings fail CI too.</strong> Both <code>npm run lint</code> scripts (UI and API) run with <code>--max-warnings 0</code>, so a rule set to <code>warn</code> blocks a PR exactly like an <code>error</code> does — there is no "yellow but green" state. A warning gets fixed, or — where a human has checked that the rule is wrong for that line — suppressed with <code>// eslint-disable-next-line &lt;rule&gt; -- &lt;why it is safe&gt;</code>. A suppression that stops matching anything is itself reported, so it can't outlive the code it was written for.</p>
 
 
