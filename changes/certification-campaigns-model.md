@@ -1,4 +1,0 @@
-- Added a place to store access-review campaigns from a governance source: each run of a review with its name, type, status, start and deadline, and the recurring review it belongs to.
-- Added a place to store who each campaign asked to review, and, when the request went on to someone else, who holds it now and why (delegated, forwarded, reassigned or escalated).
-- A review decision can now name its campaign, and a source can name the reviewed account and the person who decided by its own ids.
-- The core ontology now describes access-review campaigns from a source and their reviewers, next to Identity Atlas' own reviews.

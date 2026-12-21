@@ -1,3 +1,0 @@
-- The data model description (core ontology) now covers assignment policies, open access requests, business role owners (and rejected owner suggestions) and system owners, so every governance table is described and checked against the database.
-- An access request's own status word from the source is now stored as `requestStateDetail`; crawlers that still send `requestStatus` keep working. Four request columns that were never filled (`isValidationOnly`, `schedule`, `accessPackage`, `syncBatchId`) are removed, also from the AssignmentRequests Excel sheet.
-- Who stated a business role owner is now called `ownerSource` (sync, import or analyst) in the API, so it is no longer confused with the `addedBy` of a context member.

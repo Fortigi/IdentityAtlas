@@ -1,5 +1,36 @@
 ## Changes in this PR
 
+- Access reviews from Entra ID are now stored as campaigns: each review round with its name, status, start and deadline, the recurring review it belongs to, and the reviewers Entra contacted for it.
+- Access-certification campaigns from midPoint are now stored as campaigns, with who was asked to review. When a review was handed on, it also shows who holds it now and whether that was a delegation or an escalation.
+- Access reviews that were already stored get their campaign during the upgrade, so finished Entra ID review rounds (which are not read again) are included. For Entra ID the reviewers who were contacted come along too.
+- The demo dataset now has a review campaign with its reviewers, one of whom had her review work forwarded to a colleague.
+- Added a place to store access-review campaigns from a governance source: each run of a review with its name, type, status, start and deadline, and the recurring review it belongs to.
+- Added a place to store who each campaign asked to review, and, when the request went on to someone else, who holds it now and why (delegated, forwarded, reassigned or escalated).
+- A review decision can now name its campaign, and a source can name the reviewed account and the person who decided by its own ids.
+- The core ontology now describes access-review campaigns from a source and their reviewers, next to Identity Atlas' own reviews.
+- Access reviews: every screen, report and export now reads a review round from its campaign. An access-review decision only says which campaign it was taken in; the round's name, status, start and deadline are stored once, on the campaign.
+- Business role review status ("last reviewed", compliant / missed / reviewed late) is worked out in one place for the governance overview, the business role page and the business role list, from the campaign with the latest deadline that reviewed the role.
+- The reviews on a business role page are grouped per campaign, with the campaign's name and period.
+- The "who was asked to review" report counts the person who holds a handed-on review (delegated, forwarded, reassigned or escalated) as the one who was asked.
+- Excel export: new sheets CertificationCampaigns and CertificationReviewers. The CertificationDecisions sheet has `certificationCampaignId` instead of the review-round columns.
+- API: `GET /api/certification-campaigns` and `GET /api/certification-reviewers` list campaigns and reviewers. `GET /api/certification-decisions`, the ingest endpoint for decisions and the governance overview no longer carry `reviewDefinitionId` and the `reviewInstance…` fields; the overview returns `campaignStatus`.
+- Upgrade: stored decisions keep their history. The round each one describes was already turned into a campaign; this upgrade removes the repeated copies.
+- Access-review decisions now use the same four outcomes for every source: Approve, Deny, DontKnow and NotReviewed. The source's own word (midPoint's "accept" or "reduce", Entra ID's "NotNotified", a CSV file's "Approved") is kept beside it. Before, a midPoint "no response" counted as a completed review on some screens, and a midPoint approval was shown without its colour.
+- A CSV `Decision` column accepts the four outcomes in any casing, plus `Approved` and `Denied`. Any other word is kept as the decision's detail and shown as unknown instead of being counted.
+- Upgrade: stored decisions are translated to the four outcomes; the word that was stored is kept as the detail.
+- API: on certification decisions `reviewedBy` is now `reviewedByPrincipalId`, and `decisionDetail` is new (list endpoint, Excel export and ingest). The ingest still accepts `reviewedBy`, and rejects a `decision` that is not one of the four outcomes. The unused fields `reviewedResourceId` and `reviewedResourceDisplayName` are gone.
+- Certification decisions are now part of the core ontology, with campaigns and reviewers.
+- The data model description (core ontology) now covers assignment policies, open access requests, business role owners (and rejected owner suggestions) and system owners, so every governance table is described and checked against the database.
+- An access request's own status word from the source is now stored as `requestStateDetail`; crawlers that still send `requestStatus` keep working. Four request columns that were never filled (`isValidationOnly`, `schedule`, `accessPackage`, `syncBatchId`) are removed, also from the AssignmentRequests Excel sheet.
+- Who stated a business role owner is now called `ownerSource` (sync, import or analyst) in the API, so it is no longer confused with the `addedBy` of a context member.
+- The ingest API no longer lists five fields it could not store: `contextId` on accounts, resources and persons (membership of a context is sent to `ingest/context-members`), and `managerExternalId` / `managerIdentityExternalId` on a context. No crawler sent them. A value sent under one of these names is kept as an ordinary attribute, as before.
+- Ingest: an assignment whose `policyId` is not a valid id is now refused with a message that names the record, instead of failing the whole upload with a database error.
+- Systems can no longer be chosen as the kind of a context. A context of systems could never hold a member (a system's id does not fit in a membership), so it was always empty; existing ones are removed on upgrade, and a unit that hung below one becomes a top-level unit.
+- The ingest API now refuses a context or context member of kind `System`, naming the record, instead of storing something that matched nothing.
+- The ingest API no longer offers `extendedAttributes` on identity members: the value was never stored.
+
+## Changes in this PR
+
 - The advisory documentation review on pull requests no longer shows a red check when the reviewer cannot finish: it leaves a warning in the run summary instead. It also gets more steps, so it finishes on large pull requests.
 
 ## Changes in this PR
