@@ -1,5 +1,11 @@
 ## Changes in this PR
 
+- An admin feature — its permission, API routes, admin sub-tab, page and database tables — is now declared in one place per feature instead of being listed across nine central files, so adding or changing one no longer risks a half-registered feature (a permission the role editor doesn't offer, a tab with no page behind it, or a table the Clean database dialog doesn't name).
+- Fixed the Admin entry in the top navigation: it now appears exactly when the user can actually open at least one admin sub-tab. A user who may only share matrices now reaches Shared Matrices, and a user who may only import CSV files is no longer sent to an empty Admin page.
+- The Risk Scoring, Risk Scoring LLM and Data admin tabs now show their content immediately on switching to them instead of a brief loading line.
+
+## Changes in this PR
+
 - Added a shared **Checkbox** and **Radio** to the UI component set, so a tick box or an option button looks and behaves the same on every screen, in both light and dark themes, and always carries a label a screen reader can read.
 - A button, field, checkbox or radio that is styled by hand instead of built from the shared components is now caught automatically, so changing how a control looks stays a single edit instead of a hunt through every screen. Controls that only set layout (width, spacing, alignment) are deliberately left alone.
 - The controls that exist today are recorded in a shrink-only list (`.ci/ui-controls-baseline.json`), including the crawler configuration wizards: nothing changes on screen, but the list can only get shorter from here, and cleaning a file up has to lower its entry in the same change.
