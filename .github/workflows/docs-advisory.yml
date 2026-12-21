@@ -65,8 +65,13 @@ jobs:
           github_token: ${{ github.token }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           show_full_output: false
+          # The model is named here, as in dor-agent-core.yml, and not read from the
+          # TRIAGE_LLM_MODEL secret: a secret cannot be read back, so when the model
+          # it named stopped being accepted every run failed at start with nothing
+          # in the log to say why. Set the repository variable to use another model.
           claude_args: >-
-            --model ${{ secrets.TRIAGE_LLM_MODEL || 'claude-sonnet-4-6' }}
+            --model ${{ vars.DOCS_ADVISORY_MODEL || 'claude-fable-5' }}
+            --fallback-model claude-opus-5
             --max-turns 20
             --allowedTools "Read,Glob,Grep,Write(./.docs-advice/report.json)"
             --disallowedTools "Bash,Edit,WebFetch,WebSearch,Agent"
