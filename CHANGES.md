@@ -1,5 +1,12 @@
 ## Changes in this PR
 
+- Added a shared **Checkbox** and **Radio** to the UI component set, so a tick box or an option button looks and behaves the same on every screen, in both light and dark themes, and always carries a label a screen reader can read.
+- A button, field, checkbox or radio that is styled by hand instead of built from the shared components is now caught automatically, so changing how a control looks stays a single edit instead of a hunt through every screen. Controls that only set layout (width, spacing, alignment) are deliberately left alone.
+- The controls that exist today are recorded in a shrink-only list (`.ci/ui-controls-baseline.json`), including the crawler configuration wizards: nothing changes on screen, but the list can only get shorter from here, and cleaning a file up has to lower its entry in the same change.
+- Documented the new gate in the style guide and the contributor guides, with the one command that re-measures it.
+
+## Changes in this PR
+
 - The ingest API no longer lists five fields it could not store: `contextId` on accounts, resources and persons (membership of a context is sent to `ingest/context-members`), and `managerExternalId` / `managerIdentityExternalId` on a context. No crawler sent them. A value sent under one of these names is kept as an ordinary attribute, as before.
 - Ingest: an assignment whose `policyId` is not a valid id is now refused with a message that names the record, instead of failing the whole upload with a database error.
 - Systems can no longer be chosen as the kind of a context. A context of systems could never hold a member (a system's id does not fit in a membership), so it was always empty; existing ones are removed on upgrade, and a unit that hung below one becomes a top-level unit.

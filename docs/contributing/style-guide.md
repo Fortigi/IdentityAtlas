@@ -181,13 +181,15 @@ The same hue therefore often needs *two* tokens — don't reuse a chart-line col
 
 ## 4. Components & interaction patterns
 
-- **Reuse before creating** (repo rule): search for an existing component/util first; 3+ copies of the same markup is a mandatory extraction. The shared set lives in **`app/ui/src/components/ui/`** — `Button`, `TableHeader`, `Badge`, `Card`, `Modal`, `Field`, `ErrorBox`, all built on the tokens above. `DetailSection.jsx` and `EmptyState.jsx` still live beside their features.
+- **Reuse before creating** (repo rule): search for an existing component/util first; 3+ copies of the same markup is a mandatory extraction. The shared set lives in **`app/ui/src/components/ui/`** — `Button`, `TableHeader`, `Badge`, `Card`, `Chip`, `Notice`, `Modal`, `Field`, `Checkbox`, `Radio`, `ErrorBox`, all built on the tokens above. `DetailSection.jsx` and `EmptyState.jsx` still live beside their features.
 - **`className` on a shared component is layout only** — margin, width, alignment. A colour passed in reopens the sprawl `components/ui/` closes; `src/__tests__/uiComponentTokens.test.js` fails on a raw palette class in that folder, and the ESLint rule follows in #1895.
 - **No native dialogs.** Never use `window.confirm` / `alert` / `prompt` — they're unstyled, not dark-mode aware, and untestable. Use an in-app confirm/toast. Enforced by `local/no-native-dialogs`.
 - **Feedback:** prefer inline messages / a toast over blocking dialogs. Loading/empty/error states should be explicit and, for empty states, offer a next step (`EmptyState` with a CTA).
 - **Buttons:** `components/ui/Button.jsx`, with the recipe in `components/ui/buttonStyles.js` — **that file is the list of variants and sizes**, each with a comment saying which role it is for; read it rather than reproducing the set here. One primary style (blue); don't hand-roll new colour/size combos. A role the scale genuinely does not cover is a new entry there, documented, never a class string in a feature file.
 - **Delete buttons:** `<Button variant="danger">` from `components/ui/Button.jsx` — the word "Delete" (not an icon) in red on a red outline, `ariaLabel` naming what it deletes; `size="md"` beside toolbar buttons. It always opens the in-app `dialog.confirm({ danger: true })` before anything is deleted. (A tag pill's × and a red item in a ⋯ menu are the two established exceptions.)
 - **Sortable table headers:** `components/ui/TableHeader.jsx` — a `<button>` inside the `<th>` (Tab + Enter/Space), `aria-sort` on the `<th>`, an `info`-token ▲/▼ on the sorted column and a muted ▲ on the others. Never put `onClick` on the `<th>` itself.
+- **Checkboxes and radios:** `components/ui/Checkbox.jsx` and `Radio.jsx` — a `<label>` wrapping the **native** input, so the control keeps its semantics and keyboard behaviour and always has an accessible name. The glyph is themed with `accent-primary` (`accent-color` paints the native tick in both themes from the one token), so there is no custom-drawn SVG control. Both are thin wrappers over `components/ui/ToggleControl.jsx`, which holds that markup and the size steps once; call the two by name, not it.
+- **Don't hand-roll a control.** A native `<button>` / `<input>` / `<select>` / `<textarea>` that carries its own skin in `className` is a fork of the recipe, and `local/no-handrolled-controls` fails it — see § The controls gate. When a control genuinely needs a `ref` or ARIA props the component does not take, keep the native element and apply `buttonClass()` / `inputClass()` to it.
 
 ## 5. Terminology (glossary)
 
@@ -226,6 +228,8 @@ CI runs these on every PR (the `Lint: ESLint` + `PR Hygiene` checks in [the PR p
 | `designTokens.guard.test.js` | error | a design token missing from a theme, not exposed to Tailwind, or a light focus ring that stopped deriving from `primary` |
 | `themeTokens.guard.test.js` | error | `utils/themeTokens.js` resolving a `--viz-*` token differently from `index.css` (per theme, per token), handing out a `var()` an SVG attribute cannot resolve, or reading the live cascade for the wrong theme mid-toggle |
 | `badgePalette.guard.test.js` | error | a file naming a categorical-palette token `index.css` does not declare, a declared entry nothing uses, or a raw palette tier / `dark:` twin back in one of the files that paint from the palette |
+| `local/no-handrolled-controls` | error | a native `<button>` / `<input>` / `<select>` / `<textarea>` under `app/ui/src/` carrying its own **skin** in `className` — a token paint, a font-size step, padding, a corner, a shadow, a `font-*` weight or a bare border/ring width. Points at `<Button>` / `<Checkbox>` / `<Radio>` / `<Select>` / `<Field>`, or at `buttonClass()` / `inputClass()` on the native element — see below |
+| **Controls ratchet** | error | the same thing, counted per file across **both** `app/ui/src/**` and `tools/crawlers/**`, against `.ci/ui-controls-baseline.json` — the existing controls, recorded rather than migrated |
 | `uiComponentTokens.test.js` | error | a palette tier anywhere in `components/ui/` — one step stricter than the lint rule, which allowlists that folder |
 | **PR Hygiene** | error | a UI/source change with no test, or no `changes/` changelog fragment |
 
@@ -289,5 +293,79 @@ fixture. Change what counts there first, then make both sides agree.
 Layout brackets — `grid-cols-[auto_1fr]`, `w-[320px]`, `max-h-[40vh]`,
 `inset-[2px]`, `z-[60]`, `calc(…)` — deliberately do **not** count: they mostly
 have no token equivalent.
+
+### The controls gate — two mechanisms, one matcher
+
+The palette gate stops a raw tier coming back; it does not stop a control
+rebuilt *from the tokens*. `<button className="bg-primary text-on-accent px-3
+py-1 rounded">` passes every colour check and still forks the button recipe, so
+the next design change has to find every copy. #2016 closes that, in the same
+shape as the palette gate.
+
+**What counts as a skin.** A `className` is a skin as soon as one class paints
+or sizes the control itself: a **design-token paint** (`bg-primary`,
+`text-text-muted`, `border-border`, `accent-primary`), a **font-size step**
+(`text-sm`, `text-2xs`), **padding**, a **corner**, a **shadow**, a `font-*`
+weight or family, a bare **border / ring width** — plus everything
+`local/no-raw-palette` counts (a raw tier is a skin too). The token names and
+size steps are *derived* from `index.css` through `utils/cssTokens.js`, so
+adding a token never needs a rule edit.
+
+**What deliberately does not.** Margin, width/height, flex/grid/position,
+`gap-*`, text alignment, `truncate`, `outline-none`, `sr-only` and the layout
+brackets. A menu row (`<button className="flex w-full items-center gap-2">`), a
+`<input className="w-full" />` and a bare `<input type="checkbox" />` are forks
+of nothing, and a rule that flagged them would only teach people to silence it.
+
+**The sanctioned route passes by construction.** Only the *static* parts of
+`className` are read, so `className={buttonClass('secondary', 'sm')}` — a call
+— contributes nothing and the element is clean. That is how a control that needs
+a `ref` or ARIA props `<Button>` does not take stays legal. The accepted blind
+spot is the mirror image: a token-built class string held in a constant
+(`<button className={CLS}>`) is invisible to the rule, and reviewer judgement
+covers it.
+
+| | |
+|---|---|
+| The rule | `app/ui/eslint-rules/no-handrolled-controls.js`, on for `src/**`. **Off** for `components/ui/**` and `components/inputs/**` (`Select` / `Combobox` *are* the shared recipe for a native select / input) and for every file in the baseline, derived the same way the palette debt is |
+| The ratchet | `tools/palette/controls_ratchet.py`, the only gate for `tools/crawlers/**` and the gate for the grandfathered files. It skips the same two recipe folders (its own test is the guard that the two lists stay in step). Same exact-match table as the palette ratchet above: more fails, fewer fails as stale, 0 leaves the baseline |
+| Checkbox and radio | in scope, and pointed at the shared `<Checkbox>` / `<Radio>` — a `<label>` wrapping the native input, themed with `accent-primary`. `range`, `file` and `color` inputs are exempt in v1: no shared component covers them yet |
+| Both sides | the rule reads the JSX AST, the ratchet walks the source text (regex alone cannot find the end of a tag — `onClick={() => a > b}` contains the `>`). **`tools/palette/control-cases.json`** is the shared fixture both are tested against, so a divergence fails CI naming it |
+
+```bash
+python3 tools/palette/controls_ratchet.py            # check (what CI runs)
+python3 tools/palette/controls_ratchet.py --update   # after a cleanup: lower / drop entries
+```
+
+Raising an entry needs `--update --allow-increase`, and #2017's baseline-loosening
+check reports it on the PR (`.ci/ui-controls-baseline.json` is registered there as
+a ceiling).
+
+**CI wiring — one step, added by a maintainer.** The ESLint half needs no
+workflow change (the `lint-js` job already runs `npm run lint` for `app/ui`, and
+the path filter already watches `app/ui/eslint-rules/**`). The ratchet half is a
+step in the `static-gates` job of `.github/workflows/pr.yml`, after the
+`Raw-palette ratchet` step and shaped exactly like it — the build that added this
+gate had no `workflows` permission, so it ships everything else and a maintainer
+commits the step to the PR branch before merge:
+
+```yaml
+      # ── Hand-rolled controls ratchet (scope: code) ─────────────────────────
+      # Shrink-only baseline of skin-classed native controls
+      # (.ci/ui-controls-baseline.json). The only CI guard for the crawler
+      # wizards and for the app/ui files ESLint's
+      # local/no-handrolled-controls exempts as debt.
+      - name: 'Controls ratchet'
+        id: controls
+        if: always() && (env.ALL == 'true' || needs.filter.outputs.code == 'true')
+        continue-on-error: true
+        run: |
+          python3 -m pytest tools/palette/test_controls_ratchet.py -q
+          python3 tools/palette/controls_ratchet.py
+```
+
+plus `Controls=${{ steps.controls.outcome }}` in the Verdict step's `OUTCOMES`
+block, after the Raw-palette line, and the header comment's step count bumped by
+one. Delete this note once the step is on `main`.
 
 **Warnings fail CI too.** Both `npm run lint` scripts (UI and API) run with `--max-warnings 0`, so a rule set to `warn` blocks a PR exactly like an `error` does — there is no "yellow but green" state. A warning gets fixed, or — where a human has checked that the rule is wrong for that line — suppressed with `// eslint-disable-next-line <rule> -- <why it is safe>`. A suppression that stops matching anything is itself reported, so it can't outlive the code it was written for.
