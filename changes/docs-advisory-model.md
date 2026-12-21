@@ -1,1 +1,0 @@
-- Fixed the advisory documentation review on pull requests, which failed at start on every run: it now names its model in the workflow (repository variable `DOCS_ADVISORY_MODEL`, with a default) instead of reading it from a secret.

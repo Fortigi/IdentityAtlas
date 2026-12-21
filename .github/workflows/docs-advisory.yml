@@ -58,8 +58,13 @@ jobs:
           fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
+      # Advice only: a reviewer that cannot finish (a rejected model call, a diff too
+      # large for its turns) leaves a warning in the summary, not a red check on the
+      # pull request. The next step reports it.
       - name: Compare guides with the proposed changes
+        id: advise
         if: steps.input.outputs.ready == 'true'
+        continue-on-error: true
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1
         with:
           github_token: ${{ github.token }}
@@ -72,7 +77,7 @@ jobs:
           claude_args: >-
             --model ${{ vars.DOCS_ADVISORY_MODEL || 'claude-fable-5' }}
             --fallback-model claude-opus-5
-            --max-turns 20
+            --max-turns 60
             --allowedTools "Read,Glob,Grep,Write(./.docs-advice/report.json)"
             --disallowedTools "Bash,Edit,WebFetch,WebSearch,Agent"
           prompt: |
@@ -83,22 +88,42 @@ jobs:
             controls, default values, permissions, prerequisites and missing workflows.
             Skip speculation, internal refactors and style. For each confirmed mismatch
             give the changed code path and line, guide path and line, and a concrete fix.
-            Write only .docs-advice/report.json as a JSON array of at most ten strings,
+            Write only .docs-advice/report.json as a JSON array of at most ten strings
+            of at most 1000 characters each,
             or [] if no gaps were found. Do not edit documents or post comments.
+            Your number of steps is limited. Read the diff first, choose the guides it
+            most likely affects, and write the report as soon as you have checked them.
+            On a large diff, check the largest behaviour changes and write the report
+            with what you confirmed; never end without writing it.
 
       - name: Publish findings in the Actions summary
         if: steps.input.outputs.ready == 'true'
+        env:
+          ADVISE_OUTCOME: ${{ steps.advise.outcome }}
         run: |
           node <<'NODE'
           const fs = require('node:fs');
-          const items = JSON.parse(fs.readFileSync('.docs-advice/report.json', 'utf8'));
-          if (!Array.isArray(items) || items.length > 10 || items.some(s => typeof s !== 'string' || !s.trim() || s.length > 1200)) {
-            throw Error('Invalid review output');
+          const heading = '### Documentation review (advisory)\n\n';
+          // Advice must never fail the job: a missing or unreadable report becomes a
+          // warning, and a report that is too long is shortened instead of thrown away.
+          const giveUp = why => {
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, heading + why + ' Review the documentation by hand.\n');
+            console.log('::warning::Documentation advice is not available. Review the documentation by hand.');
+            process.exit(0);
+          };
+          if (!fs.existsSync('.docs-advice/report.json')) {
+            giveUp('The reviewer did not finish (' + process.env.ADVISE_OUTCOME + ') and wrote no report.');
           }
-          const lines = items.map(s => '    ' + s.replace(/\s+/g, ' '));
+          let items;
+          try { items = JSON.parse(fs.readFileSync('.docs-advice/report.json', 'utf8')); } catch { items = null; }
+          if (!Array.isArray(items)) giveUp('The reviewer wrote a report that is not a JSON list.');
+          const MAX_ITEMS = 10, MAX_LENGTH = 1200;
+          const found = items.filter(s => typeof s === 'string' && s.trim()).map(s => s.replace(/\s+/g, ' ').trim());
+          const shown = found.slice(0, MAX_ITEMS).map(s => s.length > MAX_LENGTH ? s.slice(0, MAX_LENGTH) + ' [cut off]' : s);
+          const more = found.length > shown.length ? '\n\n' + (found.length - shown.length) + ' more findings are not shown.' : '';
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
-            '### Documentation review (advisory)\n\n' + (lines.join('\n\n') || 'No gaps reported.') + '\n');
-          if (items.length) console.log('::warning::Review the ' + items.length + ' documentation findings in the job summary.');
+            heading + (shown.map(s => '    ' + s).join('\n\n') || 'No gaps reported.') + more + '\n');
+          if (shown.length) console.log('::warning::Review the ' + found.length + ' documentation findings in the job summary.');
           NODE
       - if: failure()
         run: echo "::warning::Documentation advice failed. Check the reviewer logs and review manually."
