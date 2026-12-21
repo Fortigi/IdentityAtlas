@@ -18,13 +18,25 @@ const startup = vi.hoisted(() => {
       calls.push('migrate');
     }),
     bootstrapWorker: vi.fn(async () => { calls.push('bootstrap'); }),
+    // A tiny CrawlerJobs table: one job left over from before this start, and
+    // the reap fails every queued/running row it finds, as the real one does.
+    jobs: [{ id: 'left-over', status: 'running' }],
+    reapStaleJobs: vi.fn(async function reap() {
+      await new Promise(resolve => setTimeout(resolve, 5));
+      calls.push('reap');
+      for (const j of this.jobs) if (j.status === 'queued' || j.status === 'running') j.status = 'failed';
+    }),
     listen: vi.fn((_port, _host, cb) => {
       calls.push('listen');
       if (cb) cb();
       return { on: vi.fn() };
     }),
     armStartupGate: vi.fn(() => calls.push('arm')),
-    markSchemaReady: vi.fn(() => calls.push('ready')),
+    // The moment the gate opens, a caller (the CI E2E setup) queues a job.
+    markSchemaReady: vi.fn(function ready() {
+      calls.push('ready');
+      this.jobs.push({ id: 'just-queued', status: 'queued' });
+    }),
     markSchemaFailed: vi.fn(() => calls.push('failed')),
   };
 });
@@ -33,10 +45,11 @@ vi.mock('./app.js', () => ({ createApp: () => ({ listen: startup.listen }) }));
 vi.mock('./bootstrap.js', () => ({
   migrateDatabase: startup.migrateDatabase,
   bootstrapWorker: startup.bootstrapWorker,
+  reapStaleJobs: () => startup.reapStaleJobs(),
 }));
 vi.mock('./startupState.js', () => ({
   armStartupGate: startup.armStartupGate,
-  markSchemaReady: startup.markSchemaReady,
+  markSchemaReady: () => startup.markSchemaReady(),
   markSchemaFailed: startup.markSchemaFailed,
 }));
 vi.mock('./perf/collector.js', () => ({ enable: vi.fn(), isEnabled: () => false }));
@@ -63,6 +76,14 @@ describe('resilient startup ordering — bind first, migrate in background', () 
       expect(startup.calls.indexOf('listen')).toBeLessThan(startup.calls.indexOf('migrate'));
       // Schema readied only after migrations, and worker bootstrap after that.
       expect(startup.calls.indexOf('migrate')).toBeLessThan(startup.calls.indexOf('ready'));
+      // Stale jobs reaped after the migrations but BEFORE the gate opens (#1918)…
+      expect(startup.calls.indexOf('migrate')).toBeLessThan(startup.calls.indexOf('reap'));
+      expect(startup.calls.indexOf('reap')).toBeLessThan(startup.calls.indexOf('ready'));
+      // …so the left-over job is failed, and the one queued as the gate opened survives.
+      expect(startup.jobs).toEqual([
+        { id: 'left-over', status: 'failed' },
+        { id: 'just-queued', status: 'queued' },
+      ]);
       expect(startup.calls.indexOf('ready')).toBeLessThan(startup.calls.indexOf('bootstrap'));
       expect(startup.markSchemaFailed).not.toHaveBeenCalled();
     } finally {
