@@ -1,5 +1,9 @@
 ## Changes in this PR
 
+- The advisory documentation review on pull requests no longer shows a red check when the reviewer cannot finish: it leaves a warning in the run summary instead. It also gets more steps, so it finishes on large pull requests.
+
+## Changes in this PR
+
 - Fixed the advisory documentation review on pull requests, which failed at start on every run: it now names its model in the workflow (repository variable `DOCS_ADVISORY_MODEL`, with a default) instead of reading it from a secret.
 
 ## Changes in this PR

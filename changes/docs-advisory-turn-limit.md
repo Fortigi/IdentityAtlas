@@ -1,1 +1,0 @@
-- The advisory documentation review on pull requests no longer shows a red check when the reviewer cannot finish: it leaves a warning in the run summary instead. It also gets more steps, so it finishes on large pull requests.
