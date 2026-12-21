@@ -5,7 +5,7 @@ import { mountRouter } from '../../../test-utils/routeTestKit.js';
 vi.mock('../../db/connection.js');
 import { query } from '../../db/connection.js';
 import { resetSettingsCache } from '../../audit/settings.js';
-import auditLogRouter from './auditLog.js';
+import auditLogRouter from './router.js';
 
 const app = mountRouter(auditLogRouter);
 

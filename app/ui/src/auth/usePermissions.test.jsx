@@ -36,6 +36,7 @@ import {
   useCanManageFeatureFlags,
   useCanSeeAdminTab,
 } from '@ui/auth/usePermissions';
+import { ADMIN_TABS, visibleAdminTabs } from '@ui/components/admin/adminTabs';
 import { makeWrapper, renderHook } from '@ui/test-utils/renderWithProviders';
 
 // Render one hook against an explicit permission state.
@@ -142,30 +143,63 @@ describe('permission-to-verb mapping', () => {
   });
 });
 
+// The top-nav Admin entry is shown exactly when a permission-gated Admin
+// sub-tab is visible — the same check the sub-tab bar runs, feature flags
+// included (#2023). It used to be a hand-kept list of admin.* permissions,
+// which disagreed with the sub-tabs in both directions; the cases below are the
+// ones that disagreed.
 describe('useCanSeeAdminTab', () => {
-  const adminTier = [
-    'admin.auth',
-    'admin.crawlers',
-    'admin.systems',
-    'admin.llm',
-    'admin.context-plugins',
-    'admin.csv-import',
-    'admin.read-tokens',
-    'admin.feature-flags',
+  const seesAdmin = (permissions, features) =>
+    callHook(() => useCanSeeAdminTab(features), { permissions: new Set(permissions) });
+
+  // One permission per sub-tab that accepts it alone, with the flag its tab
+  // needs. Each case is the ONLY permission the user holds, so a tab that
+  // ignored `requires` would also open for the others and prove nothing.
+  const opens = [
+    ['admin.crawlers', undefined],          // Crawlers, Account Linking
+    ['admin.context-plugins', undefined],   // Plugins
+    ['admin.auth', undefined],              // Authentication, Roles & Permissions
+    ['admin.systems', undefined],           // Data, Updates
+    ['admin.read-tokens', undefined],       // Data
+    ['admin.feature-flags', undefined],     // Experimental
+    ['admin.audit-log', undefined],         // Audit Log
+    ['admin.llm', { riskScoring: true }],   // Risk Scoring LLM — flag-gated
+    ['data.share', { matrixSharing: true }],// Shared Matrices — not an admin.* permission at all
   ];
 
-  it.each(adminTier)('opens the tab for a user whose only admin permission is %s', (permission) => {
-    expect(callHook(useCanSeeAdminTab, { permissions: new Set([permission]) })).toBe(true);
+  it.each(opens)('opens the entry for a user whose only permission is %s', (permission, features) => {
+    expect(seesAdmin([permission], features)).toBe(true);
   });
 
-  it('keeps the tab closed for a user with data permissions but no admin tier', () => {
-    const dataOnly = new Set([
-      'data.export.ui',
-      'data.export.apikey',
-      'data.write.tags',
-      'data.write.risk',
-      'data.write.certifications',
-    ]);
-    expect(callHook(useCanSeeAdminTab, { permissions: dataOnly })).toBe(false);
+  it('opens the entry before /api/auth-me answers (wildcard, no permission set)', () => {
+    expect(callHook(() => useCanSeeAdminTab(undefined), { permissions: null, hasWildcard: true })).toBe(true);
+  });
+
+  it('keeps the entry closed for a read-only user', () => {
+    expect(seesAdmin(['data.read', 'data.write.tags', 'data.write.certifications'])).toBe(false);
+    expect(seesAdmin([])).toBe(false);
+  });
+
+  // AC 5d: admin.csv-import gates the CSV upload inside the Crawlers wizard, not
+  // a sub-tab of its own. It used to earn the nav entry and then a blank page.
+  it('keeps the entry closed for admin.csv-import alone — no sub-tab accepts it', () => {
+    expect(seesAdmin(['admin.csv-import'])).toBe(false);
+  });
+
+  // AC 5b/5c: the flag is part of the same check, and fails closed.
+  it('follows the feature flag of a flag-gated tab, failing closed while it is unreported', () => {
+    expect(seesAdmin(['data.share'], { matrixSharing: true })).toBe(true);
+    expect(seesAdmin(['data.share'], { matrixSharing: false })).toBe(false);
+    expect(seesAdmin(['data.share'], {})).toBe(false);          // not reported yet
+    expect(seesAdmin(['data.share'], undefined)).toBe(false);
+    expect(seesAdmin(['admin.llm'], { riskScoring: false })).toBe(false);
+  });
+
+  // Performance and About need no permission, so counting them would put the
+  // entry in front of every signed-in user.
+  it('does not count the ungated tabs (Performance, About)', () => {
+    expect(visibleAdminTabs(new Set(['data.read']), false, ADMIN_TABS, {}).map(t => t.key))
+      .toEqual(['performance', 'about']);
+    expect(seesAdmin(['data.read'])).toBe(false);
   });
 });

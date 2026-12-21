@@ -1,8 +1,9 @@
 // Database-maintenance endpoints — /api/admin/clean-database (+ its /plan) and the
 // /api/admin/history-retention read/write/prune trio.
 //
-// Extracted from routes/admin.js (audit finding C1). Mounted by routes/admin.js
-// via router.use(), so the public paths are unchanged.
+// The router of the Admin → Data feature (src/features/data/). Mounted by
+// routes/admin.js via router.use() from the feature registry, so the public
+// paths are unchanged.
 
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
@@ -12,7 +13,7 @@ import { purgeExpiredTombstones } from '../../ingest/tombstonePurge.js';
 import { principalRateLimitKey } from '../../middleware/rateLimitKeys.js';
 import { cleanDatabase } from '../../db/cleanDatabase.js';
 import { cleanDatabasePlan } from '../../db/tableClassification.js';
-import { viewRefresh } from '../ingest/matrixViews.js';
+import { viewRefresh } from '../../routes/ingest/matrixViews.js';
 
 const router = Router();
 

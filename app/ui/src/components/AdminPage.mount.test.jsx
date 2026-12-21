@@ -433,6 +433,22 @@ describe('AdminPage (mounted)', () => {
     expect(screen.getByRole('heading', { name: 'Admin' })).toBeInTheDocument();
   });
 
+  // The Data / Risk Scoring / Risk Scoring LLM pages are declared as eager
+  // components in their feature halves (#2023 D3), so switching to them renders
+  // their content in the same tick instead of flashing the Suspense fallback the
+  // lazy tabs use. Asserted synchronously — a findBy* would hide the flash.
+  it('mounts the eager sub-tab pages without a loading line', async () => {
+    renderAdmin();
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Admin' });
+
+    for (const [label, content] of [['Data', 'Danger Zone'], ['Risk Scoring LLM', 'LLM Provider']]) {
+      await user.click(screen.getByRole('button', { name: label }));
+      expect(screen.queryByText('Loading…'), label).toBeNull();
+      expect(screen.getByText(content), label).toBeInTheDocument();
+    }
+  });
+
   it('navigates to a lazy child tab (Account Linking) via Suspense', async () => {
     renderAdmin();
     const user = userEvent.setup();

@@ -19,6 +19,8 @@ This page is the reference for the permission model. The catalog below is kept i
 
 Permissions are grouped into **Read**, **Export**, **Write**, and **Admin**.
 
+Where a permission is declared follows what owns it. The **Read / Export / Write** permissions belong to no single page and are declared in `app/api/src/auth/permissions.js`. Every **Admin** permission belongs to one admin feature and is declared in that feature's own manifest, `app/api/src/features/<key>/manifest.js`, together with the routes it guards, the feature's router, its tables and its admin sub-tab — the catalog the API serves is the two merged. A guard test (`app/api/src/features/features.guard.test.js`) fails the build if an `admin.*` permission is written into the shared list instead, or if a feature registers only half of itself.
+
 ### Read
 
 | Permission | Label | Notes |
@@ -100,6 +102,8 @@ docker compose restart web
 
 The SPA calls `GET /api/auth-me` after sign-in to learn its own permissions and hides controls the user can't use (the **Admin** tab, its sub-tabs, and export buttons). The server remains the source of truth — hidden controls are also enforced server-side, so hiding is a UX nicety, not a security boundary.
 
+The **Admin** entry in the top navigation appears when at least one permission-gated Admin sub-tab is actually visible to the user — the same check the sub-tab bar itself runs, feature flags included. So a user whose only relevant permission is `data.share` reaches Admin → Shared Matrices while matrix sharing is on (and does not see the entry while it is off), and a user who holds only `admin.csv-import` — which gates the CSV upload inside the Crawlers wizard rather than a sub-tab of its own — is not offered an Admin page with nothing on it. The sub-tabs that need no permission at all (Performance, About) do not put the entry in front of everyone.
+
 ## Deployment notes
 
 - **Open mode (`AUTH_ENABLED=false`)** — supported for local/evaluation use; all permission gates are bypassed.
@@ -112,10 +116,12 @@ The SPA calls `GET /api/auth-me` after sign-in to learn its own permissions and 
 Enforcement is verified by:
 
 - **`app/api/src/auth/permissionMatrix.test.js`** — for every gated permission, asserts the representative endpoint is reachable **with** the permission and returns `403` **without** it; plus a completeness guard that fails if any catalog permission is unclassified.
-- **`app/api/test-utils/routePermissions.js`** — the committed table of what **every** route requires (one or more permissions, any permission, or a crawler key). Adding a route means adding its line here.
+- **`app/api/test-utils/routePermissions.js`** — the committed table of what **every** route requires (one or more permissions, any permission, or a crawler key). Adding a route means adding its line here, or — for a route that belongs to one admin feature — in that feature's manifest, which this table merges in.
   - **`app/api/src/auth/routePermissionTable.test.js`** — the table covers every route the app serves, and each route opens for exactly the permissions it lists.
   - **`app/api/src/auth/routeRoleMatrix.test.js`** — every route × every shipped role (Admin, RoleMiner, Servicedesk) answers as the table says.
 - **`app/api/contract-tests/matrixShareRecipients.integration.test.js`** — a matrix-share recipient without a role cannot open the share; with Servicedesk they open the share addressed to them, and only that one.
 - **`app/api/src/middleware/requirePermission.test.js`** — unit tests for the gate decision logic.
 - **`app/ui/e2e/permission-gating.spec.js`** — confirms the UI shows/hides the Admin tab and sub-tabs per permission.
 - **`app/api/src/auth/docsCoverage.test.js`** — fails if a catalog permission is missing from this page.
+- **`app/api/src/features/features.guard.test.js`** — fails if an admin feature registers only half of itself: an `admin.*` permission hand-added to the shared catalog, a sub-tab with no API manifest (or the reverse), a sub-tab requiring a permission the catalog does not have, or a page module that does not exist.
+- **`app/ui/e2e/admin-feature-registry.spec.js`** — confirms against a running deployment that the assembled catalog, the sub-tab bar and the Admin nav rule above are what it actually serves.

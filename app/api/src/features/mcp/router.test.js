@@ -4,7 +4,7 @@ import { mountRouter } from '../../../test-utils/routeTestKit.js';
 
 vi.mock('../../db/connection.js');
 import { query } from '../../db/connection.js';
-import mcpAdminRouter from './mcp.js';
+import mcpAdminRouter from './router.js';
 
 const app = mountRouter(mcpAdminRouter);
 

@@ -106,11 +106,12 @@ export default function App() {
   // pickers, the xlsx export — reads the same server-resolved string (#872).
   useAttributeLabels();
 
-  // Hide the Admin tab from users with no admin.* permission. Clicking it
-  // would 403 on every sub-page anyway — better not to advertise the door
-  // than to let them find a locked one. The Auth → Roles & Permissions
-  // page inside Admin further self-gates by admin.auth.
-  const canSeeAdmin = useCanSeeAdminTab();
+  // Hide the Admin tab from users for whom no permission-gated Admin sub-tab is
+  // visible. Clicking it would show an empty page anyway — better not to
+  // advertise the door than to let them find a locked one. The flags are passed
+  // in because the hook checks the sub-tabs' feature flags too, and this call
+  // sits above the FeaturesContext provider below it.
+  const canSeeAdmin = useCanSeeAdminTab(features);
   // Reviews (review campaigns) is for whoever may manage them.
   const canSeeReviews = useHasPermission('data.write.review-campaigns');
 

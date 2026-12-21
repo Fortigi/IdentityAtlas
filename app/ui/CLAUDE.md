@@ -196,6 +196,24 @@ function MyThing() {
 
 **Dashboard Trends tab:** Daily snapshots written by the scheduler to `DashboardSnapshots`. Charts are hand-rolled SVG via `components/TimeSeriesChart.jsx` — no chart library dependency. See [`docs/architecture/dashboard-trends.md`](../../docs/architecture/dashboard-trends.md).
 
+## Admin sub-tabs come from per-feature halves
+
+`components/admin/adminTabs.js` **collects** the Admin sub-tabs with `import.meta.glob('./features/*.js', { eager: true })` — it holds no tab list of its own, and neither does `AdminPage.jsx` (which looks the page up with `adminTabPage(key)` and hands every page the same context: `{ onNavigate, onRefresh, onRiskScoresRefresh, features, version }`). To add a sub-tab, write `components/admin/features/<key>.js`:
+
+```js
+export default Object.freeze({
+  key: 'audit-log',                       // must equal the file name
+  order: 110,                             // the sub-tab bar's visual order
+  tab: { label: 'Audit Log', description: '…', requires: ['admin.audit-log'] },
+  page: lazy(() => import('@ui/components/admin/AuditLogPage')),
+});
+```
+
+- `page` is a **renderable component** either way: `lazy(() => import('…'))` to code-split it, or a static import to mount it synchronously (Data, Risk Scoring and Risk Scoring LLM do). Not a bare `() => import('…')` — at runtime that is indistinguishable from a function component.
+- `tab` carries no `key` of its own; optional `feature` (a flag the tab also needs) and `leaveTo` (where a deep link lands when the tab is hidden) work as before.
+- The feature's API half — its permission, routes, router and tables — lives at `app/api/src/features/<key>/manifest.js` and must exist with the same key. `adminFeatures.guard.test.js` here and `features.guard.test.js` there fail when the halves disagree, when the tab order drifts, or when a tab literal reappears in `adminTabs.js` / `AdminPage.jsx`.
+- `useCanSeeAdminTab(features)` derives the top-nav Admin entry from `visibleAdminTabs(...)`, so a new gated sub-tab brings the nav entry with it automatically.
+
 ## Crawler Wizard Plugin System
 
 Crawler configuration wizards are loaded from `tools/crawlers/*/ConfigWizard.jsx` via `import.meta.glob` — `CrawlersPage.jsx` contains no crawler-specific code. To add a wizard for a new crawler type, drop a `ConfigWizard.jsx` and `CrawlerMeta.js` in its folder. No changes to `CrawlersPage.jsx` are needed.
