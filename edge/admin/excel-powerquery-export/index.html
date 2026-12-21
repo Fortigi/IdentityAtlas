@@ -6816,9 +6816,19 @@ a single click — no API credentials to paste, no connections to configure.</p>
 <td>Access request / approval workflow rows</td>
 </tr>
 <tr>
+<td>CertificationCampaigns</td>
+<td><code>GET /api/certification-campaigns</code></td>
+<td>Access-review campaigns: one row per run of a review, with its status, start and deadline</td>
+</tr>
+<tr>
+<td>CertificationReviewers</td>
+<td><code>GET /api/certification-reviewers</code></td>
+<td>Who each campaign asked to review, and who holds the review now when it was handed on</td>
+</tr>
+<tr>
 <td>CertificationDecisions</td>
 <td><code>GET /api/certification-decisions</code></td>
-<td>Access-review (certification) decisions — approve/deny/dontKnow outcomes</td>
+<td>Access-review (certification) decisions — <code>decision</code> is Approve, Deny, DontKnow or NotReviewed, with the source's own word in <code>decisionDetail</code>; <code>reviewedByPrincipalId</code> is who decided; <code>certificationCampaignId</code> joins to the campaign</td>
 </tr>
 </tbody>
 </table>

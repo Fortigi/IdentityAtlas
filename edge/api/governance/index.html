@@ -7018,7 +7018,7 @@
 <tr>
 <td><code>totalAPs</code></td>
 <td>int</td>
-<td>Business roles (access packages in Entra ID) that have at least one review instance</td>
+<td>Business roles (access packages in Entra ID) reviewed in at least one campaign</td>
 </tr>
 <tr>
 <td><code>compliant</code></td>
@@ -7042,7 +7042,8 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Reads From:</strong> <code>CertificationDecisions</code></p>
+<p>The last review of a role is the campaign with the latest end date among the campaigns that have a decision on it. Decisions without a campaign are not counted.</p>
+<p><strong>Reads From:</strong> <code>CertificationDecisions</code> + <code>CertificationCampaigns</code></p>
 <hr />
 <h3 id="get-apigovernancereview-compliance">GET /api/governance/review-compliance<a class="headerlink" href="#get-apigovernancereview-compliance" title="Permanent link">&para;</a></h3>
 <p>Per-access-package last-review status, ordered worst-first (Missed → Reviewed Late → In Progress → Compliant, then by days overdue).</p>
@@ -7079,7 +7080,7 @@
 <a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">    </span><span class="nt">"notReviewed"</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span>
 <a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">    </span><span class="nt">"lastReviewedDate"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-05-03T09:12:00.000Z"</span><span class="p">,</span>
 <a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">    </span><span class="nt">"lastReviewedBy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Alice Reviewer"</span><span class="p">,</span>
-<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">    </span><span class="nt">"reviewInstanceStatus"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Completed"</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">    </span><span class="nt">"campaignStatus"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Completed"</span>
 <a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="w">  </span><span class="p">}</span>
 <a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="p">]</span>
 </code></pre></div>
@@ -7116,7 +7117,7 @@
 <tr>
 <td><code>deadline</code></td>
 <td>datetime</td>
-<td>End date of the last review instance</td>
+<td>End date of the last campaign that reviewed this role</td>
 </tr>
 <tr>
 <td><code>daysOverdue</code></td>
@@ -7126,7 +7127,7 @@
 <tr>
 <td><code>totalDecisions</code></td>
 <td>int</td>
-<td>Decisions in the last review instance</td>
+<td>Decisions on this role in that campaign</td>
 </tr>
 <tr>
 <td><code>onTime</code></td>
@@ -7146,7 +7147,7 @@
 <tr>
 <td><code>lastReviewedDate</code></td>
 <td>datetime</td>
-<td>Most recent decision timestamp in the instance</td>
+<td>Most recent decision timestamp in that campaign</td>
 </tr>
 <tr>
 <td><code>lastReviewedBy</code></td>
@@ -7154,13 +7155,13 @@
 <td>Display name of the most recent reviewer</td>
 </tr>
 <tr>
-<td><code>reviewInstanceStatus</code></td>
+<td><code>campaignStatus</code></td>
 <td>string</td>
-<td>Raw instance status from the source IGA platform</td>
+<td>The campaign's status, in the source's own words</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Reads From:</strong> <code>CertificationDecisions</code> + <code>Resources</code> (<code>resourceType='BusinessRole'</code>) + <code>Contexts</code> (<code>contextCategory='Catalog'</code>)</p>
+<p><strong>Reads From:</strong> <code>CertificationDecisions</code> + <code>CertificationCampaigns</code> + <code>Resources</code> (<code>resourceType='BusinessRole'</code>) + <code>Contexts</code> (<code>contextCategory='Catalog'</code>)</p>
 <hr />
 <h2 id="tag-management">Tag Management<a class="headerlink" href="#tag-management" title="Permanent link">&para;</a></h2>
 <p>Tags are free-form labels for users, resources and business roles. An entity can have <strong>multiple tags</strong>, and tags are scoped by <code>entityType</code> (<code>user</code>, <code>group</code>, <code>resource</code> or <code>identity</code>; <code>group</code> and <code>resource</code> both target Resources, so a business role takes <code>resource</code> tags). Tags are stored as Contexts (<code>contextType='Tag'</code>) with their members in <code>ContextMembers</code>; reads go through <code>GraphTags</code> and <code>GraphTagAssignments</code>, which since the v6 Contexts redesign are <strong>read-only backward-compatibility views</strong> over that model, not standalone base tables.</p>

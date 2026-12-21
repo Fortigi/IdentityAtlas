@@ -6770,6 +6770,8 @@ to another (a column such as <code>managerId</code>).</p>
     Principal["Principal&lt;br/&gt;&lt;small&gt;Principals&lt;/small&gt;"]:::Principal
     Resource["Resource&lt;br/&gt;&lt;small&gt;Resources&lt;/small&gt;"]:::Resource
     System["System&lt;br/&gt;&lt;small&gt;Systems&lt;/small&gt;"]:::System
+    Resource --&gt;|"BusinessRoleOwners"| Principal
+    Resource --&gt;|"BusinessRoleOwners"| Identity
     Context --&gt;|"ContextMembers"| Identity
     Context --&gt;|"ContextMembers"| Resource
     Context --&gt;|"ContextMembers"| Principal

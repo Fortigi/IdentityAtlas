@@ -7353,7 +7353,19 @@
 <td><code>POST /api/ingest/governance/certifications</code></td>
 <td>CertificationDecisions</td>
 <td><code>id</code> (GUID)</td>
+<td><code>certificationCampaignId</code></td>
+</tr>
+<tr>
+<td><code>POST /api/ingest/governance/certification-campaigns</code></td>
+<td>CertificationCampaigns</td>
+<td><code>id</code> (GUID)</td>
 <td>—</td>
+</tr>
+<tr>
+<td><code>POST /api/ingest/governance/certification-reviewers</code></td>
+<td>CertificationReviewers</td>
+<td><code>(certificationCampaignId, principalId)</code></td>
+<td><code>certificationCampaignId</code></td>
 </tr>
 </tbody>
 </table>

@@ -1144,6 +1144,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#campaigns-and-reviewers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Campaigns and reviewers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#doing-a-review" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6708,6 +6719,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#campaigns-and-reviewers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Campaigns and reviewers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#doing-a-review" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6912,7 +6934,7 @@ Brand new? Start at <a href="../../start/glossary/">The words you need first</a>
 <li><code>ResourceAssignments.governed = true</code> — flags governed assignments among all assignments (the <code>assignmentType</code> stays one of the three universal values <code>Direct</code> / <code>Indirect</code> / <code>Eligible</code>)</li>
 <li><code>ResourceRelationships.relationshipType = 'Contains'</code> — identifies resource grants among all relationships</li>
 </ul>
-<p>The three governance-specific tables (<code>AssignmentPolicies</code>, <code>AssignmentRequests</code>, <code>CertificationDecisions</code>) contain only data that has no place in the shared model.</p>
+<p>The governance-specific tables (<code>AssignmentPolicies</code>, <code>AssignmentRequests</code>, <code>CertificationDecisions</code>, and the <code>CertificationCampaigns</code> and <code>CertificationReviewers</code> an access review belongs to) contain only data that has no place in the shared model.</p>
 <p>A <strong>catalog</strong> — the container a governance source groups its business roles in — is a synced context of the <code>Catalog</code> template (<code>contextCategory = 'Catalog'</code>), not a table of its own. Its members are the business roles it holds, the source's catalog properties sit in its <code>extendedAttributes</code>, and the people who answer for it are its Accountable and Responsible. The UI calls them <strong>role portfolios</strong>: they have their own <strong>Role portfolios</strong> tab on the Contexts page, and someone who is Accountable or Responsible for one finds it on the same sub-tab of their owner page (see <a href="../../architecture/context-owner-access/">Context-owner access</a>). Until migration 117 they lived in a <code>GovernanceCatalogs</code> table with a <code>Resources.catalogId</code> pointer; that table is gone and the next crawl writes the catalogs again as contexts.</p>
 <div class="admonition info">
 <p class="admonition-title">Breaking change from v3.0</p>
@@ -6970,7 +6992,7 @@ Brand new? Start at <a href="../../start/glossary/">The words you need first</a>
         guid requestorId
         string requestType
         string requestState
-        string requestStatus
+        string requestStateDetail
         string justification
         datetime createdDateTime
         datetime completedDateTime
@@ -6980,13 +7002,27 @@ Brand new? Start at <a href="../../start/glossary/">The words you need first</a>
         guid resourceId FK
         guid principalId
         string decision
+        string decisionDetail
         string recommendation
         string justification
-        guid reviewedBy
+        guid reviewedByPrincipalId
         datetime reviewedDateTime
-        guid reviewDefinitionId
-        guid reviewInstanceId
-        string reviewInstanceStatus
+        guid certificationCampaignId FK
+    }
+    CertificationCampaigns {
+        guid id PK
+        string displayName
+        string campaignType
+        string campaignStatus
+        datetime startDateTime
+        datetime endDateTime
+        string seriesId
+    }
+    CertificationReviewers {
+        guid certificationCampaignId PK
+        guid principalId PK
+        guid actingPrincipalId
+        string redirectReason
     }
 
     Contexts ||--o{ ContextMembers : "contextCategory=Catalog"
@@ -6995,7 +7031,9 @@ Brand new? Start at <a href="../../start/glossary/">The words you need first</a>
     Resources ||--o{ ResourceRelationships : "relationshipType=Contains"
     Resources |o--o{ AssignmentPolicies : "governed by"
     Resources |o--o{ AssignmentRequests : "requested via"
-    Resources |o--o{ CertificationDecisions : "reviewed via"</code></pre>
+    Resources |o--o{ CertificationDecisions : "reviewed via"
+    CertificationCampaigns |o--o{ CertificationDecisions : "taken in"
+    CertificationCampaigns ||--o{ CertificationReviewers : "asked"</code></pre>
 <hr />
 <h2 id="iga-platform-mapping">IGA Platform Mapping<a class="headerlink" href="#iga-platform-mapping" title="Permanent link">&para;</a></h2>
 <p>The same governance tables absorb data from any IGA platform. The source platform determines the sync method; the model is always the same.</p>
@@ -7058,6 +7096,20 @@ Brand new? Start at <a href="../../start/glossary/">The words you need first</a>
 <td>CRA</td>
 <td>Certification</td>
 <td><code>CertificationDecisions</code></td>
+</tr>
+<tr>
+<td>Review campaign (one run)</td>
+<td>Access Review Instance</td>
+<td>Survey</td>
+<td>Certification Group / Campaign</td>
+<td><code>CertificationCampaigns</code></td>
+</tr>
+<tr>
+<td>Reviewer</td>
+<td>Contacted reviewer</td>
+<td>Survey assignee</td>
+<td>Certifier</td>
+<td><code>CertificationReviewers</code></td>
 </tr>
 </tbody>
 </table>
@@ -7234,30 +7286,182 @@ Users who have direct membership to a group that is also granted by a business r
     F --&gt; H{Review\ndeadline passed?}
     H --&gt;|Yes| I[Missed]
     H --&gt;|No| J[In progress]</code></pre>
-<p>Certification decisions are stored in <code>CertificationDecisions</code>. The <code>certificationScopeType</code> column distinguishes what was reviewed:</p>
+<p>Certification decisions are stored in <code>CertificationDecisions</code>. What was reviewed follows from what a decision names:</p>
 <table>
 <thead>
 <tr>
-<th>certificationScopeType</th>
-<th>Meaning</th>
+<th>A decision names</th>
+<th>What was reviewed</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>BusinessRole</code></td>
-<td>The entire business role assignment was reviewed</td>
+<td>A resource and an account (<code>resourceId</code>, <code>principalId</code>)</td>
+<td>That account's access to that resource: one assignment</td>
 </tr>
 <tr>
-<td><code>ResourceAssignment</code></td>
-<td>A specific resource within the business role was reviewed</td>
+<td>A resource only</td>
+<td>The resource as a whole</td>
 </tr>
 </tbody>
 </table>
+<p><strong>The outcome is the same four words for every source.</strong> <code>decision</code> is one of:</p>
+<table>
+<thead>
+<tr>
+<th><code>decision</code></th>
+<th>Meaning</th>
+<th>Entra ID says</th>
+<th>midPoint says</th>
+<th>A CSV file may say</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Approve</code></td>
+<td>The access stays</td>
+<td>Approve</td>
+<td>accept</td>
+<td>Approve, Approved</td>
+</tr>
+<tr>
+<td><code>Deny</code></td>
+<td>The access has to go, in whole or in part</td>
+<td>Deny</td>
+<td>revoke, reduce</td>
+<td>Deny, Denied</td>
+</tr>
+<tr>
+<td><code>DontKnow</code></td>
+<td>The reviewer answered that they cannot say</td>
+<td>DontKnow</td>
+<td></td>
+<td>DontKnow</td>
+</tr>
+<tr>
+<td><code>NotReviewed</code></td>
+<td>Nobody has decided</td>
+<td>NotReviewed, NotNotified</td>
+<td>notDecided, noResponse, no outcome yet</td>
+<td>NotReviewed</td>
+</tr>
+</tbody>
+</table>
+<p>The crawler translates, and keeps the source's own word in <code>decisionDetail</code> whenever it is a different word. A word no crawler knows leaves <code>decision</code> empty and is kept in <code>decisionDetail</code>, so it shows up as "unknown" instead of being counted as an approval or a denial. The ingest accepts no other value for <code>decision</code>. This is the same pair as <code>origin</code> and <code>originDetail</code> on an assignment.</p>
+<p>Who decided is <code>reviewedByPrincipalId</code> (an account) with the name in <code>reviewedByDisplayName</code>. A decision is not proof that a person looked: Entra ID applies a default when nobody answers and records it as a decision by its own platform account. The reports that ask "did someone review this" (Access Review Adoption) leave those out.</p>
 <p>The UI differentiates two states that might otherwise appear identical:</p>
 <ul>
 <li><strong>Not required</strong> — no review policy is configured for this business role</li>
 <li><strong>Pending first review</strong> — a review policy exists, but no review instance has been created yet</li>
 </ul>
+<hr />
+<h2 id="campaigns-and-reviewers">Campaigns and reviewers<a class="headerlink" href="#campaigns-and-reviewers" title="Permanent link">&para;</a></h2>
+<p>Every governance source runs its access reviews in the same shape, whatever it calls the parts:</p>
+<table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>What it is</th>
+<th>Where it is stored</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Series</td>
+<td>The recurring set-up: "review all managers' teams every quarter"</td>
+<td>Named on the campaign (<code>seriesId</code>, <code>seriesDisplayName</code>); not a table</td>
+</tr>
+<tr>
+<td>Campaign</td>
+<td>One run of it, with a start and a deadline</td>
+<td><code>CertificationCampaigns</code></td>
+</tr>
+<tr>
+<td>Reviewer</td>
+<td>Someone the campaign asked</td>
+<td><code>CertificationReviewers</code></td>
+</tr>
+<tr>
+<td>Item and decision</td>
+<td>One thing reviewed, and what was decided</td>
+<td><code>CertificationDecisions</code></td>
+</tr>
+</tbody>
+</table>
+<p>A decision points at its campaign with <code>certificationCampaignId</code>. (Not <code>campaignId</code>: that name belongs to Identity Atlas' own review campaigns, which are a standing request with rounds. A source's campaign is one run, so it corresponds to one of those rounds.) It keeps its own <code>resourceId</code> and <code>principalId</code>, because the campaign is the decision's parent, not the way to the thing reviewed: "when was this access last reviewed" is a lookup on those two columns. An item reviewed in several stages is one row with the final outcome; the stages stay in <code>extendedAttributes</code>.</p>
+<p><strong>Who was asked and who acted.</strong> A reviewer row is keyed on the campaign and the account the source asked (<code>principalId</code>). When the request went on to someone else, <code>actingPrincipalId</code> is who holds it now and <code>redirectReason</code> says why:</p>
+<table>
+<thead>
+<tr>
+<th><code>redirectReason</code></th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Delegated</code></td>
+<td>The reviewer passed this review to someone else</td>
+</tr>
+<tr>
+<td><code>Forwarded</code></td>
+<td>A standing setting sends all of the reviewer's work to someone else</td>
+</tr>
+<tr>
+<td><code>Reassigned</code></td>
+<td>An administrator moved the review</td>
+</tr>
+<tr>
+<td><code>Escalated</code></td>
+<td>Nobody answered in time, so it moved up</td>
+</tr>
+</tbody>
+</table>
+<p>Both columns are empty when the person asked still holds the review.</p>
+<p><strong>What each source supplies.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>A campaign is</th>
+<th>Its series is</th>
+<th>Who was asked</th>
+<th>Who acts instead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entra ID</td>
+<td>One round (instance) of an access review on an access package</td>
+<td>The review definition</td>
+<td>The reviewers Entra contacted for the round</td>
+<td>Not available: Entra does not say</td>
+</tr>
+<tr>
+<td>midPoint</td>
+<td>One certification campaign</td>
+<td>The definition it was started from</td>
+<td>Whoever a work item was first given to</td>
+<td>Whoever holds the work item now, as <code>Delegated</code>, or <code>Escalated</code> when the work item has an escalation level</td>
+</tr>
+<tr>
+<td>Demo dataset</td>
+<td>"Q1 2026 Review"</td>
+<td>"Quarterly access review"</td>
+<td>Three people</td>
+<td>One of them has her review work <code>Forwarded</code></td>
+</tr>
+<tr>
+<td>CSV</td>
+<td>Not available: <code>Certifications.csv</code> has no campaign column, so its decisions have no campaign</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>A review round becomes a campaign once it has items to review. A round without any (not started yet, or its items are outside what Identity Atlas reads) is not stored, and a round whose items disappear is removed with its reviewers.</p>
+<p><strong>Reviews stored before campaigns existed.</strong> An upgrade gives every stored decision its campaign from what the decision already says: the round it names (Entra ID) or the campaign in its attributes (midPoint). For Entra ID the reviewers come along too, from the contacted reviewers kept on each decision. This matters for Entra ID, where a finished round is never read again. midPoint's reviewers arrive with the next crawl.</p>
+<p><strong>One place for the round.</strong> A decision says which campaign it was taken in (<code>certificationCampaignId</code>) and nothing else about the round. The campaign's name, status, start, deadline and settings are on the campaign; who was asked is in the reviewers. Every screen, report and export reads them there. "When was this role last reviewed" means: the campaign with the latest deadline among the campaigns that have a decision on the role.</p>
 <hr />
 <h2 id="doing-a-review">Doing a review<a class="headerlink" href="#doing-a-review" title="Permanent link">&para;</a></h2>
 <p>Identity Atlas <strong>reports on</strong> certifications — it does not <strong>conduct</strong> them. There is no reviewer-decision screen or approve/deny endpoint in the product; the <code>CertificationDecisions</code> table is a <strong>read-only mirror</strong> ingested from the source IGA platform (e.g. Entra ID Access Reviews). Its only write path is the crawler ingest (<code>POST /api/ingest/governance/certifications</code>), which replaces the mirror on each sync — nothing in Identity Atlas ever authors a decision.</p>
