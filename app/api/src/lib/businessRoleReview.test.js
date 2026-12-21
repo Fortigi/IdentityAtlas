@@ -4,12 +4,18 @@ import { lastReviewCtes, ROLE_REVIEW_SQL, roleReviews } from './businessRoleRevi
 describe('lastReviewCtes', () => {
   it('reads every role when given no filter, and only the given ones with one', () => {
     expect(lastReviewCtes()).not.toContain('ANY(');
-    expect(lastReviewCtes('WHERE "resourceId" = ANY($1::uuid[])')).toMatch(/FROM "CertificationDecisions"\s+WHERE "resourceId" = ANY\(\$1::uuid\[\]\)\s+ORDER BY/);
+    expect(lastReviewCtes('WHERE cd."resourceId" = ANY($1::uuid[])'))
+      .toMatch(/JOIN "CertificationCampaigns" c ON c\."id" = cd\."certificationCampaignId"\s+WHERE cd\."resourceId" = ANY\(\$1::uuid\[\]\)\s+ORDER BY/);
   });
 
-  it('takes the newest instance of each role', () => {
-    expect(lastReviewCtes()).toContain('DISTINCT ON ("resourceId")');
-    expect(lastReviewCtes()).toContain('ORDER BY "resourceId", "reviewInstanceEndDateTime" DESC NULLS LAST');
+  it('takes the newest campaign of each role, by deadline', () => {
+    expect(lastReviewCtes()).toContain('DISTINCT ON (cd."resourceId")');
+    expect(lastReviewCtes()).toContain('ORDER BY cd."resourceId", c."endDateTime" DESC NULLS LAST');
+  });
+
+  it('judges only the decisions of that campaign on that role', () => {
+    expect(lastReviewCtes()).toMatch(/ON d\."resourceId" = lc\."resourceId"\s+AND d\."certificationCampaignId" = lc\."certificationCampaignId"/);
+    expect(lastReviewCtes()).not.toContain('reviewInstance');
   });
 });
 

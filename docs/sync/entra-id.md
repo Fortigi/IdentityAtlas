@@ -22,7 +22,8 @@ If you also load Active Directory, see [how Identity Atlas recognises a synced a
 | Directory roles | Resources of type `EntraDirectoryRole`, with **Direct** (active) and **Eligible** (PIM) assignments |
 | Access packages | Business roles. The groups a package grants are linked to it, and its assignments are **governed** |
 | Catalogs | Role portfolios: contexts on the **Role portfolios** tab, each holding its access packages. A catalog's only owner becomes its Owner (Accountable); with several owners each is Responsible, and every access package manager and access package assignment manager is Responsible. Catalog readers are left out |
-| Assignment policies, requests, access reviews | Governance data shown with the business roles |
+| Assignment policies, requests | Governance data shown with the business roles |
+| Access reviews of access packages | Access-review campaigns: each review round with its name, status, start and deadline, the recurring review it belongs to, the reviewers Entra ID contacted, and the decisions. A decision is stored as Approve, Deny, DontKnow or NotReviewed, with Entra ID's own word beside it (`NotNotified` counts as NotReviewed). A finished round is not read again |
 | Enterprise applications | `Application` resources, with their app roles (`AppRole`), consent grants (`DelegatedPermission`), app-only API permissions (`ApplicationPermission`) and owners |
 | App registrations | `AppRegistration` resources with credential dates, redirect URIs and requested permissions |
 

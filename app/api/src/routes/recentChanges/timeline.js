@@ -310,10 +310,10 @@ async function runTimeline(res, { entityKind, id, sinceDays, limit }) {
   const built = buildEntityTimeline(entityKind, id, r.rows, labels);
 
   // Access-review activity isn't in _history (CertificationDecisions isn't
-  // tracked), but each review instance has real start/end dates — surface them
+  // tracked), but each review campaign has real start/end dates — surface them
   // as "Access review started/ended" events so they show on the timeline.
   if (entityKind === 'access-package' || entityKind === 'resource') {
-    const reviewEvents = await reviewInstanceEvents(id);
+    const reviewEvents = await reviewCampaignEvents(id);
     if (reviewEvents.length) {
       built.events.push(...reviewEvents);
       built.changedCount += reviewEvents.length;
@@ -338,20 +338,21 @@ async function runUnitTimeline(req, res, { id, sinceDays, limit }) {
 }
 
 // Synthesize "Access review started / ended" timeline events from a resource's
-// review instances (distinct reviewInstanceId in CertificationDecisions).
+// review campaigns (the campaigns its decisions belong to).
 // Reviews are sparse governance milestones, so — unlike attribute/relationship
 // events — these are NOT clipped to the selected window; the most recent review
 // should always be visible on the timeline.
-async function reviewInstanceEvents(id) {
+async function reviewCampaignEvents(id) {
   const out = [];
   try {
     const r = await db.query(`
-      SELECT DISTINCT "reviewInstanceId" AS ii,
-             "reviewInstanceStartDateTime" AS st,
-             "reviewInstanceEndDateTime"   AS en,
-             "reviewInstanceStatus"        AS status
-        FROM "CertificationDecisions"
-       WHERE "resourceId"::text = $1 AND "reviewInstanceId" IS NOT NULL`, [id]);
+      SELECT c."id" AS ii,
+             c."startDateTime"  AS st,
+             c."endDateTime"    AS en,
+             c."campaignStatus" AS status
+        FROM "CertificationCampaigns" c
+       WHERE EXISTS (SELECT 1 FROM "CertificationDecisions" d
+                      WHERE d."certificationCampaignId" = c."id" AND d."resourceId"::text = $1)`, [id]);
     const now = Date.now();
     for (const row of r.rows) {
       if (row.st) {

@@ -6,28 +6,30 @@
 // human — the exact error the adoption reports exist to avoid.
 
 import { describe, it, expect } from 'vitest';
+import { CERTIFICATION_DECISION_OUTCOMES } from '../ingest/validation.js';
 import {
-  APPROVAL_VALUES, DENIAL_VALUES, NON_DECISION_VALUES, SYSTEM_REVIEWER_ID,
+  SYSTEM_REVIEWER_ID,
   approvalSql, denialSql, humanDecisionSql, reviewRoundKeySql, reviewRoundOpen,
 } from './humanReview.js';
 
 describe('humanDecisionSql', () => {
   const sql = humanDecisionSql('x');
 
-  it('excludes every "nobody answered" value of every source', () => {
-    expect(NON_DECISION_VALUES).toEqual(['NotReviewed', 'NotNotified', 'NoDecision', 'NoResponse']);
-    expect(sql).toContain(`x.decision NOT IN ('NotReviewed', 'NotNotified', 'NoDecision', 'NoResponse')`);
+  it('excludes the one outcome that means nobody answered, and a decision the source did not give', () => {
+    expect(sql).toContain(`x.decision <> 'NotReviewed'`);
     expect(sql).toContain('x.decision IS NOT NULL');
+    // The crawlers translate: no source's own word is known here.
+    expect(sql).not.toMatch(/NotNotified|NoDecision|NoResponse/);
   });
 
   it("excludes the platform's own reviewer, by id and by name", () => {
     expect(SYSTEM_REVIEWER_ID).toBe('00000000-0000-0000-0000-000000000000');
-    expect(sql).toContain(`COALESCE(x."reviewedBy" <> '00000000-0000-0000-0000-000000000000'::uuid, TRUE)`);
+    expect(sql).toContain(`COALESCE(x."reviewedByPrincipalId" <> '00000000-0000-0000-0000-000000000000'::uuid, TRUE)`);
     expect(sql).toContain(`COALESCE(x."reviewedByDisplayName", '') NOT ILIKE '%access reviews%'`);
   });
 
   it('requires a reviewer to be recorded at all — an id or a name', () => {
-    expect(sql).toContain(`(x."reviewedBy" IS NOT NULL OR COALESCE(x."reviewedByDisplayName", '') <> '')`);
+    expect(sql).toContain(`(x."reviewedByPrincipalId" IS NOT NULL OR COALESCE(x."reviewedByDisplayName", '') <> '')`);
   });
 
   it('uses the alias it is given, and d by default', () => {
@@ -37,17 +39,24 @@ describe('humanDecisionSql', () => {
 });
 
 describe('approval and denial', () => {
-  it('cover the approve and deny words of every source, and do not overlap', () => {
-    expect(approvalSql('y')).toBe(`y.decision IN ('Approve', 'Approved', 'Certify')`);
-    expect(denialSql('y')).toBe(`y.decision IN ('Deny', 'Denied', 'Revoke', 'Reduce')`);
-    expect(APPROVAL_VALUES.filter(v => DENIAL_VALUES.includes(v))).toEqual([]);
+  it('are one outcome each', () => {
+    expect(approvalSql('y')).toBe(`y.decision = 'Approve'`);
+    expect(denialSql('y')).toBe(`y.decision = 'Deny'`);
+    expect(approvalSql()).toBe(`d.decision = 'Approve'`);
+    expect(denialSql()).toBe(`d.decision = 'Deny'`);
+  });
+
+  it('every outcome word the SQL names is one the ingest accepts', () => {
+    const named = [humanDecisionSql(), approvalSql(), denialSql()].join(' ').match(/decision (?:=|<>) '(\w+)'/g).map(m => m.match(/'(\w+)'/)[1]);
+    expect(named.sort()).toEqual(['Approve', 'Deny', 'NotReviewed']);
+    for (const word of named) expect(CERTIFICATION_DECISION_OUTCOMES).toContain(word);
   });
 });
 
 describe('reviewRoundKeySql', () => {
-  it('prefers the instance id, then the midPoint campaign, then one round per role', () => {
-    expect(reviewRoundKeySql('z')).toBe(
-      `COALESCE(z."reviewInstanceId"::text, z."extendedAttributes"->>'campaignOid', '')`);
+  it('is the campaign, and one round per role for decisions that name none', () => {
+    expect(reviewRoundKeySql('z')).toBe(`COALESCE(z."certificationCampaignId"::text, '')`);
+    expect(reviewRoundKeySql()).toBe(`COALESCE(d."certificationCampaignId"::text, '')`);
   });
 });
 

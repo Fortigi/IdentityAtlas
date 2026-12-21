@@ -11,9 +11,8 @@
 //
 // So the rule here is stricter than "a decision exists". A decision was made by
 // a person when:
-//   1. it is a decision at all — not one of the source's "nobody answered"
-//      values (Entra `NotReviewed` / `NotNotified`, midPoint `NoDecision` /
-//      `NoResponse`); and
+//   1. it is a decision at all — not `NotReviewed`, the one value every crawler
+//      maps its source's "nobody answered" words to; and
 //   2. the reviewer is a person, not the platform — Entra stamps system-applied
 //      decisions with the all-zero reviewer id and a display name such as
 //      "AAD Access Reviews" / "Microsoft Entra ID Access Reviews"; and
@@ -24,19 +23,12 @@
 // Shared by every report that reasons about review adoption, so the definition
 // cannot drift between the per-role view and the per-reviewer view.
 
-/** The source values that mean "the reviewer did not answer", across crawlers. */
-export const NON_DECISION_VALUES = ['NotReviewed', 'NotNotified', 'NoDecision', 'NoResponse'];
+// The outcome words are a closed list (the certification-decision-outcomes
+// vocabulary): the crawlers translate, so nothing here knows a source's word.
 
 /** The reviewer id Entra ID stamps on a decision the platform applied itself. */
 export const SYSTEM_REVIEWER_ID = '00000000-0000-0000-0000-000000000000';
 
-/** Decision values that keep access, across crawlers (Entra, CSV, midPoint). */
-export const APPROVAL_VALUES = ['Approve', 'Approved', 'Certify'];
-
-/** Decision values that take access away, across crawlers. */
-export const DENIAL_VALUES = ['Deny', 'Denied', 'Revoke', 'Reduce'];
-
-const sqlList = values => values.map(v => `'${v}'`).join(', ');
 
 /**
  * A SQL boolean expression: this decision row was decided by a person.
@@ -45,30 +37,29 @@ const sqlList = values => values.map(v => `'${v}'`).join(', ');
  */
 export function humanDecisionSql(alias = 'd') {
   return `(${alias}.decision IS NOT NULL
-      AND ${alias}.decision NOT IN (${sqlList(NON_DECISION_VALUES)})
-      AND COALESCE(${alias}."reviewedBy" <> '${SYSTEM_REVIEWER_ID}'::uuid, TRUE)
-      AND (${alias}."reviewedBy" IS NOT NULL OR COALESCE(${alias}."reviewedByDisplayName", '') <> '')
+      AND ${alias}.decision <> 'NotReviewed'
+      AND COALESCE(${alias}."reviewedByPrincipalId" <> '${SYSTEM_REVIEWER_ID}'::uuid, TRUE)
+      AND (${alias}."reviewedByPrincipalId" IS NOT NULL OR COALESCE(${alias}."reviewedByDisplayName", '') <> '')
       AND COALESCE(${alias}."reviewedByDisplayName", '') NOT ILIKE '%access reviews%')`;
 }
 
 /** A SQL boolean expression: this decision keeps the access. */
 export function approvalSql(alias = 'd') {
-  return `${alias}.decision IN (${sqlList(APPROVAL_VALUES)})`;
+  return `${alias}.decision = 'Approve'`;
 }
 
 /** A SQL boolean expression: this decision removes the access. */
 export function denialSql(alias = 'd') {
-  return `${alias}.decision IN (${sqlList(DENIAL_VALUES)})`;
+  return `${alias}.decision = 'Deny'`;
 }
 
 /**
- * The key one review round is grouped under. Entra gives every round an
- * instance id; midPoint stores the campaign in `extendedAttributes` instead and
- * leaves the instance id empty, and a CSV may carry neither — in which case all
- * of a role's decisions are one round.
+ * The key one review round is grouped under: its campaign. A decision that
+ * names no campaign (a CSV import) has an empty key, so all of a role's
+ * campaign-less decisions are one round.
  */
 export function reviewRoundKeySql(alias = 'd') {
-  return `COALESCE(${alias}."reviewInstanceId"::text, ${alias}."extendedAttributes"->>'campaignOid', '')`;
+  return `COALESCE(${alias}."certificationCampaignId"::text, '')`;
 }
 
 /**

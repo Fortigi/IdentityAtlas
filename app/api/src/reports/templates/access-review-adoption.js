@@ -206,14 +206,15 @@ export const ROLE_REVIEW_SQL = `
   decisions AS (
     SELECT d."resourceId",
            ${reviewRoundKeySql('d')} AS round,
-           d."reviewInstanceStatus" AS status,
-           d."reviewInstanceEndDateTime" AS "endsAt",
+           c."campaignStatus" AS status,
+           c."endDateTime" AS "endsAt",
            d."reviewedDateTime",
            d."reviewedByDisplayName",
-           d."extendedAttributes"->>'defaultDecision' AS "defaultDecision",
+           c."extendedAttributes"->>'defaultDecision' AS "defaultDecision",
            ${humanDecisionSql('d')} AS human
       FROM "CertificationDecisions" d
       JOIN roles ON roles.id = d."resourceId"
+      LEFT JOIN "CertificationCampaigns" c ON c.id = d."certificationCampaignId"
   ),
   rounds AS (
     SELECT "resourceId", round,

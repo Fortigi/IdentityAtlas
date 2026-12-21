@@ -9,14 +9,14 @@ import { describeCadence } from './businessRoles/accessModel';
 //
 //   AssignmentPolicy (states whether/how often an access review runs,
 //     via reviewSettings.recurrence)
-//        └─ Access review campaign (reviewDefinitionId)
-//             └─ Review instance (reviewInstanceId — one scheduled run,
-//                  with start/end/status)
+//        └─ Recurring review (the series a campaign names)
+//             └─ Campaign (CertificationCampaigns — one scheduled run, with
+//                  name, start/end and status)
 //                  └─ Decisions (CertificationDecisions — one per principal)
 //
-// There are no separate definition/instance tables — that hierarchy is
-// denormalised onto CertificationDecisions, so we re-group it here by
-// instance rather than listing principals flat. Lazy: mounted only when the
+// The endpoint returns the decisions flat, each with its campaign's name, dates
+// and status, so they are re-grouped here per campaign rather than listing
+// principals flat. Lazy: mounted only when the
 // Relationships tab is open.
 
 function Section({ title, count, children }) {
@@ -60,7 +60,7 @@ function ReviewInstance({ instance }) {
         className="w-full flex items-center justify-between gap-2 px-4 py-2 text-left hover:bg-surface-raised">
         <span className="flex items-center gap-2 min-w-0">
           <span className="text-text-muted text-xs">{open ? '▼' : '▶'}</span>
-          <span className="text-sm text-text">{range || 'Review instance'}</span>
+          <span className="text-sm text-text">{[instance.name, range].filter(Boolean).join(' · ') || 'Access review'}</span>
           {instance.status && <span className="text-xs text-text-muted">{instance.status}</span>}
         </span>
         <span className="text-xs text-text-muted shrink-0">{reviewed}/{instance.decisions.length} decided</span>
@@ -104,13 +104,14 @@ export default function AccessPackageGovernance({ accessPackageId, authFetch, sh
 
   const { policies, reviews, requests } = data;
 
-  // Group the flat certification decisions back into their review instances.
+  // Group the flat certification decisions by the campaign they were taken in
+  // (one run of a review). A decision without a campaign stands on its own.
   const instances = useMemo(() => {
     const map = new Map();
     for (const d of reviews || []) {
-      const key = d.reviewInstanceId || `none:${d.id}`;
+      const key = d.certificationCampaignId || `none:${d.id}`;
       if (!map.has(key)) {
-        map.set(key, { id: key, start: d.reviewInstanceStartDateTime, end: d.reviewInstanceEndDateTime, status: d.reviewInstanceStatus, decisions: [] });
+        map.set(key, { id: key, name: d.campaignDisplayName, start: d.campaignStartDateTime, end: d.campaignEndDateTime, status: d.campaignStatus, decisions: [] });
       }
       map.get(key).decisions.push(d);
     }
@@ -143,8 +144,8 @@ export default function AccessPackageGovernance({ accessPackageId, authFetch, sh
           )}
       </Section>}
 
-      {/* Access Reviews — grouped by review instance (campaign run) */}
-      <Section title="Access Reviews" count={reviews ? `${instances.length} instance${instances.length === 1 ? '' : 's'}` : '…'}>
+      {/* Access Reviews — grouped by campaign (one run of a review) */}
+      <Section title="Access Reviews" count={reviews ? `${instances.length} campaign${instances.length === 1 ? '' : 's'}` : '…'}>
         {!reviews ? <Empty text="Loading…" />
           : instances.length === 0 ? <Empty text="No access reviews recorded." />
           : <div className="max-h-[420px] overflow-y-auto">{instances.map(inst => <ReviewInstance key={inst.id} instance={inst} />)}</div>}

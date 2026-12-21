@@ -687,6 +687,8 @@ Describe 'Demo dataset — every ingest envelope carries a system (#1222)' {
             'ingest/identity-members'
             'ingest/governance/policies'
             'ingest/governance/certifications'
+            'ingest/governance/certification-campaigns'
+            'ingest/governance/certification-reviewers'
             'ingest/principal-activity'
         ) | Sort-Object
 

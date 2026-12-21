@@ -24,7 +24,7 @@ The unification uses discriminator columns:
 - `ResourceAssignments.governed = true` — flags governed assignments among all assignments (the `assignmentType` stays one of the three universal values `Direct` / `Indirect` / `Eligible`)
 - `ResourceRelationships.relationshipType = 'Contains'` — identifies resource grants among all relationships
 
-The three governance-specific tables (`AssignmentPolicies`, `AssignmentRequests`, `CertificationDecisions`) contain only data that has no place in the shared model.
+The governance-specific tables (`AssignmentPolicies`, `AssignmentRequests`, `CertificationDecisions`, and the `CertificationCampaigns` and `CertificationReviewers` an access review belongs to) contain only data that has no place in the shared model.
 
 A **catalog** — the container a governance source groups its business roles in — is a synced context of the `Catalog` template (`contextCategory = 'Catalog'`), not a table of its own. Its members are the business roles it holds, the source's catalog properties sit in its `extendedAttributes`, and the people who answer for it are its Accountable and Responsible. The UI calls them **role portfolios**: they have their own **Role portfolios** tab on the Contexts page, and someone who is Accountable or Responsible for one finds it on the same sub-tab of their owner page (see [Context-owner access](../architecture/context-owner-access.md)). Until migration 117 they lived in a `GovernanceCatalogs` table with a `Resources.catalogId` pointer; that table is gone and the next crawl writes the catalogs again as contexts.
 
@@ -86,7 +86,7 @@ erDiagram
         guid requestorId
         string requestType
         string requestState
-        string requestStatus
+        string requestStateDetail
         string justification
         datetime createdDateTime
         datetime completedDateTime
@@ -96,13 +96,27 @@ erDiagram
         guid resourceId FK
         guid principalId
         string decision
+        string decisionDetail
         string recommendation
         string justification
-        guid reviewedBy
+        guid reviewedByPrincipalId
         datetime reviewedDateTime
-        guid reviewDefinitionId
-        guid reviewInstanceId
-        string reviewInstanceStatus
+        guid certificationCampaignId FK
+    }
+    CertificationCampaigns {
+        guid id PK
+        string displayName
+        string campaignType
+        string campaignStatus
+        datetime startDateTime
+        datetime endDateTime
+        string seriesId
+    }
+    CertificationReviewers {
+        guid certificationCampaignId PK
+        guid principalId PK
+        guid actingPrincipalId
+        string redirectReason
     }
 
     Contexts ||--o{ ContextMembers : "contextCategory=Catalog"
@@ -112,6 +126,8 @@ erDiagram
     Resources |o--o{ AssignmentPolicies : "governed by"
     Resources |o--o{ AssignmentRequests : "requested via"
     Resources |o--o{ CertificationDecisions : "reviewed via"
+    CertificationCampaigns |o--o{ CertificationDecisions : "taken in"
+    CertificationCampaigns ||--o{ CertificationReviewers : "asked"
 ```
 
 ---
@@ -129,6 +145,8 @@ The same governance tables absorb data from any IGA platform. The source platfor
 | Policy | Assignment Policy | Assignment Policy | Access Request Config | `AssignmentPolicies` |
 | Request | AP Assignment Request | — | Access Request | `AssignmentRequests` |
 | Certification | Access Review Decision | CRA | Certification | `CertificationDecisions` |
+| Review campaign (one run) | Access Review Instance | Survey | Certification Group / Campaign | `CertificationCampaigns` |
+| Reviewer | Contacted reviewer | Survey assignee | Certifier | `CertificationReviewers` |
 
 ---
 
@@ -237,17 +255,71 @@ flowchart LR
     H -->|No| J[In progress]
 ```
 
-Certification decisions are stored in `CertificationDecisions`. The `certificationScopeType` column distinguishes what was reviewed:
+Certification decisions are stored in `CertificationDecisions`. What was reviewed follows from what a decision names:
 
-| certificationScopeType | Meaning |
+| A decision names | What was reviewed |
 |---|---|
-| `BusinessRole` | The entire business role assignment was reviewed |
-| `ResourceAssignment` | A specific resource within the business role was reviewed |
+| A resource and an account (`resourceId`, `principalId`) | That account's access to that resource: one assignment |
+| A resource only | The resource as a whole |
+
+**The outcome is the same four words for every source.** `decision` is one of:
+
+| `decision` | Meaning | Entra ID says | midPoint says | A CSV file may say |
+|---|---|---|---|---|
+| `Approve` | The access stays | Approve | accept | Approve, Approved |
+| `Deny` | The access has to go, in whole or in part | Deny | revoke, reduce | Deny, Denied |
+| `DontKnow` | The reviewer answered that they cannot say | DontKnow | | DontKnow |
+| `NotReviewed` | Nobody has decided | NotReviewed, NotNotified | notDecided, noResponse, no outcome yet | NotReviewed |
+
+The crawler translates, and keeps the source's own word in `decisionDetail` whenever it is a different word. A word no crawler knows leaves `decision` empty and is kept in `decisionDetail`, so it shows up as "unknown" instead of being counted as an approval or a denial. The ingest accepts no other value for `decision`. This is the same pair as `origin` and `originDetail` on an assignment.
+
+Who decided is `reviewedByPrincipalId` (an account) with the name in `reviewedByDisplayName`. A decision is not proof that a person looked: Entra ID applies a default when nobody answers and records it as a decision by its own platform account. The reports that ask "did someone review this" (Access Review Adoption) leave those out.
 
 The UI differentiates two states that might otherwise appear identical:
 
 - **Not required** — no review policy is configured for this business role
 - **Pending first review** — a review policy exists, but no review instance has been created yet
+
+---
+
+## Campaigns and reviewers
+
+Every governance source runs its access reviews in the same shape, whatever it calls the parts:
+
+| Concept | What it is | Where it is stored |
+|---|---|---|
+| Series | The recurring set-up: "review all managers' teams every quarter" | Named on the campaign (`seriesId`, `seriesDisplayName`); not a table |
+| Campaign | One run of it, with a start and a deadline | `CertificationCampaigns` |
+| Reviewer | Someone the campaign asked | `CertificationReviewers` |
+| Item and decision | One thing reviewed, and what was decided | `CertificationDecisions` |
+
+A decision points at its campaign with `certificationCampaignId`. (Not `campaignId`: that name belongs to Identity Atlas' own review campaigns, which are a standing request with rounds. A source's campaign is one run, so it corresponds to one of those rounds.) It keeps its own `resourceId` and `principalId`, because the campaign is the decision's parent, not the way to the thing reviewed: "when was this access last reviewed" is a lookup on those two columns. An item reviewed in several stages is one row with the final outcome; the stages stay in `extendedAttributes`.
+
+**Who was asked and who acted.** A reviewer row is keyed on the campaign and the account the source asked (`principalId`). When the request went on to someone else, `actingPrincipalId` is who holds it now and `redirectReason` says why:
+
+| `redirectReason` | Meaning |
+|---|---|
+| `Delegated` | The reviewer passed this review to someone else |
+| `Forwarded` | A standing setting sends all of the reviewer's work to someone else |
+| `Reassigned` | An administrator moved the review |
+| `Escalated` | Nobody answered in time, so it moved up |
+
+Both columns are empty when the person asked still holds the review.
+
+**What each source supplies.**
+
+| Source | A campaign is | Its series is | Who was asked | Who acts instead |
+|---|---|---|---|---|
+| Entra ID | One round (instance) of an access review on an access package | The review definition | The reviewers Entra contacted for the round | Not available: Entra does not say |
+| midPoint | One certification campaign | The definition it was started from | Whoever a work item was first given to | Whoever holds the work item now, as `Delegated`, or `Escalated` when the work item has an escalation level |
+| Demo dataset | "Q1 2026 Review" | "Quarterly access review" | Three people | One of them has her review work `Forwarded` |
+| CSV | Not available: `Certifications.csv` has no campaign column, so its decisions have no campaign | | | |
+
+A review round becomes a campaign once it has items to review. A round without any (not started yet, or its items are outside what Identity Atlas reads) is not stored, and a round whose items disappear is removed with its reviewers.
+
+**Reviews stored before campaigns existed.** An upgrade gives every stored decision its campaign from what the decision already says: the round it names (Entra ID) or the campaign in its attributes (midPoint). For Entra ID the reviewers come along too, from the contacted reviewers kept on each decision. This matters for Entra ID, where a finished round is never read again. midPoint's reviewers arrive with the next crawl.
+
+**One place for the round.** A decision says which campaign it was taken in (`certificationCampaignId`) and nothing else about the round. The campaign's name, status, start, deadline and settings are on the campaign; who was asked is in the reviewers. Every screen, report and export reads them there. "When was this role last reviewed" means: the campaign with the latest deadline among the campaigns that have a decision on the role.
 
 ---
 

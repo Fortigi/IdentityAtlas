@@ -625,13 +625,27 @@ Describe 'New-StableGuid' {
 }
 
 Describe 'Convert-MidpointOutcome' {
-    It 'maps accept to Certify' { Convert-MidpointOutcome 'accept' | Should -Be 'Certify' }
-    It 'maps revoke to Revoke' { Convert-MidpointOutcome 'revoke' | Should -Be 'Revoke' }
-    It 'maps reduce to Reduce' { Convert-MidpointOutcome 'reduce' | Should -Be 'Reduce' }
-    It 'maps notDecided to NoDecision' { Convert-MidpointOutcome 'notDecided' | Should -Be 'NoDecision' }
-    It 'maps noResponse to NoResponse' { Convert-MidpointOutcome 'noResponse' | Should -Be 'NoResponse' }
-    It 'passes through an unknown non-empty outcome' { Convert-MidpointOutcome 'weird' | Should -Be 'weird' }
-    It 'defaults empty to NoDecision' { Convert-MidpointOutcome '' | Should -Be 'NoDecision' }
+    It 'maps <word> to <decision>, keeping midPoint''s word' -ForEach @(
+        @{ word = 'accept';     decision = 'Approve' }
+        @{ word = 'revoke';     decision = 'Deny' }
+        @{ word = 'reduce';     decision = 'Deny' }
+        @{ word = 'notDecided'; decision = 'NotReviewed' }
+        @{ word = 'noResponse'; decision = 'NotReviewed' }
+    ) {
+        $r = Convert-MidpointOutcome $word
+        $r.decision | Should -BeExactly $decision
+        $r.decisionDetail | Should -BeExactly $word
+    }
+    It 'leaves the decision empty for an outcome it does not know, and keeps the word' {
+        $r = Convert-MidpointOutcome 'weird'
+        $r.decision | Should -BeNullOrEmpty
+        $r.decisionDetail | Should -Be 'weird'
+    }
+    It 'reads a case without an outcome as not reviewed' -ForEach @(@{ word = '' }, @{ word = '  ' }) {
+        $r = Convert-MidpointOutcome $word
+        $r.decision | Should -Be 'NotReviewed'
+        $r.decisionDetail | Should -BeNullOrEmpty
+    }
 }
 
 Describe 'Test-MidpointEnabled' {
