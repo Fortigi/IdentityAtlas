@@ -38,6 +38,8 @@
 // Every function takes the pool explicitly so the contract test can run the
 // exact statements against PostgreSQL (contract-tests/ownerAccess.contract.test.js).
 
+import { assignmentTypeSqlList } from '../../ingest/validation.js';
+
 export const TEAM = 'team';
 export const HELD = 'held';
 export const HOLDER = 'holder';
@@ -72,7 +74,7 @@ const teamIdentities = (scope) => `
 
 // A live assignment, matched by `holderMatch` (a predicate on a."principalId"
 // or a."identityId"), on a resource that is a member of an in-scope context.
-const LIVE = `a."deletedAt" IS NULL AND a."assignmentType" IN ('Direct', 'Indirect', 'Eligible')`;
+const LIVE = `a."deletedAt" IS NULL AND a."assignmentType" IN (${assignmentTypeSqlList()})`;
 const holdsScopedResource = (scope, from, holderMatch) => `EXISTS (SELECT 1 FROM ${from}
      JOIN "ContextMembers" cm ON cm."memberId" = a."resourceId" AND cm."memberType" = 'Resource' AND ${inScope(scope)}
     WHERE ${holderMatch} AND ${LIVE})`;

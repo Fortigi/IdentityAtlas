@@ -12,7 +12,7 @@ import {
   validateEnvelopeOptions,
   validateRecord,
 } from './validation.helpers.js';
-import { vocabulary } from './vocabularies.js';
+import { vocabulary, vocabularyEntries } from './vocabularies.js';
 
 // The type lists below are the closed vocabularies, read at module init from
 // their one editable source — the JSON files under
@@ -22,6 +22,15 @@ import { vocabulary } from './vocabularies.js';
 // model from the code that enforces it: a value in the JSON that
 // /ontology/core.ttl does not describe — or the other way round — fails CI.
 export const PRINCIPAL_TYPES = vocabulary('principal-types');
+// The same list with each value's SEMANTIC fields beside it — `nonHuman` (an
+// account that is nobody's) and `riskClass` ('human' | 'agent'). They are
+// required on every entry and deliberately separate, because account linking
+// and risk scoring ask different questions of an account; three hand-kept lists
+// used to answer them and disagreed with each other (#1887). Derive from these
+// rather than re-listing types: see accountlinking/orphanQuery.js and
+// riskscoring/engine.js. principalTypeSemantics.test.js fails, naming the entry
+// and the field, when one is missing.
+export const PRINCIPAL_TYPE_ENTRIES = vocabularyEntries('principal-types');
 // Hard rule (assignment-model redesign): an assignment is only ever one of the
 // three universal "how" values. Everything that used to be its own type is now
 // modelled differently — ownership is a Direct membership on a GroupOwnership
@@ -31,6 +40,37 @@ export const PRINCIPAL_TYPES = vocabulary('principal-types');
 // Ingest REJECTS any other value; assignmentTypes.guard.test.js statically
 // scans the crawlers so a retired type can't be reintroduced at the source.
 export const ASSIGNMENT_TYPES = vocabulary('assignment-types');
+
+/**
+ * One SQL string literal: the value in single quotes, its own quotes doubled.
+ * Exported so the escaping is tested on a value that holds a quote — no closed
+ * vocabulary does, and `vocabularySqlList` refuses anything that is not one.
+ */
+export const sqlStringLiteral = (value) => `'${String(value).replace(/'/g, "''")}'`;
+
+/**
+ * `values` as SQL text for an `IN (…)` or `ARRAY[…]` list, e.g.
+ * `'Direct', 'Indirect', 'Eligible'`.
+ *
+ * Interpolation, not a bind parameter, because these clauses are built once at
+ * module init and shared by several statements — but only ever our OWN closed
+ * values: it throws on anything the vocabulary does not list, so a caller can
+ * never widen it with something a request supplied. Four sites hand-rolled
+ * `.map(quote).join(', ')` before this existed (#1887 D15).
+ */
+export function vocabularySqlList(name, values = vocabulary(name)) {
+  const allowed = vocabulary(name);
+  for (const value of values) {
+    if (!allowed.includes(value)) {
+      throw new Error(`"${value}" is not a "${name}" value (${allowed.join(', ')}) — a SQL list is built from the vocabulary, never from request data.`);
+    }
+  }
+  return values.map(sqlStringLiteral).join(', ');
+}
+
+/** The assignment types as SQL text, for the statements that filter on them. */
+export const assignmentTypeSqlList = (types) => vocabularySqlList('assignment-types', types);
+
 // Where an assignment came from, as the source records it: a rule or birthright
 // policy assigned it, it was requested, or the source just found it on the
 // target system. Optional: a source that does not say leaves it out, which is

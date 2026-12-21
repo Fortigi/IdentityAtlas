@@ -12,6 +12,7 @@
 import { aggregateRowWhere, lastSignInExpr } from '../lib/principalActivity.js';
 import { measurementCte } from '../reports/activityWindow.js';
 import { OWNERSHIP_TYPES_SQL, OWNERSHIP_RELATIONSHIP_TYPES_SQL } from '../lib/ownershipTypes.js';
+import { assignmentTypeSqlList } from '../ingest/validation.js';
 
 const notDeleted = (t) => `${t}."deletedAt" IS NULL`;
 
@@ -786,7 +787,7 @@ export const VALUE_QUERIES = {
   // — and a deployment with no removals yet would leave "Removed" unknown, so
   // a question about removals would be rejected as an unknown value.
   changeAction: `SELECT unnest(ARRAY['Added', 'Removed']) v`,
-  assignmentType: `SELECT unnest(ARRAY['Direct', 'Indirect', 'Eligible']) v`,
+  assignmentType: `SELECT unnest(ARRAY[${assignmentTypeSqlList()}]) v`,
   principalType: `SELECT DISTINCT "principalType" v FROM "Principals" WHERE "deletedAt" IS NULL AND "principalType" IS NOT NULL`,
   userType: `SELECT DISTINCT "extendedAttributes"->>'userType' v FROM "Principals" WHERE "extendedAttributes"->>'userType' IS NOT NULL`,
   externalUserState: `SELECT DISTINCT "extendedAttributes"->>'externalUserState' v FROM "Principals" WHERE "extendedAttributes"->>'externalUserState' IS NOT NULL`,

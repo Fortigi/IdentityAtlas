@@ -17,11 +17,18 @@
 // different projection, and the rule-loading they need live here instead.
 
 import * as db from '../db/connection.js';
+import { PRINCIPAL_TYPE_ENTRIES } from '../ingest/validation.js';
 import { DEFAULT_RULES } from './defaultRules.js';
 import { effectiveLinkingRules } from './rulesMerge.js';
 
-/** Principal classes that are never treated as orphaned accounts. */
-export const NON_HUMAN_PRINCIPAL_TYPES = ['ServicePrincipal', 'ManagedIdentity', 'AIAgent', 'MachineAccount'];
+/**
+ * Principal classes that are never treated as orphaned accounts — DERIVED from
+ * the `nonHuman` flag on the principal-types vocabulary, not hand-kept (#1887).
+ * The hand-kept list lacked WorkloadIdentity, so a federated-credential identity
+ * was reported as an orphan and offered up for correlation to a person; reading
+ * the flag is what fixes that and keeps the next added type from repeating it.
+ */
+export const NON_HUMAN_PRINCIPAL_TYPES = PRINCIPAL_TYPE_ENTRIES.filter(e => e.nonHuman).map(e => e.value);
 
 /**
  * The parameters every orphan query takes — bound to `$1` of the SQL built by

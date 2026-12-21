@@ -14,6 +14,8 @@
 //
 // Pure: no database. Never trusts a column name, a size or a value it was sent.
 
+import { ASSIGNMENT_TYPES } from '../../ingest/validation.js';
+
 export const MARKS = Object.freeze(['other', 'unrelated', 'investigate']);
 // How a proposed role is assigned (migration 108).
 export const ASSIGNMENT_KINDS = Object.freeze(['rule', 'requestable']);
@@ -23,7 +25,9 @@ export const MEMBER_KINDS = Object.freeze(['member', 'exclude']);
 export const APPROVER_KINDS = Object.freeze(['accountable', 'owner', 'person']);
 export const MAX_RATIONALE = 2000;
 export const MAX_RULE_BYTES = 16 * 1024;
-export const ACCESS_TYPES = Object.freeze(['Direct', 'Indirect', 'Eligible']);
+// How a cell says the person holds the resource — the assignment vocabulary,
+// read from its one source rather than re-listed (#1887).
+export const ACCESS_TYPES = ASSIGNMENT_TYPES;
 export const MAX_NAME = 200;
 export const MAX_DESCRIPTION = 1000;
 export const MAX_NOTE = 1000;
@@ -35,8 +39,9 @@ const VIEW_KEYS = ['columns', 'filters', 'sort', 'includeChildren', 'minHolders'
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PERSON_RE = /^([ip]):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
-// The type alternatives are ACCESS_TYPES (the test holds the two together).
-const CELL_RE = /^[ip]:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\|(Direct|Indirect|Eligible)$/i;
+// Built from ACCESS_TYPES, so the alternatives cannot fall behind the vocabulary.
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const CELL_RE = new RegExp(`^[ip]:${UUID}\\|${UUID}\\|(${ACCESS_TYPES.join('|')})$`, 'i');
 
 export class InvestigationError extends Error {
   constructor(status, message) { super(message); this.name = 'InvestigationError'; this.status = status; }

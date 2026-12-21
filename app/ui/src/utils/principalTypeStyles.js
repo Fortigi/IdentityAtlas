@@ -8,24 +8,28 @@
 // other domain palettes, rather than inside UserDetailPage, so a second surface
 // that badges a principal type reads the map instead of copying it (#1899).
 //
-// Keys are `principalType` values as the ingest accepts them, plus `Deleted`
-// for a principal gone from its source. The vocabulary is closed, but a source
-// that is ahead of us can still deliver a type we do not know — hence the grey
-// fallback in `principalTypeClass`, which is the "we have no colour for this"
-// state and not a type of its own.
+// Keyed by COLOUR FAMILY, not by principal type (#1887): which family a type
+// pills in is the `badge` key on its vocabulary entry, so adding a type is a
+// vocabulary edit while adding a colour is an edit here. The recipes have to
+// stay written out — Tailwind only emits class names it can see in the source,
+// so a `bg-principal-${family}-soft` composed at run time would compile to
+// nothing at all and the pill would silently lose its fill.
+//
+// A type whose entry names no family — most of them, and anything a source that
+// is ahead of us delivers, and the legacy `Member` / `Guest` / `Deleted`
+// spellings still on old rows — gets the grey `PRINCIPAL_TYPE_UNKNOWN` pill.
+// That is the "we have no colour for this" state, not a type of its own.
 //
 // The classes name the `principal-*` entries of the categorical palette in
 // index.css (#1906). Each is one theme-aware token, so a pill carries no
 // `dark:` twin and a recolour happens there, not here.
 
-export const PRINCIPAL_TYPE_STYLES = {
-  Member:           'bg-principal-member-soft text-principal-member-ink border-principal-member-edge',
-  Guest:            'bg-principal-guest-soft text-principal-guest-ink border-principal-guest-edge',
-  ServicePrincipal: 'bg-principal-service-soft text-principal-service-ink border-principal-service-edge',
-  Application:      'bg-principal-service-soft text-principal-service-ink border-principal-service-edge',
-  ManagedIdentity:  'bg-principal-managed-soft text-principal-managed-ink border-principal-managed-edge',
-  MachineAccount:   'bg-principal-machine-soft text-principal-machine-ink border-principal-machine-edge',
-  Deleted:          'bg-principal-deleted-soft text-principal-deleted-ink border-principal-deleted-edge',
+import { principalTypeBadge } from '@ui/utils/principalTypeRegistry';
+
+export const BADGE_CLASSES = {
+  service: 'bg-principal-service-soft text-principal-service-ink border-principal-service-edge',
+  managed: 'bg-principal-managed-soft text-principal-managed-ink border-principal-managed-edge',
+  machine: 'bg-principal-machine-soft text-principal-machine-ink border-principal-machine-edge',
 };
 
 /** The grey pill of a principal type this UI has no colour for. */
@@ -34,5 +38,5 @@ export const PRINCIPAL_TYPE_UNKNOWN =
 
 /** The badge classes for one principal type; the grey fallback for any other. */
 export function principalTypeClass(principalType) {
-  return PRINCIPAL_TYPE_STYLES[principalType] || PRINCIPAL_TYPE_UNKNOWN;
+  return BADGE_CLASSES[principalTypeBadge(principalType)] || PRINCIPAL_TYPE_UNKNOWN;
 }

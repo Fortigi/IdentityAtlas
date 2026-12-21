@@ -10,6 +10,8 @@
 // Eligible assignment; ownership records are left out, as in the access graph.
 // Read with GET /api/contexts/:id/unit-access (routes/contexts/unitAccess.js).
 
+import { ASSIGNMENT_TYPES, assignmentTypeSqlList } from '../ingest/validation.js';
+
 export const MAX_UNIT_PEOPLE = 200;
 export const MAX_UNIT_RESOURCES = 100;
 
@@ -57,7 +59,7 @@ const holdsOf = (join = '') => `
       JOIN "Principals" p ON p.id = ra."principalId" AND p."deletedAt" IS NULL${join}
      WHERE ra."resourceId" = ANY($1::uuid[])
        AND ra."deletedAt" IS NULL
-       AND ra."assignmentType" IN ('Direct', 'Indirect', 'Eligible')`;
+       AND ra."assignmentType" IN (${assignmentTypeSqlList()})`;
 
 const ASSIGNMENTS_SQL = `
   SELECT ra."principalId", ra."resourceId", ra."assignmentType", ra.governed
@@ -75,7 +77,17 @@ const OTHERS_SQL = `
 
 // How a person holds a resource, the strongest of their accounts' rows: Direct
 // before Indirect before Eligible; governed when any of those rows is.
-const STRENGTH = { Direct: 0, Indirect: 1, Eligible: 2 };
+//
+// The order IS the vocabulary's order — assignment-types.json lists the values
+// strongest first and says so (#1887 D13). A hand-kept map had to be edited for
+// a fourth type and, until it was, left STRENGTH[…] undefined, every comparison
+// in strongest() false, and whichever row arrived first the winner regardless of
+// real strength. Ranking by position gives a new type a defined rank the day it
+// is added; reordering the JSON re-ranks live assignments, which is why the test
+// beside this pins today's Direct > Indirect > Eligible.
+export const strengthRanks = (types = ASSIGNMENT_TYPES) =>
+  Object.fromEntries(types.map((type, rank) => [type, rank]));
+const STRENGTH = strengthRanks();
 export function strongest(a, b) {
   if (!a) return b;
   const pick = STRENGTH[b.how] < STRENGTH[a.how] ? b : a;

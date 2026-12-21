@@ -14,10 +14,13 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join } from 'path';
-import { validateRecords } from './validation.js';
+import { ASSIGNMENT_TYPES, validateRecords } from './validation.js';
 import { repoRoot as findCheckoutRoot } from '../lib/repoRoot.js';
 
-const ALLOWED = ['Direct', 'Indirect', 'Eligible'];
+// The accepted set, read from the vocabulary rather than re-typed here (#1887):
+// a standalone literal drifts silently, and the pins below that `toEqual` the
+// export would not notice — they would compare the drifted copy with itself.
+const ALLOWED = ASSIGNMENT_TYPES;
 // Single source of truth: every assignmentType token the model has ever had.
 // RETIRED is DERIVED (known-ever minus the accepted set) so the two lists can't
 // drift — add a new type to ALLOWED and it automatically drops out of RETIRED,

@@ -21,6 +21,7 @@ import { loadUnitMembershipEvents } from './timeline/unitTimeline.js';
 import { changeAction } from '../routes/recentChanges/shared.js';
 import { ROLE_CONTROL_SQL, roleAccessModels } from '../lib/businessRoleAccessModel.js';
 import { loadRoleReviews } from '../lib/businessRoleReview.js';
+import { assignmentTypeSqlList } from '../ingest/validation.js';
 
 export const MAX_TEAM = 200;
 export const MAX_CHANGES = 100;
@@ -38,7 +39,7 @@ export const TEAM_ACCOUNTS_SQL = `
       FROM "IdentityMembers" im
      WHERE im."identityId" = ANY($1::uuid[])`;
 
-export const LIVE_ASSIGNMENT = `ra."deletedAt" IS NULL AND ra."assignmentType" IN ('Direct', 'Indirect', 'Eligible')`;
+export const LIVE_ASSIGNMENT = `ra."deletedAt" IS NULL AND ra."assignmentType" IN (${assignmentTypeSqlList()})`;
 
 // $1 member ids, $2 their account ids, $3 those accounts' person ids (parallel arrays).
 export const TEAM_ACCOUNTS_CTE = `acct AS (

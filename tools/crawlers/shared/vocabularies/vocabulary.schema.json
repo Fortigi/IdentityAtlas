@@ -37,16 +37,29 @@
       "type": "object",
       "required": ["value"],
       "additionalProperties": false,
-      "description": "One accepted value. `value` is the only semantic field — it is what the database stores and what every consumer compares against. The presentation fields are optional and exist for the UI maps that still hand-keep them (#1887).",
+      "description": "One accepted value. `value` is what the database stores and what every consumer compares against. `nonHuman` and `riskClass` are SEMANTIC — what the value means to account linking, the access graph and risk scoring — and principal-types requires both on every entry (app/api/src/ingest/principalTypeSemantics.test.js fails naming the entry and the field). The rest is presentation: a key into a per-family recipe map, never a class string, because Tailwind cannot see a class name composed at run time. A presentation field left out means the neutral default, not a missing value (#1887).",
       "properties": {
         "value": {
           "type": "string",
           "minLength": 1,
           "description": "The stored value, exactly as the database holds it."
         },
+        "nonHuman": {
+          "type": "boolean",
+          "description": "Semantic: the account is nobody's — a service principal, a managed identity, a server's own machine account. Account linking never treats one as an orphan or correlates it to a person, and the access graph calls it out as a non-human holder."
+        },
+        "riskClass": {
+          "type": "string",
+          "enum": ["human", "agent"],
+          "description": "Semantic: which classifier set risk scoring scores the account with. Deliberately separate from `nonHuman` — the two answer different questions and must not collapse into one flag."
+        },
         "label": {
           "type": "string",
-          "description": "Presentation: the human-readable name to show instead of the raw value."
+          "description": "Presentation: the human-readable name to show instead of the raw value (the Users-page tab)."
+        },
+        "word": {
+          "type": "string",
+          "description": "Presentation: the kind of account in plain words, for a members table (\"Service account\")."
         },
         "description": {
           "type": "string",
@@ -54,11 +67,19 @@
         },
         "icon": {
           "type": "string",
-          "description": "Presentation: the icon key a UI map uses for this value."
+          "description": "Presentation: the key of the icon a UI map draws for this value."
         },
-        "color": {
+        "badge": {
           "type": "string",
-          "description": "Presentation: the colour key a UI map uses for this value."
+          "description": "Presentation: the key of the badge colour family a UI map pills this value in."
+        },
+        "chip": {
+          "type": "string",
+          "description": "Presentation: the key of the chip colour family the access graph draws this value in."
+        },
+        "tab": {
+          "type": "boolean",
+          "description": "Presentation: false keeps the value out of the list page's per-type tabs. Absent means it gets one."
         }
       }
     }
