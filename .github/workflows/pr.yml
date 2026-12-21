@@ -18,8 +18,9 @@
 #                   core ontology check)
 #   5. unit-ui    — Vitest tests for the UI
 #   6. node-launcher-ui-build — crawler wizard bundle check
-#   7. static-gates — eight small checks as steps of one job: file-length ratchet,
-#                   raw-palette ratchet, baseline loosening (warn-only), migration immutability,
+#   7. static-gates — nine small checks as steps of one job: file-length ratchet,
+#                   raw-palette ratchet, hand-rolled controls ratchet, baseline loosening
+#                   (warn-only), migration immutability,
 #                   Node-version consistency, OpenAPI lint, crawler-manifest completeness,
 #                   compiled Azure templates
 #   8. audit      — npm audit on frontend and API packages
@@ -1144,7 +1145,7 @@ jobs:
       - name: Build the site with warnings as errors
         run: mkdocs build --strict --site-dir /tmp/docs-site
 
-  # ── Static gates: eight small checks in one job ─────────────────────────
+  # ── Static gates: nine small checks in one job ─────────────────────────
   # File-length ratchet, raw-palette ratchet, baseline loosening (warn-only),
   # migration immutability, Node-version consistency, OpenAPI lint,
   # crawler-manifest completeness and the compiled Azure templates. Each does
@@ -1194,6 +1195,19 @@ jobs:
         run: |
           python3 -m pytest tools/palette/test_ratchet.py -q
           python3 tools/palette/ratchet.py
+
+      # ── Hand-rolled controls ratchet (scope: code) ─────────────────────────
+      # Shrink-only baseline of skin-classed native controls
+      # (.ci/ui-controls-baseline.json). The only CI guard for the crawler
+      # wizards and for the app/ui files ESLint's
+      # local/no-handrolled-controls exempts as debt.
+      - name: 'Controls ratchet'
+        id: controls
+        if: always() && (env.ALL == 'true' || needs.filter.outputs.code == 'true')
+        continue-on-error: true
+        run: |
+          python3 -m pytest tools/palette/test_controls_ratchet.py -q
+          python3 tools/palette/controls_ratchet.py
 
       # ── Baseline loosening (scope: every PR) ───────────────────────────────
       # Warn-only (#2017): names every shrink-only baseline entry under .ci/ that
@@ -1354,6 +1368,7 @@ jobs:
           OUTCOMES: >-
             File-length=${{ steps.filesize.outcome }}
             Raw-palette=${{ steps.palette.outcome }}
+            Controls=${{ steps.controls.outcome }}
             Baseline-loosening=${{ steps.loosening.outcome }}
             Migration-immutability=${{ steps.migrations.outcome }}
             Node-version=${{ steps.node_version.outcome }}

@@ -89,7 +89,7 @@ SPACING_PREFIXES = (
 SIDES = ("x", "y", "t", "r", "b", "l", "s", "e", "offset")
 
 
-def _alternation(names):
+def alternation(names):
     """Longest-first, so an alternation never stops at a shorter prefix that is
     itself a prefix of the right one (`space-x` before `space`, `px` before `p`)."""
     return "|".join(sorted(names, key=lambda n: (-len(n), n)))
@@ -99,12 +99,12 @@ def _alternation(names):
 _OPACITY = r"(?:/(?:\d{1,3}|\[[^\]]*\]))?"
 
 PALETTE_RE = re.compile(
-    rf"^(?:{_alternation(COLOUR_PREFIXES)})(?:-(?:{_alternation(SIDES)}))?"
-    rf"-(?:(?:{_alternation(PALETTE_HUES)})-(?:{_alternation(PALETTE_SHADES)})|white|black)"
+    rf"^(?:{alternation(COLOUR_PREFIXES)})(?:-(?:{alternation(SIDES)}))?"
+    rf"-(?:(?:{alternation(PALETTE_HUES)})-(?:{alternation(PALETTE_SHADES)})|white|black)"
     rf"{_OPACITY}$"
 )
 ARBITRARY_RE = re.compile(
-    rf"^(?:{_alternation(COLOUR_PREFIXES + SPACING_PREFIXES)})-\[[^\]]*\]{_OPACITY}$"
+    rf"^(?:{alternation(COLOUR_PREFIXES + SPACING_PREFIXES)})-\[[^\]]*\]{_OPACITY}$"
 )
 
 
@@ -176,7 +176,7 @@ def _skip_comment(src, i):
     return (len(src) if end == -1 else end + 2), " "
 
 
-def _copy_string(src, i):
+def copy_string(src, i):
     """(index just past the string literal opening at `i`, the literal verbatim).
 
     An unterminated `'` / `"` ends at the newline — JS forbids a raw newline in
@@ -210,7 +210,7 @@ def strip_comments(src):
     while i < n:
         char = src[i]
         if char in "\"'`":
-            i, text = _copy_string(src, i)
+            i, text = copy_string(src, i)
         elif char == "/" and src.startswith(("//", "/*"), i):
             i, text = _skip_comment(src, i)
         else:
@@ -291,15 +291,18 @@ def tracked_source(repo=REPO):
 
 def scan(repo=REPO):
     """{path: [violating classes]} for every in-scope file that has any."""
-    return _scan_with(scan_source, in_scope, repo)
+    return scan_with(scan_source, in_scope, repo)
 
 
 def scan_hex(repo=REPO):
     """{path: [hex colour literals]} for every in-scope file that has any."""
-    return _scan_with(scan_hex_source, hex_in_scope, repo)
+    return scan_with(scan_hex_source, hex_in_scope, repo)
 
 
-def _scan_with(scanner, predicate, repo):
+def scan_with(scanner, predicate, repo):
+    """{path: [hits]} for every tracked file `predicate` accepts that `scanner`
+    finds something in. Public because the controls ratchet (#2016) walks the
+    same two trees with its own scanner rather than keeping a second walker."""
     found = {}
     for path in tracked_source(repo):
         if not predicate(path):
@@ -386,13 +389,17 @@ HEX_NOUN = "hex colour literal(s)"
 FIX = "Paint from the design tokens in app/ui/src/index.css instead."
 HEX_FIX = ("Declare the colour in the --viz-* block of app/ui/src/index.css and read it "
            "through utils/themeTokens.js (useThemeTokens) instead.")
+UPDATE_CMD = "python tools/palette/ratchet.py --update"
 
 
-def evaluate(counts, baseline, details=None, noun=NOUN, fix=FIX):
+def evaluate(counts, baseline, details=None, noun=NOUN, fix=FIX, update_cmd=UPDATE_CMD):
     """The list of violation messages (empty == pass), one per file.
 
     Stricter than the file-length ratchet on purpose: a count BELOW the baseline
     fails too, so the baseline cannot silently go stale behind a cleanup.
+
+    `update_cmd` is the command the stale message tells the author to run, so
+    the controls ratchet (#2016) can reuse this with its own entry point.
     """
     fails = []
     for path in sorted(set(counts) | set(baseline)):
@@ -413,7 +420,7 @@ def evaluate(counts, baseline, details=None, noun=NOUN, fix=FIX):
             fails.append(
                 f"{path}: {measured} {noun}, but the "
                 f"baseline says {base} - the baseline is stale. Lower it in this PR: "
-                f"python tools/palette/ratchet.py --update")
+                f"{update_cmd}")
     return fails
 
 
@@ -435,19 +442,29 @@ def run_update(counts, baseline_path, allow_increase, hex_counts=None):
               f"re-run with --allow-increase to accept it")
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__)
+def parse_args(description, default_baseline=BASELINE, argv=None):
+    """The three flags every baseline of this shape takes, parsed once.
+
+    Shared with tools/palette/controls_ratchet.py (#2016), which has the same
+    `--update` / `--allow-increase` / `--baseline` contract.
+    """
+    ap = argparse.ArgumentParser(description=description)
     ap.add_argument("--update", action="store_true",
                     help="re-baseline: lower an entry that shrank and drop a file that reached 0. "
                          "Never raises an entry or grandfathers a new file.")
     ap.add_argument("--allow-increase", action="store_true",
                     help="with --update: also raise an entry / grandfather a new file, for an "
                          "intentional, reviewed increase. Each one is printed.")
-    ap.add_argument("--baseline", default=BASELINE, metavar="PATH",
-                    help="baseline file to read/write (default: .ci/ui-palette-baseline.json)")
-    args = ap.parse_args()
+    ap.add_argument("--baseline", default=default_baseline, metavar="PATH",
+                    help=f"baseline file to read/write (default: {os.path.relpath(default_baseline, REPO)})")
+    args = ap.parse_args(argv)
     if args.allow_increase and not args.update:
         ap.error("--allow-increase only means something with --update")
+    return args
+
+
+def main():
+    args = parse_args(__doc__)
 
     details = scan()
     counts = {p: len(hits) for p, hits in details.items()}

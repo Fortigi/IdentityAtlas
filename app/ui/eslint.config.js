@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import js from '@eslint/js';
@@ -13,6 +13,7 @@ import noHardcodedCrawlerMeta from './eslint-rules/no-hardcoded-crawler-meta.js'
 import noRelativePackageImports from './eslint-rules/no-relative-package-imports.js';
 import noDuplicateDarkColor from './eslint-rules/no-duplicate-dark-color.js';
 import noRawPalette from './eslint-rules/no-raw-palette.js';
+import noHandrolledControls from './eslint-rules/no-handrolled-controls.js';
 
 // The files whose job IS to hold colour, so local/no-raw-palette does not apply
 // to them: the shared component set, the token declarations themselves, and the
@@ -29,22 +30,41 @@ const PALETTE_ALLOWLIST = [
   'src/**/*Styles.js',
 ];
 
-// Existing debt is exempted from local/no-raw-palette by DERIVATION from the
-// shrink-only ratchet's baseline — one source of truth for what is
+// The files local/no-handrolled-controls does not apply to, because they ARE
+// the shared recipe it points at: components/ui/** renders the native elements
+// itself, and components/inputs/** (Select, Combobox, ChevronDown) is the
+// shared recipe for a native <select> / <input> (#2016).
+const CONTROLS_ALLOWLIST = [
+  'src/components/ui/**',
+  'src/components/inputs/**',
+];
+
+// Existing debt is exempted from the two style rules by DERIVATION from their
+// shrink-only ratchets' baselines — one source of truth for what is
 // grandfathered, instead of a second hand-kept list here. The ratchet
-// (tools/palette/ratchet.py) owns every file in it; when one shrinks to 0 it
-// leaves the baseline and this rule takes over automatically. New and
-// already-clean files are guarded from day one. Entries outside app/ui/ are the
-// crawler wizards, which ESLint does not reach at all.
+// (tools/palette/ratchet.py, tools/palette/controls_ratchet.py) owns every file
+// in it; when one shrinks to 0 it leaves the baseline and the rule takes over
+// automatically. New and already-clean files are guarded from day one. Entries
+// outside app/ui/ are the crawler wizards, which ESLint does not reach at all.
 const UI_PREFIX = 'app/ui/';
-const paletteDebt = Object.keys(
-  JSON.parse(readFileSync(
-    join(dirname(fileURLToPath(import.meta.url)), '..', '..', '.ci', 'ui-palette-baseline.json'),
-    'utf8',
-  )).files ?? {},
-)
-  .filter(p => p.startsWith(UI_PREFIX))
-  .map(p => p.slice(UI_PREFIX.length));
+const ciDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '.ci');
+
+/**
+ * The app/ui files a ratchet baseline grandfathers, as paths relative to this
+ * package. A missing baseline file reads as "nothing grandfathered" rather than
+ * throwing: this config is also loaded by the complexity ratchet's `--rule`
+ * injection, where a crash would break an unrelated gate.
+ */
+function ratchetDebt(baseline) {
+  const path = join(ciDir, baseline);
+  if (!existsSync(path)) return [];
+  return Object.keys(JSON.parse(readFileSync(path, 'utf8')).files ?? {})
+    .filter(p => p.startsWith(UI_PREFIX))
+    .map(p => p.slice(UI_PREFIX.length));
+}
+
+const paletteDebt = ratchetDebt('ui-palette-baseline.json');
+const controlsDebt = ratchetDebt('ui-controls-baseline.json');
 
 export default [
   { ignores: ['dist', 'playwright-report', 'test-results', 'coverage'] },
@@ -97,6 +117,7 @@ export default [
           'no-relative-package-imports': noRelativePackageImports,
           'no-duplicate-dark-color': noDuplicateDarkColor,
           'no-raw-palette': noRawPalette,
+          'no-handrolled-controls': noHandrolledControls,
         },
       },
     },
@@ -148,6 +169,22 @@ export default [
       ...paletteDebt,
     ],
     rules: { 'local/no-raw-palette': 'error' },
+  },
+  {
+    // A button, a field, a checkbox or a radio comes from the shared set in
+    // components/ui/ (or its buttonClass() / inputClass() recipe), not from a
+    // native element styled by hand (#2016). Scoped to src/ for the same reason
+    // as the rule above: the crawler wizards are outside this base path and are
+    // enforced by tools/palette/controls_ratchet.py, which covers both trees.
+    files: ['src/**/*.{js,jsx}'],
+    ignores: [
+      'src/**/*.test.{js,jsx}',
+      'src/__tests__/**',
+      'src/test-utils/**',
+      ...CONTROLS_ALLOWLIST,
+      ...controlsDebt,
+    ],
+    rules: { 'local/no-handrolled-controls': 'error' },
   },
   {
     // The jargon rule definition, tests, and e2e specs legitimately contain the

@@ -208,7 +208,7 @@ def test_main_is_quiet_when_nothing_loosened(tmp_path, monkeypatch, capsys):
     assert "No shrink-only baseline was loosened." in out
 
 
-def test_a_baseline_missing_at_the_base_counts_from_empty(tmp_path, monkeypatch):
+def test_a_baseline_missing_at_the_base_reads_as_none(tmp_path, monkeypatch):
     repo = tmp_path
     (repo / ".ci").mkdir()
     (repo / "x").write_text("x")
@@ -216,6 +216,24 @@ def test_a_baseline_missing_at_the_base_counts_from_empty(tmp_path, monkeypatch)
     _git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "add", "-A")
     _git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
     monkeypatch.setattr(lo, "REPO", str(repo))
-    assert lo._read_base(".ci/ui-palette-baseline.json", "HEAD") == {}
+    assert lo._read_base(".ci/ui-palette-baseline.json", "HEAD") is None
     with pytest.raises(RuntimeError, match="git show"):
         lo._read_base(".ci/ui-palette-baseline.json", "no-such-ref")
+
+
+def test_a_new_baseline_gets_one_notice_not_a_warning_per_entry(tmp_path, monkeypatch, capsys):
+    repo = tmp_path
+    (repo / ".ci").mkdir()
+    (repo / "x").write_text("x")
+    _git(repo, "init", "-q")
+    _git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "add", "-A")
+    _git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
+    (repo / ".ci/ui-palette-baseline.json").write_text(json.dumps({"files": {"A.jsx": 3, "B.jsx": 1}}))
+    monkeypatch.setattr(lo, "REPO", str(repo))
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+
+    assert lo.main(["--base", "HEAD"]) == 0
+    out = capsys.readouterr().out
+    assert "::warning" not in out
+    assert out.count("::notice file=.ci/ui-palette-baseline.json,title=palette baseline added::") == 1
+    assert "No shrink-only baseline was loosened." in out
