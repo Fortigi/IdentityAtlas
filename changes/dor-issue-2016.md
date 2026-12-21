@@ -1,0 +1,4 @@
+- Added a shared **Checkbox** and **Radio** to the UI component set, so a tick box or an option button looks and behaves the same on every screen, in both light and dark themes, and always carries a label a screen reader can read.
+- A button, field, checkbox or radio that is styled by hand instead of built from the shared components is now caught automatically, so changing how a control looks stays a single edit instead of a hunt through every screen. Controls that only set layout (width, spacing, alignment) are deliberately left alone.
+- The controls that exist today are recorded in a shrink-only list (`.ci/ui-controls-baseline.json`), including the crawler configuration wizards: nothing changes on screen, but the list can only get shorter from here, and cleaning a file up has to lower its entry in the same change.
+- Documented the new gate in the style guide and the contributor guides, with the one command that re-measures it.

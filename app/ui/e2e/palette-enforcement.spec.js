@@ -35,94 +35,34 @@
  */
 
 import { test, expect } from '@playwright/test';
-import { spawnSync } from 'child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'fs';
-import { tmpdir } from 'os';
-import { dirname, join } from 'path';
-import { fileURLToPath } from 'url';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import {
+  gateIn,
+  lintAs,
+  repoRoot,
+  repoWithDebt,
+  run,
+  scannedFiles,
+  tempBaseline,
+  uiRoot,
+} from './ratchetGate.js';
 
-const uiRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
-const repoRoot = join(uiRoot, '..', '..');
 const BASELINE = join(repoRoot, '.ci', 'ui-palette-baseline.json');
 
 const RAW_CLASS = 'bg-blue-600';
 const PROBE = `export const CLS = '${RAW_CLASS}';\n`;
 const HEX_PROBE = "export const C = { color: '#123456' };\n";
 
-/** Run a command to completion and return its exit code plus combined output. */
-function run(command, args, { cwd = repoRoot, input } = {}) {
-  const result = spawnSync(command, args, { cwd, input, encoding: 'utf8' });
-  return { status: result.status, out: `${result.stdout || ''}${result.stderr || ''}` };
-}
-
-/** The ratchet, optionally against a doctored copy of the baseline. */
+// The gate itself, optionally against a doctored copy of the baseline. Everything
+// else these tests need — running a command, writing a throwaway baseline,
+// building a repo that carries debt, linting a string as a given file — is
+// shared with the controls gate in ./ratchetGate.js.
 const ratchet = (baseline) =>
   run('python3', ['tools/palette/ratchet.py', ...(baseline ? ['--baseline', baseline] : [])]);
 
-/** Write a throwaway baseline holding `files` and return its path. */
-function tempBaseline(files) {
-  const path = join(mkdtempSync(join(tmpdir(), 'palette-')), 'baseline.json');
-  writeFileSync(path, JSON.stringify({ files }));
-  return path;
-}
-
-/**
- * A throwaway repo holding a copy of the COMMITTED ratchet plus `files`
- * ({ repo-relative path: source }), git-staged so `git ls-files` finds them.
- *
- * The committed baseline is empty since #1906, so every in-scope file in the
- * real tree measures 0 — the "this file gained a violation" path can no longer
- * be reached by doctoring the baseline, because 0 is never above it. Running
- * the same tool over a tree that does carry debt is how that half of the gate
- * stays covered, and it exercises the real CLI (exit code, `::error`
- * annotation, message text) rather than a unit-level call.
- *
- * @param {Record<string, string>} files
- * @returns {string}
- */
-function repoWithDebt(files) {
-  const repo = mkdtempSync(join(tmpdir(), 'palette-repo-'));
-  mkdirSync(join(repo, 'tools', 'palette'), { recursive: true });
-  for (const name of ['ratchet.py', 'matcher-cases.json']) {
-    cpSync(join(repoRoot, 'tools', 'palette', name), join(repo, 'tools', 'palette', name));
-  }
-  for (const [path, source] of Object.entries(files)) {
-    mkdirSync(join(repo, dirname(path)), { recursive: true });
-    writeFileSync(join(repo, path), source);
-  }
-  expect(run('git', ['init', '-q'], { cwd: repo }).status).toBe(0);
-  expect(run('git', ['add', '-A'], { cwd: repo }).status).toBe(0);
-  return repo;
-}
-
-/** The copied ratchet inside a throwaway repo, against `baseline`. */
-const ratchetIn = (repo, baseline) =>
-  run('python3', [join(repo, 'tools', 'palette', 'ratchet.py'), '--baseline', baseline], { cwd: repo });
-
-/** Write a throwaway baseline holding the real palette counts plus `hexFiles`. */
-function hexBaseline(hexFiles) {
-  const path = join(mkdtempSync(join(tmpdir(), 'palette-')), 'baseline.json');
-  writeFileSync(path, JSON.stringify({ files: baselineFiles(), hexFiles }));
-  return path;
-}
-
-/** The in-scope files the ratchet's own scope function says it walks. */
-function scannedFiles() {
-  const { out } = run('python3', ['-c',
-    'import importlib.util;'
-    + 's=importlib.util.spec_from_file_location("r","tools/palette/ratchet.py");'
-    + 'm=importlib.util.module_from_spec(s);s.loader.exec_module(m);'
-    + 'print("\\n".join(m.tracked_source()))']);
-  return out.trim().split('\n');
-}
-
-/** The rule ids ESLint reports for `code` linted as `file`, config resolved for real. */
-function lintAs(code, file) {
-  const { out } = run('npx', ['eslint', '--stdin', '--stdin-filename', file, '--format', 'json'],
-    { cwd: uiRoot, input: code });
-  const json = out.slice(out.indexOf('['));
-  return JSON.parse(json)[0].messages;
-}
+/** The committed ratchet inside a throwaway repo, against `baseline`. */
+const ratchetIn = (repo, baseline) => gateIn(repo, 'ratchet.py', baseline);
 
 const baselineFiles = () => JSON.parse(readFileSync(BASELINE, 'utf8')).files;
 
@@ -144,7 +84,7 @@ test.describe('The raw-palette gate (#1895)', () => {
   // and ESLint does not reach them.
   test('the scan covers the crawler wizards, which ESLint never reaches', async () => {
     const wizard = 'tools/crawlers/entra-id/ConfigWizard.jsx';
-    const wizards = scannedFiles().filter(p => p.startsWith('tools/crawlers/'));
+    const wizards = scannedFiles('ratchet.py').filter(p => p.startsWith('tools/crawlers/'));
     expect(
       wizards.length,
       'tools/crawlers/** out of the scan is the issue\'s stated disappointment',
@@ -154,7 +94,7 @@ test.describe('The raw-palette gate (#1895)', () => {
     // In the scan list is not the same as measured. Grandfathering a clean wizard
     // at 1 must be reported as a stale baseline — only a file the ratchet actually
     // opened and counted can be reported as measuring 0.
-    const { status, out } = ratchet(tempBaseline({ [wizard]: 1 }));
+    const { status, out } = ratchet(tempBaseline({ files: { [wizard]: 1 } }));
     expect(status, out).toBe(1);
     expect(out).toContain(`${wizard}: 0 raw palette`);
     expect(out).toContain('the baseline is stale');
@@ -187,8 +127,8 @@ test.describe('The raw-palette gate (#1895)', () => {
 
   test('a file that gains a violation fails the ratchet, naming the file', async () => {
     const file = 'app/ui/src/components/Gained.jsx';
-    const repo = repoWithDebt({ [file]: PROBE });
-    const { status, out } = ratchetIn(repo, tempBaseline({}));
+    const repo = repoWithDebt(['ratchet.py', 'matcher-cases.json'], { [file]: PROBE });
+    const { status, out } = ratchetIn(repo, tempBaseline({ files: {} }));
     expect(status, out).toBe(1);
     expect(out).toContain(file);
     expect(out).toContain('is not in the baseline');
@@ -196,12 +136,12 @@ test.describe('The raw-palette gate (#1895)', () => {
     expect(out).toMatch(/::error file=/);
 
     // The same file one class over its entry is the "grew past" message.
-    const grew = ratchetIn(repo, tempBaseline({ [file]: 0 }));
+    const grew = ratchetIn(repo, tempBaseline({ files: { [file]: 0 } }));
     expect(grew.status, grew.out).toBe(1);
     expect(grew.out).toContain('grew past its baseline (0)');
 
     // And at its measured count it passes — the arithmetic, not just the text.
-    const held = ratchetIn(repo, tempBaseline({ [file]: 1 }));
+    const held = ratchetIn(repo, tempBaseline({ files: { [file]: 1 } }));
     expect(held.status, held.out).toBe(0);
     expect(held.out).toContain('Raw-palette ratchet OK');
   });
@@ -211,8 +151,8 @@ test.describe('The raw-palette gate (#1895)', () => {
     // one at 1 is exactly the state a cleanup leaves behind when the baseline is
     // not lowered with it.
     const file = 'app/ui/src/components/SyncLogPage.jsx';
-    expect(scannedFiles()).toContain(file);
-    const { status, out } = ratchet(tempBaseline({ [file]: 1 }));
+    expect(scannedFiles('ratchet.py')).toContain(file);
+    const { status, out } = ratchet(tempBaseline({ files: { [file]: 1 } }));
     expect(status, out).toBe(1);
     expect(out).toContain(`${file}: 0 raw palette`);
     expect(out).toContain('the baseline is stale');
@@ -290,14 +230,14 @@ test.describe('The raw-palette gate (#1895)', () => {
     // gaining a literal, without mutating the deployed tree — and it proves the
     // scan really opened and counted that file rather than skipping it.
     const file = 'app/ui/src/components/DashboardPage.jsx';
-    const { status, out } = ratchet(hexBaseline({ [file]: 1 }));
+    const { status, out } = ratchet(tempBaseline({ files: baselineFiles(), hexFiles: { [file]: 1 } }));
     expect(status, out).toBe(1);
     expect(out).toContain(`${file}: 0 hex colour literal`);
     expect(out).toContain('the baseline is stale');
     expect(out).toMatch(/::error file=/);
 
     // And the other direction: a literal where the baseline says zero.
-    const { status: s2, out: o2 } = ratchet(hexBaseline({}));
+    const { status: s2, out: o2 } = ratchet(tempBaseline({ files: baselineFiles(), hexFiles: {} }));
     expect(s2, o2).toBe(0);  // control: the tree really is clean
     const scanned = run('python3', ['-c',
       'import importlib.util,sys;'
@@ -309,10 +249,10 @@ test.describe('The raw-palette gate (#1895)', () => {
 
   test('the palette reader is the one file allowed to hold the values', async () => {
     const reader = 'app/ui/src/utils/themeTokens.js';
-    expect(scannedFiles(), 'the reader is a tracked source file').toContain(reader);
+    expect(scannedFiles('ratchet.py'), 'the reader is a tracked source file').toContain(reader);
     // It holds index.css's committed values, so it must be out of the hex scan
     // — and the guard test is what keeps it in step instead.
-    const { status, out } = ratchet(hexBaseline({ [reader]: 1 }));
+    const { status, out } = ratchet(tempBaseline({ files: baselineFiles(), hexFiles: { [reader]: 1 } }));
     expect(status, out).toBe(1);
     expect(out).toContain(`${reader}: 0 hex colour literal`);
   });
