@@ -6,11 +6,17 @@
 // `where` finds exactly the seeded row. A table missing here fails the contract
 // test — seed a row for every new table and say whether a clean keeps it.
 //
+// A table an admin feature owns is seeded by that feature's manifest instead:
+// `seed({ q, one, mark })` returns the same expectation shape and is run after
+// the base seed (#2023), so a new feature does not touch this file either.
+//
 // The rows are chosen to tell a right clean from a wrong one: a synced context
 // WITHOUT a scope system (a NULL-unsafe predicate keeps it), a manual context
 // under a generated parent (a plain cascade deletes it), a member of a manual
 // context added by a plugin (a context-only rule keeps it), a claim kept on a
 // kept context next to one on a removed context, and so on.
+
+import { FEATURE_SEEDS } from '../src/features/index.js';
 
 const id = (n) => `c1ea0000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
@@ -72,12 +78,10 @@ export async function seedEverything(q) {
   exp('CrawlerJobs', 'id = $1', [job.id], 'removed');
 
   // ── Settings that must survive ──────────────────────────────────────────────
-  const cfg = await one(`INSERT INTO "CrawlerConfigs" ("crawlerType","displayName",config,"lastRunAt","lastRunStatus") VALUES ('entra-id',$1,'{}'::jsonb,now(),'completed') RETURNING id`, [MARK]);
-  exp('CrawlerConfigs', 'id = $1 AND "lastRunAt" IS NULL AND "lastRunStatus" IS NULL', [cfg.id], 'kept');
-  const crawler = await one(`INSERT INTO "Crawlers" ("displayName","apiKeyHash","apiKeySalt","apiKeyPrefix") VALUES ($1,'\\x01','\\x02','fgc_test') RETURNING id`, [MARK]);
-  exp('Crawlers', 'id = $1', [crawler.id], 'kept');
-  await q(`INSERT INTO "CrawlerAuditLog" ("crawlerId",action) VALUES ($1,$2)`, [crawler.id, MARK]);
-  exp('CrawlerAuditLog', 'action = $1', [MARK], 'kept');
+  // The RiskProfiles / RiskClassifiers / AccountLinkingConfig / ContextAlgorithms
+  // rows are owned by admin features but stay here: the base list's derived rows
+  // (ScoringRuns, AccountLinkingRuns, ContextAlgorithmRuns, generated Contexts)
+  // hang off their ids, so the base seed has to write them first.
   for (const [key, value, expect] of [
     ['AUTH_ROLE_PERMISSIONS', '{"Admin":["*"]}', 'kept'],
     ['FEATURE_CLEAN_DB_CONTRACT', 'true', 'kept'],
@@ -265,16 +269,6 @@ export async function seedEverything(q) {
   exp('ReportViews', 'id = $1', [X.RV], 'kept');
 
   // ── Audit ───────────────────────────────────────────────────────────────────
-  await q(`INSERT INTO "AuthRoleChangeLog" (action) VALUES ($1)`, [MARK]);
-  exp('AuthRoleChangeLog', 'action = $1', [MARK], 'kept');
-  await q(`INSERT INTO "McpToolCalls" (tool,outcome) VALUES ($1,'ok')`, [MARK]);
-  exp('McpToolCalls', 'tool = $1', [MARK], 'kept');
-  await q(`INSERT INTO "AuditLog" ("userName","actorType",kind,method,path) VALUES ($1,'user','write','POST','/api/tags')`, [MARK]);
-  exp('AuditLog', '"userName" = $1', [MARK], 'kept');
-  await q(`INSERT INTO "UpdateLog" (channel,status) VALUES ($1,'checked')`, [MARK]);
-  exp('UpdateLog', 'channel = $1', [MARK], 'kept');
-  await q(`INSERT INTO "ComponentVersions" (component) VALUES ($1) ON CONFLICT DO NOTHING`, [MARK]);
-  exp('ComponentVersions', 'component = $1', [MARK], 'kept');
   await q(`INSERT INTO "BotConversations" (id,question,outcome) VALUES ($1,'q','answered')`, [X.BOT]);
   exp('BotConversations', 'id = $1', [X.BOT], 'kept');
 
@@ -288,6 +282,13 @@ export async function seedEverything(q) {
   exp('_history', `"tableName" = 'ContextClaims' AND "rowId" = $1`, [X.CL_KEEP], 'kept');
   exp('_history', `"tableName" = 'SavedMatrixFilters' AND "rowId" = $1`, [X.SMF], 'kept');
   exp('_history', `"tableName" = 'Systems' AND "rowId" = $1`, [String(sUpload)], 'kept');
+
+  // ── What the admin features own, from their own manifests ───────────────────
+  for (const { key, seed } of FEATURE_SEEDS) {
+    const rows = await seed({ q, one, mark: MARK });
+    if (!Array.isArray(rows)) throw new Error(`Admin feature "${key}" seed must return an array of expectations`);
+    expectations.push(...rows);
+  }
 
   return { expectations, systems: { sUpload, sCrawl } };
 }

@@ -30,7 +30,7 @@
     "src/middleware/auditLog.test.js"
   ],
   "mutationExclusions": {
-    "src/routes/admin/auditLog.js": "Express routes for GET /api/admin/audit-log, /users and GET/PUT /settings: the permission gate, the SQL-off 503, and handing query fields to audit/store.js and audit/settings.js (both mutated here), where every decision lives. No route module in this repo is mutation-tested; routes/admin/auditLog.test.js pins each status, the parameters handed to the store and the generic 500s, and auth/routePermissionTable.test.js pins the gate."
+    "src/features/audit-log/router.js": "Express routes for GET /api/admin/audit-log, /users and GET/PUT /settings: the permission gate, the SQL-off 503, and handing query fields to audit/store.js and audit/settings.js (both mutated here), where every decision lives. No route module in this repo is mutation-tested; features/audit-log/router.test.js pins each status, the parameters handed to the store and the generic 500s, and auth/routePermissionTable.test.js pins the gate."
   },
   "thresholds": {
     "high": 90,

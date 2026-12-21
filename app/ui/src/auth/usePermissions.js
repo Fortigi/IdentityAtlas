@@ -7,18 +7,15 @@
 // hasWildcard=true and every check returns true. Components don't have to
 // special-case "before permissions loaded."
 
-import { useAuth } from './AuthGate';
+import { ADMIN_TABS, visibleAdminTabs } from '@ui/components/admin/adminTabs';
 
-// Pure permission check — no React, so it's safe to call inside loops/filters
-// where hooks can't be used (e.g. AdminPage's tab .filter()). True if the user
-// has the wildcard ('*' → "everything") or at least one of the listed
-// permissions. With no `required` args it returns false; callers that treat
-// "no requirement" as "always allowed" should special-case that before calling.
-export function hasPermission(permissions, hasWildcard, ...required) {
-  if (hasWildcard) return true;
-  if (!permissions || permissions.size === 0) return false;
-  return required.some(p => permissions.has(p));
-}
+import { useAuth } from './AuthGate';
+import { hasPermission } from './permissionCheck';
+
+// The pure check lives in auth/permissionCheck.js (adminTabs.js needs it and
+// this module needs adminTabs.js back). Re-exported so every existing
+// `import { hasPermission } from '@ui/auth/usePermissions'` keeps working.
+export { hasPermission };
 
 // True if the user has at least one of the listed permissions, OR if they
 // have the wildcard ('*' → "everything"). Variadic so call sites read naturally:
@@ -45,20 +42,22 @@ export function useCanCsvImport()            { return useHasPermission('admin.cs
 export function useCanManageReadTokens()     { return useHasPermission('admin.read-tokens'); }
 export function useCanManageFeatureFlags()   { return useHasPermission('admin.feature-flags'); }
 
-// Composite for the "Admin tab" gating. The tab itself is reachable if the
-// user has ANY admin-tier permission — clicking individual subpages still
-// gates them, but hiding the whole tab from a Servicedesk role is the right
-// default UX (avoid showing controls that 403 on click).
-export function useCanSeeAdminTab() {
-  return useHasPermission(
-    'admin.auth',
-    'admin.crawlers',
-    'admin.systems',
-    'admin.llm',
-    'admin.context-plugins',
-    'admin.csv-import',
-    'admin.read-tokens',
-    'admin.feature-flags',
-    'admin.audit-log',
-  );
+// Composite for the "Admin tab" gating: the top-nav Admin entry is shown when
+// at least one permission-gated sub-tab is actually visible to this user —
+// derived from the SAME check the sub-tab bar uses, feature flags included
+// (#2023). A hand-kept list of admin.* permissions got this wrong in both
+// directions: a RoleMiner with only data.share could not reach the Shared
+// Matrices sub-tab, and an admin.csv-import-only user was given the entry and
+// then an empty page, because no sub-tab accepts that permission.
+//
+// Tabs with no `requires` (Performance, About) are excluded on purpose: they
+// are open to everyone, so counting them would show the entry to every user.
+//
+// `features` is a parameter, not read from FeaturesContext: App.jsx calls this
+// hook above the provider it renders, so it hands its own flags in. Flags fail
+// closed — before /api/features answers, a tab needing one stays hidden and the
+// entry appears once the flag reports true.
+export function useCanSeeAdminTab(features) {
+  const { hasWildcard, permissions } = useAuth();
+  return visibleAdminTabs(permissions, hasWildcard, ADMIN_TABS, features).some(t => t.requires);
 }

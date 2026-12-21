@@ -21,22 +21,29 @@
 // same diff a reviewer reads. When you add a route, add its line here and say
 // which permission it needs; do not copy what the code happens to do.
 //
+// A route that belongs to ONE admin feature writes that line in the feature's
+// own manifest (src/features/<key>/manifest.js) instead; the table below is the
+// base set and the two are merged at the bottom of this file (#2023). That moves
+// where the expectation is written down — it stays written down, and the tests
+// still hold the running app to it.
+//
 // First generated from the code (Nov 2026) and then read route by route. Entries
 // that are deliberate but worth knowing are marked "NOTE".
+
+import { FEATURE_ROUTE_PERMISSIONS } from '../src/features/index.js';
 
 export const ANY = 'any permission';
 export const CRAWLER_KEY = 'crawler key only';
 
-export const ROUTE_PERMISSIONS = Object.freeze({
+export const BASE_ROUTE_PERMISSIONS = Object.freeze({
   'POST /mcp': ['mcp.use'],
   'GET /perf': ANY,
   'GET /perf/recent': ANY,
   'GET /perf/slow': ANY,
   // NOTE: the request log (paths, timings) and its export are open to every role; only
-  // clearing and switching it off need admin.feature-flags (SEC-2026-09 L-02).
+  // clearing and switching it off need admin.feature-flags (SEC-2026-09 L-02) —
+  // those two routes are declared by the Experimental feature's manifest.
   'GET /perf/export': ANY,
-  'POST /perf/clear': ['admin.feature-flags'],
-  'POST /perf/toggle': ['admin.feature-flags'],
   'GET /user-columns': ANY,
   'GET /permissions': ANY,
   'GET /access-package-groups': ANY,
@@ -285,8 +292,6 @@ export const ROUTE_PERMISSIONS = Object.freeze({
   'POST /nl-reports/saved': ['data.write.reports'],
   'PUT /nl-reports/saved/:id': ['data.write.reports'],
   'DELETE /nl-reports/saved/:id': ['data.write.reports'],
-  'GET /admin/nl-reports/config': ['admin.llm'],
-  'PUT /admin/nl-reports/config': ['admin.llm'],
   'GET /context-assistant/options': ['data.write.contexts'],
   'GET /context-assistant/status': ['data.write.contexts'],
   'POST /context-assistant/warm': ['data.write.contexts'],
@@ -297,79 +302,18 @@ export const ROUTE_PERMISSIONS = Object.freeze({
   'GET /context-assistant/lookup': ['data.write.contexts'],
   'GET /context-assistant/recipe/:id': ['data.write.contexts'],
   'POST /context-assistant/save': ['data.write.contexts'],
-  'GET /context-plugins': ['admin.context-plugins'],
-  'GET /context-plugins/principal-attributes': ['admin.context-plugins'],
-  'GET /context-plugins/tree-settings/:key': ['admin.context-plugins'],
-  'POST /context-plugins/:name/dry-run': ['admin.context-plugins'],
-  'POST /context-plugins/:name/run': ['admin.context-plugins'],
   'GET /context-plugins/runs': ANY,
   'GET /context-plugins/runs/:id': ANY,
-  'GET /context-plugins/trees': ['admin.context-plugins'],
-  'DELETE /context-plugins/trees': ['admin.context-plugins'],
-  'GET /admin/roles': ['admin.auth'],
-  'GET /admin/roles/audit': ['admin.auth'],
-  'PUT /admin/roles': ['admin.auth'],
-  'DELETE /admin/roles': ['admin.auth'],
   'GET /context-owner/tree': ANY,
-  'GET /admin/context-owner-access': ['admin.auth'],
-  'PUT /admin/context-owner-access': ['admin.auth'],
-  'GET /admin/mcp': ['admin.feature-flags'],
-  'GET /admin/audit-log': ['admin.audit-log'],
-  'GET /admin/audit-log/users': ['admin.audit-log'],
-  'GET /admin/audit-log/settings': ['admin.audit-log'],
-  'PUT /admin/audit-log/settings': ['admin.audit-log'],
-  'GET /admin/risk-profile': ['admin.crawlers', 'admin.llm'],
-  'GET /admin/classifiers': ['admin.crawlers', 'admin.llm'],
-  // Reads only the dialog text (what a clean removes and keeps); same gate as the clean.
-  'GET /admin/clean-database/plan': ['admin.systems'],
-  // NOTE: wiping all identity data needs only Systems configuration.
-  'POST /admin/clean-database': ['admin.systems'],
-  'GET /admin/history-retention': ['admin.systems'],
-  'PUT /admin/history-retention': ['admin.systems'],
-  'POST /admin/history-retention/prune': ['admin.systems'],
   'GET /admin/dashboard-stats': ANY,
   'GET /admin/dashboard-timeseries': ANY,
-  'POST /admin/features/toggle': ['admin.feature-flags'],
-  'GET /admin/auth-settings': ['admin.auth'],
-  'GET /admin/llm/config': ['admin.llm'],
-  'PUT /admin/llm/config': ['admin.llm'],
-  'DELETE /admin/llm/config': ['admin.llm'],
-  'POST /admin/llm/test': ['admin.llm'],
-  'POST /admin/llm/models': ['admin.llm'],
-  'GET /admin/llm/status': ['admin.llm'],
-  'POST /risk-profiles/scrape': ['admin.llm'],
-  'POST /risk-profiles/generate': ['admin.llm'],
-  'POST /risk-profiles/refine': ['admin.llm'],
-  'POST /risk-profiles': ['admin.llm'],
-  'GET /risk-profiles': ['admin.llm'],
-  'GET /risk-profiles/scraper-credentials': ['admin.llm'],
-  'POST /risk-profiles/scraper-credentials': ['admin.llm'],
-  'DELETE /risk-profiles/scraper-credentials/:id': ['admin.llm'],
-  'GET /risk-profiles/:id': ['admin.llm'],
-  'POST /risk-profiles/:id/activate': ['admin.llm'],
-  'DELETE /risk-profiles/:id': ['admin.llm'],
-  'POST /risk-classifiers/generate': ['admin.llm'],
-  'POST /risk-classifiers': ['admin.llm'],
-  'GET /risk-classifiers': ['admin.llm'],
-  'GET /risk-classifiers/:id': ['admin.llm'],
-  'POST /risk-classifiers/:id/activate': ['admin.llm'],
-  'DELETE /risk-classifiers/:id': ['admin.llm'],
-  // NOTE: starting a risk-scoring run is a crawler admin's job, not an LLM admin's.
-  'POST /risk-scoring/runs': ['admin.crawlers'],
+  // NOTE: starting a risk-scoring run is a crawler admin's job, not an LLM admin's
+  // (POST /risk-scoring/runs, in the Risk Scoring feature's manifest); reading the
+  // run history is open to every role.
   'GET /risk-scoring/runs': ANY,
   'GET /risk-scoring/runs/:id': ANY,
-  'GET /account-linking/config': ['admin.crawlers'],
-  'PUT /account-linking/config': ['admin.crawlers'],
-  'POST /account-linking/runs': ['admin.crawlers'],
   'GET /account-linking/runs': ANY,
   'GET /account-linking/runs/:id': ANY,
-  'GET /admin/crawler-uploads/limits': ['admin.csv-import'],
-  'GET /admin/crawler-configs/:configId/files': ['admin.csv-import'],
-  'POST /admin/crawler-configs/:configId/files': ['admin.csv-import'],
-  'GET /admin/crawler-configs/:configId/files/:filename/header': ['admin.csv-import'],
-  'DELETE /admin/crawler-configs/:configId/files/:filename': ['admin.csv-import'],
-  'GET /admin/crawlers/:type/upload-schema': ['admin.csv-import'],
-  'GET /admin/crawlers/:type/upload-schema/:filename': ['admin.csv-import'],
   'GET /governance/summary': ANY,
   'GET /governance/review-compliance': ANY,
   'GET /assignments': ANY,
@@ -382,35 +326,7 @@ export const ROUTE_PERMISSIONS = Object.freeze({
   'GET /certification-decisions': ANY,
   'GET /certification-campaigns': ANY,
   'GET /certification-reviewers': ANY,
-  'GET /admin/updates/status': ['admin.systems'],
-  'PUT /admin/updates/auto': ['admin.systems'],
-  'GET /admin/updates/log': ['admin.systems'],
-  'POST /admin/updates/check': ['admin.systems'],
   'GET /updates/intent': ANY,
-  'POST /admin/updates/record': ['admin.systems'],
-  'GET /admin/read-tokens': ['admin.read-tokens'],
-  'POST /admin/read-tokens': ['data.export.apikey'],
-  'DELETE /admin/read-tokens/:id': ['admin.read-tokens'],
-  'POST /admin/data-export/workbook': ['data.export.ui'],
-  'GET /admin/crawlers': ['admin.crawlers'],
-  'POST /admin/crawlers': ['admin.crawlers'],
-  'PATCH /admin/crawlers/:id': ['admin.crawlers'],
-  'DELETE /admin/crawlers/:id': ['admin.crawlers'],
-  'GET /admin/crawlers/:id/audit': ['admin.crawlers'],
-  'POST /admin/crawlers/:id/reset': ['admin.crawlers'],
-  'GET /admin/crawler-configs': ['admin.crawlers'],
-  'POST /admin/crawler-configs': ['admin.crawlers'],
-  'GET /admin/crawler-configs/:id': ['admin.crawlers'],
-  'PATCH /admin/crawler-configs/:id': ['admin.crawlers'],
-  'DELETE /admin/crawler-configs/:id': ['admin.crawlers'],
-  'POST /admin/crawler-jobs': ['admin.crawlers'],
-  'GET /admin/crawler-jobs': ['admin.crawlers'],
-  'GET /admin/crawler-jobs/:id': ['admin.crawlers'],
-  'GET /admin/crawler-jobs/:id/log': ['admin.crawlers'],
-  'DELETE /admin/crawler-jobs/:id': ['admin.crawlers'],
-  'POST /admin/crawler-jobs/:id/force-stop': ['admin.crawlers'],
-  'GET /admin/status': ['admin.crawlers'],
-  'POST /admin/crawlers/:type/discover': ['admin.crawlers'],
   'GET /crawlers/whoami': CRAWLER_KEY,
   'POST /crawlers/rotate': CRAWLER_KEY,
   'POST /crawlers/job-progress': CRAWLER_KEY,
@@ -459,3 +375,9 @@ export const ROUTE_PERMISSIONS = Object.freeze({
   'POST /ingest/business-role-owners': CRAWLER_KEY,
   'POST /ingest/context-relationships': CRAWLER_KEY,
 });
+
+// Every route of the app: the base table, then the routes each admin feature
+// declares in its own manifest (src/features/*/manifest.js, #2023). Moving a
+// feature's lines into its manifest moves the written-down expectation; it does
+// not derive it from the code, so the tests above still compare the two sides.
+export const ROUTE_PERMISSIONS = Object.freeze({ ...BASE_ROUTE_PERMISSIONS, ...FEATURE_ROUTE_PERMISSIONS });

@@ -15,7 +15,7 @@ export default defineConfig({
     ...base.test,
     include: [
       'src/mcp/**/*.test.js',
-      'src/routes/admin/mcp.test.js',
+      'src/features/mcp/router.test.js',
     ],
     exclude: ['**/node_modules/**'],
     coverage: { ...base.test.coverage, thresholds: undefined },

@@ -1,8 +1,17 @@
-// Admin sub-tab definitions + visibility.
+// Admin sub-tabs + visibility — COLLECTED, not listed here.
+//
+// Each admin feature declares its own sub-tab and page in one file next to the
+// UI code, app/ui/src/components/admin/features/<key>.js (#2023); this module
+// globs those halves and sorts them by their explicit `order`, so adding a tab
+// is a new file in that folder and no edit here or in AdminPage.jsx. The API
+// half of the same feature (its permission, routes, router and tables) lives at
+// app/api/src/features/<key>/manifest.js; features.guard.test.js fails when the
+// two halves disagree.
 //
 // `requires` lists permissions any one of which (logical OR) grants access to
 // that sub-tab. Tabs without `requires` are visible to any authenticated user
-// (read-only stuff: Performance / About).
+// (read-only stuff: Performance / About) and — by the same token — do not by
+// themselves put the Admin entry in the top nav (see useCanSeeAdminTab).
 //
 // NOTE: visibility is permission-driven ONLY. It must NOT depend on the
 // deployment platform — Roles & Permissions is its own admin.auth-gated tab so
@@ -17,25 +26,26 @@
 // first visible one: a #admin?sub=llm link followed while risk scoring is off
 // lands on Experimental, where the switch that brings the tab back lives.
 
-import { hasPermission } from '@ui/auth/usePermissions';
+import { hasPermission } from '@ui/auth/permissionCheck';
 
-export const ADMIN_TABS = [
-  { key: 'crawlers',        label: 'Crawlers',         description: 'Add, configure and run identity data crawlers',                        requires: ['admin.crawlers'] },
-  { key: 'plugins',         label: 'Plugins',          description: 'Context plugins: configured trees and ad-hoc runs',                    requires: ['admin.context-plugins'] },
-  { key: 'account-linking', label: 'Account Linking',  description: 'Rules for linking orphan accounts to existing identities',             requires: ['admin.crawlers'] },
-  { key: 'risk-scoring',    label: 'Risk Scoring',     description: 'Risk profile, classifiers and on-demand scoring runs (experimental)', requires: ['admin.llm', 'admin.crawlers'], feature: 'riskScoring', leaveTo: 'experimental' },
-  { key: 'llm',             label: 'Risk Scoring LLM', description: 'The LLM provider risk scoring uses — and nothing else',              requires: ['admin.llm'], feature: 'riskScoring', leaveTo: 'experimental' },
-  { key: 'performance',     label: 'Performance',      description: 'API and SQL performance metrics' },
+// Eager so ADMIN_TABS is a plain array every consumer can read synchronously.
+// A half is a small data module; the heavy page behind it is still code-split
+// wherever it is declared with lazy().
+const featureHalves = import.meta.glob('./features/*.js', { eager: true });
 
-  { key: 'auth',            label: 'Authentication',   description: 'Single sign-on configuration',                                         requires: ['admin.auth'] },
-  { key: 'roles',           label: 'Roles & Permissions', description: 'Map identity-provider roles to in-app permissions',                 requires: ['admin.auth'] },
-  { key: 'data',            label: 'Data',             description: 'Power Query export, history retention and cleaning the database',      requires: ['data.export.ui', 'admin.systems', 'admin.read-tokens', 'data.export.apikey'] },
-  { key: 'shares',          label: 'Shared Matrices',  description: 'Matrices shared by link: who they are for, who opened them, and revoking', requires: ['data.share'], feature: 'matrixSharing' },
-  { key: 'audit-log',       label: 'Audit Log',        description: 'Who signed in and what they did',                                       requires: ['admin.audit-log'] },
-  { key: 'experimental',    label: 'Experimental',     description: 'Preview features that are built and tested, but not yet proven in the field',   requires: ['admin.feature-flags'] },
-  { key: 'updates',         label: 'Updates',          description: 'Automatic updates and version history',                                requires: ['admin.systems'] },
-  { key: 'about',           label: 'About',            description: 'License, version, and software bill of materials' },
-];
+/** Every admin feature's UI half, in tab order. */
+export const ADMIN_FEATURES = Object.freeze(
+  Object.values(featureHalves)
+    .map(mod => mod.default)
+    .sort((a, b) => a.order - b.order));
+
+export const ADMIN_TABS = Object.freeze(
+  ADMIN_FEATURES.filter(f => f.tab).map(f => Object.freeze({ key: f.key, ...f.tab })));
+
+/** The page component of one sub-tab (eager component or lazy wrapper), or null. */
+export function adminTabPage(key) {
+  return ADMIN_FEATURES.find(f => f.key === key)?.page ?? null;
+}
 
 // Filter the admin sub-tabs to the ones the current user may use. A tab with a
 // `feature` also needs that flag on in `features` (/api/features).

@@ -25,7 +25,7 @@
     "src/mcp/tools/photos.js",
     "src/mcp/tools/query.js",
     "src/mcp/tools/reports.js",
-    "src/routes/admin/mcp.js"
+    "src/features/mcp/router.js"
   ],
   "tests_comment": [
     "Explicit file list rather than a directory glob, same reason as the sibling stryker vitest",
@@ -35,7 +35,7 @@
   ],
   "tests": [
     "src/mcp/**/*.test.js",
-    "src/routes/admin/mcp.test.js"
+    "src/features/mcp/router.test.js"
   ],
   "thresholds": {
     "high": 90,

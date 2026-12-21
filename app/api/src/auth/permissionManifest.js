@@ -11,6 +11,8 @@
 // impossible to add a new "permission checkbox" without consciously deciding
 // (and testing) how it is enforced.
 
+import { FEATURE_GATED_ENDPOINTS } from '../features/index.js';
+
 // ── Gated permissions ───────────────────────────────────────────────────────
 // Enforced by requirePermission() on one or more routes. For each we record ONE
 // representative endpoint the matrix test exercises with an ALLOW token (has the
@@ -18,7 +20,11 @@
 // The gate runs before the handler, so the request body only needs to exist for
 // body-parsing — a denied request never reaches validation, and an allowed one
 // only needs to get PAST the gate (any non-403 status counts).
-export const GATED_ENDPOINTS = {
+//
+// ASSEMBLED, like the catalog itself: BASE_GATED_ENDPOINTS below holds the
+// read / export / write permissions, and each admin feature declares its own
+// representative endpoint in src/features/<key>/manifest.js (#2023).
+export const BASE_GATED_ENDPOINTS = {
   'data.export.ui':        { method: 'POST', path: '/api/admin/data-export/workbook', body: { name: 'matrix-test' } },
   'data.export.apikey':    { method: 'POST', path: '/api/admin/read-tokens', body: { name: 'matrix-test' } },
   'data.share':            { method: 'POST', path: '/api/matrix/shares', body: { name: 'matrix-test', filter: {} } },
@@ -27,8 +33,6 @@ export const GATED_ENDPOINTS = {
   'data.write.certifications': { method: 'POST', path: '/api/access-package/00000000-0000-0000-0000-000000000000/composition-reviews', body: { steps: [{ step: 'contents', verdict: 'good' }] } },
   'data.write.risk':       { method: 'PUT',  path: '/api/risk-scores/identity/1/override', body: { decision: 'accept' } },
   'data.write.identity':   { method: 'PUT',  path: '/api/identities/00000000-0000-0000-0000-000000000000/members/00000000-0000-0000-0000-000000000000/override', body: { action: 'confirmed' } },
-  'admin.crawlers':        { method: 'GET',  path: '/api/admin/crawlers' },
-  'admin.systems':         { method: 'PUT',  path: '/api/systems/1', body: {} },
   'data.write.reports':    { method: 'POST', path: '/api/nl-reports/saved' },
   // Asking, as opposed to building. It gates every route that only asks —
   // /api/nl-reports/interpret, run, resolve, status, catalog, lookup and the
@@ -40,14 +44,7 @@ export const GATED_ENDPOINTS = {
   // permissionMatrix.test.js.
   'data.read.reports':     { method: 'GET',  path: '/api/nl-reports/conversations' },
   'data.write.contexts':   { method: 'POST', path: '/api/context-assistant/evaluate', body: { recipe: {} } },
-  'admin.llm':             { method: 'GET',  path: '/api/admin/llm/config' },
-  'admin.context-plugins': { method: 'GET',  path: '/api/context-plugins' },
-  'admin.csv-import':      { method: 'GET',  path: '/api/admin/crawler-configs/1/files' },
-  'admin.read-tokens':     { method: 'GET',  path: '/api/admin/read-tokens' },
   'data.write.review-campaigns': { method: 'GET', path: '/api/review-campaigns' },
-  'admin.feature-flags':   { method: 'POST', path: '/api/admin/features/toggle', body: { key: 'RISK_SCORING', enabled: false } },
-  'admin.auth':            { method: 'GET',  path: '/api/admin/roles' },
-  'admin.audit-log':       { method: 'GET',  path: '/api/admin/audit-log' },
   // The MCP endpoint lives outside /api and checks the token itself
   // (mcp/auth.js): it also needs the Mcp.Read scope and the mcpServer feature,
   // both of which permissionMatrix.test.js provides.
@@ -56,6 +53,12 @@ export const GATED_ENDPOINTS = {
     body: { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'matrix-test', version: '1' } } },
   },
 };
+
+
+// Every gated permission: the base set, then the admin features' own
+// (src/features/*/manifest.js). permissionMatrix.test.js reads this export
+// unchanged, so the catalog-completeness guard keeps working either way.
+export const GATED_ENDPOINTS = { ...BASE_GATED_ENDPOINTS, ...FEATURE_GATED_ENDPOINTS };
 
 // ── Implicit permissions ────────────────────────────────────────────────────
 // Not enforced by a requirePermission() gate but by a different mechanism.
