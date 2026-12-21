@@ -143,7 +143,7 @@ is exported and imported again goes through the wizard and loses them.
 | `columnMap` | **Column mapping** | all | Maps a column your statement returns to a contract column, so a query you already have runs unedited |
 | `resourceType` | **Resource type** | `resources`, `assignments` | Required. The resource type of every row, for example `Entitlement` |
 | `ownership` | **Owners from ownerId** | `resources` | Turns the `ownerId` column into an owner you can click. Default off. See [Owners](#owners) |
-| `assignmentType` | **Assignment type** | `assignments` | `Direct` (default), `Indirect` or `Eligible` |
+| `assignmentType` | **Assignment type** | `assignments` | How the assignment is held: `Direct` (default), `Indirect` or `Eligible` |
 | `governed` | **Governed** | `assignments` | Marks the assignments as governed, for example business-role memberships. Default off |
 | `relationshipType` | **Relationship type** | `relationships` | `Contains` (default) or `GrantsAccessTo` |
 | `principalType` | **Default principal type** | `identities`, `principals` | Used when a row has no `principalType` column. Default `User` |
@@ -154,6 +154,13 @@ is exported and imported again goes through the wizard and loses them.
 | `memberType` | **Member type** | `context-members` | What the members are, same values |
 | `watermarkColumn` | **Watermark column** | all except `systems`, `contexts`, `context-members` | The returned column the crawler remembers a position in. See [Schedule and refresh](#schedule-and-refresh) |
 | `sweep` | **Key sweep** | `assignments` | Periodically removes assignments the source no longer has. Only for a statement that uses `@Since`. Default off |
+
+**Assignment type** and **Default principal type** are dropdowns over
+[closed vocabularies](shared.md#the-lists): each offers the whole accepted list, read from
+the same file the saved configuration is validated against and the import checks every row
+against, so a value you can pick in the wizard can never be one the import rejects. A
+principal type the list gains later shows up in the dropdown with no change to this
+connector.
 
 ---
 
