@@ -1,5 +1,12 @@
 ## Changes in this PR
 
+- Added CI guards that fail when a hand-kept copy of a closed vocabulary (principal types, assignment types, principal-relationship types) drifts from the one JSON source it should match, naming the file to fix and the value to add or remove.
+- A copy site the guards cannot read now fails loudly instead of dropping out of the net silently, so a rewritten list cannot go unguarded.
+- Corrected two drifted type lists in the developer documentation: the principal types were missing `MachineAccount`, and the account-to-account relationship types were missing `SyncedFrom`.
+- A database CHECK constraint that states a list of values the schema comparison cannot read is now reported by name instead of being skipped, and a CHECK that disagrees with the data model says that a migration has to be written for it.
+
+## Changes in this PR
+
 - Access reviews from Entra ID are now stored as campaigns: each review round with its name, status, start and deadline, the recurring review it belongs to, and the reviewers Entra contacted for it.
 - Access-certification campaigns from midPoint are now stored as campaigns, with who was asked to review. When a review was handed on, it also shows who holds it now and whether that was a delegation or an escalation.
 - Access reviews that were already stored get their campaign during the upgrade, so finished Entra ID review rounds (which are not read again) are included. For Entra ID the reviewers who were contacted come along too.
