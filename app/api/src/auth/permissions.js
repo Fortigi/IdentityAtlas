@@ -5,8 +5,16 @@
 // inherit the new permission; roles with explicit permission lists do not.
 // Removing or renaming a permission is a BREAKING change for any customer
 // whose saved mapping references it — avoid.
+//
+// ASSEMBLED, not hand-kept: the catalog is BASE_PERMISSIONS (the read / export /
+// write permissions, which belong to no single admin page) merged with the
+// permissions the admin features declare in their own manifests
+// (src/features/<key>/manifest.js, #2023). An admin.* key written here instead
+// of in a manifest fails features.guard.test.js, naming this file.
 
-export const PERMISSIONS = Object.freeze({
+import { FEATURE_PERMISSIONS } from '../features/index.js';
+
+export const BASE_PERMISSIONS = Object.freeze({
   'data.read':                 { label: 'Read all data',           group: 'Read',
     description: "View matrix, dashboards, detail pages, governance reads. Effectively 'can sign in at all.'" },
   'data.read.reports':         { label: 'Ask questions in plain language', group: 'Read',
@@ -39,25 +47,16 @@ export const PERMISSIONS = Object.freeze({
   'data.write.review-campaigns': { label: 'Review campaigns', group: 'Write',
     description: 'Set up campaigns that ask the Accountable of business roles to review them, and follow their progress on the Reviews tab (experimental, part of Composition review). Doing a review a campaign asks of you needs no permission.' },
 
-  'admin.crawlers':            { label: 'Crawler configuration',   group: 'Admin',
-    description: 'Create / edit / run crawlers, manage crawler API keys and schedules.' },
-  'admin.systems':             { label: 'Systems configuration',   group: 'Admin',
-    description: 'Add, edit, remove connected systems and assign owners.' },
-  'admin.llm':                 { label: 'LLM configuration',       group: 'Admin',
-    description: 'Configure the LLM provider and model used for risk scoring.' },
-  'admin.context-plugins':     { label: 'Context plugins',         group: 'Admin',
-    description: 'Run and configure context-algorithm plugins (clustering, manager-hierarchy, etc.).' },
-  'admin.csv-import':          { label: 'CSV import',              group: 'Admin',
-    description: 'Upload CSV files and run custom-connector ingest jobs.' },
-  'admin.read-tokens':         { label: 'Manage read API keys',    group: 'Admin',
-    description: 'List and revoke existing fgr_ read tokens that other people minted.' },
-  'admin.feature-flags':       { label: 'Feature flags',           group: 'Admin',
-    description: 'Toggle FEATURE_* flags (risk scoring, account correlation, etc.).' },
-  'admin.audit-log':           { label: 'Audit log',               group: 'Admin',
-    description: 'See what people did in Identity Atlas (who signed in, what they changed and, when reads are recorded, what they looked at), and choose how much is recorded and for how long.' },
-  'admin.auth':                { label: 'Authentication & roles',  group: 'Admin',
-    description: 'Edit role → permission mapping (this very page). Required to avoid locking yourself out.' },
+  // The nine admin.* permissions are declared by the features that own them —
+  // see src/features/*/manifest.js — and merged in below.
 });
+
+/**
+ * Every catalog permission: the base set, then the admin features' own. Merge
+ * order only affects the row order of /api/permissions within a group, and the
+ * Admin → Roles grid groups by `group`.
+ */
+export const PERMISSIONS = Object.freeze({ ...BASE_PERMISSIONS, ...FEATURE_PERMISSIONS });
 
 export const PERMISSION_GROUPS = Object.freeze(['Read', 'Export', 'Write', 'Admin']);
 

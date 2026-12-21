@@ -1,9 +1,9 @@
 // Read-only risk-config endpoints — /api/admin/risk-profile and
 // /api/admin/classifiers (the active v5 RiskProfiles / RiskClassifiers rows).
 //
-// Extracted verbatim from routes/admin.js (audit finding C1). Mounted by
-// routes/admin.js via router.use(), so the public paths are unchanged. No
-// behaviour change — pure code move.
+// The router of the Admin → Risk Scoring feature (src/features/risk-scoring/).
+// Mounted by routes/admin.js via router.use() from the feature registry, so the
+// public paths are unchanged.
 
 import { Router } from 'express';
 import * as db from '../../db/connection.js';

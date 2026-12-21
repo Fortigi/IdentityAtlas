@@ -24,6 +24,7 @@ export default defineConfig({
       'src/middleware/rateLimitKeys.test.js',
       'src/middleware/crawlerAuthFailureLimiter.test.js',
       'src/lib/oneLineForLog.test.js',
+      'src/features/index.test.js',
     ],
     exclude: ['**/node_modules/**'],
     coverage: { ...base.test.coverage, thresholds: undefined },

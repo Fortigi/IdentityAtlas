@@ -1,30 +1,8 @@
-import { useState, useEffect, lazy, Suspense, createElement } from 'react';
+import { useState, useEffect, Suspense, createElement } from 'react';
 
 import { useAuth } from '@ui/auth/AuthGate';
-import { hasPermission } from '@ui/auth/usePermissions';
 
-import { ADMIN_TABS, visibleAdminTabs, shouldLeaveTab, leaveTarget } from './admin/adminTabs';
-
-// Lazy-load the heavy sub-tab pages so they don't bloat the initial Admin bundle
-const CrawlersPage = lazy(() => import('./CrawlersPage'));
-const PluginsPage = lazy(() => import('./PluginsPage'));
-const AuthSettingsPage = lazy(() => import('./AuthSettingsPage'));
-const RolesPermissionsTab = lazy(() => import('./admin/RolesPermissionsTab'));
-const PerfPage = lazy(() => import('./PerfPage'));
-const AboutPage = lazy(() => import('./AboutPage'));
-const AccountLinkingSettings = lazy(() => import('./AccountLinkingSettings'));
-const UpdatesSettings = lazy(() => import('./UpdatesSettings'));
-const SharedMatricesPage = lazy(() => import('./SharedMatricesPage'));
-const AuditLogPage = lazy(() => import('./admin/AuditLogPage'));
-// Lazy because it pulls the crawler-metadata glob that no other admin tab needs.
-const ExperimentalFeaturesSection = lazy(() => import('./admin/ExperimentalFeaturesSection'));
-
-import PowerQueryExportSection from './admin/PowerQueryExportSection';
-import MoveInstanceNote from './admin/MoveInstanceNote';
-import HistoryRetentionSection from './admin/HistoryRetentionSection';
-import DangerZoneSection from './admin/DangerZoneSection';
-import LLMSettingsSection from './admin/LLMSettingsSection';
-import RiskScoringSection from './admin/RiskScoringSection';
+import { ADMIN_TABS, adminTabPage, visibleAdminTabs, shouldLeaveTab, leaveTarget } from './admin/adminTabs';
 
 function AdminSubTabs({ activeTab, onTabChange, tabs }) {
   return (
@@ -80,17 +58,6 @@ export default function AdminPage({ onNavigate, onRefresh, onRiskScoresRefresh, 
   const { hasWildcard, permissions } = useAuth();
   const visibleTabs = visibleAdminTabs(permissions, hasWildcard, ADMIN_TABS, features);
 
-  // Data-tab section gating. The Data tab is reachable if the user has ANY of
-  // its permissions (adminTabs `requires`), but each section is a distinct
-  // action with its own server-side gate — so render each only for the user
-  // who can actually use it, instead of showing controls that 403 on click.
-  // Mirrors the server: dataExport.js (workbook=data.export.ui, read-tokens=
-  // data.export.apikey/admin.read-tokens), maintenance.js (retention + clean=
-  // admin.systems). The move-to-a-new-instance note is only a docs link, so
-  // everyone who reaches the tab sees it.
-  const canPowerQuery = hasPermission(permissions, hasWildcard, 'data.export.ui', 'data.export.apikey', 'admin.read-tokens');
-  const canManageSystems = hasPermission(permissions, hasWildcard, 'admin.systems');
-
   // If the user was on a now-hidden tab, bounce them to the first visible one.
   // Done during render — setting to a guaranteed-visible tab converges on the
   // next render, so it doesn't trip react-hooks/set-state-in-effect. A tab whose
@@ -122,37 +89,20 @@ export default function AdminPage({ onNavigate, onRefresh, onRiskScoresRefresh, 
 
   const currentTab = visibleTabs.find(t => t.key === activeTab) || visibleTabs[0];
 
-  // Lazy-loaded tabs render identically — one Suspense wrapper over a component
-  // lookup, rather than a per-tab `activeTab === 'x' && <Suspense>…` block each
-  // (which duplicated the wrapper and pushed this component over the complexity
-  // ceiling). Plain component/prop maps (not thunks) so nothing per-tab needs its
-  // own coverage. Non-lazy tabs (data / risk-scoring / llm) stay explicit below.
-  const lazyTabComponent = {
-    crawlers: CrawlersPage,
-    plugins: PluginsPage,
-    'account-linking': AccountLinkingSettings,
-    performance: PerfPage,
-    auth: AuthSettingsPage,
-    roles: RolesPermissionsTab,
-    updates: UpdatesSettings,
-    shares: SharedMatricesPage,
-    'audit-log': AuditLogPage,
-    experimental: ExperimentalFeaturesSection,
-    about: AboutPage,
-  };
+  // Nothing renders for a tab the user cannot see — including one whose feature
+  // flag has not been reported yet (it is waited on above, not shown meanwhile).
+  const shown = visibleTabs.some(t => t.key === activeTab) ? activeTab : null;
+  // One render path for every sub-tab: the page comes from the feature's own UI
+  // half (components/admin/features/<key>.js), so this component carries no
+  // per-tab component or prop map. A lazy() page suspends; an eager one mounts
+  // straight through the same Suspense without a fallback flash.
+  const TabPage = shown ? adminTabPage(shown) : null;
   // features/version come from App.jsx, which already fetches them once and
   // re-fetches on navigation. Sub-tabs must not fetch them again: both endpoints
   // are behind the public 30-req/min rate limiter, and a 429 would read as
   // "feature off" — silently hiding an experimental crawler type from an admin.
-  const lazyTabProps = {
-    crawlers: { onNavigate, features },
-    plugins: { onNavigate },
-    experimental: { features, version },
-  };
-  // Nothing renders for a tab the user cannot see — including one whose feature
-  // flag has not been reported yet (it is waited on above, not shown meanwhile).
-  const shown = visibleTabs.some(t => t.key === activeTab) ? activeTab : null;
-  const LazyTab = lazyTabComponent[shown];
+  // Every page gets the same context and ignores what it does not need.
+  const pageContext = { onNavigate, onRefresh, onRiskScoresRefresh, features, version };
 
   return (
     <div>
@@ -166,23 +116,11 @@ export default function AdminPage({ onNavigate, onRefresh, onRiskScoresRefresh, 
       <AdminSubTabs activeTab={activeTab} onTabChange={setActiveTab} tabs={visibleTabs} />
 
       <div className="space-y-4 px-2">
-        {LazyTab && (
+        {TabPage && (
           <Suspense fallback={<div className="text-sm text-text-muted p-6">Loading…</div>}>
-            {createElement(LazyTab, lazyTabProps[activeTab])}
+            {createElement(TabPage, pageContext)}
           </Suspense>
         )}
-
-        {shown === 'data' && (
-          <>
-            {canPowerQuery && <PowerQueryExportSection />}
-            <MoveInstanceNote version={version} />
-            {canManageSystems && <HistoryRetentionSection />}
-            {canManageSystems && <DangerZoneSection onRefresh={onRefresh} version={version} />}
-          </>
-        )}
-
-        {shown === 'risk-scoring' && <RiskScoringSection onRiskScoresRefresh={onRiskScoresRefresh} />}
-        {shown === 'llm' && <LLMSettingsSection />}
       </div>
     </div>
   );

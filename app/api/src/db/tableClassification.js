@@ -26,8 +26,15 @@
 //
 // Order matters: removed tables are deleted in the order listed, children
 // before parents, so each DELETE reports its own rows.
+//
+// A table that belongs to ONE admin feature is classified in that feature's
+// manifest (src/features/<key>/manifest.js) and appended below (#2023). Only
+// KEPT labels (curated / config / audit / secret) may be declared there, because
+// the removal order above is global and a per-feature manifest cannot express
+// it; features.guard.test.js fails on a crawler/derived entry in a manifest.
 
 import { UPLOAD_SYSTEM_TYPE } from '../contexts/upload/lists.js';
+import { FEATURE_TABLES } from '../features/index.js';
 
 export const LABELS = Object.freeze(['crawler', 'derived', 'curated', 'config', 'audit', 'secret']);
 export const REMOVED_LABELS = Object.freeze(new Set(['crawler', 'derived']));
@@ -60,7 +67,7 @@ export const GROUPS = Object.freeze({
 
 const t = (table, label, group, reason, extra = {}) => Object.freeze({ table, label, group, reason, ...extra });
 
-export const TABLE_CLASSIFICATION = Object.freeze([
+export const BASE_TABLE_CLASSIFICATION = Object.freeze([
   // ── Removed: crawler data, children first ───────────────────────────────────
   t('ResourceAssignments', 'crawler', 'source', 'Who has access to what, as the sources report it.'),
   t('ResourceRelationships', 'crawler', 'source', 'Resource-to-resource links from the sources.'),
@@ -111,15 +118,7 @@ export const TABLE_CLASSIFICATION = Object.freeze([
   t('WorkerConfig', 'config', 'settings',
     'Mixed, by configKey. Settings (role mapping, feature flags, LLM_CONFIG, history retention, …) stay. Crawl state goes: matrixViews.lastProbeRebuildAt is removed and syncVersion is advanced, so no cache serves removed data.',
     { removeWhere: `"configKey" IN ('matrixViews.lastProbeRebuildAt')` }),
-  t('CrawlerConfigs', 'config', 'settings', 'Crawler configurations. Kept, with lastRunAt / lastRunStatus reset to "never run".'),
-  t('Crawlers', 'config', 'settings', 'Registered crawlers and their hashed API keys.'),
-  t('ContextAlgorithms', 'config', 'settings', 'The context-plugin registry and whether each plugin is enabled.'),
   t('GraphUserPreferences', 'config', 'settings', 'Per-user UI preferences.'),
-  t('RiskProfiles', 'config', 'riskRules', 'Risk profiles.'),
-  t('RiskClassifiers', 'config', 'riskRules', 'Risk classifiers.'),
-  t('GraphRiskProfiles', 'config', 'riskRules', 'Legacy risk profiles.'),
-  t('GraphRiskClassifiers', 'config', 'riskRules', 'Legacy risk classifiers.'),
-  t('AccountLinkingConfig', 'config', 'riskRules', 'Account-linking rules.'),
 
   // ── Kept: secrets ───────────────────────────────────────────────────────────
   t('Secrets', 'secret', 'secrets', 'Encrypted secrets (crawler credentials).'),
@@ -158,19 +157,19 @@ export const TABLE_CLASSIFICATION = Object.freeze([
   t('RoleProposalEvidence', 'curated', 'judgements', 'Claims a proposal rests on, kept while both are.'),
 
   // ── Kept: audit ─────────────────────────────────────────────────────────────
-  t('AuthRoleChangeLog', 'audit', 'audit', 'Role-mapping changes.'),
-  t('CrawlerAuditLog', 'audit', 'audit', 'What registered crawlers did.'),
-  t('McpToolCalls', 'audit', 'audit', 'MCP tool calls.'),
-  t('AuditLog', 'audit', 'audit', 'What people did in Identity Atlas: sign-ins, changes and (when recorded) reads.'),
   t('MatrixShareAccesses', 'audit', 'audit', 'Who opened a matrix share.'),
   t('ContextActivity', 'audit', 'audit', 'When a context or tag was last used and last changed, and by whom. Kept with a kept context; FK CASCADE to Contexts, so the stamp of a removed context goes with it — see ALSO_REMOVED.'),
   t('SavedMatrixOpens', 'audit', 'audit', 'Who opened a saved matrix.'),
-  t('UpdateLog', 'audit', 'audit', 'Update checks and applied updates.'),
-  t('ComponentVersions', 'audit', 'audit', 'Last-seen version of each component.'),
   t('BotConversations', 'audit', 'audit', 'Teams bot conversation log.'),
   t('_history', 'audit', 'historyKept',
     'Mixed. The history of every removed row goes (all of it for a table removed whole, the rows deleted by the clean for the others); the history of what is kept stays.',
     { removedGroup: 'historyRemoved' }),
+]);
+
+/** Every table: the base list, then the tables the admin features own. */
+export const TABLE_CLASSIFICATION = Object.freeze([
+  ...BASE_TABLE_CLASSIFICATION,
+  ...FEATURE_TABLES.map(({ table, label, group = null, reason, ...extra }) => t(table, label, group, reason, extra)),
 ]);
 
 // group null: a kept table no row of which can survive a clean (every row hangs

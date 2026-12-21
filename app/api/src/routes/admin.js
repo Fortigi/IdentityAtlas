@@ -1,31 +1,28 @@
 // Admin endpoints (barrel).
 //
 // This controller grew past the ~600-line "smell" threshold (audit finding C1),
-// so it's split by responsibility into focused routers under ./admin/:
+// so it's split by responsibility into focused routers. Two of them serve no
+// single admin sub-tab and stay here:
 //
-//   admin/riskConfig.js  — /api/admin/risk-profile + /api/admin/classifiers
-//   admin/maintenance.js — /api/admin/clean-database (+ /plan) + /api/admin/history-retention (read/write/prune)
 //   admin/dashboard.js   — /api/admin/dashboard-stats + /api/admin/dashboard-timeseries
 //   admin/settings.js    — /api/admin/features/toggle + /api/admin/auth-settings
-//   admin/mcp.js         — /api/admin/mcp (endpoint URL + MCP audit log)
-//   admin/auditLog.js    — /api/admin/audit-log (what people did, per-user summary, settings)
+//
+// The rest belong to one admin feature each and live in that feature's folder as
+// src/features/<key>/router.js (#2023) — audit-log, data (clean database +
+// history retention), risk-scoring (risk profile + classifiers) and mcp. They
+// are collected from the feature manifests instead of being listed here, so a
+// new admin feature mounts its router by shipping one.
 //
 // This file just composes them onto one router and re-exports it, so the mount
 // in app.js and every public path are unchanged.
 
 import { Router } from 'express';
-import riskConfigRouter from './admin/riskConfig.js';
-import maintenanceRouter from './admin/maintenance.js';
 import dashboardRouter from './admin/dashboard.js';
 import settingsRouter from './admin/settings.js';
-import mcpRouter from './admin/mcp.js';
-import auditLogRouter from './admin/auditLog.js';
+import { loadFeatureRouters } from '../features/routers.js';
 
 const router = Router();
-router.use(mcpRouter);
-router.use(auditLogRouter);
-router.use(riskConfigRouter);
-router.use(maintenanceRouter);
+for (const featureRouter of await loadFeatureRouters()) router.use(featureRouter);
 router.use(dashboardRouter);
 router.use(settingsRouter);
 

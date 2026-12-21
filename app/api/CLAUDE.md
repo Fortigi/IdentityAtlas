@@ -70,9 +70,31 @@ If a migration has to be **renumbered after it shipped** (two branches picked th
 
 **No runtime DDL.** Don't create/alter schema from route, ingest, or startup code — no `CREATE TABLE IF NOT EXISTS` "just in case" (this pattern was removed for `SavedMatrixFilters` in #794). The migration runner owns all schema; a table a route depends on must exist as a migration, not be lazily materialised on first request (which hides drift, races under concurrency, and needs write privileges at request time).
 
-**Classify every new table.** A migration that creates a table also adds it to `src/db/tableClassification.js` with one label (crawler / derived / curated / config / audit / secret) and a reason, and seeds a row for it in `test-utils/cleanDatabaseSeed.js`. The label decides what Admin → Data → Clean database does with it: crawler and derived rows go, the rest stay. `src/db/tableClassification.guard.test.js` fails on an unclassified table, and on a CASCADE foreign key that would let a clean remove person-made rows the dialog does not name.
+**Classify every new table.** A migration that creates a table also adds it to `src/db/tableClassification.js` with one label (crawler / derived / curated / config / audit / secret) and a reason, and seeds a row for it in `test-utils/cleanDatabaseSeed.js`. A table owned by one admin feature goes in that feature's manifest instead (`src/features/<key>/manifest.js` — see "Admin features" below), which both files merge in; only **kept** labels may be declared there, because the base list's order is the removal order. The label decides what Admin → Data → Clean database does with it: crawler and derived rows go, the rest stay. `src/db/tableClassification.guard.test.js` fails on an unclassified table, and on a CASCADE foreign key that would let a clean remove person-made rows the dialog does not name.
 
 **Describe it in the core ontology.** A migration that adds or changes a column on a core table (Systems, Principals, Resources, Identities, Contexts and the five edge tables), or a new closed value list / relationship type in `ingest/validation.js`, also updates `/ontology/core.ttl` — `npm run ontology:check` and `contract-tests/coreOntology.contract.test.js` fail otherwise. The type lists in `validation.js` are exported for that check; add values there, never to a second list. Tooling lives in `src/ontology/` (dev/CI only, never imported by the server). See `docs/contributing/maintaining-the-ontology.md`.
+
+## Admin features
+
+An admin feature — something with its own permission, routes, admin sub-tab and tables — declares all of that in **one** file next to its code: `src/features/<key>/manifest.js` (#2023). Nothing central is edited for it. Use the audit log (`src/features/audit-log/`) as the worked example.
+
+| Field | What it registers | Derived into |
+|---|---|---|
+| `permissions` | `admin.<x>` → label / group / description | `auth/permissions.js` → `PERMISSIONS` |
+| `gatedEndpoints` | one representative endpoint per owned permission | `auth/permissionManifest.js` → `GATED_ENDPOINTS` |
+| `routePermissions` | `"<METHOD> /<path>"` → the permissions that open it | `test-utils/routePermissions.js` → `ROUTE_PERMISSIONS` |
+| `router: true` | the feature ships `router.js`, mounted under `/api/admin` | `routes/admin.js` (via `features/routers.js`) |
+| `tables` | kept-label tables the feature owns | `db/tableClassification.js` → `TABLE_CLASSIFICATION` |
+| `seed({ q, one, mark })` | one row per owned table + its clean expectation | `test-utils/cleanDatabaseSeed.js` |
+| `tab: true` | the feature owns an admin sub-tab, declared in its UI half | `app/ui/src/components/admin/features/<key>.js` |
+
+Rules the guard test (`src/features/features.guard.test.js`) enforces, each failing CI by name:
+- `key` matches the directory; an unknown field is a typo and throws **at startup**, naming the file.
+- A feature gates only permissions it owns, declares each route and table once, and declares no crawler/derived table.
+- `tab: true` ⇔ a UI half of the same key declaring a tab; `router: true` ⇔ a `router.js` on disk.
+- No `admin.*` permission, gated endpoint or `/api/admin/*` route stays behind in a base set.
+
+The halves are split per package because the frontend build stages only `app/ui/` and `tools/crawlers`; one shared file would have to be staged into three pipelines (decision principle C2 — a copy that cannot derive gets a guard instead).
 
 ## Key Patterns
 
