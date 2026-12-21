@@ -2,3 +2,5 @@
 - The account-type value list now records, per type, whether the account is nobody's and which risk classifier set scores it; account linking, the access graph and risk scoring all read those flags instead of each keeping their own list.
 - The access graph now calls out machine accounts as non-human holders alongside service principals, managed identities, workload identities and AI agents, and its finding reads "non-human account" rather than naming only two of them.
 - Account-type labels, icons and colours on the Accounts page and in the access graph are now driven by the same value list, and a type that list does not describe falls back to a neutral label, pill and icon instead of being left blank.
+- Workload identities now count as non-human accounts for account linking, so they no longer appear as orphaned accounts waiting for a person.
+- Fixed the weekly JavaScript mutation runs, which could not find the shared vocabulary files inside their sandbox since those files moved.
