@@ -62,9 +62,13 @@ export default Object.freeze({
   ],
 
   async seed({ q, one, mark }) {
+    // The crawler type is the test mark, not a real type: a clean resets every
+    // CrawlerConfigs row whatever its type, so naming one proves nothing extra —
+    // and a crawler-type literal in the API core fails the crawler-manifest gate
+    // (crawler-specific behaviour is manifest-driven, never a type string).
     const cfg = await one(
       `INSERT INTO "CrawlerConfigs" ("crawlerType","displayName",config,"lastRunAt","lastRunStatus")
-       VALUES ('entra-id',$1,'{}'::jsonb,now(),'completed') RETURNING id`, [mark]);
+       VALUES ($1,$1,'{}'::jsonb,now(),'completed') RETURNING id`, [mark]);
     const crawler = await one(
       `INSERT INTO "Crawlers" ("displayName","apiKeyHash","apiKeySalt","apiKeyPrefix")
        VALUES ($1,'\\x01','\\x02','fgc_test') RETURNING id`, [mark]);

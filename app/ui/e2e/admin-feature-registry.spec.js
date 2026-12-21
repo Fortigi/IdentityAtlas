@@ -49,6 +49,14 @@ const TAB_LABELS = [
   'Updates', 'About',
 ];
 
+// The two halves that declare no `requires`: read-only pages open to any
+// signed-in user, so they sit in the bar whatever the user's permissions are.
+const UNGATED_TAB_LABELS = ['Performance', 'About'];
+
+// Put a subset of the bar back into the bar's own order, so a case can name the
+// labels it expects without restating where they sit.
+const byTabOrder = (a, b) => TAB_LABELS.indexOf(a) - TAB_LABELS.indexOf(b);
+
 test.describe('admin features are registered from their manifests', () => {
   // AC 1: the audit log's permission is in the catalog the API serves, with the
   // label and group its manifest declares — and nothing else in the catalog was
@@ -123,14 +131,16 @@ test.describe('admin features are registered from their manifests', () => {
   });
 
   // AC 5a: the Admin nav entry now follows the visible sub-tabs, so a RoleMiner
-  // holding only data.share gets it — and finds the one tab they can use.
+  // holding only data.share gets it — and finds the one gated tab they can use,
+  // beside the two ungated ones (Performance / About) every signed-in user sees
+  // and which never earn the entry on their own.
   test('shows the Admin entry for a data.share-only user while matrix sharing is on', async ({ page }) => {
     await withFeatures(page, { matrixSharing: true, accountLinking: true });
     await signInAs(page, { permissions: ['data.share'], hasWildcard: false });
     await page.goto('/');
     await expect(adminTab(page)).toBeVisible();
     await adminTab(page).click();
-    await expect(subTabs(page).getByRole('button')).toHaveText(['Shared Matrices']);
+    await expect(subTabs(page).getByRole('button')).toHaveText(UNGATED_TAB_LABELS.concat('Shared Matrices').sort(byTabOrder));
   });
 
   // AC 5b/5c: the nav entry derives from the SAME check as the tab bar, feature
