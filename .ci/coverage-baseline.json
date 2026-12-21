@@ -367,6 +367,7 @@
     "app/api/src/ontology/typeDiagrams.js": 99,
     "app/api/src/ontology/typeOrigins.js": 99,
     "app/api/src/ontology/vocabulary.js": 99,
+    "app/api/src/ontology/vocabularyCopies.js": 99,
     "app/api/src/perf/collector.js": 99,
     "app/api/src/perf/sqlTimer.js": 99,
     "app/api/src/postCrawlJobs.js": 99,
