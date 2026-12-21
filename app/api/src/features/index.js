@@ -47,6 +47,48 @@ const ROUTE_KEY = /^(GET|POST|PUT|PATCH|DELETE) \/\S*$/;
 const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const isText = (v) => typeof v === 'string' && v.trim() !== '';
 
+function checkShape(manifest, key, bad) {
+  if (!isPlainObject(manifest)) bad('its default export must be an object');
+  const unknown = Object.keys(manifest).filter(k => !MANIFEST_FIELDS.includes(k));
+  if (unknown.length) bad(`unknown field(s) ${unknown.join(', ')} (known: ${MANIFEST_FIELDS.join(', ')})`);
+  if (manifest.key !== key) bad(`its key "${manifest.key}" must match its directory name "${key}"`);
+  if (manifest.tab !== undefined && manifest.tab !== true) bad('`tab` is a marker: declare `tab: true` or leave it out');
+  if (manifest.router !== undefined && manifest.router !== true) bad('`router` is a marker: declare `router: true` (and ship router.js) or leave it out');
+  if (manifest.seed !== undefined && typeof manifest.seed !== 'function') bad('`seed` must be a function');
+}
+
+function checkPermissions(permissions, bad) {
+  for (const [perm, def] of Object.entries(permissions || {})) {
+    if (!FEATURE_PERMISSION_KEY.test(perm)) bad(`"${perm}" is not a well-formed admin permission key`);
+    if (!isPlainObject(def) || !isText(def.label) || !isText(def.group) || !isText(def.description)) {
+      bad(`permission "${perm}" needs a label, a group and a description`);
+    }
+  }
+}
+
+function checkGatedEndpoints(gatedEndpoints, bad) {
+  for (const [perm, ep] of Object.entries(gatedEndpoints || {})) {
+    if (!isPlainObject(ep) || !isText(ep.method) || !isText(ep.path)) bad(`gated endpoint "${perm}" needs a method and a path`);
+  }
+}
+
+function checkRoutePermissions(routePermissions, bad) {
+  for (const [route, perms] of Object.entries(routePermissions || {})) {
+    if (!ROUTE_KEY.test(route)) bad(`route "${route}" must read "<METHOD> /<path>"`);
+    if (!Array.isArray(perms) || perms.length === 0 || !perms.every(isText)) {
+      bad(`route "${route}" needs a non-empty list of permissions`);
+    }
+  }
+}
+
+function checkTables(tables, bad) {
+  for (const entry of tables || []) {
+    if (!isPlainObject(entry) || !isText(entry.table) || !isText(entry.label) || !isText(entry.reason)) {
+      bad('every table entry needs a table, a label and a reason');
+    }
+  }
+}
+
 /**
  * Validate one manifest and return it frozen. Throws an Error naming `where`
  * (the manifest's path) on anything wrong — exported so the guard test can run
@@ -54,36 +96,11 @@ const isText = (v) => typeof v === 'string' && v.trim() !== '';
  */
 export function validateManifest(manifest, key, where) {
   const bad = (why) => { throw new Error(`Admin feature manifest ${where} is malformed: ${why}`); };
-
-  if (!isPlainObject(manifest)) bad('its default export must be an object');
-  const unknown = Object.keys(manifest).filter(k => !MANIFEST_FIELDS.includes(k));
-  if (unknown.length) bad(`unknown field(s) ${unknown.join(', ')} (known: ${MANIFEST_FIELDS.join(', ')})`);
-  if (manifest.key !== key) bad(`its key "${manifest.key}" must match its directory name "${key}"`);
-  if (manifest.tab !== undefined && manifest.tab !== true) bad('`tab` is a marker: declare `tab: true` or leave it out');
-  if (manifest.router !== undefined && manifest.router !== true) bad('`router` is a marker: declare `router: true` (and ship router.js) or leave it out');
-
-  for (const [perm, def] of Object.entries(manifest.permissions || {})) {
-    if (!FEATURE_PERMISSION_KEY.test(perm)) bad(`"${perm}" is not a well-formed admin permission key`);
-    if (!isPlainObject(def) || !isText(def.label) || !isText(def.group) || !isText(def.description)) {
-      bad(`permission "${perm}" needs a label, a group and a description`);
-    }
-  }
-  for (const [perm, ep] of Object.entries(manifest.gatedEndpoints || {})) {
-    if (!isPlainObject(ep) || !isText(ep.method) || !isText(ep.path)) bad(`gated endpoint "${perm}" needs a method and a path`);
-  }
-  for (const [route, perms] of Object.entries(manifest.routePermissions || {})) {
-    if (!ROUTE_KEY.test(route)) bad(`route "${route}" must read "<METHOD> /<path>"`);
-    if (!Array.isArray(perms) || perms.length === 0 || !perms.every(isText)) {
-      bad(`route "${route}" needs a non-empty list of permissions`);
-    }
-  }
-  for (const entry of manifest.tables || []) {
-    if (!isPlainObject(entry) || !isText(entry.table) || !isText(entry.label) || !isText(entry.reason)) {
-      bad('every table entry needs a table, a label and a reason');
-    }
-  }
-  if (manifest.seed !== undefined && typeof manifest.seed !== 'function') bad('`seed` must be a function');
-
+  checkShape(manifest, key, bad);
+  checkPermissions(manifest.permissions, bad);
+  checkGatedEndpoints(manifest.gatedEndpoints, bad);
+  checkRoutePermissions(manifest.routePermissions, bad);
+  checkTables(manifest.tables, bad);
   return Object.freeze(manifest);
 }
 

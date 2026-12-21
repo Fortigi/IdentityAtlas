@@ -19,17 +19,7 @@
 import { test, expect } from '@playwright/test';
 
 import { API } from './matrixWizard.js';
-
-/** Stub /api/auth-me so the SPA thinks it's signed in with these permissions. */
-async function signInAs(page, { permissions = [], hasWildcard = false } = {}) {
-  await page.route('**/api/auth-me', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ enabled: true, roles: ['e2e-role'], permissions, hasWildcard }),
-    })
-  );
-}
+import { signInAs, adminTab, tabBtn } from './signInAs.js';
 
 /** Stub /api/features so a flag-gated sub-tab can be exercised either way. */
 async function withFeatures(page, features) {
@@ -37,9 +27,7 @@ async function withFeatures(page, features) {
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(features) }));
 }
 
-const adminTab = (page) => page.getByRole('button', { name: 'Admin', exact: true });
 const subTabs = (page) => page.getByTestId('admin-subtabs');
-const tabBtn = (page, label) => page.getByRole('button', { name: label, exact: true });
 
 // The visual order of the Admin sub-tab bar, as the per-feature `order` fields
 // produce it. A wildcard user with both flags on sees all fourteen.

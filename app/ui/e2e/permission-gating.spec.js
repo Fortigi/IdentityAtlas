@@ -12,20 +12,7 @@
 // that the UI hides what the user can't use.
 
 import { test, expect } from '@playwright/test';
-
-/** Stub /api/auth-me so the SPA thinks it's signed in with these permissions. */
-async function signInAs(page, { permissions = [], hasWildcard = false } = {}) {
-  await page.route('**/api/auth-me', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ enabled: true, roles: ['e2e-role'], permissions, hasWildcard }),
-    })
-  );
-}
-
-const adminTab = (page) => page.getByRole('button', { name: 'Admin', exact: true });
-const tabBtn = (page, label) => page.getByRole('button', { name: label, exact: true });
+import { signInAs, adminTab, tabBtn } from './signInAs.js';
 
 test.describe('UI permission gating', () => {
   test('read-only user (data.read) does not see the Admin tab', async ({ page }) => {
