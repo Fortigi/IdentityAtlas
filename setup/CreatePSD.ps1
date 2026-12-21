@@ -31,3 +31,4 @@ Write-Host "Please provide API Key"
 $APIKey = Read-Host -MaskInput
 
 Publish-Module -Path $Path -NuGetApiKey $APIKey
+# probe: throwaway line to trigger the advisory documentation review; this branch is never merged
