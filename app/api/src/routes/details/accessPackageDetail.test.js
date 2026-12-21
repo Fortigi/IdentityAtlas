@@ -4,7 +4,7 @@
 // accessPackageDetail.contract.test.js.
 
 import { describe, it, expect, vi } from 'vitest';
-import { deriveAssignmentType, deriveCompliance, fetchAccessModel, fetchAutomaticHolderCount, fetchApAttributes, fetchApTags } from './accessPackageDetail.js';
+import { deriveAssignmentType, fetchAccessModel, fetchAutomaticHolderCount, fetchApAttributes, fetchApTags } from './accessPackageDetail.js';
 
 describe('fetchApAttributes', () => {
   it('reads the catalog from the Catalog context the role is a member of', async () => {
@@ -111,32 +111,3 @@ describe('deriveAssignmentType', () => {
   });
 });
 
-describe('deriveCompliance', () => {
-  const NOW = new Date('2026-08-13T00:00:00Z');
-  it('returns nulls when there is no review row', () => {
-    expect(deriveCompliance(null, NOW)).toEqual({ complianceStatus: null, daysOverdue: 0 });
-  });
-  it('is Compliant when nothing is unreviewed or late', () => {
-    expect(deriveCompliance({ deadline: '2026-09-01', notReviewed: 0, late: 0 }, NOW))
-      .toEqual({ complianceStatus: 'Compliant', daysOverdue: 0 });
-  });
-  it('reports daysOverdue independently of the status label (past deadline, still Compliant)', () => {
-    // The original sets daysOverdue whenever the deadline has passed, regardless
-    // of status — pin that so the behaviour can't drift.
-    const out = deriveCompliance({ deadline: '2026-08-03T00:00:00Z', notReviewed: 0, late: 0 }, NOW);
-    expect(out).toEqual({ complianceStatus: 'Compliant', daysOverdue: 10 });
-  });
-  it('is In Progress when items remain but the deadline has not passed', () => {
-    const out = deriveCompliance({ deadline: '2026-09-01', notReviewed: 3, late: 0 }, NOW);
-    expect(out).toEqual({ complianceStatus: 'In Progress', daysOverdue: 0 });
-  });
-  it('is Missed and counts days overdue when items remain past the deadline', () => {
-    const out = deriveCompliance({ deadline: '2026-08-03T00:00:00Z', notReviewed: 2, late: 0 }, NOW);
-    expect(out.complianceStatus).toBe('Missed');
-    expect(out.daysOverdue).toBe(10);
-  });
-  it('is Reviewed Late when all reviewed but some were late', () => {
-    expect(deriveCompliance({ deadline: '2026-09-01', notReviewed: 0, late: 2 }, NOW))
-      .toEqual({ complianceStatus: 'Reviewed Late', daysOverdue: 0 });
-  });
-});

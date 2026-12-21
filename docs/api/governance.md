@@ -105,13 +105,15 @@ Tenant-wide review-compliance KPIs — one count per compliance status across al
 
 | Field | Type | Description |
 |---|---|---|
-| `totalAPs` | int | Business roles (access packages in Entra ID) that have at least one review instance |
+| `totalAPs` | int | Business roles (access packages in Entra ID) reviewed in at least one campaign |
 | `compliant` | int | Business roles whose last review was fully completed on time |
 | `overdue` | int | Business roles whose last review deadline passed with decisions still outstanding (`Missed`) |
 | `reviewedLate` | int | Business roles whose last review was completed, but after the deadline |
 | `inProgress` | int | Business roles whose last review is still open and not yet past its deadline |
 
-**Reads From:** `CertificationDecisions`
+The last review of a role is the campaign with the latest end date among the campaigns that have a decision on it. Decisions without a campaign are not counted.
+
+**Reads From:** `CertificationDecisions` + `CertificationCampaigns`
 
 ---
 
@@ -144,7 +146,7 @@ A JSON array (not wrapped in a `data` envelope), one object per access package:
     "notReviewed": 5,
     "lastReviewedDate": "2026-05-03T09:12:00.000Z",
     "lastReviewedBy": "Alice Reviewer",
-    "reviewInstanceStatus": "Completed"
+    "campaignStatus": "Completed"
   }
 ]
 ```
@@ -157,17 +159,17 @@ A JSON array (not wrapped in a `data` envelope), one object per access package:
 | `accessPackageName` | string | Access package display name |
 | `catalogName` | string | Name of the Catalog context the role is a member of (null if none) |
 | `complianceStatus` | string | `Compliant`, `Missed`, `Reviewed Late`, or `In Progress` |
-| `deadline` | datetime | End date of the last review instance |
+| `deadline` | datetime | End date of the last campaign that reviewed this role |
 | `daysOverdue` | int | Days past the deadline (0 if not overdue) |
-| `totalDecisions` | int | Decisions in the last review instance |
+| `totalDecisions` | int | Decisions on this role in that campaign |
 | `onTime` | int | Decisions made on or before the deadline |
 | `reviewedLate` | int | Decisions made after the deadline |
 | `notReviewed` | int | Decisions still outstanding (`NotReviewed`) |
-| `lastReviewedDate` | datetime | Most recent decision timestamp in the instance |
+| `lastReviewedDate` | datetime | Most recent decision timestamp in that campaign |
 | `lastReviewedBy` | string | Display name of the most recent reviewer |
-| `reviewInstanceStatus` | string | Raw instance status from the source IGA platform |
+| `campaignStatus` | string | The campaign's status, in the source's own words |
 
-**Reads From:** `CertificationDecisions` + `Resources` (`resourceType='BusinessRole'`) + `Contexts` (`contextCategory='Catalog'`)
+**Reads From:** `CertificationDecisions` + `CertificationCampaigns` + `Resources` (`resourceType='BusinessRole'`) + `Contexts` (`contextCategory='Catalog'`)
 
 ---
 

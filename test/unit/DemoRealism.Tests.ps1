@@ -124,6 +124,28 @@ Describe 'the realism slice is opt-in' {
         $script:base.resourceAssignments.Count | Should -Be 185
         $script:base.identities.Count | Should -Be 27
         $script:base.certificationDecisions.Count | Should -Be 3
+        $script:base.certificationCampaigns.Count | Should -Be 1
+        $script:base.certificationReviewers.Count | Should -Be 3
+    }
+
+    It 'puts the three standard decisions in one campaign, with one reviewer who had her work forwarded' {
+        $campaign = $script:base.certificationCampaigns[0]
+        $campaign.displayName | Should -Be 'Q1 2026 Review'
+        $campaign.campaignStatus | Should -Be 'Completed'
+        @($script:base.certificationDecisions.certificationCampaignId | Sort-Object -Unique) | Should -Be @($campaign.id)
+        @($script:base.certificationReviewers.certificationCampaignId | Sort-Object -Unique) | Should -Be @($campaign.id)
+
+        $redirected = @($script:base.certificationReviewers | Where-Object { $_.actingPrincipalId })
+        $redirected.Count | Should -Be 1
+        $redirected[0].principalDisplayName | Should -Be 'Clara Dijkstra'
+        $redirected[0].actingPrincipalDisplayName | Should -Be 'Maria Novak'
+        $redirected[0].redirectReason | Should -Be 'Forwarded'
+        # The person acting for her is the one named on a decision; she herself is on none.
+        @($script:base.certificationDecisions.reviewedByPrincipalId) | Should -Contain $redirected[0].actingPrincipalId
+        @($script:base.certificationDecisions.reviewedByPrincipalId) | Should -Not -Contain $redirected[0].principalId
+        # Everybody else who decided was asked in their own name.
+        $askedIds = @($script:base.certificationReviewers | ForEach-Object { if ($_.actingPrincipalId) { $_.actingPrincipalId } else { $_.principalId } })
+        foreach ($by in $script:base.certificationDecisions.reviewedByPrincipalId) { $askedIds | Should -Contain $by }
     }
 
     It 'adds to the standard dataset rather than replacing it, keeping every id' {
@@ -603,13 +625,33 @@ Describe 'roles, eligibility and attestation' {
     }
 
     It 'has two attestation campaigns, one finished and one still running' {
-        $certs = @($script:data.certificationDecisions | Where-Object { $_.reviewInstanceStatus })
+        $rounds = @{}
+        foreach ($c in @($script:data.certificationCampaigns | Where-Object { $_.seriesId -eq 'toegangsreview' })) { $rounds[$c.id] = $c.campaignStatus }
+        $certs = @($script:data.certificationDecisions | Where-Object { $rounds.ContainsKey($_.certificationCampaignId) })
         $certs.Count | Should -BeGreaterThan 100
-        $statuses = @($certs | Group-Object reviewInstanceStatus | ForEach-Object { $_.Name })
-        $statuses | Should -Contain 'Completed'
-        $statuses | Should -Contain 'InProgress'
+        # The round's status is on the campaign, and only there.
+        @($certs | Where-Object { $null -ne $_.reviewInstanceStatus }).Count | Should -Be 0
+        @($rounds.Values | Sort-Object) | Should -Be @('Completed', 'InProgress')
         @($certs | Where-Object { $_.decision -eq 'Deny' }).Count | Should -BeGreaterThan 5
         @($certs | Where-Object { $_.decision -eq 'NotReviewed' }).Count | Should -BeGreaterThan 5 -Because 'an unfinished review has rows nobody decided'
+    }
+
+    It 'describes each attestation round as a campaign, with everybody who was asked' {
+        $rounds = @($script:data.certificationCampaigns | Where-Object { $_.seriesId -eq 'toegangsreview' })
+        @($rounds.displayName | Sort-Object) | Should -Be @('Toegangsreview Q2', 'Toegangsreview Q3')
+        @($rounds.campaignStatus | Sort-Object) | Should -Be @('Completed', 'InProgress')
+        foreach ($round in $rounds) {
+            $decisions = @($script:data.certificationDecisions | Where-Object { $_.certificationCampaignId -eq $round.id })
+            $decisions.Count | Should -BeGreaterThan 20
+            # The round's dates are on the campaign: it ends after it starts.
+            [datetime]$round.endDateTime | Should -BeGreaterThan ([datetime]$round.startDateTime)
+            # One reviewer row per person named on a decision: no more, no fewer, no doubles.
+            $asked = @($script:data.certificationReviewers | Where-Object { $_.certificationCampaignId -eq $round.id } | ForEach-Object { $_.principalId })
+            @($asked | Sort-Object) | Should -Be @($decisions.reviewedByPrincipalId | Sort-Object -Unique)
+        }
+        # Every decision of the realism slice points at a campaign that exists.
+        $ids = @($script:data.certificationCampaigns.id)
+        foreach ($d in $script:data.certificationDecisions) { $ids | Should -Contain $d.certificationCampaignId }
     }
 }
 

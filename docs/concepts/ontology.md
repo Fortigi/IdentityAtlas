@@ -41,6 +41,8 @@ flowchart LR
     Principal["Principal<br/><small>Principals</small>"]:::Principal
     Resource["Resource<br/><small>Resources</small>"]:::Resource
     System["System<br/><small>Systems</small>"]:::System
+    Resource -->|"BusinessRoleOwners"| Principal
+    Resource -->|"BusinessRoleOwners"| Identity
     Context -->|"ContextMembers"| Identity
     Context -->|"ContextMembers"| Resource
     Context -->|"ContextMembers"| Principal

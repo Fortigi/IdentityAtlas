@@ -22,6 +22,7 @@ const endpoints = [
   '/api/assignments', '/api/identity-members', '/api/resource-relationships',
   '/api/assignment-policies',
   '/api/assignment-requests', '/api/certification-decisions',
+  '/api/certification-campaigns', '/api/certification-reviewers',
 ];
 
 describe('bulkLists happy paths', () => {
@@ -77,6 +78,8 @@ describe('bulkLists SQL shape', () => {
     '/api/assignment-policies': 'AssignmentPolicies',
     '/api/assignment-requests': 'AssignmentRequests',
     '/api/certification-decisions': 'CertificationDecisions',
+    '/api/certification-campaigns': 'CertificationCampaigns',
+    '/api/certification-reviewers': 'CertificationReviewers',
   };
   for (const [ep, table] of Object.entries(tableByEndpoint)) {
     it(`GET ${ep} reads "${table}"`, async () => {

@@ -129,7 +129,7 @@ export function withPolicyResponsible(owners, participants) {
     if (stored.has(principalId)) continue;
     merged.push({
       id: `policy:${principalId}`, role: 'Responsible', principalId, identityId: null,
-      addedBy: 'policy', displayName: entry.displayName, derivedFrom: entry.derivedFrom,
+      ownerSource: 'policy', displayName: entry.displayName, derivedFrom: entry.derivedFrom,
     });
   }
   return merged;

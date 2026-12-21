@@ -66,6 +66,10 @@ export async function seedEverything(q) {
     await q(`INSERT INTO "${t}" (id,"systemId") VALUES (gen_random_uuid(),$1)`, [sCrawl]);
     exp(t, '"systemId" = $1', [sCrawl], 'removed');
   }
+  const campaign = await one(`INSERT INTO "CertificationCampaigns" ("systemId","displayName") VALUES ($1,'Q4 review') RETURNING id`, [sCrawl]);
+  exp('CertificationCampaigns', 'id = $1', [campaign.id], 'removed');
+  await q(`INSERT INTO "CertificationReviewers" ("certificationCampaignId","principalId","systemId") VALUES ($1,$2,$3)`, [campaign.id, X.P1, sCrawl]);
+  exp('CertificationReviewers', '"certificationCampaignId" = $1', [campaign.id], 'removed');
   await q(`INSERT INTO "DeltaTokens" ("systemId",endpoint,token) VALUES ($1,'/users/delta','tok')`, [sCrawl]);
   exp('DeltaTokens', '"systemId" = $1', [sCrawl], 'removed');
   await q(`INSERT INTO "GraphSyncLog" ("SyncType","Status","systemId") VALUES ('Full','Completed',$1)`, [sCrawl]);
@@ -165,7 +169,7 @@ export async function seedEverything(q) {
   exp('ContextRoles', '"contextId" = $1', [X.C_UPLOAD], 'removed');
   await q(`INSERT INTO "ContextRoleSuggestionRejections" ("contextId","principalId",role) VALUES ($1,$2,'Accountable')`, [X.C_MANUAL, X.P1]);
   exp('ContextRoleSuggestionRejections', '"contextId" = $1', [X.C_MANUAL], 'removed');
-  await q(`INSERT INTO "BusinessRoleOwners" ("resourceId","principalId",role,"addedBy") VALUES ($1,$2,'Accountable','analyst'),($1,$3,'Responsible','sync')`, [X.R1, X.P1, X.P2]);
+  await q(`INSERT INTO "BusinessRoleOwners" ("resourceId","principalId",role,"ownerSource") VALUES ($1,$2,'Accountable','analyst'),($1,$3,'Responsible','sync')`, [X.R1, X.P1, X.P2]);
   exp('BusinessRoleOwners', '"resourceId" = $1 AND role = \'Accountable\'', [X.R1], 'removed');
   exp('BusinessRoleOwners', '"resourceId" = $1 AND role = \'Responsible\'', [X.R1], 'removed');
   await q(`INSERT INTO "BusinessRoleOwnerRejections" ("resourceId","principalId",role) VALUES ($1,$2,'Accountable')`, [X.R1, X.P2]);

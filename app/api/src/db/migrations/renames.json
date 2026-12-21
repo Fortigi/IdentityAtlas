@@ -18,6 +18,7 @@
     "097_synced_context_accountables.sql": "096_synced_context_accountables.sql",
     "098_context_uploads.sql": "097_context_uploads.sql",
     "127_principal_relationship_synced_from.sql": "126_principal_relationship_synced_from.sql",
-    "139_contexts_no_system_kind.sql": "138_contexts_no_system_kind.sql"
+    "139_contexts_no_system_kind.sql": "138_contexts_no_system_kind.sql",
+    "140_governance_column_names.sql": "139_governance_column_names.sql"
   }
 }

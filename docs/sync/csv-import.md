@@ -21,7 +21,7 @@ Each file becomes one kind of data in Identity Atlas. Only `Resources.csv`, `Use
 | `ContextMembers.csv` | Who or what belongs to each context |
 | `Identities.csv` | Identities — the people behind the accounts |
 | `IdentityMembers.csv` | Which accounts belong to which identity |
-| `Certifications.csv` | Review decisions |
+| `Certifications.csv` | Review decisions. The `Decision` column takes `Approve`, `Deny`, `DontKnow` or `NotReviewed` in any casing; `Approved` and `Denied` are read as `Approve` and `Deny`. Any other word is kept as the decision's detail and shown as unknown, so it is not counted as an approval or a denial |
 
 The columns of each file are in the [CSV schema reference](../architecture/csv-import-schema.md). After each run, Identity Atlas links accounts to identities and rebuilds contexts. The words used here are explained in the [glossary](../start/glossary.md).
 

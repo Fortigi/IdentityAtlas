@@ -2,10 +2,11 @@
 // PostgreSQL schema.
 //
 // The unit tests hand the templates rows the SQL is supposed to produce; this
-// file proves the SQL produces them: rounds folded per review instance, a
-// decision the platform applied (all-zero reviewer) not counted as a person's,
-// the governed intent+actual pair counted as one member, and the contacted
-// reviewers read out of extendedAttributes.
+// file proves the SQL produces them: rounds folded per campaign, a decision the
+// platform applied (all-zero reviewer) not counted as a person's, the governed
+// intent+actual pair counted as one member, and who was asked read from the
+// campaign's reviewers, where a review that was handed on counts for the
+// person who holds it now.
 //
 // The database is shared with the other contract files, so every assertion is
 // scoped to this file's own system (adoption) or its own reviewers (response).
@@ -23,19 +24,36 @@ let agent;
 let pool;
 let systemId;
 
-const people = { ann: randomUUID(), bob: randomUUID(), member: randomUUID() };
+const people = { ann: randomUUID(), bob: randomUUID(), member: randomUUID(), carl: randomUUID(), dee: randomUUID() };
 const roles = { reviewed: randomUUID(), auto: randomUUID(), none: randomUUID(), fresh: randomUUID(), notRequired: randomUUID() };
 const DAY = 86400000;
 const ago = days => new Date(Date.now() - days * DAY).toISOString();
 
-async function decision(roleId, instanceId, endsDaysAgo, { reviewer, name, decision = 'Approve', contacted }) {
+// One decision in a campaign. The campaign (a finished round with that deadline)
+// and who it asked are stored the first time the campaign is used. `asked` is a
+// list of account ids, or of { id, acting } for a review that was handed on.
+const campaigns = new Set();
+async function decision(roleId, campaignId, endsDaysAgo, { reviewer, name, decision = 'Approve', asked }) {
+  if (!campaigns.has(campaignId)) {
+    campaigns.add(campaignId);
+    await pool.query(
+      `INSERT INTO "CertificationCampaigns" ("id", "systemId", "displayName", "campaignStatus", "endDateTime", "extendedAttributes")
+       VALUES ($1, $2, 'CT round', 'Completed', $3, '{"defaultDecision":"Deny"}'::jsonb)`,
+      [campaignId, systemId, ago(endsDaysAgo)]);
+    for (const entry of asked) {
+      const who = typeof entry === 'string' ? { id: entry } : entry;
+      await pool.query(
+        `INSERT INTO "CertificationReviewers" ("certificationCampaignId", "principalId", "systemId", "principalDisplayName",
+            "actingPrincipalId", "actingPrincipalDisplayName", "redirectReason")
+         VALUES ($1, $2, $3, 'asked', $4, $5, $6)`,
+        [campaignId, who.id, systemId, who.acting ?? null, who.acting ? 'acting' : null, who.acting ? 'Forwarded' : null]);
+    }
+  }
   await pool.query(
     `INSERT INTO "CertificationDecisions" ("id", "systemId", "resourceId", "principalId", "decision",
-        "reviewedBy", "reviewedByDisplayName", "reviewedDateTime", "reviewInstanceId", "reviewInstanceStatus",
-        "reviewInstanceEndDateTime", "extendedAttributes")
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'Completed', $10, $11::jsonb)`,
-    [randomUUID(), systemId, roleId, people.member, decision, reviewer, name, ago(endsDaysAgo + 1), instanceId,
-      ago(endsDaysAgo), JSON.stringify({ contactedReviewers: contacted.map(id => ({ id, displayName: 'x' })) })],
+        "reviewedByPrincipalId", "reviewedByDisplayName", "reviewedDateTime", "certificationCampaignId")
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    [randomUUID(), systemId, roleId, people.member, decision, reviewer, name, ago(endsDaysAgo + 1), campaignId],
   );
 }
 
@@ -79,16 +97,20 @@ beforeAll(async () => {
 
   // Reviewed: one round, Ann decided both items herself.
   const r1 = randomUUID();
-  await decision(roles.reviewed, r1, 10, { reviewer: people.ann, name: 'CT ann', contacted: [people.ann] });
-  await decision(roles.reviewed, r1, 10, { reviewer: people.ann, name: 'CT ann', decision: 'Deny', contacted: [people.ann] });
+  await decision(roles.reviewed, r1, 10, { reviewer: people.ann, name: 'CT ann', asked: [people.ann] });
+  await decision(roles.reviewed, r1, 10, { reviewer: people.ann, name: 'CT ann', decision: 'Deny', asked: [people.ann] });
   // Auto-applied: two rounds Bob was asked to do; each closed by the platform.
   for (const days of [100, 20]) {
-    await decision(roles.auto, randomUUID(), days, { reviewer: SYSTEM_REVIEWER, name: 'AAD Access Reviews', contacted: [people.bob] });
+    await decision(roles.auto, randomUUID(), days, { reviewer: SYSTEM_REVIEWER, name: 'AAD Access Reviews', asked: [people.bob] });
   }
+  // A third round on the same role: Carl was asked, but all his review work is
+  // forwarded to Dee. Nobody answered, so it is Dee who did not respond.
+  await decision(roles.auto, randomUUID(), 15, { reviewer: SYSTEM_REVIEWER, name: 'AAD Access Reviews', asked: [{ id: people.carl, acting: people.dee }] });
 });
 
 afterAll(async () => {
   await pool.query(`DELETE FROM "CertificationDecisions" WHERE "systemId" = $1`, [systemId]);
+  await pool.query(`DELETE FROM "CertificationCampaigns" WHERE "systemId" = $1`, [systemId]);
   await pool.query(`DELETE FROM "AssignmentPolicies" WHERE "systemId" = $1`, [systemId]);
   await pool.query(`DELETE FROM "ResourceAssignments" WHERE "systemId" = $1`, [systemId]);
   await pool.query(`DELETE FROM "Resources" WHERE "systemId" = $1`, [systemId]);
@@ -112,8 +134,10 @@ describe('GET /reports/access-review-adoption/rows', () => {
       _entity: { kind: 'access-package', id: roles.reviewed },
     });
     expect(by['CT auto-applied']).toMatchObject({
-      status: 'Never reviewed by a person', reviews: 2, humanReviews: 0, lastHumanReview: null,
+      status: 'Never reviewed by a person', reviews: 3, humanReviews: 0, lastHumanReview: null,
       latestReviewDecisions: 1, latestReviewByPerson: 0, latestReviewNotByPerson: 1,
+      // The round's "if reviewers don't respond" setting comes from the campaign.
+      defaultDecision: 'Deny',
     });
     expect(by['CT never reviewed']).toMatchObject({ status: 'No review yet', reviews: 0, reviewRequired: 'Yes' });
     expect(by['CT brand new']).toMatchObject({ status: 'New, no review yet', reviewRequired: null });
@@ -137,13 +161,16 @@ describe('GET /reports/access-review-adoption/rows', () => {
 });
 
 describe('GET /reports/access-reviewer-response/rows', () => {
-  it('reads who was asked from the decisions, and does not credit them with the platform\'s decisions', async () => {
+  it('reads who was asked from the campaign, and does not credit them with the platform\'s decisions', async () => {
     const res = await agent.get('/api/reports/access-reviewer-response/rows');
     expect(res.status).toBe(200);
     const mine = res.body.rows.filter(r => r.email?.endsWith('@contract.example'));
     const by = Object.fromEntries(mine.map(r => [r.reviewer, r]));
 
-    expect(mine.map(r => r.reviewer)).toEqual(['CT bob', 'CT ann']);
+    expect(mine.map(r => r.reviewer).sort()).toEqual(['CT ann', 'CT bob', 'CT dee']);
+    // A forwarded review counts for the person who holds it, not the one first asked.
+    expect(by['CT dee']).toMatchObject({ verdict: 'Never responded', roundsAsked: 1, roundsAnswered: 0, roundsMissed: 1 });
+    expect(by['CT carl']).toBeUndefined();
     expect(by['CT bob']).toMatchObject({
       verdict: 'Never responded', roundsAsked: 2, roundsAnswered: 0, roundsMissed: 2, decisions: 0,
       department: null, _entity: { kind: 'user', id: people.bob },

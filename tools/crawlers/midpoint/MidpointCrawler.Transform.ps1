@@ -307,28 +307,97 @@ function ConvertTo-MidpointCertificationDecision {
         [string]$CaseId,
         [string]$PrincipalOid,
         [string]$TargetOid,
-        [string]$CampaignName,
         [string]$CampaignOid,
-        [string]$CampaignState,
         [hashtable]$UserOidToName = @{}
     )
     $wi = $Case.workItem; $wi = if ($wi -is [System.Array]) { $wi | Select-Object -First 1 } else { $wi }
     $comment = if ($wi -and $wi.output) { (Get-MidpointString $wi.output.comment '') } else { '' }
     $reviewerOid = if ($wi) { Get-MidpointRefOid $wi.assigneeRef $null } else { $null }
+    $outcome = Convert-MidpointOutcome (Get-MidpointString $Case.outcome '')
     $rec = [ordered]@{
         id                   = (New-StableGuid $CaseKey)
         resourceId           = $TargetOid
         principalId          = $PrincipalOid
-        decision             = (Convert-MidpointOutcome (Get-MidpointString $Case.outcome ''))
+        decision             = $outcome.decision
+        decisionDetail       = $outcome.decisionDetail
         justification        = $comment
-        reviewInstanceStatus = $CampaignState
-        extendedAttributes   = @{ campaign = $CampaignName; campaignOid = $CampaignOid; caseId = $CaseId; outcome = (Get-MidpointString $Case.outcome '') }
+        certificationCampaignId = $CampaignOid
+        extendedAttributes   = @{ caseId = $CaseId }
     }
     if ($UserOidToName.ContainsKey($PrincipalOid)) { $rec['principalDisplayName'] = $UserOidToName[$PrincipalOid] }
-    # Only set reviewedBy when the reviewer is a synced principal (FK safety).
+    # Only name who decided when the reviewer is a synced principal (FK safety).
     if ($reviewerOid -and $UserOidToName.ContainsKey($reviewerOid)) {
-        $rec['reviewedBy'] = $reviewerOid
+        $rec['reviewedByPrincipalId'] = $reviewerOid
         $rec['reviewedByDisplayName'] = $UserOidToName[$reviewerOid]
     }
     return [PSCustomObject]$rec
+}
+
+# One midPoint certification campaign as a campaign record. A midPoint campaign
+# is one run; the definition it was started from is its series. Pure.
+function ConvertTo-MidpointCertificationCampaign {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] $Campaign)
+    $oid = [string]$Campaign.oid
+    $rec = [ordered]@{
+        id             = $oid
+        externalId     = $oid
+        displayName    = (Get-MidpointString $Campaign.name $oid)
+        campaignStatus = (Get-MidpointString $Campaign.state $null)
+        startDateTime  = (Get-MidpointString $Campaign.startTimestamp $null)
+        endDateTime    = (Get-MidpointString $Campaign.endTimestamp $null)
+    }
+    $definitionOid = Get-MidpointRefOid $Campaign.definitionRef $null
+    if ($definitionOid) { $rec['seriesId'] = $definitionOid }
+    return [PSCustomObject]$rec
+}
+
+# Who one work item was first given to and who holds it now. A work item names
+# both (originalAssigneeRef, assigneeRef): when they differ, somebody else acts
+# for the person who was asked, by escalation when the work item has an
+# escalation level and by delegation otherwise. A work item without an original
+# assignee was never handed on. $null when it names nobody. Pure.
+function Get-MidpointWorkItemParties {
+    [CmdletBinding()]
+    param($WorkItem)
+    $holder = Get-MidpointRefOid $WorkItem.assigneeRef $null
+    $asked  = Get-MidpointRefOid $WorkItem.originalAssigneeRef $holder
+    if (-not $asked) { return $null }
+    return @{
+        Asked  = $asked
+        Acting = if ($holder -and $holder -ne $asked) { $holder } else { $null }
+        Reason = if ([int]($WorkItem.escalationLevel.number) -gt 0) { 'Escalated' } else { 'Delegated' }
+    }
+}
+
+# Record one work item's parties in $ByAsked (asked OID -> reviewer record). The
+# first hand-over found for a person is the one that is kept. Mutates $ByAsked.
+function Add-MidpointReviewerParties {
+    [CmdletBinding()]
+    param($ByAsked, [hashtable]$Parties, [string]$CampaignOid, [hashtable]$UserOidToName = @{})
+    $asked = $Parties.Asked
+    if (-not $ByAsked.Contains($asked)) {
+        $new = [ordered]@{ certificationCampaignId = $CampaignOid; principalId = $asked }
+        if ($UserOidToName.ContainsKey($asked)) { $new['principalDisplayName'] = $UserOidToName[$asked] }
+        $ByAsked[$asked] = $new
+    }
+    $rec = $ByAsked[$asked]
+    if (-not $Parties.Acting -or $rec.Contains('actingPrincipalId')) { return }
+    $rec['actingPrincipalId'] = $Parties.Acting
+    if ($UserOidToName.ContainsKey($Parties.Acting)) { $rec['actingPrincipalDisplayName'] = $UserOidToName[$Parties.Acting] }
+    $rec['redirectReason'] = $Parties.Reason
+}
+
+# Who was asked to review in one campaign, one record per person, with who acts
+# for them when their work was handed on. Pure.
+function ConvertTo-MidpointCertificationReviewers {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] $Campaign, [hashtable]$UserOidToName = @{})
+    $byAsked = [ordered]@{}
+    $workItems = @($Campaign.case | Where-Object { $_ } | ForEach-Object { $_.workItem } | Where-Object { $_ })
+    foreach ($wi in $workItems) {
+        $parties = Get-MidpointWorkItemParties -WorkItem $wi
+        if ($parties) { Add-MidpointReviewerParties -ByAsked $byAsked -Parties $parties -CampaignOid ([string]$Campaign.oid) -UserOidToName $UserOidToName }
+    }
+    return @($byAsked.Values | ForEach-Object { [PSCustomObject]$_ })
 }

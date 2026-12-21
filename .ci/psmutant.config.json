@@ -156,6 +156,8 @@
     "tools/powershell-sdk/graph/Get-FGAccessTokenManagedIdentity.ps1",
     "tools/crawlers/entra-id/EntraIDCrawler.GroupDelta.ps1",
     "tools/crawlers/entra-id/EntraIDCrawler.AccessReviews.ps1",
+    "tools/crawlers/entra-id/EntraIDCrawler.ReviewRecords.ps1",
+    "tools/crawlers/shared/ConvertTo-CertificationOutcome.ps1",
     "tools/crawlers/entra-id/EntraIDCrawler.GovernanceParticipants.ps1",
     "tools/crawlers/omada/OmadaCrawler.BusinessRoleOwners.ps1",
     "tools/crawlers/entra-id/EntraIDCrawler.GovernanceRequests.ps1",
@@ -238,6 +240,13 @@
       "test/unit/EntraIDCrawlerPhotos.Tests.ps1"
     ],
     "tools/crawlers/entra-id/EntraIDCrawler.AccessReviews.ps1": [
+      "test/unit/EntraIDCrawlerAccessReviews.Tests.ps1"
+    ],
+    "tools/crawlers/shared/ConvertTo-CertificationOutcome.ps1": [
+      "test/unit/CertificationOutcome.Tests.ps1"
+    ],
+    "tools/crawlers/entra-id/EntraIDCrawler.ReviewRecords.ps1": [
+      "test/unit/EntraIDCrawlerTransform.Tests.ps1",
       "test/unit/EntraIDCrawlerAccessReviews.Tests.ps1"
     ],
     "tools/crawlers/entra-id/EntraIDCrawler.GovernanceOrigin.ps1": [
