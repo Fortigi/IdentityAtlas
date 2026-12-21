@@ -41,6 +41,7 @@ export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 const PERSON_RE = /^([ip]):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 // Built from ACCESS_TYPES, so the alternatives cannot fall behind the vocabulary.
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+// eslint-disable-next-line security/detect-non-literal-regexp -- built from the closed assignment vocabulary, never request input
 const CELL_RE = new RegExp(`^[ip]:${UUID}\\|${UUID}\\|(${ACCESS_TYPES.join('|')})$`, 'i');
 
 export class InvestigationError extends Error {
