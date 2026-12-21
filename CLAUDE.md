@@ -155,8 +155,8 @@ The data model supports importing authorization data from any system. Resources,
 - **Resources** — Any permission-granting resource (groups, roles, app roles, sites) **and** business roles (`resourceType='BusinessRole'`) with `extendedAttributes` JSON
 - **ResourceAssignments** — Who has access to what (`resourceId` + `principalId` or `identityId` + `assignmentType` ∈ {`Direct`, `Indirect`, `Eligible`}). Governance-driven assignments carry `governed=true`
 - **ResourceRelationships** — Resource-to-resource links (see "Relationship types in use" below). Business role resource grants use `relationshipType='Contains'`
-- **Principals** — Accounts from any system with `principalType` (`User`, `ServicePrincipal`, `ManagedIdentity`, `WorkloadIdentity`, `AIAgent`, `ExternalUser`, `SharedMailbox`) and `extendedAttributes` JSON
-- **PrincipalRelationships** — Account-to-account responsibility links: `relatedPrincipalId` is the `Owner` / `Sponsor` of `principalId`
+- **Principals** — Accounts from any system with `principalType` (`User`, `ServicePrincipal`, `ManagedIdentity`, `WorkloadIdentity`, `AIAgent`, `ExternalUser`, `SharedMailbox`, `MachineAccount`) and `extendedAttributes` JSON
+- **PrincipalRelationships** — Account-to-account links with `relationshipType` ∈ {`Owner`, `Sponsor`, `SyncedFrom`}: `relatedPrincipalId` is the owner or sponsor of `principalId`, or the account it was provisioned from
 - **Contexts** / **ContextMembers** — Groupings of identities, principals, resources or systems (see "Contexts" below)
 - **Identities** — Real persons aggregated from multiple accounts (account correlation)
 - **IdentityMembers** — Links identities to their principals across systems

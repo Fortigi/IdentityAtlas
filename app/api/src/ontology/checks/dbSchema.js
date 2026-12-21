@@ -8,6 +8,10 @@
 //   - every described column exists;
 //   - every `col IN (…)` CHECK constraint on a core table admits exactly the
 //     closed list the ontology declares for that column.
+//
+// A CHECK the IN-list parser cannot read is NOT silently skipped (#1886). Every
+// constraint on a core table lands in exactly one of four categories — see
+// classifyCheck() for the test and the reasoning behind each.
 
 import { columnsOf, tableClasses, valueSetFor } from '../model.js';
 
@@ -19,12 +23,41 @@ const err = (code, subject, message) => ({ code, subject, message });
 // a deny-list, which says nothing about the allowed values, so it is skipped.
 const IN_LIST = /^CHECK \(\(+"?([A-Za-z_][A-Za-z0-9_]*)"?\s*=\s*ANY\s*\(+ARRAY\[(.*)\]\)+.*$/;
 
+// A deny-list: `NOT IN` renders as `<> ALL (ARRAY[…])`. Matched as a substring
+// because migrations 054/058 wrap theirs in `("col" IS NULL OR …)`, which an
+// anchored pattern would miss.
+const DENY_LIST = '<> ALL (ARRAY[';
+
+// The marker of a *value* statement the parser could not read: an array literal
+// holding quoted strings. A structural CHECK (an XOR, a not-self, a range, a
+// jsonb shape) has no array literal at all, and a numeric one is not a closed
+// vocabulary — every closed list the ontology declares is a list of strings, and
+// "ReviewCampaigns"."intervalMonths" IN (1, 3, 6, 12) renders as ARRAY[1, 3, 6,
+// 12]. So the string literals, not the array brackets alone, are the test.
+const STRING_ARRAY = /ARRAY\[\s*'/;
+
 /** Parse one constraint definition into { column, values } or null. */
 export function parseInListCheck(definition) {
   const m = IN_LIST.exec(String(definition).trim());
   if (!m) return null;
   const values = [...m[2].matchAll(/'((?:[^']|'')*)'/g)].map(v => v[1].replace(/''/g, "'"));
   return values.length ? { column: m[1], values } : null;
+}
+
+/**
+ * Which of the four kinds of CHECK this definition is:
+ *   'allow-list'   — parses; compared with the ontology's closed list.
+ *   'deny-list'    — a NOT IN; says nothing about the allowed values, skipped.
+ *   'unparseable'  — a string value list the parser missed (e.g. a NULL-guarded
+ *                    allow-list). Fails loudly so someone widens the parser.
+ *   'structural'   — not a value statement (XOR, range, jsonb shape, numeric
+ *                    list). Treated like "no CHECK on this column: fine".
+ */
+export function classifyCheck(definition) {
+  const text = String(definition).trim();
+  if (parseInListCheck(text)) return 'allow-list';
+  if (text.includes(DENY_LIST)) return 'deny-list';
+  return STRING_ARRAY.test(text) ? 'unparseable' : 'structural';
 }
 
 function sameSet(a, b) {
@@ -53,17 +86,22 @@ function checkColumns(model, cls, dbCols) {
   return out;
 }
 
-function checkConstraints(model, cls, defs) {
+function checkConstraints(model, cls, constraints) {
   const out = [];
-  for (const def of defs) {
-    const parsed = parseInListCheck(def);
-    if (!parsed) continue;
+  for (const { definition, name } of constraints) {
+    const kind = classifyCheck(definition);
+    if (kind === 'deny-list' || kind === 'structural') continue;
+    if (kind === 'unparseable') {
+      out.push(err('db-check-unparseable', `${cls.table}.${name ?? '(unnamed)'}`, `states a list of values this check cannot read, so it is neither compared nor safely ignored: ${String(definition).trim()}. Widen parseInListCheck in src/ontology/checks/dbSchema.js to cover this form.`));
+      continue;
+    }
+    const parsed = parseInListCheck(definition);
     const subject = `${cls.table}.${parsed.column}`;
     const declared = valueSetFor(model, cls.local, parsed.column);
     if (declared === null) {
       out.push(err('db-check-not-in-ontology', subject, `the database admits only [${parsed.values.join(', ')}] but the ontology declares no closed list`));
     } else if (!sameSet(declared, parsed.values)) {
-      out.push(err('db-check-mismatch', subject, `the database admits [${parsed.values.join(', ')}], the ontology declares [${declared.join(', ')}]`));
+      out.push(err('db-check-mismatch', subject, `the database admits [${parsed.values.join(', ')}], the ontology declares [${declared.join(', ')}] — write a migration altering this CHECK`));
     }
   }
   return out;
@@ -72,7 +110,7 @@ function checkConstraints(model, cls, defs) {
 /**
  * @param model        buildModel() result
  * @param columns      rows { table_name, column_name, data_type }
- * @param constraints  rows { table_name, definition } (CHECK constraints)
+ * @param constraints  rows { table_name, constraint_name, definition } (CHECKs)
  */
 export function compareDbSchema(model, columns, constraints) {
   const out = [];
@@ -80,7 +118,9 @@ export function compareDbSchema(model, columns, constraints) {
     const dbCols = new Map(columns.filter(c => c.table_name === cls.table).map(c => [c.column_name, c.data_type]));
     if (dbCols.size === 0) { out.push(err('db-table-missing', cls.table, `ia:${cls.local} maps to a table that does not exist`)); continue; }
     out.push(...checkColumns(model, cls, dbCols));
-    out.push(...checkConstraints(model, cls, constraints.filter(c => c.table_name === cls.table).map(c => c.definition)));
+    out.push(...checkConstraints(model, cls, constraints
+      .filter(c => c.table_name === cls.table)
+      .map(c => ({ definition: c.definition, name: c.constraint_name }))));
   }
   return out;
 }
@@ -90,7 +130,8 @@ export const DB_SCHEMA_QUERIES = {
   columns: `SELECT table_name, column_name, data_type
               FROM information_schema.columns
              WHERE table_schema = 'public' AND table_name = ANY($1)`,
-  constraints: `SELECT c.relname AS table_name, pg_get_constraintdef(k.oid) AS definition
+  constraints: `SELECT c.relname AS table_name, k.conname AS constraint_name,
+                       pg_get_constraintdef(k.oid) AS definition
                   FROM pg_constraint k
                   JOIN pg_class c ON c.oid = k.conrelid
                   JOIN pg_namespace n ON n.oid = c.relnamespace

@@ -98,6 +98,51 @@ test.describe('Closed vocabularies', () => {
     }
   });
 
+  // #1886 — the guard net over the copies that are still hand-kept. The unit
+  // guards compare the literals on disk; what only the live stack can show is
+  // that the list the *running* image enforces is the same one, so a copy that
+  // drifted would be rejecting or accepting the wrong values for real users.
+  test('the running API filters identity assignments by exactly the assignment vocabulary', async ({ request }) => {
+    const identities = await request.get(`${API}/identities?limit=1`);
+    expect(identities.ok(), await identities.text()).toBeTruthy();
+    const body = await identities.json();
+    const [identity] = Array.isArray(body) ? body : (body.data ?? []);
+    expect(identity, 'the demo dataset should have produced identities').toBeTruthy();
+
+    // routes/identities/detail.js keeps a hand-kept copy of the vocabulary as
+    // its filter allow-list (guarded by src/ontology/vocabularyCopies.js until
+    // #1887 converts it). Every value must be accepted…
+    for (const type of vocabularyValues('assignment-types')) {
+      const res = await request.get(`${API}/identities/${identity.id}/assignments?type=${type}`);
+      expect(res.status(), `${type}: ${await res.text()}`).toBe(200);
+      const rows = await res.json();
+      expect(Array.isArray(rows), `${type} should return a list`).toBe(true);
+    }
+
+    // …and nothing else, or the copy has quietly widened.
+    const refused = await request.get(`${API}/identities/${identity.id}/assignments?type=${NOT_A_VOCABULARY_VALUE}`);
+    expect(refused.status(), await refused.text()).toBe(400);
+  });
+
+  test('the live matrix and orphan surfaces stay inside the vocabulary', async ({ request }) => {
+    // The values the matrix wizard offers for principalType come from the live
+    // data, so a crawler copy that invented a type would show up here as a
+    // filterable value no vocabulary holds.
+    const values = await request.get(`${API}/matrix/column-values?entity=Principal&column=principalType`);
+    expect(values.ok(), await values.text()).toBeTruthy();
+    const offered = (await values.json()).values ?? [];
+    expect(offered.length, 'the demo dataset should have produced principal types').toBeGreaterThan(0);
+    expect(offered.filter(v => !vocabularyValues('principal-types').includes(v))).toEqual([]);
+
+    // orphanQuery.js's NON_HUMAN_PRINCIPAL_TYPES is a deliberate subset (D4):
+    // narrower than the vocabulary is fine, outside it is not.
+    const orphans = await request.get(`${API}/reports/orphaned-accounts/rows`);
+    expect(orphans.ok(), await orphans.text()).toBeTruthy();
+    const report = await orphans.json();
+    const seen = [...new Set((report.rows ?? report.data ?? []).map(r => r.principalType).filter(Boolean))];
+    expect(seen.filter(t => !vocabularyValues('principal-types').includes(t))).toEqual([]);
+  });
+
   test('ingest accepts the vocabulary values the demo data is built from', async ({ request }) => {
     // The exports the ingest validates records with come from the same files.
     // The demo dataset is loaded in this environment, so every principal type it
