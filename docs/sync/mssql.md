@@ -162,6 +162,15 @@ against, so a value you can pick in the wizard can never be one the import rejec
 principal type the list gains later shows up in the dropdown with no change to this
 connector.
 
+**Capitalisation does not matter.** All five fixed-value settings — **Assignment type**,
+**Relationship type**, **Default principal type**, **Groups** (`targetType`) and **Member
+type** — are matched without regard to case, and so is a `principalType` column in a row.
+Whichever way you write it, the value is stored the way the accepted list spells it:
+`serviceprincipal` in a query setting, or `USER` in a row, is imported as `ServicePrincipal`
+and `User`. A value that matches nothing in the list is still refused: a query setting fails
+the run naming the allowed values, and a row falls back to the statement's **Default
+principal type**.
+
 ---
 
 ## How statements map to the data model

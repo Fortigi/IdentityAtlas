@@ -202,6 +202,89 @@ Describe 'Resolve-SqlQuerySlot' {
         { Resolve-SqlQuerySlot -Slot @{ name = 'q'; target = 'relationships'; sql = 'x'; relationshipType = 'HasAppRole' } } | Should -Throw "*relationshipType 'HasAppRole'*"
         { Resolve-SqlQuerySlot -Slot @{ name = 'q'; target = 'principals'; sql = 'x'; principalType = 'Robot' } } | Should -Throw "*principalType 'Robot'*"
     }
+
+    # A slot value is stamped on every record the statement produces AND is the
+    # statement's reconcile scope, so a mis-cased one was not a cosmetic defect:
+    # the ingest's enum is case-sensitive and the whole batch failed on it.
+    It 'normalises every slot enum to the vocabulary casing' {
+        $s = Resolve-SqlQuerySlot -Slot @{ name = 'q'; target = 'context-members'; sql = 'x'
+            assignmentType = 'eligible'; relationshipType = 'grantsaccessto'
+            principalType = 'SERVICEPRINCIPAL'; targetType = 'identity'; memberType = 'pRiNcIpAl'
+            contextType = 'Application' }
+        $s.assignmentType   | Should -BeExactly 'Eligible'
+        $s.relationshipType | Should -BeExactly 'GrantsAccessTo'
+        $s.principalType    | Should -BeExactly 'ServicePrincipal'
+        $s.targetType       | Should -BeExactly 'Identity'
+        $s.memberType       | Should -BeExactly 'Principal'
+    }
+
+    It 'lets memberType default to the normalised targetType rather than the raw one' {
+        $s = Resolve-SqlQuerySlot -Slot @{ name = 'q'; target = 'contexts'; sql = 'x'; contextType = 'Application'; targetType = 'PRINCIPAL' }
+        $s.targetType | Should -BeExactly 'Principal'
+        $s.memberType | Should -BeExactly 'Principal'
+    }
+}
+
+# #1888: the lists Get-SqlSlotEnum validates against are not written here any
+# more — the two closed ones are read from tools/crawlers/shared/vocabularies/.
+Describe 'The SQL crawler reads its closed lists from the shared vocabularies' {
+    BeforeAll {
+        $script:vocabDir = Join-Path $script:repoRoot 'tools' 'crawlers' 'shared' 'vocabularies'
+        function Get-VocabularyFile {
+            param([string]$Name)
+            return @((Get-Content -LiteralPath (Join-Path $script:vocabDir "$Name.json") -Raw | ConvertFrom-Json).values.value)
+        }
+    }
+
+    It 'took its principal and assignment lists through the loader, not from a literal' {
+        # The discriminating half. Comparing the VALUES alone would still pass
+        # against a resurrected hardcoded list that happened to agree; the loader's
+        # cache key cannot be produced without actually having read the file.
+        Get-CrawlerVocabularyCacheKey | Should -Contain "$script:vocabDir|principal-types"
+        Get-CrawlerVocabularyCacheKey | Should -Contain "$script:vocabDir|assignment-types"
+    }
+
+    It 'validates principalType against the whole vocabulary, MachineAccount included' {
+        $script:SqlPrincipalTypes | Should -Be (Get-VocabularyFile -Name 'principal-types')
+        $script:SqlPrincipalTypes | Should -Contain 'MachineAccount'
+        (Resolve-SqlQuerySlot -Slot @{ name = 'q'; target = 'principals'; sql = 'x'; principalType = 'MachineAccount' }).principalType |
+            Should -BeExactly 'MachineAccount'
+    }
+
+    It 'validates assignmentType against the whole vocabulary' {
+        $script:SqlAssignTypes | Should -Be (Get-VocabularyFile -Name 'assignment-types')
+    }
+
+    # The other two stay deliberate subsets: what this connector writes, and what
+    # one of its statements can fill. Narrower than the vocabulary is the point —
+    # widening them would declare reconcile scopes the crawler never owns.
+    It 'keeps the connector subsets narrower than their vocabulary' {
+        $script:SqlRelTypes | Should -Be @('Contains', 'GrantsAccessTo')
+        $script:SqlContextTargetTypes | Should -Be @('Resource', 'Identity', 'Principal')
+        foreach ($t in $script:SqlRelTypes) { (Get-VocabularyFile -Name 'relationship-types') | Should -Contain $t }
+        $script:SqlRelTypes.Count | Should -BeLessThan (Get-VocabularyFile -Name 'relationship-types').Count
+        { Resolve-SqlQuerySlot -Slot @{ name = 'q'; target = 'relationships'; sql = 'x'; relationshipType = 'SyncedFrom' } } |
+            Should -Throw "*relationshipType 'SyncedFrom'*"
+    }
+}
+
+Describe 'Get-SqlSlotEnum' {
+    It 'falls back to the default when the slot leaves the field empty' -ForEach @(
+        @{ value = $null }, @{ value = '' }
+    ) {
+        Get-SqlSlotEnum -Value $value -Default 'Direct' -Allowed @('Direct', 'Indirect') -Field 'assignmentType' -QueryName 'q' |
+            Should -BeExactly 'Direct'
+    }
+
+    It 'returns the list spelling, not the operator spelling' {
+        Get-SqlSlotEnum -Value 'indirect' -Default 'Direct' -Allowed @('Direct', 'Indirect') -Field 'assignmentType' -QueryName 'q' |
+            Should -BeExactly 'Indirect'
+    }
+
+    It 'names the field, the value and every allowed value when the value is off the list' {
+        { Get-SqlSlotEnum -Value 'Robot' -Default 'User' -Allowed @('User', 'MachineAccount') -Field 'principalType' -QueryName 'People' } |
+            Should -Throw "*Query 'People': principalType 'Robot' is not one of User, MachineAccount*"
+    }
 }
 
 Describe 'Test-SqlDeltaQuery' {

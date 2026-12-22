@@ -460,6 +460,7 @@ The worker container loads `setup/IdentityAtlas.psm1` before running any crawler
 | `tools/crawlers/shared/Start-MockODataServer.ps1` | Reusable mock HTTP server for integration tests |
 | `tools/crawlers/shared/Assert-FGPublicUrl.ps1` | Worker-side SSRF guard (`Test-FGPublicUrl`, `Assert-FGPublicUrl`, `Assert-FGSameHostLink`, `Get-FGUrlPolicyParam`) — PowerShell twin of `app/api/src/lib/ssrfGuard.js`. Call from every `Connect-*`, before posting to a token endpoint, and on server-supplied pagination links |
 | `tools/crawlers/shared/Invoke-CrawlerIngest.ps1` | Shared ingest helpers (`Invoke-IngestAPI`, `Update-CrawlerProgress`, `ConvertTo-JsonArray`) — dot-source from each crawler entry point |
+| `tools/crawlers/shared/Get-CrawlerVocabulary.ps1` | `Get-CrawlerVocabulary -Name <list>` — the one PowerShell reader of `shared/vocabularies/`. Returns the accepted values as `[string[]]` in file order, caches per session, and **throws naming the full path** on a missing/unparseable/empty file; never a fallback list. It resolves the folder in one place, so a crawler never builds that path itself. Match a value case-insensitively and store the list's own spelling — the ingest enum is case-sensitive |
 | `tools/crawlers/shared/Get-CrawlerSystemName.ps1` | `Get-CrawlerSystemName` — the one naming rule for the system a crawler registers for its own endpoint: explicit override ▸ crawler name (`_configName`) ▸ type default, with a stored override equal to the type default treated as unset (#1240) |
 
 ## Shared ingest helpers

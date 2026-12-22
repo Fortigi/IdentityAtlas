@@ -3,11 +3,14 @@
 // Slice 1a (#1885) gave every closed list one editable JSON source. The copies
 // that predate it are still hand-kept, so adding a value to a vocabulary can
 // still leave one behind without anyone noticing — that is how WorkloadIdentity
-// went missing from the orphan filter. #1887 converted the JavaScript ones —
-// the wizards, the UI maps, the semantic lists and the assignment-type SQL all
-// read the vocabulary now — so what is left is PowerShell (#1888) and the two
-// deferred CSV copies. Until those convert, this test fails once per copy that
-// disagrees, each failure naming the file.
+// went missing from the orphan filter. #1887 converted the JavaScript ones (the
+// wizards, the UI maps, the semantic lists, the assignment-type SQL) and #1888
+// the PowerShell ones that could derive (the SQL crawler's principal and
+// assignment lists, the load-test generator's assignment pool). What is left is
+// the two deferred CSV copies plus the literals both slices ruled KEPT — the
+// deliberate subsets, and the ValidateSets PowerShell needs as literals. For all
+// of them this test fails once per copy that disagrees, each failure naming the
+// file.
 //
 // Three outcomes, never a silent fourth:
 //   - a full copy that is not exactly the vocabulary  → red, naming the file;
@@ -59,21 +62,27 @@ describe('hand-kept copies agree with their vocabulary', () => {
   });
 
   // The guard net is only worth its run time if it actually reaches the copies.
+  // The floor is the count the inventory actually holds, so a silently dropped
+  // entry fails here instead of shrinking the net: 11 after #1888 converted two
+  // (the SQL crawler's principal list, the load-test generator's assignment
+  // pool) and added three kept literals to the net (that generator's weighted
+  // principal draw, and the SQL crawler's two connector subsets).
   it('reaches every copy it claims to guard', () => {
-    expect(comparable.length).toBeGreaterThanOrEqual(10);
+    expect(comparable.length).toBeGreaterThanOrEqual(11);
     for (const site of comparable) {
       expect(siteValues(site).values.length, label(site)).toBeGreaterThan(0);
     }
   });
 });
 
-// AC-8 of #1887: what adding a principal type now costs. The whole point of the
-// slice is that a new type is ONE vocabulary entry — so this asserts the price
-// rather than assuming it, against a stubbed vocabulary instead of editing the
-// shipped JSON. Every JavaScript consumer derives, so none of them appears here;
-// the two PowerShell copies that remain do, by design, and must stay `equality`
-// entries rather than being reclassified to make this green.
-describe('adding a principal type leaves exactly the PowerShell copies to fix', () => {
+// AC-8 of #1887, re-pinned by #1888: what adding a principal type now costs. The
+// whole point of the slices is that a new type is ONE vocabulary entry — so this
+// asserts the price rather than assuming it, against a stubbed vocabulary
+// instead of editing the shipped JSON. Every JavaScript consumer derives, and so
+// does the SQL crawler since #1888, so none of them appears here; the CSV
+// crawler's copy does, by design, and must stay an `equality` entry rather than
+// being reclassified to make this green.
+describe('adding a principal type leaves exactly the CSV copy to fix', () => {
   const withTestType = [...vocabulary('principal-types'), 'TestRobot'];
   const principalSites = COPY_SITES.filter(s => s.vocabulary === 'principal-types'
     && (s.classification === 'equality' || s.classification === 'subset'));
@@ -82,10 +91,9 @@ describe('adding a principal type leaves exactly the PowerShell copies to fix', 
     .map(site => [site.file, driftOf(site, siteValues(site), withTestType)])
     .filter(([, message]) => message !== null);
 
-  it('names only the two PowerShell lists #1888 and the CSV work still own', () => {
+  it('names only the one list the deferred CSV work still owns', () => {
     expect(complaints().map(([file]) => file).sort()).toEqual([
       'tools/crawlers/csv/CSVCrawler.Transform.ps1',
-      'tools/crawlers/mssql/SqlCrawler.Functions.ps1',
     ]);
   });
 

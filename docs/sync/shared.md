@@ -59,6 +59,33 @@ the Principals page), `word` (the kind of account in plain words in a members ta
 gets the neutral default — its stored value as its own label, the grey pill and the generic
 account icon. Nothing is broken by leaving them out.
 
+## Reading a list from a connector
+
+JavaScript readers — the API, the wizards, the ingest validator — import the JSON files
+directly. The PowerShell connectors cannot, so they go through one loader,
+[`tools/crawlers/shared/Get-CrawlerVocabulary.ps1`](https://github.com/Fortigi/IdentityAtlas/tree/main/tools/crawlers/shared):
+
+```powershell
+. (Join-Path $PSScriptRoot '..' 'shared' 'Get-CrawlerVocabulary.ps1')
+$principalTypes = Get-CrawlerVocabulary -Name 'principal-types'   # the stored values, in file order
+```
+
+It returns the `value` of every entry as a list of strings, in the file's own order (which
+for `assignment-types` is meaningful — it is strength-ranked), and remembers each list for
+the rest of the run. It is also the **only** place the vocabularies folder is located, so
+moving that folder is a change to one line.
+
+A missing, unreadable or empty vocabulary file makes it **throw, naming the full path**, and
+the job fails. There is deliberately no built-in fallback list: a connector that answered
+from its own copy when the file was unreachable is exactly the drift this folder exists to
+remove — a private list once relabelled every type it did not recognise as `User`.
+
+The SQL Database connector is the worked example: it reads `principal-types` and
+`assignment-types` this way, while keeping two **deliberately narrower** literals (the
+relationship types it writes, the context targets a statement can fill). A subset like that
+stays a literal on purpose — widening it would make the connector claim data it never owned
+— and CI still checks it has not drifted outside its vocabulary.
+
 ## Context-type classifications
 
 A context type is **open**: a connector may store any `contextType`, and nothing rejects a value no list knows. What Identity Atlas knows *about* the types it recognises lives beside the vocabularies, in [`tools/crawlers/shared/classifications/context-types.json`](https://github.com/Fortigi/IdentityAtlas/tree/main/tools/crawlers/shared/classifications): per type, the template it falls under (organisation, application, tag, …) and the label to show; per template, its label, description, order and icon. The ingest stamps a context's template from it, and the Contexts tab draws its tabs, badges and icons from it. A type with no entry is still stored and shows under **Other**. It is a separate folder because its shape differs from a value list, and it has its own schema.

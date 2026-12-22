@@ -17,11 +17,20 @@
 
 #region Configuration
 
+# Dot-sourced here rather than from SqlCrawler.Load.ps1 so this file stays
+# self-contained: the unit tests load it directly.
+. (Join-Path $PSScriptRoot '..' 'shared' 'Get-CrawlerVocabulary.ps1')
+
 $script:SqlTargets       = @('systems', 'identities', 'principals', 'identity-members', 'resources', 'assignments', 'relationships', 'contexts', 'context-members')
+# The two closed lists the crawler accepts in FULL are read from the shared
+# vocabularies, so a value added there needs no edit here. The other two are
+# deliberate subsets — the relationship types this connector writes, and the
+# targets one of its statements can fill — and stay chosen literals, guarded as
+# subsets by app/api/src/ontology/vocabularyCopies.js.
 $script:SqlContextTargetTypes = @('Resource', 'Identity', 'Principal')
-$script:SqlAssignTypes   = @('Direct', 'Indirect', 'Eligible')
 $script:SqlRelTypes      = @('Contains', 'GrantsAccessTo')
-$script:SqlPrincipalTypes = @('User', 'ServicePrincipal', 'ManagedIdentity', 'WorkloadIdentity', 'AIAgent', 'ExternalUser', 'SharedMailbox', 'MachineAccount')
+$script:SqlAssignTypes    = Get-CrawlerVocabulary -Name 'assignment-types'
+$script:SqlPrincipalTypes = Get-CrawlerVocabulary -Name 'principal-types'
 
 # A statement pages when it binds @Offset (the crawler then also binds @PageSize).
 function Test-SqlPagedQuery {
@@ -86,13 +95,19 @@ function ConvertTo-SqlColumnMapTable {
 # when absent. A value off the list is an operator error worth naming, not a
 # silent fallback — it would otherwise become the reconcile scope of the wrong
 # partition.
+#
+# The value is matched without regard to case and the LIST's spelling is what
+# comes back. The ingest's own enum is case-sensitive, so a config saying
+# 'serviceprincipal' used to pass this check and then fail the whole batch it was
+# stamped on; normalising here fixes that where the value enters the run.
 function Get-SqlSlotEnum {
     [CmdletBinding()]
     [OutputType([string])]
     param($Value, [string]$Default, [string[]]$Allowed, [string]$Field, [string]$QueryName)
     $v = if ($Value) { [string]$Value } else { $Default }
-    if ($v -notin $Allowed) { throw "Query '$QueryName': $Field '$v' is not one of $($Allowed -join ', ')" }
-    return $v
+    $canonical = $Allowed | Where-Object { $_ -eq $v } | Select-Object -First 1
+    if (-not $canonical) { throw "Query '$QueryName': $Field '$v' is not one of $($Allowed -join ', ')" }
+    return $canonical
 }
 
 # One configured statement → the normalised slot the phases run. Throws an
