@@ -1,5 +1,10 @@
 ## Changes in this PR
 
+- Teaching Identity Atlas a new context type (its category, label and icon) is now a single registry entry. The context tree, badges, icons, context pages and the context-upload dialog all read it, and a type the registry does not describe keeps the neutral "Other" behaviour.
+- A context type whose name matches a built-in JavaScript property (such as "constructor") now shows its own name as its label instead of an internal value.
+
+## Changes in this PR
+
 - The account-type dropdowns in the SQL Server, midPoint and SCIM crawler settings, and the assignment-type dropdown in the SQL Server settings, now read the shared value lists directly, so a newly added type appears in the wizard without a second edit.
 - The account-type value list now records, per type, whether the account is nobody's and which risk classifier set scores it; account linking, the access graph and risk scoring all read those flags instead of each keeping their own list.
 - The access graph now calls out machine accounts as non-human holders alongside service principals, managed identities, workload identities and AI agents, and its finding reads "non-human account" rather than naming only two of them.
