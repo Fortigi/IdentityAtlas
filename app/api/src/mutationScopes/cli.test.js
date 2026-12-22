@@ -24,40 +24,41 @@ describe('mutation-scopes CLI', () => {
   });
   afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-  it('check fails on a missing generated file and says how to fix it', () => {
+  it('check validates the declarations only: a missing generated file is not a finding', () => {
+    const { io, out } = capture();
+    expect(main(['check'], io, root)).toBe(0);
+    expect(out).toEqual({ log: ['All 1 mutation scope declarations are valid.'], error: [] });
+  });
+
+  it('check fails on a malformed declaration and names it', () => {
+    writeFileSync(join(root, 'app', 'api', 'stryker.b.config.json'), JSON.stringify({ vitest: { configFile: 'vitest.stryker.b.config.js' } }));
     const { io, out } = capture();
     expect(main(['check'], io, root)).toBe(1);
     expect(out.error).toEqual([
       'Mutation scope check failed — 1 finding(s):\n' +
-        '  app/api/vitest.stryker.a.config.js: out of date — run `npm run mutation-scopes:generate` in app/api',
+        '  app/api/stryker.b.config.json: `tests` must be a non-empty list of test files or globs',
     ]);
   });
 
-  it('generate writes it, after which check passes and generate has nothing to do', () => {
+  it('generate writes it, after which generate has nothing to do', () => {
     const gen = capture();
     expect(main(['generate'], gen.io, root)).toBe(0);
     expect(gen.out.log).toEqual(['updated app/api/vitest.stryker.a.config.js', 'Generated 1 file(s) for 1 scope(s).']);
     expect(readFileSync(join(root, 'app/api/vitest.stryker.a.config.js'), 'utf8')).toContain("      'src/a.test.js',");
-
-    const check = capture();
-    expect(main(['check'], check.io, root)).toBe(0);
-    expect(check.out).toEqual({ log: ['All 1 mutation scopes are up to date.'], error: [] });
 
     const again = capture();
     expect(main(['generate'], again.io, root)).toBe(0);
     expect(again.out.log).toEqual(['All 1 mutation scopes are up to date.']);
   });
 
-  it('generate still fails on an orphan or a malformed declaration, writing what it can', () => {
-    writeFileSync(join(root, 'app', 'api', 'vitest.stryker.gone.config.js'), '');
+  it('generate still fails on a malformed declaration, writing what it can', () => {
     writeFileSync(join(root, 'app', 'api', 'stryker.b.config.json'), JSON.stringify({ vitest: { configFile: 'vitest.stryker.b.config.js' } }));
     const { io, out } = capture();
     expect(main(['generate'], io, root)).toBe(1);
     expect(out.log).toEqual(['updated app/api/vitest.stryker.a.config.js']);
     expect(out.error).toEqual([
-      'Mutation scope check failed — 2 finding(s):\n' +
-        '  app/api/stryker.b.config.json: `tests` must be a non-empty list of test files or globs\n' +
-        '  app/api/vitest.stryker.gone.config.js: no stryker.<scope>.config.json declares it; delete it or add the declaration',
+      'Mutation scope check failed — 1 finding(s):\n' +
+        '  app/api/stryker.b.config.json: `tests` must be a non-empty list of test files or globs',
     ]);
   });
 
@@ -69,9 +70,9 @@ describe('mutation-scopes CLI', () => {
     }
   });
 
-  it('checks the real checkout by default, which is up to date', () => {
+  it('checks the real checkout by default, whose declarations are valid', () => {
     const { io, out } = capture();
     expect(main(['check'], io)).toBe(0);
-    expect(out.log[0]).toMatch(/^All \d+ mutation scopes are up to date\.$/);
+    expect(out.log[0]).toMatch(/^All \d+ mutation scope declarations are valid\.$/);
   });
 });

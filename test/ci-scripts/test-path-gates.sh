@@ -297,12 +297,12 @@ assert "unit-js (API): skips"       "false" "$api"
 assert "integration: skips"         "false" "$integration"
 
 # ── Scenario: a mutation scope edited on its own (#1696)
-# The scope guard and the generated-config check live in the API suite, so a PR touching only
-# a UI scope's declaration must still run it — and nothing that runs the app.
+# The scope guard and the declaration check live in the API suite, so a PR touching only
+# a UI scope's declaration must still run it — and nothing that runs the app. (Its
+# generated Vitest config is git-ignored since #1883, so it is never in the diff.)
 echo ""
 echo "── Scenario: mutation scope declaration only"
-simulate_filter "app/ui/stryker.pilot.config.json
-app/ui/vitest.stryker.pilot.config.js"
+simulate_filter "app/ui/stryker.pilot.config.json"
 assert "unit-js (API): runs"        "true"  "$api"
 assert "unit-ui: skips"             "false" "$ui"
 assert "e2e: skips"                 "false" "$e2e"

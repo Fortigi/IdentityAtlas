@@ -3,10 +3,16 @@
 //   check     parse /ontology/core.ttl, then run every deterministic check:
 //             integrity, agreement with the code's registries, known gaps,
 //             the example data in /ontology/examples, data-model diagrams in
-//             docs/, and freshness of the generated reference page. Exit 1 on
-//             any finding.
+//             docs/, and that the generated docs can still be generated. Exit 1
+//             on any finding.
 //   generate  rewrite docs/reference/core-model.md and every generated
 //             Mermaid region in docs/ from the ontology.
+//
+// The generated docs stay committed (the docs site, GitHub and a release tag all
+// read them), but PRs do not regenerate them: .github/workflows/generated-docs.yml
+// runs `generate` on main after each merge and commits the result (#1883). So
+// `check` does not compare the committed copies with the ontology — that made
+// every parallel PR touching core.ttl conflict on files nobody edits by hand.
 //
 // The comparison with a real migrated database runs in the contract tests
 // (contract-tests/coreOntology.contract.test.js), which have PostgreSQL.
@@ -18,7 +24,7 @@ import { buildModel, parseOntology } from './model.js';
 import { checkIntegrity } from './checks/integrity.js';
 import { checkImplementation } from './checks/implementation.js';
 import { applyKnownGaps } from './checks/knownGaps.js';
-import { checkDiagrams, diagramInventory, renderGeneratedRegions } from './docsDiagrams.js';
+import { checkDiagrams, diagramInventory, generatorFindings, renderGeneratedRegions } from './docsDiagrams.js';
 import { GENERATED_DIAGRAMS } from './mermaid.js';
 import { renderReference } from './referenceDoc.js';
 import { checkExample, exampleDiagram, readInstances } from './example.js';
@@ -89,11 +95,7 @@ function exampleFindings(model, loaded) {
 function docsFindings(root, model, generators) {
   const files = markdownFiles(root).map(path => ({ path, text: read(root, path) }));
   const out = checkDiagrams(files, model, generators);
-  const expected = renderReference(model);
-  const committed = files.find(f => f.path === PATHS.reference)?.text;
-  if (committed !== expected) {
-    out.push({ code: 'reference-stale', subject: PATHS.reference, message: committed === undefined ? 'the generated reference page is missing — run npm run ontology:generate' : 'out of date with the ontology — run npm run ontology:generate' });
-  }
+  out.push(...generatorFindings(renderReference, 'core-model reference page', model, PATHS.reference));
   return { findings: out, inventory: diagramInventory(files) };
 }
 

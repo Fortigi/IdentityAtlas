@@ -121,6 +121,12 @@ jobs:
         working-directory: app/${{ matrix.scope.pkg }}
         run: npm ci
 
+      # The scope's vitest.stryker.<scope>.config.js is git-ignored (#1883): write it
+      # from its stryker.<scope>.config.json. Node builtins only, so the other
+      # package's npm ci is not needed.
+      - name: Generate the scope's Vitest config
+        run: node app/api/src/mutationScopes/cli.js generate
+
       - name: Run mutation testing (enforced — fails below the config's break floor)
         working-directory: app/${{ matrix.scope.pkg }}
         run: npx stryker run ${{ matrix.scope.config }}

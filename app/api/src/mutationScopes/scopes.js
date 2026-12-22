@@ -1,14 +1,15 @@
 // Each JavaScript mutation scope is declared once, in app/{api,ui}/stryker.<scope>.config.json:
 // `mutate` (the source files) and `tests` (the tests that run against them, with the
 // reasons in `tests_comment`). The Vitest config Stryker runs with,
-// vitest.stryker.<scope>.config.js, is generated from it. Dev/CI tooling only.
+// vitest.stryker.<scope>.config.js, is generated from it just before a run and is
+// git-ignored (#1883): nobody edits it, so committing it only made parallel PRs
+// conflict on it. Dev/CI tooling only.
 
 import { existsSync, readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 
 export const PACKAGES = ['api', 'ui'];
 const SCOPE_FILE = /^stryker\.([a-z0-9-]+)\.config\.json$/;
-const GENERATED_FILE = /^vitest\.stryker\.([a-z0-9-]+)\.config\.js$/;
 
 export const vitestFileFor = name => `vitest.stryker.${name}.config.js`;
 
@@ -130,31 +131,22 @@ export function declarationErrors({ file, name, cfg }) {
 const normalise = text => text.replace(/\r\n/g, '\n');
 
 /**
- * Compare the generated files with what the declarations say.
- * Returns { errors, stale: [{ path, text }], orphans } with package-relative paths.
+ * Compare the generated files on disk with what the declarations say. The files
+ * are git-ignored, so "stale" only means "generate will (re)write it".
+ * Returns { scopes, errors, stale: [{ path, text }] } with package-relative paths.
  */
 export function plan(root) {
   const scopes = readScopes(root);
   const errors = [];
   const stale = [];
-  const declared = new Set();
   for (const scope of scopes) {
     const errs = declarationErrors(scope);
     errors.push(...errs);
-    const path = `app/${scope.pkg}/${vitestFileFor(scope.name)}`;
-    declared.add(path);
     if (errs.length) continue;
+    const path = `app/${scope.pkg}/${vitestFileFor(scope.name)}`;
     const text = renderVitestConfig(scope.pkg, scope.name, scope.cfg.tests);
     const full = join(root, path);
     if (!existsSync(full) || normalise(readFileSync(full, 'utf8')) !== text) stale.push({ path, text });
   }
-  const orphans = [];
-  for (const pkg of PACKAGES) {
-    const dir = join(root, 'app', pkg);
-    if (!existsSync(dir)) continue;
-    for (const f of readdirSync(dir).sort()) {
-      if (GENERATED_FILE.test(f) && !declared.has(`app/${pkg}/${f}`)) orphans.push(`app/${pkg}/${f}`);
-    }
-  }
-  return { scopes, errors, stale, orphans };
+  return { scopes, errors, stale };
 }

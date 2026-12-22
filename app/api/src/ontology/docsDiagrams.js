@@ -5,7 +5,9 @@
 // line before its fence or by sitting inside a generated region:
 //
 //   <!-- BEGIN GENERATED: ontology core-erd --> … <!-- END GENERATED: ontology core-erd -->
-//        generated from the ontology; must match the generator byte for byte
+//        generated from the ontology; its generator must exist and run. The
+//        content is rewritten on main after each merge (#1883), so a PR's copy
+//        may trail the ontology and that is not a finding
 //   <!-- ontology: validated -->
 //        hand-drawn; every attribute it lists for a core table must be a real
 //        column of that table
@@ -14,7 +16,8 @@
 //
 // Sequence, flow, state and gantt diagrams are not data models and are not
 // checked — unless they sit in a generated region (the overview and example
-// pictures are flowcharts): a generated block of any type must be current. An
+// pictures are flowcharts): a generated block of any type must name a working
+// generator. An
 // unmarked erDiagram / classDiagram fails, so a new data-model diagram cannot
 // slip in unexamined.
 
@@ -121,9 +124,22 @@ function checkBlock(model, generators, block, subject) {
     return block.reason.length >= 10 ? [] : [err('diagram-scope-reason', subject, 'an out-of-scope diagram needs a reason')];
   }
   if (block.marker === 'validated') return checkValidated(model, block, subject);
-  const gen = generators[block.reason];
-  if (!gen) return [err('diagram-unknown-generator', subject, `no generator named "${block.reason}"`)];
-  return gen(model) === block.body ? [] : [err('diagram-stale', subject, `out of date with the ontology — run npm run ontology:generate in app/api`)];
+  return generatorFindings(generators[block.reason], block.reason, model, subject);
+}
+
+/**
+ * A generated block is not compared with its generator's output: the regions are
+ * regenerated on main after merge (#1883), so PRs never carry them and never
+ * conflict on them. What a PR must not do is break generation itself.
+ */
+export function generatorFindings(gen, id, model, subject) {
+  if (!gen) return [err('diagram-unknown-generator', subject, `no generator named "${id}"`)];
+  try {
+    gen(model);
+    return [];
+  } catch (e) {
+    return [err('diagram-generation-failed', subject, `the "${id}" generator failed: ${e.message}`)];
+  }
 }
 
 /**

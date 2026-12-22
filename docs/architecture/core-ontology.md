@@ -177,7 +177,7 @@ so a *new* ingest entity type cannot silently fall outside the model:
 | — | Every type literal a crawler's sources write is in its manifest's `emits` | the crawler sources (and the demo dataset for the demo crawler) | `ontology/crawlerEmits.guard.test.js` (unit job) |
 | — | Every `contextType` literal a plugin writes is in its own `contextTypes` | the plugin sources | `contexts/plugins/contextTypes.guard.test.js` (unit job) |
 | — | Every example in `ontology/examples` fits the ontology: each resource a concrete core class, each property allowed on its class, each reference to a resource of the right class, each value from its closed list, each context's `targetType` allowed by its type, each edge row with both ends | the ontology itself | `ontology:check` |
-| — | Data-model diagrams in the docs are generated, validated or marked out of scope; the generated reference page is current | the docs | `ontology:check` |
+| — | Data-model diagrams in the docs are generated, validated or marked out of scope; every generated region and the reference page can be generated (their content is rewritten on `main` after merge by `generated-docs.yml`, so a PR's copy is not compared) | the docs | `ontology:check` |
 
 **Not automated, deliberately:** whether a description is *right*; whether the code reads a template where it still keeps a list (that is the next phase); the prose type tables in
 `CLAUDE.md`, `docs/concepts/data-model.md` and `docs/architecture/ingest-api.md`; the literal values
@@ -190,7 +190,7 @@ prompt and is the strongest candidate to be generated from the ontology next.
 
 Only `erDiagram` and `classDiagram` can draw a data model, so only those are in scope; each must be
 generated, validated or explicitly out of scope (an unmarked one fails the check). A generated region
-is checked whatever its diagram type, so the flowcharts on [The Ontology, Visually](../concepts/ontology.md)
+must name a working generator whatever its diagram type, so the flowcharts on [The Ontology, Visually](../concepts/ontology.md)
 are held to the same rule. The other flowcharts and graphs were reviewed by hand against the
 ontology on 2026-10-19: none draws the data model, and the few model terms they name are correct.
 

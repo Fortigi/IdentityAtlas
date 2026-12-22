@@ -59,6 +59,12 @@ test/unit/logs/
 # Stryker mutation-testing sandbox (it copies the package into here to run mutants)
 .stryker-tmp/
 
+# The Vitest config each mutation scope runs with. Generated from its
+# stryker.<scope>.config.json just before a run (npm run mutation-scopes:generate,
+# which every test:mutation:<scope> script calls), never committed (#1883).
+app/api/vitest.stryker.*.config.js
+app/ui/vitest.stryker.*.config.js
+
 # jscpd duplication-gate reports (PR Checks writes these; a local reproduction must not commit them)
 jscpd-head/
 jscpd-base/
