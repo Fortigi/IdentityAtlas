@@ -1193,6 +1193,7 @@
     "app/ui/src/utils/matrixFilter.js": 99,
     "app/ui/src/utils/navTabs.js": 99,
     "app/ui/src/utils/pillStyles.js": 99,
+    "app/ui/src/utils/principalTypeRegistry.js": 99,
     "app/ui/src/utils/principalTypeStyles.js": 99,
     "app/ui/src/utils/renderAttribute.jsx": 99,
     "app/ui/src/utils/resourceContexts.js": 99,
