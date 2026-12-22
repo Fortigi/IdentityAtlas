@@ -1,5 +1,14 @@
 ## Changes in this PR
 
+- The account-type dropdowns in the SQL Server, midPoint and SCIM crawler settings, and the assignment-type dropdown in the SQL Server settings, now read the shared value lists directly, so a newly added type appears in the wizard without a second edit.
+- The account-type value list now records, per type, whether the account is nobody's and which risk classifier set scores it; account linking, the access graph and risk scoring all read those flags instead of each keeping their own list.
+- The access graph now calls out machine accounts as non-human holders alongside service principals, managed identities, workload identities and AI agents, and its finding reads "non-human account" rather than naming only two of them.
+- Account-type labels, icons and colours on the Accounts page and in the access graph are now driven by the same value list, and a type that list does not describe falls back to a neutral label, pill and icon instead of being left blank.
+- Workload identities now count as non-human accounts for account linking, so they no longer appear as orphaned accounts waiting for a person.
+- Fixed the weekly JavaScript mutation runs, which could not find the shared vocabulary files inside their sandbox since those files moved.
+
+## Changes in this PR
+
 - Added CI guards that fail when a hand-kept copy of a closed vocabulary (principal types, assignment types, principal-relationship types) drifts from the one JSON source it should match, naming the file to fix and the value to add or remove.
 - A copy site the guards cannot read now fails loudly instead of dropping out of the net silently, so a rewritten list cannot go unguarded.
 - Corrected two drifted type lists in the developer documentation: the principal types were missing `MachineAccount`, and the account-to-account relationship types were missing `SyncedFrom`.
