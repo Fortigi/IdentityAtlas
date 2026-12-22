@@ -536,6 +536,26 @@ jobs:
         working-directory: app/api
         run: npm run ontology:check
 
+      # The generated docs are no longer committed by PRs (#1883): generated-docs.yml
+      # rewrites them on main after merge. So a reviewer can still see what a change
+      # to core.ttl or a generator does to them, list it here. Informational only.
+      - name: Preview the regenerated ontology docs
+        working-directory: app/api
+        run: |
+          npm run --silent ontology:generate >/dev/null
+          {
+            echo "### Ontology docs after merge"
+            if git diff --quiet -- ../../docs; then
+              echo "No change: the generated docs already match this branch's ontology."
+            else
+              echo "generated-docs.yml will commit these changes once this PR merges:"
+              echo '```'
+              git diff --stat -- ../../docs
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          git checkout -- ../../docs
+
       # Each app/{api,ui}/vitest.stryker.<scope>.config.js is generated from its
       # stryker.<scope>.config.json (#1696) just before a mutation run and is not
       # committed (#1883), so this checks the declarations can be generated from,

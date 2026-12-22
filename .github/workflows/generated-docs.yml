@@ -117,4 +117,5 @@ jobs:
       - name: Open or update the failure issue
         env:
           GH_TOKEN: ${{ github.token }}
+          FAILURE_KIND: Post-merge
         run: bash .github/scripts/scheduled_failure_issue.sh "${{ github.workflow }}" "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" "The ontology docs were not regenerated after a merge, so docs/reference/core-model.md and the generated diagrams may trail ontology/core.ttl until it is fixed."

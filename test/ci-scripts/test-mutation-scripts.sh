@@ -105,6 +105,11 @@ check "a reason: goes into the comment on the open issue" 1 "$(grep -c '^Reason:
 STUB_EXISTING='' PATH="$BIN:$PATH" bash "$ALERT" "Release weekly" "$URL" >/dev/null
 check "no reason: no Reason line" 0 "$(grep -c '^Reason:' "$STUB_LOG")"
 
+: > "$STUB_LOG"
+STUB_EXISTING='' FAILURE_KIND=Post-merge PATH="$BIN:$PATH" bash "$ALERT" "Regenerate ontology docs" "$URL" >/dev/null
+check "FAILURE_KIND: names the kind of run in the title" 1 \
+  "$(grep -c '^issue create --repo acme/widgets --title Post-merge workflow failing: Regenerate ontology docs --body The post-merge run failed' "$STUB_LOG")"
+
 set +e; (unset GITHUB_REPOSITORY; PATH="$BIN:$PATH" bash "$ALERT" w "$URL" >/dev/null 2>&1); rc=$?; set -e
 check "without GITHUB_REPOSITORY it fails rather than guessing a repo" 1 "$([ "$rc" -ne 0 ] && echo 1 || echo 0)"
 
