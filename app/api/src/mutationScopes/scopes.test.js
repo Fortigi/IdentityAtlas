@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
-import { join } from 'path';
+import path, { join } from 'path';
 import { readScopes, renderVitestConfig, declarationErrors, plan, vitestFileFor } from './scopes.js';
 
 const decl = (name, extra = {}) => ({
@@ -30,17 +30,37 @@ describe('renderVitestConfig', () => {
     expect(text.endsWith('});\n')).toBe(true);
   });
 
-  it('writes the UI template: standalone, with the react plugin and the @ui alias', () => {
+  it('writes the UI template: standalone, with the react plugin and both aliases', () => {
     const text = renderVitestConfig('ui', 'pilot', ['src/x.test.jsx']);
     expect(text).toContain('stryker.pilot.config.json');
     expect(text).toContain("import react from '@vitejs/plugin-react';");
-    expect(text).toContain("    alias: { '@ui': path.resolve(import.meta.dirname, 'src') },");
+    expect(text).toContain("    alias: { '@ui': path.resolve(import.meta.dirname, 'src'), '@crawlers': crawlerDir() },");
     expect(text).toContain("  test: {\n    include: [\n      'src/x.test.jsx',\n    ],\n    exclude: ['**/node_modules/**'],\n");
     // Vitest blanks every stylesheet import unless test.css includes it, and
     // utils/themeTokens.js parses index.css?raw, so exactly that form gets through.
     expect(text).toContain("    css: { include: [/\\.css\\?raw$/] },\n  },");
     expect(text).toContain('sandbox copy of\n// app/ui,');
     expect(text).not.toContain('vitest.config.js');
+  });
+
+  // The sandbox lives at app/ui/.stryker-tmp/sandbox-*/, so a counted path to
+  // tools/crawlers lands inside the copy and resolves nothing — the generated
+  // walk-up has to reach the real checkout from both layouts (#1889).
+  it('resolves @crawlers by walking up, so it works in a checkout and in a sandbox', async () => {
+    const text = renderVitestConfig('ui', 'pilot', ['src/x.test.jsx']);
+    expect(text).toContain("import { existsSync } from 'fs';");
+    expect(text).toMatch(/function crawlerDir\(\) \{[\s\S]*if \(existsSync\(candidate\)\) return candidate;/);
+
+    // Run the emitted function against both layouts rather than trusting the text.
+    const body = /function crawlerDir\(\) \{([\s\S]*?)\n\}/.exec(text)[1];
+    const make = (dirname, exists) => new Function('existsSync', 'path', 'dirname',
+      `const import_meta_dirname = dirname;${body.replace(/import\.meta\.dirname/g, 'import_meta_dirname')}`,
+    )(exists, path, dirname);
+    const root = path.join('/repo');
+    const exists = p => p === path.join(root, 'tools', 'crawlers');
+    expect(make(path.join(root, 'app', 'ui'), exists)).toBe(path.join(root, 'tools', 'crawlers'));
+    expect(make(path.join(root, 'app', 'ui', '.stryker-tmp', 'sandbox-7'), exists)).toBe(path.join(root, 'tools', 'crawlers'));
+    expect(() => make(path.join(root, 'app', 'ui'), () => false)).toThrow(/No tools\/crawlers at or above/);
   });
 });
 

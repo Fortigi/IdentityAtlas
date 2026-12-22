@@ -4,9 +4,12 @@
  * Slice 1a moved every closed value list into one editable JSON file under
  * tools/crawlers/shared/vocabularies/. It did not convert the copies that were
  * already scattered through the crawlers, the API, the UI and the fixtures.
- * Until slices #1887, #1888 and #1889 convert them, this file lists every one of
+ * Until slices #1887 and #1888 convert them, this file lists every one of
  * them so a value added to a vocabulary produces one CI failure per copy that
- * still disagrees, each naming the file to change.
+ * still disagrees, each naming the file to change. (Slice #1889 converted the
+ * hand-kept context-type maps outright — a registry read by both the API and
+ * the UI, guarded against the vocabulary and the ontology — so it left no entry
+ * behind here.)
  *
  * It guards; it converts nothing. Each entry names the slice that deletes it;
  * the converting slice removes its own entries, and the slice that removes the

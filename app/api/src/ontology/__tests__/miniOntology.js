@@ -157,6 +157,9 @@ export function contextRegistry() {
     contexts: {
       plugins: [{ name: 'manager-hierarchy', targetType: 'Principal', contextTypes: ['ManagerHierarchy'], contextCategory: 'OrganizationalUnit' }],
       branchedOn: new Map([['Tag', ['routes/tags.js:1']], ['ManagerHierarchy', ['routes/orgChart.js:9']]]),
+      // The classification registry's type → template pairs (#1889). Only the
+      // placed types appear; a label-only entry carries no category.
+      classification: { ManagerHierarchy: 'OrganizationalUnit' },
     },
   };
 }

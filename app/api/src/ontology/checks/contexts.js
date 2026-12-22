@@ -18,9 +18,20 @@
 //     (ia:emittedBy, checked in ./crawlers.js), written by a context upload or
 //     compared against — the ontology does not collect values nothing in the
 //     code knows about;
-//   - the types under ia:WorkUnit are exactly contexts/unitKinds.js
-//     WORK_UNIT_TYPES, the list the API reads a unit's family from, and each
-//     type a context upload writes is defined.
+//   - the types under ia:WorkUnit are exactly the registry's `workUnit` types,
+//     the list the API reads a unit's family from, and each type a context
+//     upload writes is defined;
+//   - every type the classification registry places under a template is a
+//     defined context class whose TEMPLATE ANCESTOR is that template. One
+//     direction only (registry → ontology): the ontology may define a type the
+//     registry does not place, which is how an open vocabulary stays open.
+//     Ancestor, not direct parent: ia:FormalUnit and ia:WorkUnit sit between a
+//     type and ia:OrganizationalUnit.
+//
+// The registry is tools/crawlers/shared/classifications/context-types.json —
+// the one place a context type's template, wording and icon are declared
+// (ingest/contextClassification.js reads it). Messages name it, because it is
+// the file to fix.
 
 import { isSubClassOf, schemeMembers, typedSubclasses } from '../model.js';
 
@@ -81,6 +92,10 @@ function checkUsage(byValue, branchedOn, written = []) {
   return out;
 }
 
+// The file an author edits to change any of the three lists below — named in
+// every message, because it is the one place to fix them.
+const REGISTRY = 'tools/crawlers/shared/classifications/context-types.json';
+
 // The work-unit family agrees with the code in both directions; every type an
 // upload writes is defined.
 function checkUnitFamilies(model, byValue, { workUnitTypes, uploadTypes }) {
@@ -88,14 +103,38 @@ function checkUnitFamilies(model, byValue, { workUnitTypes, uploadTypes }) {
   if (workUnitTypes) {
     const inOntology = model.classes.has('WorkUnit') ? typedSubclasses(model, 'WorkUnit').map(c => c.typeValue) : [];
     for (const v of workUnitTypes.filter(x => !inOntology.includes(x))) {
-      out.push(err('work-unit-mismatch', `Context:${v}`, `contexts/unitKinds.js WORK_UNIT_TYPES has "${v}" but it is not a subclass of ia:WorkUnit in the ontology`));
+      out.push(err('work-unit-mismatch', `Context:${v}`, `${REGISTRY} flags "${v}" as "workUnit": true but it is not a subclass of ia:WorkUnit in the ontology`));
     }
     for (const v of inOntology.filter(x => !workUnitTypes.includes(x))) {
-      out.push(err('work-unit-mismatch', `Context:${v}`, `the ontology puts "${v}" under ia:WorkUnit but contexts/unitKinds.js WORK_UNIT_TYPES does not list it`));
+      out.push(err('work-unit-mismatch', `Context:${v}`, `the ontology puts "${v}" under ia:WorkUnit but ${REGISTRY} does not flag it "workUnit": true`));
     }
   }
   for (const v of (uploadTypes ?? []).filter(x => !byValue.has(x))) {
-    out.push(err('context-type-undefined', `Context:${v}`, `a context upload writes "${v}" (contexts/unitKinds.js UPLOAD_UNIT_KINDS) but it is not a subclass of ia:Context in the ontology`));
+    out.push(err('context-type-undefined', `Context:${v}`, `a context upload writes "${v}" (the "uploadUnitKinds" list in ${REGISTRY}) but it is not a subclass of ia:Context in the ontology`));
+  }
+  return out;
+}
+
+// Every type the classification registry places sits under that template in the
+// ontology. Registry → ontology only: a defined type the registry leaves
+// unplaced is fine (the vocabulary is open), and a label-only entry carries no
+// category to compare.
+function checkClassification(model, byValue, classification) {
+  const out = [];
+  for (const [value, category] of Object.entries(classification ?? {})) {
+    const tpl = templateFor(model, category);
+    if (!tpl) {
+      out.push(err('context-classification-undefined', `Context:${value}`, `${REGISTRY} gives "${value}" the category "${category}", which is not a template under ia:Context`));
+      continue;
+    }
+    const cls = byValue.get(value);
+    if (!cls) {
+      out.push(err('context-type-undefined', `Context:${value}`, `${REGISTRY} classifies "${value}" but it is not a subclass of ia:Context in the ontology`));
+      continue;
+    }
+    if (!isSubClassOf(model, cls.local, tpl.local)) {
+      out.push(err('context-classification-mismatch', `ia:${cls.local}`, `${REGISTRY} gives "${value}" the category "${category}", but ia:${cls.local} does not sit under ia:${tpl.local}`));
+    }
   }
   return out;
 }
@@ -151,5 +190,6 @@ export function checkContextTypes(model, registry) {
     ...checkUnitFamilies(model, byValue, registry.contexts),
     ...checkCategoryScheme(model),
     ...checkPluginCategories(model, byValue, plugins),
+    ...checkClassification(model, byValue, registry.contexts.classification),
   ];
 }
