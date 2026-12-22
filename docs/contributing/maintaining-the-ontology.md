@@ -14,6 +14,15 @@ npm run ontology:check      # every static check; exit 1 on any finding
 npm run ontology:generate   # rewrite docs/reference/core-model.md and the generated diagrams
 ```
 
+**Do not commit what `ontology:generate` writes.** `docs/reference/core-model.md` and the generated
+diagram regions are regenerated on `main` after your pull request merges, by
+`.github/workflows/generated-docs.yml`, which commits the result. A pull request that changes
+`core.ttl` therefore leaves those pages as they are, and two such pull requests never conflict on
+them. Run `ontology:generate` locally to *see* the result (or before `mkdocs serve`), then leave
+those files out of the commit. `ontology:check` does not compare the committed pages with the
+ontology; it fails only when they could not be generated — a region naming a generator that does
+not exist, or a generator that throws.
+
 The same check runs in CI (step *Core ontology check* of the `Unit Tests: Vitest (API)` job, and as
 `src/ontology/ontology.guard.test.js` in the suite itself). The comparison with a real database —
 every column of every core table, its type, and every `IN (…)` CHECK constraint — runs in the
@@ -178,8 +187,9 @@ Any `erDiagram` or `classDiagram` needs one of these on the line before its fenc
 ```
 
 or it can be generated: put `<!-- BEGIN GENERATED: ontology core-erd -->` and
-`<!-- END GENERATED: ontology core-erd -->` around it and run `ontology:generate`. Generators live in
-`app/api/src/ontology/mermaid.js`.
+`<!-- END GENERATED: ontology core-erd -->` around it. Committing the empty region is enough: the
+diagram is drawn into it on `main` after merge (run `ontology:generate` to preview it). Generators
+live in `app/api/src/ontology/mermaid.js`.
 
 ## When the check finds a real inconsistency
 

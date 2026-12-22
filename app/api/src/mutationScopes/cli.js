@@ -1,8 +1,12 @@
 // `npm run mutation-scopes:check` / `npm run mutation-scopes:generate` (app/api).
 //
-//   check     exit 1 when a vitest.stryker.<scope>.config.js is missing, stale or has
-//             no stryker.<scope>.config.json, or a declaration is malformed.
-//   generate  rewrite the stale and missing ones from the declarations.
+//   check     exit 1 when a stryker.<scope>.config.json is malformed, so its
+//             vitest.stryker.<scope>.config.js could not be generated. It does NOT
+//             look at the generated files: they are git-ignored and produced just
+//             before a run (#1883), so there is no committed copy to be stale.
+//   generate  write the missing and changed vitest.stryker.<scope>.config.js files
+//             from the declarations. Every `test:mutation:<scope>` script and the
+//             weekly js-mutation.yml run it before Stryker.
 
 import { writeFileSync } from 'fs';
 import { join } from 'path';
@@ -12,6 +16,13 @@ import { repoRoot } from '../lib/repoRoot.js';
 
 const USAGE = 'usage: node src/mutationScopes/cli.js <check|generate>';
 
+function writeStale(root, stale, io) {
+  for (const { path, text } of stale) {
+    writeFileSync(join(root, path), text);
+    io.log(`updated ${path}`);
+  }
+}
+
 /** CLI entry point; returns the process exit code. */
 export function main(argv, io = console, root = repoRoot()) {
   const cmd = argv[0];
@@ -19,26 +30,14 @@ export function main(argv, io = console, root = repoRoot()) {
     io.error(USAGE);
     return 2;
   }
-  const { scopes, errors, stale, orphans } = plan(root);
-  const problems = [
-    ...errors,
-    ...orphans.map(p => `${p}: no stryker.<scope>.config.json declares it; delete it or add the declaration`),
-  ];
-  if (cmd === 'generate') {
-    for (const { path, text } of stale) {
-      writeFileSync(join(root, path), text);
-      io.log(`updated ${path}`);
-    }
-  } else {
-    problems.push(...stale.map(s => `${s.path}: out of date — run \`npm run mutation-scopes:generate\` in app/api`));
-  }
-  if (problems.length) {
-    io.error(`Mutation scope check failed — ${problems.length} finding(s):\n${problems.map(p => `  ${p}`).join('\n')}`);
+  const { scopes, errors, stale } = plan(root);
+  if (cmd === 'generate') writeStale(root, stale, io);
+  if (errors.length) {
+    io.error(`Mutation scope check failed — ${errors.length} finding(s):\n${errors.map(p => `  ${p}`).join('\n')}`);
     return 1;
   }
-  io.log(cmd === 'generate' && stale.length
-    ? `Generated ${stale.length} file(s) for ${scopes.length} scope(s).`
-    : `All ${scopes.length} mutation scopes are up to date.`);
+  if (cmd === 'check') io.log(`All ${scopes.length} mutation scope declarations are valid.`);
+  else io.log(stale.length ? `Generated ${stale.length} file(s) for ${scopes.length} scope(s).` : `All ${scopes.length} mutation scopes are up to date.`);
   return 0;
 }
 

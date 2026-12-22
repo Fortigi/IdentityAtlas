@@ -113,7 +113,6 @@ describe('against a scratch checkout', () => {
   it('reads no scopes when a package directory is missing', () => {
     rmSync(join(root, 'app', 'ui'), { recursive: true });
     expect(readScopes(root).map(s => s.name)).toEqual(['a', 'b']);
-    expect(plan(root).orphans).toEqual([]);
   });
 
   it('marks every missing generated file stale, and none once they match', () => {
@@ -123,7 +122,7 @@ describe('against a scratch checkout', () => {
       'app/ui/vitest.stryker.p.config.js',
     ]);
     for (const { path, text } of plan(root).stale) write(path, text);
-    expect(plan(root)).toMatchObject({ errors: [], stale: [], orphans: [] });
+    expect(plan(root)).toMatchObject({ errors: [], stale: [] });
   });
 
   it('accepts CRLF line endings in a generated file but not an edited list', () => {
@@ -135,10 +134,10 @@ describe('against a scratch checkout', () => {
     ]);
   });
 
-  it('reports a generated file with no declaration as an orphan', () => {
+  it('ignores a generated file no declaration names (it is git-ignored, not tracked)', () => {
     write('app/ui/vitest.stryker.gone.config.js', '');
-    write('app/ui/vitest.config.js', '');
-    expect(plan(root).orphans).toEqual(['app/ui/vitest.stryker.gone.config.js']);
+    expect(Object.keys(plan(root))).toEqual(['scopes', 'errors', 'stale']);
+    expect(plan(root).stale.map(s => s.path)).not.toContain('app/ui/vitest.stryker.gone.config.js');
   });
 
   it('does not generate for a malformed declaration, and reports why', () => {
@@ -146,6 +145,5 @@ describe('against a scratch checkout', () => {
     const result = plan(root);
     expect(result.errors).toEqual(['app/api/stryker.a.config.json: `tests` must be a non-empty list of test files or globs']);
     expect(result.stale.map(s => s.path)).not.toContain('app/api/vitest.stryker.a.config.js');
-    expect(result.orphans).toEqual([]);
   });
 });

@@ -70,12 +70,11 @@ describe('against a scratch copy of the repository files', () => {
     expect(runCheck({ root }).errors).toEqual([]);
   });
 
-  it('check reports a missing and then a stale reference page', () => {
-    runGenerate({ root });
-    rmSync(join(root, PATHS.reference));
-    expect(runCheck({ root }).errors.map(e => [e.code, e.message])).toEqual([['reference-stale', 'the generated reference page is missing — run npm run ontology:generate']]);
+  it('check does not hold the committed generated docs against the ontology (#1883)', () => {
+    // They are regenerated on main after merge, so a PR's copy may trail or be absent.
+    expect(runCheck({ root }).errors).toEqual([]);
     writeFileSync(join(root, PATHS.reference), '# old\n');
-    expect(runCheck({ root }).errors.map(e => [e.code, e.message])).toEqual([['reference-stale', 'out of date with the ontology — run npm run ontology:generate']]);
+    expect(runCheck({ root }).errors).toEqual([]);
   });
 
   it('check reports a Turtle syntax error and nothing else', () => {
@@ -97,9 +96,12 @@ describe('against a scratch copy of the repository files', () => {
       expect(runGenerate({ root }).errors).toEqual([]);
       expect(readFileSync(join(root, 'docs', 'pic.md'), 'utf8')).toContain('```mermaid\nflowchart LR\n');
       expect(runCheck({ root }).errors).toEqual([]);
-      // The picture is checked like any generated diagram, flowchart or not.
+      // The picture is checked like any generated diagram, flowchart or not: its
+      // generator must exist, but a trailing copy is not a finding (#1883).
       writeFileSync(join(root, 'docs', 'pic.md'), ['<!-- BEGIN GENERATED: ontology example-team -->', '```mermaid', 'flowchart LR', '```', '<!-- END GENERATED: ontology example-team -->'].join('\n'));
-      expect(runCheck({ root }).errors.map(e => `${e.code} ${e.subject}`)).toEqual(['diagram-stale docs/pic.md:2']);
+      expect(runCheck({ root }).errors).toEqual([]);
+      writeFileSync(join(root, 'docs', 'pic.md'), ['<!-- BEGIN GENERATED: ontology example-gone -->', '```mermaid', 'flowchart LR', '```', '<!-- END GENERATED: ontology example-gone -->'].join('\n'));
+      expect(runCheck({ root }).errors.map(e => `${e.code} ${e.subject}`)).toEqual(['diagram-unknown-generator docs/pic.md:2']);
     });
 
     it('fails the check for an example that breaks the model', () => {
@@ -123,10 +125,9 @@ describe('against a scratch copy of the repository files', () => {
     const marker = 'ia:template true ; ia:expandsAccess true ;';
     expect(ttl).toContain(marker);
     writeFileSync(join(root, PATHS.ontology), ttl.replace(marker, 'ia:expandsAccess true ;'));
-    // The reference page goes stale too (Group's template column changed); the template findings are the ones under test.
     // SharePointGroup sits under Group, so it loses its template with it.
     const errors = runCheck({ root }).errors.map(e => `${e.code} ${e.subject}`);
-    expect(errors.filter(e => !e.startsWith('reference-stale')).sort()).toEqual(['template-missing ia:Group', 'template-missing ia:SharePointGroup']);
+    expect(errors.sort()).toEqual(['template-missing ia:Group', 'template-missing ia:SharePointGroup']);
   });
 
   it('generate fails on a region with no generator', () => {

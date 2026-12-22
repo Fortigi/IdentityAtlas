@@ -206,10 +206,12 @@ Each scope is declared **once**, in `app/{api,ui}/stryker.<scope>.config.json`:
 - `tests_comment` — why those tests, and which were left out on purpose.
 
 The Vitest config Stryker runs with, `vitest.stryker.<scope>.config.js`, is
-**generated** from that file. Do not edit it; change the declaration and run
+**generated** from that file just before a run and is not committed (it is
+git-ignored, so parallel PRs never conflict on it). Every `npm run test:mutation:<scope>`
+script generates it first; to produce them by hand, run
 `cd app/api && npm run mutation-scopes:generate`. PR Checks runs
-`npm run mutation-scopes:check`, which fails on a stale, missing or orphaned
-generated file. `app/api/src/mutationScopes/mutationScopes.guard.test.js` fails
+`npm run mutation-scopes:check`, which fails on a declaration that could not be
+generated from. `app/api/src/mutationScopes/mutationScopes.guard.test.js` fails
 when a `tests` entry matches no file, or when a mutated file is reached by no
 listed test (imports are followed, so a component that a page's mount test
 renders counts as reached). Such a file's mutants would have no killer in the
@@ -348,7 +350,7 @@ pattern is the same each time: an assertion built on a guess about *shape* or
 | `test/lib/HttpErrorFixtures.psm1` | One owner for HTTP-error shapes |
 | `tools/generate-coverage-doc.py` | Generates the scope and shape caveats on the coverage page |
 | `app/api/src/mutationScope.guard.test.js` | Every eligible JS file mutated, backlogged, or excluded with a reason; the backlog free of stale and already-covered entries |
-| `app/api/src/mutationScopes/mutationScopes.guard.test.js` | Every generated `vitest.stryker.<scope>.config.js` matches its declaration; every mutated JS file is reached by a test in its scope's `tests` list |
+| `app/api/src/mutationScopes/mutationScopes.guard.test.js` | Every scope declaration is well-formed, so its `vitest.stryker.<scope>.config.js` can be generated; every mutated JS file is reached by a test in its scope's `tests` list |
 | `.ci/psmutant.config.json` / `app/*/stryker.*.config.json` | The mutation scope declarations, and the enforced score floors |
 | `.github/workflows/ps-mutation.yml` / `js-mutation.yml` | Run both tools weekly against those floors, and publish the scores to the coverage page |
 

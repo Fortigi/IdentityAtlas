@@ -1,5 +1,6 @@
 // Guard: the committed core ontology agrees with the code, and the generated
-// docs are current. This is the same check `npm run ontology:check` runs; it is
+// docs can be generated from it (they are regenerated on main after merge, #1883,
+// so their committed copies are not compared). This is the same check `npm run ontology:check` runs; it is
 // also a test so the API Vitest job — which feeds `CI Passed` — fails on drift
 // even if someone drops the explicit CI step.
 

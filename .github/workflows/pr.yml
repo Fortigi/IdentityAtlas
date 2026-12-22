@@ -242,10 +242,10 @@ jobs:
               - 'tools/scale-dataset/**'
               # The core ontology is checked by the API suite (unit check + contract test).
               - 'ontology/**'
-              # The JS mutation-scope declarations and their generated Vitest configs are
-              # checked by the API suite (src/mutationScopes/, src/mutationScope.guard.test.js).
+              # The JS mutation-scope declarations are checked by the API suite
+              # (src/mutationScopes/, src/mutationScope.guard.test.js). The Vitest configs
+              # generated from them are git-ignored (#1883), so they never appear in a PR.
               - 'app/*/stryker.*.config.json'
-              - 'app/*/vitest.stryker.*.config.js'
               - '.ci/js-mutation-scope-baseline.json'
             ui:
               - 'app/ui/src/**'
@@ -537,7 +537,9 @@ jobs:
         run: npm run ontology:check
 
       # Each app/{api,ui}/vitest.stryker.<scope>.config.js is generated from its
-      # stryker.<scope>.config.json (#1696). Also asserted inside the suite
+      # stryker.<scope>.config.json (#1696) just before a mutation run and is not
+      # committed (#1883), so this checks the declarations can be generated from,
+      # not a committed copy. Also asserted inside the suite
       # (src/mutationScopes/mutationScopes.guard.test.js); this step names the failure.
       - name: Mutation scope check
         working-directory: app/api

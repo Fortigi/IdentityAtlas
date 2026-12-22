@@ -1,0 +1,120 @@
+# ─── Regenerate the ontology docs on main ────────────────────────────────────
+# docs/reference/core-model.md and every <!-- BEGIN GENERATED: ontology … -->
+# region in docs/ are generated from ontology/core.ttl (`npm run ontology:generate`
+# in app/api). They stay committed: the docs site, GitHub and a release tag all
+# read them. But PRs no longer regenerate them (#1883). Every parallel PR that
+# touched core.ttl used to rewrite the same pages, so the first merge forced a
+# regenerate-and-rebase on all the others. This workflow regenerates them once,
+# after each merge, and commits the result, the way bump-version.yml merges the
+# changes/ fragments into CHANGES.md.
+#
+# PR Checks still runs `npm run ontology:check`, which fails a PR that breaks
+# generation (an unknown generator, one that throws). It no longer fails a PR
+# whose committed copy trails the ontology: that copy is this workflow's job.
+#
+# No loop: the commit is the bot's, so the actor gate below skips the run it
+# triggers. It touches only docs/, so it re-triggers docs.yml (redeploy) and
+# nothing that builds images (docker-publish.yml follows bump-version.yml only).
+# ─────────────────────────────────────────────────────────────────────────────
+
+name: Regenerate ontology docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ontology/**'
+      - 'app/api/src/ontology/**'
+      # A page can gain a generated region, or have one edited by hand.
+      - 'docs/**/*.md'
+      - '.github/workflows/generated-docs.yml'
+  workflow_dispatch:
+
+# One at a time: a second merge waits, then regenerates from the newer main.
+concurrency:
+  group: generated-docs
+  cancel-in-progress: false
+
+jobs:
+  regenerate:
+    # A PR merge (a person's push or the merge queue's) or a manual run, never the
+    # automation's own commits to main — the same gate as bump-version.yml.
+    if: ${{ !endsWith(github.actor, '[bot]') || github.actor == 'github-merge-queue[bot]' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    # The App key that may push to the protected main lives in this environment,
+    # which only admits runs on main or a release/* branch.
+    environment: release-automation
+    permissions:
+      contents: write
+
+    steps:
+      - name: Generate bot token
+        id: bot-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          token: ${{ steps.bot-token.outputs.token }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: app/api/package-lock.json
+
+      # The generator parses Turtle with n3, an app/api dependency.
+      - name: Install dependencies
+        working-directory: app/api
+        run: npm ci
+
+      - name: Regenerate
+        working-directory: app/api
+        run: npm run ontology:generate
+
+      - name: Commit and push
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/
+          git diff --staged --quiet && echo "Generated docs already up to date" && exit 0
+          git commit -m "docs: regenerate the ontology pages"
+          # bump-version.yml and coverage.yml push to main on the same merge.
+          # Rebase & retry, as they do.
+          for attempt in 1 2 3 4 5; do
+            if git push; then
+              echo "Pushed on attempt $attempt"
+              exit 0
+            fi
+            echo "Push failed (attempt $attempt) — rebasing onto latest main"
+            if ! git pull --rebase origin main; then
+              # Only a merge that changed the same generated lines can conflict. That
+              # merge starts its own run of this workflow, which regenerates from it.
+              git rebase --abort || true
+              echo "::error::Rebase onto main conflicted on a generated page. The run for the newer merge regenerates it; if none is queued, run this workflow by hand."
+              exit 1
+            fi
+          done
+          echo "::error::Could not push the regenerated docs after 5 attempts"
+          exit 1
+
+  # Nothing fails a PR when this does, so a broken run would leave the pages
+  # trailing the ontology unnoticed. Say so where people look.
+  alert:
+    name: Alert on failure
+    needs: [regenerate]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Open or update the failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/scheduled_failure_issue.sh "${{ github.workflow }}" "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" "The ontology docs were not regenerated after a merge, so docs/reference/core-model.md and the generated diagrams may trail ontology/core.ttl until it is fixed."

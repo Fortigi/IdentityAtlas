@@ -1,5 +1,6 @@
 // Guard over the JavaScript mutation scopes as declared (app/{api,ui}/stryker.<scope>.config.json):
-//   * every generated vitest.stryker.<scope>.config.js matches its declaration;
+//   * every declaration is well-formed, so its git-ignored vitest.stryker.<scope>.config.js
+//     can be generated before a run (#1883);
 //   * every `tests` entry selects at least one file;
 //   * every mutated file is reached by at least one listed test, following imports.
 // A mutated file no listed test loads has no killer in the run: every one of its
@@ -40,7 +41,7 @@ export function reachProblems(root, scopes, allowed = UNREACHED_ALLOWED) {
 }
 
 const root = repoRoot();
-const { scopes, errors, stale, orphans } = plan(root);
+const { scopes, errors } = plan(root);
 
 describe('JavaScript mutation scopes, as declared', () => {
   it('finds every scope in both packages', () => {
@@ -49,9 +50,8 @@ describe('JavaScript mutation scopes, as declared', () => {
     expect(scopes.map(s => s.file)).toContain('app/ui/stryker.pilot.config.json');
   });
 
-  it('every generated Vitest config matches its declaration', () => {
-    const findings = [...errors, ...stale.map(s => `${s.path} is out of date`), ...orphans.map(o => `${o} has no declaration`)];
-    expect(findings, 'run `npm run mutation-scopes:generate` in app/api').toEqual([]);
+  it('every declaration is well-formed, so its Vitest config can be generated', () => {
+    expect(errors).toEqual([]);
   });
 
   it('every mutated file is reached by a listed test, and every test entry matches a file', () => {

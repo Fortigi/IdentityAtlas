@@ -76,11 +76,19 @@ describe('checkDiagrams', () => {
     expect(check(['<!-- ontology: validated -->', fence('classDiagram')].join('\n'))).toEqual(['diagram-validation-unsupported p.md:2']);
   });
 
-  it('compares a generated region byte for byte', () => {
+  it('accepts a generated region that trails its generator, but not a missing generator (#1883)', () => {
     const region = (body) => ['<!-- BEGIN GENERATED: ontology tiny -->', fence(body), '<!-- END GENERATED: ontology tiny -->'].join('\n');
     expect(check(region(gens.tiny()))).toEqual([]);
-    expect(check(region(`${gens.tiny()}\n    B {\n    }`))).toEqual(['diagram-stale p.md:2']);
+    expect(check(region(`${gens.tiny()}\n    B {\n    }`))).toEqual([]);
     expect(check(region('erDiagram').replace(/tiny/g, 'nope'))).toEqual(['diagram-unknown-generator p.md:2']);
+  });
+
+  it('fails a region whose generator throws, naming the generator and the error', () => {
+    const broken = { tiny: () => { throw new Error('no such class ia:Gone'); } };
+    const text = ['<!-- BEGIN GENERATED: ontology tiny -->', fence('erDiagram'), '<!-- END GENERATED: ontology tiny -->'].join('\n');
+    expect(checkDiagrams([{ path: 'p.md', text }], model, broken)).toEqual([
+      { code: 'diagram-generation-failed', subject: 'p.md:2', message: 'the "tiny" generator failed: no such class ia:Gone' },
+    ]);
   });
 });
 

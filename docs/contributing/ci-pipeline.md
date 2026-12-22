@@ -166,6 +166,7 @@ These run **after** a PR merges, on the push to `main` — not as PR gates. They
 |---|---|---|
 | `bump-version.yml` | Every PR merge (the push to `main`; the bot's own pushes are skipped) | Increments `Minor` + timestamp in `setup/IdentityAtlas.psd1`, merges `changes/*.md` fragments into `CHANGES.md`, pushes `:edge` Docker tag |
 | `docs.yml` | `docs/**`, `mkdocs.yml` changes; releases | Builds the MkDocs site and deploys with `mike` (edge from `main`, stable from a release tag) |
+| `generated-docs.yml` | `ontology/**`, `app/api/src/ontology/**`, `docs/**/*.md` | Runs `npm run ontology:generate` and commits `docs/reference/core-model.md` and the generated diagram regions. PRs do not regenerate them, so parallel PRs that change `core.ttl` never conflict on them; a failed run opens an issue |
 | `sbom-update.yml` | Dependency-manifest changes | Regenerates the SPDX SBOM and refreshes `docs/reference/sbom.md` |
 | `coverage.yml` | `app/api/src/**`, `app/ui/src/**`, `tools/crawlers/**`, `tools/powershell-sdk/**`, `tools/riskscoring/**`, `test/unit/**` | Runs API/UI (Vitest) + Pester with coverage, converts each suite to a browsable HTML report via ReportGenerator, renders `docs/reference/coverage.md`, and commits the page + `docs/coverage/**` |
 
