@@ -4,16 +4,28 @@
  * Slice 1a moved every closed value list into one editable JSON file under
  * tools/crawlers/shared/vocabularies/. It did not convert the copies that were
  * already scattered through the crawlers, the API, the UI and the fixtures.
- * Until slices #1887 and #1888 convert them, this file lists every one of
- * them so a value added to a vocabulary produces one CI failure per copy that
- * still disagrees, each naming the file to change. (Slice #1889 converted the
- * hand-kept context-type maps outright — a registry read by both the API and
- * the UI, guarded against the vocabulary and the ontology — so it left no entry
- * behind here.)
+ * Slices #1887 (JavaScript) and #1888 (PowerShell) have converted the ones that
+ * could derive: the wizards, the UI maps, the semantic lists, the SQL crawler's
+ * principal and assignment lists and the load-test generator's assignment pool
+ * all read a vocabulary now. (Slice #1889 converted the hand-kept context-type
+ * maps outright — a registry read by both the API and the UI, guarded against
+ * the vocabulary and the ontology — so it left no entry behind here.)
  *
- * It guards; it converts nothing. Each entry names the slice that deletes it;
- * the converting slice removes its own entries, and the slice that removes the
- * last one deletes this file and its two guard tests (an empty inventory fails).
+ * What is listed below is therefore of two kinds:
+ *   - copies still waiting for their slice — today only the CSV crawler's, which
+ *     is deferred with the rest of the CSV work;
+ *   - literals that are KEPT by ruling and will never convert: a deliberate
+ *     subset whose narrowness is the behaviour (which types a crawler stubs,
+ *     which types it owns a reconcile scope for, which values a wizard offers),
+ *     and a ValidateSet, which PowerShell needs as a compile-time literal.
+ * Both are guarded the same way, so a value added to — or renamed in — a
+ * vocabulary produces one CI failure per copy that disagrees, each naming the
+ * file to change.
+ *
+ * It guards; it converts nothing. Each entry names the slice that converts it,
+ * or the ruling that keeps it; the converting slice removes its own entries, and
+ * the slice that removes the last one deletes this file and its two guard tests
+ * (an empty inventory fails).
  *
  * Classifications (D4):
  *   equality          — a full copy: it must hold exactly the vocabulary.
@@ -116,13 +128,6 @@ export function driftOf(site, found, vocabularyValues) {
 // ── principalType ───────────────────────────────────────────────────────────
 const PRINCIPAL_COPIES = [
   {
-    file: 'tools/crawlers/mssql/SqlCrawler.Functions.ps1',
-    what: '$script:SqlPrincipalTypes',
-    anchor: /\$script:SqlPrincipalTypes\s*=\s*@\(([^)]*)\)/,
-    classification: 'equality',
-    convertingSlice: '#1888',
-  },
-  {
     // Guard-only (P10): nothing under tools/crawlers/csv/ is changed by #1695's
     // slices, so a new principal type fails CI naming this file rather than
     // slipping past it. No slice converts it yet.
@@ -137,21 +142,31 @@ const PRINCIPAL_COPIES = [
     what: 'the principal types a role assignment stubs an account for',
     anchor: /\$pType\s+-in\s+@\(([^)]*)\)/,
     classification: 'subset',
-    convertingSlice: '#1888',
+    convertingSlice: 'kept (#1888): deliberate subset — the two types a role assignment stubs an account for, and $Ctx.PrincipalStubs is keyed for exactly those',
   },
   {
     file: 'tools/crawlers/omada/OmadaCrawler.Functions.ps1',
     what: '$BuiltIn',
     anchor: /\$BuiltIn\s*=\s*@\(([^)]*)\)/,
     classification: 'subset',
-    convertingSlice: '#1888',
+    convertingSlice: 'kept (#1888): deliberate subset — the types Omada\'s transform emits, each sent as a scoped full sync so departures tombstone (#1691); widening it would reconcile scopes Omada never owned',
   },
   {
     file: 'tools/crawlers/scim/ScimCrawler.Phases.ps1',
     what: 'the default $Buckets',
     anchor: /\[string\[\]\]\$Buckets\s*=\s*@\(([^)]*)\)/,
     classification: 'subset',
-    convertingSlice: '#1888',
+    convertingSlice: 'kept (#1888): deliberate subset — a default declared-buckets list, and each bucket is a full-sync (tombstoning) scope the config never asked for',
+  },
+  {
+    // #1888: a weighted draw (80% User), not a copy — it stays a literal and is
+    // guarded so a removed or renamed type fails CI instead of generating rows
+    // the import refuses.
+    file: 'test/load-test/Generate-LoadTestData.ps1',
+    what: '$principalTypes',
+    anchor: /\$principalTypes\s*=\s*@\(([^)]*)\)/,
+    classification: 'subset',
+    convertingSlice: 'kept (#1888): a weighted draw, not a list of accepted values',
   },
 ].map(site => ({ ...site, vocabulary: 'principal-types' }));
 
@@ -162,21 +177,14 @@ const ASSIGNMENT_COPIES = [
     what: "Add-DemoAssignment's ValidateSet",
     anchor: /ValidateSet\(([^)]*)\)\]\[string\]\$AssignmentType/,
     classification: 'equality',
-    convertingSlice: '#1888',
+    convertingSlice: 'kept (#1888): a ValidateSet needs a compile-time literal, so it stays a guarded copy',
   },
   {
     file: 'test/demo-dataset/parts/DemoState.ps1',
     what: "the demo state's assignment ValidateSet",
     anchor: /ValidateSet\(([^)]*)\)\]\[string\]\$AssignmentType/,
     classification: 'equality',
-    convertingSlice: '#1888',
-  },
-  {
-    file: 'test/load-test/Generate-LoadTestData.ps1',
-    what: '$assignmentTypes',
-    anchor: /\$assignmentTypes\s*=\s*@\(([^)]*)\)/,
-    classification: 'equality',
-    convertingSlice: '#1888',
+    convertingSlice: 'kept (#1888): a ValidateSet needs a compile-time literal, so it stays a guarded copy',
   },
   {
     // P10: #1703 shipped this copy WITH its own cross-language guard, so the
@@ -191,11 +199,30 @@ const ASSIGNMENT_COPIES = [
   },
 ].map(site => ({ ...site, vocabulary: 'assignment-types' }));
 
-// ── deliberate SQL-connector subsets (#1887 D14) ────────────────────────────
-// The SQL wizard offers only the values that crawler writes, which is a chosen
-// literal, not a copy — but nothing stopped one of them naming a value the
-// vocabulary dropped, so they join the net as `subset` entries instead.
-const SQL_WIZARD_SUBSETS = [
+// ── deliberate SQL-connector subsets (#1887 D14, #1888) ─────────────────────
+// The SQL connector writes only some of the relationship types and fills only
+// some of the context targets, in the crawler and in the wizard alike. Those are
+// chosen literals, not copies — but nothing stopped one of them naming a value
+// the vocabulary dropped, so they join the net as `subset` entries instead. The
+// crawler-side pair is the half #1888 deliberately did NOT convert while it did
+// convert $script:SqlPrincipalTypes and $script:SqlAssignTypes beside them.
+const SQL_CONNECTOR_SUBSETS = [
+  {
+    file: 'tools/crawlers/mssql/SqlCrawler.Functions.ps1',
+    what: '$script:SqlRelTypes',
+    anchor: /\$script:SqlRelTypes\s*=\s*@\(([^)]*)\)/,
+    vocabulary: 'relationship-types',
+    classification: 'subset',
+    convertingSlice: 'kept (#1888): deliberate SQL-connector subset — the two relationship types the crawler writes',
+  },
+  {
+    file: 'tools/crawlers/mssql/SqlCrawler.Functions.ps1',
+    what: '$script:SqlContextTargetTypes',
+    anchor: /\$script:SqlContextTargetTypes\s*=\s*@\(([^)]*)\)/,
+    vocabulary: 'context-target-types',
+    classification: 'subset',
+    convertingSlice: 'kept (#1888): deliberate SQL-connector subset — the targets one of its statements can fill',
+  },
   {
     file: 'tools/crawlers/mssql/wizardLogic.js',
     what: 'RELATIONSHIP_TYPES',
@@ -218,7 +245,7 @@ const SQL_WIZARD_SUBSETS = [
  * Every remaining hand-kept copy of a closed vocabulary in the repository.
  * Delete an entry when its converting slice makes the site read the vocabulary.
  */
-export const COPY_SITES = [...PRINCIPAL_COPIES, ...ASSIGNMENT_COPIES, ...SQL_WIZARD_SUBSETS];
+export const COPY_SITES = [...PRINCIPAL_COPIES, ...ASSIGNMENT_COPIES, ...SQL_CONNECTOR_SUBSETS];
 
 /**
  * The hand-written documentation lists of the same vocabularies (D10). A doc

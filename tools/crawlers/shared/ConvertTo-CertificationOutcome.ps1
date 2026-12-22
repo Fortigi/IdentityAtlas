@@ -15,17 +15,15 @@
     Dot-sourced by the crawlers that upload certification decisions.
 #>
 
-$script:CertificationOutcomes = $null
+. (Join-Path $PSScriptRoot 'Get-CrawlerVocabulary.ps1')
 
-# The accepted outcomes, read once from the vocabulary file.
+# The accepted outcomes. Get-CrawlerVocabulary is the one reader of the shared
+# vocabulary folder (and does the caching), so this is a name, not a second path.
 function Get-CertificationOutcomes {
     [CmdletBinding()]
+    [OutputType([string[]])]
     param()
-    if (-not $script:CertificationOutcomes) {
-        $file = Join-Path $PSScriptRoot 'vocabularies' 'certification-decision-outcomes.json'
-        $script:CertificationOutcomes = @((Get-Content -LiteralPath $file -Raw | ConvertFrom-Json).values.value)
-    }
-    return $script:CertificationOutcomes
+    return Get-CrawlerVocabulary -Name 'certification-decision-outcomes'
 }
 
 # One source word as @{ decision; decisionDetail }. Pure apart from the list.

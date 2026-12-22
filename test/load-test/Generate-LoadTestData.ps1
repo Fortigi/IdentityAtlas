@@ -94,6 +94,10 @@ Param(
     [int]$Seed = 20260411
 )
 
+# The closed value lists come from the shared vocabularies, so a generated file
+# can never carry a value the import rejects.
+. (Join-Path $PSScriptRoot '..' '..' 'tools' 'crawlers' 'shared' 'Get-CrawlerVocabulary.ps1')
+
 function New-Writer {
     param([string]$FileName)
     $path = Join-Path $OutputFolder $FileName
@@ -378,12 +382,16 @@ $encoding = [System.Text.UTF8Encoding]::new($true)  # with BOM — matches schem
 # ─── Reference data pools ────────────────────────────────────────
 $systemTypes       = @('EntraID','ActiveDirectory','SAP','Omada','ServiceNow','CSV','Custom')
 $resourceTypes     = @('Group','SAPRole','BusinessRole','AppRole','DirectoryRole','ApplicationRole')
-$assignmentTypes   = @('Direct','Indirect','Eligible')   # the three universal types (post assignment-model redesign)
+$assignmentTypes   = Get-CrawlerVocabulary -Name 'assignment-types'   # the universal types, read from the shared vocabulary
 # The random pairs are Contains only. GrantsAccessTo is nesting the import
 # expands (#1684), so it comes from the deliberate chains, whose inherited volume
 # is bounded; 25% random GrantsAccessTo pairs added ~440,000 more inherited rows
 # (2.13M stored assignments) and pushed the matrix view refresh past its limit.
 $relationshipTypes = @('Contains')
+# A weighted draw, not a copy of the vocabulary: 80% User, matching a real
+# directory. It stays a literal for that reason and is guarded as a subset by
+# app/api/src/ontology/vocabularyCopies.js, so a renamed or removed type fails CI
+# instead of generating rows the import refuses.
 $principalTypes    = @('User','User','User','User','User','User','User','User','ServicePrincipal','ExternalUser')  # 80% User
 $contextTypes      = @('Department','CostCenter','Division','Team')
 $accountTypes      = @('Primary','Secondary','Service','Admin')

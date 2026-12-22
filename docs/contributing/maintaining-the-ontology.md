@@ -76,7 +76,11 @@ Skipping step 2 fails with `value-missing-from-ontology  resource-relationships.
 
 Add an entry to `tools/crawlers/shared/vocabularies/principal-types.json` (which is what
 `PRINCIPAL_TYPES` is) and add a subclass of `ia:Principal` with `ia:typeValue`. Every crawler
-schema that references the list follows on its own — no manifest edit.
+schema that references the list follows on its own — no manifest edit — and so does every
+PowerShell consumer that reads it through `Get-CrawlerVocabulary` (see
+[Shared connector vocabularies](../sync/shared.md#reading-a-list-from-a-connector)). The copies
+that are still hand-kept are listed in `app/api/src/ontology/vocabularyCopies.js`, and its guard
+test fails naming each file that has to change with you.
 
 ### A resource type the code depends on
 

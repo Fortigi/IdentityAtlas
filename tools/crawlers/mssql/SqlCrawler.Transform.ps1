@@ -247,12 +247,20 @@ function Get-SqlManagerRef {
     return $null
 }
 
+# A row's own principal type, or the statement's default when it has none the
+# vocabulary knows. Matched without regard to case, returning the VOCABULARY's
+# spelling: the ingest's enum is case-sensitive, so a row saying 'user' used to
+# be shipped raw and fail the batch it travelled in. The default arrives
+# canonical already — it came through Get-SqlSlotEnum.
 function Get-SqlPrincipalType {
     [CmdletBinding()]
     [OutputType([string])]
     param([Parameter(Mandatory)] $Row, [Parameter(Mandatory)] [hashtable]$Map, [string]$Default = 'User')
     $v = [string](Get-SqlMapped -Row $Row -Map $Map -Name 'principalType')
-    if ($v -and $v -in $script:SqlPrincipalTypes) { return $v }
+    if ($v) {
+        $canonical = $script:SqlPrincipalTypes | Where-Object { $_ -eq $v } | Select-Object -First 1
+        if ($canonical) { return $canonical }
+    }
     return $Default
 }
 

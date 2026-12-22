@@ -18,7 +18,7 @@
 BeforeAll {
     $script:repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
     $sqlDir = Join-Path $script:repoRoot 'tools' 'crawlers' 'mssql'
-    . (Join-Path $sqlDir 'SqlCrawler.Functions.ps1')   # $script:SqlPrincipalTypes
+    . (Join-Path $sqlDir 'SqlCrawler.Functions.ps1')   # $script:SqlPrincipalTypes, read from the shared vocabulary
     . (Join-Path $sqlDir 'SqlCrawler.Transform.ps1')
 
     # A row + its resolved map, the way a phase builds them from a result set.
@@ -249,6 +249,32 @@ Describe 'Get-SqlPrincipalType' {
         Get-SqlPrincipalType -Row $bad.Row -Map $bad.Map -Default 'ExternalUser' | Should -Be 'ExternalUser'
         $none = New-Row -Cells @{ id = 'x' } -Target 'principals'
         Get-SqlPrincipalType -Row $none.Row -Map $none.Map -Default 'AIAgent' | Should -Be 'AIAgent'
+        $blank = New-Row -Cells @{ id = 'x'; principalType = '   ' } -Target 'principals'
+        Get-SqlPrincipalType -Row $blank.Row -Map $blank.Map -Default 'User' | Should -Be 'User'
+    }
+
+    # The ingest's enum is case-sensitive (app/api/src/ingest/validation.js), so a
+    # row saying 'user' used to pass this check, ship its raw spelling and fail the
+    # whole batch it travelled in. One mis-cased row cost every row beside it.
+    It 'returns the vocabulary casing for a row that matches in another case' -ForEach @(
+        @{ raw = 'user'; expected = 'User' }
+        @{ raw = 'USER'; expected = 'User' }
+        @{ raw = 'serviceprincipal'; expected = 'ServicePrincipal' }
+        @{ raw = 'machineaccount'; expected = 'MachineAccount' }
+    ) {
+        $r = New-Row -Cells @{ id = 'p1'; principalType = $raw } -Target 'principals'
+        Get-SqlPrincipalType -Row $r.Row -Map $r.Map -Default 'ExternalUser' | Should -BeExactly $expected
+    }
+
+    It 'reads the accepted values from the shared vocabulary, not from a list of its own' {
+        $vocabDir = Join-Path $script:repoRoot 'tools' 'crawlers' 'shared' 'vocabularies'
+        Get-CrawlerVocabularyCacheKey | Should -Contain "$vocabDir|principal-types"
+        # Every value the vocabulary holds is accepted from a row — a narrower
+        # private list would silently relabel the ones it did not know.
+        foreach ($type in (Get-CrawlerVocabulary -Name 'principal-types')) {
+            $r = New-Row -Cells @{ id = 'p1'; principalType = $type } -Target 'principals'
+            Get-SqlPrincipalType -Row $r.Row -Map $r.Map -Default 'ExternalUser' | Should -BeExactly $type
+        }
     }
 }
 
