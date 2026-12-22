@@ -3,6 +3,7 @@ import EntityListPage from './EntityListPage';
 import DeletedBadge from './DeletedBadge';
 import { formatDateOnly } from '@ui/utils/formatters';
 import { MAX_COMPARE, compareRouteId } from './compare/entityCompare.helpers';
+import { principalTypeTabs } from '@ui/utils/principalTypeRegistry';
 import Button from './ui/Button';
 
 const FIELD_LABELS = {
@@ -48,14 +49,11 @@ const TABLE_COLUMNS = [
 // Sub-tabs for principalType. The Principals table is a universal identity
 // store, so the "Users" page now lists more than just humans — splitting it
 // by type keeps each view manageable when SP/MI/AIAgent sync is enabled.
-const PRINCIPAL_TYPE_TABS = [
-  { key: 'all',              label: 'All' },
-  { key: 'User',             label: 'Users' },
-  { key: 'ServicePrincipal', label: 'Service Principals' },
-  { key: 'ManagedIdentity',  label: 'Managed Identities' },
-  { key: 'AIAgent',          label: 'AI Agents' },
-  { key: 'MachineAccount',   label: 'Machine Accounts' },
-];
+//
+// Built from the principal-types vocabulary (#1887), so a new type arrives with
+// its entry instead of needing a line here; a type that no built-in crawler
+// emits opts out with `tab: false` rather than showing an always-empty tab.
+const PRINCIPAL_TYPE_TABS = principalTypeTabs();
 
 // Read/write the active sub-tab from the URL hash (?type=User on the users
 // route). This keeps deep links working across reload, matching the pattern

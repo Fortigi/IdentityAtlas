@@ -2,15 +2,15 @@
   "$schema": "./vocabulary.schema.json",
   "name": "principal-types",
   "appliesTo": "Principals.principalType",
-  "description": "What kind of account a principal is. Every value is a typed subclass of ia:Principal in ontology/core.ttl, which says what each one means.",
+  "description": "What kind of account a principal is. Every value is a typed subclass of ia:Principal in ontology/core.ttl, which says what each one means. `nonHuman` and `riskClass` are required on every entry and say nothing about looks: account linking and the access graph read `nonHuman` (an account that is nobody's), risk scoring reads `riskClass` to pick the classifier set it scores the account with. The remaining fields are presentation, read through app/ui/src/utils/principalTypeRegistry.js; an entry that leaves them out gets the neutral default — its raw value as label and word, the grey pill, the generic account icon and chip.",
   "values": [
-    { "value": "User" },
-    { "value": "ServicePrincipal" },
-    { "value": "ManagedIdentity" },
-    { "value": "WorkloadIdentity" },
-    { "value": "AIAgent" },
-    { "value": "ExternalUser" },
-    { "value": "SharedMailbox" },
-    { "value": "MachineAccount" }
+    { "value": "User", "nonHuman": false, "riskClass": "human", "label": "Users", "word": "Member" },
+    { "value": "ServicePrincipal", "nonHuman": true, "riskClass": "agent", "label": "Service Principals", "word": "Service account", "badge": "service", "icon": "service", "chip": "service" },
+    { "value": "ManagedIdentity", "nonHuman": true, "riskClass": "agent", "label": "Managed Identities", "word": "Service account", "badge": "managed", "icon": "service", "chip": "service" },
+    { "value": "WorkloadIdentity", "nonHuman": true, "riskClass": "agent", "tab": false, "icon": "service", "chip": "service" },
+    { "value": "AIAgent", "nonHuman": true, "riskClass": "agent", "label": "AI Agents", "word": "AI agent", "icon": "service", "chip": "service" },
+    { "value": "ExternalUser", "nonHuman": false, "riskClass": "human", "tab": false },
+    { "value": "SharedMailbox", "nonHuman": false, "riskClass": "human", "tab": false, "icon": "mailbox", "chip": "account" },
+    { "value": "MachineAccount", "nonHuman": true, "riskClass": "agent", "label": "Machine Accounts", "word": "Machine account", "badge": "machine", "icon": "machine", "chip": "machine" }
   ]
 }

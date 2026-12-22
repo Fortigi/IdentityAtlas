@@ -10,7 +10,10 @@ export default defineConfig({
     alias: {
       // '@ui/X' → app/ui/src/X  (use in import statements within src/ and tools/crawlers/)
       '@ui': path.resolve(__dirname, 'src'),
-      // '@crawlers/X' → tools/crawlers/X  (use in import statements within tools/crawlers/)
+      // '@crawlers/X' → tools/crawlers/X  (use in import statements within
+      // tools/crawlers/, and in src/ for the closed vocabularies under
+      // tools/crawlers/shared/vocabularies/ — the shared model surface, not
+      // crawler-specific code; see utils/principalTypeRegistry.js)
       '@crawlers': path.resolve(__dirname, '../../tools/crawlers'),
     },
     // Crawler wizards live outside this package (tools/crawlers/<type>/) with no

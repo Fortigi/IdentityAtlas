@@ -218,12 +218,6 @@
   --cat-tab-other-soft:          oklch(93% 0.034 272.788);  /* indigo-100 */
   --cat-tab-other-ink:           oklch(45.7% 0.24 277.023);  /* indigo-700 */
   /* Principal-type pills (utils/principalTypeStyles.js) */
-  --cat-principal-member-soft:   oklch(93.2% 0.032 255.585);  /* blue-100 */
-  --cat-principal-member-ink:    oklch(42.4% 0.199 265.638);  /* blue-800 */
-  --cat-principal-member-edge:   oklch(88.2% 0.059 254.128);  /* blue-200 */
-  --cat-principal-guest-soft:    oklch(96.2% 0.059 95.617);  /* amber-100 */
-  --cat-principal-guest-ink:     oklch(47.3% 0.137 46.201);  /* amber-800 */
-  --cat-principal-guest-edge:    oklch(92.4% 0.12 95.746);  /* amber-200 */
   --cat-principal-service-soft:  oklch(94.6% 0.033 307.174);  /* purple-100 */
   --cat-principal-service-ink:   oklch(43.8% 0.218 303.724);  /* purple-800 */
   --cat-principal-service-edge:  oklch(90.2% 0.063 306.703);  /* purple-200 */
@@ -233,9 +227,6 @@
   --cat-principal-machine-soft:  oklch(95.6% 0.045 203.388);  /* cyan-100 */
   --cat-principal-machine-ink:   oklch(45% 0.085 224.283);  /* cyan-800 */
   --cat-principal-machine-edge:  oklch(91.7% 0.08 205.041);  /* cyan-200 */
-  --cat-principal-deleted-soft:  oklch(93.6% 0.032 17.717);  /* red-100 */
-  --cat-principal-deleted-ink:   oklch(44.4% 0.177 26.899);  /* red-800 */
-  --cat-principal-deleted-edge:  oklch(88.5% 0.062 18.334);  /* red-200 */
   --cat-principal-unknown-soft:  oklch(96.7% 0.003 264.542);  /* gray-100 */
   --cat-principal-unknown-ink:   oklch(37.3% 0.034 259.733);  /* gray-700 */
   --cat-principal-unknown-edge:  oklch(92.8% 0.006 264.531);  /* gray-200 */
@@ -642,12 +633,6 @@
   --cat-tab-other-soft:          oklch(35.9% 0.144 278.697 / 0.5);  /* indigo-900/50 */
   --cat-tab-other-ink:           oklch(78.5% 0.115 274.713);  /* indigo-300 */
   /* Principal-type pills (utils/principalTypeStyles.js) */
-  --cat-principal-member-soft:   oklch(37.9% 0.146 265.522 / 0.3);  /* blue-900/30 */
-  --cat-principal-member-ink:    oklch(80.9% 0.105 251.813);  /* blue-300 */
-  --cat-principal-member-edge:   oklch(48.8% 0.243 264.376);  /* blue-700 */
-  --cat-principal-guest-soft:    oklch(41.4% 0.112 45.904 / 0.3);  /* amber-900/30 */
-  --cat-principal-guest-ink:     oklch(87.9% 0.169 91.605);  /* amber-300 */
-  --cat-principal-guest-edge:    oklch(55.5% 0.163 48.998);  /* amber-700 */
   --cat-principal-service-soft:  oklch(38.1% 0.176 304.987 / 0.3);  /* purple-900/30 */
   --cat-principal-service-ink:   oklch(82.7% 0.119 306.383);  /* purple-300 */
   --cat-principal-service-edge:  oklch(49.6% 0.265 301.924);  /* purple-700 */
@@ -657,9 +642,6 @@
   --cat-principal-machine-soft:  oklch(39.8% 0.07 227.392 / 0.3);  /* cyan-900/30 */
   --cat-principal-machine-ink:   oklch(86.5% 0.127 207.078);  /* cyan-300 */
   --cat-principal-machine-edge:  oklch(52% 0.105 223.128);  /* cyan-700 */
-  --cat-principal-deleted-soft:  oklch(39.6% 0.141 25.723 / 0.3);  /* red-900/30 */
-  --cat-principal-deleted-ink:   oklch(80.8% 0.114 19.571);  /* red-300 */
-  --cat-principal-deleted-edge:  oklch(50.5% 0.213 27.518);  /* red-700 */
   --cat-principal-unknown-soft:  oklch(27.8% 0.033 256.848);  /* gray-800 */
   --cat-principal-unknown-ink:   oklch(87.2% 0.01 258.338);  /* gray-300 */
   --cat-principal-unknown-edge:  oklch(37.3% 0.034 259.733);  /* gray-700 */
@@ -1013,12 +995,6 @@
   --color-tab-other-soft:              var(--cat-tab-other-soft);
   --color-tab-other-ink:               var(--cat-tab-other-ink);
   /* Principal-type pills (utils/principalTypeStyles.js) */
-  --color-principal-member-soft:       var(--cat-principal-member-soft);
-  --color-principal-member-ink:        var(--cat-principal-member-ink);
-  --color-principal-member-edge:       var(--cat-principal-member-edge);
-  --color-principal-guest-soft:        var(--cat-principal-guest-soft);
-  --color-principal-guest-ink:         var(--cat-principal-guest-ink);
-  --color-principal-guest-edge:        var(--cat-principal-guest-edge);
   --color-principal-service-soft:      var(--cat-principal-service-soft);
   --color-principal-service-ink:       var(--cat-principal-service-ink);
   --color-principal-service-edge:      var(--cat-principal-service-edge);
@@ -1028,9 +1004,6 @@
   --color-principal-machine-soft:      var(--cat-principal-machine-soft);
   --color-principal-machine-ink:       var(--cat-principal-machine-ink);
   --color-principal-machine-edge:      var(--cat-principal-machine-edge);
-  --color-principal-deleted-soft:      var(--cat-principal-deleted-soft);
-  --color-principal-deleted-ink:       var(--cat-principal-deleted-ink);
-  --color-principal-deleted-edge:      var(--cat-principal-deleted-edge);
   --color-principal-unknown-soft:      var(--cat-principal-unknown-soft);
   --color-principal-unknown-ink:       var(--cat-principal-unknown-ink);
   --color-principal-unknown-edge:      var(--cat-principal-unknown-edge);

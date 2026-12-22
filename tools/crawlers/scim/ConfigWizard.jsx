@@ -11,6 +11,7 @@ import CredentialFields from '@ui/components/crawler/CredentialFields';
 import useCredentialFields from '@ui/components/crawler/useCredentialFields';
 import useCrawlerDiscovery from '@ui/components/crawler/useCrawlerDiscovery';
 import useCrawlerSave from '@ui/components/crawler/useCrawlerSave';
+import principalTypes from '@crawlers/shared/vocabularies/principal-types.json';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -26,7 +27,10 @@ const SYNC_OPTIONS = [
   { key: 'groupMembers', label: 'Group members', description: 'Memberships, including nested groups' },
 ];
 
-const PRINCIPAL_TYPE_OPTIONS = ['User', 'ServicePrincipal', 'ManagedIdentity', 'WorkloadIdentity', 'AIAgent', 'ExternalUser', 'SharedMailbox', 'MachineAccount'];
+// The closed principal-type vocabulary, read from its one editable source
+// rather than re-listed here (#1887) — the same file this crawler.json's
+// `$vocab` marker points at, so the dropdown and the schema agree.
+const PRINCIPAL_TYPE_OPTIONS = principalTypes.values.map(entry => entry.value);
 const FIELD_CLS = 'text-sm border border-border rounded px-2 py-1';
 const CRAWLER_TYPE = 'scim';
 const EMPTY_DISCOVERY = { resourceTypes: [], userAttributes: [], groupAttributes: [] };

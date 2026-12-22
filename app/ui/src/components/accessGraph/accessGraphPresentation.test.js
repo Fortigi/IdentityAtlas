@@ -78,10 +78,22 @@ describe('node looks', () => {
     expect(icon({ kind: 'principal', type: 'ManagedIdentity' })).toBe(icon({ kind: 'principal', type: 'AIAgent' }));
   });
 
-  it('only service-type accounts count as non-human', () => {
-    expect(isNonHumanAccount({ kind: 'principal', type: 'ManagedIdentity' })).toBe(true);
-    expect(isNonHumanAccount({ kind: 'principal', type: 'User' })).toBe(false);
+  // Which accounts are nobody's is the vocabulary's `nonHuman` flag (#1887), so
+  // the whole vocabulary is walked rather than two types sampled. MachineAccount
+  // is the one this used to get wrong: the hand-kept Set left it out, while the
+  // orphan filter already treated it as non-human.
+  it.each([
+    ['ServicePrincipal', true], ['ManagedIdentity', true], ['WorkloadIdentity', true],
+    ['AIAgent', true], ['MachineAccount', true],
+    ['User', false], ['ExternalUser', false], ['SharedMailbox', false],
+  ])('a %s account is non-human: %s', (type, expected) => {
+    expect(isNonHumanAccount({ kind: 'principal', type })).toBe(expected);
+  });
+
+  it('asks only of accounts — a resource of the same name is not one', () => {
     expect(isNonHumanAccount({ kind: 'resource', type: 'ServicePrincipal' })).toBe(false);
+    expect(isNonHumanAccount({ kind: 'principal', type: 'TestRobot' })).toBe(false);
+    expect(isNonHumanAccount(undefined)).toBe(false);
   });
 
   it('a cluster names what it holds, and how many are left once opened', () => {
@@ -143,7 +155,7 @@ describe('accessGraphFindings', () => {
   it('notes non-human accounts, eligible holders and a long chain', () => {
     expect(notes.map(x => x.text)).toEqual([
       'ines gets it 2 ways.',
-      '1 service principal or managed identity gets it.',
+      '1 non-human account gets it.',
       '1 holder is only eligible (not active yet).',
       'The longest route is 3 steps, from far.',
     ]);

@@ -56,10 +56,19 @@ import RE2 from 're2';
 import { tierFor } from './tiers.js';
 import { riskScoringEnabled } from '../featureFlags.js';
 import { OWNERSHIP_TYPES_SQL, OWNERSHIP_RELATIONSHIP_TYPES_SQL } from '../lib/ownershipTypes.js';
+import { PRINCIPAL_TYPE_ENTRIES } from '../ingest/validation.js';
 import {
   indexDirectReports, indexMemberships, indexOwnerships, countSubtree,
   scoreBroadAccess, scoreHighRiskMembership, scoreHierarchySignals,
 } from './engine.helpers.js';
+
+/**
+ * The account classes scored with the agent classifier set instead of the user
+ * one — DERIVED from `riskClass` on the principal-types vocabulary (#1887).
+ * Its own question, so its own field: "scored as an agent" is not the same
+ * claim as orphanQuery.js's "nobody's account", even where the two agree today.
+ */
+const AGENT_PRINCIPAL_TYPES = PRINCIPAL_TYPE_ENTRIES.filter(e => e.riskClass === 'agent').map(e => e.value);
 
 // v4 weights (Invoke-FGRiskScoring.ps1 lines 885-888)
 const W_DIRECT      = 0.50;
@@ -538,7 +547,7 @@ export function scorePrincipalEntity(p, ctx) {
     hierarchyAvailable, directReports, principalMemberships, principalActivity,
   } = ctx;
 
-  const isAgent = ['ServicePrincipal', 'ManagedIdentity', 'WorkloadIdentity', 'AIAgent', 'MachineAccount'].includes(p.principalType);
+  const isAgent = AGENT_PRINCIPAL_TYPES.includes(p.principalType);
   const activeCls = isAgent && agentClassifiers.length > 0 ? agentClassifiers : userClassifiers;
   const extFields = flattenExtended(p.extendedAttributes).map((v, i) => [`ext[${i}]`, v]);
 

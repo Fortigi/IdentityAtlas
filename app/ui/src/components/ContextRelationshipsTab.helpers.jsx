@@ -22,22 +22,13 @@ import { formatValue } from '@ui/utils/formatters';
 import RoleTypeCell from '@ui/components/businessRoles/RoleTypeCell';
 import ComplianceStatusCell from '@ui/components/accessPackages/ComplianceStatusCell';
 import { ThemedTagPills } from '@ui/components/tags/ListTagBar';
+import { principalTypeWord } from '@ui/utils/principalTypeRegistry';
 
-// The kind of account in plain words; an unknown type is shown as stored.
-const ACCOUNT_TYPE_WORDS = {
-  User: 'Member',
-  Member: 'Member',
-  Guest: 'Guest',
-  ServicePrincipal: 'Service account',
-  ManagedIdentity: 'Service account',
-  ServiceAccount: 'Service account',
-  AIAgent: 'AI agent',
-  MachineAccount: 'Machine account',
-};
-
-export function accountTypeWord(principalType) {
-  return ACCOUNT_TYPE_WORDS[principalType] || principalType;
-}
+// The kind of account in plain words, from the principal-types vocabulary
+// (#1887). A type whose entry names no word — and a legacy spelling still on an
+// old row, such as `Member` or `Guest` — is shown as stored, which is what the
+// dropped alias keys said anyway.
+export const accountTypeWord = principalTypeWord;
 
 // The columns after Name, per kind of member — what the API returns for it
 // (MEMBER_COLUMNS in routes/contexts/read.js; a resource also gets holderCount,

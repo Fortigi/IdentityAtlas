@@ -41,7 +41,7 @@ export const VOCABULARY_NAMES = [
 ];
 
 /**
- * The values of one vocabulary file, in file order. Shape beyond this is pinned
+ * The entries of one vocabulary file, in file order. Shape beyond this is pinned
  * by vocabulary.schema.json (asserted over the shipped files in the unit test) —
  * here we only check what a wrong file would silently break at run time.
  */
@@ -64,20 +64,35 @@ function readVocabularyFile(dir, name) {
   if (duplicate) {
     throw new Error(`Closed vocabulary "${name}" lists "${duplicate}" twice (${file})`);
   }
-  return values;
+  return entries.map(entry => Object.freeze({ ...entry }));
 }
 
 // Null-prototype map: names reach this from manifest markers, and an inherited
 // name such as `constructor` must not resolve (SEC-2026-09 L-15).
+const _entries = Object.create(null);
 const _values = Object.create(null);
 const _dir = resolveVocabularyDir();
-for (const name of VOCABULARY_NAMES) _values[name] = readVocabularyFile(_dir, name);
+for (const name of VOCABULARY_NAMES) {
+  _entries[name] = Object.freeze(readVocabularyFile(_dir, name));
+  _values[name] = Object.freeze(_entries[name].map(entry => entry.value));
+}
+
+/**
+ * The whole entries of a closed vocabulary, in file order — the semantic fields
+ * (#1887's `nonHuman` / `riskClass`) and the presentation keys beside each
+ * value. Frozen: a consumer that derives a list from these must not be able to
+ * edit the list every other consumer reads. Throws for a name that is not a list.
+ */
+export function vocabularyEntries(name) {
+  const entries = _entries[name];
+  if (!entries) {
+    throw new Error(`Unknown closed vocabulary "${name}" (known: ${VOCABULARY_NAMES.join(', ')})`);
+  }
+  return entries;
+}
 
 /** The values of a closed vocabulary. Throws for a name that is not a list. */
 export function vocabulary(name) {
-  const values = _values[name];
-  if (!values) {
-    throw new Error(`Unknown closed vocabulary "${name}" (known: ${VOCABULARY_NAMES.join(', ')})`);
-  }
-  return values;
+  vocabularyEntries(name);
+  return _values[name];
 }

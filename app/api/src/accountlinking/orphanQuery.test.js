@@ -88,12 +88,17 @@ describe('fetchOrphanPrincipals', () => {
   });
 
   it('excludes exactly the non-human principal classes', () => {
-    expect(NON_HUMAN_PRINCIPAL_TYPES).toEqual(['ServicePrincipal', 'ManagedIdentity', 'AIAgent', 'MachineAccount']);
+    // WorkloadIdentity joined the list in #1887: the hand-kept copy this is now
+    // derived from lacked it, so a federated-credential identity (GitHub
+    // Actions, AKS) was reported as an orphan and offered up for correlation to
+    // a person. The pin is the whole derived list, in vocabulary order.
+    expect(NON_HUMAN_PRINCIPAL_TYPES).toEqual(['ServicePrincipal', 'ManagedIdentity', 'WorkloadIdentity', 'AIAgent', 'MachineAccount']);
     // The other half of the contract: a type a person signs in with stays OFF
     // the list. A list that grew to cover every type would still be an exact
     // match of something — and would silently empty the orphan report.
     expect(NON_HUMAN_PRINCIPAL_TYPES).not.toContain('User');
     expect(NON_HUMAN_PRINCIPAL_TYPES).not.toContain('ExternalUser');
+    expect(NON_HUMAN_PRINCIPAL_TYPES).not.toContain('SharedMailbox');
   });
 
   it('asks the database to leave a machine account out of the orphan set', async () => {

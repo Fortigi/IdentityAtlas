@@ -329,6 +329,16 @@ people and its resources) is drawn as one: the other half sits straight under th
 by a "Same unit" line. It is experimental
 because it is new and still being shaped.
 
+**Worth a look** is a short list of notes under the graph about what it is showing: an
+account that reaches the centre more than one way, holders who are only eligible, the
+longest route, and how many **non-human accounts** end up with it. Clicking a note selects
+the node it is about. Which accounts count as non-human is the `nonHuman` flag on the
+[principal-type vocabulary](../sync/shared.md#what-one-entry-carries) — the same flag
+account linking uses — so a service principal, a managed identity, a workload identity, an
+AI agent and a server's own machine account all count, and a type added later counts
+without the graph being changed. Each account's glyph and colour come from that entry too;
+a type that names neither gets the generic account look.
+
 Environment variable: `FEATURE_ACCESS_GRAPH=true`.
 
 ### What the switch does, precisely
