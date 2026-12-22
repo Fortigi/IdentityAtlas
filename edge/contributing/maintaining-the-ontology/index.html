@@ -6974,6 +6974,7 @@ the core when the application itself gives it a meaning:</p>
   <code>app/api/src/ontology/contextTypeUsage.js</code>; a value built at run time is not found by it.</li>
 </ul>
 <p>A defined context type that no plugin emits and no code compares against fails as <code>context-type-unused</code>.</p>
+<p><strong>Its category, label and icon</strong> come from one registry entry, <code>tools/crawlers/shared/classifications/context-types.json</code> (#1889). An entry may give a <code>category</code>, a <code>label</code>, or both; the icon and the page profile follow from the category. A type with no entry keeps the neutral "Other" behaviour, and <code>contextType</code> stays open. A categorized entry must be a defined context class whose template ancestor in <code>core.ttl</code> is that category: <code>npm run ontology:check</code> fails otherwise. Work-unit and upload-kind flags (<code>workUnit</code>, <code>uploadUnitKinds</code>) live in the same file.</p>
 <h3 id="an-example">An example<a class="headerlink" href="#an-example" title="Permanent link">&para;</a></h3>
 <p><code>ontology/examples/*.ttl</code> holds small, fictional data sets written with the ontology's terms — what
 the model looks like with rows in it. <code>ontology:check</code> validates each one (every resource a core

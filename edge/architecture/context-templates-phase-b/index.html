@@ -6796,7 +6796,7 @@ contexts of that load:</p>
 - Permission <code>data.write.contexts</code> for writes, as for members. OpenAPI entries for all of the above (<code>openapi.drift.test.js</code>).</p>
 <h2 id="5-ui">5. UI<a class="headerlink" href="#5-ui" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>contextStyles.js</code>: <code>CATEGORY_META</code> (label, badge, short description) for the four templates plus "Other" for null.</li>
+<li><code>contextStyles.js</code>: <code>CATEGORY_META</code> (label, badge, short description) for the four templates plus "Other" for null. Since #1889 the labels, descriptions, order and icon names come from the context-type registry, <code>tools/crawlers/shared/classifications/context-types.json</code>; only the badge classes stay literal in <code>contextStyles.js</code>.</li>
 <li>Tree selector: grouped by template (Organisation · Applications · Tags · Segments · Other); within a group, the tree's source (plugin display name or the synced system) as caption instead of the raw <code>contextType (targetType)</code>.</li>
 <li>Member move enabled when <code>selectedRoot.sourceAlgorithmName === 'manager-hierarchy'</code>; the matrix "By Manager Hierarchy" sort lists roots via <code>?sourceAlgorithm=manager-hierarchy</code>.</li>
 <li>Context detail: template badge; for OrganizationalUnit and LogicalApplication a <strong>People</strong> block showing Accountable and Responsible, with add (search <code>/api/users?search=</code>) and remove; parent and child units are already shown by the tree.</li>

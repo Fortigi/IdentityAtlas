@@ -7161,8 +7161,9 @@ none, and gets the guess.</p>
 <strong>formal units</strong> (Department, Team, CostCenter, OU, ManagerHierarchy,
 AdministrativeUnit and the generic unit), the standing organisation, and <strong>work units</strong>
 (Project, Program), work with a start and an end. <code>npm run ontology:check</code>
-fails when <code>WORK_UNIT_TYPES</code> in <code>unitKinds.js</code> and the ontology's <code>ia:WorkUnit</code>
-subclasses disagree. <code>GET /api/contexts/:id</code> returns the family as <code>unitFamily</code>
+fails when the types flagged <code>workUnit</code> in the context-type registry
+(<code>tools/crawlers/shared/classifications/context-types.json</code>, which <code>unitKinds.js</code> derives
+<code>WORK_UNIT_TYPES</code> from) and the ontology's <code>ia:WorkUnit</code> subclasses disagree. <code>GET /api/contexts/:id</code> returns the family as <code>unitFamily</code>
 (<code>formal</code>, <code>work</code>, or null for anything that is not an organisational unit), so
 the UI holds no copy of the list.</p>
 <p><strong>The guess</strong> (<code>guessUnitKind</code> in <code>arrangeGuess.js</code>): a list name with

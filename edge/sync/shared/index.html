@@ -2731,6 +2731,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#context-type-classifications" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context-type classifications
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#why-it-is-one-file" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6470,6 +6481,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#context-type-classifications" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context-type classifications
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#why-it-is-one-file" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6698,6 +6720,8 @@ the Principals page), <code>word</code> (the kind of account in plain words in a
 <code>tab: false</code> to keep a value out of the per-type tabs. An entry that names none of them
 gets the neutral default — its stored value as its own label, the grey pill and the generic
 account icon. Nothing is broken by leaving them out.</p>
+<h2 id="context-type-classifications">Context-type classifications<a class="headerlink" href="#context-type-classifications" title="Permanent link">&para;</a></h2>
+<p>A context type is <strong>open</strong>: a connector may store any <code>contextType</code>, and nothing rejects a value no list knows. What Identity Atlas knows <em>about</em> the types it recognises lives beside the vocabularies, in <a href="https://github.com/Fortigi/IdentityAtlas/tree/main/tools/crawlers/shared/classifications"><code>tools/crawlers/shared/classifications/context-types.json</code></a>: per type, the template it falls under (organisation, application, tag, …) and the label to show; per template, its label, description, order and icon. The ingest stamps a context's template from it, and the Contexts tab draws its tabs, badges and icons from it. A type with no entry is still stored and shows under <strong>Other</strong>. It is a separate folder because its shape differs from a value list, and it has its own schema.</p>
 <h2 id="why-it-is-one-file">Why it is one file<a class="headerlink" href="#why-it-is-one-file" title="Permanent link">&para;</a></h2>
 <p>Adding <code>MachineAccount</code> once took edits in 36 files, and the copies disagreed with each
 other for months: a connector's private list quietly relabelled every type it did not know
