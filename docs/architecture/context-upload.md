@@ -269,8 +269,9 @@ The ontology splits the organisational units in two families (`ontology/core.ttl
 **formal units** (Department, Team, CostCenter, OU, ManagerHierarchy,
 AdministrativeUnit and the generic unit), the standing organisation, and **work units**
 (Project, Program), work with a start and an end. `npm run ontology:check`
-fails when `WORK_UNIT_TYPES` in `unitKinds.js` and the ontology's `ia:WorkUnit`
-subclasses disagree. `GET /api/contexts/:id` returns the family as `unitFamily`
+fails when the types flagged `workUnit` in the context-type registry
+(`tools/crawlers/shared/classifications/context-types.json`, which `unitKinds.js` derives
+`WORK_UNIT_TYPES` from) and the ontology's `ia:WorkUnit` subclasses disagree. `GET /api/contexts/:id` returns the family as `unitFamily`
 (`formal`, `work`, or null for anything that is not an organisational unit), so
 the UI holds no copy of the list.
 

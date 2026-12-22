@@ -125,8 +125,8 @@ const SHAPE = {
   },
   'utils/contextStyles.js': {
     module: contextStyles,
-    exports: ['CATEGORY_META', 'CATEGORY_ORDER', 'MEMBER_KINDS', 'MEMBER_KIND_LOOK',
-      'TARGET_TYPE_META', 'VARIANT_META', 'categoryMeta', 'contextSubtitle', 'contextTypeLabel',
+    exports: ['CATEGORY_ICON_PATHS', 'CATEGORY_META', 'CATEGORY_ORDER', 'MEMBER_KINDS', 'MEMBER_KIND_LOOK', 'OTHER_ICON_NAME',
+      'TARGET_TYPE_META', 'VARIANT_META', 'categoryIconName', 'categoryMeta', 'contextSubtitle', 'contextTypeLabel',
       'editedMeta', 'groupedByOf', 'memberKindLabel', 'memberKindLook', 'memberKindNoun',
       'ruleSourcePhrase', 'sourceDescription', 'targetTypeMeta', 'variantMeta'],
     maps: {

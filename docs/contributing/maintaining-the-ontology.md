@@ -101,6 +101,8 @@ the core when the application itself gives it a meaning:
 
 A defined context type that no plugin emits and no code compares against fails as `context-type-unused`.
 
+**Its category, label and icon** come from one registry entry, `tools/crawlers/shared/classifications/context-types.json` (#1889). An entry may give a `category`, a `label`, or both; the icon and the page profile follow from the category. A type with no entry keeps the neutral "Other" behaviour, and `contextType` stays open. A categorized entry must be a defined context class whose template ancestor in `core.ttl` is that category: `npm run ontology:check` fails otherwise. Work-unit and upload-kind flags (`workUnit`, `uploadUnitKinds`) live in the same file.
+
 ### An example
 
 `ontology/examples/*.ttl` holds small, fictional data sets written with the ontology's terms — what

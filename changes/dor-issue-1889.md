@@ -1,0 +1,2 @@
+- Teaching Identity Atlas a new context type (its category, label and icon) is now a single registry entry. The context tree, badges, icons, context pages and the context-upload dialog all read it, and a type the registry does not describe keeps the neutral "Other" behaviour.
+- A context type whose name matches a built-in JavaScript property (such as "constructor") now shows its own name as its label instead of an internal value.
