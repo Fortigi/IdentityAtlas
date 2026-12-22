@@ -49,6 +49,8 @@
     
       <link rel="stylesheet" href="../../assets/extra.css">
     
+      <link rel="stylesheet" href="../../assets/functional-architecture.css">
+    
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -268,7 +270,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../concepts/data-model/" class="md-tabs__link">
+        <a href="../../concepts/from-data-to-understanding/" class="md-tabs__link">
           
   
   
@@ -836,6 +838,62 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/from-data-to-understanding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    From Data to Understanding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/functional-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Functional Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -2758,6 +2816,34 @@
     
   
     Data & Maintenance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../admin/audit-log/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audit Log
   
 
     
@@ -6094,6 +6180,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../ux/design-tokens-slice-1-acceptance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design Tokens Slice 1: Acceptance Evidence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../architecture/architecture-guidance-review-2026-09/" class="md-nav__link">
         
   
@@ -7269,9 +7383,11 @@
 <li><strong>Azure portal → Subscriptions → IIDemos → Access control (IAM) → Add → Add role assignment</strong>:</li>
 <li>Role <strong>Contributor</strong> → Members: <strong>User, group, or service principal</strong> → select <code>Identity Atlas release test (GitHub)</code> → <strong>Review + assign</strong>.</li>
 <li>Again, role <strong>Role Based Access Control Administrator</strong> → same member → <strong>Conditions: Allow user to only assign selected roles to selected principals (fewer privileges)</strong> → roles <strong>AcrPull</strong>, <strong>Website Contributor</strong>, <strong>Key Vault Secrets User</strong> and <strong>Key Vault Secrets Officer</strong> → <strong>Review + assign</strong>. These are the only roles the templates assign (the two Key Vault roles since the vault moved to Azure RBAC, #1638).</li>
+<li>Again, role <strong>User Access Administrator</strong> → same member, no condition → <strong>Review + assign</strong>. The upgrade variants install the previous stable release and deploy the candidate over it. While the previous stable is 6.1, that deployment switches the Key Vault from access policies to Azure RBAC, and Azure refuses that switch to a caller whose right to write role assignments has a condition (<code>InsufficientPermissions: Caller is not allowed to change permission model</code>). Remove this role again once the previous stable is 6.2 or newer: from then on the conditioned role above is enough.</li>
 <li>Copy the <strong>Subscription ID</strong> of IIDemos.</li>
 </ol>
 <p>Neither role can remove a resource lock, and the workflow only ever names resource groups starting with <code>ia-reltest-</code> (<code>tools/release/ReleaseTest.Azure.ps1</code>, proven by <code>test/unit/ReleaseTestAzure.Tests.ps1</code>). The locks on HRSystem stay as they are.</p>
+<p><strong>The login is renewed during the run.</strong> A <code>main.json</code> deployment takes about 55 minutes, and the login <code>azure/login</code> makes cannot be renewed after its first five minutes. The release test therefore signs in again by itself, with a new GitHub OIDC token, whenever its login is older than half an hour (<code>Update-AzLogin</code> in <code>tools/release/ReleaseTest.Azure.ps1</code>), and it starts a deployment and then polls it instead of waiting inside one <code>az</code> call. It needs nothing beyond the federated credential above and the three <code>AZURE_*</code> variables of section 4.</p>
 <h3 id="3-the-sign-in-apps-iidemos-tenant">3. The sign-in apps (IIDemos tenant)<a class="headerlink" href="#3-the-sign-in-apps-iidemos-tenant" title="Permanent link">&para;</a></h3>
 <p>The sign-in checks need an app registration that plays Identity Atlas's own SSO app, and three callers: the release-test app above with the read-only <code>Servicedesk</code> role, a second app without a role, and a third app with the <code>Admin</code> role. The Azure test loads the demo data and reads it back as that Admin caller: an Azure install has sign-in on from the first deploy, so there is no way in without one. It is an app of its own, so the release-test app stays read-only and the check that keeps a read-only role out of admin still means something.</p>
 <p><strong>SSO app</strong></p>

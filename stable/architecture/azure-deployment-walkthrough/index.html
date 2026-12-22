@@ -49,6 +49,8 @@
     
       <link rel="stylesheet" href="../../assets/extra.css">
     
+      <link rel="stylesheet" href="../../assets/functional-architecture.css">
+    
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -268,7 +270,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../concepts/data-model/" class="md-tabs__link">
+        <a href="../../concepts/from-data-to-understanding/" class="md-tabs__link">
           
   
   
@@ -836,6 +838,62 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/from-data-to-understanding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    From Data to Understanding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/functional-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Functional Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -3065,6 +3123,34 @@
     
   
     Data & Maintenance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../admin/audit-log/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audit Log
   
 
     
@@ -6058,6 +6144,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../ux/design-tokens-slice-1-acceptance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design Tokens Slice 1: Acceptance Evidence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../architecture-guidance-review-2026-09/" class="md-nav__link">
         
   
@@ -6913,7 +7027,7 @@
 <tbody>
 <tr>
 <td>Subscription</td>
-<td><code>Owner</code> (or <code>Contributor</code> + <code>Role Based Access Control Administrator</code>/<code>User Access Administrator</code>: the template creates the Key Vault role assignments)</td>
+<td><code>Owner</code> (or <code>Contributor</code> + <code>Role Based Access Control Administrator</code>/<code>User Access Administrator</code>: the template creates the Key Vault role assignments). To upgrade a deployment made with 6.1 or older, <code>Role Based Access Control Administrator</code> must be without a condition: see <a href="../azure-deployment/#upgrading-from-61-or-older-key-vault-permission-model">Upgrading from 6.1 or older</a></td>
 </tr>
 <tr>
 <td>Entra directory</td>

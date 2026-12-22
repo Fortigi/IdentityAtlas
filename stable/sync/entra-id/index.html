@@ -49,6 +49,8 @@
     
       <link rel="stylesheet" href="../../assets/extra.css">
     
+      <link rel="stylesheet" href="../../assets/functional-architecture.css">
+    
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -268,7 +270,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../concepts/data-model/" class="md-tabs__link">
+        <a href="../../concepts/from-data-to-understanding/" class="md-tabs__link">
           
   
   
@@ -836,6 +838,62 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/from-data-to-understanding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    From Data to Understanding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/functional-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Functional Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -3037,6 +3095,34 @@
     
   
     Data & Maintenance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../admin/audit-log/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audit Log
   
 
     
@@ -6030,6 +6116,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../ux/design-tokens-slice-1-acceptance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design Tokens Slice 1: Acceptance Evidence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../architecture/architecture-guidance-review-2026-09/" class="md-nav__link">
         
   
@@ -6801,6 +6915,7 @@
 <h1 id="connect-entra-id">Connect Entra ID<a class="headerlink" href="#connect-entra-id" title="Permanent link">&para;</a></h1>
 <p>The Entra ID crawler reads your Microsoft Entra ID tenant through Microsoft Graph: accounts, groups and who is in them, directory roles, access packages, and how applications are set up. It only reads. Nothing is written back to the tenant.</p>
 <p><strong>Use this when</strong> your organisation uses Microsoft Entra ID (Azure AD). It is the usual first crawler: most other sources refer to accounts that live here.</p>
+<p>If you also load Active Directory, see <a href="../ldap/#accounts-synced-to-entra-id">how Identity Atlas recognises a synced account</a> and why both records keep their own permissions.</p>
 <hr />
 <h2 id="what-you-get">What you get<a class="headerlink" href="#what-you-get" title="Permanent link">&para;</a></h2>
 <table>
@@ -6852,8 +6967,12 @@
 <td>Role portfolios: contexts on the <strong>Role portfolios</strong> tab, each holding its access packages. A catalog's only owner becomes its Owner (Accountable); with several owners each is Responsible, and every access package manager and access package assignment manager is Responsible. Catalog readers are left out</td>
 </tr>
 <tr>
-<td>Assignment policies, requests, access reviews</td>
+<td>Assignment policies, requests</td>
 <td>Governance data shown with the business roles</td>
+</tr>
+<tr>
+<td>Access reviews of access packages</td>
+<td>Access-review campaigns: each review round with its name, status, start and deadline, the recurring review it belongs to, the reviewers Entra ID contacted, and the decisions. A decision is stored as Approve, Deny, DontKnow or NotReviewed, with Entra ID's own word beside it (<code>NotNotified</code> counts as NotReviewed). A finished round is not read again</td>
 </tr>
 <tr>
 <td>Enterprise applications</td>
