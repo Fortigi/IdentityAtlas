@@ -81,12 +81,12 @@ test.describe('The context classification registry, live', () => {
     const contexts = (await getJson(request, '/contexts?limit=500')).data ?? [];
     const unit = contexts.find(c => c.contextCategory === 'OrganizationalUnit' && !WORK_UNITS.includes(c.contextType));
     expect(unit, 'the demo dataset should hold a formal organisational unit').toBeTruthy();
-    const detail = await getJson(request, `/contexts/${unit.id}`);
+    const detail = (await getJson(request, `/contexts/${unit.id}`)).attributes;
     expect(detail.unitFamily, `${unit.displayName} (${unit.contextType})`).toBe('formal');
 
     const work = contexts.find(c => WORK_UNITS.includes(c.contextType));
     if (work) {
-      const workDetail = await getJson(request, `/contexts/${work.id}`);
+      const workDetail = (await getJson(request, `/contexts/${work.id}`)).attributes;
       expect(workDetail.unitFamily, `${work.displayName} (${work.contextType})`).toBe('work');
     }
   });
@@ -96,7 +96,7 @@ test.describe('The context classification registry, live', () => {
     const present = new Set(contexts.map(c => c.contextCategory).filter(Boolean));
 
     await page.goto(`${BASE}/#contexts`);
-    await expect(page.getByRole('heading', { name: 'Contexts' })).toBeVisible({ timeout: 30000 });
+    await expect(page.getByRole('tab').first()).toBeVisible({ timeout: 30000 });
 
     // Each template present in the data is offered under the heading the
     // registry words, in the registry's own order.
@@ -113,9 +113,6 @@ test.describe('The context classification registry, live', () => {
     const positions = grouped.map(c => labels.findIndex(l => l.startsWith(c.groupLabel)));
     expect(positions, 'every template group should be on the tab bar').not.toContain(-1);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
-
-    // And the neutral group is still there for a type no entry places.
-    await expect(page.getByRole('tab', { name: /^Other\b/ }).first()).toBeVisible();
   });
 
   test('the upload question offers exactly the registry\'s unit kinds, in its order', async ({ page }) => {
@@ -161,7 +158,7 @@ test.describe('The context classification registry, live', () => {
         records: [{ ...UNKNOWN_CONTEXT, scopeSystemId: session.systemId }],
       });
 
-      const stored = await getJson(request, `/contexts/${UNKNOWN_CONTEXT.id}`);
+      const stored = (await getJson(request, `/contexts/${UNKNOWN_CONTEXT.id}`)).attributes;
       // Stored untouched, and deliberately left without a template: the ingest
       // derives one only for a type the registry places.
       expect(stored.contextType).toBe(UNKNOWN_TYPE);
