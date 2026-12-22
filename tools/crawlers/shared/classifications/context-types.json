@@ -1,0 +1,81 @@
+{
+  "$schema": "./classification.schema.json",
+  "name": "context-types",
+  "appliesTo": "Contexts.contextType",
+  "description": "What Identity Atlas knows about a context type: the template it falls under, the wording to show for it, and — per template — the icon and headings the screens draw. contextType stays an OPEN vocabulary: a type that is not listed here is still stored and still readable, it just shows under \"Other\" until a source, a plugin or an analyst places it.",
+  "categories": [
+    {
+      "key": "OrganizationalUnit",
+      "iconName": "building",
+      "label": "Organisation",
+      "groupLabel": "Organisation",
+      "description": "A unit of the organisation: department, team, cost center, project.",
+      "order": 0
+    },
+    {
+      "key": "LogicalApplication",
+      "iconName": "grid",
+      "label": "Application",
+      "groupLabel": "Applications",
+      "description": "A logical application: the resources that together make up one system.",
+      "order": 1
+    },
+    {
+      "key": "Tag",
+      "iconName": "tag",
+      "label": "Tag",
+      "groupLabel": "Tags",
+      "description": "A label an analyst attaches to anything.",
+      "order": 3
+    },
+    {
+      "key": "Segment",
+      "iconName": "pie",
+      "label": "Segment",
+      "groupLabel": "Segments",
+      "description": "A slice of the data: a location, a type, a system membership.",
+      "order": 4
+    },
+    {
+      "key": "Catalog",
+      "iconName": "book",
+      "label": "Role portfolio",
+      "groupLabel": "Role portfolios",
+      "description": "A set of business roles that its owners answer for, as the governance source groups them (an Entra ID access package catalog).",
+      "order": 2
+    }
+  ],
+  "types": {
+    "ManagerHierarchy": { "category": "OrganizationalUnit", "label": "Manager hierarchy" },
+    "OrganisationalUnit": { "category": "OrganizationalUnit", "label": "Organisational unit" },
+    "Department": { "category": "OrganizationalUnit", "label": "Department", "uploadLabel": "Departments" },
+    "OrgUnit": { "category": "OrganizationalUnit", "label": "Organisational unit", "uploadLabel": "Other units", "uploadDefault": true },
+    "Team": { "category": "OrganizationalUnit", "label": "Team", "uploadLabel": "Teams" },
+    "AdministrativeUnit": { "category": "OrganizationalUnit", "label": "Administrative unit" },
+    "CostCenter": { "category": "OrganizationalUnit", "label": "Cost center" },
+    "Project": { "category": "OrganizationalUnit", "workUnit": true, "uploadLabel": "Projects" },
+    "Program": { "category": "OrganizationalUnit", "workUnit": true, "uploadLabel": "Programmes" },
+    "LogicalApplication": { "category": "LogicalApplication", "label": "Application" },
+    "ContextRecipe": { "category": "LogicalApplication" },
+    "Tag": { "category": "Tag" },
+    "PrincipalType": { "category": "Segment", "label": "Account type" },
+    "ResourceType": { "category": "Segment", "label": "Resource type" },
+    "ResourcePlane": { "category": "Segment" },
+    "ResourceRole": { "category": "Segment" },
+    "Scope": { "category": "Segment" },
+    "EntraGroupCategory": { "category": "Segment" },
+    "SystemMembership": { "category": "Segment" },
+    "OrphanedAccounts": { "category": "Segment", "label": "Orphaned accounts" },
+    "RiskyConsent": { "category": "Segment" },
+    "RiskyAppConsent": { "category": "Segment" },
+    "ResourceCluster": { "category": "Segment" },
+    "Location": { "category": "Segment" },
+    "Catalog": { "category": "Catalog" },
+    "AccessPackageCatalog": { "category": "Catalog" },
+    "OrganizationalUnit": { "label": "Organisational unit" },
+    "BusinessUnit": { "label": "Business unit" },
+    "BusinessProcess": { "label": "Business process" },
+    "Manual": { "label": "" }
+  },
+  "uploadUnitKinds": ["Department", "Team", "Project", "Program", "OrgUnit"]
+}

@@ -50,7 +50,7 @@ Besides its variant and target type, a context has a **context type**: a short l
 
 ## The two-pane layout
 
-The Contexts tab has one tab per template — **Organisation**, **Applications**, **Role portfolios**, **Tags** and **Segments** — and each is split in two:
+The Contexts tab has one tab per template — **Organisation**, **Applications**, **Role portfolios**, **Tags** and **Segments** — and each is split in two. A tree whose context type belongs to none of them shows under an extra **Other** tab, which appears only while such a tree exists:
 
 - **Left — the trees.** The tab's trees as one tree, under a heading per source (Imported · *system*, Derived · *rule*, Manager hierarchy, Created here). On **Organisation**, a unit appears once. Icons beside it give separate counts for people, accounts and resources. Drag the divider to give long names more room. Filters at the top narrow by source, system and — on Tags and Segments — kind.
 - **Right — the selected context.** Selecting a unit, application, role portfolio, tag or segment shows its page in place: its key facts, who is accountable and responsible, its sub-units and the people overview. Where a unit has several kinds of members, **This unit as** under the title lets you move between them. **Open as page** in the header's **⋯** menu opens it on its own.

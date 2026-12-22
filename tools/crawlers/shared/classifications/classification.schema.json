@@ -1,0 +1,98 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://identityatlas.io/schemas/classification.schema.json",
+  "title": "Identity Atlas classification registry",
+  "description": "One OPEN vocabulary's classification: what the application knows about each value it recognises, and what it draws per group. Unlike a closed vocabulary (shared/vocabularies/, vocabulary.schema.json) this list never closes a column — a value it does not carry is still stored and still readable, it simply gets the neutral default. Teaching the application about a value is one entry here; the API and the UI derive their maps from it (#1889).",
+  "type": "object",
+  "required": ["name", "appliesTo", "description", "categories", "types"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Points editors at this schema. Not read at run time."
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The registry's name, matching its file name."
+    },
+    "appliesTo": {
+      "type": "string",
+      "description": "The column this registry classifies, e.g. \"Contexts.contextType\"."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the registry is for, in one or two sentences."
+    },
+    "categories": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The groups a value can fall under — for contexts, the templates of the closed \"context-categories\" vocabulary. Declaration order is the order a picker offers them in; `order` is the order a tree groups them in.",
+      "items": { "$ref": "#/definitions/category" }
+    },
+    "types": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "One entry per value the application recognises, keyed by the value exactly as the database stores it. Every field is optional: an entry carrying nothing but a label teaches the wording without claiming a category.",
+      "additionalProperties": { "$ref": "#/definitions/type" }
+    },
+    "uploadUnitKinds": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The types a context upload offers as \"What are these units?\", in the order the question lists them. Each names a type entry carrying an `uploadLabel`.",
+      "items": { "type": "string", "minLength": 1 }
+    }
+  },
+  "definitions": {
+    "category": {
+      "type": "object",
+      "required": ["key", "iconName", "label", "groupLabel", "description", "order"],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The stored category value. Must be one of the closed \"context-categories\" vocabulary (guarded)."
+        },
+        "iconName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Which icon to draw, by name. The UI resolves the name to a glyph in one map, which a completeness test guards — never a path or a colour here."
+        },
+        "label": { "type": "string", "minLength": 1, "description": "The group's name on a badge." },
+        "groupLabel": { "type": "string", "minLength": 1, "description": "The heading a tree groups this category's roots under (usually the plural)." },
+        "description": { "type": "string", "minLength": 1, "description": "One line explaining the group, shown as a picker option's title." },
+        "order": { "type": "integer", "minimum": 0, "description": "Where the category sits when a tree groups by it. Unique across the list." }
+      }
+    },
+    "type": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The category this value falls under. Omit it for a value the application can name but not place — it then gets the neutral default, exactly as an unknown value does."
+        },
+        "label": {
+          "type": "string",
+          "description": "The wording to show instead of the raw value. Omit it to let the value be split into Title Case words. An empty string means \"say nothing\": the value names no kind of thing."
+        },
+        "workUnit": {
+          "type": "boolean",
+          "description": "True for temporary work (a project, a programme) rather than standing structure. Mirrors ia:WorkUnit in ontology/core.ttl, which the ontology check compares this against."
+        },
+        "uploadLabel": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What a context upload calls these units, e.g. \"Departments\". Present exactly for the types `uploadUnitKinds` lists."
+        },
+        "uploadDefault": {
+          "type": "boolean",
+          "description": "True on the single type a context upload pre-selects."
+        }
+      }
+    }
+  }
+}

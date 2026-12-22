@@ -10,6 +10,15 @@
 // `edited-*` entries of the categorical palette in `src/index.css` (#1904) —
 // recolour a badge THERE, not here. Each entry names the step drawn on a light
 // surface and, as `-dark`, the one drawn on a dark surface.
+//
+// What a context TYPE or TEMPLATE means — its template, its wording, its icon
+// name — is not declared here either: it comes from the one classification
+// registry (utils/contextClassification.js). This file only paints it.
+
+import {
+  CLASSIFICATION_CATEGORIES, CLASSIFICATION_CATEGORY_ORDER, classificationCategory,
+  CONTEXT_TYPE_LABELS, normalizeContextTypeKey,
+} from '@ui/utils/contextClassification';
 
 export const VARIANT_META = {
   synced:    { label: 'Synced',    borderClass: 'border-variant-synced-mark',    dotClass: 'bg-variant-synced-mark',    textClass: 'text-variant-synced-ink' },
@@ -24,43 +33,57 @@ export const TARGET_TYPE_META = {
   Principal: { label: 'Principal', badgeClass: 'bg-target-principal-soft text-target-principal-ink border-target-principal-edge' },
 };
 
-// The five context templates (phase B of the ontology, Catalog since
-// migration 117) plus "Other" for a
-// context whose contextCategory is null (a contextType the backfill did not
-// know). Hues stay clear of the variant (blue/emerald/amber) and target-type
-// (purple/orange/sky) metas so the three dimensions never look alike.
-// `groupLabel` is the heading the tree selector groups roots under.
-export const CATEGORY_META = {
-  OrganizationalUnit: {
-    label: 'Organisation', groupLabel: 'Organisation',
-    description: 'A unit of the organisation: department, team, cost center, project.',
-    badgeClass: 'bg-category-organisation-soft text-category-organisation-ink border-category-organisation-edge',
-  },
-  LogicalApplication: {
-    label: 'Application', groupLabel: 'Applications',
-    description: 'A logical application: the resources that together make up one system.',
-    badgeClass: 'bg-category-application-soft text-category-application-ink border-category-application-edge',
-  },
-  Tag: {
-    label: 'Tag', groupLabel: 'Tags',
-    description: 'A label an analyst attaches to anything.',
-    badgeClass: 'bg-category-tag-soft text-category-tag-ink border-category-tag-edge',
-  },
-  Segment: {
-    label: 'Segment', groupLabel: 'Segments',
-    description: 'A slice of the data: a location, a type, a system membership.',
-    badgeClass: 'bg-category-segment-soft text-category-segment-ink border-category-segment-edge',
-  },
-  Catalog: {
-    label: 'Role portfolio', groupLabel: 'Role portfolios',
-    description: 'A set of business roles that its owners answer for, as the governance source groups them (an Entra ID access package catalog).',
-    badgeClass: 'bg-category-catalog-soft text-category-catalog-ink border-category-catalog-edge',
-  },
+// The badge paint per context template. A LITERAL map, deliberately: Tailwind
+// reads class names out of the source, so a name built at run time compiles to
+// no colour at all — the registry carries the category KEYS, this file carries
+// their recipes, and contextStyles.test.js fails when a registry category has no
+// entry here. Hues stay clear of the variant (blue/emerald/amber) and
+// target-type (purple/orange/sky) metas so the three dimensions never look
+// alike. Recolour a badge in `src/index.css`, not here.
+const CATEGORY_BADGE_CLASS = {
+  OrganizationalUnit: 'bg-category-organisation-soft text-category-organisation-ink border-category-organisation-edge',
+  LogicalApplication: 'bg-category-application-soft text-category-application-ink border-category-application-edge',
+  Tag: 'bg-category-tag-soft text-category-tag-ink border-category-tag-edge',
+  Segment: 'bg-category-segment-soft text-category-segment-ink border-category-segment-edge',
+  Catalog: 'bg-category-catalog-soft text-category-catalog-ink border-category-catalog-edge',
 };
 
-// Grouping order in the tree selector: the templates, then Other. Role portfolios sit
-// next to Applications: one groups business roles, the other technical resources.
-export const CATEGORY_ORDER = ['OrganizationalUnit', 'LogicalApplication', 'Catalog', 'Tag', 'Segment', 'Other'];
+// The context templates (phase B of the ontology, Catalog since migration 117),
+// each with the wording the registry declares and the paint above. "Other" —
+// for a context whose contextCategory is null (a contextType the registry does
+// not place) — is appended by categoryMeta/CATEGORY_ORDER, not a template.
+// `groupLabel` is the heading the tree selector groups roots under.
+export const CATEGORY_META = Object.freeze(Object.fromEntries(CLASSIFICATION_CATEGORIES.map(c => [c.key, {
+  label: c.label, groupLabel: c.groupLabel, description: c.description,
+  badgeClass: CATEGORY_BADGE_CLASS[c.key],
+}])));
+
+// Grouping order in the tree selector: the templates in the registry's `order`,
+// then Other. Role portfolios sit next to Applications: one groups business
+// roles, the other technical resources.
+export const CATEGORY_ORDER = Object.freeze([...CLASSIFICATION_CATEGORY_ORDER, 'Other']);
+
+// The glyph each icon NAME stands for (heroicons-outline geometry, 24×24,
+// stroked with currentColor). Which name a template uses is the registry's
+// `iconName`; this map is the other half of that pair, and
+// ContextTemplateIcon.mount.test.jsx fails when a name has no glyph here or a
+// glyph here is named by nothing.
+export const CATEGORY_ICON_PATHS = {
+  building: 'M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21',
+  grid: 'M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z',
+  book: 'M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25',
+  tag: 'M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3zM6 6h.008v.008H6V6z',
+  pie: 'M10.5 6a7.5 7.5 0 107.5 7.5h-7.5V6zM13.5 10.5H21A7.5 7.5 0 0013.5 3v7.5z',
+  // The neutral default: a context whose template the registry does not name.
+  sheets: 'M6.429 9.75L2.25 12l4.179 2.25m0-4.5l5.571 3 5.571-3m-11.142 0L2.25 7.5 12 2.25l9.75 5.25-4.179 2.25m0 0L21.75 12l-4.179 2.25m0 0l4.179 2.25L12 21.75 2.25 16.5l4.179-2.25m11.142 0l-5.571 3-5.571-3',
+};
+
+export const OTHER_ICON_NAME = 'sheets';
+
+/** The glyph name for a stored contextCategory, or null when it names no template. */
+export function categoryIconName(category) {
+  return classificationCategory(category)?.iconName ?? null;
+}
 
 // The kind of member a context holds, in the words the template screens use:
 // people (identities), accounts (principals), resources. A unit exists as one
@@ -113,26 +136,10 @@ export const memberKindLook = (targetType) => MEMBER_KIND_LOOK[targetType] || ME
 
 // ─── Context type in words ──────────────────────────────────────────────
 // The stored contextType is a code (ManagerHierarchy, ADMINISTRATIVEUNIT…).
-// Known codes get a written label; anything else is split into Title Case
-// words. Matching ignores case, spaces, dashes and underscores. A code that
-// names no kind of unit (Manual) gives '' — nothing to say.
-const CONTEXT_TYPE_LABELS = {
-  department: 'Department',
-  team: 'Team',
-  managerhierarchy: 'Manager hierarchy',
-  administrativeunit: 'Administrative unit',
-  orphanedaccounts: 'Orphaned accounts',
-  orgunit: 'Organisational unit',
-  organisationalunit: 'Organisational unit',
-  organizationalunit: 'Organisational unit',
-  costcenter: 'Cost center',
-  businessunit: 'Business unit',
-  businessprocess: 'Business process',
-  logicalapplication: 'Application',
-  principaltype: 'Account type',
-  resourcetype: 'Resource type',
-  manual: '',
-};
+// A code the classification registry gives a label gets it; anything else is
+// split into Title Case words. Matching ignores case, spaces, dashes and
+// underscores. A code that names no kind of unit (Manual) gives '' — nothing
+// to say.
 
 function titleCaseWords(code) {
   return String(code)
@@ -147,8 +154,8 @@ function titleCaseWords(code) {
 
 export function contextTypeLabel(contextType) {
   if (!contextType) return '';
-  const key = String(contextType).toLowerCase().replace(/[^a-z0-9]/g, '');
-  return key in CONTEXT_TYPE_LABELS ? CONTEXT_TYPE_LABELS[key] : titleCaseWords(contextType);
+  const key = normalizeContextTypeKey(contextType);
+  return Object.hasOwn(CONTEXT_TYPE_LABELS, key) ? CONTEXT_TYPE_LABELS[key] : titleCaseWords(contextType);
 }
 
 // ─── Where a context comes from, in words ───────────────────────────────

@@ -15,6 +15,7 @@ import { NON_HUMAN_PRINCIPAL_TYPES } from '../accountlinking/orphanQuery.js';
 import { REGISTERED_PLUGINS } from '../contexts/plugins/registry.js';
 import { scanContextTypeUsage } from './contextTypeUsage.js';
 import { WORK_UNIT_TYPES, UPLOAD_UNIT_KINDS } from '../contexts/unitKinds.js';
+import { classifiedContextTypes } from '../ingest/contextClassification.js';
 import { _crawlerManifests } from '../crawlerManifests.js';
 
 /**
@@ -28,8 +29,9 @@ import { _crawlerManifests } from '../crawlerManifests.js';
  *   contexts          — what each context-algorithm plugin emits (name,
  *                       targetType, contextTypes), the contextType values
  *                       the rest of the code compares against, with where,
- *                       the work-unit types (contexts/unitKinds.js) and the
- *                       types a context upload writes
+ *                       the work-unit types (contexts/unitKinds.js), the
+ *                       types a context upload writes and the classification
+ *                       registry's type → template pairs
  *   access            — what holding a resource reaches: the types the
  *                       effective-access engine expands, and the ones that
  *                       never count as access (ownership)
@@ -62,6 +64,9 @@ export function loadRegistry() {
       // The work-unit family (ia:WorkUnit) and the types a context upload writes.
       workUnitTypes: WORK_UNIT_TYPES,
       uploadTypes: UPLOAD_UNIT_KINDS.map(k => k.contextType),
+      // The classification registry's type → template pairs, so the registry
+      // cannot become a fourth unguarded copy of what core.ttl already states.
+      classification: classifiedContextTypes(),
     },
     access: { expands: GROUP_RESOURCE_TYPES, never: OWNERSHIP_RESOURCE_TYPES },
     crawlers: Object.values(_crawlerManifests).map(m => ({ type: m.type, emits: m.emits })),

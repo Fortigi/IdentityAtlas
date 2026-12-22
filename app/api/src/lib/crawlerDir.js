@@ -1,8 +1,10 @@
 /**
  * Where the crawler tree (tools/crawlers/) lives at run time — the ONE
- * resolution, shared by the two readers:
- *   crawlerManifests.js   — the crawler.json manifest registry
+ * resolution, shared by the three readers:
+ *   crawlerManifests.js    — the crawler.json manifest registry
  *   ingest/vocabularies.js — the closed value lists under shared/vocabularies/
+ *   ingest/contextClassification.js — the classification registry under
+ *                            shared/classifications/
  *
  * Deliberately dependency-free: the ingest layer must not inherit
  * crawlerManifests.js's import chain (secrets/crawlerSecrets.js → vault.js →
@@ -58,6 +60,16 @@ export function resolveCrawlerDir(env = process.env) {
 /** The closed-vocabulary JSON files, under whichever layout is in play. */
 export function resolveVocabularyDir(env = process.env) {
   return path.join(resolveCrawlerDir(env), 'shared', 'vocabularies');
+}
+
+/**
+ * The classification registries — the OPEN vocabularies' per-value knowledge.
+ * A sibling of shared/vocabularies/, not a file inside it: those are all one
+ * shape, validated as a set against vocabulary.schema.json, and a registry is
+ * a different shape with a schema of its own (#1889).
+ */
+export function resolveClassificationDir(env = process.env) {
+  return path.join(resolveCrawlerDir(env), 'shared', 'classifications');
 }
 
 export const CRAWLER_MANIFESTS_DIR = resolveCrawlerDir();

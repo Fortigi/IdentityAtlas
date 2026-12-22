@@ -49,6 +49,17 @@ describe('contextTypeLabel — the stored code in words', () => {
     expect(contextTypeLabel('')).toBe('');
     expect(contextTypeLabel('Manual')).toBe('');
   });
+
+  it('treats a code that normalizes to an inherited name as unknown (#1889)', () => {
+    // The lookup used to be `key in LABELS`, which answers true for every name
+    // on Object.prototype and handed the FUNCTION back as the label — a context
+    // type of "Constructor" rendered source code into the page subtitle. The
+    // registry-backed map has a null prototype and is read with Object.hasOwn.
+    expect(contextTypeLabel('Constructor')).toBe('Constructor');
+    expect(contextTypeLabel('toString')).toBe('To String');
+    expect(contextTypeLabel('VALUE_OF')).toBe('Value Of');
+    expect(contextTypeLabel('hasOwnProperty')).toBe('Has Own Property');
+  });
 });
 
 describe('the source of a context in words', () => {

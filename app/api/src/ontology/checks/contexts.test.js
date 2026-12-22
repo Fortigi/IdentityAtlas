@@ -147,14 +147,17 @@ describe('checkIntegrity — context-type annotations', () => {
   });
 });
 
-describe('checkContextTypes — the template value list and plugin templates', () => {
-  const scheme = `
+// The stored template values (ia:ContextCategory), which is what lets a check
+// resolve a category NAME ("OrganizationalUnit") to the template class it
+// denotes. Shared by the value-list cases and the classification cases below.
+const scheme = `
 ia:denotesTemplate a owl:AnnotationProperty .
 ia:ContextCategory a owl:Class ; rdfs:label "Context category" ; rdfs:comment "x." ; rdfs:isDefinedBy <https://identityatlas.io/ontology> .
 ia:ContextCategory_OrganizationalUnit a owl:NamedIndividual, ia:ContextCategory ; ia:typeValue "OrganizationalUnit" ; ia:denotesTemplate ia:OrganizationalUnit ; rdfs:label "OU" ; rdfs:comment "x." ; rdfs:isDefinedBy <https://identityatlas.io/ontology> .
 ia:ContextCategory_Tag a owl:NamedIndividual, ia:ContextCategory ; ia:typeValue "Tag" ; ia:denotesTemplate ia:TagContext ; rdfs:label "Tag" ; rdfs:comment "x." ; rdfs:isDefinedBy <https://identityatlas.io/ontology> .`;
-  const WITH = `${CONTEXT_TTL}${scheme}`;
+const WITH = `${CONTEXT_TTL}${scheme}`;
 
+describe('checkContextTypes — the template value list and plugin templates', () => {
   it('accepts a value list that names every template under ia:Context exactly once', () => {
     expect(run({ ttl: WITH })).toEqual([]);
   });
@@ -217,5 +220,72 @@ ia:ProjectContext a owl:Class ; rdfs:subClassOf ia:WorkUnit ; ia:typeValue "Proj
   });
   it('fails for a type an upload writes that the ontology does not define', () => {
     expect(run({ ttl: WORK_TTL, registry: withFamily({ uploadTypes: ['Project', 'Squad'] }) })).toEqual(['context-type-undefined Context:Squad']);
+  });
+
+  // The lists derive from the classification registry (#1889), so a reader who
+  // follows the message must land on the registry, not on the façade that
+  // re-exports it.
+  it('names the registry file and the flag to change, not the derived module', () => {
+    const messages = [
+      ...checkContextTypes(modelOf(WORK_TTL), withFamily({ workUnitTypes: ['Project', 'Program'] })),
+      ...checkContextTypes(modelOf(WORK_TTL), withFamily({ workUnitTypes: [] })),
+      ...checkContextTypes(modelOf(WORK_TTL), withFamily({ uploadTypes: ['Project', 'Squad'] })),
+    ].map(f => f.message);
+    for (const m of messages) {
+      expect(m).toContain('tools/crawlers/shared/classifications/context-types.json');
+      expect(m).not.toContain('unitKinds.js');
+    }
+    expect(messages[0]).toContain('"workUnit": true');
+    expect(messages[2]).toContain('"uploadUnitKinds"');
+  });
+});
+
+describe('checkContextTypes — the classification registry', () => {
+  const D = 'rdfs:label "x" ; rdfs:comment "x." ; rdfs:isDefinedBy <https://identityatlas.io/ontology>';
+  // An intermediate class between the type and its template, as ia:FormalUnit
+  // and ia:WorkUnit really are: the check must compare template ANCESTORS.
+  const NESTED_TTL = `${WITH}
+ia:FormalUnit a owl:Class ; rdfs:subClassOf ia:OrganizationalUnit ; ${D} .
+ia:DepartmentContext a owl:Class ; rdfs:subClassOf ia:FormalUnit ; ia:typeValue "Department" ;
+    ia:allowedTargetType ia:EntityKind_Principal ; ${D} .`;
+  // uploadTypes keeps Department "used", so these cases assert the
+  // classification check alone and not checkUsage's unused-type finding.
+  const classifying = (classification) => {
+    const registry = contextRegistry();
+    Object.assign(registry.contexts, { classification, uploadTypes: ['Department'] });
+    return registry;
+  };
+
+  it('accepts a type whose template is two levels up', () => {
+    const registry = classifying({ ManagerHierarchy: 'OrganizationalUnit', Department: 'OrganizationalUnit' });
+    expect(run({ ttl: NESTED_TTL, registry })).toEqual([]);
+  });
+
+  it('fails when the registry gives a type a category that is no template', () => {
+    const out = checkContextTypes(modelOf(NESTED_TTL), classifying({ ManagerHierarchy: 'Nowhere' }));
+    expect(out.map(f => `${f.code} ${f.subject}`)).toEqual(['context-classification-undefined Context:ManagerHierarchy']);
+    expect(out[0].message).toBe('tools/crawlers/shared/classifications/context-types.json gives "ManagerHierarchy" the category "Nowhere", which is not a template under ia:Context');
+  });
+
+  it('fails when the registry classifies a type the ontology does not define', () => {
+    const out = checkContextTypes(modelOf(NESTED_TTL), classifying({ ManagerHierarchy: 'OrganizationalUnit', Squad: 'OrganizationalUnit' }));
+    expect(out.map(f => `${f.code} ${f.subject}`)).toEqual(['context-type-undefined Context:Squad']);
+    expect(out[0].message).toBe('tools/crawlers/shared/classifications/context-types.json classifies "Squad" but it is not a subclass of ia:Context in the ontology');
+  });
+
+  it('fails when the registry and the ontology disagree about which template a type is under', () => {
+    const out = checkContextTypes(modelOf(NESTED_TTL), classifying({ Department: 'Tag' }));
+    expect(out.map(f => `${f.code} ${f.subject}`)).toEqual(['context-classification-mismatch ia:DepartmentContext']);
+    expect(out[0].message).toBe('tools/crawlers/shared/classifications/context-types.json gives "Department" the category "Tag", but ia:DepartmentContext does not sit under ia:TagContext');
+  });
+
+  it('is one-directional: a defined type the registry does not place is fine', () => {
+    // Exactly the Activity / Expertise / Duty situation in core.ttl — their
+    // plugins stamp the template at creation, so the registry never places them.
+    expect(run({ ttl: NESTED_TTL, registry: classifying({ ManagerHierarchy: 'OrganizationalUnit' }) })).toEqual([]);
+  });
+
+  it('skips the check when the registry half carries no classification', () => {
+    expect(run({ ttl: NESTED_TTL, registry: classifying(undefined) })).toEqual([]);
   });
 });

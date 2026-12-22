@@ -3,6 +3,7 @@ import {
   VARIANT_META, TARGET_TYPE_META, CATEGORY_META, CATEGORY_ORDER,
   variantMeta, targetTypeMeta, categoryMeta, editedMeta, memberKindLabel, MEMBER_KINDS, MEMBER_KIND_LOOK,
 } from './contextStyles';
+import { CLASSIFICATION_CATEGORIES } from './contextClassification';
 import { unthemedColours } from '../../e2e/designTokens.js';
 
 describe('memberKindLabel', () => {
@@ -97,6 +98,25 @@ describe('categoryMeta — the four templates plus Other', () => {
   it('orders the templates with Other last', () => {
     expect(CATEGORY_ORDER).toEqual(['OrganizationalUnit', 'LogicalApplication', 'Catalog', 'Tag', 'Segment', 'Other']);
     expect(CATEGORY_ORDER.slice(0, 5).every(k => CATEGORY_META[k])).toBe(true);
+  });
+
+  // The registry carries the template KEYS; the paint is a literal map here,
+  // because Tailwind cannot emit a class name built at run time. These two
+  // cases are what keeps the pair complete in both directions — a new template
+  // ships with its badge or fails CI, and a recipe for a template that no
+  // longer exists is found rather than quietly compiled into the bundle.
+  it('paints every template the registry declares, in the registry\'s own order', () => {
+    expect(Object.keys(CATEGORY_META)).toEqual(CLASSIFICATION_CATEGORIES.map(c => c.key));
+    for (const c of CLASSIFICATION_CATEGORIES) {
+      expect(CATEGORY_META[c.key]?.badgeClass, `no badge classes for the "${c.key}" template — add them to CATEGORY_BADGE_CLASS in utils/contextStyles.js`)
+        .toMatch(/^bg-category-[a-z]+-soft text-category-[a-z]+-ink border-category-[a-z]+-edge$/);
+    }
+  });
+
+  it('takes each template\'s wording straight from the registry', () => {
+    for (const c of CLASSIFICATION_CATEGORIES) {
+      expect(CATEGORY_META[c.key], c.key).toMatchObject({ label: c.label, groupLabel: c.groupLabel, description: c.description });
+    }
   });
 });
 
