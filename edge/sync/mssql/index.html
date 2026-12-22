@@ -7277,6 +7277,14 @@ the same file the saved configuration is validated against and the import checks
 against, so a value you can pick in the wizard can never be one the import rejects. A
 principal type the list gains later shows up in the dropdown with no change to this
 connector.</p>
+<p><strong>Capitalisation does not matter.</strong> All five fixed-value settings — <strong>Assignment type</strong>,
+<strong>Relationship type</strong>, <strong>Default principal type</strong>, <strong>Groups</strong> (<code>targetType</code>) and <strong>Member
+type</strong> — are matched without regard to case, and so is a <code>principalType</code> column in a row.
+Whichever way you write it, the value is stored the way the accepted list spells it:
+<code>serviceprincipal</code> in a query setting, or <code>USER</code> in a row, is imported as <code>ServicePrincipal</code>
+and <code>User</code>. A value that matches nothing in the list is still refused: a query setting fails
+the run naming the allowed values, and a row falls back to the statement's <strong>Default
+principal type</strong>.</p>
 <hr />
 <h2 id="how-statements-map-to-the-data-model">How statements map to the data model<a class="headerlink" href="#how-statements-map-to-the-data-model" title="Permanent link">&para;</a></h2>
 <p><strong>Columns are matched by name.</strong> Alias your columns to the names below. Matching ignores

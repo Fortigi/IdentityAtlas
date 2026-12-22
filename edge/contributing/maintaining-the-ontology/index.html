@@ -6954,7 +6954,11 @@ Copy a neighbour and change it.</p>
 <h3 id="a-new-principal-type">A new principal type<a class="headerlink" href="#a-new-principal-type" title="Permanent link">&para;</a></h3>
 <p>Add an entry to <code>tools/crawlers/shared/vocabularies/principal-types.json</code> (which is what
 <code>PRINCIPAL_TYPES</code> is) and add a subclass of <code>ia:Principal</code> with <code>ia:typeValue</code>. Every crawler
-schema that references the list follows on its own — no manifest edit.</p>
+schema that references the list follows on its own — no manifest edit — and so does every
+PowerShell consumer that reads it through <code>Get-CrawlerVocabulary</code> (see
+<a href="../../sync/shared/#reading-a-list-from-a-connector">Shared connector vocabularies</a>). The copies
+that are still hand-kept are listed in <code>app/api/src/ontology/vocabularyCopies.js</code>, and its guard
+test fails naming each file that has to change with you.</p>
 <h3 id="a-resource-type-the-code-depends-on">A resource type the code depends on<a class="headerlink" href="#a-resource-type-the-code-depends-on" title="Permanent link">&para;</a></h3>
 <p><code>resourceType</code> is an open vocabulary: a crawler may send anything, and those values do not belong in
 the core. Only when <em>application code</em> starts to branch on a value — it appears in
