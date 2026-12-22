@@ -2890,6 +2890,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../shared/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shared Connector Vocabularies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../scheduling/" class="md-nav__link">
         
   
@@ -7179,7 +7207,7 @@ is exported and imported again goes through the wizard and loses them.</p>
 <td><code>assignmentType</code></td>
 <td><strong>Assignment type</strong></td>
 <td><code>assignments</code></td>
-<td><code>Direct</code> (default), <code>Indirect</code> or <code>Eligible</code></td>
+<td>How the assignment is held: <code>Direct</code> (default), <code>Indirect</code> or <code>Eligible</code></td>
 </tr>
 <tr>
 <td><code>governed</code></td>
@@ -7243,6 +7271,12 @@ is exported and imported again goes through the wizard and loses them.</p>
 </tr>
 </tbody>
 </table>
+<p><strong>Assignment type</strong> and <strong>Default principal type</strong> are dropdowns over
+<a href="../shared/#the-lists">closed vocabularies</a>: each offers the whole accepted list, read from
+the same file the saved configuration is validated against and the import checks every row
+against, so a value you can pick in the wizard can never be one the import rejects. A
+principal type the list gains later shows up in the dropdown with no change to this
+connector.</p>
 <hr />
 <h2 id="how-statements-map-to-the-data-model">How statements map to the data model<a class="headerlink" href="#how-statements-map-to-the-data-model" title="Permanent link">&para;</a></h2>
 <p><strong>Columns are matched by name.</strong> Alias your columns to the names below. Matching ignores

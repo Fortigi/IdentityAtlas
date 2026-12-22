@@ -2636,6 +2636,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../sync/shared/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shared Connector Vocabularies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../sync/scheduling/" class="md-nav__link">
         
   
@@ -7464,6 +7492,15 @@ the left, its parent context on the right. A unit held as two kinds of member (a
 people and its resources) is drawn as one: the other half sits straight under the centre, joined
 by a "Same unit" line. It is experimental
 because it is new and still being shaped.</p>
+<p><strong>Worth a look</strong> is a short list of notes under the graph about what it is showing: an
+account that reaches the centre more than one way, holders who are only eligible, the
+longest route, and how many <strong>non-human accounts</strong> end up with it. Clicking a note selects
+the node it is about. Which accounts count as non-human is the <code>nonHuman</code> flag on the
+<a href="../../sync/shared/#what-one-entry-carries">principal-type vocabulary</a> — the same flag
+account linking uses — so a service principal, a managed identity, a workload identity, an
+AI agent and a server's own machine account all count, and a type added later counts
+without the graph being changed. Each account's glyph and colour come from that entry too;
+a type that names neither gets the generic account look.</p>
 <p>Environment variable: <code>FEATURE_ACCESS_GRAPH=true</code>.</p>
 <h3 id="what-the-switch-does-precisely_8">What the switch does, precisely<a class="headerlink" href="#what-the-switch-does-precisely_8" title="Permanent link">&para;</a></h3>
 <p><strong>On</strong> — <code>GET /api/access-graph/{kind}/{id}</code> and <code>GET /api/access-graph/{kind}/{id}/cluster</code> (the
