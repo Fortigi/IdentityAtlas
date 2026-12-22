@@ -1,5 +1,11 @@
 ## Changes in this PR
 
+- Adding a principal type no longer requires editing the SQL Database crawler — it reads the shared principal-type and assignment-type vocabularies instead of keeping its own copies.
+- The SQL Database crawler now accepts a differently capitalised value in all five of its fixed-value query settings (assignment type, relationship type, default principal type, groups and member type) as well as in a row's `principalType` column, and stores the accepted list's own spelling. Previously a mis-cased value failed the whole import batch it travelled in; such a sync now imports, and a full sync then reconciles that scope.
+- The load-test data generator draws its assignment types from the shared vocabulary, so a generated dataset can no longer carry a value the import rejects.
+
+## Changes in this PR
+
 - Teaching Identity Atlas a new context type (its category, label and icon) is now a single registry entry. The context tree, badges, icons, context pages and the context-upload dialog all read it, and a type the registry does not describe keeps the neutral "Other" behaviour.
 - A context type whose name matches a built-in JavaScript property (such as "constructor") now shows its own name as its label instead of an internal value.
 
