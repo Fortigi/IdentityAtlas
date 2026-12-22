@@ -167,9 +167,9 @@ for exactly what is checked and when.
 SCIM's `userType` is a free-form string, so the crawler maps it onto the Identity
 Atlas principal-type vocabulary. Matching is case-insensitive and exact; a row with
 a blank `userType` is the catch-all; with no match and no catch-all an account is a
-plain `User`. Valid principal types are `User`, `ServicePrincipal`,
-`ManagedIdentity`, `WorkloadIdentity`, `AIAgent`, `ExternalUser`, `SharedMailbox` and
-`MachineAccount`.
+plain `User`. The **Principal type** dropdown offers the whole
+[principal-type vocabulary](shared.md#the-lists) — it reads the same list the schema
+validates your saved configuration against, so the two cannot disagree.
 
 ---
 

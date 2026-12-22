@@ -12,6 +12,7 @@
 
 import { friendlyLabel } from '@ui/utils/formatters';
 import { CATEGORY_META } from '@ui/utils/contextStyles';
+import { isNonHumanPrincipalType, principalTypeGraphKeys } from '@ui/utils/principalTypeRegistry';
 
 export const REL_STYLES = {
   direct:   { label: 'Direct',     color: '--viz-rel-direct',   dash: 'none' },
@@ -88,14 +89,19 @@ const CHIPS = {
   context:   'bg-node-context-soft text-node-context-ink',
 };
 
-const NON_HUMAN = new Set(['ServicePrincipal', 'ManagedIdentity', 'WorkloadIdentity', 'AIAgent']);
-export const isNonHumanAccount = (node) => node?.kind === 'principal' && NON_HUMAN.has(node.type);
+// Which accounts are nobody's — the `nonHuman` flag on the principal-types
+// vocabulary (#1887), the same one account linking derives its orphan filter
+// from. The hand-kept Set this replaces lacked MachineAccount, so a server's own
+// account was never called out as a non-human holder even though the orphan
+// filter already knew it was one.
+export const isNonHumanAccount = (node) => node?.kind === 'principal' && isNonHumanPrincipalType(node.type);
 
+// The icon and chip keys come from the vocabulary entry; the recipes stay in the
+// literal maps above, because Tailwind cannot see a class name composed here. A
+// type whose entry names neither gets the generic account look.
 function principalLook(type) {
-  if (NON_HUMAN.has(type)) return { icon: ICONS.service, chip: CHIPS.service };
-  if (type === 'SharedMailbox') return { icon: ICONS.mailbox, chip: CHIPS.account };
-  if (type === 'MachineAccount') return { icon: ICONS.machine, chip: CHIPS.machine };
-  return { icon: ICONS.account, chip: CHIPS.account };
+  const { icon, chip } = principalTypeGraphKeys(type);
+  return { icon: ICONS[icon] ?? ICONS.account, chip: CHIPS[chip] ?? CHIPS.account };
 }
 
 // resourceType is an open vocabulary: match on the families we know, grey cube otherwise.

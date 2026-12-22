@@ -108,9 +108,16 @@ describe('the committed vocabulary files', () => {
     const schema = JSON.parse(readFileSync(path.join(VOCAB_DIR, 'vocabulary.schema.json'), 'utf8'));
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     const doc = v => ({ name: 'test-list', description: 'A list.', values: v });
-    expect(validate(doc([{ value: 'A', label: 'Ay', icon: 'a', color: 'blue', description: 'first' }]))).toBe(true);
+    expect(validate(doc([{ value: 'A', label: 'Ay', word: 'an ay', icon: 'a', badge: 'service', chip: 'service', tab: false, nonHuman: true, riskClass: 'agent', description: 'first' }]))).toBe(true);
     expect(validate(doc([{ label: 'no value' }]))).toBe(false);
     expect(validate(doc([{ value: 'A', wat: 1 }]))).toBe(false);
+    // `color` was replaced by badge/chip in #1887 — a stale key must not pass
+    // as "presentation we happen to ignore".
+    expect(validate(doc([{ value: 'A', color: 'blue' }]))).toBe(false);
+    // riskClass is a closed pair, so a typo fails here rather than silently
+    // scoring an agent with the user classifiers.
+    expect(validate(doc([{ value: 'A', riskClass: 'robot' }]))).toBe(false);
+    expect(validate(doc([{ value: 'A', nonHuman: 'yes' }]))).toBe(false);
     expect(validate(doc([]))).toBe(false);
     expect(validate({ name: 'test-list', values: [{ value: 'A' }] })).toBe(false);
   });

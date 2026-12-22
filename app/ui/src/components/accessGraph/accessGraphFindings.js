@@ -21,9 +21,11 @@ export function accessGraphFindings(graph, layout, max = 4) {
     out.push({ key: n.key, text: `${n.label} gets it ${paths.length} ways.` });
   }
 
+  // "Non-human account" rather than naming two types: which types count is the
+  // vocabulary's `nonHuman` flag now (#1887), and it already covers five.
   const nonHuman = up.filter(isNonHumanAccount);
   if (nonHuman.length) {
-    out.push({ key: nonHuman[0].key, text: `${plural(nonHuman.length, 'service principal or managed identity gets', 'service principals or managed identities get')} it.` });
+    out.push({ key: nonHuman[0].key, text: `${plural(nonHuman.length, 'non-human account gets', 'non-human accounts get')} it.` });
   }
 
   const eligible = layout.edges.filter(e => e.rel === 'eligible' && layout.side.get(e.from) === 'up');

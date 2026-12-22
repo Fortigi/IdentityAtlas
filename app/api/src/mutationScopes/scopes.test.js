@@ -30,11 +30,18 @@ describe('renderVitestConfig', () => {
     expect(text.endsWith('});\n')).toBe(true);
   });
 
-  it('writes the UI template: standalone, with the react plugin and the @ui alias', () => {
+  it('writes the UI template: standalone, with the react plugin and both aliases', () => {
     const text = renderVitestConfig('ui', 'pilot', ['src/x.test.jsx']);
     expect(text).toContain('stryker.pilot.config.json');
     expect(text).toContain("import react from '@vitejs/plugin-react';");
-    expect(text).toContain("    alias: { '@ui': path.resolve(import.meta.dirname, 'src') },");
+    expect(text).toContain("      '@ui': path.resolve(import.meta.dirname, 'src'),");
+    // '@crawlers' is resolved by WALKING UP to the checkout root, not by
+    // counting directories: Stryker runs in a sandbox under app/ui/.stryker-tmp,
+    // where a counted ../../tools/crawlers lands inside the sandbox and a src/
+    // module importing the closed vocabularies fails the dry run (#1879).
+    expect(text).toContain("      '@crawlers': path.join(checkoutRoot(import.meta.dirname), 'tools', 'crawlers'),");
+    expect(text).toContain("if (existsSync(path.join(dir, 'setup', 'IdentityAtlas.psd1'))) return dir;");
+    expect(text).not.toContain("path.resolve(import.meta.dirname, '../../tools/crawlers')");
     expect(text).toContain("  test: {\n    include: [\n      'src/x.test.jsx',\n    ],\n    exclude: ['**/node_modules/**'],\n");
     // Vitest blanks every stylesheet import unless test.css includes it, and
     // utils/themeTokens.js parses index.css?raw, so exactly that form gets through.

@@ -8,6 +8,7 @@
 import { Router } from 'express';
 import { timedQuery } from '../../perf/sqlTimer.js';
 import { useSql, db, UUID_RE, hasTable, enrichMembers } from './shared.js';
+import { ASSIGNMENT_TYPES } from '../../ingest/validation.js';
 import {
   fetchIdentity, fetchIdentityMembers, fetchMemberRisks, fetchMemberGroupCounts,
   aggregateIdentityAssignments, fetchIdentityContextCount,
@@ -92,9 +93,8 @@ router.get('/identities/:id/assignments', async (req, res) => {
   if (!useSql) return res.json([]);
   const identityId = requireValidIdentityId(req, res);
   if (identityId === null) return;
-  const ALLOWED = ['Direct', 'Indirect', 'Eligible'];
   const type = req.query.type;
-  if (!ALLOWED.includes(type)) return res.status(400).json({ error: 'Invalid assignment type' });
+  if (!ASSIGNMENT_TYPES.includes(type)) return res.status(400).json({ error: 'Invalid assignment type' });
 
   try {
     const p = await db.getPool();

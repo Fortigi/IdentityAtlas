@@ -4,10 +4,14 @@
 // since it was saved. API: /api/contexts/:id/workbench/investigations,
 // /api/workbench/investigations/:id. Design: docs/architecture/m1-discovery-and-design.md.
 
+import assignmentTypes from '@crawlers/shared/vocabularies/assignment-types.json';
 import { columnByKey } from './workbench.columns';
 import { permissionColumnByKey } from './workbench.permissions';
 
-const ACCESS_TYPES = new Set(['Direct', 'Indirect', 'Eligible']);
+// The assignment vocabulary, read from its one source (#1887): a saved cell says
+// how the person holds the resource, and the API validates it against the same
+// list (contexts/workbench/investigationDraft.js).
+const ACCESS_TYPES = new Set(assignmentTypes.values.map(entry => entry.value));
 const VIEW_KEYS = ['columns', 'filters', 'sort', 'includeChildren', 'minHolders', 'columnSearch', 'groupBy', 'orientation',
   'permissionFilters', 'permissionSort', 'maxHolders'];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

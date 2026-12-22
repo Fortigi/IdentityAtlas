@@ -37,11 +37,6 @@ function quotedIn(body) {
   return [...body.matchAll(/'([^']*)'|"([^"]*)"/g)].map(m => m[1] ?? m[2]).filter(Boolean);
 }
 
-/** The property names of a captured object-literal body (`{ Direct: 0, … }`). */
-function keysIn(body) {
-  return [...body.matchAll(/([A-Za-z][A-Za-z0-9_]*)\s*:/g)].map(m => m[1]);
-}
-
 /** The backticked tokens of a captured prose fragment (`` `User`, `ServicePrincipal` ``). */
 function backtickedIn(body) {
   return [...body.matchAll(/`([^`]+)`/g)].map(m => m[1]);
@@ -69,7 +64,7 @@ function tableRowsIn(body) {
   return values;
 }
 
-const TOKEN_READERS = { quoted: quotedIn, keys: keysIn, backticked: backtickedIn, tableRows: tableRowsIn };
+const TOKEN_READERS = { quoted: quotedIn, backticked: backtickedIn, tableRows: tableRowsIn };
 
 const lineOf = (text, index) => text.slice(0, index).split('\n').length;
 
@@ -125,27 +120,6 @@ const PRINCIPAL_COPIES = [
     convertingSlice: '#1888',
   },
   {
-    file: 'tools/crawlers/mssql/wizardLogic.js',
-    what: 'PRINCIPAL_TYPES',
-    anchor: /export const PRINCIPAL_TYPES\s*=\s*\[([^\]]*)\]/,
-    classification: 'equality',
-    convertingSlice: '#1887',
-  },
-  {
-    file: 'tools/crawlers/midpoint/ConfigWizard.jsx',
-    what: 'PRINCIPAL_TYPE_OPTIONS',
-    anchor: /const PRINCIPAL_TYPE_OPTIONS\s*=\s*\[([^\]]*)\]/,
-    classification: 'equality',
-    convertingSlice: '#1887',
-  },
-  {
-    file: 'tools/crawlers/scim/ConfigWizard.jsx',
-    what: 'PRINCIPAL_TYPE_OPTIONS',
-    anchor: /const PRINCIPAL_TYPE_OPTIONS\s*=\s*\[([^\]]*)\]/,
-    classification: 'equality',
-    convertingSlice: '#1887',
-  },
-  {
     // Guard-only (P10): nothing under tools/crawlers/csv/ is changed by #1695's
     // slices, so a new principal type fails CI naming this file rather than
     // slipping past it. No slice converts it yet.
@@ -154,26 +128,6 @@ const PRINCIPAL_COPIES = [
     anchor: /\$validTypes\s*=\s*@\(([^)]*)\)/,
     classification: 'equality',
     convertingSlice: 'deferred: CSV work',
-  },
-  {
-    // Known defect: this list lacks WorkloadIdentity, so a federated-credential
-    // identity is never reported as an orphan. Containment keeps it green — the
-    // gap closes in #1887, where membership derives from a semantic flag on the
-    // vocabulary rather than from a hand-kept list.
-    file: 'app/api/src/accountlinking/orphanQuery.js',
-    what: 'NON_HUMAN_PRINCIPAL_TYPES',
-    anchor: /export const NON_HUMAN_PRINCIPAL_TYPES\s*=\s*\[([^\]]*)\]/,
-    classification: 'subset',
-    convertingSlice: '#1887',
-  },
-  {
-    // The mirror image of the gap above: this twin has WorkloadIdentity and
-    // lacks MachineAccount (which it handles with its own chip instead).
-    file: 'app/ui/src/components/accessGraph/accessGraphPresentation.js',
-    what: 'NON_HUMAN',
-    anchor: /const NON_HUMAN\s*=\s*new Set\(\[([^\]]*)\]\)/,
-    classification: 'subset',
-    convertingSlice: '#1887',
   },
   {
     file: 'tools/crawlers/azure-rm/AzureRMCrawler.Phases.ps1',
@@ -200,75 +154,6 @@ const PRINCIPAL_COPIES = [
 
 // ── assignmentType ──────────────────────────────────────────────────────────
 const ASSIGNMENT_COPIES = [
-  {
-    // A standalone literal (P8): it imports nothing from the live export, so it
-    // drifts silently. The pin tests that `toEqual` the export do not.
-    file: 'app/api/src/ingest/assignmentTypes.guard.test.js',
-    what: 'ALLOWED',
-    anchor: /^const ALLOWED\s*=\s*\[([^\]]*)\]/m,
-    classification: 'equality',
-    convertingSlice: '#1887',
-  },
-  {
-    file: 'app/api/src/auth/ownerAccess/tiers.js',
-    what: 'the LIVE assignment predicate',
-    anchor: /"assignmentType" IN \(([^)]*)\)/,
-    classification: 'equality',
-    convertingSlice: '#1887',
-  },
-  {
-    file: 'app/api/src/contexts/teamOverview.js',
-    what: 'LIVE_ASSIGNMENT',
-    anchor: /"assignmentType" IN \(([^)]*)\)/,
-    classification: 'equality',
-    convertingSlice: '#1887',
-  },
-  {
-    file: 'app/api/src/contexts/unitAccess.js',
-    what: "holdsOf()'s assignmentType filter",
-    anchor: /"assignmentType" IN \(([^)]*)\)/,
-    classification: 'equality',
-    convertingSlice: '#1887',
-  },
-  {
-    // Compared on its KEYS. A fourth assignment type makes STRENGTH[…]
-    // undefined, every comparison in strongest() false, and whichever row
-    // arrived first wins regardless of real strength — silently mis-ranked.
-    file: 'app/api/src/contexts/unitAccess.js',
-    what: 'the keys of STRENGTH',
-    anchor: /const STRENGTH\s*=\s*\{([^}]*)\}/,
-    tokens: 'keys',
-    classification: 'equality',
-    convertingSlice: '#1887',
-  },
-  {
-    file: 'app/api/src/contexts/workbench/investigationDraft.js',
-    what: 'ACCESS_TYPES',
-    anchor: /export const ACCESS_TYPES\s*=\s*Object\.freeze\(\[([^\]]*)\]\)/,
-    classification: 'equality',
-    convertingSlice: '#1887',
-  },
-  {
-    file: 'app/api/src/routes/identities/detail.js',
-    what: "the identity-assignments filter's ALLOWED",
-    anchor: /const ALLOWED\s*=\s*\[([^\]]*)\]/,
-    classification: 'equality',
-    convertingSlice: '#1887',
-  },
-  {
-    file: 'app/api/src/nlreports/catalog.js',
-    what: "the assignmentType value source",
-    anchor: /assignmentType: `SELECT unnest\(ARRAY\[([^\]]*)\]\)/,
-    classification: 'equality',
-    convertingSlice: '#1887',
-  },
-  {
-    file: 'app/ui/src/components/workbench/workbench.save.js',
-    what: 'ACCESS_TYPES',
-    anchor: /const ACCESS_TYPES\s*=\s*new Set\(\[([^\]]*)\]\)/,
-    classification: 'equality',
-    convertingSlice: '#1887',
-  },
   {
     file: 'test/demo-dataset/parts/DemoRealismAccess.ps1',
     what: "Add-DemoAssignment's ValidateSet",
@@ -303,11 +188,34 @@ const ASSIGNMENT_COPIES = [
   },
 ].map(site => ({ ...site, vocabulary: 'assignment-types' }));
 
+// ── deliberate SQL-connector subsets (#1887 D14) ────────────────────────────
+// The SQL wizard offers only the values that crawler writes, which is a chosen
+// literal, not a copy — but nothing stopped one of them naming a value the
+// vocabulary dropped, so they join the net as `subset` entries instead.
+const SQL_WIZARD_SUBSETS = [
+  {
+    file: 'tools/crawlers/mssql/wizardLogic.js',
+    what: 'RELATIONSHIP_TYPES',
+    anchor: /export const RELATIONSHIP_TYPES\s*=\s*\[([^\]]*)\]/,
+    vocabulary: 'relationship-types',
+    classification: 'subset',
+    convertingSlice: 'deferred: SQL connector (the two types the crawler writes)',
+  },
+  {
+    file: 'tools/crawlers/mssql/wizardLogic.js',
+    what: 'CONTEXT_TARGET_TYPES',
+    anchor: /export const CONTEXT_TARGET_TYPES\s*=\s*\[([^\]]*)\]/,
+    vocabulary: 'context-target-types',
+    classification: 'subset',
+    convertingSlice: 'deferred: SQL connector (the targets a query can fill)',
+  },
+];
+
 /**
  * Every remaining hand-kept copy of a closed vocabulary in the repository.
  * Delete an entry when its converting slice makes the site read the vocabulary.
  */
-export const COPY_SITES = [...PRINCIPAL_COPIES, ...ASSIGNMENT_COPIES];
+export const COPY_SITES = [...PRINCIPAL_COPIES, ...ASSIGNMENT_COPIES, ...SQL_WIZARD_SUBSETS];
 
 /**
  * The hand-written documentation lists of the same vocabularies (D10). A doc

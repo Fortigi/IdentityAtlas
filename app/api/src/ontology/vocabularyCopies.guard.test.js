@@ -3,8 +3,11 @@
 // Slice 1a (#1885) gave every closed list one editable JSON source. The copies
 // that predate it are still hand-kept, so adding a value to a vocabulary can
 // still leave one behind without anyone noticing — that is how WorkloadIdentity
-// went missing from the orphan filter. Until #1887 / #1888 convert them, this
-// test fails once per copy that disagrees, each failure naming the file.
+// went missing from the orphan filter. #1887 converted the JavaScript ones —
+// the wizards, the UI maps, the semantic lists and the assignment-type SQL all
+// read the vocabulary now — so what is left is PowerShell (#1888) and the two
+// deferred CSV copies. Until those convert, this test fails once per copy that
+// disagrees, each failure naming the file.
 //
 // Three outcomes, never a silent fourth:
 //   - a full copy that is not exactly the vocabulary  → red, naming the file;
@@ -57,9 +60,48 @@ describe('hand-kept copies agree with their vocabulary', () => {
 
   // The guard net is only worth its run time if it actually reaches the copies.
   it('reaches every copy it claims to guard', () => {
-    expect(comparable.length).toBeGreaterThanOrEqual(22);
+    expect(comparable.length).toBeGreaterThanOrEqual(10);
     for (const site of comparable) {
       expect(siteValues(site).values.length, label(site)).toBeGreaterThan(0);
+    }
+  });
+});
+
+// AC-8 of #1887: what adding a principal type now costs. The whole point of the
+// slice is that a new type is ONE vocabulary entry — so this asserts the price
+// rather than assuming it, against a stubbed vocabulary instead of editing the
+// shipped JSON. Every JavaScript consumer derives, so none of them appears here;
+// the two PowerShell copies that remain do, by design, and must stay `equality`
+// entries rather than being reclassified to make this green.
+describe('adding a principal type leaves exactly the PowerShell copies to fix', () => {
+  const withTestType = [...vocabulary('principal-types'), 'TestRobot'];
+  const principalSites = COPY_SITES.filter(s => s.vocabulary === 'principal-types'
+    && (s.classification === 'equality' || s.classification === 'subset'));
+
+  const complaints = () => principalSites
+    .map(site => [site.file, driftOf(site, siteValues(site), withTestType)])
+    .filter(([, message]) => message !== null);
+
+  it('names only the two PowerShell lists #1888 and the CSV work still own', () => {
+    expect(complaints().map(([file]) => file).sort()).toEqual([
+      'tools/crawlers/csv/CSVCrawler.Transform.ps1',
+      'tools/crawlers/mssql/SqlCrawler.Functions.ps1',
+    ]);
+  });
+
+  it('says what to add, so the failure is actionable on its own', () => {
+    for (const [file, message] of complaints()) {
+      expect(message, file).toContain('missing [TestRobot]');
+    }
+  });
+
+  // The deliberate subsets must NOT complain: a narrower list is still contained
+  // in the widened vocabulary, so a new type costs them nothing.
+  it('leaves the deliberate subsets alone', () => {
+    const subsets = principalSites.filter(s => s.classification === 'subset');
+    expect(subsets.length).toBeGreaterThan(0);
+    for (const site of subsets) {
+      expect(driftOf(site, siteValues(site), withTestType), label(site)).toBeNull();
     }
   });
 });
@@ -97,8 +139,8 @@ describe('a site that cannot be parsed fails loudly', () => {
   // Both quote styles are read, so converting a JS copy to double quotes (or a
   // Prettier run doing it) does not quietly take the site out of the net.
   it('reads a double-quoted list as readily as a single-quoted one', () => {
-    const jsx = comparable.find(s => s.file.endsWith('.jsx'));
-    const found = siteValues(jsx, () => 'const PRINCIPAL_TYPE_OPTIONS = ["User", "MachineAccount"];\n');
+    const doubleQuoted = { ...site, anchor: /const PRINCIPAL_TYPE_OPTIONS\s*=\s*\[([^\]]*)\]/ };
+    const found = siteValues(doubleQuoted, () => 'const PRINCIPAL_TYPE_OPTIONS = ["User", "MachineAccount"];\n');
     expect(found.values).toEqual(['User', 'MachineAccount']);
   });
 
@@ -106,31 +148,6 @@ describe('a site that cannot be parsed fails loudly', () => {
     const empty = { ...site, anchor: /(.*)/, file: 'tools/crawlers/example.ps1' };
     expect(() => siteValues(empty, () => '\n')).toThrow(/tools\/crawlers\/example\.ps1:1: could not parse/);
     expect(() => siteValues(empty, () => '\n')).toThrow(/holds no readable values/);
-  });
-});
-
-// The one entry compared on object KEYS rather than quoted values: a fourth
-// assignment type makes STRENGTH[…] undefined, every comparison in strongest()
-// false, and whichever row arrived first wins regardless of real strength.
-describe('the STRENGTH map is compared on its keys', () => {
-  const site = COPY_SITES.find(s => s.tokens === 'keys');
-
-  it('reads the keys, not the values', () => {
-    expect(site.file).toBe('app/api/src/contexts/unitAccess.js');
-    expect(siteValues(site).values).toEqual(vocabulary('assignment-types'));
-  });
-
-  it('names the file and the extra key when a fourth type is added', () => {
-    const fixture = 'const STRENGTH = { Direct: 0, Indirect: 1, Eligible: 2, Provisional: 3 };\n';
-    const msg = driftOf(site, siteValues(site, () => fixture), vocabulary('assignment-types'));
-    expect(msg).toContain('app/api/src/contexts/unitAccess.js');
-    expect(msg).toContain('holds unknown [Provisional]');
-  });
-
-  it('names the missing key when the map falls behind the vocabulary', () => {
-    const fixture = 'const STRENGTH = { Direct: 0, Indirect: 1 };\n';
-    const msg = driftOf(site, siteValues(site, () => fixture), vocabulary('assignment-types'));
-    expect(msg).toContain('missing [Eligible]');
   });
 });
 

@@ -7,7 +7,31 @@
 import { describe, it, expect } from 'vitest';
 import {
   validateEnvelope, validateRecords, ASSIGNMENT_ORIGINS, ENTITY_KEY_MAP, ENTITY_SCOPE_MAP,
+  ASSIGNMENT_TYPES, sqlStringLiteral, vocabularySqlList, assignmentTypeSqlList,
 } from './validation.js';
+
+// ── SQL value lists (#1887 D15) ───────────────────────────────────────────────
+
+describe('vocabulary SQL lists', () => {
+  it('quotes a value and doubles a quote inside it', () => {
+    expect(sqlStringLiteral('Direct')).toBe("'Direct'");
+    expect(sqlStringLiteral("O'Brien")).toBe("'O''Brien'");
+    expect(sqlStringLiteral("'; DROP TABLE x; --")).toBe("'''; DROP TABLE x; --'");
+  });
+
+  it('renders every assignment type, in vocabulary order, by default', () => {
+    expect(assignmentTypeSqlList()).toBe(ASSIGNMENT_TYPES.map(v => `'${v}'`).join(', '));
+  });
+
+  it('renders a chosen subset of the vocabulary', () => {
+    expect(assignmentTypeSqlList(['Direct', 'Eligible'])).toBe("'Direct', 'Eligible'");
+  });
+
+  it('refuses a value the vocabulary does not list, naming it', () => {
+    expect(() => assignmentTypeSqlList(['Direct', "x') OR 1=1 --"])).toThrow(/is not a "assignment-types" value/);
+    expect(() => vocabularySqlList('assignment-types', ['Owner'])).toThrow(/"Owner"/);
+  });
+});
 
 // ── validateEnvelope ──────────────────────────────────────────────────────────
 

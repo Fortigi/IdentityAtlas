@@ -11,6 +11,7 @@ import WizardShell from '@ui/components/WizardShell';
 import Button from '@ui/components/ui/Button';
 import Combobox from '@ui/components/inputs/Combobox';
 import Select from '@ui/components/inputs/Select';
+import principalTypes from '@crawlers/shared/vocabularies/principal-types.json';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -37,7 +38,10 @@ const SYNC_OPTIONS = [
 ];
 
 const RESOURCE_TYPE_OPTIONS  = ['BusinessRole', 'Service', 'Resource', 'Application', 'AppRole', 'Entitlement', 'DelegatedPermission'];
-const PRINCIPAL_TYPE_OPTIONS = ['User', 'ServicePrincipal', 'ManagedIdentity', 'WorkloadIdentity', 'AIAgent', 'ExternalUser', 'SharedMailbox', 'MachineAccount'];
+// The closed principal-type vocabulary, read from its one editable source
+// rather than re-listed here (#1887) — the same file this crawler.json's
+// `$vocab` marker points at, so the dropdown and the schema agree.
+const PRINCIPAL_TYPE_OPTIONS = principalTypes.values.map(entry => entry.value);
 const FIELD_CLS = 'text-sm border border-border rounded px-2 py-1';
 
 // ─── Wizard ───────────────────────────────────────────────────────────────────

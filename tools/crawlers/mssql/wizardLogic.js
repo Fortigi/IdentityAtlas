@@ -3,7 +3,11 @@
 // in a gate or in the saved shape is caught without rendering anything
 // (tools/crawlers/CLAUDE.md → "Extract non-trivial logic into pure, exported
 // functions").
+import assignmentTypes from '@crawlers/shared/vocabularies/assignment-types.json';
+import principalTypes from '@crawlers/shared/vocabularies/principal-types.json';
 import { presetQueries } from './sqlPresets.js';
+
+const valuesOf = (vocabulary) => vocabulary.values.map(entry => entry.value);
 
 // ─── Targets and slot constants (mirror crawler.json `queries[].*`) ──────────
 
@@ -21,10 +25,16 @@ export const TARGETS = [
   { id: 'context-members',  label: 'Context members',  contract: 'memberId and contextId or contextName (matched to the Contexts query by name, ignoring case and surrounding spaces)' },
 ];
 export const TARGET_IDS = TARGETS.map(t => t.id);
-export const ASSIGNMENT_TYPES = ['Direct', 'Indirect', 'Eligible'];
+// The two closed vocabularies the dropdowns offer whole, read from their one
+// editable source rather than re-listed here (#1887) — the same files the
+// crawler.json `$vocab` markers point at, so the wizard and the schema it saves
+// against cannot disagree. The two lists below them stay chosen literals: they
+// are the subsets this crawler writes, guarded as such by the inventory in
+// app/api/src/ontology/vocabularyCopies.js.
+export const ASSIGNMENT_TYPES = valuesOf(assignmentTypes);
+export const PRINCIPAL_TYPES = valuesOf(principalTypes);
 export const RELATIONSHIP_TYPES = ['Contains', 'GrantsAccessTo'];
 export const CONTEXT_TARGET_TYPES = ['Resource', 'Identity', 'Principal'];
-export const PRINCIPAL_TYPES = ['User', 'ServicePrincipal', 'ManagedIdentity', 'WorkloadIdentity', 'AIAgent', 'ExternalUser', 'SharedMailbox', 'MachineAccount'];
 
 // Which slot-level constants each target uses. A field a target does not use is
 // left out of the saved slot entirely, so the crawler never sees a stray
