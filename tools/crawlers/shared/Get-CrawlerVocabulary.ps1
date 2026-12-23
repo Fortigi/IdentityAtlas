@@ -6,13 +6,16 @@
 .DESCRIPTION
     Every closed value list (principal types, assignment types, the context
     lists, the certification outcomes) is declared ONCE, as a JSON file under
-    tools/crawlers/shared/vocabularies/. PowerShell cannot import the JavaScript
+    model/vocabularies/. PowerShell cannot import the JavaScript
     readers, which is why the crawlers used to keep private copies of those
     lists; this is what replaces them. A crawler asks for a list by name and
     gets the values the rest of the product validates against.
 
-    The folder is resolved HERE and nowhere else, so moving the shared model data
-    out of the crawler tree is a change to one default parameter.
+    The folder is resolved HERE and nowhere else (Get-ModelVocabularyDirectory):
+    IA_MODEL_DIR when the layout names it (both Docker images), otherwise the
+    model/ folder found by walking up from this file (a checkout, the node
+    launcher's bundled-scripts). Core owns that folder; the crawlers only read
+    it (#2039).
 
     It never falls back to a baked-in list: a missing, unreadable or empty
     vocabulary file throws, naming the full path, because a fallback would be the
@@ -31,6 +34,31 @@ if (-not $script:CrawlerVocabularyCache) {
     $script:CrawlerVocabularyCache = @{}
 }
 
+# Where the shipped vocabulary files are: $ModelDir/vocabularies when IA_MODEL_DIR
+# names the model folder, else the nearest model/vocabularies at or above $Start.
+# Walking up rather than counting directories: this file sits at a different
+# depth under a checkout (tools/crawlers/shared/), the worker image
+# (/app/tools/crawlers/shared/) and the launcher (bundled-scripts/tools/...), and
+# the model folder is a sibling of tools/ in every one of them.
+function Get-ModelVocabularyDirectory {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [string]$Start = $PSScriptRoot,
+        [string]$ModelDir = $env:IA_MODEL_DIR
+    )
+    if ($ModelDir) { return (Join-Path $ModelDir 'vocabularies') }
+    $dir = $Start
+    while ($dir) {
+        $candidate = Join-Path (Join-Path $dir 'model') 'vocabularies'
+        if (Test-Path -LiteralPath $candidate -PathType Container) { return $candidate }
+        $parent = Split-Path -Path $dir -Parent
+        if ($parent -eq $dir) { break }
+        $dir = $parent
+    }
+    throw "Get-CrawlerVocabulary: no model/vocabularies folder at or above $Start. Set IA_MODEL_DIR to say where the model folder lives."
+}
+
 # The accepted values of one vocabulary, in the file's own order (which some of
 # them, such as assignment-types, make meaningful).
 #
@@ -44,7 +72,7 @@ function Get-CrawlerVocabulary {
         [Parameter(Mandatory)] [string]$Name,
         [string]$Directory
     )
-    $folder = if ($Directory) { $Directory } else { Join-Path $PSScriptRoot 'vocabularies' }
+    $folder = if ($Directory) { $Directory } else { Get-ModelVocabularyDirectory }
     $key = "$folder|$Name"
     if ($script:CrawlerVocabularyCache.ContainsKey($key)) {
         return $script:CrawlerVocabularyCache[$key]

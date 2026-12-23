@@ -28,7 +28,7 @@
 //     Ancestor, not direct parent: ia:FormalUnit and ia:WorkUnit sit between a
 //     type and ia:OrganizationalUnit.
 //
-// The registry is tools/crawlers/shared/classifications/context-types.json —
+// The registry is model/classifications/context-types.json —
 // the one place a context type's template, wording and icon are declared
 // (ingest/contextClassification.js reads it). Messages name it, because it is
 // the file to fix.
@@ -94,7 +94,7 @@ function checkUsage(byValue, branchedOn, written = []) {
 
 // The file an author edits to change any of the three lists below — named in
 // every message, because it is the one place to fix them.
-const REGISTRY = 'tools/crawlers/shared/classifications/context-types.json';
+const REGISTRY = 'model/classifications/context-types.json';
 
 // The work-unit family agrees with the code in both directions; every type an
 // upload writes is defined.

@@ -4,7 +4,7 @@
 // since it was saved. API: /api/contexts/:id/workbench/investigations,
 // /api/workbench/investigations/:id. Design: docs/architecture/m1-discovery-and-design.md.
 
-import assignmentTypes from '@crawlers/shared/vocabularies/assignment-types.json';
+import assignmentTypes from '@model/vocabularies/assignment-types.json';
 import { columnByKey } from './workbench.columns';
 import { permissionColumnByKey } from './workbench.permissions';
 

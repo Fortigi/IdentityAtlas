@@ -20,6 +20,7 @@
 BeforeAll {
     $script:repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
     $script:sharedDir = Join-Path $script:repoRoot 'tools' 'crawlers' 'shared'
+    $script:modelVocabDir = Join-Path $script:repoRoot 'model' 'vocabularies'
     . (Join-Path $script:sharedDir 'Get-CrawlerVocabulary.ps1')
 
     # A fixture vocabulary folder holding exactly $Files (name -> raw text).
@@ -36,7 +37,7 @@ BeforeAll {
     # The shipped file, read independently of the loader.
     function Get-ShippedValues {
         param([string]$Name)
-        $file = Join-Path $script:sharedDir 'vocabularies' "$Name.json"
+        $file = Join-Path $script:modelVocabDir "$Name.json"
         return @((Get-Content -LiteralPath $file -Raw | ConvertFrom-Json).values.value)
     }
 }
@@ -153,24 +154,58 @@ Describe 'Get-CrawlerVocabularyCacheKey' {
     }
 }
 
-# The second layout the loader has to work in. It resolves everything from its
-# own file, so the only thing that can break the image is the image not shipping
-# the tree intact — which is exactly what this asserts, rather than assuming it.
+# Where the loader finds the shipped folder. The model data is core's, not the
+# crawler tree's (#2039): IA_MODEL_DIR names it where a layout sets it, and
+# otherwise the loader walks up from its own file to the nearest model/ folder.
+Describe 'Get-ModelVocabularyDirectory — finding the model folder' {
+    It 'reads the repo model/vocabularies from a checkout, with nothing set' {
+        Get-ModelVocabularyDirectory -ModelDir '' | Should -Be $script:modelVocabDir
+    }
+
+    It 'takes IA_MODEL_DIR verbatim when a layout names the folder' {
+        Get-ModelVocabularyDirectory -ModelDir (Join-Path $TestDrive 'elsewhere') |
+            Should -Be (Join-Path $TestDrive 'elsewhere' 'vocabularies')
+    }
+
+    It 'walks up from the worker image layout (/app/tools/crawlers/shared → /app/model)' {
+        $app = Join-Path $TestDrive 'app'
+        $loaderDir = Join-Path $app 'tools' 'crawlers' 'shared'
+        $null = New-Item -ItemType Directory -Path $loaderDir, (Join-Path $app 'model' 'vocabularies') -Force
+        Get-ModelVocabularyDirectory -Start $loaderDir -ModelDir '' | Should -Be (Join-Path $app 'model' 'vocabularies')
+    }
+
+    It 'throws naming IA_MODEL_DIR when there is no model folder above it' {
+        $lonely = Join-Path $TestDrive 'lonely' 'tools' 'crawlers' 'shared'
+        $null = New-Item -ItemType Directory -Path $lonely -Force
+        { Get-ModelVocabularyDirectory -Start $lonely -ModelDir '' } | Should -Throw '*IA_MODEL_DIR*'
+    }
+}
+
+# The second layout the loader has to work in: the image must ship the model
+# folder beside the crawler tree and name it — asserted here rather than assumed.
 Describe 'The worker image ships the loader and the lists it reads' {
     BeforeAll {
         $script:dockerfile = Get-Content -LiteralPath (Join-Path $script:repoRoot 'setup' 'docker' 'Dockerfile.powershell') -Raw
     }
 
-    It 'stages the whole crawler tree, so shared/vocabularies/ travels with it' {
+    It 'stages the crawler tree, where the loader lives' {
         $script:dockerfile | Should -Match '(?m)^COPY tools/crawlers/ \./tools/crawlers/\s*$'
     }
 
-    It 'keeps the loader and its folder beside each other in the repo, which is what the image copies' {
-        $loader = Join-Path $script:sharedDir 'Get-CrawlerVocabulary.ps1'
-        Test-Path -LiteralPath $loader -PathType Leaf | Should -BeTrue
-        # Same parent: the loader's default -Directory is $PSScriptRoot/vocabularies,
-        # so moving either one apart from the other breaks both layouts at once.
-        Test-Path -LiteralPath (Join-Path (Split-Path $loader -Parent) 'vocabularies') -PathType Container | Should -BeTrue
+    It 'stages the model folder as a sibling of tools/ and names it with IA_MODEL_DIR' {
+        $script:dockerfile | Should -Match '(?m)^COPY model/ \./model/\s*$'
+        $script:dockerfile | Should -Match '(?m)^ENV IA_MODEL_DIR=/app/model\s*$'
+    }
+}
+
+# The third: PSMutant copies sandboxSubtrees into a sandbox and runs the mapped
+# Pester suites there. Without model/ the loader finds no vocabularies and every
+# suite that reads one fails, so the weekly mutation run would break.
+Describe 'The PowerShell mutation sandbox carries the model folder' {
+    It 'lists model among the sandbox subtrees, beside tools' {
+        $cfg = Get-Content -LiteralPath (Join-Path $script:repoRoot '.ci' 'psmutant.config.json') -Raw | ConvertFrom-Json
+        $cfg.sandboxSubtrees | Should -Contain 'tools'
+        $cfg.sandboxSubtrees | Should -Contain 'model'
     }
 }
 
@@ -182,7 +217,7 @@ Describe 'Get-CertificationOutcomes delegates to the loader' {
     It 'is the vocabulary, read through the one reader of the folder' {
         Get-CertificationOutcomes | Should -Be (Get-CrawlerVocabulary -Name 'certification-decision-outcomes')
         Get-CrawlerVocabularyCacheKey |
-            Should -Contain "$(Join-Path $script:sharedDir 'vocabularies')|certification-decision-outcomes"
+            Should -Contain "$($script:modelVocabDir)|certification-decision-outcomes"
     }
 
     It 'keeps resolving a source word against it' {

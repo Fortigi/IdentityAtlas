@@ -813,9 +813,9 @@ describe('IdentityIQ presets match the real schema', () => {
 // a kind the ingest refuses would only fail at the first upload, and a kind it
 // accepts but the copies lack cannot be chosen. Order is free — the wizard puts
 // its default first.
-describe('the context kinds match tools/crawlers/shared/vocabularies/context-target-types.json', () => {
+describe('the context kinds match model/vocabularies/context-target-types.json', () => {
   const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
-  const vocabulary = JSON.parse(read('../shared/vocabularies/context-target-types.json')).values.map(v => v.value).sort();
+  const vocabulary = JSON.parse(read('../../../model/vocabularies/context-target-types.json')).values.map(v => v.value).sort();
 
   it('in the wizard', () => {
     expect([...CONTEXT_TARGET_TYPES].sort()).toEqual(vocabulary);

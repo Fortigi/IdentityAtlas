@@ -48,6 +48,7 @@ on:
       - 'app/api/src/**'
       - 'app/ui/src/**'
       - 'tools/crawlers/**'
+      - 'model/**'
       - 'tools/powershell-sdk/**'
       - 'tools/riskscoring/**'
       - 'test/unit/**'

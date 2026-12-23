@@ -111,7 +111,7 @@ Describe 'Crawler manifests with a $vocab marker' {
     BeforeAll {
         $script:repoRoot      = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
         $script:crawlersRoot  = Join-Path $script:repoRoot 'tools' 'crawlers'
-        $script:vocabDir      = Join-Path $script:crawlersRoot 'shared' 'vocabularies'
+        $script:vocabDir      = Join-Path $script:repoRoot 'model' 'vocabularies'
         $script:ManifestFiles = Get-ChildItem -Path $script:crawlersRoot -Filter 'crawler.json' -Recurse -ErrorAction SilentlyContinue |
             Where-Object { $_.DirectoryName -notmatch '[\\/]dev[\\/]|[\\/]node_modules[\\/]' }
         $script:MarkedFiles   = $script:ManifestFiles |
@@ -122,7 +122,7 @@ Describe 'Crawler manifests with a $vocab marker' {
         @($script:MarkedFiles).Count | Should -BeGreaterThan 0 -Because 'the enum copies were converted to markers'
     }
 
-    It 'every marker names a vocabulary file that ships in tools/crawlers/shared/vocabularies' {
+    It 'every marker names a vocabulary file that ships in model/vocabularies' {
         foreach ($file in $script:MarkedFiles) {
             foreach ($m in [regex]::Matches((Get-Content $file.FullName -Raw), '"\$vocab"\s*:\s*"([^"]+)"')) {
                 Join-Path $script:vocabDir "$($m.Groups[1].Value).json" | Should -Exist

@@ -201,6 +201,8 @@ jobs:
             pester:
               - 'tools/powershell-sdk/**'
               - 'tools/crawlers/shared/**'
+              # The closed vocabularies the crawlers read through Get-CrawlerVocabulary (#2039).
+              - 'model/**'
               - 'setup/docker/Invoke-CrawlerJob.ps1'
               - 'setup/docker/Invoke-CrawlerJobProcess.ps1'
               - 'setup/docker/Build-FGContexts.ps1'
@@ -242,6 +244,9 @@ jobs:
               - 'tools/scale-dataset/**'
               # The core ontology is checked by the API suite (unit check + contract test).
               - 'ontology/**'
+              # The model data the API loads at startup and guards: the closed
+              # vocabularies and the classification registries (#2039).
+              - 'model/**'
               # The JS mutation-scope declarations are checked by the API suite
               # (src/mutationScopes/, src/mutationScope.guard.test.js). The Vitest configs
               # generated from them are git-ignored (#1883), so they never appear in a PR.
@@ -257,6 +262,9 @@ jobs:
               - 'tools/crawlers/**/*.jsx'
               - 'tools/crawlers/**/*.test.js'
               - 'tools/crawlers/**/*.test.jsx'
+              # The UI and the wizards import the closed vocabularies and the
+              # classification registry through '@model' (#2039).
+              - 'model/**'
             openapi:
               - 'app/api/src/openapi.yaml'
             # The docs site: pages, the hand-curated nav, and the guard itself.

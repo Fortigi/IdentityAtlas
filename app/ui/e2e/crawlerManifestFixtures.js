@@ -15,7 +15,7 @@ import { fileURLToPath } from 'url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export const CRAWLERS_ROOT = join(__dirname, '..', '..', '..', 'tools', 'crawlers');
-export const VOCABULARIES_ROOT = join(CRAWLERS_ROOT, 'shared', 'vocabularies');
+export const VOCABULARIES_ROOT = join(__dirname, '..', '..', '..', 'model', 'vocabularies');
 
 /** The values of a closed vocabulary, read from its one editable source. */
 export function vocabularyValues(list) {

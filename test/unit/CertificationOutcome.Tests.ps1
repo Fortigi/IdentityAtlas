@@ -8,7 +8,7 @@
 BeforeAll {
     $script:shared = Join-Path $PSScriptRoot '..' '..' 'tools' 'crawlers' 'shared'
     . (Join-Path $script:shared 'ConvertTo-CertificationOutcome.ps1')
-    $script:vocabulary = @((Get-Content -LiteralPath (Join-Path $script:shared 'vocabularies' 'certification-decision-outcomes.json') -Raw | ConvertFrom-Json).values.value)
+    $script:vocabulary = @((Get-Content -LiteralPath (Join-Path $PSScriptRoot '..' '..' 'model' 'vocabularies' 'certification-decision-outcomes.json') -Raw | ConvertFrom-Json).values.value)
 }
 
 Describe 'Get-CertificationOutcomes' {

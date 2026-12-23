@@ -13,7 +13,8 @@ import { vocabulary } from './ingest/vocabularies.js';
 import { CRAWLER_MANIFESTS_DIR } from './lib/crawlerDir.js';
 
 // Where the manifests live (Docker /app/crawlers, node launcher, repo checkout)
-// is resolved by lib/crawlerDir.js, which the vocabulary loader shares.
+// is resolved by lib/crawlerDir.js. The vocabularies the markers below expand
+// are not in that tree: ingest/vocabularies.js reads them from model/ (#2039).
 // Re-exported for routes/jobs.js and routes/crawlerFiles.js.
 export { CRAWLER_MANIFESTS_DIR };
 
@@ -24,7 +25,7 @@ export const _crawlerManifests = Object.create(null);   // type → manifest obj
 const _configValidators = Object.create(null);          // type → compiled ajv validator (or null)
 
 // A `{"$vocab": "<list>"}` marker stands for the whole of a closed vocabulary
-// (tools/crawlers/shared/vocabularies/), so a crawler's configSchema references
+// (model/vocabularies/), so a crawler's configSchema references
 // a list instead of carrying a hand-kept copy of it. Expanded HERE and nowhere
 // else (#1695 D1/D6), before ajv compiles the schema, in canonical list order.
 // A marker naming no list throws, which the per-manifest catch below turns into

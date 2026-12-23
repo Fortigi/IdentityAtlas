@@ -5,7 +5,7 @@
 // of four places: the Users-page tabs, the detail-page badge, the plain word a
 // members table prints, and the access graph's icon + chip. They disagreed with
 // each other for months at a time. Each of those surfaces now asks this module,
-// and the answers come from `tools/crawlers/shared/vocabularies/principal-types.json`
+// and the answers come from `model/vocabularies/principal-types.json`
 // — the same file the ingest validates against, so a type cannot exist in the
 // data and be unknown to the UI.
 //
@@ -20,7 +20,7 @@
 // unknown pill and the generic account icon/chip its reader falls back to), and
 // a tab of its own unless `tab: false` says otherwise.
 
-import principalTypes from '@crawlers/shared/vocabularies/principal-types.json';
+import principalTypes from '@model/vocabularies/principal-types.json';
 
 /** Every principal type, in vocabulary order, with its semantic + presentation fields. */
 export const PRINCIPAL_TYPE_ENTRIES = Object.freeze(

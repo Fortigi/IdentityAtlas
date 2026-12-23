@@ -466,14 +466,14 @@ Describe 'ConvertTo-CsvUserRecord — EmployeeId / GivenName / Surname are schem
 
 Describe 'The assignment vocabulary' {
     # "Declare once — derive or guard every copy" (CLAUDE.md C2). The values are
-    # declared once in tools/crawlers/shared/vocabularies/assignment-types.json,
+    # declared once in model/vocabularies/assignment-types.json,
     # which is what ingest's ASSIGNMENT_TYPES (app/api/src/ingest/validation.js)
     # reads. CSVCrawler.Transform.ps1 holds a copy — and this is the guard that
     # fails CI when the copy disagrees with it. The crawler DERIVES from the copy
     # (step 6's reconcile scopes, the shaper's default, the Indirect scope step 6b
     # owns), so a copy that silently lost a type would silently stop reconciling it.
     BeforeAll {
-        $vocabPath = Join-Path $script:repoRoot 'tools' 'crawlers' 'shared' 'vocabularies' 'assignment-types.json'
+        $vocabPath = Join-Path $script:repoRoot 'model' 'vocabularies' 'assignment-types.json'
         $vocab = Get-Content $vocabPath -Raw | ConvertFrom-Json
         $script:IngestAssignmentTypes = @($vocab.values | ForEach-Object { $_.value } | Where-Object { $_ })
         if ($script:IngestAssignmentTypes.Count -eq 0) {
@@ -676,7 +676,7 @@ Describe 'ConvertTo-CsvCertificationRecord' {
     }
 
     It 'only maps to outcomes of the vocabulary' {
-        $vocabulary = @((Get-Content -LiteralPath (Join-Path $script:repoRoot 'tools' 'crawlers' 'shared' 'vocabularies' 'certification-decision-outcomes.json') -Raw | ConvertFrom-Json).values.value)
+        $vocabulary = @((Get-Content -LiteralPath (Join-Path $script:repoRoot 'model' 'vocabularies' 'certification-decision-outcomes.json') -Raw | ConvertFrom-Json).values.value)
         $script:CsvCertificationOutcomeMap.Count | Should -Be 2
         foreach ($target in $script:CsvCertificationOutcomeMap.Values) { $vocabulary | Should -Contain $target }
     }

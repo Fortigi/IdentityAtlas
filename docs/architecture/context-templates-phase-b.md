@@ -91,7 +91,7 @@ New:
 
 ## 5. UI
 
-- `contextStyles.js`: `CATEGORY_META` (label, badge, short description) for the four templates plus "Other" for null. Since #1889 the labels, descriptions, order and icon names come from the context-type registry, `tools/crawlers/shared/classifications/context-types.json`; only the badge classes stay literal in `contextStyles.js`.
+- `contextStyles.js`: `CATEGORY_META` (label, badge, short description) for the four templates plus "Other" for null. Since #1889 the labels, descriptions, order and icon names come from the context-type registry, `model/classifications/context-types.json`; only the badge classes stay literal in `contextStyles.js`.
 - Tree selector: grouped by template (Organisation · Applications · Tags · Segments · Other); within a group, the tree's source (plugin display name or the synced system) as caption instead of the raw `contextType (targetType)`.
 - Member move enabled when `selectedRoot.sourceAlgorithmName === 'manager-hierarchy'`; the matrix "By Manager Hierarchy" sort lists roots via `?sourceAlgorithm=manager-hierarchy`.
 - Context detail: template badge; for OrganizationalUnit and LogicalApplication a **People** block showing Accountable and Responsible, with add (search `/api/users?search=`) and remove; parent and child units are already shown by the tree.

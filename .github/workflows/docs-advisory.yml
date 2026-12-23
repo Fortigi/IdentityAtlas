@@ -6,6 +6,7 @@ on:
       - 'app/api/src/**'
       - 'app/ui/src/**'
       - 'tools/crawlers/**'
+      - 'model/**'
       - 'setup/**'
       - 'azure/**'
 
@@ -46,7 +47,7 @@ jobs:
           fi
           mkdir .docs-advice
           git diff --no-ext-diff --no-textconv --no-renames "HEAD...$HEAD_SHA" -- \
-            app/api/src app/ui/src tools/crawlers setup azure docs README.md mkdocs.yml \
+            app/api/src app/ui/src tools/crawlers model setup azure docs README.md mkdocs.yml \
             ':!docs/coverage/**' ':!**/package-lock.json' > .docs-advice/changes.diff
           if [[ ! -s .docs-advice/changes.diff ]]; then
             echo 'No reviewable diff.' >> "$GITHUB_STEP_SUMMARY"

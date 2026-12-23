@@ -3,8 +3,8 @@
 // in a gate or in the saved shape is caught without rendering anything
 // (tools/crawlers/CLAUDE.md → "Extract non-trivial logic into pure, exported
 // functions").
-import assignmentTypes from '@crawlers/shared/vocabularies/assignment-types.json';
-import principalTypes from '@crawlers/shared/vocabularies/principal-types.json';
+import assignmentTypes from '@model/vocabularies/assignment-types.json';
+import principalTypes from '@model/vocabularies/principal-types.json';
 import { presetQueries } from './sqlPresets.js';
 
 const valuesOf = (vocabulary) => vocabulary.values.map(entry => entry.value);

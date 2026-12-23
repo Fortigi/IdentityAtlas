@@ -4,7 +4,7 @@
  * Every closed value list the model enforces (principal / assignment /
  * relationship / principal-relationship types, the closed context lists and the
  * assignment origins) is a hand-edited JSON file under
- * tools/crawlers/shared/vocabularies/. This module reads them once at module
+ * model/vocabularies/. This module reads them once at module
  * init; validation.js re-exports them as the constants the rest of the API has
  * always imported, and crawlerManifests.js expands `{"$vocab": "<name>"}`
  * markers in crawler config schemas from the same values. Adding a value is one
@@ -17,7 +17,7 @@
  */
 import { readFileSync } from 'fs';
 import path from 'path';
-import { resolveVocabularyDir } from '../lib/crawlerDir.js';
+import { resolveVocabularyDir } from '../lib/modelDir.js';
 
 /**
  * The lists that must exist. One file per entry, named `<name>.json`. A list

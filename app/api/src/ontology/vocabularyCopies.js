@@ -2,7 +2,7 @@
  * Transitional inventory of hand-kept copies of the closed vocabularies (#1695).
  *
  * Slice 1a moved every closed value list into one editable JSON file under
- * tools/crawlers/shared/vocabularies/. It did not convert the copies that were
+ * model/vocabularies/. It did not convert the copies that were
  * already scattered through the crawlers, the API, the UI and the fixtures.
  * Slices #1887 (JavaScript) and #1888 (PowerShell) have converted the ones that
  * could derive: the wizards, the UI maps, the semantic lists, the SQL crawler's

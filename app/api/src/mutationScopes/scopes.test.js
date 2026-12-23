@@ -35,13 +35,15 @@ describe('renderVitestConfig', () => {
     expect(text).toContain('stryker.pilot.config.json');
     expect(text).toContain("import react from '@vitejs/plugin-react';");
     expect(text).toContain("      '@ui': path.resolve(import.meta.dirname, 'src'),");
-    // '@crawlers' is resolved by WALKING UP to the checkout root, not by
+    // '@model' is resolved by WALKING UP to the checkout root, not by
     // counting directories: Stryker runs in a sandbox under app/ui/.stryker-tmp,
-    // where a counted ../../tools/crawlers lands inside the sandbox and a src/
-    // module importing the closed vocabularies fails the dry run (#1879).
-    expect(text).toContain("      '@crawlers': path.join(checkoutRoot(import.meta.dirname), 'tools', 'crawlers'),");
+    // where a counted ../../model lands inside the sandbox and a src/ module
+    // importing the closed vocabularies fails the dry run (#1879).
+    expect(text).toContain("      '@model': path.join(checkoutRoot(import.meta.dirname), 'model'),");
     expect(text).toContain("if (existsSync(path.join(dir, 'setup', 'IdentityAtlas.psd1'))) return dir;");
-    expect(text).not.toContain("path.resolve(import.meta.dirname, '../../tools/crawlers')");
+    expect(text).not.toContain("path.resolve(import.meta.dirname, '../../model')");
+    // src/ reads nothing from the crawler tree any more (#2039).
+    expect(text).not.toContain("'@crawlers'");
     expect(text).toContain("  test: {\n    include: [\n      'src/x.test.jsx',\n    ],\n    exclude: ['**/node_modules/**'],\n");
     // Vitest blanks every stylesheet import unless test.css includes it, and
     // utils/themeTokens.js parses index.css?raw, so exactly that form gets through.

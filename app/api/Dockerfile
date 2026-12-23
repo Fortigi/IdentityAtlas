@@ -20,6 +20,9 @@ COPY app/ui/package*.json ./
 RUN npm ci
 COPY app/ui/ ./app/ui/
 COPY tools/crawlers ./tools/crawlers
+# The '@model' alias (vite.config.js) resolves to ../../model from app/ui: the
+# UI and the wizards import the closed vocabularies from it.
+COPY model ./model
 RUN npm --prefix app/ui run build
 
 # ── Stage 2: Backend runtime ──────────────────────────────────────────────────
@@ -56,6 +59,10 @@ COPY app/api/src ./src
 COPY tools/crawlers /app/crawlers
 RUN find /app/crawlers -name "*.ps1" -delete
 ENV CRAWLER_MANIFESTS_DIR=/app/crawlers
+# The model data core reads (closed vocabularies, classification registries) —
+# not part of the crawler tree (#2039), so copied and named on its own.
+COPY model /app/model
+ENV IA_MODEL_DIR=/app/model
 # Copy the compiled frontend so Express can serve it as static files
 COPY --from=frontend-build /build/app/ui/dist ../frontend/dist
 

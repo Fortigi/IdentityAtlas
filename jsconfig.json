@@ -4,8 +4,9 @@
     "paths": {
       "@ui/*": ["app/ui/src/*"],
       "@api/*": ["app/api/src/*"],
-      "@crawlers/*": ["tools/crawlers/*"]
+      "@crawlers/*": ["tools/crawlers/*"],
+      "@model/*": ["model/*"]
     }
   },
-  "include": ["app/ui/src/**/*", "tools/crawlers/**/*"]
+  "include": ["app/ui/src/**/*", "tools/crawlers/**/*", "model/**/*"]
 }

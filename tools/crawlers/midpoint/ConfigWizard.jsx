@@ -11,7 +11,7 @@ import WizardShell from '@ui/components/WizardShell';
 import Button from '@ui/components/ui/Button';
 import Combobox from '@ui/components/inputs/Combobox';
 import Select from '@ui/components/inputs/Select';
-import principalTypes from '@crawlers/shared/vocabularies/principal-types.json';
+import principalTypes from '@model/vocabularies/principal-types.json';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 

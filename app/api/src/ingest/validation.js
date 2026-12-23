@@ -16,7 +16,7 @@ import { vocabulary, vocabularyEntries } from './vocabularies.js';
 
 // The type lists below are the closed vocabularies, read at module init from
 // their one editable source — the JSON files under
-// tools/crawlers/shared/vocabularies/ (see ./vocabularies.js). Add a value
+// model/vocabularies/ (see ./vocabularies.js). Add a value
 // THERE, never to a second list here or in a crawler schema. They stay exported
 // so the core ontology check (src/ontology/, `npm run ontology:check`) reads the
 // model from the code that enforces it: a value in the JSON that

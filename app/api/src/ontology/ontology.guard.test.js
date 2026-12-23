@@ -54,7 +54,7 @@ describe('core ontology (repository)', () => {
 
   // The other direction: the ontology may not describe a value the closed
   // vocabulary no longer accepts. With the lists sourced from
-  // tools/crawlers/shared/vocabularies/, these two cases are what makes
+  // model/vocabularies/, these two cases are what makes
   // `ontology:check` a both-ways comparison of the JSON against core.ttl.
   it('fails for a value the ontology defines that the vocabulary dropped', () => {
     const registry = loadRegistry();

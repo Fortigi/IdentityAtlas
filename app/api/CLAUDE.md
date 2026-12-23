@@ -143,6 +143,8 @@ Crawler types and their config schemas are auto-discovered from `tools/crawlers/
 
 If the directory is unreachable, an error is logged and `VALID_JOB_TYPES` is empty — there is no hardcoded fallback list.
 
+**Model data path** (`lib/modelDir.js`): the closed vocabularies (`model/vocabularies/`) and the classification registries (`model/classifications/`) are core's, not the crawler tree's. `IA_MODEL_DIR` names the folder (`/app/model` in both images, `bundled-scripts/model` in the node launcher); otherwise the nearest `model/vocabularies` above `lib/` is used (a checkout, a Stryker sandbox). A missing or unreadable file throws at startup.
+
 **`scheduler.js`** fires scheduled crawler jobs. It imports `VALID_JOB_TYPES` from `routes/jobs.js` and `validateStoredCrawlerConfig` from `crawlerManifests.js` directly — do not duplicate that logic here.
 
 **Live-discovery endpoint:** `POST /api/admin/crawlers/:type/discover` is a generic route in `routes/jobs.js` that dynamically imports `{CRAWLER_MANIFESTS_DIR}/{type}/discover.js` at request time and calls its default export. To add live discovery to a crawler, drop a `discover.js` into its folder — no route changes needed. The handler signature is:

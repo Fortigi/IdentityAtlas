@@ -232,7 +232,7 @@ ia:ProjectContext a owl:Class ; rdfs:subClassOf ia:WorkUnit ; ia:typeValue "Proj
       ...checkContextTypes(modelOf(WORK_TTL), withFamily({ uploadTypes: ['Project', 'Squad'] })),
     ].map(f => f.message);
     for (const m of messages) {
-      expect(m).toContain('tools/crawlers/shared/classifications/context-types.json');
+      expect(m).toContain('model/classifications/context-types.json');
       expect(m).not.toContain('unitKinds.js');
     }
     expect(messages[0]).toContain('"workUnit": true');
@@ -264,19 +264,19 @@ ia:DepartmentContext a owl:Class ; rdfs:subClassOf ia:FormalUnit ; ia:typeValue 
   it('fails when the registry gives a type a category that is no template', () => {
     const out = checkContextTypes(modelOf(NESTED_TTL), classifying({ ManagerHierarchy: 'Nowhere' }));
     expect(out.map(f => `${f.code} ${f.subject}`)).toEqual(['context-classification-undefined Context:ManagerHierarchy']);
-    expect(out[0].message).toBe('tools/crawlers/shared/classifications/context-types.json gives "ManagerHierarchy" the category "Nowhere", which is not a template under ia:Context');
+    expect(out[0].message).toBe('model/classifications/context-types.json gives "ManagerHierarchy" the category "Nowhere", which is not a template under ia:Context');
   });
 
   it('fails when the registry classifies a type the ontology does not define', () => {
     const out = checkContextTypes(modelOf(NESTED_TTL), classifying({ ManagerHierarchy: 'OrganizationalUnit', Squad: 'OrganizationalUnit' }));
     expect(out.map(f => `${f.code} ${f.subject}`)).toEqual(['context-type-undefined Context:Squad']);
-    expect(out[0].message).toBe('tools/crawlers/shared/classifications/context-types.json classifies "Squad" but it is not a subclass of ia:Context in the ontology');
+    expect(out[0].message).toBe('model/classifications/context-types.json classifies "Squad" but it is not a subclass of ia:Context in the ontology');
   });
 
   it('fails when the registry and the ontology disagree about which template a type is under', () => {
     const out = checkContextTypes(modelOf(NESTED_TTL), classifying({ Department: 'Tag' }));
     expect(out.map(f => `${f.code} ${f.subject}`)).toEqual(['context-classification-mismatch ia:DepartmentContext']);
-    expect(out[0].message).toBe('tools/crawlers/shared/classifications/context-types.json gives "Department" the category "Tag", but ia:DepartmentContext does not sit under ia:TagContext');
+    expect(out[0].message).toBe('model/classifications/context-types.json gives "Department" the category "Tag", but ia:DepartmentContext does not sit under ia:TagContext');
   });
 
   it('is one-directional: a defined type the registry does not place is fine', () => {

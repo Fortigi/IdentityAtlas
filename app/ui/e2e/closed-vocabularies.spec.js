@@ -4,7 +4,7 @@
  *
  * Every closed value list — principal, assignment, relationship and
  * principal-relationship types, the closed context lists, the assignment origins
- * — is a hand-edited JSON file under tools/crawlers/shared/vocabularies/. A
+ * — is a hand-edited JSON file under model/vocabularies/. A
  * crawler config schema no longer copies a list: it references one with a
  * `{"$vocab": "<list>"}` marker that the API's manifest registry expands while
  * loading the manifest, before ajv compiles the schema.

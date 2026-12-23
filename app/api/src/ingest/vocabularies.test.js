@@ -12,7 +12,7 @@ import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, rmSyn
 import { tmpdir } from 'os';
 import path from 'path';
 import Ajv from 'ajv';
-import { resolveVocabularyDir } from '../lib/crawlerDir.js';
+import { resolveVocabularyDir } from '../lib/modelDir.js';
 import { vocabulary, VOCABULARY_NAMES } from './vocabularies.js';
 import {
   PRINCIPAL_TYPES, ASSIGNMENT_TYPES, ASSIGNMENT_ORIGINS, RELATIONSHIP_TYPES,
@@ -23,19 +23,19 @@ import {
 const VOCAB_DIR = resolveVocabularyDir();
 const read = name => JSON.parse(readFileSync(path.join(VOCAB_DIR, `${name}.json`), 'utf8'));
 
-/** A copy of the shipped vocabulary directory, laid out like the Docker image. */
+/** A copy of the shipped vocabulary directory, laid out like the Docker image (/app/model). */
 function imageLayout() {
   const root = mkdtempSync(path.join(tmpdir(), 'ia-vocab-'));
-  const crawlers = path.join(root, 'app', 'crawlers');
-  mkdirSync(path.join(crawlers, 'shared'), { recursive: true });
-  cpSync(VOCAB_DIR, path.join(crawlers, 'shared', 'vocabularies'), { recursive: true });
-  return { root, crawlers };
+  const model = path.join(root, 'app', 'model');
+  mkdirSync(model, { recursive: true });
+  cpSync(VOCAB_DIR, path.join(model, 'vocabularies'), { recursive: true });
+  return { root, model };
 }
 
-/** Load vocabularies.js fresh against a given crawler tree. */
-async function loadFrom(crawlerDir, module = './vocabularies.js') {
+/** Load vocabularies.js fresh against a given model folder (IA_MODEL_DIR). */
+async function loadFrom(modelDir, module = './vocabularies.js') {
   vi.resetModules();
-  vi.stubEnv('CRAWLER_MANIFESTS_DIR', crawlerDir);
+  vi.stubEnv('IA_MODEL_DIR', modelDir);
   return import(module);
 }
 
@@ -139,10 +139,10 @@ describe('vocabulary()', () => {
 // at module init, naming the file, rather than warning and carrying on.
 describe('fail-hard loading', () => {
   const brokenTree = (mutate) => {
-    const { root, crawlers } = imageLayout();
+    const { root, model } = imageLayout();
     tmpRoots.push(root);
-    mutate(path.join(crawlers, 'shared', 'vocabularies'));
-    return crawlers;
+    mutate(path.join(model, 'vocabularies'));
+    return model;
   };
 
   it('throws when the vocabulary directory is not there at all', async () => {
@@ -152,13 +152,13 @@ describe('fail-hard loading', () => {
   });
 
   it('throws naming the file when one listed file is missing', async () => {
-    const crawlers = brokenTree(dir => rmSync(path.join(dir, 'context-role-types.json')));
-    await expect(loadFrom(crawlers)).rejects.toThrow(/could not be read.*context-role-types\.json/s);
+    const model = brokenTree(dir => rmSync(path.join(dir, 'context-role-types.json')));
+    await expect(loadFrom(model)).rejects.toThrow(/could not be read.*context-role-types\.json/s);
   });
 
   it('throws naming the file when one holds invalid JSON', async () => {
-    const crawlers = brokenTree(dir => writeFileSync(path.join(dir, 'assignment-types.json'), '{ "values": [ '));
-    await expect(loadFrom(crawlers)).rejects.toThrow(/assignment-types\.json/);
+    const model = brokenTree(dir => writeFileSync(path.join(dir, 'assignment-types.json'), '{ "values": [ '));
+    await expect(loadFrom(model)).rejects.toThrow(/assignment-types\.json/);
   });
 
   it('throws when a file has no values, or an entry without a value', async () => {
@@ -170,24 +170,24 @@ describe('fail-hard loading', () => {
   });
 
   it('throws when a file lists the same value twice', async () => {
-    const crawlers = brokenTree(dir => writeFileSync(path.join(dir, 'assignment-types.json'), JSON.stringify({ values: [{ value: 'Direct' }, { value: 'Direct' }] })));
-    await expect(loadFrom(crawlers)).rejects.toThrow(/lists "Direct" twice/);
+    const model = brokenTree(dir => writeFileSync(path.join(dir, 'assignment-types.json'), JSON.stringify({ values: [{ value: 'Direct' }, { value: 'Direct' }] })));
+    await expect(loadFrom(model)).rejects.toThrow(/lists "Direct" twice/);
   });
 
   it('propagates out of validation.js, so the API cannot start without its vocabularies', async () => {
-    const crawlers = brokenTree(dir => rmSync(path.join(dir, 'principal-types.json')));
-    await expect(loadFrom(crawlers, './validation.js')).rejects.toThrow(/principal-types\.json/);
+    const model = brokenTree(dir => rmSync(path.join(dir, 'principal-types.json')));
+    await expect(loadFrom(model, './validation.js')).rejects.toThrow(/principal-types\.json/);
   });
 });
 
-// Both images ship tools/crawlers/: the worker image copies the tree as-is, the
-// API image copies it to /app/crawlers and deletes only *.ps1, so the JSON
-// survives. The loader has to find it under either.
+// Both images ship model/ at /app/model and name it with IA_MODEL_DIR; so does
+// the node launcher (bundled-scripts/model). The loader reads whatever folder
+// that names, not one inside the crawler tree (#2039).
 describe('image layout', () => {
-  it('loads the same values from a copied /app/crawlers tree', async () => {
-    const { root, crawlers } = imageLayout();
+  it('loads the same values from a copied /app/model folder', async () => {
+    const { root, model } = imageLayout();
     tmpRoots.push(root);
-    const loaded = await loadFrom(crawlers);
+    const loaded = await loadFrom(model);
     for (const name of VOCABULARY_NAMES) {
       expect(loaded.vocabulary(name), name).toEqual(vocabulary(name));
     }

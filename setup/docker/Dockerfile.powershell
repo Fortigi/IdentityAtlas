@@ -73,6 +73,11 @@ COPY setup/IdentityAtlas.psd1 setup/IdentityAtlas.psm1 ./setup/
 # The rest of tools/ is repository tooling (DoR automation, mutation testing,
 # ratchets, generators) and does not belong in a runtime image.
 COPY tools/crawlers/ ./tools/crawlers/
+# The model data the crawlers read (closed vocabularies): core's, so it lives
+# beside tools/, not inside the crawler tree (#2039). Get-CrawlerVocabulary reads
+# IA_MODEL_DIR.
+COPY model/ ./model/
+ENV IA_MODEL_DIR=/app/model
 COPY tools/powershell-sdk/ ./tools/powershell-sdk/
 COPY tools/riskscoring/ ./tools/riskscoring/
 COPY setup/ ./setup/

@@ -5,7 +5,7 @@
  * Everything Identity Atlas knows about a context type — the template it falls
  * under, the wording to show, the icon its template gets, and with it the page
  * it opens — is one entry in
- * tools/crawlers/shared/classifications/context-types.json. The API derives
+ * model/classifications/context-types.json. The API derives
  * lib/contextCategories.js and contexts/unitKinds.js from it; the UI derives its
  * badge, heading and glyph maps from the same file.
  *
@@ -28,7 +28,7 @@ import { BASE, API, openIngestSession, closeIngestSession } from './ingestSeed.j
 
 const REGISTRY_PATH = join(
   dirname(fileURLToPath(import.meta.url)),
-  '..', '..', '..', 'tools', 'crawlers', 'shared', 'classifications', 'context-types.json',
+  '..', '..', '..', 'model', 'classifications', 'context-types.json',
 );
 const registry = JSON.parse(readFileSync(REGISTRY_PATH, 'utf8'));
 

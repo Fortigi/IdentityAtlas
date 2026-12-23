@@ -1,6 +1,6 @@
 // The kinds of organizational unit the application reads differently, DERIVED
 // from the one classification registry
-// (tools/crawlers/shared/classifications/context-types.json). The ontology
+// (model/classifications/context-types.json). The ontology
 // (ontology/core.ttl) splits ia:OrganizationalUnit into two families:
 // ia:FormalUnit (the standing structure: departments, teams, OUs, a manager's
 // reports) and ia:WorkUnit (temporary work: projects, programmes).

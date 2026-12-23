@@ -2,7 +2,7 @@
 //
 // The developer guides spell the closed value lists out in prose and Markdown
 // tables, because that is what a crawler author reads before writing a line of
-// code. A table that disagrees with tools/crawlers/shared/vocabularies/ teaches
+// code. A table that disagrees with model/vocabularies/ teaches
 // the wrong values — the root guide listed seven principal types for months
 // while the model had eight, and named two principal-relationship types while
 // the CHECK admitted three.

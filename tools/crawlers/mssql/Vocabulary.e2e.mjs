@@ -4,7 +4,7 @@
  * (#1888).
  *
  * The crawler's PowerShell half used to keep its own copies of the principal and
- * assignment type lists; it now reads tools/crawlers/shared/vocabularies/ through
+ * assignment type lists; it now reads model/vocabularies/ through
  * Get-CrawlerVocabulary.ps1, and test/unit/SqlCrawlerFunctions.Tests.ps1 asserts
  * that (including the loader's cache key, which a resurrected literal cannot
  * fake). What a Pester test cannot show is that the OTHER two halves of the same
@@ -28,7 +28,7 @@ import { fileURLToPath } from 'url';
 const BASE = process.env.E2E_BASE_URL || 'http://localhost:3001';
 const API = `${BASE}/api`;
 
-const VOCABULARIES = join(dirname(fileURLToPath(import.meta.url)), '..', 'shared', 'vocabularies');
+const VOCABULARIES = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'model', 'vocabularies');
 
 /** The stored values of one shared vocabulary, in file order. */
 function vocabulary(name) {
