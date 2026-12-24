@@ -368,7 +368,7 @@ Describe 'Convert-MidpointOutcome' {
     It 'maps revoke→Deny' { (Convert-MidpointOutcome 'revoke').decision | Should -Be 'Deny' }
     It 'maps empty→NotReviewed' { (Convert-MidpointOutcome '').decision | Should -Be 'NotReviewed' }
     It 'only maps to outcomes of the vocabulary' {
-        $vocabulary = @((Get-Content -LiteralPath (Join-Path $script:midpointDir '..' 'shared' 'vocabularies' 'certification-decision-outcomes.json') -Raw | ConvertFrom-Json).values.value)
+        $vocabulary = @((Get-Content -LiteralPath (Join-Path $script:repoRoot 'model' 'vocabularies' 'certification-decision-outcomes.json') -Raw | ConvertFrom-Json).values.value)
         $script:MidpointOutcomeMap.Count | Should -Be 5
         foreach ($target in $script:MidpointOutcomeMap.Values) { $vocabulary | Should -Contain $target }
     }

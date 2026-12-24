@@ -86,6 +86,7 @@ These have working defaults in the images. Change them only when you mount volum
 | `WORKER_KEY_FILE` | `/data/uploads/.builtin-worker-key` | web, worker | The built-in worker's crawler API key. The web container writes it; the worker reads it. |
 | `CRAWLER_MANIFESTS_DIR` | `$IA_APP_ROOT/crawlers` | web | Where the crawler definitions are read from |
 | `IA_APP_ROOT` | `/app` (worker) | web, worker | Root of the bundled crawler scripts |
+| `IA_MODEL_DIR` | `/app/model` | web, worker | Where the closed vocabularies and classification registries are read from |
 | `FRONTEND_DIST` | the built UI inside the image | web | Folder the UI is served from |
 
 ## Limits

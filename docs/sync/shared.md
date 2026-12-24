@@ -4,7 +4,7 @@ Some of the fields a connector fills are **closed**: the database accepts a fixe
 values and nothing else. How an assignment is held is one of three values; what kind of
 account a principal is, one of eight. Every one of those lists is declared **once**, as a
 JSON file under
-[`tools/crawlers/shared/vocabularies/`](https://github.com/Fortigi/IdentityAtlas/tree/main/tools/crawlers/shared/vocabularies),
+[`model/vocabularies/`](https://github.com/Fortigi/IdentityAtlas/tree/main/model/vocabularies),
 and every connector, wizard dropdown and validator reads it from there.
 
 This page is the reader's map of that folder: which lists exist, what a single entry
@@ -88,7 +88,7 @@ stays a literal on purpose — widening it would make the connector claim data i
 
 ## Context-type classifications
 
-A context type is **open**: a connector may store any `contextType`, and nothing rejects a value no list knows. What Identity Atlas knows *about* the types it recognises lives beside the vocabularies, in [`tools/crawlers/shared/classifications/context-types.json`](https://github.com/Fortigi/IdentityAtlas/tree/main/tools/crawlers/shared/classifications): per type, the template it falls under (organisation, application, tag, …) and the label to show; per template, its label, description, order and icon. The ingest stamps a context's template from it, and the Contexts tab draws its tabs, badges and icons from it. A type with no entry is still stored and shows under **Other**. It is a separate folder because its shape differs from a value list, and it has its own schema.
+A context type is **open**: a connector may store any `contextType`, and nothing rejects a value no list knows. What Identity Atlas knows *about* the types it recognises lives beside the vocabularies, in [`model/classifications/context-types.json`](https://github.com/Fortigi/IdentityAtlas/tree/main/model/classifications): per type, the template it falls under (organisation, application, tag, …) and the label to show; per template, its label, description, order and icon. The ingest stamps a context's template from it, and the Contexts tab draws its tabs, badges and icons from it. A type with no entry is still stored and shows under **Other**. It is a separate folder because its shape differs from a value list, and it has its own schema.
 
 ## Why it is one file
 

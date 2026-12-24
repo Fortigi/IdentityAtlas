@@ -41,7 +41,7 @@ fi
 
 Every closed vocabulary — principal, assignment, relationship and principal-relationship types, the
 closed context lists, the assignment origins — is **one hand-edited JSON file** under
-[`tools/crawlers/shared/vocabularies/`](https://github.com/Fortigi/IdentityAtlas/tree/main/tools/crawlers/shared/vocabularies),
+[`model/vocabularies/`](https://github.com/Fortigi/IdentityAtlas/tree/main/model/vocabularies),
 one per list, shaped by `vocabulary.schema.json` in the same folder (`value` required per entry; the
 presentation fields optional). `app/api/src/ingest/validation.js` reads them at startup and keeps
 exporting the same constants, and a crawler's `configSchema` references a list with a
@@ -62,7 +62,7 @@ Copy a neighbour and change it.
 ### A new relationship type (`ResourceRelationships` or `PrincipalRelationships`)
 
 1. Add the value to `relationship-types.json` (or `principal-relationship-types.json`, plus a
-   migration that widens the CHECK) in `tools/crawlers/shared/vocabularies/` — that is where
+   migration that widens the CHECK) in `model/vocabularies/` — that is where
    `RELATIONSHIP_TYPES` / `PRINCIPAL_RELATIONSHIP_TYPES` in `app/api/src/ingest/validation.js`
    read from.
 2. Add an `owl:ObjectProperty` named lowerCamel of the value, with `ia:typeValue` (the stored
@@ -83,7 +83,7 @@ Skipping step 2 fails with `value-missing-from-ontology  resource-relationships.
 
 ### A new principal type
 
-Add an entry to `tools/crawlers/shared/vocabularies/principal-types.json` (which is what
+Add an entry to `model/vocabularies/principal-types.json` (which is what
 `PRINCIPAL_TYPES` is) and add a subclass of `ia:Principal` with `ia:typeValue`. Every crawler
 schema that references the list follows on its own — no manifest edit — and so does every
 PowerShell consumer that reads it through `Get-CrawlerVocabulary` (see
@@ -114,7 +114,7 @@ the core when the application itself gives it a meaning:
 
 A defined context type that no plugin emits and no code compares against fails as `context-type-unused`.
 
-**Its category, label and icon** come from one registry entry, `tools/crawlers/shared/classifications/context-types.json` (#1889). An entry may give a `category`, a `label`, or both; the icon and the page profile follow from the category. A type with no entry keeps the neutral "Other" behaviour, and `contextType` stays open. A categorized entry must be a defined context class whose template ancestor in `core.ttl` is that category: `npm run ontology:check` fails otherwise. Work-unit and upload-kind flags (`workUnit`, `uploadUnitKinds`) live in the same file.
+**Its category, label and icon** come from one registry entry, `model/classifications/context-types.json` (#1889). An entry may give a `category`, a `label`, or both; the icon and the page profile follow from the category. A type with no entry keeps the neutral "Other" behaviour, and `contextType` stays open. A categorized entry must be a defined context class whose template ancestor in `core.ttl` is that category: `npm run ontology:check` fails otherwise. Work-unit and upload-kind flags (`workUnit`, `uploadUnitKinds`) live in the same file.
 
 ### An example
 

@@ -75,6 +75,10 @@ export function apiEnv({ env = process.env, dataDir, appDir, port, external }) {
     FRONTEND_DIST:         join(appDir, 'dist-frontend'),
     IA_APP_ROOT:           join(appDir, 'bundled-scripts'),
     CRAWLER_MANIFESTS_DIR: join(appDir, 'bundled-scripts', 'tools', 'crawlers'),
+    // The model data (closed vocabularies, classification registries). The API
+    // runs as one esbuild bundle here, so there is no source tree to walk up
+    // from: name the folder.
+    IA_MODEL_DIR:          join(appDir, 'bundled-scripts', 'model'),
   };
   if (!external) out.DESKTOP_MODE = 'true';
   return out;

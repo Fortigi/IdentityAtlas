@@ -158,6 +158,7 @@ jobs:
               - 'tools/crawlers/**/*.ps1'
               - 'tools/crawlers/**/*.js'
               - 'tools/crawlers/shared/**'
+              - 'model/**'
               - 'tools/powershell-sdk/**'
               - 'setup/docker/Invoke-CrawlerJob.ps1'
               - 'setup/IdentityAtlas.psm1'
@@ -177,6 +178,9 @@ jobs:
               - 'app/ui/playwright*.config.js'
               - 'tools/crawlers/**/*.jsx'
               - 'tools/crawlers/**/*.e2e.*'
+              # e2e/closed-vocabularies.spec.js and context-classification.spec.js
+              # read the model data and assert the running UI against it (#2039).
+              - 'model/**'
               - 'app/api/src/**'
               - 'app/api/Dockerfile'
               - '.github/scripts/wait_for_demo_job.sh'
@@ -188,6 +192,7 @@ jobs:
               - 'app/api/package.json'
               - 'app/api/package-lock.json'
               - 'tools/crawlers/shared/**'
+              - 'model/**'
               - 'tools/powershell-sdk/**'
               - 'tools/crawlers/*/Start-*.ps1'
               - 'setup/docker/Invoke-CrawlerJob.ps1'
@@ -229,7 +234,7 @@ jobs:
 
           # Shared infra change → must test all crawlers
           if echo "$CHANGED" | grep -qE \
-            "^tools/crawlers/shared/|^tools/powershell-sdk/|^setup/docker/Invoke-CrawlerJob\.ps1|^setup/IdentityAtlas\.psm1|^setup/docker/Dockerfile\.powershell"; then
+            "^tools/crawlers/shared/|^model/|^tools/powershell-sdk/|^setup/docker/Invoke-CrawlerJob\.ps1|^setup/IdentityAtlas\.psm1|^setup/docker/Dockerfile\.powershell"; then
             echo "crawlers_to_test=" >> "$GITHUB_OUTPUT"
             echo "CRAWLERS_TO_TEST: all (shared/infra change)" >> "$GITHUB_STEP_SUMMARY"
             exit 0

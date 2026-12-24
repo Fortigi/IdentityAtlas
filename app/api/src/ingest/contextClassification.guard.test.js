@@ -12,25 +12,25 @@
  *   3. a type entry written twice — JSON.parse keeps the LAST of two identical
  *      keys and says nothing, so this is checked over the raw text.
  *
- * Every message names tools/crawlers/shared/classifications/context-types.json,
+ * Every message names model/classifications/context-types.json,
  * because that is the one file to fix.
  */
 import { describe, it, expect } from 'vitest';
 import Ajv from 'ajv';
 import { readFileSync } from 'fs';
 import path from 'path';
-import { resolveClassificationDir } from '../lib/crawlerDir.js';
+import { resolveClassificationDir } from '../lib/modelDir.js';
 import { CONTEXT_CATEGORIES } from './validation.js';
 import { CONTEXT_CLASSIFICATION, CONTEXT_CLASSIFICATION_FILE } from './contextClassification.js';
 
 const DIR = resolveClassificationDir();
-const FILE = 'tools/crawlers/shared/classifications/context-types.json';
+const FILE = 'model/classifications/context-types.json';
 const raw = readFileSync(path.join(DIR, CONTEXT_CLASSIFICATION_FILE), 'utf8');
 
 describe('the classification registry against the closed vocabulary', () => {
   it(`every category it declares is one the database accepts (${FILE})`, () => {
     const unknown = CONTEXT_CLASSIFICATION.categories.map(c => c.key).filter(k => !CONTEXT_CATEGORIES.includes(k));
-    expect(unknown, `${FILE} declares categor(ies) the "context-categories" vocabulary does not list — add them to tools/crawlers/shared/vocabularies/context-categories.json or remove them here`).toEqual([]);
+    expect(unknown, `${FILE} declares categor(ies) the "context-categories" vocabulary does not list — add them to model/vocabularies/context-categories.json or remove them here`).toEqual([]);
   });
 
   it('is a subset, not an equality: a template with no types yet is allowed to exist', () => {

@@ -267,7 +267,7 @@ Describe 'Get-SqlPrincipalType' {
     }
 
     It 'reads the accepted values from the shared vocabulary, not from a list of its own' {
-        $vocabDir = Join-Path $script:repoRoot 'tools' 'crawlers' 'shared' 'vocabularies'
+        $vocabDir = Join-Path $script:repoRoot 'model' 'vocabularies'
         Get-CrawlerVocabularyCacheKey | Should -Contain "$vocabDir|principal-types"
         # Every value the vocabulary holds is accepted from a row — a narrower
         # private list would silently relabel the ones it did not know.

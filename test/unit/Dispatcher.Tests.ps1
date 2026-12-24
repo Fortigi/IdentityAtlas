@@ -203,7 +203,7 @@ Describe 'Get-CrawlerRegistry — live crawler manifests' {
             $markers = $script:markedSites | Where-Object { $_.Type -eq $type }
             foreach ($site in $markers) {
                 $site.List | Should -Match '^[a-z][a-z0-9-]*$'
-                Join-Path $script:repoRoot 'tools' 'crawlers' 'shared' 'vocabularies' "$($site.List).json" | Should -Exist
+                Join-Path $script:repoRoot 'model' 'vocabularies' "$($site.List).json" | Should -Exist
             }
             (ConvertTo-Json $schema -Depth 20) | Should -Match '\$vocab' -Because 'the SDK is not the expander'
         }

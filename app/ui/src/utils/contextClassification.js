@@ -1,5 +1,5 @@
 // What the UI knows about a context type, read from the SAME registry the API
-// reads: tools/crawlers/shared/classifications/context-types.json (#1889).
+// reads: model/classifications/context-types.json (#1889).
 // Teaching Identity Atlas a new context type — its template, its wording, its
 // icon and with it its page — is one entry there, never an edit here.
 //
@@ -12,7 +12,7 @@
 //     likewise a literal map with a completeness test;
 //   - "Other", the neutral default for a type the registry does not place.
 
-import registry from '@crawlers/shared/classifications/context-types.json';
+import registry from '@model/classifications/context-types.json';
 
 /** The templates, in the order a picker offers them in (declaration order). */
 export const CLASSIFICATION_CATEGORIES = Object.freeze(registry.categories.map(c => Object.freeze({ ...c })));

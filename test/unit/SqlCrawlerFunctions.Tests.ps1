@@ -226,10 +226,10 @@ Describe 'Resolve-SqlQuerySlot' {
 }
 
 # #1888: the lists Get-SqlSlotEnum validates against are not written here any
-# more — the two closed ones are read from tools/crawlers/shared/vocabularies/.
+# more — the two closed ones are read from model/vocabularies/.
 Describe 'The SQL crawler reads its closed lists from the shared vocabularies' {
     BeforeAll {
-        $script:vocabDir = Join-Path $script:repoRoot 'tools' 'crawlers' 'shared' 'vocabularies'
+        $script:vocabDir = Join-Path $script:repoRoot 'model' 'vocabularies'
         function Get-VocabularyFile {
             param([string]$Name)
             return @((Get-Content -LiteralPath (Join-Path $script:vocabDir "$Name.json") -Raw | ConvertFrom-Json).values.value)

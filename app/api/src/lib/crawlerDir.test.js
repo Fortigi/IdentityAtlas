@@ -1,12 +1,12 @@
-// The one resolution of the crawler tree, shared by the manifest registry and
-// the closed-vocabulary loader. Its whole job is to find the same tree under
-// every layout we ship, so each layout is asserted here — the loader then only
-// has to read files out of whatever this returns.
+// The one resolution of the crawler tree, read by the manifest registry. Its
+// whole job is to find the same tree under every layout we ship, so each layout
+// is asserted here — the registry then only has to read files out of whatever
+// this returns.
 
 import { describe, it, expect } from 'vitest';
 import { existsSync } from 'fs';
 import path from 'path';
-import { resolveCrawlerDir, resolveVocabularyDir, findCrawlerDir, CRAWLER_TREE, CRAWLER_MANIFESTS_DIR } from './crawlerDir.js';
+import { resolveCrawlerDir, findCrawlerDir, CRAWLER_TREE, CRAWLER_MANIFESTS_DIR } from './crawlerDir.js';
 
 describe('resolveCrawlerDir', () => {
   it('uses CRAWLER_MANIFESTS_DIR verbatim — the Docker image layout (/app/crawlers)', () => {
@@ -35,8 +35,8 @@ describe('resolveCrawlerDir', () => {
 
 // #1879: the fallback used to COUNT directories (../../../../tools/crawlers).
 // Inside a Stryker sandbox (app/api/.stryker-tmp/sandbox-*/src/lib/) that count
-// lands on app/api/tools/crawlers, which does not exist — and the vocabulary
-// loader throws at import, aborting the scope's dry run. The walk-up is asserted
+// lands on app/api/tools/crawlers, which does not exist — and the loaders threw
+// at import, aborting the scope's dry run. The walk-up is asserted
 // against that exact depth, not just against the real checkout, because the real
 // checkout happens to be right under either rule.
 describe('findCrawlerDir walks up instead of counting directories', () => {
@@ -68,18 +68,5 @@ describe('findCrawlerDir walks up instead of counting directories', () => {
 
   it('reaches the committed tree from this file, with no stub at all', () => {
     expect(existsSync(path.join(findCrawlerDir(), 'mssql', 'crawler.json'))).toBe(true);
-  });
-});
-
-describe('resolveVocabularyDir', () => {
-  it('sits under the crawler tree, so both image layouts carry it', () => {
-    expect(resolveVocabularyDir({ CRAWLER_MANIFESTS_DIR: '/app/crawlers' }))
-      .toBe(path.join('/app', 'crawlers', 'shared', 'vocabularies'));
-    expect(resolveVocabularyDir({ IA_APP_ROOT: '/bundled' }))
-      .toBe(path.join('/bundled', 'crawlers', 'shared', 'vocabularies'));
-  });
-
-  it('finds the committed vocabulary files in the repo checkout', () => {
-    expect(existsSync(path.join(resolveVocabularyDir({}), 'principal-types.json'))).toBe(true);
   });
 });

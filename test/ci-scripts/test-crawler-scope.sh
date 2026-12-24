@@ -36,7 +36,7 @@ detect_scope() {
 
   # Shared infra → full run
   if echo "$changed" | grep -qE \
-    "^tools/crawlers/shared/|^tools/powershell-sdk/|\
+    "^tools/crawlers/shared/|^model/|^tools/powershell-sdk/|\
 ^setup/docker/Invoke-CrawlerJob\.ps1|^setup/IdentityAtlas\.psm1|\
 ^setup/docker/Dockerfile\.powershell"; then
     echo ""
@@ -108,22 +108,22 @@ assert "Dockerfile.powershell → full run" \
   "$(detect_scope "setup/docker/Dockerfile.powershell")"
 
 echo ""
-echo "── Closed vocabularies live under shared/ → full run ──"
-# tools/crawlers/shared/vocabularies/*.json holds the closed value lists every
-# crawler's schema references (#1885). Editing one can change what ANY crawler
-# accepts, so it must widen the scope to the full run, exactly as the rest of
-# shared/ does — not be read as a crawler type called "shared".
+echo "── Closed vocabularies (model/) → full run ──"
+# model/vocabularies/*.json holds the closed value lists every crawler's schema
+# references (#1885; moved out of tools/crawlers/shared/ in #2039). Editing one
+# can change what ANY crawler accepts, so it must widen the scope to the full
+# run, exactly as tools/crawlers/shared/ does.
 assert "a vocabulary file → full run" \
   "" \
-  "$(detect_scope "tools/crawlers/shared/vocabularies/principal-types.json")"
+  "$(detect_scope "model/vocabularies/principal-types.json")"
 
 assert "the vocabulary schema → full run" \
   "" \
-  "$(detect_scope "tools/crawlers/shared/vocabularies/vocabulary.schema.json")"
+  "$(detect_scope "model/vocabularies/vocabulary.schema.json")"
 
 assert "a vocabulary + one crawler → still the full run" \
   "" \
-  "$(detect_scope "tools/crawlers/shared/vocabularies/assignment-types.json
+  "$(detect_scope "model/vocabularies/assignment-types.json
 tools/crawlers/mssql/crawler.json")"
 
 assert "a crawler.json that references a vocabulary → only that crawler" \

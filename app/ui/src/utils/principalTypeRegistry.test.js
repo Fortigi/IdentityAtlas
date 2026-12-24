@@ -1,7 +1,7 @@
 // The one UI registry of principal types, built from the closed vocabulary (#1887).
 //
 // Two things are worth asserting here and nowhere else. First, that the
-// registry really reads `tools/crawlers/shared/vocabularies/principal-types.json`
+// registry really reads `model/vocabularies/principal-types.json`
 // — a map that silently fell back to a literal would pass every per-type
 // assertion below while defeating the whole slice. Second, the NEUTRAL DEFAULT:
 // a type that carries only its semantic fields must still render, because that
@@ -21,7 +21,7 @@ import {
 
 const VOCABULARY = path.resolve(
   fileURLToPath(import.meta.url),
-  '../../../../../tools/crawlers/shared/vocabularies/principal-types.json',
+  '../../../../../model/vocabularies/principal-types.json',
 );
 
 describe('the registry is the vocabulary', () => {

@@ -8,7 +8,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 
-vi.mock('@crawlers/shared/classifications/context-types.json', () => ({
+vi.mock('@model/classifications/context-types.json', () => ({
   default: {
     name: 'context-types',
     appliesTo: 'Contexts.contextType',

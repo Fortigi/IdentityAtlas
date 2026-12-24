@@ -11,7 +11,7 @@ import CredentialFields from '@ui/components/crawler/CredentialFields';
 import useCredentialFields from '@ui/components/crawler/useCredentialFields';
 import useCrawlerDiscovery from '@ui/components/crawler/useCrawlerDiscovery';
 import useCrawlerSave from '@ui/components/crawler/useCrawlerSave';
-import principalTypes from '@crawlers/shared/vocabularies/principal-types.json';
+import principalTypes from '@model/vocabularies/principal-types.json';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 

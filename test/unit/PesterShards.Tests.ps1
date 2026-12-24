@@ -97,11 +97,11 @@ Describe 'Get-PesterCoverageTarget' {
             'tools/crawlers/shared/Start-MockScimServer.ps1', # test scaffolding
             'tools/crawlers/shared/Test-Helpers.ps1',         # test scaffolding
             'tools/crawlers/shared/Shared.Tests.ps1',
-            # The closed vocabularies (#1885): data, in a nested folder under
-            # shared/ that holds no .ps1 and no crawler.json. It must neither
-            # count as a crawler folder of its own nor add anything to measure.
-            'tools/crawlers/shared/vocabularies/principal-types.json',
-            'tools/crawlers/shared/vocabularies/vocabulary.schema.json'
+            # The closed vocabularies (#1885), in model/ since #2039: data outside
+            # the crawler tree, holding no .ps1 and no crawler.json. They must not
+            # add anything to measure.
+            'model/vocabularies/principal-types.json',
+            'model/vocabularies/vocabulary.schema.json'
         )
         foreach ($f in $files) { New-Item -ItemType File -Force -Path (Join-Path $root $f) | Out-Null }
 

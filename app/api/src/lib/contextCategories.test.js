@@ -1,5 +1,5 @@
 // The template a contextType falls under, now DERIVED from the one
-// classification registry (tools/crawlers/shared/classifications/context-types.json).
+// classification registry (model/classifications/context-types.json).
 // The work unit types come from the registry's `workUnit` flag, so a project an
 // upload writes gets its template (and with it Accountable / Responsible, the
 // people overview and the project page).

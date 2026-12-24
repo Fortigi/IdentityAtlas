@@ -9,7 +9,7 @@
  * what a marker means (#1695 D1/D6).
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, readdirSync, cpSync } from 'fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, readdirSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
 
@@ -20,7 +20,7 @@ vi.mock('./secrets/crawlerSecrets.js', () => ({
 
 import { expandVocabularyMarkers, _crawlerManifests, validateCrawlerConfig } from './crawlerManifests.js';
 import { vocabulary } from './ingest/vocabularies.js';
-import { CRAWLER_MANIFESTS_DIR, resolveVocabularyDir } from './lib/crawlerDir.js';
+import { CRAWLER_MANIFESTS_DIR } from './lib/crawlerDir.js';
 
 const manifestPaths = () => readdirSync(CRAWLER_MANIFESTS_DIR, { withFileTypes: true })
   .filter(d => d.isDirectory())
@@ -169,8 +169,6 @@ describe('a manifest with an unknown marker', () => {
   function treeWith(manifests) {
     const root = mkdtempSync(path.join(tmpdir(), 'ia-manifests-'));
     tmpRoots.push(root);
-    mkdirSync(path.join(root, 'shared'), { recursive: true });
-    cpSync(resolveVocabularyDir(), path.join(root, 'shared', 'vocabularies'), { recursive: true });
     for (const [type, manifest] of Object.entries(manifests)) {
       mkdirSync(path.join(root, type));
       writeFileSync(path.join(root, type, 'crawler.json'), JSON.stringify(manifest));

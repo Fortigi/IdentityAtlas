@@ -3,7 +3,7 @@ import { WORK_UNIT_TYPES, UPLOAD_UNIT_KINDS, DEFAULT_UPLOAD_UNIT_KIND, isUploadU
 import { readContextClassification, contextTypesFlagged } from '../ingest/contextClassification.js';
 
 // What the two lists held before they derived from the classification registry
-// (tools/crawlers/shared/classifications/context-types.json) — written out, not
+// (model/classifications/context-types.json) — written out, not
 // read back, so a wrong flag or a reordered upload question fails here.
 describe('unitKinds — derived from the registry, unchanged', () => {
   it('reads the work-unit family off the registry flag, exactly as before', () => {

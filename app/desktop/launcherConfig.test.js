@@ -77,6 +77,7 @@ describe('apiEnv', () => {
       UPLOAD_ROOT: join('D', 'uploads'), TRACE_DIR: join('D', 'jobs'),
       FRONTEND_DIST: join('A', 'dist-frontend'), IA_APP_ROOT: join('A', 'bundled-scripts'),
       CRAWLER_MANIFESTS_DIR: join('A', 'bundled-scripts', 'tools', 'crawlers'),
+      IA_MODEL_DIR: join('A', 'bundled-scripts', 'model'),
     });
   });
 

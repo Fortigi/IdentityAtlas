@@ -1,5 +1,5 @@
 // The template a known contextType falls under — DERIVED from the one
-// classification registry (tools/crawlers/shared/classifications/context-types.json,
+// classification registry (model/classifications/context-types.json,
 // read by ingest/contextClassification.js), which is also what the migration (094)
 // backfilled with, what the ingest derives a missing contextCategory from, and
 // what the ontology describes (ontology/core.ttl: each type's template ancestor).

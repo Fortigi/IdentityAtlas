@@ -57,6 +57,7 @@ services:
       AUTH_ENABLED: "false"
       PORT:         "3001"
       CRAWLER_MANIFESTS_DIR: "/app/crawlers"
+      IA_MODEL_DIR: "/app/model"
       # Keep the auto-generated vault master key on the web-only volume, not on
       # the job_data volume the worker mounts.
       IDENTITY_ATLAS_KEY_DIR: /data/keys

@@ -24,12 +24,14 @@ VERSION=1   # bump to invalidate every stored key (e.g. if the artifact layout c
 case "$suite" in
   # The API unit suite also runs the desktop worker, scale-dataset, iiq-fixture
   # and crawler discover/configValidation tests, and reads the ontology and the
-  # crawler manifests (see app/api/vitest.config.js `include`).
-  api-unit)     paths="app/api ontology app/desktop tools/scale-dataset tools/iiq-fixture tools/crawlers" ;;
-  # Contract tests run the real app (which loads crawler manifests) on real SQL.
-  api-contract) paths="app/api ontology tools/crawlers" ;;
-  # UI suite: app/ui plus the crawler wizards and their tests under tools/crawlers.
-  ui)           paths="app/ui tools/crawlers" ;;
+  # crawler manifests (see app/api/vitest.config.js `include`), and loads the
+  # model data (closed vocabularies, classification registries) from model/.
+  api-unit)     paths="app/api ontology model app/desktop tools/scale-dataset tools/iiq-fixture tools/crawlers" ;;
+  # Contract tests run the real app (which loads crawler manifests and model/) on real SQL.
+  api-contract) paths="app/api ontology model tools/crawlers" ;;
+  # UI suite: app/ui plus the crawler wizards and their tests under tools/crawlers,
+  # and the model data both import through '@model'.
+  ui)           paths="app/ui model tools/crawlers" ;;
   *) echo "suite-key.sh: unknown suite '$suite'" >&2; exit 2 ;;
 esac
 

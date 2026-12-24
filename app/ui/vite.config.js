@@ -10,11 +10,12 @@ export default defineConfig({
     alias: {
       // '@ui/X' → app/ui/src/X  (use in import statements within src/ and tools/crawlers/)
       '@ui': path.resolve(__dirname, 'src'),
-      // '@crawlers/X' → tools/crawlers/X  (use in import statements within
-      // tools/crawlers/, and in src/ for the closed vocabularies under
-      // tools/crawlers/shared/vocabularies/ — the shared model surface, not
-      // crawler-specific code; see utils/principalTypeRegistry.js)
+      // '@crawlers/X' → tools/crawlers/X  (use in import statements within tools/crawlers/)
       '@crawlers': path.resolve(__dirname, '../../tools/crawlers'),
+      // '@model/X' → model/X  (the model data core owns: the closed vocabularies
+      // and the classification registries, read by src/ and by the wizards alike;
+      // see utils/principalTypeRegistry.js)
+      '@model': path.resolve(__dirname, '../../model'),
     },
     // Crawler wizards live outside this package (tools/crawlers/<type>/) with no
     // node_modules of their own. Resolve React from here for them, so a wizard

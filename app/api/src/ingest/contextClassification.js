@@ -8,7 +8,7 @@
  * it is temporary work rather than standing structure, and what a context upload
  * calls it — plus, per template, the icon name and headings the screens draw.
  * Teaching Identity Atlas a new context type is one entry in
- * tools/crawlers/shared/classifications/context-types.json (#1889).
+ * model/classifications/context-types.json (#1889).
  *
  * Everything else derives from it and keeps its own exports:
  *   lib/contextCategories.js  — CONTEXT_TYPE_CATEGORY / categoryForContextType
@@ -24,7 +24,7 @@
  */
 import { readFileSync } from 'fs';
 import path from 'path';
-import { resolveClassificationDir } from '../lib/crawlerDir.js';
+import { resolveClassificationDir } from '../lib/modelDir.js';
 
 /** The registry's file name, for the messages that name the file to fix. */
 export const CONTEXT_CLASSIFICATION_FILE = 'context-types.json';
