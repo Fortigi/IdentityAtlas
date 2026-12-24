@@ -57,6 +57,8 @@ if ! continue_mode; then
     "$(is_bug && printf ' I reproduce the bug with a failing test first, fix it, then replay it on a live environment; expect ~30 min.' || printf '')" \
     "${RUN_URL:+ · 👀 [follow progress]($RUN_URL)}")"
   git fetch origin "$BRANCH" -q 2>/dev/null || true
+  # The checkout left origin/main at the commit this run was created on; branch from main as it is now.
+  refresh_main || echo "::warning::could not fetch main; branching from the commit this run was created on"
 fi
 
 if continue_mode; then
