@@ -42,8 +42,8 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@stryker-mutator/core": "^10.0.0",
-    "@stryker-mutator/vitest-runner": "^10.1.1",
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/vitest-runner": "^10.2.0",
     "@testcontainers/postgresql": "^12.2.3",
     "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
@@ -55,7 +55,7 @@
     "vitest": "^5.0.0"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "ajv": "^8.20.0",
     "cors": "^2.8.5",
     "exceljs": "^4.4.0",
