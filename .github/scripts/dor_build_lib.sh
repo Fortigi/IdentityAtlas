@@ -255,6 +255,16 @@ use_bot_remote() {
   git -C "$WORK" remote set-url origin "https://github.com/${REPO}.git"
 }
 
+# Bring origin/main up to date before the flow branches from it or diffs against it (#2044).
+#
+# actions/checkout pins refs/remotes/origin/main to the commit the run was CREATED on, even with
+# fetch-depth: 0. A build job parks on the build-approval environment first, often for hours, and
+# whatever merged in that time was missing from the branch: its PR conflicted or lacked fixes already
+# on main. The explicit refspec updates the tracking ref whatever remote.origin.fetch says.
+refresh_main() {
+  git -C "$WORK" fetch -q origin '+refs/heads/main:refs/remotes/origin/main'
+}
+
 # The app-authenticated remote URL. Factored out so use_bot_remote, push_as_app's lease resolution
 # and the tests all reach the same string instead of rebuilding it.
 app_remote_url() { printf '%s' "https://x-access-token:${BOARD_TOKEN}@github.com/${REPO}.git"; }

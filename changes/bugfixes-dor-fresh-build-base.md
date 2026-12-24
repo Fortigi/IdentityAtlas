@@ -1,0 +1,1 @@
+- A bot build that waited for approval now starts from the latest `main`, not from `main` as it was when the build was requested, so its pull request no longer misses changes merged in the meantime.

@@ -205,6 +205,11 @@ A run parked here shows as **`waiting`** in the Actions list, indefinitely. That
 not a stall, which is why the reconcile sweep's liveness check counts `waiting` as alive alongside
 `in_progress` and `queued`.
 
+However long the run waits, the build branches from `main` as it is when the build job starts, not
+from the commit the run was created on. The checkout pins `origin/main` to that older commit, so the
+flow fetches `main` again before it branches
+([#2044](https://github.com/Fortigi/IdentityAtlas/issues/2044)).
+
 ### An approval stays with the spec, not with the run
 
 GitHub ties an Environment approval to one workflow run. A build that parks (no free sidekick, a

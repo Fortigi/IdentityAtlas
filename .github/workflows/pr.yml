@@ -1080,6 +1080,7 @@ jobs:
           bash test/ci-scripts/test-dor-trusted-spec.sh
           bash test/ci-scripts/test-dor-agent-sandbox.sh
           bash test/ci-scripts/test-dor-token-checkpoint.sh
+          bash test/ci-scripts/test-dor-fresh-base.sh
           bash test/ci-scripts/test-release-prev-tag.sh
           bash test/ci-scripts/test-ps-module-update-prs.sh
           bash test/ci-scripts/test-pr-hygiene.sh
