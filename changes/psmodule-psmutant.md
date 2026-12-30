@@ -1,0 +1,1 @@
+- Upgraded the PowerShell CI module PSMutant from 0.9.2 to 0.11.0.
