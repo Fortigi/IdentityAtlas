@@ -1,0 +1,1 @@
+- Upgraded the PowerShell CI module PSComplexity from 0.7.1 to 0.8.3.
